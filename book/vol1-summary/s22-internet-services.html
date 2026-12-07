@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>인터넷 응용 서비스 보안 — 1권 요약본</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="summary">
+<p class="book-head">1권 요약본 · PART 06 애플리케이션 보안 · SECTION 22</p>
+<h1>인터넷 응용 서비스 보안</h1>
+<p class="lead">FTP·메일·DNS·웹 서버. 시험은 포트 번호, 연결 방향, 레코드·지시자 이름, 설정값의 YES/NO에서 나온다.</p>
+
+<h2>1. 한 장 지도</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img"><title>네 서비스의 포트, 위협, 대응</title><defs></defs>
+<rect class="bx-key" x="10" y="8" width="170" height="30" rx="6"/><text class="t-c t-b" x="95" y="28">FTP · TFTP</text>
+<rect class="bx-key" x="185" y="8" width="170" height="30" rx="6"/><text class="t-c t-b" x="270" y="28">메일</text>
+<rect class="bx-key" x="360" y="8" width="170" height="30" rx="6"/><text class="t-c t-b" x="445" y="28">DNS</text>
+<rect class="bx-key" x="535" y="8" width="170" height="30" rx="6"/><text class="t-c t-b" x="620" y="28">웹 서버</text>
+<rect class="bx-plain" x="10" y="46" width="170" height="54" rx="6"/><text class="t-c t-sk" x="95" y="68">21 제어 · 20 능동 데이터</text><text class="t-c t-sk" x="95" y="88">TFTP UDP 69</text>
+<rect class="bx-plain" x="185" y="46" width="170" height="54" rx="6"/><text class="t-c t-sk" x="270" y="68">25 · 587 · 465</text><text class="t-c t-sk" x="270" y="88">110/995 · 143/993</text>
+<rect class="bx-plain" x="360" y="46" width="170" height="54" rx="6"/><text class="t-c t-sk" x="445" y="68">UDP 53 질의</text><text class="t-c t-sk" x="445" y="88">TCP 53 영역 전송</text>
+<rect class="bx-plain" x="535" y="46" width="170" height="54" rx="6"/><text class="t-c t-sk" x="620" y="68">80 HTTP</text><text class="t-c t-sk" x="620" y="88">443 HTTPS</text>
+<rect class="bx-cipher" x="10" y="108" width="170" height="64" rx="6"/><text class="t-c t-sk" x="95" y="128">평문 · 익명 쓰기</text><text class="t-c t-sk" x="95" y="146">FTP 바운스(PORT)</text><text class="t-c t-sk" x="95" y="164">TFTP 무인증</text>
+<rect class="bx-cipher" x="185" y="108" width="170" height="64" rx="6"/><text class="t-c t-sk" x="270" y="128">오픈 릴레이</text><text class="t-c t-sk" x="270" y="146">발신자 위조 · 스팸</text><text class="t-c t-sk" x="270" y="164">VRFY·EXPN 계정 수집</text>
+<rect class="bx-cipher" x="360" y="108" width="170" height="64" rx="6"/><text class="t-c t-sk" x="445" y="128">영역 전송 유출</text><text class="t-c t-sk" x="445" y="146">캐시 포이즈닝</text><text class="t-c t-sk" x="445" y="164">열린 재귀 · 버전 노출</text>
+<rect class="bx-cipher" x="535" y="108" width="170" height="64" rx="6"/><text class="t-c t-sk" x="620" y="128">디렉터리 리스팅</text><text class="t-c t-sk" x="620" y="146">배너 버전 노출</text><text class="t-c t-sk" x="620" y="164">심볼릭 링크 · 대용량</text>
+<rect class="bx-proc" x="10" y="180" width="170" height="64" rx="6"/><text class="t-c t-sk" x="95" y="200">SFTP·FTPS · 익명 금지</text><text class="t-c t-sk" x="95" y="218">ftpusers · chroot</text><text class="t-c t-sk" x="95" y="236">port_promiscuous=NO</text>
+<rect class="bx-proc" x="185" y="180" width="170" height="64" rx="6"/><text class="t-c t-sk" x="270" y="200">릴레이 제한 · RBL</text><text class="t-c t-sk" x="270" y="218">SPF · DKIM · DMARC</text><text class="t-c t-sk" x="270" y="236">PGP · S/MIME</text>
+<rect class="bx-proc" x="360" y="180" width="170" height="64" rx="6"/><text class="t-c t-sk" x="445" y="200">allow-transfer</text><text class="t-c t-sk" x="445" y="218">allow-recursion</text><text class="t-c t-sk" x="445" y="236">DNSSEC · version</text>
+<rect class="bx-proc" x="535" y="180" width="170" height="64" rx="6"/><text class="t-c t-sk" x="620" y="200">-Indexes</text><text class="t-c t-sk" x="620" y="218">ServerTokens Prod</text><text class="t-c t-sk" x="620" y="236">-FollowSymLinks · Limit…</text>
+</svg>
+<figcaption><b>그림 1</b> 세로로 읽는다: 포트(파랑) → 위협(주황) → 대응(초록).</figcaption>
+</figure>
+
+<h2>2. FTP</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 200" role="img"><title>능동 모드와 수동 모드 비교</title><defs><marker id="s22m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker><marker id="s22m1b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah-bad"/></marker></defs>
+<text class="t-c t-b" x="175" y="16">능동(Active) — 서버가 연다</text>
+<rect class="bx-plain" x="20" y="26" width="80" height="28" rx="5"/><text class="t-c" x="60" y="45">C</text>
+<rect class="bx-proc" x="250" y="26" width="80" height="28" rx="5"/><text class="t-c" x="290" y="45">S</text>
+<path class="ln-dash" d="M60,54V180M290,54V180"/>
+<path class="ln" d="M60,78H288" marker-end="url(#s22m1)"/><text class="t-c t-s" x="175" y="72">제어 N → 21</text>
+<path class="ln" d="M60,112H288" marker-end="url(#s22m1)"/><text class="t-c t-s t-m" x="175" y="106">PORT h1..h4,p1,p2</text>
+<path class="ln-bad" d="M290,152H62" marker-end="url(#s22m1b)"/><text class="t-c t-sb" x="175" y="146">데이터 20 → N+1</text>
+<path class="ln-thin" d="M360,8V192"/>
+<text class="t-c t-b" x="545" y="16">수동(Passive) — 클라이언트가 연다</text>
+<rect class="bx-plain" x="390" y="26" width="80" height="28" rx="5"/><text class="t-c" x="430" y="45">C</text>
+<rect class="bx-proc" x="620" y="26" width="80" height="28" rx="5"/><text class="t-c" x="660" y="45">S</text>
+<path class="ln-dash" d="M430,54V180M660,54V180"/>
+<path class="ln" d="M430,78H658" marker-end="url(#s22m1)"/><text class="t-c t-s" x="545" y="72">제어 N → 21</text>
+<path class="ln" d="M430,104H658" marker-end="url(#s22m1)"/><text class="t-c t-s t-m" x="545" y="98">PASV</text>
+<path class="ln" d="M660,128H432" marker-end="url(#s22m1)"/><text class="t-c t-s t-m" x="545" y="122">227 (h1..h4,p1,p2)</text>
+<path class="ln" d="M430,160H658" marker-end="url(#s22m1)"/><text class="t-c t-s" x="545" y="154">데이터 N+1 → 임의 포트 P</text>
+<text class="t-c t-s" x="360" y="196">포트 = p1 × 256 + p2 (예: 195,81 → 50001)</text>
+</svg>
+<figcaption><b>그림 2</b> 능동은 클라이언트 쪽 방화벽·NAT 문제, 수동은 서버가 수동 포트 범위를 열어야 하는 문제.</figcaption>
+</figure>
+
+<div class="cards">
+<div class="card"><h4>FTP 위협 3종</h4><ul>
+<li><b>익명 FTP</b>: chroot, 쓰기 금지, incoming은 쓰기만(읽기 불가)</li>
+<li><b>FTP 바운스</b>: <b>PORT</b>에 제3자 IP → 서버가 대신 접속(스캔). PORT IP ≠ 클라이언트면 거부</li>
+<li><b>TFTP</b>: <b>UDP 69</b>, 인증 없음, 목록 조회 없음. <code>in.tftpd -s /tftpboot</code></li>
+</ul></div>
+<div class="card"><h4>vsftpd.conf 권고값</h4><ul>
+<li><code>anonymous_enable=NO</code> · <code>anon_upload_enable=NO</code></li>
+<li><code>chroot_local_user=YES</code> · <code>port_promiscuous=NO</code></li>
+<li><code>xferlog_enable=YES</code> · <code>ssl_enable=YES</code></li>
+<li><code>pasv_min_port</code>/<code>pasv_max_port</code>로 범위 고정</li>
+</ul></div>
+<div class="card"><h4>접속 제한 파일</h4><ul>
+<li><b>ftpusers = 금지 목록</b>(PAM). root 들어 있어야 양호</li>
+<li>user_list: <code>userlist_deny=YES</code> 거부 / <code>NO</code> 허용만</li>
+<li>chroot_list: chroot_local_user=YES면 <b>예외</b> 목록</li>
+<li>xferlog: 방향 o/i/d, 접근 a/g/r, 완료 c/i</li>
+</ul></div>
+</div>
+
+<h2>3. 메일</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 110" role="img"><title>메일 전달 경로</title><defs><marker id="s22m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<rect class="bx-plain" x="5" y="30" width="90" height="40" rx="6"/><text class="t-c t-b" x="50" y="55">MUA</text>
+<rect class="bx-proc" x="140" y="30" width="100" height="40" rx="6"/><text class="t-c t-b" x="190" y="55">MTA</text>
+<rect class="bx-proc" x="285" y="30" width="100" height="40" rx="6"/><text class="t-c t-b" x="335" y="55">MTA</text>
+<rect class="bx-proc" x="420" y="30" width="80" height="40" rx="6"/><text class="t-c t-b" x="460" y="55">MDA</text>
+<rect class="bx-key" x="530" y="30" width="80" height="40" rx="6"/><text class="t-c t-b" x="570" y="55">메일함</text>
+<rect class="bx-plain" x="650" y="30" width="65" height="40" rx="6"/><text class="t-c t-b" x="682" y="55">MUA</text>
+<path class="ln" d="M95,50H138" marker-end="url(#s22m2)"/><text class="t-c t-sb" x="117" y="24">587</text>
+<path class="ln" d="M240,50H283" marker-end="url(#s22m2)"/><text class="t-c t-sb" x="262" y="24">25</text>
+<path class="ln" d="M385,50H418" marker-end="url(#s22m2)"/>
+<path class="ln" d="M500,50H528" marker-end="url(#s22m2)"/>
+<path class="ln" d="M612,50H648" marker-start="url(#s22m2)"/><text class="t-c t-sb" x="630" y="24">110/143</text>
+<text class="t-c t-s" x="190" y="92">SMTP(보내기·중계)</text><text class="t-c t-s" x="460" y="92">메일함에 배달</text><text class="t-c t-s" x="640" y="92">POP3·IMAP(가져오기)</text>
+</svg>
+<figcaption><b>그림 3</b> 보내기는 SMTP, 가져오기는 POP3(내려받고 삭제)·IMAP(서버에 두고 동기화).</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 210" role="img"><title>스팸 대응 기술별 검사 대상</title><defs><marker id="s22m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<rect class="bx" x="10" y="10" width="300" height="190" rx="8"/><text class="t-s" x="22" y="28">한 통의 메일</text>
+<rect class="bx-note" x="24" y="36" width="272" height="28" rx="4"/><text class="t-sk t-m" x="34" y="55">접속 IP 198.51.100.66</text>
+<rect class="bx-plain" x="24" y="70" width="272" height="28" rx="4"/><text class="t-sk t-m" x="34" y="89">봉투 MAIL FROM: x@a.example</text>
+<rect class="bx-key" x="24" y="104" width="272" height="28" rx="4"/><text class="t-sk t-m" x="34" y="123">DKIM-Signature: d=… b=…</text>
+<rect class="bx-cipher" x="24" y="138" width="272" height="28" rx="4"/><text class="t-sk t-m" x="34" y="157">From: ceo@bank.example</text>
+<rect class="bx" x="24" y="172" width="272" height="22" rx="4"/><text class="t-s" x="34" y="188">본문</text>
+<path class="ln" d="M406,50H298" marker-end="url(#s22m3)"/><text class="t-b" x="412" y="55">RBL</text><text class="t-s" x="470" y="55">IP를 거꾸로 DNS 질의</text>
+<path class="ln" d="M406,84H298" marker-end="url(#s22m3)"/><text class="t-b" x="412" y="89">SPF</text><text class="t-s" x="470" y="89">봉투 도메인의 TXT v=spf1</text>
+<path class="ln" d="M406,118H298" marker-end="url(#s22m3)"/><text class="t-b" x="412" y="123">DKIM</text><text class="t-s" x="470" y="123">s._domainkey.d 공개키로 검증</text>
+<path class="ln" d="M406,152H298" marker-end="url(#s22m3)"/><text class="t-b" x="412" y="157">DMARC</text><text class="t-s" x="470" y="157">SPF·DKIM 도메인 = From?</text>
+<text class="t-sb" x="412" y="188">SPF·DKIM pass여도 From과 다르면 DMARC fail</text>
+</svg>
+<figcaption><b>그림 4</b> 기술마다 검사하는 부분이 다르다. 사용자 눈에 보이는 From:을 지키는 것은 DMARC뿐이다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th></th><th>SPF</th><th>DKIM</th><th>DMARC</th></tr></thead>
+<tbody>
+<tr><th>DNS 위치</th><td>도메인 TXT</td><td>선택자._domainkey.도메인</td><td>_dmarc.도메인</td></tr>
+<tr><th>시작</th><td>v=spf1</td><td>v=DKIM1</td><td>v=DMARC1</td></tr>
+<tr><th>핵심 값</th><td>-all fail · ~all softfail · ?all neutral</td><td>d= 도메인, s= 선택자, bh= 본문 해시, b= 서명</td><td>p=none/quarantine/reject, rua 집계·ruf 실패 보고</td></tr>
+</tbody>
+</table>
+
+<div class="cards">
+<div class="card"><h4>sendmail</h4><ul>
+<li>버전 숨김: <code>SmtpGreetingMessage=$j</code></li>
+<li><code>PrivacyOptions=novrfy,noexpn,restrictqrun</code> (goaway = 일괄)</li>
+<li>access: RELAY/OK/REJECT/DISCARD → <b>makemap</b></li>
+<li>aliases → <b>newaliases</b>. 거부 로그: <code>Relaying denied</code></li>
+</ul></div>
+<div class="card"><h4>헤더 읽기</h4><ul>
+<li>Received는 <b>아래 줄이 처음</b>, 위로 갈수록 나중</li>
+<li>괄호 안 [IP] = 그 줄을 쓴 서버가 직접 본 상대</li>
+<li>Return-Path = 봉투 MAIL FROM</li>
+<li>Authentication-Results: spf= dkim= dmarc=</li>
+</ul></div>
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 96" role="img"><title>PGP 송신 처리 순서</title><defs><marker id="s22m4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<rect class="bx-key" x="5" y="10" width="130" height="44" rx="6"/><text class="t-c t-b" x="70" y="30">① 서명</text><text class="t-c t-s" x="70" y="47">송신자 개인키</text>
+<rect class="bx-proc" x="165" y="10" width="110" height="44" rx="6"/><text class="t-c t-b" x="220" y="30">② 압축</text><text class="t-c t-s" x="220" y="47">ZIP</text>
+<rect class="bx-proc" x="305" y="10" width="130" height="44" rx="6"/><text class="t-c t-b" x="370" y="30">③ 암호화</text><text class="t-c t-s" x="370" y="47">일회용 세션키</text>
+<rect class="bx-key" x="465" y="10" width="120" height="44" rx="6"/><text class="t-c t-b" x="525" y="30">세션키 포장</text><text class="t-c t-s" x="525" y="47">수신자 공개키</text>
+<rect class="bx-plain" x="615" y="10" width="100" height="44" rx="6"/><text class="t-c t-b" x="665" y="30">④ Radix-64</text><text class="t-c t-s" x="665" y="47">메일 호환</text>
+<path class="ln" d="M135,32H163" marker-end="url(#s22m4)"/><path class="ln" d="M275,32H303" marker-end="url(#s22m4)"/><path class="ln" d="M435,32H463" marker-end="url(#s22m4)"/><path class="ln" d="M585,32H613" marker-end="url(#s22m4)"/>
+<text class="t-c t-s" x="360" y="82">PGP = 신뢰의 웹 · S/MIME = MIME + X.509(CA) · PEM = IETF, CA 계층, 구현 복잡해 거의 안 씀</text>
+</svg>
+<figcaption><b>그림 5</b> PGP: 서명 → 압축 → 암호화 → Radix-64 (+ 분할). 다섯 서비스 = 인증·압축·기밀성·전자우편 호환성·분할.</figcaption>
+</figure>
+
+<h2>4. DNS</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 150" role="img"><title>재귀 질의와 반복 질의</title><defs><marker id="s22m5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<rect class="bx-plain" x="5" y="55" width="80" height="40" rx="6"/><text class="t-c t-b" x="45" y="80">PC</text>
+<rect class="bx-proc" x="170" y="55" width="110" height="40" rx="6"/><text class="t-c t-b" x="225" y="80">캐시 DNS</text>
+<rect class="bx-key" x="470" y="5" width="150" height="34" rx="6"/><text class="t-c" x="545" y="27">루트 .</text>
+<rect class="bx-key" x="470" y="58" width="150" height="34" rx="6"/><text class="t-c" x="545" y="80">TLD com.</text>
+<rect class="bx-key" x="470" y="111" width="150" height="34" rx="6"/><text class="t-c" x="545" y="133">권한 example.com.</text>
+<path class="ln" d="M85,75H168" marker-start="url(#s22m5)" marker-end="url(#s22m5)"/><text class="t-c t-sb" x="127" y="68">재귀</text>
+<path class="ln" d="M280,68L468,24" marker-start="url(#s22m5)" marker-end="url(#s22m5)"/>
+<path class="ln" d="M280,75H468" marker-start="url(#s22m5)" marker-end="url(#s22m5)"/>
+<path class="ln" d="M280,82L468,126" marker-start="url(#s22m5)" marker-end="url(#s22m5)"/>
+<text class="t-c t-sb" x="375" y="66">반복(참조)</text>
+<text class="t-s" x="630" y="27">NS 알려 줌</text><text class="t-s" x="630" y="80">NS 알려 줌</text><text class="t-s" x="630" y="133">답 (AA)</text>
+</svg>
+<figcaption><b>그림 6</b> PC → 캐시 DNS는 재귀(RD), 캐시 DNS → 루트·TLD·권한은 반복. 결과는 TTL 동안 캐시.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 130" role="img"><title>DNSSEC 신뢰 사슬</title><defs><marker id="s22m6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<rect class="bx-key" x="5" y="10" width="120" height="34" rx="5"/><text class="t-c t-sk" x="65" y="32">루트 KSK(앵커)</text>
+<rect class="bx-note" x="150" y="10" width="120" height="34" rx="5"/><text class="t-c t-sk" x="210" y="32">DS(com)</text>
+<rect class="bx-key" x="295" y="10" width="120" height="34" rx="5"/><text class="t-c t-sk" x="355" y="32">com DNSKEY</text>
+<rect class="bx-note" x="440" y="10" width="130" height="34" rx="5"/><text class="t-c t-sk" x="505" y="32">DS(example.com)</text>
+<rect class="bx-plain" x="595" y="10" width="120" height="34" rx="5"/><text class="t-c t-sk" x="655" y="32">A + RRSIG</text>
+<path class="ln" d="M125,27H148" marker-end="url(#s22m6)"/><path class="ln" d="M270,27H293" marker-end="url(#s22m6)"/><path class="ln" d="M415,27H438" marker-end="url(#s22m6)"/><path class="ln" d="M570,27H593" marker-end="url(#s22m6)"/>
+<text class="t-s" x="10" y="72">RRSIG = RRset 서명 · DNSKEY = 공개키(ZSK 256 / KSK 257) · DS = 부모에 둔 자식 KSK 해시</text>
+<text class="t-s" x="10" y="94">NSEC = 부재 증명(영역 열거 가능) → NSEC3 = 해시로 완화 · 검증 성공 플래그 ad, 실패 SERVFAIL</text>
+<text class="t-sb" x="10" y="118">주는 것: 출처 인증·무결성 / 안 주는 것: 기밀성·DoS 방어</text>
+</svg>
+<figcaption><b>그림 7</b> 위가 아래를 보증한다. 부모의 DS가 끊기면 그 아래는 검증 불가.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>named.conf</th><th>권고</th><th>막는 것</th></tr></thead>
+<tbody>
+<tr><td><code>allow-transfer</code></td><td>전역 none, 영역별 2차 서버 IP(또는 TSIG 키)</td><td>dig axfr 정보 수집</td></tr>
+<tr><td><code>recursion</code> / <code>allow-recursion</code></td><td>권한 전용 no, 아니면 내부망만</td><td>열린 리졸버·증폭·포이즈닝</td></tr>
+<tr><td><code>allow-query</code></td><td>권한 영역은 any</td><td>(내부 전용 서버만 제한)</td></tr>
+<tr><td><code>version</code></td><td>"unknown" 등 임의 문자열</td><td>version.bind chaos txt 노출</td></tr>
+<tr><td><code>allow-update</code> / <code>dnssec-validation</code></td><td>none / auto</td><td>무단 변경 / 캐시 포이즈닝</td></tr>
+</tbody>
+</table>
+
+<h2>5. 웹 서버</h2>
+<table>
+<thead><tr><th>Apache 지시자</th><th>권고</th><th>막는 것</th></tr></thead>
+<tbody>
+<tr><td><code>Options Indexes</code></td><td><code>-Indexes</code></td><td>디렉터리 리스팅(백업 파일 유출)</td></tr>
+<tr><td><code>ServerTokens</code></td><td><code>Prod</code> (Full→OS→Minimal→Minor→Major→Prod)</td><td>Server 헤더 버전 노출</td></tr>
+<tr><td><code>ServerSignature</code></td><td><code>Off</code> (On/Off/EMail)</td><td>오류 페이지 하단 서명 줄</td></tr>
+<tr><td><code>Options FollowSymLinks</code></td><td>제거, 필요 시 <code>SymLinksIfOwnerMatch</code></td><td>링크로 웹 루트 밖 파일 노출</td></tr>
+<tr><td><code>LimitRequestBody</code></td><td>바이트 값(0 = 무제한), 초과 시 <b>413</b></td><td>대용량 요청 DoS</td></tr>
+<tr><td><code>AllowOverride</code> · <code>TraceEnable</code> · <code>User</code></td><td>None · Off · 비특권 계정</td><td>.htaccess 악용 · XST · 권한 상승</td></tr>
+</tbody>
+</table>
+<p>IIS 대응: 디렉터리 검색 사용 안 함, 요청 필터링 maxAllowedContentLength, X-Powered-By 제거, 응용 프로그램 풀 ID(ApplicationPoolIdentity), W3C 로그.</p>
+
+<h2>6. 숫자 암기 카드</h2>
+<div class="cards">
+<div class="card"><h4>포트</h4><ul>
+<li>FTP 21/20 · SFTP 22 · FTPS 990 · TFTP UDP 69</li>
+<li>SMTP 25 · 제출 587 · SMTPS 465</li>
+<li>POP3 110→995 · IMAP 143→993</li>
+<li>DNS 53(UDP·TCP) · DoT 853 · HTTP 80 · HTTPS 443</li>
+</ul></div>
+<div class="card"><h4>계산·기타 숫자</h4><ul>
+<li>FTP 포트 = p1×256+p2</li>
+<li>TFTP 블록 512바이트, 미만이면 마지막</li>
+<li>SPF DNS 조회 10회 제한</li>
+<li>DNS TXID 16비트(65,536), 포트 무작위로 최대 약 2³²</li>
+</ul></div>
+<div class="card"><h4>SMTP 응답 코드</h4><ul>
+<li>220 준비 · 250 OK · 354 본문 입력</li>
+<li>221 종료 · 4xx 일시(재시도) · 5xx 영구</li>
+<li>550 5.7.1 Relaying denied</li>
+<li>HTTP 403 금지 · 405 메서드 불가 · 413 본문 초과</li>
+</ul></div>
+</div>
+
+<h2>7. 시험 함정 TOP 10</h2>
+<div class="trap"><strong>이렇게 틀린다</strong>
+<ul>
+<li>1. 능동/수동은 <b>서버 기준</b>. 수동 모드의 서버 데이터 포트는 20이 아니다.</li>
+<li>2. FTP 바운스는 <b>PORT</b> 악용(PASV 아님).</li>
+<li>3. <b>ftpusers는 금지 목록</b>. root를 지우면 안 된다. user_list는 userlist_deny 값에 따라 뒤집힌다.</li>
+<li>4. TFTP는 <b>UDP</b> 69, 인증 없음. -s는 명령 차단이 아니라 디렉터리 제한.</li>
+<li>5. POP3·IMAP은 <b>가져오기</b> 전용. 서버 간 전송은 MTA의 SMTP.</li>
+<li>6. SPF는 <b>봉투</b>(MAIL FROM) 검사. From: 위조를 막는 것은 DMARC. -all = fail, ~all = softfail.</li>
+<li>7. DKIM은 <b>도메인</b> 서명이고 암호화하지 않는다. PGP·S/MIME은 사용자 단위 종단 간 보안.</li>
+<li>8. PGP 순서 <b>서명 → 압축 → 암호화 → Radix-64</b>. PGP = 신뢰의 웹, S/MIME·PEM = X.509 CA.</li>
+<li>9. PC→캐시 DNS = <b>재귀</b>, 캐시→루트·TLD = <b>반복</b>. DS는 <b>부모</b> 영역에. DNSSEC에 기밀성 없음.</li>
+<li>10. 배너 최소는 <b>ServerTokens Prod</b>(Minimal 아님). Indexes = 리스팅, FollowSymLinks = 링크. 413 = 본문 초과.</li>
+</ul></div>
+
+</body>
+</html>

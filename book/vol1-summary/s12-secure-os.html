@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>보안 운영체제 — 1권 요약본</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="summary">
+<p class="book-head">1권 요약본 · PART 04 시스템 보안 · SECTION 12</p>
+<h1>보안 운영체제</h1>
+<p class="lead">떼어 놓고(분리), 모든 접근을 한 곳에서 검사하고(참조 모니터), 그 검사자를 하드웨어로 믿게 만든다(TPM). 시험은 이름과 한 줄 정의를 짝짓는 데서 나온다.</p>
+
+<h2>1. 한 장 지도</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img">
+<title>보안 운영체제 섹션 지도: 운영체제 기초, 보호 방법과 기능, 참조 모니터와 TCB, TPM과 가상화</title>
+<rect class="bx-key" x="280" y="8" width="160" height="32" rx="6"/><text class="t-c t-b" x="360" y="29">보안 운영체제</text>
+<path class="ln" d="M360,40V54M92,54H626M92,54V68M270,54V68M448,54V68M626,54V68"/>
+<rect class="bx-plain" x="10" y="68" width="165" height="30" rx="6"/><text class="t-c t-b" x="92" y="88">운영체제 기초</text>
+<rect class="bx-plain" x="188" y="68" width="165" height="30" rx="6"/><text class="t-c t-b" x="270" y="88">보호 방법 · 기능</text>
+<rect class="bx-plain" x="366" y="68" width="165" height="30" rx="6"/><text class="t-c t-b" x="448" y="88">참조 모니터 · TCB</text>
+<rect class="bx-plain" x="544" y="68" width="165" height="30" rx="6"/><text class="t-c t-b" x="626" y="88">TPM · 가상화</text>
+<rect class="bx" x="10" y="106" width="165" height="120" rx="6"/>
+<text class="t-c t-s" x="92" y="128">커널 · 셸 · 시스템 호출</text><text class="t-c t-s" x="92" y="149">사용자 모드 · 커널 모드</text><text class="t-c t-s" x="92" y="170">프로세스 상태 · 문맥 교환</text><text class="t-c t-s" x="92" y="191">스케줄링 · 교착 상태</text><text class="t-c t-s" x="92" y="212">가상 메모리 · 메모리 배치</text>
+<rect class="bx" x="188" y="106" width="165" height="120" rx="6"/>
+<text class="t-c t-s" x="270" y="128">분리 4가지</text><text class="t-c t-s" x="270" y="149">보호 링 0~3</text><text class="t-c t-s" x="270" y="170">식별 · 인증 · 접근통제</text><text class="t-c t-s" x="270" y="191">객체 재사용 방지 · 완전한 조정</text><text class="t-c t-s" x="270" y="212">신뢰 경로 · 감사</text>
+<rect class="bx" x="366" y="106" width="165" height="120" rx="6"/>
+<text class="t-c t-s" x="448" y="128">참조 모니터 = 개념</text><text class="t-c t-s" x="448" y="149">격리성 · 완전성 · 검증 가능성</text><text class="t-c t-s" x="448" y="170">보안 커널 = 구현</text><text class="t-c t-s" x="448" y="191">TCB = 보호 메커니즘 전체</text><text class="t-c t-s" x="448" y="212">보안 경계 = TCB의 안과 밖</text>
+<rect class="bx" x="544" y="106" width="165" height="120" rx="6"/>
+<text class="t-c t-s" x="626" y="128">키 보관 · 봉인</text><text class="t-c t-s" x="626" y="149">원격 증명 · 무결성 측정</text><text class="t-c t-s" x="626" y="170">신뢰 사슬 · 보안 부팅</text><text class="t-c t-s" x="626" y="191">BitLocker</text><text class="t-c t-s" x="626" y="212">하이퍼바이저 · VM 탈출</text>
+<text class="t-c t-sk" x="360" y="250">기초(모드·메모리 격리) → 분리해서 보호 → 모든 접근을 중재 → 중재자를 하드웨어로 신뢰</text>
+</svg>
+<figcaption><b>그림 1</b> 네 덩어리와 줄기. 왼쪽에서 오른쪽으로 갈수록 "무엇을 믿을 것인가"가 아래 계층으로 내려간다.</figcaption>
+</figure>
+
+<h2>2. 운영체제 기초</h2>
+<div class="key"><strong>모드와 시스템 호출</strong>
+<ul>
+<li>사용자 → 셸·응용 프로그램 → <b>시스템 호출</b> → 커널 → 하드웨어. 셸도 사용자 모드 프로그램이다.</li>
+<li>특권 명령은 <b>커널 모드</b>에서만. 커널 모드로 들어가는 길은 시스템 호출, 예외, 인터럽트뿐이고 사용자 프로그램이 모드 비트를 직접 바꿀 수 없다.</li>
+<li>문맥 교환 = CPU 상태(PC·레지스터)를 <b>PCB</b>에 저장하고 복원. 메모리를 디스크와 맞바꾸는 스와핑과 다르다.</li>
+</ul></div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 222" role="img">
+<title>프로세스 상태 전이: 생성, 준비, 실행, 대기, 종료</title>
+<defs><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<rect class="bx" x="20" y="45" width="90" height="40" rx="6"/><text class="t-c" x="65" y="70">생성</text>
+<rect class="bx-plain" x="180" y="45" width="120" height="40" rx="6"/><text class="t-c t-b" x="240" y="70">준비(Ready)</text>
+<rect class="bx-proc" x="430" y="45" width="120" height="40" rx="6"/><text class="t-c t-b" x="490" y="70">실행(Running)</text>
+<rect class="bx" x="620" y="45" width="80" height="40" rx="6"/><text class="t-c" x="660" y="70">종료</text>
+<rect class="bx-note" x="305" y="150" width="120" height="40" rx="6"/><text class="t-c t-b" x="365" y="175">대기(Blocked)</text>
+<path class="ln" d="M110,65H178" marker-end="url(#m2)"/>
+<path class="ln" d="M300,55H428" marker-end="url(#m2)"/><text class="t-c t-sk" x="365" y="46">디스패치</text>
+<path class="ln" d="M430,75H302" marker-end="url(#m2)"/><text class="t-c t-sk" x="365" y="95">시간 만료 · 선점</text>
+<path class="ln" d="M550,65H618" marker-end="url(#m2)"/>
+<path class="ln" d="M490,85V170H427" marker-end="url(#m2)"/><text class="t-sk" x="500" y="135">입출력 요청(블록)</text>
+<path class="ln" d="M305,170H240V87" marker-end="url(#m2)"/><text class="t-e t-sk" x="230" y="135">입출력 완료(웨이크업)</text>
+<text class="t-c t-sb" x="360" y="214">대기 → 실행, 준비 → 대기 전이는 없다</text>
+</svg>
+<figcaption><b>그림 2</b> 준비는 CPU만 기다리고, 대기는 사건을 기다린다. 깨어나면 준비 큐로 간다.</figcaption>
+</figure>
+
+<div class="tbl-wrap"><table>
+<thead><tr><th>주제</th><th>외울 것</th></tr></thead>
+<tbody>
+<tr><th>스케줄링</th><td><b>비선점</b>: FCFS, SJF, HRN / <b>선점</b>: RR, SRT, 다단계 피드백 큐. HRN 응답률 = (대기 + 서비스) ÷ 서비스, SJF의 기아를 완화</td></tr>
+<tr><th>교착 상태 4조건</th><td>상호 배제, 점유와 대기, <b>비선점</b>, 환형 대기. 네 개가 모두 성립해야 발생</td></tr>
+<tr><th>교착 상태 처리</th><td>예방(조건 하나 제거) / 회피(<b>은행원 알고리즘</b>, 안전 상태) / 탐지(자원 할당 그래프) / 복구(종료·자원 선점)</td></tr>
+<tr><th>페이징</th><td>고정 크기, <b>내부 단편화</b>. MMU가 페이지 테이블로 변환, TLB는 변환 캐시, 없는 페이지는 페이지 부재</td></tr>
+<tr><th>세그먼테이션</th><td>가변 크기, <b>외부 단편화</b></td></tr>
+</tbody></table></div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img">
+<title>프로세스 메모리 배치: 높은 주소의 스택부터 낮은 주소의 텍스트까지</title>
+<defs><marker id="m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<text class="t-e t-s" x="92" y="24">높은 주소</text><text class="t-e t-s" x="92" y="240">낮은 주소</text>
+<rect class="bx-cipher" x="100" y="10" width="200" height="40" rx="4"/><text class="t-c t-b" x="200" y="35">스택</text>
+<rect class="bx" x="100" y="50" width="200" height="60" rx="4"/><text class="t-c t-s" x="200" y="84">빈 공간</text>
+<path class="ln" d="M130,54V76" marker-end="url(#m3)"/><path class="ln" d="M270,106V84" marker-end="url(#m3)"/>
+<rect class="bx-key" x="100" y="110" width="200" height="40" rx="4"/><text class="t-c t-b" x="200" y="135">힙</text>
+<rect class="bx-note" x="100" y="150" width="200" height="30" rx="4"/><text class="t-c t-b" x="200" y="170">BSS</text>
+<rect class="bx-note" x="100" y="180" width="200" height="30" rx="4"/><text class="t-c t-b" x="200" y="200">데이터</text>
+<rect class="bx-proc" x="100" y="210" width="200" height="30" rx="4"/><text class="t-c t-b" x="200" y="230">텍스트</text>
+<text x="320" y="28">지역 변수 · 매개변수 · 복귀 주소</text><text class="t-s" x="320" y="46">아래(낮은 주소)로 자람 → 스택 오버플로의 표적</text>
+<text x="320" y="128">malloc 등 동적 할당</text><text class="t-s" x="320" y="146">위(높은 주소)로 자람</text>
+<text x="320" y="170">초깃값 없는 전역 · 정적 변수</text>
+<text x="320" y="200">초깃값 있는 전역 · 정적 변수</text>
+<text x="320" y="230">기계어 코드 (읽기 · 실행 전용)</text>
+</svg>
+<figcaption><b>그림 3</b> 스택과 힙은 빈 공간을 향해 마주 보고 자란다(x86 리눅스의 일반적인 배치).</figcaption>
+</figure>
+<div class="tip"><strong>주소 변환 계산</strong>페이지 크기 2<sup>n</sup>바이트 → 하위 n비트가 오프셋(그대로), 윗부분이 페이지 번호(프레임 번호로 교체). 4KB 페이지에서 0x3A7C, 페이지 3 → 프레임 9이면 물리 주소 0x9A7C.</div>
+
+<h2>3. 보호 방법과 보호 링</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 236" role="img">
+<title>보호 링 네 단계와 분리 네 가지의 구현 복잡도 순서</title>
+<defs><marker id="m4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<circle class="bx-plain" cx="120" cy="118" r="108"/><circle class="bx-note" cx="120" cy="118" r="82"/><circle class="bx-key" cx="120" cy="118" r="56"/><circle class="bx-proc" cx="120" cy="118" r="30"/>
+<text class="t-c t-b" x="120" y="123">링 0</text><text class="t-c t-s" x="120" y="80">링 1</text><text class="t-c t-s" x="120" y="54">링 2</text><text class="t-c t-s" x="120" y="28">링 3</text>
+<rect class="bx-proc" x="260" y="20" width="100" height="56" rx="6"/><text class="t-c t-b" x="310" y="44">물리적</text><text class="t-c t-s" x="310" y="64">별도 장비</text>
+<rect class="bx-proc" x="375" y="20" width="100" height="56" rx="6"/><text class="t-c t-b" x="425" y="44">시간적</text><text class="t-c t-s" x="425" y="64">다른 시간대</text>
+<rect class="bx-proc" x="490" y="20" width="100" height="56" rx="6"/><text class="t-c t-b" x="540" y="44">논리적</text><text class="t-c t-s" x="540" y="64">OS가 영역 통제</text>
+<rect class="bx-proc" x="605" y="20" width="100" height="56" rx="6"/><text class="t-c t-b" x="655" y="44">암호적</text><text class="t-c t-s" x="655" y="64">알아볼 수 없게</text>
+<path class="ln" d="M260,100H703" marker-end="url(#m4)"/>
+<text class="t-sk" x="260" y="120">구현 복잡도 낮음</text><text class="t-e t-sk" x="705" y="120">높음</text>
+<text class="t-sk" x="260" y="158">링 0 = 커널(권한 최고), 링 3 = 사용자 응용 프로그램</text>
+<text class="t-sk" x="260" y="180">바깥 링 → 안쪽 링은 시스템 호출 같은 관문으로만</text>
+<text class="t-sk" x="260" y="202">범용 운영체제는 링 0과 링 3만 사용</text>
+</svg>
+<figcaption><b>그림 4</b> 왼쪽은 보호 링, 오른쪽은 분리 네 가지. 물리적·시간적·논리적 순서로 공유는 늘고 보안 수준은 낮아진다.</figcaption>
+</figure>
+<div class="motive"><strong>왜 보안 운영체제인가</strong>응용 계층의 보안 제품은 관리자 권한이나 커널이 장악되면 우회된다 → 보안 기능을 <b>커널</b>에 넣어 root의 요청까지 정책으로 통제한다 → 그래도 커널 아래(부팅 과정, 펌웨어)는 남는다(TPM으로 연결).</div>
+
+<h2>4. 주요 기능 여섯 가지</h2>
+<div class="tbl-wrap"><table>
+<thead><tr><th>기능</th><th>한 줄 정의</th><th>핵심어</th></tr></thead>
+<tbody>
+<tr><th>식별 · 인증</th><td>누구인지 밝히고(식별) 그 주장을 확인(인증)</td><td>고유 식별자</td></tr>
+<tr><th>접근통제</th><td>DAC, MAC, RBAC를 커널이 집행</td><td>root도 통제</td></tr>
+<tr><th>객체 재사용 방지</th><td>반납된 메모리·디스크 블록을 재할당하기 전에 내용 삭제</td><td>잔여 정보</td></tr>
+<tr><th>완전한 조정</th><td>모든 접근을 빠짐없이 매번 검사</td><td>우회 불가</td></tr>
+<tr><th>신뢰 경로</th><td>사용자와 TCB가 직접 통신하는 통로 보장</td><td>Ctrl+Alt+Del, 가짜 로그온 화면 방지</td></tr>
+<tr><th>감사 · 감사 기록 축소</th><td>보안 사건을 기록하고, 의미 있는 것만 추림. 기록 자체도 보호</td><td>책임추적성</td></tr>
+</tbody></table></div>
+
+<h2>5. 참조 모니터 · 보안 커널 · TCB</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 236" role="img">
+<title>주체의 접근이 TCB 안의 보안 커널이 구현한 참조 모니터를 거쳐 객체에 이른다</title>
+<defs><marker id="m5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<rect class="ln-dash" x="190" y="10" width="340" height="216" rx="10"/>
+<text class="t-c t-sk" x="360" y="32">TCB = H/W · F/W · S/W 보호 메커니즘 전체</text>
+<rect class="bx-key" x="220" y="44" width="280" height="150" rx="8"/>
+<text class="t-c t-b" x="360" y="68">보안 커널 = 참조 모니터의 구현</text>
+<rect class="bx-proc" x="270" y="92" width="180" height="50" rx="6"/>
+<text class="t-c t-b" x="360" y="114">참조 모니터</text><text class="t-c t-s" x="360" y="132">추상 개념 · 접근 중재</text>
+<text class="t-c t-s" x="360" y="166">보안 커널 DB에서 규칙 조회</text><text class="t-c t-s" x="360" y="184">감사 기록에 사건 기록</text>
+<text class="t-c t-s" x="360" y="216">점선 = 보안 경계(Security Perimeter)</text>
+<rect class="bx-plain" x="20" y="92" width="120" height="50" rx="6"/><text class="t-c t-b" x="80" y="122">주체</text>
+<rect class="bx-plain" x="580" y="92" width="120" height="50" rx="6"/><text class="t-c t-b" x="640" y="122">객체</text>
+<path class="ln" d="M140,117H268" marker-end="url(#m5)"/><text class="t-c t-s" x="166" y="109">요청</text>
+<path class="ln" d="M450,117H578" marker-end="url(#m5)"/><text class="t-c t-s" x="555" y="109">허용만</text>
+</svg>
+<figcaption><b>그림 5</b> 참조 모니터(개념) ⊂ 보안 커널(구현) ⊂ TCB(전체). 주체는 객체에 직접 닿지 못한다.</figcaption>
+</figure>
+<div class="tbl-wrap"><table>
+<thead><tr><th>참조 모니터의 조건</th><th>뜻</th><th>다른 표현</th></tr></thead>
+<tbody>
+<tr><th>격리성(Isolation)</th><td>부정 조작으로부터 보호</td><td>변조 방지(tamperproof)</td></tr>
+<tr><th>완전성(Completeness)</th><td>우회할 수 없고 모든 접근에서 호출</td><td>우회 불가, 항상 호출</td></tr>
+<tr><th>검증 가능성(Verifiability)</th><td>분석·시험할 수 있을 만큼 작고 단순</td><td>TCB 최소화의 이유</td></tr>
+</tbody></table></div>
+
+<h2>6. TPM · 신뢰 사슬 · 보안 부팅</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 232" role="img">
+<title>신뢰 사슬의 측정값이 PCR에 쌓이고, PCR이 봉인과 원격 증명의 근거가 된다</title>
+<defs><marker id="m6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker><marker id="m6d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah-dash"/></marker></defs>
+<rect class="bx-key" x="20" y="10" width="140" height="40" rx="6"/><text class="t-c t-b" x="90" y="35">CRTM</text>
+<rect class="bx" x="200" y="10" width="140" height="40" rx="6"/><text class="t-c t-b" x="270" y="35">UEFI 펌웨어</text>
+<rect class="bx" x="380" y="10" width="140" height="40" rx="6"/><text class="t-c t-b" x="450" y="35">부트로더</text>
+<rect class="bx" x="560" y="10" width="140" height="40" rx="6"/><text class="t-c t-b" x="630" y="35">운영체제 커널</text>
+<path class="ln" d="M160,30H198" marker-end="url(#m6)"/><path class="ln" d="M340,30H378" marker-end="url(#m6)"/><path class="ln" d="M520,30H558" marker-end="url(#m6)"/>
+<rect class="bx-proc" x="200" y="98" width="320" height="50" rx="6"/>
+<text class="t-c t-b" x="360" y="119">TPM의 PCR</text><text class="t-c t-s" x="360" y="138">새 PCR = Hash( 기존 PCR ‖ 측정값 )</text>
+<path class="ln-dash" d="M90,50V123H198" marker-end="url(#m6d)"/><text class="t-s" x="97" y="78">다음 단계 측정</text>
+<path class="ln-dash" d="M270,50V96" marker-end="url(#m6d)"/><text class="t-s" x="277" y="78">측정</text>
+<path class="ln-dash" d="M450,50V96" marker-end="url(#m6d)"/><text class="t-s" x="457" y="78">측정</text>
+<path class="ln" d="M280,148V164H190V178" marker-end="url(#m6)"/><path class="ln" d="M440,148V164H530V178" marker-end="url(#m6)"/>
+<rect class="bx-key" x="40" y="180" width="300" height="44" rx="6"/><text class="t-c t-b" x="190" y="199">봉인</text><text class="t-c t-s" x="190" y="216">PCR이 같을 때만 키 해제 (BitLocker)</text>
+<rect class="bx-note" x="380" y="180" width="300" height="44" rx="6"/><text class="t-c t-b" x="530" y="199">원격 증명</text><text class="t-c t-s" x="530" y="216">PCR에 AIK로 서명해 외부에 증명</text>
+</svg>
+<figcaption><b>그림 6</b> 측정한 뒤에 실행한다(단순화). 한 단계라도 바뀌면 최종 PCR이 달라져 봉인이 풀리지 않는다.</figcaption>
+</figure>
+<div class="tbl-wrap"><table>
+<thead><tr><th>구분</th><th>보안 부팅(Secure Boot)</th><th>측정 부팅(Measured Boot)</th></tr></thead>
+<tbody>
+<tr><th>하는 일</th><td>전자서명을 <b>검증하고 차단</b></td><td>해시를 <b>측정하고 기록</b></td></tr>
+<tr><th>주체</th><td>UEFI 펌웨어(허용 목록 db, 금지 목록 dbx)</td><td>각 부팅 단계 + TPM의 PCR</td></tr>
+<tr><th>TPM</th><td>없어도 동작</td><td>필요</td></tr>
+<tr><th>판단 시점</th><td>실행 직전</td><td>나중에(봉인 해제, 원격 증명)</td></tr>
+</tbody></table></div>
+<div class="key"><strong>BitLocker의 키 계층</strong>볼륨 ← FVEK로 암호화 ← VMK로 암호화 ← TPM이 보호(PCR에 봉인). 디스크만 떼어 가면 풀어 줄 TPM이 없고, 부팅 구성 요소가 바뀌면 PCR이 달라져 복구 키를 요구한다. TPM 전용보다 TPM + PIN이 안전하다.</div>
+
+<h2>7. 가상화 보안</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 222" role="img">
+<title>Type 1과 Type 2 하이퍼바이저의 계층 구조와 가상 머신 탈출 경로</title>
+<defs><marker id="m7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah-bad"/></marker></defs>
+<rect class="bx-plain" x="40" y="55" width="135" height="45" rx="6"/><text class="t-c" x="107" y="82">게스트 OS 1</text>
+<rect class="bx-plain" x="195" y="55" width="135" height="45" rx="6"/><text class="t-c" x="262" y="82">게스트 OS 2</text>
+<rect class="bx-proc" x="40" y="108" width="290" height="50" rx="6"/><text class="t-c t-b" x="185" y="149">하이퍼바이저</text>
+<rect class="bx" x="40" y="166" width="290" height="30" rx="6"/><text class="t-c" x="185" y="186">하드웨어</text>
+<path class="ln-bad" d="M107,100V122H262V102" marker-end="url(#m7)"/>
+<text class="t-c t-sk" x="185" y="215">Type 1 · 베어메탈 (ESXi, Xen)</text>
+<rect class="bx-plain" x="390" y="12" width="135" height="40" rx="6"/><text class="t-c" x="457" y="37">게스트 OS 1</text>
+<rect class="bx-plain" x="545" y="12" width="135" height="40" rx="6"/><text class="t-c" x="612" y="37">게스트 OS 2</text>
+<rect class="bx-proc" x="390" y="60" width="290" height="40" rx="6"/><text class="t-c t-b" x="535" y="85">하이퍼바이저</text>
+<rect class="bx-note" x="390" y="108" width="290" height="50" rx="6"/><text class="t-c" x="535" y="138">호스트 OS</text>
+<rect class="bx" x="390" y="166" width="290" height="30" rx="6"/><text class="t-c" x="535" y="186">하드웨어</text>
+<text class="t-c t-sk" x="535" y="215">Type 2 · 호스트형 (VirtualBox, Workstation)</text>
+</svg>
+<figcaption><b>그림 7</b> 붉은 선이 가상 머신 탈출이다. 게스트가 하이퍼바이저의 취약점으로 격리를 벗어나 다른 게스트에 닿는다.</figcaption>
+</figure>
+<div class="tip"><strong>가상 머신 탈출 대응</strong>하이퍼바이저·가상화 소프트웨어의 신속한 패치, 쓰지 않는 가상 장치와 공유 기능(공유 폴더·클립보드) 제거, 보안 수준이 다른 가상 머신은 다른 물리 호스트에, 관리 인터페이스는 별도 관리망으로.</div>
+
+<h2>8. 숫자 암기 카드</h2>
+<div class="cards">
+<div class="card"><h4>3 — 참조 모니터의 조건</h4><ul>
+<li>격리성 · 완전성 · 검증 가능성</li>
+<li>개념 → 구현(보안 커널) → 전체(TCB)</li>
+</ul></div>
+<div class="card"><h4>4 — 분리</h4><ul>
+<li>물리적 → 시간적 → 논리적 → 암호적</li>
+<li>이 순서로 구현이 복잡해진다</li>
+</ul></div>
+<div class="card"><h4>4 — 교착 상태 조건</h4><ul>
+<li>상호 배제 · 점유와 대기 · 비선점 · 환형 대기</li>
+<li>처리도 넷: 예방 · 회피 · 탐지 · 복구</li>
+</ul></div>
+<div class="card"><h4>4 — 보호 링</h4><ul>
+<li>링 0(커널) ~ 링 3(응용)</li>
+<li>번호가 작을수록 권한이 높다</li>
+</ul></div>
+<div class="card"><h4>5 — 프로세스 상태</h4><ul>
+<li>생성 · 준비 · 실행 · 대기 · 종료</li>
+<li>디스패치 / 시간 만료 / 블록 / 웨이크업</li>
+</ul></div>
+<div class="card"><h4>TPM의 키 셋과 기능 넷</h4><ul>
+<li>EK(신원) · SRK(저장 루트) · AIK(증명 서명)</li>
+<li>키 보관 · 봉인 · 원격 증명 · 무결성 측정</li>
+<li>표준화 기구는 TCG</li>
+</ul></div>
+</div>
+
+<h2>9. 시험 함정 TOP 10</h2>
+<div class="trap"><strong>1. 교착 상태의 조건이 "선점"?</strong>비선점이다. 빼앗을 수 있으면 교착 상태는 풀린다.</div>
+<div class="trap"><strong>2. 은행원 알고리즘은 예방? 탐지?</strong>회피다. 예방은 조건 제거(자원 번호 순서 요청 = 환형 대기 부정), 탐지는 자원 할당 그래프.</div>
+<div class="trap"><strong>3. 대기에서 곧바로 실행?</strong>입출력이 끝나면 준비 상태로 간다. 대기 → 실행 전이는 없다.</div>
+<div class="trap"><strong>4. 페이징은 외부 단편화?</strong>페이징 = 고정 크기 = 내부 단편화, 세그먼테이션 = 가변 크기 = 외부 단편화.</div>
+<div class="trap"><strong>5. 스택과 힙 뒤바꾸기</strong>지역 변수·복귀 주소는 스택(아래로), malloc은 힙(위로). 초깃값 없는 전역 변수는 힙이 아니라 BSS.</div>
+<div class="trap"><strong>6. 분리 순서의 기준</strong>물리적 → 시간적 → 논리적 → 암호적은 "구현 복잡도가 높아지는" 순서다. 보안 수준 순서를 묻는지 확인한다.</div>
+<div class="trap"><strong>7. 보호 링의 방향</strong>권한은 안쪽(링 0)이 높다. 통제받는 것은 바깥에서 안으로 들어가는 접근이다.</div>
+<div class="trap"><strong>8. 참조 모니터와 보안 커널 바꿔치기</strong>참조 모니터 = 추상 개념, 보안 커널 = 그 구현, TCB = 보호 메커니즘 전체. TCB는 작을수록 좋다. 완전성(Completeness)은 무결성(Integrity)이 아니다.</div>
+<div class="trap"><strong>9. 신뢰 경로와 객체 재사용 방지</strong>가짜 로그온 화면을 막는 것 = 신뢰 경로, 남은 데이터를 지우고 재할당 = 객체 재사용 방지, 모든 접근 검사 = 완전한 조정.</div>
+<div class="trap"><strong>10. 보안 부팅 = PCR 비교?</strong>보안 부팅은 서명 검증·차단(TPM 불필요), 측정 부팅이 PCR 기록. PCR은 직접 쓸 수 없고 확장만 된다. EK 개인키는 TPM 밖으로 나오지 않는다. 봉인(로컬에서 키 해제)과 원격 증명(외부에 상태 증명)도 구분한다.</div>
+</body>
+</html>

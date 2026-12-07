@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>윈도우 서버 보안 — 문제편 | 정보보안기사 2권 개념+문제집</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<p class="book-head">2권 개념+문제집 · PART 04 시스템 보안 · SECTION 14</p>
+<h1>윈도우 서버 보안 — 문제편</h1>
+<p class="lead">윈도우 서버 보안에서 되풀이해 출제되는 유형을 42문제로 묶었다. 1~28번은 필기형 4지선다, 29~42번은 실기형(단답형 3문제, 서술형 3문제, 실무형 8문제)이다. 윈도우 구조와 파일 시스템, 인증 구조, 계정과 SID, 공유와 널 세션, 레지스트리, 서버 취약점 점검, 이벤트 로그, 명령 순서로 배열했다. 이 섹션은 실기에서 출력과 로그를 주고 해석하게 하는 문제가 많으므로, 실기형은 답을 직접 써 본 뒤 해설의 채점 포인트와 맞춰 본다.</p>
+
+<div class="tip"><strong>푸는 요령</strong>
+<ul>
+<li>SID 문제는 맨 끝 숫자(RID)부터 본다. 500은 기본 관리자, 501은 Guest, 1000 이상은 나중에 만든 계정이다. 계정 이름은 바꿀 수 있어도 RID는 바뀌지 않는다.</li>
+<li>이벤트 로그 문제는 「이벤트 ID → 로그온 유형 → 계정과 원본 주소」 순서로 읽고, 시간순으로 이어 한 줄의 이야기로 만든다.</li>
+<li>양호·취약 판정 문제는 기준값을 숫자로 쓴다. "강하게 설정한다"가 아니라 "최소 길이 8자 이상"처럼 쓴다.</li>
+<li><span class="tag hot">빈출</span> 표시가 붙은 문제는 값과 표현만 바뀌어 거듭 나오는 유형이다.</li>
+</ul>
+</div>
+
+<h2>필기형 (01~28)</h2>
+
+<section class="q" id="q01">
+  <div class="q-head"><span class="q-no">01</span><span class="tag pilgi">필기</span><span class="tag">윈도우 구조</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">다음 그림은 윈도우 운영체제의 계층 구조를 단순화한 것이다. (가)~(다)에 들어갈 구성 요소를 순서대로 나열한 것은?</p>
+  <figure class="fig">
+    <svg viewBox="0 0 720 300" role="img" xmlns="http://www.w3.org/2000/svg">
+      <title>윈도우 계층 구조: 사용자 모드 아래 커널 모드에 세 계층이 있고 맨 아래에 하드웨어가 있다</title>
+      <rect class="bx" x="10" y="8" width="700" height="72" rx="8"/>
+      <text class="t-s" x="22" y="28">사용자 모드 (Ring 3)</text>
+      <rect class="bx-plain" x="150" y="38" width="170" height="32" rx="5"/>
+      <text class="t-c" x="235" y="59">응용 프로그램</text>
+      <rect class="bx-plain" x="360" y="38" width="250" height="32" rx="5"/>
+      <text class="t-c" x="485" y="59">환경 서브시스템 (Win32 등)</text>
+      <rect class="bx" x="10" y="94" width="700" height="154" rx="8"/>
+      <text class="t-s" x="22" y="114">커널 모드 (Ring 0)</text>
+      <rect class="bx-proc" x="30" y="122" width="660" height="34" rx="5"/>
+      <text class="t-b" x="44" y="144">( 다 )</text>
+      <text x="110" y="144">I/O · 객체 · 보안 참조 · 프로세스 · 가상 메모리 등 기능별 모듈의 모음</text>
+      <rect class="bx-key" x="30" y="164" width="660" height="34" rx="5"/>
+      <text class="t-b" x="44" y="186">( 나 )</text>
+      <text x="110" y="186">스레드 스케줄링 · 인터럽트 처리 · 프로세서 동기화</text>
+      <rect class="bx-note" x="30" y="206" width="660" height="34" rx="5"/>
+      <text class="t-b" x="44" y="228">( 가 )</text>
+      <text x="110" y="228">하드웨어마다 다른 차이를 감추고 위 계층에 같은 인터페이스를 제공</text>
+      <rect class="bx" x="10" y="260" width="700" height="32" rx="8"/>
+      <text class="t-c" x="360" y="281">하드웨어 (CPU · 메모리 · 주변 장치)</text>
+    </svg>
+    <figcaption><b>그림 14-P1</b> 윈도우 계층 구조(단순화). 아래에서 위로 (가), (나), (다) 순서이다.</figcaption>
+  </figure>
+  <ol class="choices">
+    <li>마이크로커널 – HAL – 관리자 모듈(Executive)</li>
+    <li>HAL – 관리자 모듈(Executive) – 마이크로커널</li>
+    <li>HAL – 마이크로커널 – 관리자 모듈(Executive)</li>
+    <li>장치 드라이버 – HAL – 환경 서브시스템</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 하드웨어 바로 위가 HAL, 그 위가 마이크로커널, 그 위가 기능별 관리자 모듈이다.</p>
+    <ul>
+      <li>① 틀리다. 하드웨어의 차이를 감추는 계층은 마이크로커널이 아니라 HAL(Hardware Abstraction Layer, 하드웨어 추상화 계층)이다.</li>
+      <li>② 틀리다. 스레드 스케줄링과 인터럽트 처리는 마이크로커널의 일이고, 관리자 모듈은 그 위에서 자원별 서비스를 제공한다.</li>
+      <li>③ 옳다. (가) HAL, (나) 마이크로커널, (다) 관리자 모듈이다.</li>
+      <li>④ 틀리다. 환경 서브시스템은 사용자 모드에 있으며 그림에서도 위쪽에 따로 그려져 있다.</li>
+    </ul>
+    <p>관련 개념: HAL이 하드웨어 차이를 흡수하므로 그 위 계층은 하드웨어가 달라져도 같은 코드로 동작한다. 응용 프로그램은 사용자 모드에서 돌고, 하드웨어에 직접 손대는 일은 커널 모드를 거쳐야만 하도록 나눠 놓은 것이 보호의 출발점이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q02">
+  <div class="q-head"><span class="q-no">02</span><span class="tag pilgi">필기</span><span class="tag">관리자 모듈</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">윈도우 커널 모드의 관리자 모듈에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>객체 관리자(Object Manager)는 물리 메모리와 페이지 파일을 관리하여 프로세스마다 가상 주소 공간을 할당한다.</li>
+    <li>입출력 관리자(I/O Manager)는 응용 프로그램의 입출력 요청을 장치 드라이버로 전달하고 그 결과를 돌려준다.</li>
+    <li>보안 참조 모니터(Security Reference Monitor)는 객체에 접근하려는 주체의 권한을 검사하고 감사 메시지를 만든다.</li>
+    <li>프로세스 관리자(Process Manager)는 프로세스와 스레드를 만들고 없애는 일을 맡는다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 가상 주소 공간과 페이징은 가상 메모리 관리자(Virtual Memory Manager)의 일이다.</p>
+    <ul>
+      <li>① 틀리다. 객체 관리자는 파일, 포트, 프로세스, 스레드 같은 시스템 자원을 객체로 만들고 이름과 핸들을 관리한다. 메모리 할당과 페이징은 가상 메모리 관리자가 한다.</li>
+      <li>② 옳다. 입출력 관리자는 응용 프로그램과 장치 드라이버 사이에서 입출력 요청을 중계한다.</li>
+      <li>③ 옳다. 보안 참조 모니터는 접근 토큰과 객체의 접근 제어 목록을 비교해 허용 여부를 정하고, 감사 정책에 따라 감사 메시지를 만든다.</li>
+      <li>④ 옳다. 프로세스와 스레드의 생성과 종료는 프로세스 관리자가 맡는다.</li>
+    </ul>
+    <p>관련 개념: 관리자 모듈은 자원 종류별로 역할을 나눈 집합이다. 시험은 이름과 역할을 엇갈리게 짝지어 내므로 「객체 = 자원에 이름 붙이기, 가상 메모리 = 주소 공간, 보안 참조 = 접근 검사」로 묶어 둔다.</p>
+  </details>
+</section>
+
+<section class="q" id="q03">
+  <div class="q-head"><span class="q-no">03</span><span class="tag pilgi">필기</span><span class="tag">FAT와 NTFS</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">윈도우 파일 시스템에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>FAT32에서는 파일 하나의 크기가 4GB를 넘을 수 없다.</li>
+    <li>NTFS는 MFT(Master File Table)에 파일마다 레코드를 두어 이름, 시각, 보안 정보 같은 속성을 기록한다.</li>
+    <li>NTFS는 변경 내역을 로그로 남겨 장애 뒤 복구를 돕고, 압축, 암호화(EFS), 디스크 할당량 기능을 제공한다.</li>
+    <li>FAT32도 파일과 폴더 단위의 접근 제어 목록(ACL)과 감사 기능을 제공하므로, 여러 사용자가 쓰는 서버의 데이터 볼륨으로 NTFS와 동등하게 쓸 수 있다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> FAT 계열에는 파일별 접근 권한과 감사 기능이 없다.</p>
+    <ul>
+      <li>① 옳다. FAT32는 파일 크기를 32비트로 기록하므로 한 파일이 4GB에 이를 수 없다.</li>
+      <li>② 옳다. NTFS의 중심은 MFT이며, 파일과 폴더마다 MFT 레코드가 있고 그 안에 속성이 들어간다.</li>
+      <li>③ 옳다. NTFS는 저널링으로 일관성을 지키고, 압축·EFS·디스크 할당량(쿼터)을 지원한다.</li>
+      <li>④ 틀리다. FAT32는 사용자별 권한을 줄 방법이 없어 누구나 모든 파일을 읽고 고칠 수 있다. 서버의 볼륨은 NTFS로 구성해야 한다.</li>
+    </ul>
+    <p>관련 개념: FAT는 한 사람이 쓰는 PC를 전제로 만든 단순한 구조여서 보안 기능이 없다. 다중 사용자 서버에서 "누가 무엇을 할 수 있는지"와 "누가 무엇을 했는지"를 파일 시스템 수준에서 다루려고 NTFS가 나왔다. 취약점 점검 항목에도 "NTFS 파일 시스템 사용"이 들어 있다.</p>
+  </details>
+</section>
+
+<section class="q" id="q04">
+  <div class="q-head"><span class="q-no">04</span><span class="tag pilgi">필기</span><span class="tag">NTFS 권한</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">사용자 lee는 그룹 A, B, C에 모두 속해 있다. NTFS 볼륨의 파일 plan.xlsx에 다음과 같이 권한이 설정되어 있을 때, lee가 이 파일에 대해 실제로 할 수 있는 작업은? (lee 개인에게 직접 준 권한은 없다.)</p>
+  <div class="q-box">
+    <table>
+      <thead><tr><th>대상</th><th>권한</th><th class="c">허용/거부</th></tr></thead>
+      <tbody>
+        <tr><td>그룹 A</td><td>읽기</td><td class="c">허용</td></tr>
+        <tr><td>그룹 B</td><td>쓰기</td><td class="c">허용</td></tr>
+        <tr><td>그룹 C</td><td>쓰기</td><td class="c">거부</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ol class="choices">
+    <li>읽기와 쓰기를 모두 할 수 있다.</li>
+    <li>읽기만 할 수 있다.</li>
+    <li>쓰기만 할 수 있다.</li>
+    <li>읽기와 쓰기를 모두 할 수 없다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 허용 권한은 누적되어 읽기와 쓰기가 되지만, 쓰기에는 거부가 걸려 있어 읽기만 남는다.</p>
+    <ul>
+      <li>① 틀리다. 누적 규칙만 적용하고 "거부가 허용보다 우선한다"는 규칙을 빼먹은 답이다.</li>
+      <li>② 옳다. 허용의 합은 읽기 + 쓰기이고, 그룹 C의 쓰기 거부가 그룹 B의 쓰기 허용을 이긴다. 읽기에는 거부가 없으므로 그대로 남는다.</li>
+      <li>③ 틀리다. 거부된 것은 쓰기이지 읽기가 아니다.</li>
+      <li>④ 틀리다. 거부는 지정한 권한(쓰기)에만 적용된다. 한 그룹에 거부가 있다고 모든 권한이 사라지지는 않는다.</li>
+    </ul>
+    <p>관련 개념: NTFS 권한은 ① 여러 그룹의 허용을 더하고(누적), ② 거부가 허용보다 우선하며, ③ 파일에 준 권한이 폴더에 준 권한보다 우선한다. 거부를 먼저 두는 까닭은 "이 사람만은 안 된다"는 예외를 그룹 구성과 관계없이 확실히 보장하기 위해서이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q05">
+  <div class="q-head"><span class="q-no">05</span><span class="tag pilgi">필기</span><span class="tag">NTFS 권한 규칙</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">NTFS 접근 권한과 공유 권한이 적용되는 규칙에 대한 다음 설명 가운데 옳은 것만을 모두 고른 것은?</p>
+  <div class="q-box">
+    <p>ㄱ. 사용자가 여러 그룹에 속해 있으면 개인 권한과 각 그룹의 허용 권한이 모두 더해져 적용된다.</p>
+    <p>ㄴ. 파일에 설정한 권한은 그 파일이 들어 있는 폴더에 설정한 권한보다 우선한다.</p>
+    <p>ㄷ. 같은 권한에 허용과 거부가 함께 걸려 있으면 허용이 우선한다.</p>
+    <p>ㄹ. 네트워크로 공유 폴더에 접근할 때 공유 권한과 NTFS 권한이 다르면 둘 가운데 더 넓은 권한이 적용된다.</p>
+  </div>
+  <ol class="choices">
+    <li>ㄱ, ㄷ</li>
+    <li>ㄴ, ㄹ</li>
+    <li>ㄱ, ㄴ</li>
+    <li>ㄱ, ㄴ, ㄹ</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> ㄱ과 ㄴ이 옳다. ㄷ은 거부가 우선이고, ㄹ은 더 제한적인 쪽이 적용된다.</p>
+    <ul>
+      <li>① 틀리다. ㄷ이 틀렸다. 허용과 거부가 겹치면 거부가 이긴다.</li>
+      <li>② 틀리다. ㄹ이 틀렸다. 공유 권한과 NTFS 권한을 모두 통과해야 하므로 결과는 둘 가운데 더 제한적인 권한이다.</li>
+      <li>③ 옳다. ㄱ은 누적 규칙, ㄴ은 파일 권한 우선 규칙이다.</li>
+      <li>④ 틀리다. ㄹ이 섞여 있다.</li>
+    </ul>
+    <p>관련 개념: 공유 권한은 네트워크로 들어올 때만 검사하는 문이고, NTFS 권한은 로컬이든 네트워크든 항상 검사하는 문이다. 두 문을 차례로 지나야 하므로 좁은 쪽이 결과가 된다. 서버에 직접 로그온하면 공유 권한은 적용되지 않는다.</p>
+  </details>
+</section>
+
+<section class="q" id="q06">
+  <div class="q-head"><span class="q-no">06</span><span class="tag pilgi">필기</span><span class="tag">복사와 이동</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">NTFS 볼륨에서 파일을 복사하거나 이동할 때 그 파일에 직접 지정해 둔 접근 권한이 어떻게 되는지에 대한 설명으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>같은 NTFS 볼륨 안의 다른 폴더로 이동하면 원래 권한이 유지된다.</li>
+    <li>같은 NTFS 볼륨 안의 다른 폴더로 복사하면 원래 권한이 유지된다.</li>
+    <li>다른 NTFS 볼륨의 폴더로 이동하면 원래 권한이 유지된다.</li>
+    <li>FAT32 볼륨으로 복사해도 NTFS에서 지정한 권한이 그대로 따라간다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 같은 볼륨 안의 이동만 원래 권한을 유지한다. 나머지는 모두 대상 폴더의 권한을 물려받는다.</p>
+    <ul>
+      <li>① 옳다. 같은 볼륨 안의 이동은 데이터를 새로 쓰지 않고 위치 정보만 바꾸므로 파일에 붙어 있던 권한이 그대로 남는다.</li>
+      <li>② 틀리다. 복사는 대상 폴더에 새 파일을 만드는 일이므로 대상 폴더의 권한을 상속한다.</li>
+      <li>③ 틀리다. 다른 볼륨으로의 이동은 "복사한 뒤 원본 삭제"로 처리되므로 대상 폴더의 권한을 상속한다.</li>
+      <li>④ 틀리다. FAT32에는 권한을 저장할 곳이 없으므로 NTFS 권한이 사라진다.</li>
+    </ul>
+    <p>관련 개념: 「새 파일이 만들어지는가」만 따지면 된다. 새로 만들어지면 대상 폴더의 권한을 상속하고, 만들어지지 않으면(같은 볼륨 안의 이동) 유지된다. 접근이 제한된 파일을 권한이 느슨한 폴더로 복사하면 보호가 풀린다는 점이 보안상 요점이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q07">
+  <div class="q-head"><span class="q-no">07</span><span class="tag pilgi">필기</span><span class="tag">EFS와 BitLocker</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">윈도우의 암호화 기능인 EFS와 BitLocker에 대한 설명으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>EFS는 볼륨 전체를 섹터 단위로 암호화하며, 운영체제가 부팅되기 전에 PIN을 요구하도록 구성할 수 있다.</li>
+    <li>BitLocker는 볼륨 단위로 암호화하고 TPM과 연계해 키를 보호할 수 있어, 디스크를 떼어 다른 시스템에 연결해 읽으려는 공격을 막는 데 적합하다.</li>
+    <li>EFS로 암호화한 파일을 그 사용자가 FAT32로 포맷된 USB 메모리로 복사해도 파일은 암호화된 상태로 저장된다.</li>
+    <li>BitLocker는 파일마다 사용자 인증서로 암호화하므로, 같은 서버에 로그온한 다른 사용자가 서로의 파일을 읽지 못하게 하는 것이 주된 목적이다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> BitLocker는 볼륨 단위, EFS는 파일·폴더 단위이다.</p>
+    <ul>
+      <li>① 틀리다. 볼륨 전체 암호화와 부팅 전 인증은 BitLocker의 특징이다. EFS는 NTFS의 파일·폴더 단위 암호화이다.</li>
+      <li>② 옳다. BitLocker는 볼륨을 통째로 암호화하므로 서버나 노트북을 도난당해 디스크를 다른 장비에 붙여도 내용을 읽을 수 없다.</li>
+      <li>③ 틀리다. EFS는 NTFS의 기능이다. FAT32에는 암호화 속성을 담을 수 없어 복사 과정에서 복호화된 평문이 저장된다.</li>
+      <li>④ 틀리다. 사용자별 인증서(공개키)로 파일 암호화 키를 감싸 사용자 사이를 구분하는 것은 EFS이다. BitLocker는 부팅된 뒤 권한 있는 사용자에게는 볼륨 전체를 평문처럼 보여 준다.</li>
+    </ul>
+    <p>관련 개념: NTFS 권한은 운영체제가 살아 있을 때만 지켜진다. 디스크를 떼어 가면 권한 검사를 건너뛸 수 있으므로 저장 데이터 자체를 암호화해야 했고, 그 답이 파일 단위의 EFS와 볼륨 단위의 BitLocker이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q08">
+  <div class="q-head"><span class="q-no">08</span><span class="tag pilgi">필기</span><span class="tag">ADS</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">NTFS 볼륨에서 다음과 같이 명령을 실행하였다. 이 결과에 대한 설명으로 옳지 않은 것은?</p>
+  <pre><code>C:\work&gt; echo hello&gt; memo.txt
+C:\work&gt; echo secret&gt; memo.txt:hide.txt
+C:\work&gt; dir
+2026-03-02  오전 10:15                 7 memo.txt
+C:\work&gt; dir /r
+2026-03-02  오전 10:15                 7 memo.txt
+                                       8 memo.txt:hide.txt:$DATA</code></pre>
+  <ol class="choices">
+    <li>한 파일에 기본 데이터 외에 이름이 붙은 데이터 스트림을 더 붙일 수 있는 NTFS의 대체 데이터 스트림(ADS) 기능을 쓴 것이다.</li>
+    <li>옵션 없이 실행한 <code>dir</code>에는 hide.txt 스트림이 나타나지 않고, memo.txt의 크기도 7바이트로만 표시된다.</li>
+    <li>공격자가 악성 파일이나 수집한 정보를 정상 파일 뒤에 숨기는 데 악용할 수 있으므로 <code>dir /r</code> 같은 방법으로 점검한다.</li>
+    <li>memo.txt를 FAT32로 포맷된 USB 메모리로 복사하면 hide.txt 스트림도 함께 복사되어 유지된다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> ADS는 NTFS에만 있는 구조여서 FAT32로 복사하면 기본 스트림만 남는다.</p>
+    <ul>
+      <li>① 옳다. <code>파일이름:스트림이름</code> 형식으로 쓰면 그 파일에 대체 데이터 스트림이 만들어진다.</li>
+      <li>② 옳다. 출력에서 보듯 일반 <code>dir</code>는 기본 스트림의 크기 7바이트만 보여 준다. 숨은 8바이트는 탐색기에도 나타나지 않는다.</li>
+      <li>③ 옳다. 눈에 띄지 않는다는 점 때문에 은닉 수단으로 쓰인다. <code>dir /r</code>이 스트림까지 보여 준다.</li>
+      <li>④ 틀리다. FAT32에는 스트림을 저장할 구조가 없다. 복사하면 기본 스트림 7바이트만 넘어가고 hide.txt는 사라진다.</li>
+    </ul>
+    <p>관련 개념: ADS는 본래 다른 운영체제의 파일 부가 정보를 함께 보관하려고 둔 호환 기능이다. 윈도우 자신도 인터넷에서 내려받은 파일에 <code>Zone.Identifier</code> 스트림을 붙여 출처를 표시한다. 정상 용도와 은닉 용도를 구분해 보는 문제는 실기형 39번에서 다룬다.</p>
+  </details>
+</section>
+
+<section class="q" id="q09">
+  <div class="q-head"><span class="q-no">09</span><span class="tag pilgi">필기</span><span class="tag">LSA·SAM·SRM</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">다음은 윈도우 인증과 접근 통제에 관여하는 구성 요소에 대한 설명이다. (가)~(다)에 해당하는 것을 순서대로 나열한 것은?</p>
+  <div class="q-box">
+    <p>(가) 모든 계정의 로그인을 검증하고, 계정 이름과 SID를 대응시키며, 접근 토큰을 만들고 감사 로그를 기록한다. 윈도우 보안 서브시스템의 중심이다.</p>
+    <p>(나) 사용자와 그룹의 계정 정보, 패스워드 해시를 저장하는 데이터베이스이다. 입력된 로그인 정보와 이곳의 정보를 비교해 인증 여부를 정한다.</p>
+    <p>(다) 사용자의 SID를 바탕으로 파일이나 디렉터리에 대한 접근을 허용할지 결정하고, 그 결과에 대한 감사 메시지를 만든다.</p>
+  </div>
+  <ol class="choices">
+    <li>LSA – SAM – SRM</li>
+    <li>SAM – LSA – SRM</li>
+    <li>LSA – SRM – SAM</li>
+    <li>SRM – SAM – LSA</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 검증과 토큰 생성은 LSA, 계정 데이터베이스는 SAM, 접근 허용 결정은 SRM이다.</p>
+    <ul>
+      <li>① 옳다. (가) LSA(Local Security Authority), (나) SAM(Security Account Manager), (다) SRM(Security Reference Monitor)이다.</li>
+      <li>② 틀리다. SAM은 저장소이다. 로그인을 검증하고 토큰을 만드는 주체는 LSA이다.</li>
+      <li>③ 틀리다. (나)는 계정 데이터베이스이므로 SAM이다. SRM은 접근을 검사하는 쪽이다.</li>
+      <li>④ 틀리다. (가)와 (다)가 바뀌었다. SRM은 로그인을 검증하지 않는다.</li>
+    </ul>
+    <p>관련 개념: 「LSA가 판정하고, SAM이 보관하고, SRM이 지킨다」로 외운다. 감사와 관련해서는 SRM이 감사 메시지를 만들고 LSA가 그것을 로그로 기록한다는 분업이 선지에 자주 나온다.</p>
+  </details>
+</section>
+
+<section class="q" id="q10">
+  <div class="q-head"><span class="q-no">10</span><span class="tag pilgi">필기</span><span class="tag">로컬 인증 흐름</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음 그림은 윈도우 서버에 로컬 계정으로 로그온할 때의 흐름을 단순화한 것이다. A, B에 해당하는 구성 요소와 C에 담기는 정보를 옳게 짝지은 것은?</p>
+  <figure class="fig">
+    <svg viewBox="0 0 720 220" role="img" xmlns="http://www.w3.org/2000/svg">
+      <title>로컬 로그온 흐름: 사용자 입력이 Winlogon을 거쳐 A로 가고, A는 B의 정보와 비교한 뒤 C를 만들어 셸에 넘긴다</title>
+      <defs>
+        <marker id="ah-q10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <rect class="bx-plain" x="10" y="36" width="140" height="56" rx="6"/>
+      <text class="t-c t-b" x="80" y="60">사용자</text>
+      <text class="t-c t-s" x="80" y="80">ID · 패스워드 입력</text>
+      <rect class="bx" x="200" y="36" width="120" height="56" rx="6"/>
+      <text class="t-c t-b" x="260" y="69">Winlogon</text>
+      <rect class="bx-proc" x="370" y="36" width="130" height="56" rx="6"/>
+      <text class="t-c t-b" x="435" y="60">( A )</text>
+      <text class="t-c t-s" x="435" y="80">lsass.exe</text>
+      <rect class="bx-key" x="560" y="36" width="150" height="56" rx="6"/>
+      <text class="t-c t-b" x="635" y="60">( B )</text>
+      <text class="t-c t-s" x="635" y="80">계정 · 패스워드 해시</text>
+      <path class="ln" d="M150,64 H198" marker-end="url(#ah-q10)"/>
+      <path class="ln" d="M320,64 H368" marker-end="url(#ah-q10)"/>
+      <path class="ln" d="M502,64 H558" marker-start="url(#ah-q10)" marker-end="url(#ah-q10)"/>
+      <text class="t-c t-s" x="174" y="56">1</text>
+      <text class="t-c t-s" x="344" y="56">2</text>
+      <text class="t-c t-s" x="530" y="56">3 비교</text>
+      <path class="ln" d="M435,92 V140" marker-end="url(#ah-q10)"/>
+      <text class="t-s" x="445" y="122">4 인증 성공 시 생성</text>
+      <rect class="bx-note" x="350" y="142" width="170" height="56" rx="6"/>
+      <text class="t-c t-b" x="435" y="166">접근 토큰</text>
+      <text class="t-c t-s" x="435" y="186">담기는 정보: ( C )</text>
+      <path class="ln" d="M350,170 H262" marker-end="url(#ah-q10)"/>
+      <text class="t-c t-s" x="306" y="162">5</text>
+      <rect class="bx-plain" x="90" y="142" width="170" height="56" rx="6"/>
+      <text class="t-c t-b" x="175" y="166">셸 실행</text>
+      <text class="t-c t-s" x="175" y="186">explorer.exe</text>
+    </svg>
+    <figcaption><b>그림 14-P2</b> 로컬 로그온 흐름(단순화)</figcaption>
+  </figure>
+  <ol class="choices">
+    <li>A: SAM, B: LSA, C: 사용자의 패스워드 해시</li>
+    <li>A: SRM, B: SAM, C: 사용자가 접근할 수 있는 파일의 목록</li>
+    <li>A: LSA, B: SAM, C: 사용자 SID, 소속 그룹의 SID, 특권 목록</li>
+    <li>A: LSA, B: SRM, C: 사용자 SID와 패스워드 평문</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> lsass.exe로 동작하는 것은 LSA, 해시를 보관하는 곳은 SAM, 토큰에는 SID와 특권이 담긴다.</p>
+    <ul>
+      <li>① 틀리다. A와 B가 뒤바뀌었다. 그리고 접근 토큰에는 패스워드 해시가 들어가지 않는다.</li>
+      <li>② 틀리다. SRM은 로그온 뒤 객체 접근을 검사하는 요소이다. 토큰은 "누구인가"를 담을 뿐 접근 가능한 파일 목록을 담지 않는다. 파일 쪽 정보는 각 객체의 접근 제어 목록에 있다.</li>
+      <li>③ 옳다. LSA가 SAM의 해시와 비교해 인증하고, 성공하면 사용자 SID·그룹 SID·특권을 담은 접근 토큰을 만든다.</li>
+      <li>④ 틀리다. 계정 데이터베이스는 SAM이며, 토큰에 패스워드는 들어가지 않는다.</li>
+    </ul>
+    <p>관련 개념: 접근 토큰은 로그온 때 한 번 만들어지고, 그 뒤 사용자가 실행하는 프로세스가 사본을 물려받는다. 그래서 그룹 소속을 바꿔도 다시 로그온해야 반영된다. 객체에 접근할 때는 SRM이 「토큰의 SID」와 「객체의 접근 제어 목록」을 맞대어 본다.</p>
+  </details>
+</section>
+
+<section class="q" id="q11">
+  <div class="q-head"><span class="q-no">11</span><span class="tag pilgi">필기</span><span class="tag">LM 해시</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">윈도우의 LM(LAN Manager) 해시가 취약한 이유에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>패스워드를 최대 14자로 제한하고 영문 소문자를 대문자로 바꾼 뒤 처리하므로 대소문자를 구분하지 않는다.</li>
+    <li>14자를 7자씩 두 조각으로 나눈 뒤 각 조각을 MD4로 해시하여 이어 붙이므로, MD4의 충돌 취약점이 그대로 드러난다.</li>
+    <li>솔트를 쓰지 않으므로 같은 패스워드는 어느 시스템에서나 같은 해시가 되어 미리 계산해 둔 표로 찾아낼 수 있다.</li>
+    <li>패스워드가 7자 이하이면 뒤쪽 절반의 결과가 항상 같은 값이 되어 패스워드가 짧다는 사실이 드러난다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> LM 해시는 MD4가 아니라 DES를 쓴다. MD4를 쓰는 것은 NTLM 해시이다.</p>
+    <ul>
+      <li>① 옳다. 대문자로 바꾸므로 시도해야 할 문자 종류가 크게 줄어든다.</li>
+      <li>② 틀리다. LM은 7자 조각 각각을 DES 키로 삼아 고정된 문자열을 암호화한 결과 두 개를 이어 붙인다. 7자씩 나눈다는 부분은 맞지만 알고리즘이 틀렸다.</li>
+      <li>③ 옳다. 솔트가 없어 레인보우 테이블 같은 사전 계산 공격에 약하다.</li>
+      <li>④ 옳다. 두 조각을 따로 계산하므로 7자짜리 문제 두 개를 따로 풀면 되고, 뒤 조각이 비어 있으면 늘 같은 값이 나온다.</li>
+    </ul>
+    <p>관련 개념: LM의 근본 문제는 "14자 패스워드 하나"가 "7자 패스워드 두 개"로 쪼개진다는 점이다. 이 때문에 LM 해시는 저장하지 않도록 하고, 인증 응답도 NTLMv2 이상만 쓰도록 설정한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q12">
+  <div class="q-head"><span class="q-no">12</span><span class="tag pilgi">필기</span><span class="tag">NTLM과 NTLMv2</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">윈도우의 NTLM 계열 인증에 대한 설명으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>NTLM 인증은 사용자의 패스워드 평문을 서버로 보내고 서버가 이를 해시하여 비교하는 방식이다.</li>
+    <li>NTLMv2는 LM보다 안전성이 낮으므로 오래된 시스템과의 호환이 필요할 때만 쓴다.</li>
+    <li>NTLM 해시는 계정마다 다른 솔트를 섞어 만들므로 같은 패스워드라도 계정이 다르면 해시가 다르다.</li>
+    <li>서버 보안 설정에서는 「LAN Manager 인증 수준」을 NTLMv2 응답만 보내도록 설정하는 것이 권장된다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> LM과 NTLM 응답은 약하므로 NTLMv2 응답만 쓰도록 설정한다.</p>
+    <ul>
+      <li>① 틀리다. NTLM은 시도-응답(Challenge-Response) 방식이다. 서버가 보낸 난수(시도)를 패스워드 해시로 처리한 값을 응답으로 보내며, 패스워드 평문은 네트워크에 나가지 않는다.</li>
+      <li>② 틀리다. 안전성은 LM &lt; NTLM &lt; NTLMv2 순서이다. NTLMv2는 HMAC-MD5와 클라이언트 측 난수, 시각 정보를 써서 응답을 만든다.</li>
+      <li>③ 틀리다. NTLM 해시는 패스워드를 솔트 없이 해시한 값이다. 같은 패스워드면 계정과 시스템이 달라도 해시가 같다.</li>
+      <li>④ 옳다. 보안 옵션의 「네트워크 보안: LAN Manager 인증 수준」을 NTLMv2 응답만 보내도록 두는 것이 취약점 점검의 양호 기준이다.</li>
+    </ul>
+    <p>관련 개념: 시도-응답은 패스워드를 네트워크에 흘리지 않으려고 만든 방식이다. 그러나 응답을 계산하는 재료가 패스워드가 아니라 해시이기 때문에, 해시만 훔쳐도 인증할 수 있다는 문제(Pass the Hash)가 남는다.</p>
+  </details>
+</section>
+
+<section class="q" id="q13">
+  <div class="q-head"><span class="q-no">13</span><span class="tag pilgi">필기</span><span class="tag">Kerberos</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">윈도우 도메인 환경의 기본 인증 프로토콜인 Kerberos에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>사용자는 서비스에 접근할 때마다 자신의 패스워드를 해당 서버에 직접 보내고, 서버는 이를 도메인 컨트롤러에 전달해 확인한다.</li>
+    <li>키 분배 센터(KDC)는 인증 서버(AS)와 티켓 발급 서버(TGS)의 역할을 한다.</li>
+    <li>사용자는 처음 인증할 때 받은 TGT를 제시하여 개별 서비스에 쓸 서비스 티켓을 발급받는다.</li>
+    <li>티켓에는 유효 시간이 있고 재전송을 막으려고 시각 정보를 쓰므로 참여 시스템 사이의 시간 동기화가 필요하다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> Kerberos에서는 패스워드를 서비스 서버로 보내지 않는다. 티켓을 제시한다.</p>
+    <ul>
+      <li>① 틀리다. 사용자는 KDC에서 받은 티켓을 서버에 제시한다. 패스워드도, 패스워드 해시도 서비스 서버로 가지 않는다.</li>
+      <li>② 옳다. 윈도우 도메인에서는 도메인 컨트롤러가 KDC 역할을 하며 그 안에 AS와 TGS 기능이 있다.</li>
+      <li>③ 옳다. TGT(Ticket Granting Ticket)는 "티켓을 받기 위한 티켓"이다. 한 번 받으면 유효 시간 동안 패스워드를 다시 넣지 않고 서비스 티켓을 받는다.</li>
+      <li>④ 옳다. 시각이 크게 어긋나면 인증이 실패한다. 윈도우 도메인의 기본 허용 오차는 5분이다.</li>
+    </ul>
+    <p>관련 개념: NTLM은 서버마다 시도-응답을 따로 해야 하고 서버가 진짜인지 클라이언트가 확인하지 못한다. Kerberos는 양쪽이 모두 믿는 제3자(KDC)가 티켓을 발급하게 하여 한 번 로그온으로 여러 서비스를 쓰게 하고 상호 인증도 가능하게 했다.</p>
+  </details>
+</section>
+
+<section class="q" id="q14">
+  <div class="q-head"><span class="q-no">14</span><span class="tag pilgi">필기</span><span class="tag">Pass the Hash</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음 그림과 같은 공격의 이름으로 가장 알맞은 것은?</p>
+  <figure class="fig">
+    <svg viewBox="0 0 720 210" role="img" xmlns="http://www.w3.org/2000/svg">
+      <title>공격자가 침해한 PC의 메모리에서 관리자 계정의 해시를 꺼내 그 해시로 다른 서버에 인증한다</title>
+      <defs>
+        <marker id="ah-q14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <rect class="bx-cipher" x="10" y="24" width="210" height="110" rx="8"/>
+      <text class="t-c t-b" x="115" y="46">PC-01 (이미 침해됨)</text>
+      <rect class="bx" x="24" y="58" width="182" height="62" rx="5"/>
+      <text class="t-c t-s" x="115" y="75">lsass.exe 메모리</text>
+      <text class="t-c t-m" x="115" y="96">admin : 5f4d…c3a9</text>
+      <text class="t-c t-s" x="115" y="114">(패스워드의 NTLM 해시)</text>
+      <rect class="bx-cipher" x="300" y="54" width="120" height="50" rx="8"/>
+      <text class="t-c t-b" x="360" y="84">공격자</text>
+      <rect class="bx-plain" x="500" y="24" width="210" height="110" rx="8"/>
+      <text class="t-c t-b" x="605" y="46">파일 서버 SRV-02</text>
+      <text class="t-c t-s" x="605" y="76">admin 계정의 패스워드가</text>
+      <text class="t-c t-s" x="605" y="94">PC-01과 같다</text>
+      <text class="t-c t-sb" x="605" y="120">3. 인증 성공 · 관리자 접근</text>
+      <path class="ln-bad" d="M220,79 H298" marker-end="url(#ah-q14)"/>
+      <text class="t-c t-sb" x="260" y="70">1. 해시 추출</text>
+      <path class="ln-bad" d="M420,79 H498" marker-end="url(#ah-q14)"/>
+      <text class="t-c t-sb" x="460" y="70">2. 응답 전송</text>
+      <text class="t-c t-s" x="460" y="152">해시로 시도-응답의</text>
+      <text class="t-c t-s" x="460" y="168">응답 값을 계산</text>
+      <text class="t-c t-bad" x="360" y="198">패스워드 평문은 끝까지 알아내지 않는다</text>
+    </svg>
+    <figcaption><b>그림 14-P3</b> 훔친 해시를 그대로 인증에 쓰는 공격(해시 값은 예시)</figcaption>
+  </figure>
+  <ol class="choices">
+    <li>Pass the Ticket</li>
+    <li>레인보우 테이블 공격</li>
+    <li>Pass the Hash</li>
+    <li>크리덴셜 스터핑(Credential Stuffing)</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 해시를 깨지 않고 해시 그대로 인증에 쓰는 공격이 Pass the Hash이다.</p>
+    <ul>
+      <li>① 틀리다. Pass the Ticket은 Kerberos 티켓을 훔쳐 다시 쓰는 공격이다. 그림에서 훔친 것은 NTLM 해시이다.</li>
+      <li>② 틀리다. 레인보우 테이블은 해시로부터 패스워드 평문을 찾아내는 사전 계산 공격이다. 그림의 공격자는 평문을 구하지 않는다.</li>
+      <li>③ 옳다. NTLM 시도-응답에서 응답은 해시만 있으면 계산할 수 있으므로, 해시가 곧 패스워드 구실을 한다.</li>
+      <li>④ 틀리다. 크리덴셜 스터핑은 다른 서비스에서 유출된 ID와 패스워드 평문 목록을 대입하는 공격이다.</li>
+    </ul>
+    <p>관련 개념: 이 공격이 내부망에서 번지는 까닭은 여러 서버의 로컬 관리자 패스워드가 같기 때문이다. 서버마다 로컬 관리자 패스워드를 다르게 하고, 관리자 계정으로 일반 PC에 로그온하지 않으며, NTLM 사용을 줄이는 것이 대응의 핵심이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q15">
+  <div class="q-head"><span class="q-no">15</span><span class="tag pilgi">필기</span><span class="tag">SID 구조</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">다음 그림은 어떤 윈도우 서버 계정의 SID를 부분별로 나눈 것이다. ㉠~㉣에 대한 설명으로 옳지 않은 것은?</p>
+  <figure class="fig">
+    <svg viewBox="0 0 720 130" role="img" xmlns="http://www.w3.org/2000/svg">
+      <title>SID S-1-5-21-1004336348-1177238915-682003330-500을 다섯 부분으로 나눈 그림</title>
+      <rect class="bx" x="20" y="30" width="50" height="40" rx="5"/>
+      <text class="t-c t-m t-b" x="45" y="55">S</text>
+      <rect class="bx-note" x="80" y="30" width="50" height="40" rx="5"/>
+      <text class="t-c t-m t-b" x="105" y="55">1</text>
+      <rect class="bx-plain" x="140" y="30" width="50" height="40" rx="5"/>
+      <text class="t-c t-m t-b" x="165" y="55">5</text>
+      <rect class="bx-proc" x="200" y="30" width="400" height="40" rx="5"/>
+      <text class="t-c t-m t-b" x="400" y="55">21-1004336348-1177238915-682003330</text>
+      <rect class="bx-key" x="610" y="30" width="90" height="40" rx="5"/>
+      <text class="t-c t-m t-b" x="655" y="55">500</text>
+      <text class="t-c t-s" x="45" y="92">SID 표시</text>
+      <text class="t-c t-b" x="105" y="94">㉠</text>
+      <text class="t-c t-b" x="165" y="94">㉡</text>
+      <text class="t-c t-b" x="400" y="94">㉢</text>
+      <text class="t-c t-b" x="655" y="94">㉣</text>
+      <text class="t-c t-s" x="360" y="120">각 부분은 하이픈(-)으로 이어 쓴다: S-1-5-21-1004336348-1177238915-682003330-500</text>
+    </svg>
+    <figcaption><b>그림 14-P4</b> SID의 구성(값은 예시)</figcaption>
+  </figure>
+  <ol class="choices">
+    <li>㉠은 SID 형식의 버전을 나타내는 개정 번호(Revision)이다.</li>
+    <li>㉡의 5는 상대 식별자(RID)로, 이 계정이 관리자 그룹에 속해 있음을 나타낸다.</li>
+    <li>㉢은 이 계정이 만들어진 로컬 컴퓨터 또는 도메인을 구분하는 고유한 식별자이다.</li>
+    <li>㉣은 그 컴퓨터나 도메인 안에서 계정을 구분하는 값이며, 500은 기본 내장 관리자 계정을 뜻한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 5는 식별자 권한(Identifier Authority) 값이고, RID는 맨 끝의 ㉣이다.</p>
+    <ul>
+      <li>① 옳다. 현재 SID의 개정 번호는 1이다.</li>
+      <li>② 틀리다. ㉡은 SID를 발급한 권한을 나타내는 식별자 권한 값이며 5는 윈도우 보안 권한(NT Authority)을 뜻한다. 그룹 소속과는 관계가 없다.</li>
+      <li>③ 옳다. 21 뒤에 이어지는 세 덩어리의 숫자는 설치할 때 정해지는 컴퓨터(또는 도메인) 고유 값이다. 같은 컴퓨터의 로컬 계정은 이 부분이 모두 같다.</li>
+      <li>④ 옳다. 맨 끝이 RID(Relative ID)이다. 500은 Administrator, 501은 Guest, 1000 이상은 나중에 만든 계정이다.</li>
+    </ul>
+    <p>관련 개념: 윈도우는 계정을 이름이 아니라 SID로 구분한다. 이름은 사람이 보기 위한 표시일 뿐이어서 바꿀 수 있고, 권한 판정과 로그 기록의 기준은 SID이다. 그래서 관리자 계정의 이름을 바꿔도 RID 500은 그대로 남는다.</p>
+  </details>
+</section>
+
+<section class="q" id="q16">
+  <div class="q-head"><span class="q-no">16</span><span class="tag pilgi">필기</span><span class="tag">SID 해석</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">윈도우 서버에서 계정 목록과 SID를 조회한 결과가 다음과 같다. 이에 대한 설명으로 옳은 것은?</p>
+  <pre><code>Name            SID
+Administrator   S-1-5-21-3623811015-3361044348-30300820-1003
+Guest           S-1-5-21-3623811015-3361044348-30300820-501
+master          S-1-5-21-3623811015-3361044348-30300820-500
+webadm          S-1-5-21-3623811015-3361044348-30300820-1001</code></pre>
+  <ol class="choices">
+    <li>Administrator 계정은 RID가 1003이므로 운영체제 설치 때 만들어진 기본 내장 관리자 계정이다.</li>
+    <li>Guest 계정은 다른 이름에서 Guest로 이름이 바뀐 계정이다.</li>
+    <li>webadm 계정은 운영체제를 설치할 때 자동으로 만들어지는 내장 계정이다.</li>
+    <li>기본 내장 관리자 계정은 master이며, Administrator라는 이름의 계정은 나중에 만든 계정이다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> RID 500을 가진 master가 기본 내장 관리자 계정이다.</p>
+    <ul>
+      <li>① 틀리다. RID 1000 이상은 설치 뒤에 만든 계정이다. 이름만 Administrator일 뿐이다.</li>
+      <li>② 틀리다. RID 501은 기본 Guest 계정이고 이름도 기본값 그대로이므로 이름이 바뀌었다고 볼 근거가 없다.</li>
+      <li>③ 틀리다. RID 1001은 나중에 만든 계정이다.</li>
+      <li>④ 옳다. 관리자가 기본 관리자 계정의 이름을 master로 바꾸고, Administrator라는 이름으로 일반 계정을 따로 만든 상태이다.</li>
+    </ul>
+    <p>관련 개념: 기본 관리자 계정의 이름을 바꾼 뒤 권한이 없는 Administrator 계정을 미끼로 두면, 이 이름을 겨냥한 로그온 시도가 로그에 남아 공격을 알아채는 데 도움이 된다. 다만 SID를 조회할 수 있는 공격자에게는 RID 500이 그대로 보이므로 이름 변경만으로 충분하지 않다.</p>
+  </details>
+</section>
+
+<section class="q" id="q17">
+  <div class="q-head"><span class="q-no">17</span><span class="tag pilgi">필기</span><span class="tag">접근 토큰과 UAC</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">윈도우의 접근 토큰(Access Token)과 사용자 계정 컨트롤(UAC)에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>UAC가 켜져 있어도 관리자 그룹에 속한 사용자는 로그온할 때 전체 관리자 권한의 토큰 하나만 받으며, 그 사용자가 실행하는 모든 프로그램은 처음부터 이 토큰으로 실행된다.</li>
+    <li>접근 토큰에는 사용자의 SID, 소속 그룹의 SID, 특권(Privilege) 목록이 들어 있다.</li>
+    <li>프로세스는 자신을 실행한 사용자의 접근 토큰을 물려받으며, 객체에 접근할 때 이 토큰의 SID가 객체의 접근 제어 목록과 비교된다.</li>
+    <li>관리자 권한이 필요한 작업을 하려 하면 UAC가 권한 상승에 대한 동의나 자격 증명 입력을 요구한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> UAC가 켜져 있으면 관리자에게 토큰이 두 개 만들어지고, 평소에는 권한이 걸러진 토큰이 쓰인다.</p>
+    <ul>
+      <li>① 틀리다. 관리자 그룹 사용자가 로그온하면 전체 권한 토큰과, 관리자 권한을 걸러 낸 표준 사용자 수준의 토큰이 함께 만들어진다. 셸과 일반 프로그램은 걸러진 토큰으로 실행된다.</li>
+      <li>② 옳다. 토큰은 "이 프로세스가 누구의 것인가"를 SID와 특권으로 표현한다.</li>
+      <li>③ 옳다. 접근 검사는 프로세스가 가진 토큰을 기준으로 이루어진다.</li>
+      <li>④ 옳다. 관리자에게는 동의 창이, 표준 사용자에게는 관리자 자격 증명 입력 창이 나타난다.</li>
+    </ul>
+    <p>관련 개념: 예전에는 관리자로 로그온하면 웹 브라우저나 메일 첨부 파일까지 모두 관리자 권한으로 실행되어, 악성코드 하나가 곧바로 시스템 전체를 장악했다. UAC는 관리자라도 평소에는 낮은 권한으로 일하게 하고 필요한 순간에만 올려 주어 최소 권한 원칙을 적용한 장치이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q18">
+  <div class="q-head"><span class="q-no">18</span><span class="tag pilgi">필기</span><span class="tag">기본 공유</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">윈도우의 기본 공유(관리 목적 공유)에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>C$, D$는 각 드라이브의 루트를 관리 목적으로 공유한 것으로, 공유 이름 끝의 $ 때문에 네트워크 탐색 목록에는 나타나지 않는다.</li>
+    <li>ADMIN$는 윈도우 설치 폴더(%SystemRoot%)를 가리키는 공유로 원격 관리에 쓰인다.</li>
+    <li>IPC$는 프린터 스풀 파일을 저장하는 폴더의 공유이므로, 프린터를 쓰지 않는 서버에서는 <code>net share</code> 명령으로 영구 제거하는 것이 권장된다.</li>
+    <li><code>net share C$ /delete</code>로 지운 기본 공유는 재부팅하면 다시 만들어지므로, 레지스트리의 AutoShareServer 값을 0으로 설정해야 유지된다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> IPC$는 프로세스 간 통신용 공유이며 제거 대상이 아니다.</p>
+    <ul>
+      <li>① 옳다. $로 끝나는 공유는 숨김 공유이다. 숨겨져 있을 뿐 이름을 직접 넣으면 접근할 수 있다.</li>
+      <li>② 옳다. ADMIN$는 C:\Windows 같은 시스템 폴더에 대응한다.</li>
+      <li>③ 틀리다. IPC$(Inter-Process Communication)는 원격 시스템의 프로세스끼리 이름 있는 파이프로 통신할 때 쓰는 공유이다. 없애면 원격 관리와 여러 서비스가 동작하지 않으므로 기본 공유 제거 점검에서도 제외한다. 대신 익명 접속(널 세션)을 제한한다.</li>
+      <li>④ 옳다. 값의 위치는 <code>HKLM\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters</code>이며 AutoShareServer를 0으로 둔다.</li>
+    </ul>
+    <p>관련 개념: 기본 공유는 관리자가 원격에서 서버를 관리하기 편하도록 만든 것이다. 그러나 관리자 패스워드가 새어 나가면 디스크 전체가 네트워크로 열리는 셈이 되므로, 쓰지 않는 서버에서는 드라이브 공유를 없애고 재생성도 막는다.</p>
+  </details>
+</section>
+
+<section class="q" id="q19">
+  <div class="q-head"><span class="q-no">19</span><span class="tag pilgi">필기</span><span class="tag">널 세션</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음은 널 세션(Null Session) 취약점에 대한 설명이다. (가), (나)에 들어갈 말로 알맞은 것은?</p>
+  <div class="q-box">
+    <p>공격자는 아래와 같이 계정 이름과 패스워드를 모두 비운 채 대상 서버의 ( 가 ) 공유에 연결하여, 인증 없이 계정 목록이나 공유 목록 같은 정보를 수집할 수 있다.</p>
+    <p><code>net use \\192.168.0.10\( 가 ) "" /user:""</code></p>
+    <p>이를 막으려면 레지스트리 <code>HKLM\SYSTEM\CurrentControlSet\Control\Lsa</code> 아래의 ( 나 ) 값을 설정하여 익명 연결로 정보를 열거하지 못하게 한다.</p>
+  </div>
+  <ol class="choices">
+    <li>(가) C$　(나) AutoShareServer</li>
+    <li>(가) ADMIN$　(나) RestrictAnonymous</li>
+    <li>(가) IPC$　(나) AutoAdminLogon</li>
+    <li>(가) IPC$　(나) RestrictAnonymous</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 널 세션은 IPC$에 익명으로 연결하는 것이고, RestrictAnonymous로 제한한다.</p>
+    <ul>
+      <li>① 틀리다. C$는 관리자 인증이 있어야 연결된다. AutoShareServer는 드라이브 기본 공유의 자동 생성을 끄는 값이다.</li>
+      <li>② 틀리다. 조치 값은 맞지만 널 세션이 쓰는 공유는 ADMIN$가 아니라 IPC$이다.</li>
+      <li>③ 틀리다. 공유는 맞지만 AutoAdminLogon은 자동 로그온을 설정하는 값이다.</li>
+      <li>④ 옳다. IPC$에 빈 계정과 빈 패스워드로 연결하는 것이 널 세션이며, RestrictAnonymous 값을 1 이상으로 두어 익명 열거를 막는다.</li>
+    </ul>
+    <p>관련 개념: IPC$는 지울 수 없으므로 "익명으로는 쓸모 있는 정보를 얻지 못하게" 하는 쪽으로 막는다. 보안 옵션의 「SAM 계정과 공유의 익명 열거 허용 안 함」을 사용으로 두는 것이 같은 취지의 설정이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q20">
+  <div class="q-head"><span class="q-no">20</span><span class="tag pilgi">필기</span><span class="tag">레지스트리 루트 키</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">다음은 윈도우 레지스트리의 루트 키에 대한 설명이다. (가)~(다)에 해당하는 루트 키를 순서대로 나열한 것은?</p>
+  <div class="q-box">
+    <p>(가) 컴퓨터 전체에 적용되는 하드웨어와 소프트웨어 설정을 담는다. SAM, SECURITY, SOFTWARE, SYSTEM 하이브가 이 아래에 있다.</p>
+    <p>(나) 현재 로그온한 사용자의 바탕 화면, 프로그램 설정 같은 환경 정보를 담는다.</p>
+    <p>(다) 파일 확장자와 그것을 여는 프로그램의 연결 정보, COM 객체 등록 정보를 담는다.</p>
+  </div>
+  <ol class="choices">
+    <li>HKEY_LOCAL_MACHINE – HKEY_USERS – HKEY_CURRENT_CONFIG</li>
+    <li>HKEY_LOCAL_MACHINE – HKEY_CURRENT_USER – HKEY_CLASSES_ROOT</li>
+    <li>HKEY_CURRENT_CONFIG – HKEY_CURRENT_USER – HKEY_CLASSES_ROOT</li>
+    <li>HKEY_LOCAL_MACHINE – HKEY_CLASSES_ROOT – HKEY_CURRENT_USER</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> (가) HKLM, (나) HKCU, (다) HKCR이다.</p>
+    <ul>
+      <li>① 틀리다. HKEY_USERS는 현재 사용자 한 명이 아니라 시스템에 있는 모든 사용자 프로필을 담는다. HKEY_CURRENT_CONFIG는 현재 하드웨어 프로필이다.</li>
+      <li>② 옳다. 컴퓨터 전체 설정은 HKLM, 현재 사용자 설정은 HKCU, 확장자 연결은 HKCR이다.</li>
+      <li>③ 틀리다. SAM과 SYSTEM 하이브가 있는 곳은 HKLM이다.</li>
+      <li>④ 틀리다. (나)와 (다)가 바뀌었다.</li>
+    </ul>
+    <p>관련 개념: 루트 키는 다섯 개이지만 실제 저장소는 HKLM과 HKU 둘이다. HKCU는 HKU 가운데 현재 사용자의 부분을, HKCR과 HKCC는 HKLM의 일부를 바로 가기처럼 보여 주는 키이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q21">
+  <div class="q-head"><span class="q-no">21</span><span class="tag pilgi">필기</span><span class="tag">레지스트리 구조</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">윈도우 레지스트리에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>HKEY_CURRENT_CONFIG는 시스템에 프로필이 있는 모든 사용자의 설정을 담고, HKEY_USERS는 시스템이 시작할 때 쓰는 현재 하드웨어 프로필 정보를 담는다.</li>
+    <li>HKEY_CURRENT_USER는 HKEY_USERS 아래에서 현재 로그온한 사용자의 SID에 해당하는 키를 가리킨다.</li>
+    <li>HKEY_CLASSES_ROOT는 HKEY_LOCAL_MACHINE\SOFTWARE\Classes의 내용을 바탕으로 보여 주는 키이다.</li>
+    <li>시스템 하이브 파일은 %SystemRoot%\System32\config 폴더에 있고, 사용자별 설정은 각 사용자 프로필 폴더의 NTUSER.DAT 파일에 저장된다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 두 키의 설명이 서로 바뀌었다.</p>
+    <ul>
+      <li>① 틀리다. 모든 사용자 프로필을 담는 것이 HKEY_USERS이고, 현재 하드웨어 프로필을 담는 것이 HKEY_CURRENT_CONFIG이다.</li>
+      <li>② 옳다. HKCU는 독립된 저장소가 아니라 HKU\(현재 사용자 SID)를 가리킨다.</li>
+      <li>③ 옳다. HKCR은 HKLM\SOFTWARE\Classes에 사용자별 Classes 설정을 합쳐 보여 주는 파생 키이다.</li>
+      <li>④ 옳다. config 폴더에는 SAM, SECURITY, SOFTWARE, SYSTEM, DEFAULT 하이브가 있고, 사용자 하이브는 NTUSER.DAT이다.</li>
+    </ul>
+    <p>관련 개념: 침해사고 분석에서 레지스트리를 볼 때는 "이 키가 어느 하이브 파일에 들어 있는가"를 알아야 디스크 이미지에서 파일을 꺼내 분석할 수 있다. 시스템 전체 설정은 config 폴더, 사용자 흔적은 NTUSER.DAT에서 찾는다.</p>
+  </details>
+</section>
+
+<section class="q" id="q22">
+  <div class="q-head"><span class="q-no">22</span><span class="tag pilgi">필기</span><span class="tag">자동 실행 키</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">침해가 의심되는 윈도우 서버에서, 재부팅한 뒤에도 악성 프로그램이 다시 실행되도록 등록해 둔 흔적을 찾으려고 한다. 어느 사용자가 로그온하든 프로그램이 자동으로 실행되도록 등록하는 대표적인 레지스트리 키는?</p>
+  <ol class="choices">
+    <li>HKEY_LOCAL_MACHINE\SAM\SAM</li>
+    <li>HKEY_CURRENT_CONFIG\Software\Fonts</li>
+    <li>HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Run</li>
+    <li>HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Lsa</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> CurrentVersion\Run 키에 등록된 프로그램은 로그온할 때마다 실행된다.</p>
+    <ul>
+      <li>① 틀리다. 계정 정보가 들어 있는 SAM 하이브의 위치이다.</li>
+      <li>② 틀리다. 현재 하드웨어 프로필의 글꼴 표시 설정으로, 프로그램 자동 실행과 관계가 없다.</li>
+      <li>③ 옳다. HKLM 아래의 Run 키는 모든 사용자에게, HKCU 아래의 같은 경로는 해당 사용자에게만 적용된다. 한 번만 실행하고 지워지는 RunOnce 키도 함께 확인한다.</li>
+      <li>④ 틀리다. 익명 접근 제한(RestrictAnonymous) 같은 보안 관련 설정이 들어 있는 키이다.</li>
+    </ul>
+    <p>관련 개념: 악성코드는 살아남으려고 자동 실행 지점에 자신을 등록한다. Run·RunOnce 키, 시작프로그램 폴더, 서비스 등록, 예약 작업이 대표적인 점검 지점이며, 취약점 점검 항목에도 「시작프로그램 목록 분석」이 있다.</p>
+  </details>
+</section>
+
+<section class="q" id="q23">
+  <div class="q-head"><span class="q-no">23</span><span class="tag pilgi">필기</span><span class="tag">계정 관리</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">윈도우 서버의 계정 관리 취약점에 대한 조치로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>기본 관리자 계정인 Administrator의 이름을 추측하기 어려운 이름으로 바꾼다.</li>
+    <li>Guest 계정은 이름만 다른 것으로 바꾸고, 방문자가 쓸 수 있도록 사용 상태로 유지한다.</li>
+    <li>퇴직자 계정이나 시험용 계정처럼 쓰지 않는 계정을 삭제하고, Administrators 그룹에는 꼭 필요한 계정만 남긴다.</li>
+    <li>로그온 실패가 일정 횟수에 이르면 계정이 잠기도록 계정 잠금 임계값을 5회 이하의 값으로 설정한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> Guest 계정은 사용 안 함으로 설정한다.</p>
+    <ul>
+      <li>① 옳다. 계정 이름을 알면 패스워드만 맞히면 되므로, 누구나 아는 기본 이름을 바꾼다.</li>
+      <li>② 틀리다. Guest는 불특정 다수가 인증 없이 쓰는 계정이므로 비활성화한다. 외부인에게 접근을 줘야 하면 별도의 일반 계정을 만들어 권한을 제한한다.</li>
+      <li>③ 옳다. 관리되지 않는 계정은 공격자가 쓰기 좋은 통로이며, 관리자 그룹은 최소 인원으로 유지한다.</li>
+      <li>④ 옳다. 임계값 0은 "잠그지 않음"을 뜻하므로 취약이다. 1~5 범위의 값으로 설정한다.</li>
+    </ul>
+    <p>관련 개념: 계정 관리 조치는 모두 패스워드 추측 공격의 비용을 올리는 방향이다. 이름을 숨기고(이름 변경), 대상을 줄이고(불필요 계정 제거·Guest 비활성화), 시도 횟수를 제한한다(계정 잠금).</p>
+  </details>
+</section>
+
+<section class="q" id="q24">
+  <div class="q-head"><span class="q-no">24</span><span class="tag pilgi">필기</span><span class="tag">패스워드 정책</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">어느 윈도우 서버의 로컬 보안 정책에서 암호 정책이 다음과 같이 설정되어 있다. 주요정보통신기반시설 취약점 점검 기준으로 볼 때 취약한 항목만을 모두 고른 것은?</p>
+  <div class="q-box">
+    <table>
+      <thead><tr><th class="c">기호</th><th>정책</th><th>현재 설정</th></tr></thead>
+      <tbody>
+        <tr><td class="c">ㄱ</td><td>암호는 복잡성을 만족해야 함</td><td>사용</td></tr>
+        <tr><td class="c">ㄴ</td><td>최소 암호 길이</td><td>6문자</td></tr>
+        <tr><td class="c">ㄷ</td><td>최대 암호 사용 기간</td><td>90일</td></tr>
+        <tr><td class="c">ㄹ</td><td>해독 가능한 암호화를 사용하여 암호 저장</td><td>사용</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ol class="choices">
+    <li>ㄱ, ㄴ</li>
+    <li>ㄱ, ㄷ</li>
+    <li>ㄷ, ㄹ</li>
+    <li>ㄴ, ㄹ</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 최소 길이 6문자와 해독 가능한 암호화 저장 "사용"이 취약이다.</p>
+    <ul>
+      <li>① 틀리다. ㄱ의 복잡성 "사용"은 양호이다.</li>
+      <li>② 틀리다. ㄱ과 ㄷ은 모두 양호이다. 최대 암호 사용 기간은 90일 이하이면 양호이다.</li>
+      <li>③ 틀리다. ㄷ은 양호이다.</li>
+      <li>④ 옳다. ㄴ은 8문자 이상이어야 하고, ㄹ은 "사용 안 함"이어야 한다.</li>
+    </ul>
+    <p>관련 개념: 「해독 가능한 암호화를 사용하여 암호 저장」을 켜면 패스워드를 되돌릴 수 있는 형태로 보관하게 되어 사실상 평문 저장과 같다. 일부 오래된 프로토콜과의 호환을 위한 설정이므로 서버에서는 끈다. 기준 숫자는 「복잡성 사용, 최소 길이 8, 최대 기간 90일, 최소 기간 1일」로 묶어 외운다.</p>
+  </details>
+</section>
+
+<section class="q" id="q25">
+  <div class="q-head"><span class="q-no">25</span><span class="tag pilgi">필기</span><span class="tag">이벤트 ID</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">윈도우 서버의 보안 로그에 기록되는 다음 이벤트의 ID를 (가)~(라) 순서대로 나열한 것은?</p>
+  <div class="q-box">
+    <p>(가) 계정이 성공적으로 로그온함</p>
+    <p>(나) 계정이 로그온하지 못함</p>
+    <p>(다) 사용자 계정이 만들어짐</p>
+    <p>(라) 새 로그온에 특수 권한이 할당됨</p>
+  </div>
+  <ol class="choices">
+    <li>4625 – 4624 – 4672 – 4720</li>
+    <li>4624 – 4634 – 4720 – 4672</li>
+    <li>4624 – 4625 – 4720 – 4672</li>
+    <li>4624 – 4625 – 4672 – 4720</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 로그온 성공 4624, 실패 4625, 계정 생성 4720, 특수 권한 할당 4672이다.</p>
+    <ul>
+      <li>① 틀리다. 성공과 실패가 바뀌었고 뒤의 두 개도 바뀌었다.</li>
+      <li>② 틀리다. 4634는 로그오프이다. 로그온 실패는 4625이다.</li>
+      <li>③ 옳다. 네 값이 모두 맞다.</li>
+      <li>④ 틀리다. (다)와 (라)가 바뀌었다. 4672가 특수 권한 할당이고 4720이 계정 생성이다.</li>
+    </ul>
+    <p>관련 개념: 4672는 관리자급 특권을 가진 계정이 로그온할 때 4624와 함께 남으므로 "관리자 권한 로그온"의 표지로 쓴다. 침해사고 분석에서는 「4625가 여러 번 → 4624 → 4672 → 4720」의 흐름을 무차별 대입 성공 뒤 뒷문 계정 생성으로 읽는다.</p>
+  </details>
+</section>
+
+<section class="q" id="q26">
+  <div class="q-head"><span class="q-no">26</span><span class="tag pilgi">필기</span><span class="tag">로그온 유형</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">윈도우 서버의 보안 로그에서 다음과 같은 이벤트를 발견하였다. 이 이벤트가 뜻하는 것으로 가장 알맞은 것은?</p>
+  <pre><code>이벤트 ID   : 4624
+로그온 유형 : 10
+계정 이름   : opadmin
+원본 네트워크 주소 : 203.0.113.45</code></pre>
+  <ol class="choices">
+    <li>opadmin 계정이 203.0.113.45에서 원격 데스크톱(터미널 서비스)으로 접속하여 로그온에 성공하였다.</li>
+    <li>opadmin 계정이 서버에 직접 연결된 키보드와 모니터로 로그온에 성공하였다.</li>
+    <li>opadmin 계정이 203.0.113.45에서 공유 폴더에 접근하려다 인증에 실패하였다.</li>
+    <li>opadmin 계정으로 등록된 서비스가 시스템 시작과 함께 실행되었다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 4624는 로그온 성공이고 로그온 유형 10은 원격 대화형(RemoteInteractive)이다.</p>
+    <ul>
+      <li>① 옳다. 유형 10은 원격 데스크톱 같은 터미널 서비스를 통한 로그온이다.</li>
+      <li>② 틀리다. 콘솔에서 직접 하는 대화형 로그온은 유형 2이다.</li>
+      <li>③ 틀리다. 공유 폴더 접근 같은 네트워크 로그온은 유형 3이다. 그리고 4624는 실패가 아니라 성공이다.</li>
+      <li>④ 틀리다. 서비스 계정의 로그온은 유형 5이다.</li>
+    </ul>
+    <p>관련 개념: 같은 "로그온 성공"이라도 어디로 들어왔는지에 따라 조사 방향이 달라진다. 유형 2는 장비 앞에 사람이 있었다는 뜻이고, 유형 3은 SMB 같은 네트워크 접근, 유형 10은 원격 데스크톱이다. 외부 주소에서 유형 10 성공이 보이면 원격 데스크톱 노출 여부부터 확인한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q27">
+  <div class="q-head"><span class="q-no">27</span><span class="tag pilgi">필기</span><span class="tag">명령</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">윈도우 서버 점검에 쓰는 명령에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li><code>net user</code>는 로컬 계정 목록을 보여 주며, 뒤에 계정 이름을 붙이면 그 계정의 활성 여부와 마지막 로그온 시각 같은 상세 정보를 보여 준다.</li>
+    <li><code>net session</code>은 이 서버가 다른 서버의 공유에 연결해 둔 목록을 보여 주고, <code>net use</code>는 다른 컴퓨터가 이 서버에 맺은 세션 목록을 보여 준다.</li>
+    <li><code>netstat -ano</code>는 연결과 대기 중인 포트를 숫자 형식으로 보여 주며, 각 항목을 소유한 프로세스의 PID를 함께 보여 준다.</li>
+    <li><code>nbtstat -A 192.168.0.10</code>은 해당 IP 주소를 가진 원격 컴퓨터의 NetBIOS 이름 테이블을 보여 준다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 두 명령의 방향이 서로 바뀌었다.</p>
+    <ul>
+      <li>① 옳다. <code>net user</code>는 목록, <code>net user 계정이름</code>은 상세 정보이다.</li>
+      <li>② 틀리다. <code>net session</code>은 "누가 이 서버에 들어와 있는가"(들어온 연결)를, <code>net use</code>는 "이 서버가 어디에 연결해 있는가"(나간 연결)를 보여 준다.</li>
+      <li>③ 옳다. -a는 모든 연결과 대기 포트, -n은 숫자 표시, -o는 PID 표시이다.</li>
+      <li>④ 옳다. 대문자 -A는 IP 주소로, 소문자 -a는 컴퓨터 이름으로 원격 이름 테이블을 조회한다.</li>
+    </ul>
+    <p>관련 개념: 침해가 의심될 때의 기본 순서는 <code>net session</code>으로 들어와 있는 세션을, <code>net share</code>로 열려 있는 공유를, <code>netstat -ano</code>로 낯선 포트와 그 프로세스를, <code>net user</code>와 <code>net localgroup administrators</code>로 낯선 계정을 확인하는 것이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q28">
+  <div class="q-head"><span class="q-no">28</span><span class="tag pilgi">필기</span><span class="tag">이벤트 로그와 감사 정책</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">윈도우 이벤트 로그와 감사 정책에 대한 설명으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>로그온 실패 기록은 운영체제 구성 요소가 남기는 것이므로 시스템 로그에 저장된다.</li>
+    <li>서비스 시작 실패나 장치 드라이버 오류는 응용 프로그램 로그에 저장된다.</li>
+    <li>보안 로그는 민감한 정보가 없으므로 기본 설정에서 일반 사용자도 열어 볼 수 있다.</li>
+    <li>감사 정책의 「로그온 이벤트」 항목을 실패까지 감사하도록 설정하면, 로그온 실패 이벤트가 보안 로그에 기록된다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 감사 정책이 정한 항목의 성공·실패가 보안 로그에 남는다.</p>
+    <ul>
+      <li>① 틀리다. 로그온 성공과 실패, 계정 관리, 권한 사용 같은 감사 기록은 보안 로그에 저장된다.</li>
+      <li>② 틀리다. 서비스와 드라이버 같은 운영체제 구성 요소의 사건은 시스템 로그에 저장된다. 응용 프로그램 로그는 응용 프로그램이 남기는 기록이다.</li>
+      <li>③ 틀리다. 보안 로그는 관리자 권한이 있어야 볼 수 있다.</li>
+      <li>④ 옳다. 감사 정책은 "무엇을 보안 로그에 남길지"를 정하는 설정이며, 항목마다 성공과 실패를 따로 고른다.</li>
+    </ul>
+    <p>관련 개념: 세 가지 기본 로그는 「응용 프로그램 = 프로그램이 쓴 것, 시스템 = 운영체제 구성 요소가 쓴 것, 보안 = 감사 정책에 따라 남긴 것」으로 구분한다. 감사 정책을 꺼 두면 사고가 나도 보안 로그에 남는 것이 없으므로 로그 관리 점검의 첫 항목이 감사 정책 설정이다.</p>
+  </details>
+</section>
+
+<h2>실기형 (29~42)</h2>
+
+<section class="q" id="q29">
+  <div class="q-head"><span class="q-no">29</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">LSA·SAM·SRM</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">윈도우 인증 구조에 대한 다음 설명의 (가)~(다)에 알맞은 구성 요소의 이름을 쓰시오.</p>
+  <div class="q-box">
+    <p>( 가 )은(는) 로컬과 원격의 모든 로그인을 검증하고, 계정 이름과 SID를 대응시키며, 접근 토큰을 만든다. 또한 ( 다 )이(가) 만든 감사 메시지를 로그로 기록한다.</p>
+    <p>( 나 )은(는) 사용자와 그룹의 계정 정보와 패스워드 해시를 저장하는 데이터베이스로, 파일은 %SystemRoot%\System32\config 폴더에 있다.</p>
+    <p>( 다 )은(는) 사용자의 SID와 객체의 접근 제어 목록을 비교하여 접근을 허용할지 결정한다.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (가) LSA(Local Security Authority)　(나) SAM(Security Account Manager)　(다) SRM(Security Reference Monitor)</p>
+    <ul>
+      <li>(가) 로그인 검증, 토큰 생성, 이름과 SID의 대응, 감사 로그 기록이 LSA의 일이다. 프로세스로는 lsass.exe이다.</li>
+      <li>(나) 계정과 패스워드 해시의 저장소는 SAM이다.</li>
+      <li>(다) 접근 허용 여부를 결정하고 감사 메시지를 만드는 것은 SRM(보안 참조 모니터)이다.</li>
+      <li>채점 포인트: 항목마다 3분의 1씩 채점한다. 영문 약어, 영문 전체 이름, 한글 이름(로컬 보안 기관, 보안 계정 관리자, 보안 참조 모니터) 가운데 어느 것으로 써도 정답이다.</li>
+    </ul>
+    <p>관련 개념: 세 요소는 「판정(LSA) · 보관(SAM) · 집행(SRM)」으로 나뉜다. 한 곳이 모든 일을 하지 않게 나눈 것은, 계정 정보를 다루는 부분과 매번의 접근을 검사하는 부분을 떼어 놓아 접근 검사를 우회하기 어렵게 하려는 설계이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q30">
+  <div class="q-head"><span class="q-no">30</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">SID 해석</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">윈도우 서버를 점검하면서 로컬 계정의 SID를 조회한 결과가 다음과 같다. 물음에 답하시오.</p>
+  <pre><code>C:\&gt; wmic useraccount get name,sid
+Name            SID
+Administrator   S-1-5-21-1757981266-2139871995-725345543-1005
+backup          S-1-5-21-1757981266-2139871995-725345543-1002
+dbadmin         S-1-5-21-1757981266-2139871995-725345543-1001
+sysop           S-1-5-21-1757981266-2139871995-725345543-500
+visitor         S-1-5-21-1757981266-2139871995-725345543-501</code></pre>
+  <div class="q-box">
+    <p>(1) 운영체제를 설치할 때 만들어진 기본 내장 관리자 계정의 이름과, 그렇게 판단한 근거를 쓰시오.</p>
+    <p>(2) visitor 계정의 정체와 보안상 필요한 조치를 쓰시오.</p>
+    <p>(3) Administrator라는 이름의 계정은 어떤 계정인지 쓰고, 관리자가 이렇게 구성한 의도를 설명하시오.</p>
+    <p>(4) 다섯 계정의 SID에서 1757981266-2139871995-725345543 부분이 모두 같은 이유를 쓰시오.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) sysop. SID의 마지막 값인 RID가 500이기 때문이다. RID 500은 기본 내장 관리자 계정에 고정되어 있고 이름을 바꿔도 변하지 않는다.</li>
+      <li>(2) RID가 501이므로 이름을 바꾼 기본 Guest 계정이다. 이름 변경과 관계없이 사용 안 함(비활성화) 상태인지 확인하고, 활성 상태라면 <code>net user visitor /active:no</code>로 비활성화한다.</li>
+      <li>(3) RID가 1005이므로 설치 뒤에 만든 일반 계정이다. 기본 관리자 계정의 이름을 sysop으로 바꾼 다음, 공격자가 흔히 노리는 Administrator라는 이름으로 권한 없는 계정을 만들어 둔 미끼 계정으로 볼 수 있다. 이 계정에 대한 로그온 시도를 감시하면 패스워드 추측 공격을 알아챌 수 있다.</li>
+      <li>(4) 그 부분은 계정이 만들어진 컴퓨터(또는 도메인)를 구분하는 고유 식별자이기 때문이다. 같은 컴퓨터의 로컬 계정은 이 값이 같고 RID만 다르다.</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1) 계정 이름과 "RID 500"이라는 근거가 모두 있어야 만점. 이름만 쓰면 절반.</li>
+      <li>(2) "Guest 계정"과 "비활성화" 두 가지가 모두 있어야 만점.</li>
+      <li>(3) "RID 1000 이상 = 나중에 만든 일반 계정"이 핵심이다. 의도(미끼, 공격 탐지)는 설명이 타당하면 인정한다. Administrator를 기본 관리자 계정이라고 쓰면 0점.</li>
+      <li>(4) "컴퓨터 또는 도메인의 고유 식별자"라는 뜻이 드러나면 득점.</li>
+    </ul>
+    <p>관련 개념: 일반 계정의 RID는 1000부터 만들어진 순서대로 붙는다. 이 서버에는 1003, 1004가 비어 있으므로 그 사이에 만들었다가 지운 계정이 있었다고 짐작할 수 있다. 계정 목록을 볼 때 이름보다 RID를 먼저 읽는 습관을 들인다.</p>
+  </details>
+</section>
+
+<section class="q" id="q31">
+  <div class="q-head"><span class="q-no">31</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">레지스트리</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">윈도우 레지스트리에 대한 다음 설명의 (가)~(라)에 알맞은 말을 쓰시오. (가)~(다)는 루트 키 이름으로 답한다.</p>
+  <div class="q-box">
+    <p>( 가 ): 파일 확장자와 응용 프로그램의 연결 정보, COM 객체 등록 정보를 담는다.</p>
+    <p>( 나 ): 컴퓨터 전체에 적용되는 하드웨어·소프트웨어 설정을 담으며, 아래에 SAM, SECURITY, SOFTWARE, SYSTEM 키가 있다.</p>
+    <p>( 다 ): 시스템에 프로필이 있는 모든 사용자의 설정을 사용자 SID별로 담는다.</p>
+    <p>( 나 ) 아래의 SOFTWARE\Microsoft\Windows\CurrentVersion\( 라 ) 키에 프로그램 경로를 등록하면, 사용자가 로그온할 때마다 그 프로그램이 자동으로 실행된다.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (가) HKEY_CLASSES_ROOT　(나) HKEY_LOCAL_MACHINE　(다) HKEY_USERS　(라) Run</p>
+    <ul>
+      <li>(가) 확장자 연결과 COM 정보는 HKCR이다.</li>
+      <li>(나) 컴퓨터 전체 설정과 SAM·SYSTEM 하이브는 HKLM이다.</li>
+      <li>(다) 모든 사용자 프로필은 HKU이다. 현재 사용자 한 명의 설정인 HKEY_CURRENT_USER와 구분한다.</li>
+      <li>(라) Run 키이다. 한 번만 실행되고 지워지는 RunOnce 키와 구분한다.</li>
+      <li>채점 포인트: 항목마다 4분의 1씩 채점한다. HKCR, HKLM, HKU 같은 약칭도 정답이다. (다)에 HKEY_CURRENT_USER를 쓰면 오답이다.</li>
+    </ul>
+    <p>관련 개념: 나머지 두 루트 키는 현재 로그온한 사용자의 설정인 HKEY_CURRENT_USER와 현재 하드웨어 프로필인 HKEY_CURRENT_CONFIG이다. 다섯 개를 "실제 저장소 둘(HKLM, HKU)과 거기서 파생된 셋(HKCR, HKCU, HKCC)"으로 나눠 기억한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q32">
+  <div class="q-head"><span class="q-no">32</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">net share</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">원격 관리에 공유를 쓰지 않는 윈도우 서버에서 공유 현황을 점검한 결과가 다음과 같다. 물음에 답하시오. (출력 형식은 단순화하였다.)</p>
+  <pre><code>C:\&gt; net share
+공유 이름    리소스              설명
+---------------------------------------------
+C$           C:\                 기본 공유
+D$           D:\                 기본 공유
+IPC$                             원격 IPC
+ADMIN$       C:\Windows          원격 관리
+Backup       D:\Backup
+
+C:\&gt; net share Backup
+공유 이름      Backup
+경로           D:\Backup
+최대 사용자    제한 없음
+사용 권한      Everyone, FULL</code></pre>
+  <div class="q-box">
+    <p>(1) 위 출력에서 찾을 수 있는 취약점을 두 가지 쓰시오.</p>
+    <p>(2) C$ 공유를 제거하는 명령을 쓰고, 재부팅한 뒤에도 기본 공유가 다시 만들어지지 않게 하는 레지스트리 설정(경로, 값 이름, 값)을 쓰시오.</p>
+    <p>(3) Backup 공유에 대한 조치 방법을 쓰시오.</p>
+    <p>(4) 기본 공유 제거 대상에서 IPC$를 빼는 이유를 쓰시오.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) 첫째, 쓰지 않는 하드디스크 기본 공유(C$, D$, ADMIN$)가 제거되지 않고 남아 있다. 둘째, 일반 공유 Backup의 사용 권한에 Everyone 그룹이 모든 권한(FULL)으로 들어 있다.</li>
+      <li>(2) 명령: <code>net share C$ /delete</code> (D$, ADMIN$도 같은 방법으로 제거한다.)<br>레지스트리: <code>HKLM\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters</code> 아래에 <code>AutoShareServer</code> 값(REG_DWORD)을 만들고 0으로 설정한다.</li>
+      <li>(3) 공유가 필요 없으면 <code>net share Backup /delete</code>로 제거한다. 필요하다면 사용 권한에서 Everyone을 지우고, 접근이 필요한 계정이나 그룹에만 필요한 수준의 권한(읽기 또는 변경)을 준다. 폴더의 NTFS 권한도 함께 제한한다.</li>
+      <li>(4) IPC$는 프로세스 간 통신(이름 있는 파이프)에 쓰는 공유여서 제거하면 원격 관리와 여러 서비스가 동작하지 않는다. 그래서 제거하지 않고 익명 접속(널 세션)을 제한하는 방법으로 보호한다.</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1) "기본 공유 미제거"와 "Everyone 권한" 각각 절반. IPC$를 취약점으로 꼽으면 그 항목은 인정하지 않는다.</li>
+      <li>(2) 명령 절반, 레지스트리 절반. 값 이름 AutoShareServer와 값 0이 모두 있어야 레지스트리 부분 득점. 경로는 LanmanServer\Parameters까지 드러나면 인정.</li>
+      <li>(3) "Everyone 제거 후 필요한 계정에만 권한 부여"가 핵심이다. 공유 자체를 삭제하는 답도 인정.</li>
+      <li>(4) "프로세스 간 통신용이어서 제거하면 서비스에 문제가 생긴다"는 취지가 있으면 득점.</li>
+    </ul>
+    <p>관련 개념: <code>net share 공유이름 /delete</code>만 하면 Server 서비스가 다시 시작될 때 기본 공유가 되살아난다. 서버는 AutoShareServer, 클라이언트용 윈도우는 AutoShareWks 값으로 자동 생성을 끈다. 기본 공유는 관리자만 접근할 수 있지만, 관리자 패스워드가 유출되거나 Pass the Hash를 당하면 디스크 전체를 내주는 통로가 된다.</p>
+  </details>
+</section>
+
+<section class="q" id="q33">
+  <div class="q-head"><span class="q-no">33</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">널 세션</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">윈도우의 널 세션(Null Session) 취약점에 대하여 다음 물음에 답하시오.</p>
+  <div class="q-box">
+    <p>(1) 널 세션이 무엇인지 접속에 쓰이는 공유 이름을 포함하여 설명하시오.</p>
+    <p>(2) 공격자가 널 세션으로 얻을 수 있는 정보를 두 가지 이상 쓰시오.</p>
+    <p>(3) 널 세션에 대한 조치 방법을 두 가지 쓰시오.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) 계정 이름과 패스워드를 모두 비운 채(익명으로) 원격 시스템의 IPC$ 공유에 연결하는 것이다. 예: <code>net use \\대상IP\IPC$ "" /user:""</code></li>
+      <li>(2) 사용자 계정 목록, 그룹 목록, 공유 자원 목록, 패스워드 정책 같은 시스템 정보를 인증 없이 열거할 수 있다. 얻은 계정 이름은 패스워드 추측 공격의 재료가 된다.</li>
+      <li>(3) ① 레지스트리 <code>HKLM\SYSTEM\CurrentControlSet\Control\Lsa</code>의 <code>RestrictAnonymous</code> 값을 1 이상으로 설정한다(보안 옵션의 「SAM 계정과 공유의 익명 열거 허용 안 함」을 사용으로 설정하는 것과 같은 취지). ② 방화벽에서 외부로부터의 NetBIOS·SMB 포트(TCP 139, 445)를 차단한다. 이 밖에 보안 옵션의 「익명 SID/이름 변환 허용」을 사용 안 함으로 설정하는 것도 답이 된다.</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1) "빈 계정·빈 패스워드(익명)"와 "IPC$" 두 요소가 모두 있어야 만점. 하나만 있으면 절반.</li>
+      <li>(2) 계정 목록, 공유 목록 등 두 가지 이상이면 만점. 하나만 쓰면 절반.</li>
+      <li>(3) 한 가지당 절반. RestrictAnonymous는 값 이름이 정확해야 하며, "익명 열거 허용 안 함" 정책 이름으로 써도 인정한다. "IPC$ 공유를 삭제한다"는 답은 인정하지 않는다.</li>
+    </ul>
+    <p>관련 개념: 널 세션은 예전 윈도우 네트워크에서 컴퓨터끼리 인증 없이 목록 정보를 주고받도록 허용한 편의 기능이었다. 인터넷에 연결된 환경에서는 이 편의가 공격 전 정찰 수단이 되었고, 이후 윈도우는 익명 연결이 볼 수 있는 범위를 점점 줄여 왔다.</p>
+  </details>
+</section>
+
+<section class="q" id="q34">
+  <div class="q-head"><span class="q-no">34</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">이벤트 로그 해석</span><span class="tag">난이도 상</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">윈도우 서버의 보안 로그에서 새벽 시간대의 기록을 추린 것이다. 물음에 답하시오. (필드는 필요한 것만 뽑아 정리하였다.)</p>
+  <pre><code>시각      ID    유형  계정           원본 주소     비고
+02:11:03  4625   3    Administrator  10.10.5.77    로그온 실패
+02:11:04  4625   3    Administrator  10.10.5.77    로그온 실패
+   ...    (같은 형태의 4625 이벤트 412건 생략)
+02:14:39  4625   3    Administrator  10.10.5.77    로그온 실패
+02:14:40  4624   3    Administrator  10.10.5.77    로그온 성공
+02:14:40  4672   -    Administrator  -             특수 권한 할당
+02:16:12  4720   -    Administrator  -             대상 계정: support$
+02:16:30  4732   -    Administrator  -             Administrators 그룹에 support$ 추가
+02:20:05  4624  10    support$       10.10.5.77    로그온 성공</code></pre>
+  <div class="q-box">
+    <p>(1) 02:11:03부터 02:14:40까지의 기록이 보여 주는 공격의 이름과, 그 공격이 성공했는지 여부를 근거와 함께 쓰시오.</p>
+    <p>(2) 02:14:40의 4672 이벤트가 뜻하는 바를 쓰시오.</p>
+    <p>(3) 02:16:12와 02:16:30에 공격자가 한 행위와 그 목적을 쓰시오.</p>
+    <p>(4) 02:20:05의 이벤트에서 로그온 유형 10이 뜻하는 접속 방법을 쓰시오.</p>
+    <p>(5) 이와 같은 공격을 어렵게 하는 서버 설정을 두 가지 쓰시오.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) 무차별 대입 공격(Brute Force) 또는 사전 공격에 의한 패스워드 추측이다. 같은 주소에서 같은 계정으로 짧은 시간에 로그온 실패(4625)가 수백 건 이어지다가 마지막에 로그온 성공(4624)이 기록되었으므로 공격은 성공했다. 로그온 유형이 3이므로 네트워크(SMB 등)를 통한 시도이다.</li>
+      <li>(2) 방금 로그온한 계정에 관리자급 특수 권한(특권)이 할당되었다는 뜻이다. 공격자가 관리자 권한을 가진 세션을 얻었음을 보여 준다.</li>
+      <li>(3) 02:16:12에 support$라는 새 계정을 만들었고(4720), 02:16:30에 그 계정을 Administrators 그룹에 넣었다(4732). Administrator의 패스워드가 바뀌어도 다시 들어올 수 있도록 관리자 권한의 뒷문(백도어) 계정을 만든 것이다. 이름 끝에 $를 붙여 눈에 덜 띄게 하려 했다.</li>
+      <li>(4) 원격 데스크톱(터미널 서비스)을 통한 원격 대화형 로그온이다. 공격자가 새로 만든 계정으로 원격 데스크톱에 접속했다.</li>
+      <li>(5) ① 계정 잠금 임계값을 5회 이하로 설정하고 잠금 기간을 둔다. ② Administrator 계정의 이름을 바꾸고 추측하기 어려운 복잡한 패스워드를 쓴다. 이 밖에 방화벽으로 SMB·원격 데스크톱 포트에 접근할 수 있는 주소를 제한하는 것, 원격 데스크톱 접속 가능 그룹을 제한하는 것도 답이 된다.</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1) 공격 이름, 성공 여부, 근거(4625 다수 뒤 4624) 세 가지를 각각 채점한다.</li>
+      <li>(2) "관리자 권한(특권)을 가진 로그온"이라는 뜻이 드러나면 득점.</li>
+      <li>(3) "계정 생성"과 "관리자 그룹 추가", 그리고 "지속적 접근을 위한 뒷문"이라는 목적이 있어야 만점. 행위만 쓰면 절반. 4732의 뜻을 몰라도 비고란을 읽고 답할 수 있다.</li>
+      <li>(4) "원격 데스크톱" 또는 "터미널 서비스", "RDP" 가운데 하나가 있으면 득점.</li>
+      <li>(5) 한 가지당 절반. "보안을 강화한다" 같은 막연한 답은 인정하지 않는다.</li>
+    </ul>
+    <p>관련 개념: 로그는 한 줄씩 보면 뜻이 없고 이어 읽어야 이야기가 된다. 「실패 다수 → 성공 → 특수 권한 → 계정 생성 → 그룹 추가 → 새 계정의 원격 로그온」은 침해의 전형적인 순서이다. 대응할 때는 support$ 계정 삭제에 그치지 않고 Administrator 패스워드 변경, 10.10.5.77 장비 조사, 자동 실행 지점과 다른 뒷문 점검까지 해야 한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q35">
+  <div class="q-head"><span class="q-no">35</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">보안 정책 판정</span><span class="tag">난이도 상</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">윈도우 서버에서 <code>secedit /export /cfg policy.inf</code> 명령으로 보안 정책을 내보낸 파일의 일부이다. 물음에 답하시오.</p>
+  <pre><code>[System Access]
+MinimumPasswordAge = 0
+MaximumPasswordAge = 180
+MinimumPasswordLength = 6
+PasswordComplexity = 0
+LockoutBadCount = 0
+ClearTextPassword = 1
+NewAdministratorName = "Administrator"
+EnableGuestAccount = 0</code></pre>
+  <div class="q-box">
+    <p>(1) 패스워드와 관련된 다섯 항목(MinimumPasswordAge, MaximumPasswordAge, MinimumPasswordLength, PasswordComplexity, ClearTextPassword)을 각각 양호·취약으로 판정하고, 취약한 항목은 권장 설정값을 쓰시오.</p>
+    <p>(2) LockoutBadCount = 0이 뜻하는 바와 그로 인한 위험, 권장 설정값을 쓰시오.</p>
+    <p>(3) 마지막 두 항목(NewAdministratorName, EnableGuestAccount)을 각각 양호·취약으로 판정하고 이유를 쓰시오.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) 다섯 항목 모두 취약이다.
+        <ul>
+          <li>MinimumPasswordAge = 0 (최소 암호 사용 기간 0일): 취약 → 1일 이상</li>
+          <li>MaximumPasswordAge = 180 (최대 암호 사용 기간 180일): 취약 → 90일 이하</li>
+          <li>MinimumPasswordLength = 6 (최소 암호 길이 6자): 취약 → 8자 이상</li>
+          <li>PasswordComplexity = 0 (복잡성 사용 안 함): 취약 → 1(사용)</li>
+          <li>ClearTextPassword = 1 (해독 가능한 암호화로 저장 사용): 취약 → 0(사용 안 함)</li>
+        </ul>
+      </li>
+      <li>(2) 계정 잠금 임계값이 0이라는 것은 로그온에 몇 번 실패해도 계정이 잠기지 않는다는 뜻이다. 공격자가 패스워드를 횟수 제한 없이 대입할 수 있어 무차별 대입 공격과 사전 공격에 노출된다. 5 이하의 값(1~5)으로 설정한다.</li>
+      <li>(3) NewAdministratorName = "Administrator": 취약. 기본 관리자 계정의 이름이 바뀌지 않아 공격자가 계정 이름을 이미 알고 패스워드만 추측하면 된다. 추측하기 어려운 이름으로 바꾼다.<br>EnableGuestAccount = 0: 양호. Guest 계정이 사용 안 함 상태이다.</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1) 항목마다 판정과 권장값이 모두 맞아야 득점하며 다섯 항목을 고르게 배점한다. 권장값은 "이상/이하"의 방향까지 맞아야 한다.</li>
+      <li>(2) "잠기지 않음", "무차별 대입에 노출", "5 이하" 세 요소를 각각 채점한다.</li>
+      <li>(3) 판정 두 개가 각각 절반. 이유가 없으면 감점.</li>
+    </ul>
+    <p>관련 개념: 최소 암호 사용 기간을 0으로 두면 사용자가 패스워드를 연달아 바꿔 곧바로 예전 패스워드로 되돌아갈 수 있어, 「최근 암호 기억」 설정이 무력해진다. 그래서 최대 기간뿐 아니라 최소 기간도 점검 항목이다. 정책 창의 한글 이름과 내보낸 파일의 영문 키 이름을 서로 대응시킬 수 있어야 한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q36">
+  <div class="q-head"><span class="q-no">36</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">이벤트 ID와 로그온 유형</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">윈도우 보안 로그에 대한 다음 설명의 (가)~(라)에 알맞은 숫자를 쓰시오.</p>
+  <div class="q-box">
+    <p>계정이 로그오프하면 이벤트 ID ( 가 )이(가) 기록된다.</p>
+    <p>로그온 이벤트에는 로그온 유형이 함께 기록된다. 서버에 직접 연결된 키보드로 로그온하면 유형 ( 나 ), 네트워크를 통해 공유 폴더 등에 접근하면 유형 ( 다 ), 원격 데스크톱으로 접속하면 유형 ( 라 )이다.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (가) 4634　(나) 2　(다) 3　(라) 10</p>
+    <ul>
+      <li>(가) 로그오프는 4634이다. 로그온 성공 4624, 실패 4625와 묶어 외운다.</li>
+      <li>(나) 유형 2는 대화형(Interactive) 로그온이다.</li>
+      <li>(다) 유형 3은 네트워크(Network) 로그온이다.</li>
+      <li>(라) 유형 10은 원격 대화형(RemoteInteractive) 로그온이다.</li>
+      <li>채점 포인트: 항목마다 4분의 1씩 채점한다.</li>
+    </ul>
+    <p>관련 개념: 이 밖의 유형으로 4(배치, 예약 작업), 5(서비스), 7(잠금 해제)이 있다. 시험에 나오는 것은 대부분 2, 3, 10이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q37">
+  <div class="q-head"><span class="q-no">37</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">Pass the Hash</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">윈도우 환경의 Pass the Hash 공격에 대하여 다음 물음에 답하시오.</p>
+  <div class="q-box">
+    <p>(1) 공격이 이루어지는 과정을 설명하시오.</p>
+    <p>(2) 패스워드 평문을 모르는데도 인증에 성공할 수 있는 이유를 NTLM 인증 방식과 관련지어 설명하시오.</p>
+    <p>(3) 대응 방안을 세 가지 쓰시오.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) 공격자가 먼저 한 시스템에서 관리자 권한을 얻은 뒤, 메모리(lsass 프로세스)나 SAM에 남아 있는 계정의 패스워드 해시를 추출한다. 이 해시를 깨서 평문을 구하지 않고, 해시 그대로 다른 시스템의 인증에 사용하여 접근 범위를 넓혀 간다.</li>
+      <li>(2) NTLM의 시도-응답 인증에서 클라이언트는 서버가 보낸 시도 값을 패스워드 평문이 아니라 패스워드 해시를 써서 처리해 응답을 만든다. 서버도 저장해 둔 해시로 같은 계산을 해 비교한다. 따라서 해시만 가지고 있으면 올바른 응답을 계산할 수 있고, 해시에 솔트가 없어 같은 패스워드를 쓰는 다른 시스템에서도 그대로 통한다.</li>
+      <li>(3) ① 시스템마다 로컬 관리자 계정의 패스워드를 서로 다르게 설정한다. ② 관리자 계정(특히 도메인 관리자)으로 일반 PC에 로그온하지 않고, 관리자 권한을 가진 계정 수를 최소화한다. ③ NTLM 사용을 제한하고 Kerberos를 쓰며, LM·NTLM 응답을 거부하도록 인증 수준을 설정한다. 이 밖에 자격 증명을 메모리에서 보호하는 기능을 사용하는 것, 보안 패치를 적용하는 것, 로컬 계정의 네트워크 로그온을 제한하는 것도 답이 된다.</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1) "해시 탈취"와 "평문으로 되돌리지 않고 그대로 인증에 사용" 두 요소가 있어야 만점.</li>
+      <li>(2) "응답 계산에 평문이 아닌 해시가 쓰인다"가 핵심이다. 이 내용이 없으면 득점할 수 없다.</li>
+      <li>(3) 한 가지당 3분의 1. "패스워드를 길고 복잡하게 한다"는 이 공격의 대응으로 인정하지 않는다. 해시를 깨지 않으므로 패스워드 강도와 무관하다.</li>
+    </ul>
+    <p>관련 개념: 패스워드를 아무리 복잡하게 해도 막을 수 없다는 점이 이 공격의 특징이다. 대응의 초점은 "해시가 메모리에 남는 곳을 줄이는 것"과 "훔친 해시가 다른 시스템에서 통하지 않게 하는 것" 두 가지이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q38">
+  <div class="q-head"><span class="q-no">38</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">공유 권한과 NTFS 권한</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">파일 서버의 D:\Report 폴더(NTFS 볼륨)가 다음 그림과 같이 설정되어 있다. 사용자 kim은 Users 그룹에 속해 있고 다른 그룹에는 속해 있지 않다. 물음에 답하시오.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 720 200" role="img" xmlns="http://www.w3.org/2000/svg">
+      <title>네트워크 접근은 공유 권한과 NTFS 권한을 차례로 지나고, 로컬 접근은 NTFS 권한만 지난다</title>
+      <defs>
+        <marker id="ah-q38" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+        <marker id="ahd-q38" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <rect class="bx-plain" x="10" y="30" width="130" height="50" rx="6"/>
+      <text class="t-c t-b" x="75" y="52">kim</text>
+      <text class="t-c t-s" x="75" y="70">네트워크로 접근</text>
+      <rect class="bx-key" x="190" y="20" width="170" height="70" rx="6"/>
+      <text class="t-c t-b" x="275" y="42">공유 권한</text>
+      <text class="t-c t-s" x="275" y="62">공유 이름: Report</text>
+      <text class="t-c t-sk" x="275" y="80">Everyone: 읽기</text>
+      <rect class="bx-proc" x="410" y="20" width="170" height="126" rx="6"/>
+      <text class="t-c t-b" x="495" y="42">NTFS 권한</text>
+      <text class="t-c t-sk" x="495" y="64">Users: 읽기 허용</text>
+      <text class="t-c t-sk" x="495" y="82">kim: 수정 허용</text>
+      <text class="t-c t-s" x="495" y="110">항상 검사</text>
+      <rect class="bx" x="620" y="58" width="90" height="50" rx="6"/>
+      <text class="t-c t-b" x="665" y="80">D:\Report</text>
+      <text class="t-c t-s" x="665" y="98">폴더</text>
+      <path class="ln" d="M140,55 H188" marker-end="url(#ah-q38)"/>
+      <path class="ln" d="M360,55 H408" marker-end="url(#ah-q38)"/>
+      <path class="ln" d="M580,83 H618" marker-end="url(#ah-q38)"/>
+      <rect class="bx-plain" x="10" y="130" width="130" height="50" rx="6"/>
+      <text class="t-c t-b" x="75" y="152">kim</text>
+      <text class="t-c t-s" x="75" y="170">서버에 직접 로그온</text>
+      <path class="ln-dash" d="M140,155 H300 V125 H408" marker-end="url(#ahd-q38)"/>
+      <text class="t-c t-s" x="250" y="174">공유 권한을 거치지 않음</text>
+    </svg>
+    <figcaption><b>그림 14-P5</b> D:\Report 폴더에 걸린 두 종류의 권한</figcaption>
+  </figure>
+  <div class="q-box">
+    <p>(1) kim이 자기 PC에서 \\서버\Report 로 접근할 때 폴더 안의 파일에 대해 갖는 유효 권한과 그 이유를 쓰시오.</p>
+    <p>(2) kim이 서버에 직접 로그온하여 D:\Report 폴더에 접근할 때의 유효 권한과 그 이유를 쓰시오.</p>
+    <p>(3) D:\Report 안에 있고 접근 권한이 직접 지정된 파일 a.docx를 ① 같은 볼륨의 D:\Archive 폴더로 이동할 때와 ② 다른 NTFS 볼륨의 E:\Archive 폴더로 이동할 때, 파일의 권한이 각각 어떻게 되는지 쓰시오.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) 읽기. NTFS 권한은 그룹(Users: 읽기)과 개인(kim: 수정)의 허용이 누적되어 수정이 된다. 그러나 네트워크로 접근하면 공유 권한(Everyone: 읽기)도 함께 적용되고, 공유 권한과 NTFS 권한 가운데 더 제한적인 쪽이 유효 권한이 되므로 읽기만 가능하다.</li>
+      <li>(2) 수정. 서버에 직접 로그온하면 공유 권한은 적용되지 않고 NTFS 권한만 검사한다. NTFS 권한의 누적 결과가 수정이므로 파일을 읽고, 고치고, 지울 수 있다.</li>
+      <li>(3) ① 같은 볼륨 안의 이동이므로 파일에 지정된 원래 권한이 그대로 유지된다. ② 다른 볼륨으로의 이동은 복사한 뒤 원본을 지우는 것과 같으므로 원래 권한은 사라지고 대상 폴더(E:\Archive)의 권한을 상속한다.</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1) 결과(읽기)와 이유("NTFS 누적은 수정이지만 공유 권한과 비교해 더 제한적인 쪽")가 모두 있어야 만점. 결과만 맞으면 절반.</li>
+      <li>(2) 결과(수정)와 "로컬 접근에는 공유 권한이 적용되지 않는다"가 모두 있어야 만점.</li>
+      <li>(3) ①과 ② 각각 절반. "유지"와 "대상 폴더 권한 상속"이 핵심어이다.</li>
+    </ul>
+    <p>관련 개념: 실무에서는 공유 권한을 넓게 두고 NTFS 권한으로 세밀하게 통제하는 방식이 흔하다. 이 문제처럼 공유 권한을 읽기로 좁혀 두면 NTFS에서 아무리 넓게 줘도 네트워크로는 읽기만 된다. 어느 쪽이든 「네트워크 = 두 문 모두, 로컬 = NTFS만」을 기억하면 된다.</p>
+  </details>
+</section>
+
+<section class="q" id="q39">
+  <div class="q-head"><span class="q-no">39</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">ADS 탐지</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">웹 서버의 홈 디렉터리를 점검하다가 다음과 같은 출력을 얻었다. 물음에 답하시오.</p>
+  <pre><code>C:\inetpub\wwwroot&gt; dir /r
+2026-05-11  오후 03:20             1,204 index.html
+                                  48,640 index.html:svch0st.exe:$DATA
+2026-05-09  오전 11:02               310 readme.txt
+                                      26 readme.txt:Zone.Identifier:$DATA</code></pre>
+  <div class="q-box">
+    <p>(1) 파일 이름 뒤에 콜론(:)으로 이어진 항목을 만들어 내는 기능의 이름과, 이 기능을 제공하는 파일 시스템을 쓰시오.</p>
+    <p>(2) 두 항목 가운데 악성 행위가 의심되는 것을 고르고 그 이유를 쓰시오. 나머지 하나는 왜 정상으로 볼 수 있는지도 쓰시오.</p>
+    <p>(3) <code>/r</code> 옵션 없이 <code>dir</code>만 실행했다면 index.html의 크기가 얼마로 표시되는지 쓰고, 이 점이 보안상 왜 문제인지 쓰시오.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) 대체 데이터 스트림(ADS, Alternate Data Stream). NTFS 파일 시스템의 기능이다.</li>
+      <li>(2) 의심 항목은 <code>index.html:svch0st.exe</code>이다. 웹 문서 뒤에 약 48KB 크기의 실행 파일이 숨겨져 있고, 이름도 정상 시스템 프로세스인 svchost.exe를 흉내 낸 것(o 대신 숫자 0)이어서 공격자가 악성 파일을 은닉한 것으로 볼 수 있다. <code>readme.txt:Zone.Identifier</code>는 윈도우가 인터넷 등 외부에서 받은 파일에 출처 영역을 표시하려고 자동으로 붙이는 스트림이므로 정상이다.</li>
+      <li>(3) 1,204바이트로 표시된다. 일반 <code>dir</code>와 탐색기는 기본 스트림의 크기만 보여 주고 대체 스트림의 존재와 크기를 보여 주지 않는다. 따라서 파일 목록과 크기만 보는 일반 점검으로는 숨겨진 48,640바이트를 찾을 수 없어 악성 파일이나 유출 대상 데이터의 은닉에 악용된다.</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1) "ADS(대체 데이터 스트림)"와 "NTFS" 각각 절반.</li>
+      <li>(2) 의심 항목 선택과 이유(실행 파일 은닉, 위장 이름 가운데 하나 이상)가 있으면 3분의 2, Zone.Identifier가 정상인 이유까지 쓰면 만점.</li>
+      <li>(3) "1,204바이트"와 "기본 목록에 나타나지 않아 은닉에 악용" 각각 절반.</li>
+    </ul>
+    <p>관련 개념: 스트림의 내용은 <code>more &lt; readme.txt:Zone.Identifier</code>처럼 읽을 수 있고, PowerShell의 <code>Get-Item 파일 -Stream *</code>로 목록을, <code>Remove-Item 파일 -Stream 스트림이름</code>으로 삭제를 할 수 있다. Zone.Identifier의 내용은 <code>[ZoneTransfer]</code>와 <code>ZoneId=3</code> 두 줄(26바이트)이며 3은 인터넷 영역을 뜻한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q40">
+  <div class="q-head"><span class="q-no">40</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">netstat · NetBIOS</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">웹 서비스만 제공하는 윈도우 서버에서 대기 중인 포트를 점검한 결과이다. 물음에 답하시오.</p>
+  <pre><code>C:\&gt; netstat -ano | findstr LISTENING
+  TCP    0.0.0.0:80             0.0.0.0:0      LISTENING       4
+  TCP    0.0.0.0:135            0.0.0.0:0      LISTENING       884
+  TCP    0.0.0.0:445            0.0.0.0:0      LISTENING       4
+  TCP    0.0.0.0:3389           0.0.0.0:0      LISTENING       1120
+  TCP    0.0.0.0:4444           0.0.0.0:0      LISTENING       3956
+  TCP    192.168.0.10:139       0.0.0.0:0      LISTENING       4</code></pre>
+  <div class="q-box">
+    <p>(1) <code>netstat</code>의 옵션 a, n, o가 각각 뜻하는 바를 쓰시오.</p>
+    <p>(2) TCP 139, 445, 3389 포트를 쓰는 서비스를 각각 쓰시오.</p>
+    <p>(3) 용도를 알 수 없는 TCP 4444 포트를 어떤 프로그램이 열었는지 확인하는 방법을 쓰시오.</p>
+    <p>(4) 이 서버는 파일 공유를 쓰지 않는다. TCP 139 포트를 닫기 위해 네트워크 어댑터에서 해야 할 설정을 쓰시오.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) a: 모든 연결과 대기 중인 포트를 표시한다. n: 주소와 포트를 이름으로 바꾸지 않고 숫자로 표시한다. o: 각 연결을 소유한 프로세스의 ID(PID)를 표시한다.</li>
+      <li>(2) 139: NetBIOS 세션 서비스(NetBIOS를 통한 파일·프린터 공유). 445: SMB(NetBIOS를 거치지 않는 직접 호스팅 방식의 파일 공유). 3389: 원격 데스크톱(RDP, 터미널 서비스).</li>
+      <li>(3) 마지막 열의 PID가 3956이므로 <code>tasklist /fi "PID eq 3956"</code>(또는 작업 관리자의 PID 열)로 프로세스 이름을 확인한다. 관리자 권한으로 <code>netstat -anob</code>를 실행해 포트별 실행 파일 이름을 바로 보는 방법도 있다.</li>
+      <li>(4) 네트워크 어댑터의 속성 → 인터넷 프로토콜(TCP/IP) 속성 → 고급 → WINS 탭에서 「NetBIOS over TCP/IP 사용 안 함」을 선택하여 TCP/IP와 NetBIOS의 바인딩을 제거한다.</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1) 옵션 하나당 3분의 1.</li>
+      <li>(2) 포트 하나당 3분의 1. 139는 "NetBIOS", 445는 "SMB", 3389는 "원격 데스크톱"이 들어가면 인정.</li>
+      <li>(3) "PID 3956을 읽는다"와 "그 PID로 프로세스를 찾는다"가 드러나면 만점. 구체적인 명령이 없어도 방법이 맞으면 인정.</li>
+      <li>(4) "WINS 탭", "NetBIOS over TCP/IP 사용 안 함" 가운데 뒤의 것이 핵심이다.</li>
+    </ul>
+    <p>관련 개념: NetBIOS는 UDP 137(이름 서비스), UDP 138(데이터그램 서비스), TCP 139(세션 서비스)를 쓴다. 웹 서버처럼 파일 공유가 필요 없는 서버에서는 NetBIOS 바인딩을 제거하고, 방화벽에서 135~139와 445를 외부에 열지 않는다. 낯선 대기 포트는 뒷문일 가능성이 있으므로 PID → 프로세스 → 실행 파일 경로 순서로 추적한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q41">
+  <div class="q-head"><span class="q-no">41</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">로그 관리</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">윈도우 서버의 로그 관리에 대하여 다음 물음에 답하시오.</p>
+  <div class="q-box">
+    <p>(1) 윈도우의 기본 이벤트 로그 세 가지의 이름과 각각에 기록되는 내용을 쓰시오.</p>
+    <p>(2) 감사 정책의 「계정 로그온 이벤트」와 「로그온 이벤트」의 차이를 설명하시오.</p>
+    <p>(3) 감사 정책의 모든 항목을 성공·실패 모두 감사하도록 설정했을 때 생기는 문제를 쓰시오.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) ① 응용 프로그램 로그: 응용 프로그램이 남기는 오류, 경고, 정보 이벤트. ② 시스템 로그: 서비스 시작 실패, 장치 드라이버 오류처럼 윈도우 운영체제 구성 요소가 남기는 이벤트. ③ 보안 로그: 로그온 성공·실패, 계정 관리, 개체 접근, 권한 사용처럼 감사 정책에 따라 남기는 이벤트.</li>
+      <li>(2) 「계정 로그온 이벤트」는 계정의 자격 증명을 검증한 컴퓨터에 기록된다. 도메인 계정이면 인증을 처리한 도메인 컨트롤러에 남는다. 「로그온 이벤트」는 실제로 로그온·로그오프가 일어난 컴퓨터(사용자가 접속한 그 서버나 PC)에 기록된다.</li>
+      <li>(3) 로그 양이 지나치게 많아져 디스크와 시스템 성능에 부담을 주고, 로그 파일이 빨리 차서 중요한 기록이 덮어쓰여 사라질 수 있다. 또 불필요한 기록이 너무 많아 정작 봐야 할 이벤트를 찾기 어렵다. 그래서 필요한 항목만 골라 설정하고 로그 크기와 보존 기간을 충분히 잡는다.</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1) 로그 하나당 3분의 1. 이름과 내용이 모두 있어야 한다.</li>
+      <li>(2) "인증(검증)을 수행한 곳"과 "로그온이 일어난 곳"의 대비가 드러나면 만점.</li>
+      <li>(3) "로그 과다로 성능 저하·저장 공간 부족" 또는 "중요 로그 식별 곤란·덮어쓰기" 가운데 하나 이상이면 득점.</li>
+    </ul>
+    <p>관련 개념: 감사 정책 항목은 개체 액세스, 계정 관리, 계정 로그온 이벤트, 권한 사용, 디렉터리 서비스 액세스, 로그온 이벤트, 시스템 이벤트, 정책 변경, 프로세스 추적의 아홉 가지이다. 로그 파일은 %SystemRoot%\System32\winevt\Logs 폴더에 .evtx 형식으로 저장되며 이벤트 뷰어(eventvwr.msc)로 본다.</p>
+  </details>
+</section>
+
+<section class="q" id="q42">
+  <div class="q-head"><span class="q-no">42</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">취약점 점검 종합</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">윈도우 서버 취약점 점검 결과의 일부이다. 원격에서 레지스트리를 관리하지 않는 서버라고 할 때, 항목별로 양호·취약을 판정하고 취약한 항목은 조치 방법을 쓰시오.</p>
+  <div class="q-box">
+    <table>
+      <thead><tr><th class="c">항목</th><th>점검 내용</th><th>현재 상태</th></tr></thead>
+      <tbody>
+        <tr><td class="c">(가)</td><td>SAM 파일 접근 통제<br>(%SystemRoot%\System32\config\SAM)</td><td>Administrators: 모든 권한<br>SYSTEM: 모든 권한<br>Users: 읽기</td></tr>
+        <tr><td class="c">(나)</td><td>Remote Registry 서비스</td><td>시작 유형: 자동, 상태: 실행 중</td></tr>
+        <tr><td class="c">(다)</td><td>보안 패치</td><td>마지막 보안 업데이트 설치 후 8개월 경과, 패치 적용 절차 없음</td></tr>
+        <tr><td class="c">(라)</td><td>Guest 계정</td><td>계정 사용 안 함</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(가) 취약. SAM 파일에는 계정의 패스워드 해시가 들어 있으므로 Administrators와 SYSTEM 외의 계정·그룹에 권한이 있으면 안 된다. 파일의 보안 속성에서 Users 그룹의 권한을 제거하여 Administrators와 SYSTEM만 남긴다.</li>
+      <li>(나) 취약. 원격 레지스트리 서비스가 실행 중이면 네트워크를 통해 레지스트리를 읽거나 바꿀 수 있어, 관리자 권한을 얻은 공격자가 원격에서 설정을 변조할 수 있다. 서비스 관리 도구(services.msc)에서 Remote Registry 서비스를 중지하고 시작 유형을 「사용 안 함」으로 바꾼다.</li>
+      <li>(다) 취약. 공개된 취약점이 수정되지 않은 채 남아 있어 공격에 노출된다. 최신 보안 업데이트를 시험 환경에서 검증한 뒤 적용하고, 정기적으로 패치를 확인·적용하는 절차(패치 관리 시스템 활용 등)를 수립한다.</li>
+      <li>(라) 양호. Guest 계정이 비활성화되어 있다.</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>항목마다 4분의 1씩 배점한다. 취약 항목은 판정이 맞고 조치가 구체적이어야 만점이며, 판정만 맞으면 그 항목의 절반을 준다.</li>
+      <li>(가) "Administrators와 SYSTEM만 남긴다"가 핵심. (나) "서비스 중지"와 "사용 안 함"이 핵심. (다) "최신 패치 적용"과 "정기적 관리 절차" 가운데 하나 이상.</li>
+      <li>(라)를 취약으로 판정하면 그 항목은 0점이다.</li>
+    </ul>
+    <p>관련 개념: 취약점 점검 항목은 계정 관리, 서비스 관리, 패치 관리, 로그 관리, 보안 관리의 다섯 분야로 나뉜다. 이 문제의 (가)·(나)는 보안 관리, (다)는 패치 관리, (라)는 계정 관리에 속한다. SAM 파일은 운영체제가 동작하는 동안 잠겨 있지만, 권한이 느슨하면 백업 사본이나 다른 경로를 통해 해시가 유출될 수 있으므로 접근 권한 자체를 최소화한다.</p>
+  </details>
+</section>
+
+<h2>빠른 정답표</h2>
+
+<h3>필기형</h3>
+<table>
+  <thead>
+    <tr><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="c">01</td><td class="c">③</td><td class="c">08</td><td class="c">④</td><td class="c">15</td><td class="c">②</td><td class="c">22</td><td class="c">③</td></tr>
+    <tr><td class="c">02</td><td class="c">①</td><td class="c">09</td><td class="c">①</td><td class="c">16</td><td class="c">④</td><td class="c">23</td><td class="c">②</td></tr>
+    <tr><td class="c">03</td><td class="c">④</td><td class="c">10</td><td class="c">③</td><td class="c">17</td><td class="c">①</td><td class="c">24</td><td class="c">④</td></tr>
+    <tr><td class="c">04</td><td class="c">②</td><td class="c">11</td><td class="c">②</td><td class="c">18</td><td class="c">③</td><td class="c">25</td><td class="c">③</td></tr>
+    <tr><td class="c">05</td><td class="c">③</td><td class="c">12</td><td class="c">④</td><td class="c">19</td><td class="c">④</td><td class="c">26</td><td class="c">①</td></tr>
+    <tr><td class="c">06</td><td class="c">①</td><td class="c">13</td><td class="c">①</td><td class="c">20</td><td class="c">②</td><td class="c">27</td><td class="c">②</td></tr>
+    <tr><td class="c">07</td><td class="c">②</td><td class="c">14</td><td class="c">③</td><td class="c">21</td><td class="c">①</td><td class="c">28</td><td class="c">④</td></tr>
+  </tbody>
+</table>
+
+<h3>실기형</h3>
+<table>
+  <thead>
+    <tr><th class="c">번호</th><th class="c">유형</th><th>핵심 답</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="c">29</td><td class="c">단답</td><td>(가) LSA (나) SAM (다) SRM</td></tr>
+    <tr><td class="c">30</td><td class="c">실무</td><td>sysop(RID 500)이 기본 관리자 / visitor(RID 501)는 이름 바꾼 Guest, 비활성화 / Administrator(RID 1005)는 나중에 만든 미끼 계정 / 가운데 숫자는 컴퓨터·도메인 식별자</td></tr>
+    <tr><td class="c">31</td><td class="c">단답</td><td>(가) HKEY_CLASSES_ROOT (나) HKEY_LOCAL_MACHINE (다) HKEY_USERS (라) Run</td></tr>
+    <tr><td class="c">32</td><td class="c">실무</td><td>기본 공유 미제거, Everyone 모든 권한 / net share C$ /delete, AutoShareServer = 0 / Everyone 제거 후 필요한 계정만 / IPC$는 프로세스 간 통신용</td></tr>
+    <tr><td class="c">33</td><td class="c">서술</td><td>빈 계정·빈 패스워드로 IPC$ 연결 / 계정·공유 목록 열거 / RestrictAnonymous 설정, 139·445 차단</td></tr>
+    <tr><td class="c">34</td><td class="c">실무</td><td>무차별 대입 성공(4625 다수 → 4624) / 관리자 특권 로그온 / 뒷문 계정 생성 후 관리자 그룹 추가 / 원격 데스크톱 / 계정 잠금, 관리자 이름 변경</td></tr>
+    <tr><td class="c">35</td><td class="c">실무</td><td>최소 기간 1일 이상, 최대 기간 90일 이하, 길이 8자 이상, 복잡성 사용, 해독 가능 암호화 사용 안 함 / 잠금 임계값 5 이하 / 관리자 이름 미변경 취약, Guest 비활성 양호</td></tr>
+    <tr><td class="c">36</td><td class="c">단답</td><td>(가) 4634 (나) 2 (다) 3 (라) 10</td></tr>
+    <tr><td class="c">37</td><td class="c">서술</td><td>해시를 훔쳐 그대로 인증에 사용 / 응답 계산에 평문이 아닌 해시 사용 / 로컬 관리자 패스워드 분리, 관리자 로그온 제한, NTLM 제한</td></tr>
+    <tr><td class="c">38</td><td class="c">실무</td><td>네트워크: 읽기(더 제한적인 쪽) / 로컬: 수정(NTFS만) / 같은 볼륨 이동은 유지, 다른 볼륨 이동은 대상 폴더 권한 상속</td></tr>
+    <tr><td class="c">39</td><td class="c">실무</td><td>ADS, NTFS / index.html:svch0st.exe가 의심, Zone.Identifier는 정상 / 1,204바이트, 기본 목록에 보이지 않아 은닉에 악용</td></tr>
+    <tr><td class="c">40</td><td class="c">실무</td><td>a 전체, n 숫자, o PID / NetBIOS 세션, SMB, 원격 데스크톱 / PID 3956으로 프로세스 확인 / NetBIOS over TCP/IP 사용 안 함</td></tr>
+    <tr><td class="c">41</td><td class="c">서술</td><td>응용 프로그램·시스템·보안 / 검증한 컴퓨터 대 로그온이 일어난 컴퓨터 / 로그 과다, 중요 기록 덮어쓰기</td></tr>
+    <tr><td class="c">42</td><td class="c">실무</td><td>(가) 취약: Administrators·SYSTEM만 (나) 취약: 서비스 중지·사용 안 함 (다) 취약: 패치 적용·절차 수립 (라) 양호</td></tr>
+  </tbody>
+</table>
+
+</body>
+</html>

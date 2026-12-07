@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>전자상거래와 응용 보안 기술 — 정보보안기사 2권 개념+문제집</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<p class="book-head">2권 개념+문제집 · PART 06 애플리케이션 보안 · SECTION 25</p>
+<h1>전자상거래와 응용 보안 기술</h1>
+<p class="lead">이 장은 앞에서 배운 암호 부품(해시, 전자서명, 인증서)이 실제 서비스에서 어떻게 조립되는지를 본다. 카드 결제를 지키려고 만든 SET의 이중 서명, 현금의 익명성을 흉내 내려고 만든 은닉 서명 전자화폐, 투표와 입찰처럼 "내용은 숨기고 정당성은 증명"해야 하는 응용, 블록체인의 해시 체인, 콘텐츠 저작권을 지키는 DRM과 워터마킹·핑거프린팅, 그리고 토큰화·FDS·보안 요소(SE)로 대표되는 핀테크 보안까지 다룬다. 전자서명과 PKI의 원리는 SECTION 06, 해시함수의 성질은 SECTION 05에서 다뤘으므로 여기서는 "어디에 왜 그렇게 썼는가"에 집중한다. 시험에는 SET 참여자와 이중 서명 계산 흐름, 전자화폐의 성질, 전자투표·입찰 요구사항, DRM 구성요소, 워터마크의 강인/연약 구분과 공모 공격이 되풀이해 나온다.</p>
+
+<nav class="toc">
+<strong>이 장의 순서</strong>
+<ol>
+<li><a href="#s1">전자상거래 보안 요구사항</a></li>
+<li><a href="#s2">전자지불 시스템의 분류</a></li>
+<li><a href="#s3">SET</a></li>
+<li><a href="#s4">SSL 기반 결제와 3D Secure</a></li>
+<li><a href="#s5">전자화폐</a></li>
+<li><a href="#s6">전자투표와 전자입찰</a></li>
+<li><a href="#s7">블록체인과 메타버스 기초</a></li>
+<li><a href="#s8">DRM</a></li>
+<li><a href="#s9">워터마킹·핑거프린팅·스테가노그래피</a></li>
+<li><a href="#s10">핀테크·모바일 결제 보안</a></li>
+<li><a href="#s11">바이오 결제</a></li>
+<li><a href="#s12">한눈에 정리</a></li>
+</ol>
+</nav>
+
+<!-- ====================================================== 1 -->
+<h2 id="s1">1. 전자상거래 보안 요구사항</h2>
+
+<div class="motive"><strong>왜 따로 다루나</strong>
+오프라인 거래에서는 손님과 점원이 얼굴을 마주하고, 카드는 단말기에 직접 꽂고, 영수증에 서명이 남는다. 인터넷 거래에서는 이 모든 것이 사라진다. 상대가 진짜 쇼핑몰인지, 주문한 사람이 카드 주인인지, 금액이 중간에 바뀌지 않았는지, 나중에 "주문한 적 없다"고 하면 어떻게 할지를 전부 암호 기술로 대신해야 한다. 이 장의 모든 기술은 아래 그림의 위협 하나하나에 대한 답이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f1t" xmlns="http://www.w3.org/2000/svg"><title id="f1t">전자상거래 참여자와 위협 지점</title><defs><marker id="a25-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="b25-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="120" width="120" height="50" rx="6" class="bx-plain"/><text x="80" y="142" class="t-c t-b">고객</text><text x="80" y="160" class="t-c t-s">카드 소지자</text>
+<rect x="300" y="120" width="120" height="50" rx="6" class="bx-plain"/><text x="360" y="142" class="t-c t-b">상점</text><text x="360" y="160" class="t-c t-s">쇼핑몰 서버</text>
+<rect x="560" y="50" width="140" height="50" rx="6" class="bx-proc"/><text x="630" y="72" class="t-c t-b">지불 게이트웨이</text><text x="630" y="90" class="t-c t-s">결제 중계·매입사</text>
+<rect x="560" y="200" width="140" height="50" rx="6" class="bx-proc"/><text x="630" y="222" class="t-c t-b">카드사·은행</text><text x="630" y="240" class="t-c t-s">발급사</text>
+<path d="M140 145 L298 145" class="ln" marker-end="url(#a25-1)"/><text x="220" y="138" class="t-c t-s">주문·결제 정보</text>
+<path d="M420 135 L558 82" class="ln" marker-end="url(#a25-1)"/><text x="470" y="96" class="t-c t-s">승인 요청</text>
+<path d="M630 100 L630 198" class="ln" marker-end="url(#a25-1)"/><text x="640" y="154" class="t-s">승인·정산</text>
+<rect x="150" y="18" width="160" height="44" rx="6" class="bx-cipher"/><text x="230" y="36" class="t-c t-b">① 도청</text><text x="230" y="54" class="t-c t-s">카드번호·개인정보 유출</text>
+<path d="M230 62 L225 136" class="ln-bad-dash" marker-end="url(#b25-1)"/>
+<rect x="340" y="18" width="170" height="44" rx="6" class="bx-cipher"/><text x="425" y="36" class="t-c t-b">⑤ 가용성 공격</text><text x="425" y="54" class="t-c t-s">결제 서버 DDoS</text>
+<path d="M410 62 L380 118" class="ln-bad-dash" marker-end="url(#b25-1)"/>
+<rect x="150" y="200" width="160" height="44" rx="6" class="bx-cipher"/><text x="230" y="218" class="t-c t-b">② 변조</text><text x="230" y="236" class="t-c t-s">금액·배송지 바꿔치기</text>
+<path d="M230 200 L225 152" class="ln-bad-dash" marker-end="url(#b25-1)"/>
+<rect x="330" y="200" width="180" height="44" rx="6" class="bx-cipher"/><text x="420" y="218" class="t-c t-b">③ 위장</text><text x="420" y="236" class="t-c t-s">가짜 쇼핑몰·도용된 신분</text>
+<path d="M390 200 L370 172" class="ln-bad-dash" marker-end="url(#b25-1)"/>
+<rect x="10" y="200" width="130" height="44" rx="6" class="bx-cipher"/><text x="75" y="218" class="t-c t-b">④ 부인</text><text x="75" y="236" class="t-c t-s">주문한 적 없다</text>
+<path d="M75 200 L78 172" class="ln-bad-dash" marker-end="url(#b25-1)"/>
+<text x="360" y="284" class="t-c t-s">전송 구간뿐 아니라 상점 서버에 저장된 결제 정보, 처리 과정 전체가 공격 대상이다</text>
+</svg>
+<figcaption><b>그림 25-1</b> 인터넷 카드 결제의 참여자와 위협. 위협 하나마다 대응하는 보안 요구사항이 하나씩 생긴다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f2t" xmlns="http://www.w3.org/2000/svg"><title id="f2t">보안 요구사항과 대응 기술</title><defs><marker id="a25-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="140" y="18" class="t-c t-b">요구사항(막을 위협)</text><text x="510" y="18" class="t-c t-b">대표 대응 기술</text>
+<rect x="40" y="30" width="200" height="34" rx="6" class="bx-plain"/><text x="140" y="52" class="t-c">기밀성 (① 도청)</text>
+<rect x="330" y="30" width="360" height="34" rx="6" class="bx-proc"/><text x="510" y="52" class="t-c t-s">TLS 암호화, 전자봉투, 토큰화</text>
+<rect x="40" y="74" width="200" height="34" rx="6" class="bx-plain"/><text x="140" y="96" class="t-c">무결성 (② 변조)</text>
+<rect x="330" y="74" width="360" height="34" rx="6" class="bx-proc"/><text x="510" y="96" class="t-c t-s">해시·MAC, 전자서명(이중 서명)</text>
+<rect x="40" y="118" width="200" height="34" rx="6" class="bx-plain"/><text x="140" y="140" class="t-c">인증 (③ 위장)</text>
+<rect x="330" y="118" width="360" height="34" rx="6" class="bx-proc"/><text x="510" y="140" class="t-c t-s">인증서(SET·TLS), 3D Secure, OTP, 생체 인증</text>
+<rect x="40" y="162" width="200" height="34" rx="6" class="bx-plain"/><text x="140" y="184" class="t-c">부인방지 (④ 부인)</text>
+<rect x="330" y="162" width="360" height="34" rx="6" class="bx-proc"/><text x="510" y="184" class="t-c t-s">고객 개인키 전자서명, 거래 기록 보관</text>
+<rect x="40" y="206" width="200" height="34" rx="6" class="bx-plain"/><text x="140" y="228" class="t-c">가용성 (⑤ DDoS)</text>
+<rect x="330" y="206" width="360" height="34" rx="6" class="bx-proc"/><text x="510" y="228" class="t-c t-s">이중화, DDoS 방어, 백업</text>
+<rect x="40" y="250" width="200" height="34" rx="6" class="bx-plain"/><text x="140" y="272" class="t-c">프라이버시·익명성</text>
+<rect x="330" y="250" width="360" height="34" rx="6" class="bx-proc"/><text x="510" y="272" class="t-c t-s">정보 분리(이중 서명), 은닉 서명, 최소 수집</text>
+<path d="M240 47 H328" class="ln" marker-end="url(#a25-2)"/><path d="M240 91 H328" class="ln" marker-end="url(#a25-2)"/><path d="M240 135 H328" class="ln" marker-end="url(#a25-2)"/><path d="M240 179 H328" class="ln" marker-end="url(#a25-2)"/><path d="M240 223 H328" class="ln" marker-end="url(#a25-2)"/><path d="M240 267 H328" class="ln" marker-end="url(#a25-2)"/>
+</svg>
+<figcaption><b>그림 25-2</b> 전자상거래 보안 요구사항과 대응 기술의 짝. 전자상거래에서는 일반적인 CIA에 부인방지와 프라이버시(익명성)가 더해진다.</figcaption>
+</figure>
+
+<p>전자상거래(e-commerce) 보안은 정보보호의 일반 목표에 거래 특유의 요구가 더해진 것이다. 특히 두 가지가 두드러진다. 첫째, 돈이 오가므로 <strong>부인방지</strong>가 핵심이다. 둘째, 참여자가 셋 이상(고객, 상점, 금융기관)이고 서로 완전히 믿지 않으므로, "누가 무엇을 알아도 되는가"를 나누는 <strong>정보 분리와 프라이버시</strong>가 요구된다. 상점은 카드번호를, 은행은 구매 품목을 알 필요가 없다는 생각이 SET 이중 서명으로 이어진다.</p>
+
+<table>
+<thead><tr><th>요구사항</th><th>뜻</th><th>전자상거래에서의 예</th></tr></thead>
+<tbody>
+<tr><th>기밀성</th><td>허가받지 않은 자가 내용을 볼 수 없다</td><td>카드번호·비밀번호를 전송 중에, 그리고 저장할 때 암호화</td></tr>
+<tr><th>무결성</th><td>내용이 몰래 바뀌지 않았음을 확인</td><td>주문 금액·배송지 위·변조 탐지</td></tr>
+<tr><th>인증</th><td>상대가 주장하는 그 실체인지 확인</td><td>고객은 진짜 쇼핑몰인지(서버 인증), 상점은 진짜 카드 주인인지(소지자 인증)</td></tr>
+<tr><th>부인방지</th><td>거래 사실을 나중에 부정하지 못하게</td><td>고객의 개인키 서명, 상점의 주문 확인 서명</td></tr>
+<tr><th>가용성</th><td>필요할 때 서비스 이용 가능</td><td>대목 할인 행사 중 결제 서버 마비 방지</td></tr>
+<tr><th>프라이버시·익명성</th><td>필요 이상의 정보가 노출되지 않음</td><td>상점에 카드번호 숨기기, 전자화폐 사용처 추적 방지</td></tr>
+</tbody>
+</table>
+
+<div class="tip"><strong>암기 요령</strong>
+전자상거래 보안 요구사항을 묻는 문제는 "CIA + 인증 + 부인방지"를 기본으로 놓고, 지불 시스템 문제에서는 여기에 "익명성(프라이버시)"과 "이중 사용 방지"를 붙인다. 이중 사용 방지는 디지털 화폐에만 생기는 요구사항이다. 디지털 데이터는 복사해도 원본과 똑같기 때문이다.
+</div>
+
+<!-- ====================================================== 2 -->
+<h2 id="s2">2. 전자지불 시스템의 분류</h2>
+
+<div class="motive"><strong>왜 여러 방식이 생겼나</strong>
+처음에는 기존 결제 수단을 인터넷으로 옮기는 데서 출발했다. 이미 널리 쓰이던 신용카드를 온라인에서 안전하게 쓰려는 시도가 SET과 SSL 결제, 현금의 익명성과 즉시성을 디지털로 흉내 내려는 시도가 전자화폐, 수표를 디지털로 옮긴 것이 전자수표, 은행 이체를 온라인으로 옮긴 것이 계좌이체다. 기존 수단의 장단점이 그대로 넘어왔고, 디지털이라서 새로 생긴 문제(복제, 이중 사용)가 더해졌다. 몇십 원짜리 콘텐츠 결제처럼 건당 공개키 연산 비용이 금액보다 큰 경우를 위해 소액 결제 방식도 따로 나왔다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="f3t" xmlns="http://www.w3.org/2000/svg"><title id="f3t">전자지불 시스템 분류</title><defs></defs>
+<rect x="285" y="8" width="150" height="34" rx="6" class="bx-key"/><text x="360" y="30" class="t-c t-b">전자지불 시스템</text>
+<path d="M360 42 V56 M95 56 H630 M95 56 V68 M275 56 V68 M455 56 V68 M630 56 V68" class="ln"/>
+<rect x="12" y="68" width="166" height="34" rx="6" class="bx-plain"/><text x="95" y="90" class="t-c t-b">신용카드형</text>
+<rect x="192" y="68" width="166" height="34" rx="6" class="bx-plain"/><text x="275" y="90" class="t-c t-b">전자화폐형</text>
+<rect x="372" y="68" width="166" height="34" rx="6" class="bx-plain"/><text x="455" y="90" class="t-c t-b">전자수표형</text>
+<rect x="547" y="68" width="166" height="34" rx="6" class="bx-plain"/><text x="630" y="90" class="t-c t-b">계좌이체형</text>
+<path d="M95 102 V114 M275 102 V114 M455 102 V114 M630 102 V114" class="ln"/>
+<rect x="12" y="114" width="166" height="72" rx="6" class="bx-proc"/><text x="95" y="134" class="t-c t-s">SET</text><text x="95" y="154" class="t-c t-s">SSL(TLS) 기반 결제</text><text x="95" y="174" class="t-c t-s">3D Secure, 간편결제</text>
+<rect x="192" y="114" width="166" height="72" rx="6" class="bx-proc"/><text x="275" y="134" class="t-c t-s">IC카드형: Mondex</text><text x="275" y="154" class="t-c t-s">IC카드형: K-Cash</text><text x="275" y="174" class="t-c t-s">네트워크형: Ecash</text>
+<rect x="372" y="114" width="166" height="72" rx="6" class="bx-proc"/><text x="455" y="134" class="t-c t-s">NetCheque</text><text x="455" y="154" class="t-c t-s">eCheck</text><text x="455" y="174" class="t-c t-s">서명된 지급 지시서</text>
+<rect x="547" y="114" width="166" height="72" rx="6" class="bx-proc"/><text x="630" y="134" class="t-c t-s">인터넷·모바일 뱅킹</text><text x="630" y="154" class="t-c t-s">가상계좌·펌뱅킹</text><text x="630" y="174" class="t-c t-s">오픈뱅킹 API</text>
+<rect x="12" y="200" width="701" height="40" rx="6" class="bx-note"/><text x="362" y="225" class="t-c t-s">소액(마이크로) 지불: Millicent, PayWord, MicroMint — 건당 공개키 연산을 줄여 수수료보다 싼 결제를 가능하게</text>
+</svg>
+<figcaption><b>그림 25-3</b> 전자지불 시스템의 분류. 기존 결제 수단 네 가지를 디지털로 옮긴 것에 소액 지불이 더해진다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 240" role="img" aria-labelledby="f4t" xmlns="http://www.w3.org/2000/svg"><title id="f4t">지불 시점에 따른 분류</title><defs><marker id="a25-4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<path d="M360 30 V222" class="ln-dash"/><text x="360" y="22" class="t-c t-b">구매(지불) 시점</text>
+<rect x="15" y="50" width="120" height="40" rx="6" class="bx-key"/><text x="75" y="75" class="t-c t-b">선불 pre-paid</text>
+<rect x="160" y="50" width="190" height="40" rx="6" class="bx-key"/><text x="255" y="75" class="t-c t-s">먼저 충전 · 돈이 먼저 나감</text>
+<rect x="365" y="50" width="100" height="40" rx="6" class="bx-plain"/><text x="415" y="75" class="t-c t-s">저장 가치 차감</text>
+<path d="M350 70 H363" class="ln" marker-end="url(#a25-4)"/>
+<rect x="15" y="110" width="120" height="40" rx="6" class="bx-plain"/><text x="75" y="135" class="t-c t-b">직불 pay-now</text>
+<rect x="295" y="110" width="130" height="40" rx="6" class="bx-plain"/><text x="360" y="135" class="t-c t-s">즉시 계좌 출금</text>
+<rect x="15" y="170" width="120" height="40" rx="6" class="bx-note"/><text x="75" y="195" class="t-c t-b">후불 pay-later</text>
+<rect x="365" y="170" width="70" height="40" rx="6" class="bx-plain"/><text x="400" y="195" class="t-c t-s">승인만</text>
+<path d="M435 190 H448" class="ln" marker-end="url(#a25-4)"/>
+<rect x="450" y="170" width="110" height="40" rx="6" class="bx-note"/><text x="505" y="195" class="t-c t-s">나중에 청구·결제</text>
+<text x="580" y="68" class="t-s">전자화폐</text><text x="580" y="84" class="t-s">선불카드·충전형 페이</text>
+<text x="580" y="128" class="t-s">직불카드</text><text x="580" y="144" class="t-s">계좌이체</text>
+<text x="580" y="188" class="t-s">신용카드</text><text x="580" y="204" class="t-s">(전자수표: 교재 차이)</text>
+</svg>
+<figcaption><b>그림 25-4</b> 돈이 실제로 빠져나가는 시점에 따른 분류. 전자화폐는 선불, 계좌이체·직불카드는 직불, 신용카드는 후불이다.</figcaption>
+</figure>
+
+<h3>신용카드 결제의 기본 모델</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 315" role="img" aria-labelledby="f5t" xmlns="http://www.w3.org/2000/svg"><title id="f5t">신용카드 결제의 4당사자 모델</title><defs><marker id="a25-5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="d25-5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="40" y="30" width="160" height="50" rx="6" class="bx-plain"/><text x="120" y="52" class="t-c t-b">카드 소지자</text><text x="120" y="70" class="t-c t-s">cardholder</text>
+<rect x="500" y="30" width="160" height="50" rx="6" class="bx-plain"/><text x="580" y="52" class="t-c t-b">상점</text><text x="580" y="70" class="t-c t-s">merchant</text>
+<rect x="40" y="220" width="160" height="50" rx="6" class="bx-proc"/><text x="120" y="242" class="t-c t-b">발급사(카드사)</text><text x="120" y="260" class="t-c t-s">issuer</text>
+<rect x="500" y="220" width="160" height="50" rx="6" class="bx-proc"/><text x="580" y="242" class="t-c t-b">매입사</text><text x="580" y="260" class="t-c t-s">acquirer</text>
+<rect x="270" y="125" width="180" height="50" rx="6" class="bx-note"/><text x="360" y="147" class="t-c t-b">카드 네트워크</text><text x="360" y="165" class="t-c t-s">브랜드사 결제망</text>
+<path d="M200 55 H498" class="ln" marker-end="url(#a25-5)"/><text x="350" y="47" class="t-c t-s">① 카드 정보 제시</text>
+<path d="M560 80 V218" class="ln" marker-end="url(#a25-5)"/><text x="552" y="140" class="t-e t-s">② 승인 요청</text>
+<path d="M500 240 L452 168" class="ln" marker-end="url(#a25-5)"/><text x="470" y="200" class="t-s">③ 중계</text>
+<path d="M270 165 L202 228" class="ln" marker-end="url(#a25-5)"/><text x="250" y="210" class="t-s">④ 승인 판단</text>
+<path d="M120 220 V82" class="ln" marker-end="url(#a25-5)"/><text x="128" y="150" class="t-s">⑤ 대금 청구</text>
+<path d="M620 218 V82" class="ln-dash" marker-end="url(#d25-5)"/><text x="628" y="150" class="t-s">⑥ 대금 지급</text>
+<text x="360" y="300" class="t-c t-s">SET·3D Secure·토큰화는 모두 이 기본 모델 위에 보안 장치를 덧씌운 것이다</text>
+</svg>
+<figcaption><b>그림 25-5</b> 신용카드 결제의 4당사자 모델(단순화). 상점과 거래하는 쪽이 매입사, 카드를 내준 쪽이 발급사다. 승인 응답과 정산 메시지는 생략했다.</figcaption>
+</figure>
+
+<ul>
+<li><strong>발급사(issuer)</strong>: 고객에게 카드를 발급하고 대금을 청구하는 카드사·은행. 승인 여부를 최종 판단한다.</li>
+<li><strong>매입사(acquirer)</strong>: 상점과 가맹 계약을 맺고 매출 전표를 사들여 상점에 대금을 지급하는 금융기관.</li>
+<li><strong>지불 게이트웨이(payment gateway)</strong>: 인터넷 쪽 결제 메시지를 기존 카드 결제망 메시지로 바꿔 주는 관문. SET에서는 매입사(또는 그 위탁 기관)가 운영한다.</li>
+</ul>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>국내에서 말하는 "PG(전자지급결제대행사)"는 여러 카드사와의 계약을 대신 맺어 주는 <strong>결제 대행 사업자</strong>다. SET 규격의 지불 게이트웨이(매입사 측 관문)와 이름이 비슷하지만 역할 범위가 다르다.</li>
+<li>발급사와 매입사를 바꿔 쓴 선지가 나온다. "고객 쪽 = 발급사(issuer), 상점 쪽 = 매입사(acquirer)"로 묶어 외운다.</li>
+</ul>
+</div>
+
+<h3>전자수표와 계좌이체</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 290" role="img" aria-labelledby="f6t" xmlns="http://www.w3.org/2000/svg"><title id="f6t">전자수표와 계좌이체의 흐름</title><defs><marker id="a25-6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="175" y="22" class="t-c t-b">전자수표</text><text x="545" y="22" class="t-c t-b">계좌이체</text>
+<path d="M360 10 V280" class="ln-dash"/>
+<rect x="30" y="40" width="290" height="40" rx="6" class="bx-plain"/><text x="175" y="65" class="t-c">지급인: 수표 작성 + 전자서명</text>
+<rect x="30" y="100" width="290" height="40" rx="6" class="bx-plain"/><text x="175" y="125" class="t-c">수취인: 서명 검증 후 배서(서명)</text>
+<rect x="30" y="160" width="290" height="40" rx="6" class="bx-proc"/><text x="175" y="185" class="t-c">수취인 거래 은행: 추심 요청</text>
+<rect x="30" y="220" width="290" height="40" rx="6" class="bx-proc"/><text x="175" y="245" class="t-c">어음교환 → 지급인 은행 출금</text>
+<path d="M175 80 V98" class="ln" marker-end="url(#a25-6)"/><path d="M175 140 V158" class="ln" marker-end="url(#a25-6)"/><path d="M175 200 V218" class="ln" marker-end="url(#a25-6)"/>
+<rect x="400" y="40" width="290" height="40" rx="6" class="bx-plain"/><text x="545" y="65" class="t-c">고객: 이체 지시(계좌·금액)</text>
+<rect x="400" y="100" width="290" height="40" rx="6" class="bx-key"/><text x="545" y="125" class="t-c">은행: 본인 인증(인증서·OTP)</text>
+<rect x="400" y="160" width="290" height="40" rx="6" class="bx-proc"/><text x="545" y="185" class="t-c">은행 간 자금 이동</text>
+<rect x="400" y="220" width="290" height="40" rx="6" class="bx-plain"/><text x="545" y="245" class="t-c">상점: 입금 확인 후 배송</text>
+<path d="M545 80 V98" class="ln" marker-end="url(#a25-6)"/><path d="M545 140 V158" class="ln" marker-end="url(#a25-6)"/><path d="M545 200 V218" class="ln" marker-end="url(#a25-6)"/>
+</svg>
+<figcaption><b>그림 25-6</b> 전자수표는 종이 수표의 서명·배서를 전자서명으로 바꾼 것이고, 계좌이체는 은행이 고객을 직접 인증한 뒤 돈을 옮긴다(단순화).</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>방식</th><th>원리</th><th>장점</th><th>약점·과제</th></tr></thead>
+<tbody>
+<tr><th>신용카드형</th><td>카드 정보를 보내 승인받고 나중에 청구(후불)</td><td>기존 인프라 그대로, 소비자 익숙</td><td>카드번호 노출, 상점 저장 정보 유출, 수수료</td></tr>
+<tr><th>전자화폐형</th><td>은행이 서명한 디지털 가치를 미리 받아 두고 지불(선불)</td><td>현금 같은 익명성, 소액에 적합</td><td>복제·이중 사용, 분실 시 복구 곤란</td></tr>
+<tr><th>전자수표형</th><td>지급인이 전자서명한 지급 지시서를 수취인이 은행에 제시</td><td>고액 거래, 기업 간 거래</td><td>지급인·수취인 모두 은행 계좌와 인증서 필요</td></tr>
+<tr><th>계좌이체형</th><td>은행이 고객을 인증하고 계좌 간 이체(직불)</td><td>중간 상인 없이 바로 결제</td><td>인증 수단(인증서·OTP) 관리, 피싱·파밍</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>전자화폐는 <strong>선불</strong>이다. "후불형 전자화폐"라는 선지는 틀린 것으로 본다.</li>
+<li>전자수표를 직불로 분류하는 교재와 후불(지급 후 청산)로 분류하는 교재가 있다. 시험 선지에서는 대개 "신용카드 = 후불, 계좌이체·직불카드 = 직불, 전자화폐 = 선불"만 정확히 묻는다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 3 -->
+<h2 id="s3">3. SET</h2>
+
+<div class="motive"><strong>왜 등장했나 — 그리고 무엇이 남았나</strong>
+1990년대 중반 인터넷 쇼핑이 시작되자 카드번호를 그냥 보내거나, SSL로 전송 구간만 암호화해 보냈다. 그러나 SSL은 상점 서버까지만 보호한다. 상점은 카드번호를 평문으로 받아 저장하고, 고객이 진짜 카드 주인인지도 확인하지 못하며, 고객 역시 상점이 정식 가맹점인지 알 수 없다. Visa와 MasterCard가 1996년 공동으로 발표한 <strong>SET(Secure Electronic Transaction)</strong>은 모든 참여자에게 인증서를 발급하고, <strong>이중 서명</strong>으로 상점은 주문 정보만, 은행은 지불 정보만 보게 하면서 둘을 하나의 거래로 묶었다. 보안 설계는 뛰어났지만 고객 PC에 전자지갑 소프트웨어와 인증서를 설치해야 했고, 거래마다 공개키 연산이 많아 느리고 비쌌다. 결국 널리 퍼지지 못했고, 시장은 "SSL로 보내고 발급사가 고객을 따로 인증하는" 3D Secure 쪽으로 갔다.
+</div>
+
+<h3>참여자</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f7t" xmlns="http://www.w3.org/2000/svg"><title id="f7t">SET 참여자 구성</title><defs><marker id="a25-7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="d25-7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="285" y="10" width="150" height="46" rx="6" class="bx-key"/><text x="360" y="30" class="t-c t-b">인증기관(CA)</text><text x="360" y="47" class="t-c t-s">모든 참여자에 인증서</text>
+<rect x="20" y="110" width="150" height="56" rx="6" class="bx-plain"/><text x="95" y="134" class="t-c t-b">카드 소지자</text><text x="95" y="154" class="t-c t-s">전자지갑 SW</text>
+<rect x="285" y="110" width="150" height="56" rx="6" class="bx-plain"/><text x="360" y="134" class="t-c t-b">상점</text><text x="360" y="154" class="t-c t-s">상점 서버 SW</text>
+<rect x="550" y="110" width="150" height="56" rx="6" class="bx-proc"/><text x="625" y="134" class="t-c t-b">지불 게이트웨이</text><text x="625" y="154" class="t-c t-s">매입사가 운영</text>
+<rect x="20" y="240" width="150" height="46" rx="6" class="bx-proc"/><text x="95" y="268" class="t-c t-b">발급사(issuer)</text>
+<rect x="550" y="240" width="150" height="46" rx="6" class="bx-proc"/><text x="625" y="268" class="t-c t-b">매입사(acquirer)</text>
+<path d="M300 56 L130 108" class="ln-dash" marker-end="url(#d25-7)"/><path d="M360 56 V108" class="ln-dash" marker-end="url(#d25-7)"/><path d="M420 56 L590 108" class="ln-dash" marker-end="url(#d25-7)"/>
+<path d="M170 138 H283" class="ln" marker-end="url(#a25-7)"/><text x="227" y="130" class="t-c t-s">구매 요청</text><text x="227" y="182" class="t-c t-s">인터넷(SET)</text>
+<path d="M435 138 H548" class="ln" marker-end="url(#a25-7)"/><text x="492" y="130" class="t-c t-s">승인·매입</text><text x="492" y="182" class="t-c t-s">인터넷(SET)</text>
+<path d="M625 166 V238" class="ln" marker-end="url(#a25-7)"/><text x="615" y="206" class="t-e t-s">기존 금융망</text>
+<path d="M550 263 H172" class="ln" marker-end="url(#a25-7)"/><text x="360" y="255" class="t-c t-s">카드사 결제망(승인 조회·정산)</text>
+</svg>
+<figcaption><b>그림 25-7</b> SET 참여자. 인터넷 구간(고객–상점–게이트웨이)에는 SET 프로토콜을, 게이트웨이 뒤쪽에는 기존 카드 결제망을 쓴다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>참여자</th><th>역할</th></tr></thead>
+<tbody>
+<tr><th>카드 소지자(cardholder)</th><td>발급사가 준 카드를 가진 소비자. 전자지갑(wallet) 소프트웨어와 인증서로 결제한다.</td></tr>
+<tr><th>상점(merchant)</th><td>상품을 파는 가맹점. 매입사와 계약하고, 인증서를 가진다.</td></tr>
+<tr><th>발급사(issuer)</th><td>카드를 발급하고 대금 지급을 책임지는 금융기관.</td></tr>
+<tr><th>매입사(acquirer)</th><td>상점의 가맹 계약 기관. 승인을 받아 주고 대금을 상점에 지급한다.</td></tr>
+<tr><th>지불 게이트웨이(payment gateway)</th><td>매입사(또는 지정 기관)가 운영. SET 메시지를 받아 기존 카드망으로 승인을 요청하고 결과를 돌려준다. 지불 정보(PI)를 실제로 여는 곳이다.</td></tr>
+<tr><th>인증기관(CA)</th><td>카드 소지자, 상점, 게이트웨이에 인증서를 발급한다. 브랜드별 계층 구조를 이룬다.</td></tr>
+</tbody>
+</table>
+
+<h3>SET의 인증서 계층</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 370" role="img" aria-labelledby="f8t" xmlns="http://www.w3.org/2000/svg"><title id="f8t">SET 인증서 계층 구조</title><defs></defs>
+<rect x="290" y="10" width="140" height="36" rx="6" class="bx-key"/><text x="360" y="33" class="t-c t-b">루트 CA</text>
+<path d="M360 46 V66" class="ln"/>
+<rect x="270" y="66" width="180" height="46" rx="6" class="bx-key"/><text x="360" y="86" class="t-c t-b">브랜드 CA</text><text x="360" y="103" class="t-c t-s">카드 브랜드별</text>
+<path d="M360 112 V132" class="ln"/>
+<rect x="270" y="132" width="180" height="40" rx="6" class="bx-note"/><text x="360" y="157" class="t-c">지역 CA (선택)</text>
+<path d="M360 172 V188 M130 188 H590 M130 188 V205 M360 188 V205 M590 188 V205" class="ln"/>
+<rect x="40" y="205" width="180" height="40" rx="6" class="bx-key"/><text x="130" y="230" class="t-c">카드 소지자 CA (CCA)</text>
+<rect x="270" y="205" width="180" height="40" rx="6" class="bx-key"/><text x="360" y="230" class="t-c">상점 CA (MCA)</text>
+<rect x="500" y="205" width="180" height="40" rx="6" class="bx-key"/><text x="590" y="230" class="t-c">게이트웨이 CA (PCA)</text>
+<path d="M130 245 V275 M360 245 V275 M590 245 V275" class="ln"/>
+<rect x="40" y="275" width="180" height="52" rx="6" class="bx-plain"/><text x="130" y="296" class="t-c t-b">카드 소지자 인증서</text><text x="130" y="315" class="t-c t-s">서명용</text>
+<rect x="270" y="275" width="180" height="52" rx="6" class="bx-plain"/><text x="360" y="296" class="t-c t-b">상점 인증서</text><text x="360" y="315" class="t-c t-s">서명용 + 키 교환용</text>
+<rect x="500" y="275" width="180" height="52" rx="6" class="bx-plain"/><text x="590" y="296" class="t-c t-b">게이트웨이 인증서</text><text x="590" y="315" class="t-c t-s">서명용 + 키 교환용</text>
+<text x="360" y="355" class="t-c t-s">카드 소지자 인증서에는 카드번호를 그대로 넣지 않고 비밀 값과 함께 해시한 값을 넣는다</text>
+</svg>
+<figcaption><b>그림 25-8</b> SET 인증서 계층(단순화). 루트 → 브랜드 → (지역) → 참여자 유형별 CA → 최종 인증서. 인증서 형식은 X.509 v3에 SET 전용 확장을 더한 것이다.</figcaption>
+</figure>
+
+<ul>
+<li>인증서는 X.509 v3 형식이고, SET 전용 확장 필드가 붙는다(SECTION 06의 인증서 구조 참조).</li>
+<li>상점과 게이트웨이는 <strong>서명용</strong>과 <strong>키 교환용</strong>(상대가 자신에게 대칭키를 암호화해 보낼 때 쓰는 공개키) 인증서를 따로 가진다. 고객이 게이트웨이의 키 교환용 공개키로 전자봉투를 만드는 이유가 여기에 있다.</li>
+<li>카드 소지자 인증서는 계좌 번호 자체를 드러내지 않는다. 인증서는 "이 공개키의 주인이 유효한 카드 계좌를 갖고 있다"는 사실만 보증한다.</li>
+<li>사용한 암호 기술: 대칭키 DES(데이터 암호화), RSA(서명과 키 교환), SHA-1(해시). 당시 수출 규제 때문에 강한 대칭 암호는 지불 정보 보호 등 꼭 필요한 곳에만 쓰였다.</li>
+</ul>
+
+<h3>이중 서명(dual signature)의 생성</h3>
+
+<p>이중 서명의 원리는 SECTION 06(특수 서명)에서 다뤘다. 여기서는 SET 메시지 안에서 값이 어떻게 계산되고 누구에게 무엇이 가는지를 단계별로 따라간다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 315" role="img" aria-labelledby="f9t" xmlns="http://www.w3.org/2000/svg"><title id="f9t">이중 서명 생성 흐름</title><defs><marker id="a25-9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="15" y="40" width="115" height="40" rx="6" class="bx-key"/><text x="72" y="65" class="t-c">지불 정보 PI</text>
+<rect x="15" y="150" width="115" height="40" rx="6" class="bx-plain"/><text x="72" y="175" class="t-c">주문 정보 OI</text>
+<rect x="170" y="40" width="60" height="40" rx="6" class="bx-proc"/><text x="200" y="65" class="t-c t-b">H</text>
+<rect x="170" y="150" width="60" height="40" rx="6" class="bx-proc"/><text x="200" y="175" class="t-c t-b">H</text>
+<rect x="270" y="40" width="110" height="40" rx="6" class="bx"/><text x="325" y="65" class="t-c">PIMD</text>
+<rect x="270" y="150" width="110" height="40" rx="6" class="bx"/><text x="325" y="175" class="t-c">OIMD</text>
+<path d="M130 60 H168" class="ln" marker-end="url(#a25-9)"/><path d="M230 60 H268" class="ln" marker-end="url(#a25-9)"/><path d="M130 170 H168" class="ln" marker-end="url(#a25-9)"/><path d="M230 170 H268" class="ln" marker-end="url(#a25-9)"/>
+<rect x="420" y="95" width="130" height="40" rx="6" class="bx"/><text x="485" y="120" class="t-c">PIMD ∥ OIMD</text>
+<path d="M380 60 H400 V105 H418" class="ln" marker-end="url(#a25-9)"/><path d="M380 170 H400 V125 H418" class="ln" marker-end="url(#a25-9)"/>
+<rect x="575" y="95" width="45" height="40" rx="6" class="bx-proc"/><text x="597" y="120" class="t-c t-b">H</text>
+<path d="M550 115 H573" class="ln" marker-end="url(#a25-9)"/>
+<rect x="640" y="95" width="70" height="40" rx="6" class="bx"/><text x="675" y="120" class="t-c t-b">POMD</text>
+<path d="M620 115 H638" class="ln" marker-end="url(#a25-9)"/>
+<rect x="420" y="190" width="150" height="40" rx="6" class="bx-key"/><text x="495" y="215" class="t-c">고객 개인키 KRc</text>
+<rect x="600" y="190" width="110" height="40" rx="6" class="bx-proc"/><text x="655" y="215" class="t-c">서명 연산</text>
+<path d="M675 135 V188" class="ln" marker-end="url(#a25-9)"/><path d="M570 210 H598" class="ln" marker-end="url(#a25-9)"/>
+<rect x="600" y="258" width="110" height="40" rx="6" class="bx-note"/><text x="655" y="283" class="t-c t-b">이중 서명 DS</text>
+<path d="M655 230 V256" class="ln" marker-end="url(#a25-9)"/>
+<text x="15" y="24" class="t-s">PIMD = Payment Information Message Digest, OIMD = Order Information MD, POMD = Payment-Order MD</text>
+<text x="290" y="262" class="t-c t-m">DS = Sig_KRc( H( H(PI) ∥ H(OI) ) )</text>
+<text x="290" y="288" class="t-c t-s">해시 3번, 서명은 단 1번. 서명자는 고객 한 사람이다</text>
+</svg>
+<figcaption><b>그림 25-9</b> 이중 서명 생성. PI와 OI를 각각 해시한 뒤 이어 붙여 다시 해시하고, 그 값(POMD)에 고객 개인키로 한 번 서명한다. 연결 순서는 SECTION 06과 같이 PIMD ∥ OIMD로 둔다.</figcaption>
+</figure>
+
+<ol class="steps">
+<li>PIMD = H(PI), OIMD = H(OI)를 각각 계산한다.</li>
+<li>두 값을 이어 붙여(∥) 다시 해시한다: POMD = H(PIMD ∥ OIMD).</li>
+<li>POMD를 고객의 서명용 개인키 KRc로 서명한다: DS = Sig<sub>KRc</sub>(POMD).</li>
+</ol>
+
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" aria-labelledby="f10t" xmlns="http://www.w3.org/2000/svg"><title id="f10t">상점과 지불 게이트웨이의 이중 서명 검증</title><defs><marker id="a25-10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="22" class="t-c t-b">상점의 검증</text><text x="540" y="22" class="t-c t-b">지불 게이트웨이의 검증</text>
+<path d="M358 10 V320" class="ln-dash"/>
+<rect x="20" y="40" width="90" height="34" rx="6" class="bx-plain"/><text x="65" y="62" class="t-c">OI</text>
+<rect x="125" y="40" width="90" height="34" rx="6" class="bx"/><text x="170" y="62" class="t-c">PIMD</text>
+<rect x="235" y="40" width="105" height="34" rx="6" class="bx-note"/><text x="287" y="62" class="t-c">DS</text>
+<rect x="20" y="95" width="90" height="34" rx="6" class="bx-proc"/><text x="65" y="117" class="t-c t-b">H</text>
+<rect x="20" y="150" width="195" height="34" rx="6" class="bx"/><text x="117" y="172" class="t-c">PIMD ∥ H(OI)</text>
+<rect x="20" y="205" width="195" height="34" rx="6" class="bx-proc"/><text x="117" y="227" class="t-c">H → POMD′</text>
+<rect x="235" y="150" width="105" height="34" rx="6" class="bx-proc"/><text x="287" y="172" class="t-c t-s">KUc로 검증</text>
+<rect x="235" y="205" width="105" height="34" rx="6" class="bx"/><text x="287" y="227" class="t-c">POMD</text>
+<rect x="60" y="262" width="240" height="34" rx="6" class="bx-proc"/><text x="180" y="284" class="t-c">POMD′ = POMD 인가?</text>
+<path d="M65 74 V93" class="ln" marker-end="url(#a25-10)"/><path d="M65 129 V148" class="ln" marker-end="url(#a25-10)"/><path d="M170 74 V148" class="ln" marker-end="url(#a25-10)"/><path d="M117 184 V203" class="ln" marker-end="url(#a25-10)"/><path d="M287 74 V148" class="ln" marker-end="url(#a25-10)"/><path d="M287 184 V203" class="ln" marker-end="url(#a25-10)"/><path d="M117 239 V260" class="ln" marker-end="url(#a25-10)"/><path d="M287 239 V260" class="ln" marker-end="url(#a25-10)"/>
+<text x="180" y="318" class="t-c t-s">일치 → OI 무결성·고객 서명 확인, PI는 못 봄</text>
+<rect x="380" y="40" width="90" height="34" rx="6" class="bx-key"/><text x="425" y="62" class="t-c">PI</text>
+<rect x="485" y="40" width="90" height="34" rx="6" class="bx"/><text x="530" y="62" class="t-c">OIMD</text>
+<rect x="595" y="40" width="105" height="34" rx="6" class="bx-note"/><text x="647" y="62" class="t-c">DS</text>
+<rect x="380" y="95" width="90" height="34" rx="6" class="bx-proc"/><text x="425" y="117" class="t-c t-b">H</text>
+<rect x="380" y="150" width="195" height="34" rx="6" class="bx"/><text x="477" y="172" class="t-c">H(PI) ∥ OIMD</text>
+<rect x="380" y="205" width="195" height="34" rx="6" class="bx-proc"/><text x="477" y="227" class="t-c">H → POMD′</text>
+<rect x="595" y="150" width="105" height="34" rx="6" class="bx-proc"/><text x="647" y="172" class="t-c t-s">KUc로 검증</text>
+<rect x="595" y="205" width="105" height="34" rx="6" class="bx"/><text x="647" y="227" class="t-c">POMD</text>
+<rect x="420" y="262" width="240" height="34" rx="6" class="bx-proc"/><text x="540" y="284" class="t-c">POMD′ = POMD 인가?</text>
+<path d="M425 74 V93" class="ln" marker-end="url(#a25-10)"/><path d="M425 129 V148" class="ln" marker-end="url(#a25-10)"/><path d="M530 74 V148" class="ln" marker-end="url(#a25-10)"/><path d="M477 184 V203" class="ln" marker-end="url(#a25-10)"/><path d="M647 74 V148" class="ln" marker-end="url(#a25-10)"/><path d="M647 184 V203" class="ln" marker-end="url(#a25-10)"/><path d="M477 239 V260" class="ln" marker-end="url(#a25-10)"/><path d="M647 239 V260" class="ln" marker-end="url(#a25-10)"/>
+<text x="540" y="318" class="t-c t-s">일치 → PI 무결성·고객 서명 확인, OI는 못 봄</text>
+</svg>
+<figcaption><b>그림 25-10</b> 검증하는 쪽은 자기 몫의 원문을 해시하고, 상대 몫은 받은 해시값을 그대로 이어 붙인다. KUc는 고객 인증서에 담긴 공개키다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>받는 쪽</th><th>받는 값</th><th>스스로 계산하는 값</th><th>알게 되는 것 / 모르는 것</th></tr></thead>
+<tbody>
+<tr><th>상점</th><td>OI, PIMD, DS, 고객 인증서</td><td>H(OI) → H(PIMD ∥ H(OI))</td><td>주문 내용은 안다 / 카드번호(PI)는 모른다</td></tr>
+<tr><th>지불 게이트웨이</th><td>PI, OIMD, DS (전자봉투 안)</td><td>H(PI) → H(H(PI) ∥ OIMD)</td><td>카드·금액은 안다 / 구매 품목(OI)은 모른다</td></tr>
+</tbody>
+</table>
+
+<p>상점이 PI를 다른 주문에 갖다 붙이려 해도 POMD가 달라져 서명 검증에 실패한다. 이것이 "두 메시지를 숨기면서 연결한다"는 말의 뜻이다. 이중 서명이 주는 서비스는 <strong>무결성, 고객 인증, 부인방지, 그리고 정보 분리(프라이버시)</strong>다. 기밀성 자체는 서명이 아니라 다음 그림의 전자봉투가 맡는다.</p>
+
+<h3>구매 요청 메시지와 전자봉투</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 325" role="img" aria-labelledby="f11t" xmlns="http://www.w3.org/2000/svg"><title id="f11t">SET 구매 요청 메시지 구성과 전자봉투</title><defs><marker id="a25-11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="22" class="t-c t-b">고객이 상점에 보내는 구매 요청(PReq) 한 덩어리</text>
+<rect x="15" y="35" width="690" height="150" rx="8" class="bx"/>
+<text x="30" y="56" class="t-s">게이트웨이에게 갈 부분 (상점은 열 수 없음)</text>
+<rect x="30" y="65" width="330" height="44" rx="6" class="bx-cipher"/><text x="195" y="92" class="t-c t-m">E(Ks, PI ∥ DS ∥ OIMD)</text>
+<rect x="30" y="120" width="330" height="44" rx="6" class="bx-key"/><text x="195" y="147" class="t-c">전자봉투 E(KUpg, Ks)</text>
+<text x="390" y="56" class="t-s">상점이 보는 부분</text>
+<rect x="390" y="65" width="150" height="44" rx="6" class="bx-plain"/><text x="465" y="92" class="t-c">OI</text>
+<rect x="550" y="65" width="140" height="44" rx="6" class="bx"/><text x="620" y="92" class="t-c">PIMD</text>
+<rect x="390" y="120" width="150" height="44" rx="6" class="bx-note"/><text x="465" y="147" class="t-c">DS</text>
+<rect x="550" y="120" width="140" height="44" rx="6" class="bx-plain"/><text x="620" y="147" class="t-c">고객 인증서</text>
+<rect x="440" y="240" width="180" height="44" rx="6" class="bx-plain"/><text x="530" y="267" class="t-c t-b">상점</text>
+<rect x="100" y="240" width="180" height="44" rx="6" class="bx-proc"/><text x="190" y="267" class="t-c t-b">지불 게이트웨이</text>
+<path d="M530 185 V238" class="ln" marker-end="url(#a25-11)"/><text x="540" y="215" class="t-s">전체 수신, DS 검증</text>
+<path d="M440 262 H282" class="ln" marker-end="url(#a25-11)"/><text x="360" y="254" class="t-c t-s">봉투째 전달</text>
+<text x="360" y="312" class="t-c t-s">Ks: 고객이 만든 일회용 대칭키 · KUpg: 게이트웨이의 키 교환용 공개키</text>
+</svg>
+<figcaption><b>그림 25-11</b> 구매 요청의 구성(단순화). 지불 정보는 대칭키 Ks로 암호화하고, Ks는 게이트웨이의 공개키로 감싼다(전자봉투). 상점은 이 부분을 열지 못한 채 승인 요청(AuthReq)에 실어 게이트웨이로 넘긴다.</figcaption>
+</figure>
+
+<p><strong>전자봉투(digital envelope)</strong>는 "데이터는 빠른 대칭키로, 그 대칭키는 받는 사람의 공개키로" 암호화하는 하이브리드 방식이다(SECTION 04). SET에서 게이트웨이만 PI를 열 수 있는 이유는 Ks를 풀 개인키가 게이트웨이에만 있기 때문이다.</p>
+
+<h3>거래 메시지 흐름</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 440" role="img" aria-labelledby="f12t" xmlns="http://www.w3.org/2000/svg"><title id="f12t">SET 구매·승인·매입 메시지 순서</title><defs><marker id="a25-12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="30" y="10" width="160" height="36" rx="6" class="bx-plain"/><text x="110" y="33" class="t-c t-b">카드 소지자</text>
+<rect x="280" y="10" width="160" height="36" rx="6" class="bx-plain"/><text x="360" y="33" class="t-c t-b">상점</text>
+<rect x="530" y="10" width="160" height="36" rx="6" class="bx-proc"/><text x="610" y="33" class="t-c t-b">지불 게이트웨이</text>
+<path d="M110 46 V430 M360 46 V430 M610 46 V430" class="ln-dash"/>
+<path d="M110 75 H358" class="ln" marker-end="url(#a25-12)"/><text x="235" y="69" class="t-c t-s">PInitReq (구매 개시 요청)</text>
+<path d="M360 110 H112" class="ln" marker-end="url(#a25-12)"/><text x="235" y="104" class="t-c t-s">PInitRes (상점·게이트웨이 인증서)</text>
+<path d="M110 145 H358" class="ln" marker-end="url(#a25-12)"/><text x="235" y="139" class="t-c t-s">PReq (OI·DS + 봉투 속 PI)</text>
+<path d="M360 180 H608" class="ln" marker-end="url(#a25-12)"/><text x="485" y="174" class="t-c t-s">AuthReq (봉투 그대로 전달)</text>
+<rect x="540" y="196" width="140" height="40" rx="6" class="bx-note"/><text x="610" y="221" class="t-c t-s">발급사에 승인 조회</text>
+<path d="M608 260 H362" class="ln" marker-end="url(#a25-12)"/><text x="485" y="254" class="t-c t-s">AuthRes (승인 결과)</text>
+<path d="M358 295 H112" class="ln" marker-end="url(#a25-12)"/><text x="235" y="289" class="t-c t-s">PRes (구매 응답)</text>
+<text x="235" y="334" class="t-c t-s">… 상품 발송 …</text>
+<path d="M360 370 H608" class="ln" marker-end="url(#a25-12)"/><text x="485" y="364" class="t-c t-s">CapReq (매입 요청)</text>
+<path d="M608 405 H362" class="ln" marker-end="url(#a25-12)"/><text x="485" y="399" class="t-c t-s">CapRes (매입 응답)</text>
+<text x="20" y="160" class="t-s">구매</text><text x="20" y="300" class="t-s">완료</text><text x="660" y="388" class="t-s">매입</text>
+</svg>
+<figcaption><b>그림 25-12</b> SET 거래 메시지 순서(단순화). 구매 개시 → 구매 요청 → 승인 → 구매 응답 → 매입. 승인(AuthReq/Res)과 매입(CapReq/Res)은 상점과 게이트웨이 사이에서 일어난다. 조회(InqReq/Res) 등 부가 메시지는 생략했다.</figcaption>
+</figure>
+
+<ol class="steps">
+<li><strong>PInitReq/PInitRes</strong>: 고객이 구매를 시작하면 상점은 거래 ID와 함께 상점·게이트웨이 인증서를 보낸다. 고객은 이것으로 상점을 인증하고 게이트웨이의 키 교환용 공개키를 얻는다.</li>
+<li><strong>PReq</strong>: 고객이 이중 서명을 만들고, PI 쪽은 전자봉투로 감싸 OI 쪽과 함께 보낸다.</li>
+<li><strong>AuthReq/AuthRes</strong>: 상점이 DS를 검증한 뒤 봉투 부분을 게이트웨이로 넘긴다. 게이트웨이는 봉투를 열어 PI를 확인하고 DS를 검증한 다음, 기존 카드망으로 발급사 승인을 받는다.</li>
+<li><strong>PRes</strong>: 상점이 고객에게 구매 완료를 알린다(상점 서명 포함).</li>
+<li><strong>CapReq/CapRes</strong>: 상품을 보낸 뒤 상점이 실제 대금 청구(매입)를 요청한다. 승인과 매입은 시점이 다를 수 있다.</li>
+</ol>
+
+<h3>SET의 평가</h3>
+
+<table>
+<thead><tr><th>장점</th><th>단점</th></tr></thead>
+<tbody>
+<tr><td>
+<ul>
+<li>모든 참여자가 인증서로 서로 인증한다(상점도 고객을 인증).</li>
+<li>상점은 카드번호를, 게이트웨이는 구매 내역을 보지 못한다.</li>
+<li>고객 서명으로 부인방지가 된다.</li>
+<li>응용 계층 규격이라 전송 계층과 무관하게 메시지 자체를 보호한다.</li>
+</ul></td><td>
+<ul>
+<li>고객 PC에 전자지갑 소프트웨어와 인증서를 설치해야 한다.</li>
+<li>거래마다 서명·암호화·검증 연산이 많아 느리다.</li>
+<li>모든 참여자에 PKI를 갖추는 구축·운영 비용이 크다.</li>
+<li>규격이 복잡해 상호 운용 구현이 어렵다.</li>
+</ul></td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>SET에서 <strong>PI를 복호화하는 곳은 지불 게이트웨이</strong>다. 상점이 PI를 복호화한다는 선지는 틀리다.</li>
+<li>이중 서명의 서명자는 <strong>고객 한 명</strong>, 서명 연산은 <strong>한 번</strong>, 해시는 <strong>세 번</strong>(PI, OI, 연결값).</li>
+<li>상점이 받는 것은 "OI + PIMD + DS", 게이트웨이가 받는 것은 "PI + OIMD + DS". 원문과 다이제스트의 짝을 바꿔 놓은 선지가 단골이다.</li>
+<li>SET은 SSL처럼 전송 계층을 보호하는 프로토콜이 아니라 <strong>지불 메시지</strong> 자체를 보호하는 응용 계층 규격이다.</li>
+<li>SET 개발 주체는 Visa와 MasterCard(여기에 IBM, Microsoft, Netscape 등 기술 기업 참여). "IETF 표준"이라는 선지는 틀리다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 4 -->
+<h2 id="s4">4. SSL 기반 결제와 3D Secure</h2>
+
+<div class="motive"><strong>왜 등장했나 — 그리고 무엇이 남았나</strong>
+SET이 무겁다는 것이 확인되자 시장은 이미 모든 브라우저에 들어 있던 SSL(지금의 TLS, SECTION 21)로 결제 정보를 보내는 쪽을 택했다. 설치할 것이 없고 빠르지만, 두 가지가 비었다. ① 상점이 카드번호를 평문으로 받는다. ② 카드번호와 유효기간만 알면 누구나 결제할 수 있다(카드 소지자 인증이 없음). 3D Secure는 ②를 메운다. 결제 도중 고객을 <strong>발급사의 인증 서버(ACS)</strong>로 보내 발급사가 직접 본인을 확인하게 했다. ①은 상점 보안 기준(PCI DSS)과 뒤에 나오는 토큰화가 맡는다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 265" role="img" aria-labelledby="f13t" xmlns="http://www.w3.org/2000/svg"><title id="f13t">SSL 기반 카드 결제와 노출 지점</title><defs><marker id="a25-13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="b25-13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="60" width="140" height="56" rx="6" class="bx-plain"/><text x="90" y="84" class="t-c t-b">고객 브라우저</text><text x="90" y="104" class="t-c t-s">카드번호 입력</text>
+<rect x="300" y="60" width="140" height="56" rx="6" class="bx-plain"/><text x="370" y="84" class="t-c t-b">상점 서버</text><text x="370" y="104" class="t-c t-s">카드번호 수신</text>
+<rect x="570" y="60" width="130" height="56" rx="6" class="bx-proc"/><text x="635" y="84" class="t-c t-b">PG·카드사</text><text x="635" y="104" class="t-c t-s">승인</text>
+<rect x="160" y="74" width="140" height="28" class="bx-proc"/><text x="230" y="93" class="t-c t-s">TLS 터널</text>
+<rect x="440" y="74" width="130" height="28" class="bx-proc"/><text x="505" y="93" class="t-c t-s">별도 보호 구간</text>
+<rect x="290" y="160" width="160" height="50" rx="6" class="bx-cipher"/><text x="370" y="182" class="t-c t-b">평문 카드번호</text><text x="370" y="200" class="t-c t-s">상점 DB 유출 위험</text>
+<path d="M370 116 V158" class="ln-bad" marker-end="url(#b25-13)"/>
+<rect x="15" y="160" width="160" height="50" rx="6" class="bx-cipher"/><text x="95" y="182" class="t-c t-b">소지자 인증 없음</text><text x="95" y="200" class="t-c t-s">번호만 알면 결제</text>
+<text x="360" y="30" class="t-c t-s">서버는 인증서로 인증되지만, 고객은 인증되지 않는다(서버 인증만)</text>
+<text x="360" y="248" class="t-c t-s">빠르고 설치할 것이 없다 ↔ 보호 범위는 "전송 구간"뿐이다</text>
+</svg>
+<figcaption><b>그림 25-13</b> SSL(TLS) 기반 결제. 전송 중에는 안전하지만, 터널이 끝나는 상점 서버에서 카드번호가 그대로 드러난다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>구분</th><th>SSL(TLS) 기반 결제</th><th>SET</th></tr></thead>
+<tbody>
+<tr><th>보호 대상</th><td>전송 구간(채널)</td><td>지불 메시지 자체</td></tr>
+<tr><th>계층</th><td>전송 계층과 응용 계층 사이</td><td>응용 계층</td></tr>
+<tr><th>상점이 카드번호를 보는가</th><td>본다</td><td>못 본다(이중 서명·전자봉투)</td></tr>
+<tr><th>고객 인증</th><td>없음(서버 인증 위주)</td><td>고객 인증서로 인증</td></tr>
+<tr><th>부인방지</th><td>제공하지 않음</td><td>고객 서명으로 제공</td></tr>
+<tr><th>설치·속도</th><td>브라우저 내장, 빠름</td><td>전자지갑 설치, 느림</td></tr>
+<tr><th>결과</th><td>사실상 표준으로 정착</td><td>보급 실패</td></tr>
+</tbody>
+</table>
+
+<h3>3D Secure</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 290" role="img" aria-labelledby="f14t" xmlns="http://www.w3.org/2000/svg"><title id="f14t">3D Secure의 세 도메인</title><defs></defs>
+<rect x="10" y="35" width="225" height="215" rx="8" class="bx-note"/><text x="122" y="26" class="t-c t-b">발급사 도메인</text>
+<rect x="245" y="35" width="230" height="215" rx="8" class="bx-note"/><text x="360" y="26" class="t-c t-b">상호운용 도메인</text>
+<rect x="485" y="35" width="225" height="215" rx="8" class="bx-note"/><text x="597" y="26" class="t-c t-b">매입사 도메인</text>
+<rect x="30" y="60" width="185" height="40" rx="6" class="bx-plain"/><text x="122" y="85" class="t-c">카드 소지자</text>
+<rect x="30" y="120" width="185" height="40" rx="6" class="bx-proc"/><text x="122" y="145" class="t-c">발급사</text>
+<rect x="30" y="180" width="185" height="50" rx="6" class="bx-key"/><text x="122" y="201" class="t-c t-b">ACS</text><text x="122" y="220" class="t-c t-s">접근 제어(인증) 서버</text>
+<rect x="265" y="90" width="190" height="40" rx="6" class="bx-proc"/><text x="360" y="115" class="t-c">디렉터리 서버(DS)</text>
+<rect x="265" y="160" width="190" height="40" rx="6" class="bx"/><text x="360" y="185" class="t-c">인증 이력 서버</text>
+<rect x="505" y="60" width="185" height="50" rx="6" class="bx-plain"/><text x="597" y="81" class="t-c t-b">상점</text><text x="597" y="100" class="t-c t-s">MPI(상점 플러그인)</text>
+<rect x="505" y="180" width="185" height="40" rx="6" class="bx-proc"/><text x="597" y="205" class="t-c">매입사</text>
+<text x="360" y="275" class="t-c t-s">ACS는 발급사 쪽에서 소지자를 직접 인증한다 → 상점은 비밀번호·인증 정보를 보지 않는다</text>
+</svg>
+<figcaption><b>그림 25-14</b> 3D Secure의 이름은 세 도메인(3-Domain)에서 왔다. 발급사·매입사·브랜드사가 각자 자기 도메인의 책임을 진다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 440" role="img" aria-labelledby="f15t" xmlns="http://www.w3.org/2000/svg"><title id="f15t">3D Secure 1.0 메시지 흐름</title><defs><marker id="a25-15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="d25-15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="15" y="10" width="150" height="42" rx="6" class="bx-plain"/><text x="90" y="29" class="t-c t-b">카드 소지자</text><text x="90" y="45" class="t-c t-s">브라우저</text>
+<rect x="195" y="10" width="150" height="42" rx="6" class="bx-plain"/><text x="270" y="29" class="t-c t-b">상점</text><text x="270" y="45" class="t-c t-s">MPI</text>
+<rect x="375" y="10" width="150" height="42" rx="6" class="bx-proc"/><text x="450" y="29" class="t-c t-b">디렉터리 서버</text><text x="450" y="45" class="t-c t-s">브랜드사</text>
+<rect x="555" y="10" width="150" height="42" rx="6" class="bx-key"/><text x="630" y="29" class="t-c t-b">ACS</text><text x="630" y="45" class="t-c t-s">발급사</text>
+<path d="M90 52 V425 M270 52 V425 M450 52 V425 M630 52 V425" class="ln-dash"/>
+<path d="M90 80 H268" class="ln" marker-end="url(#a25-15)"/><text x="180" y="74" class="t-c t-s">① 카드 정보 제출</text>
+<path d="M270 115 H448" class="ln" marker-end="url(#a25-15)"/><text x="360" y="109" class="t-c t-s">② VEReq 등록 확인</text>
+<path d="M450 150 H628" class="ln" marker-end="url(#a25-15)"/><text x="540" y="144" class="t-c t-s">③ VEReq 전달</text>
+<path d="M630 185 H452" class="ln" marker-end="url(#a25-15)"/><text x="540" y="179" class="t-c t-s">④ VERes</text>
+<path d="M450 220 H272" class="ln" marker-end="url(#a25-15)"/><text x="360" y="214" class="t-c t-s">⑤ VERes (ACS 주소)</text>
+<path d="M270 255 H92" class="ln" marker-end="url(#a25-15)"/><text x="180" y="249" class="t-c t-s">⑥ PAReq 리다이렉트</text>
+<path d="M90 290 H628" class="ln" marker-end="url(#a25-15)"/><text x="360" y="284" class="t-c t-s">⑦ PAReq를 ACS로 전달</text>
+<path d="M630 325 H92" class="ln-dash" marker-end="url(#d25-15)"/><text x="360" y="319" class="t-c t-s">⑧ 비밀번호·OTP 입력 요구와 응답</text>
+<path d="M630 360 H92" class="ln" marker-end="url(#a25-15)"/><text x="360" y="354" class="t-c t-s">⑨ PARes (ACS 서명 포함)</text>
+<path d="M90 395 H268" class="ln" marker-end="url(#a25-15)"/><text x="180" y="389" class="t-c t-s">⑩ PARes 전달</text>
+<text x="280" y="420" class="t-s">상점은 PARes 서명을 검증한 뒤 매입사에 승인 요청</text>
+</svg>
+<figcaption><b>그림 25-15</b> 3D Secure 1.0의 흐름(단순화). 등록 확인(VEReq/VERes) 뒤에 고객 브라우저가 발급사 ACS로 넘어가 직접 인증하고, ACS가 서명한 인증 결과(PARes)를 들고 상점으로 돌아온다.</figcaption>
+</figure>
+
+<p>3D Secure의 브랜드 이름은 Visa의 Verified by Visa(현재 Visa Secure), Mastercard의 SecureCode(현재 Identity Check) 등이다. 1.0은 매번 비밀번호 창이 떠서 결제 이탈이 많았고, 앱 환경을 잘 지원하지 못했다. EMVCo가 관리하는 <strong>3D Secure 2.x</strong>는 상점이 기기·거래 정보를 넉넉히 보내면 발급사가 위험을 평가해, 위험이 낮으면 고객에게 아무것도 묻지 않고(무마찰, frictionless) 높을 때만 추가 인증(챌린지)을 요구한다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 285" role="img" aria-labelledby="f16t" xmlns="http://www.w3.org/2000/svg"><title id="f16t">3D Secure 2.x의 위험 기반 인증</title><defs><marker id="a25-16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="40" width="150" height="44" rx="6" class="bx-plain"/><text x="95" y="67" class="t-c">상점(3DS 서버)</text>
+<rect x="210" y="40" width="130" height="44" rx="6" class="bx-proc"/><text x="275" y="67" class="t-c">디렉터리 서버</text>
+<rect x="380" y="40" width="160" height="44" rx="6" class="bx-key"/><text x="460" y="67" class="t-c">ACS: 위험 평가</text>
+<path d="M170 62 H208" class="ln" marker-end="url(#a25-16)"/><path d="M340 62 H378" class="ln" marker-end="url(#a25-16)"/>
+<text x="189" y="34" class="t-c t-s">AReq</text><text x="359" y="34" class="t-c t-s">AReq</text>
+<text x="20" y="112" class="t-s">AReq에 담는 것: 기기 정보, 배송지, 거래 이력 등</text>
+<path d="M440 84 L415 138" class="ln" marker-end="url(#a25-16)"/><path d="M480 84 L605 138" class="ln" marker-end="url(#a25-16)"/>
+<rect x="320" y="140" width="190" height="52" rx="6" class="bx-proc"/><text x="415" y="162" class="t-c t-b">저위험: 무마찰</text><text x="415" y="181" class="t-c t-s">추가 입력 없이 인증 완료</text>
+<rect x="530" y="140" width="180" height="52" rx="6" class="bx-cipher"/><text x="620" y="162" class="t-c t-b">고위험: 챌린지</text><text x="620" y="181" class="t-c t-s">OTP·생체 등 추가 인증</text>
+<path d="M415 192 V228" class="ln" marker-end="url(#a25-16)"/><path d="M620 192 V228" class="ln" marker-end="url(#a25-16)"/>
+<rect x="320" y="230" width="390" height="40" rx="6" class="bx"/><text x="515" y="255" class="t-c t-s">인증 결과값을 상점에 전달 → 매입사에 승인 요청</text>
+<rect x="20" y="140" width="270" height="130" rx="6" class="bx-note"/>
+<text x="35" y="164" class="t-s">1.0 → 2.x에서 달라진 점</text>
+<text x="35" y="188" class="t-s">· 앱·모바일·브라우저 모두 지원</text>
+<text x="35" y="210" class="t-s">· 정적 비밀번호 대신 위험 기반</text>
+<text x="35" y="232" class="t-s">· 대부분 거래를 무마찰로 처리</text>
+<text x="35" y="254" class="t-s">· 메시지: AReq/ARes, CReq/CRes</text>
+</svg>
+<figcaption><b>그림 25-16</b> 3D Secure 2.x(단순화). 발급사 ACS가 거래 위험을 평가해, 낮으면 바로 통과시키고 높을 때만 챌린지 인증을 건다.</figcaption>
+</figure>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>3D Secure에서 고객을 인증하는 주체는 상점이 아니라 <strong>발급사(ACS)</strong>다.</li>
+<li>3D Secure의 "3D"는 3차원이 아니라 <strong>세 도메인</strong>(발급사, 매입사, 상호운용)이다.</li>
+<li>3D Secure는 카드 소지자 인증을 더한 것이지 상점에 카드번호를 숨기는 기술이 아니다. 카드번호 노출을 줄이는 것은 토큰화와 PCI DSS다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 5 -->
+<h2 id="s5">5. 전자화폐</h2>
+
+<div class="motive"><strong>왜 등장했나 — 그리고 무엇이 남았나</strong>
+카드 결제는 모든 거래가 이름과 함께 기록된다. 현금은 누가 어디에 썼는지 남지 않고, 받는 즉시 거래가 끝난다. 전자화폐(electronic cash)는 이 현금의 성질을 디지털로 옮기려 했다. 그런데 디지털 데이터에는 현금에 없던 문제가 둘 생긴다. ① 비트열은 완벽하게 복사되므로 같은 화폐를 두 번 쓸 수 있다(<strong>이중 사용</strong>). ② 진짜임을 보증하려고 은행이 서명하면, 은행이 그 화폐를 누구에게 주었는지 기억해 사용처를 추적할 수 있다(<strong>익명성 상실</strong>). 차움(David Chaum)의 <strong>은닉 서명</strong>은 ②를, 일련번호 대조와 "두 번 쓰면 신원이 드러나는" 비밀 분할은 ①을 해결했다. 남은 문제는 분실·도난 시 복구가 어렵다는 점, 그리고 완전한 익명성이 돈세탁에 악용될 수 있다는 점이다.
+</div>
+
+<h3>전자화폐의 흐름과 요구 성질</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 305" role="img" aria-labelledby="f17t" xmlns="http://www.w3.org/2000/svg"><title id="f17t">전자화폐의 인출 지불 예치</title><defs><marker id="a25-17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="d25-17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="280" y="15" width="160" height="50" rx="6" class="bx-proc"/><text x="360" y="37" class="t-c t-b">은행(발행자)</text><text x="360" y="55" class="t-c t-s">서명키 보유</text>
+<rect x="40" y="200" width="160" height="50" rx="6" class="bx-plain"/><text x="120" y="222" class="t-c t-b">사용자</text><text x="120" y="240" class="t-c t-s">전자지갑·IC카드</text>
+<rect x="520" y="200" width="160" height="50" rx="6" class="bx-plain"/><text x="600" y="222" class="t-c t-b">상점</text><text x="600" y="240" class="t-c t-s">수취인</text>
+<path d="M100 198 L285 66" class="ln" marker-end="url(#a25-17)"/><text x="170" y="110" class="t-e t-s">① 인출 요청(계좌 차감)</text>
+<path d="M300 66 L150 198" class="ln-dash" marker-end="url(#d25-17)"/><text x="232" y="150" class="t-s">② 서명된 화폐</text>
+<path d="M200 225 H518" class="ln" marker-end="url(#a25-17)"/><text x="360" y="217" class="t-c t-s">③ 지불(화폐 전달)</text>
+<path d="M600 198 L440 62" class="ln" marker-end="url(#a25-17)"/><text x="535" y="115" class="t-s">④ 예치 요청</text><text x="535" y="131" class="t-s">서명·이중 사용 검사</text><text x="535" y="147" class="t-s">후 상점 계좌 입금</text>
+<text x="360" y="285" class="t-c t-s">②에서 은행이 화폐 번호를 보면 → ④에서 "누가 어디에 썼는지" 연결된다 → 은닉 서명이 필요한 이유</text>
+</svg>
+<figcaption><b>그림 25-17</b> 전자화폐의 세 단계: 인출(withdrawal) → 지불(payment) → 예치(deposit). 이중 사용 검사는 ④에서 한다.</figcaption>
+</figure>
+
+<p>오카모토(Okamoto)와 오타(Ohta)는 이상적인 전자화폐가 갖춰야 할 성질 여섯 가지를 제시했다. 시험에서는 이 목록이 거의 그대로 나온다.</p>
+
+<table>
+<thead><tr><th>성질</th><th>뜻</th><th>이를 위한 기술</th></tr></thead>
+<tbody>
+<tr><th>독립성(independence)</th><td>물리적 장소·매체에 의존하지 않고 네트워크로 주고받을 수 있다</td><td>디지털 데이터 형태</td></tr>
+<tr><th>안전성(security)</th><td>위조·복사해서 쓰거나 두 번 쓸 수 없다</td><td>은행 서명, 이중 사용 탐지</td></tr>
+<tr><th>익명성(privacy, untraceability)</th><td>사용자와 구매 내역을 연결해 추적할 수 없다</td><td>은닉 서명</td></tr>
+<tr><th>오프라인성(off-line payment)</th><td>지불할 때 은행과 실시간 연결이 없어도 된다</td><td>사후 탐지형 이중 사용 방지</td></tr>
+<tr><th>양도성(transferability)</th><td>받은 화폐를 은행을 거치지 않고 다른 사람에게 다시 쓸 수 있다</td><td>IC카드 간 이전(예: Mondex)</td></tr>
+<tr><th>분할성(divisibility)</th><td>큰 금액의 화폐를 잘게 나눠 쓸 수 있다</td><td>분할 가능 전자화폐 기법</td></tr>
+</tbody>
+</table>
+
+<table>
+<thead><tr><th>구분</th><th>IC카드형</th><th>네트워크형</th></tr></thead>
+<tbody>
+<tr><th>가치 저장 위치</th><td>사용자가 가진 IC카드 칩</td><td>PC·서버의 소프트웨어 지갑</td></tr>
+<tr><th>주 용도</th><td>오프라인 소액 결제, 교통</td><td>인터넷 결제</td></tr>
+<tr><th>보안 근거</th><td>위·변조 방지(tamper-resistant) 칩</td><td>암호 프로토콜(은닉 서명 등)</td></tr>
+<tr><th>예</th><td>Mondex, K-Cash, 교통카드</td><td>Ecash(DigiCash), CyberCoin</td></tr>
+</tbody>
+</table>
+
+<h3>은닉 서명으로 익명성 만들기</h3>
+
+<p>은닉 서명(blind signature)의 정의는 SECTION 06에서 다뤘다. RSA의 곱셈 성질 (m·r<sup>e</sup>)<sup>d</sup> = m<sup>d</sup>·r (mod n)을 이용한다. 아래는 SECTION 06과 다른 작은 수로 직접 계산해 본 예다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 405" role="img" aria-labelledby="f18t" xmlns="http://www.w3.org/2000/svg"><title id="f18t">RSA 은닉 서명 계산 예 n=33</title><defs><marker id="a25-18" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="10" width="300" height="36" rx="6" class="bx-plain"/><text x="170" y="33" class="t-c t-b">사용자(화폐를 받을 사람)</text>
+<rect x="400" y="10" width="300" height="36" rx="6" class="bx-proc"/><text x="550" y="33" class="t-c t-b">은행(서명자)</text>
+<rect x="20" y="58" width="300" height="46" rx="6" class="bx-key"/><text x="170" y="77" class="t-c t-s">화폐 일련번호 m = 4</text><text x="170" y="95" class="t-c t-s">은닉 인수 r = 5 (사용자만 앎)</text>
+<rect x="400" y="58" width="300" height="46" rx="6" class="bx-key"/><text x="550" y="77" class="t-c t-s">공개키 (n, e) = (33, 3)</text><text x="550" y="95" class="t-c t-s">개인키 d = 7  (p = 3, q = 11)</text>
+<rect x="20" y="118" width="300" height="46" rx="6" class="bx-proc"/><text x="170" y="137" class="t-c t-s">① 은닉: m′ = m · rᵉ mod n</text><text x="170" y="155" class="t-c t-s">rᵉ = 26 → m′ = 4 × 26 mod 33 = 5</text>
+<path d="M320 186 H398" class="ln" marker-end="url(#a25-18)"/><text x="360" y="180" class="t-c t-s">② m′ = 5</text>
+<rect x="400" y="196" width="300" height="46" rx="6" class="bx-proc"/><text x="550" y="215" class="t-c t-s">③ 서명: s′ = m′ᵈ mod n</text><text x="550" y="233" class="t-c t-s">= 5⁷ mod 33 = 14</text>
+<path d="M400 264 H322" class="ln" marker-end="url(#a25-18)"/><text x="360" y="258" class="t-c t-s">④ s′ = 14</text>
+<rect x="20" y="276" width="300" height="46" rx="6" class="bx-proc"/><text x="170" y="295" class="t-c t-s">⑤ 은닉 해제: s = s′ · r⁻¹ mod n</text><text x="170" y="313" class="t-c t-s">r⁻¹ = 20 → s = 14 × 20 mod 33 = 16</text>
+<rect x="20" y="336" width="300" height="46" rx="6" class="bx-plain"/><text x="170" y="355" class="t-c t-s">⑥ 검증: sᵉ = 16³ mod 33 = 4 = m</text><text x="170" y="373" class="t-c t-s">(m, s) = (4, 16)이 은행 서명 화폐</text>
+<rect x="400" y="296" width="300" height="86" rx="6" class="bx-note"/><text x="550" y="318" class="t-c t-s">은행이 본 값: m′ = 5, s′ = 14</text><text x="550" y="340" class="t-c t-s">실제 화폐: m = 4, s = 16</text><text x="550" y="362" class="t-c t-s">→ (4, 16)을 예치받아도 발급 기록과 연결 불가</text>
+</svg>
+<figcaption><b>그림 25-18</b> RSA 은닉 서명 계산 예. 검산: 5³ = 125 = 3·33 + 26, 5 × 20 = 100 = 3·33 + 1이므로 r⁻¹ = 20, 5⁷ ≡ 14 (5⁴ ≡ 31, 31·25·5 = 3875 = 117·33 + 14), 14 × 20 = 280 = 8·33 + 16, 16³ = 4096 = 124·33 + 4. 직접 서명한 값 4⁷ mod 33 = 16과도 같다.</figcaption>
+</figure>
+
+<ol class="steps">
+<li><strong>은닉(blinding)</strong>: 사용자가 비밀 난수 r을 골라 m′ = m·r<sup>e</sup> mod n을 만든다. 은행은 m′에서 m을 알아낼 수 없다.</li>
+<li><strong>서명</strong>: 은행은 사용자 계좌에서 금액을 빼고 m′에 서명한다. s′ = (m′)<sup>d</sup> = m<sup>d</sup>·r mod n.</li>
+<li><strong>은닉 해제(unblinding)</strong>: 사용자가 r<sup>−1</sup>을 곱해 s = m<sup>d</sup> mod n을 얻는다. 이것은 은행이 m에 직접 서명한 것과 똑같다.</li>
+<li><strong>효과</strong>: 누구나 은행 공개키로 서명을 검증할 수 있지만, 은행은 서명할 때 본 (m′, s′)와 나중에 돌아온 (m, s)를 연결하지 못한다. 이 성질을 <strong>연결 불가능성(unlinkability)</strong>이라 한다.</li>
+</ol>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>은닉 서명에서 내용을 모르는 쪽은 <strong>서명자(은행)</strong>다. 검증자는 원래 메시지와 서명을 그대로 본다.</li>
+<li>은닉 서명이 보호하는 것은 사용자의 <strong>익명성</strong>이다. 이중 사용 방지는 은닉 서명만으로는 되지 않는다.</li>
+<li>내용을 보지 않고 서명하면 사용자가 큰 금액을 적어 넣을 위험이 있다. 그래서 은행은 금액별로 다른 서명키를 쓰거나(1만 원권 키, 5만 원권 키), 여러 후보 중 일부를 열어 보게 하는 cut-and-choose 기법을 쓴다.</li>
+</ul>
+</div>
+
+<h3>이중 사용 방지</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 280" role="img" aria-labelledby="f19t" xmlns="http://www.w3.org/2000/svg"><title id="f19t">온라인 이중 사용 방지와 오프라인 탐지</title><defs><marker id="a25-19" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="b25-19" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="d25-19" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="175" y="20" class="t-c t-b">온라인: 지불 때 바로 막는다</text><text x="545" y="20" class="t-c t-b">오프라인: 나중에 찾아낸다</text>
+<path d="M360 10 V270" class="ln-dash"/>
+<rect x="20" y="40" width="110" height="40" rx="6" class="bx-plain"/><text x="75" y="65" class="t-c">상점</text>
+<rect x="215" y="40" width="125" height="40" rx="6" class="bx-proc"/><text x="277" y="65" class="t-c">은행</text>
+<path d="M130 60 H213" class="ln" marker-end="url(#a25-19)"/><text x="171" y="53" class="t-c t-s">번호 조회</text>
+<rect x="215" y="95" width="125" height="96" rx="6" class="bx"/><text x="277" y="114" class="t-c t-s">사용된 번호 DB</text><text x="277" y="136" class="t-c t-m">7</text><text x="277" y="156" class="t-c t-m">12</text><text x="277" y="176" class="t-c t-m">4</text>
+<rect x="20" y="105" width="170" height="40" rx="6" class="bx-proc"/><text x="105" y="130" class="t-c t-s">1차: 없음 → 승인·등록</text>
+<rect x="20" y="160" width="170" height="40" rx="6" class="bx-cipher"/><text x="105" y="185" class="t-c t-s">2차: 이미 있음 → 거절</text>
+<text x="175" y="232" class="t-c t-s">확실히 막지만 지불마다 은행 연결 필요</text>
+<text x="175" y="252" class="t-c t-s">은행 DB가 계속 커진다</text>
+<rect x="380" y="40" width="110" height="40" rx="6" class="bx-plain"/><text x="435" y="65" class="t-c">사용자</text>
+<rect x="590" y="35" width="110" height="34" rx="6" class="bx-plain"/><text x="645" y="57" class="t-c">상점 A</text>
+<rect x="590" y="90" width="110" height="34" rx="6" class="bx-plain"/><text x="645" y="112" class="t-c">상점 B</text>
+<path d="M490 55 H588" class="ln" marker-end="url(#a25-19)"/><path d="M490 68 L588 104" class="ln-bad" marker-end="url(#b25-19)"/>
+<text x="539" y="48" class="t-c t-s">화폐 X</text><text x="520" y="105" class="t-sb">같은 X</text>
+<rect x="460" y="150" width="190" height="40" rx="6" class="bx-proc"/><text x="555" y="175" class="t-c t-s">은행: 예치 때 중복 발견</text>
+<path d="M645 124 V148" class="ln-dash" marker-end="url(#d25-19)"/><path d="M700 52 H712 V170 H652" class="ln-dash" marker-end="url(#d25-19)"/><text x="706" y="200" class="t-e t-s">예치</text>
+<rect x="430" y="210" width="250" height="40" rx="6" class="bx-cipher"/><text x="555" y="235" class="t-c t-s">두 번 쓴 사람의 신원이 드러남</text>
+<path d="M555 190 V208" class="ln" marker-end="url(#a25-19)"/>
+</svg>
+<figcaption><b>그림 25-19</b> 이중 사용 대책 두 가지. 온라인 방식은 사전 차단, 오프라인 방식은 사후 탐지와 신원 공개로 억제한다.</figcaption>
+</figure>
+
+<p>오프라인 방식에서 "한 번만 쓰면 익명, 두 번 쓰면 신원 노출"을 가능하게 하는 것이 비밀 분할(secret splitting)이다. 인출할 때 사용자 신원 ID를 XOR로 두 조각 a, b(a ⊕ b = ID)로 나눈 쌍을 여러 개 화폐에 묻고 은닉 서명을 받는다. 지불할 때 상점이 무작위 도전 비트를 보내면 사용자는 쌍마다 한쪽만 공개한다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 340" role="img" aria-labelledby="f20t" xmlns="http://www.w3.org/2000/svg"><title id="f20t">비밀 분할로 이중 사용자 신원 노출</title><defs><marker id="a25-20" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="20" class="t-c t-b">사용자 ID = 1011 을 두 쌍으로 쪼개 화폐에 넣는다 (aᵢ ⊕ bᵢ = ID)</text>
+<rect x="110" y="35" width="120" height="36" rx="6" class="bx-key"/><text x="170" y="58" class="t-c t-m">a₁ = 0110</text>
+<rect x="240" y="35" width="120" height="36" rx="6" class="bx-key"/><text x="300" y="58" class="t-c t-m">b₁ = 1101</text>
+<rect x="380" y="35" width="120" height="36" rx="6" class="bx-key"/><text x="440" y="58" class="t-c t-m">a₂ = 1001</text>
+<rect x="510" y="35" width="120" height="36" rx="6" class="bx-key"/><text x="570" y="58" class="t-c t-m">b₂ = 0010</text>
+<rect x="20" y="100" width="320" height="90" rx="6" class="bx-plain"/><text x="180" y="122" class="t-c t-b">1차 지불 (상점 A)</text><text x="180" y="146" class="t-c t-s">도전 비트 0, 1 → a₁, b₂ 공개</text><text x="180" y="170" class="t-c t-m">0110, 0010</text>
+<rect x="380" y="100" width="320" height="90" rx="6" class="bx-plain"/><text x="540" y="122" class="t-c t-b">2차 지불 (상점 B)</text><text x="540" y="146" class="t-c t-s">도전 비트 1, 0 → b₁, a₂ 공개</text><text x="540" y="170" class="t-c t-m">1101, 1001</text>
+<path d="M180 190 L330 228" class="ln" marker-end="url(#a25-20)"/><path d="M540 190 L390 228" class="ln" marker-end="url(#a25-20)"/>
+<rect x="160" y="230" width="400" height="56" rx="6" class="bx-cipher"/><text x="360" y="252" class="t-c t-b">은행: 같은 화폐가 두 번 예치됨</text><text x="360" y="274" class="t-c t-m">a₁ ⊕ b₁ = 0110 ⊕ 1101 = 1011 = ID</text>
+<text x="360" y="312" class="t-c t-s">한 번만 쓰면 쌍마다 한쪽만 드러나므로 ID에 대한 정보가 없다</text>
+<text x="360" y="330" class="t-c t-s">쌍이 k개면 두 번 쓰고도 숨을 확률은 (1/2)ᵏ — 실제로는 쌍을 많이 쓴다</text>
+</svg>
+<figcaption><b>그림 25-20</b> 비밀 분할을 이용한 오프라인 이중 사용 탐지(단순화). 검산: 0110 ⊕ 1101 = 1011, 1001 ⊕ 0010 = 1011. 실제 방식은 조각을 그대로 넣지 않고 해시 약정(commitment) 형태로 넣는다.</figcaption>
+</figure>
+
+<h3>소액 지불과 해시 체인</h3>
+
+<p>수십 원짜리 콘텐츠를 살 때마다 공개키 서명을 하면 연산 비용과 수수료가 금액보다 커진다. PayWord(Rivest·Shamir 제안)는 서명은 한 번만 하고, 이후의 지불은 <strong>해시 체인</strong>의 값을 하나씩 공개하는 것으로 대신한다. 해시의 일방향성(SECTION 05) 덕분에 뒤의 값을 보고 앞의 값은 확인할 수 있지만, 앞의 값으로 뒤의 값을 만들 수는 없다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 275" role="img" aria-labelledby="f21t" xmlns="http://www.w3.org/2000/svg"><title id="f21t">PayWord 해시 체인 소액 지불</title><defs><marker id="a25-21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="18" class="t-c t-s">생성 방향: 난수 w₅에서 시작해 해시를 거듭 적용한다 (wᵢ₋₁ = H(wᵢ))</text>
+<rect x="20" y="35" width="70" height="40" rx="6" class="bx-key"/><text x="55" y="60" class="t-c t-b">w₅</text>
+<rect x="140" y="35" width="70" height="40" rx="6" class="bx"/><text x="175" y="60" class="t-c t-b">w₄</text>
+<rect x="260" y="35" width="70" height="40" rx="6" class="bx"/><text x="295" y="60" class="t-c t-b">w₃</text>
+<rect x="380" y="35" width="70" height="40" rx="6" class="bx"/><text x="415" y="60" class="t-c t-b">w₂</text>
+<rect x="500" y="35" width="70" height="40" rx="6" class="bx"/><text x="535" y="60" class="t-c t-b">w₁</text>
+<rect x="620" y="35" width="80" height="40" rx="6" class="bx-proc"/><text x="660" y="60" class="t-c t-b">w₀</text>
+<path d="M90 55 H138" class="ln" marker-end="url(#a25-21)"/><path d="M210 55 H258" class="ln" marker-end="url(#a25-21)"/><path d="M330 55 H378" class="ln" marker-end="url(#a25-21)"/><path d="M450 55 H498" class="ln" marker-end="url(#a25-21)"/><path d="M570 55 H618" class="ln" marker-end="url(#a25-21)"/>
+<text x="114" y="48" class="t-c t-s">H</text><text x="234" y="48" class="t-c t-s">H</text><text x="354" y="48" class="t-c t-s">H</text><text x="474" y="48" class="t-c t-s">H</text><text x="594" y="48" class="t-c t-s">H</text>
+<rect x="460" y="100" width="240" height="46" rx="6" class="bx-key"/><text x="580" y="119" class="t-c t-s">약정: 사용자가 w₀에 한 번 서명</text><text x="580" y="137" class="t-c t-s">상점에 전달 (공개키 연산 1회)</text>
+<path d="M660 75 V98" class="ln" marker-end="url(#a25-21)"/>
+<rect x="20" y="165" width="420" height="30" rx="6" class="bx-plain"/><text x="230" y="185" class="t-c t-s">1번째 지불: w₁ 공개 → 상점이 H(w₁) = w₀ 인지 확인</text>
+<rect x="20" y="200" width="420" height="30" rx="6" class="bx-plain"/><text x="230" y="220" class="t-c t-s">2번째 지불: w₂ 공개 → H(w₂) = w₁ 인지 확인</text>
+<rect x="20" y="235" width="420" height="30" rx="6" class="bx-plain"/><text x="230" y="255" class="t-c t-s">3번째 지불: w₃ 공개 → H(w₃) = w₂ 인지 확인</text>
+<rect x="460" y="175" width="240" height="80" rx="6" class="bx-proc"/><text x="580" y="197" class="t-c t-s">정산: 상점은 마지막 값 wᵢ</text><text x="580" y="217" class="t-c t-s">하나와 서명된 약정만 제출</text><text x="580" y="237" class="t-c t-s">→ i번 지불분을 청구</text>
+</svg>
+<figcaption><b>그림 25-21</b> PayWord의 해시 체인. 지불은 생성의 역순(w₁, w₂, …)으로 공개된다. 상점은 해시 한 번으로 검증하고, 앞의 값으로 다음 값을 위조할 수 없다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>방식</th><th>특징</th></tr></thead>
+<tbody>
+<tr><th>Ecash(DigiCash)</th><td>차움의 은닉 서명 기반 네트워크형 전자화폐. 온라인 이중 사용 검사.</td></tr>
+<tr><th>Mondex</th><td>IC카드형 전자화폐. 카드끼리 직접 가치를 옮길 수 있어 양도성이 있다.</td></tr>
+<tr><th>K-Cash</th><td>국내 은행권 공동 IC카드형 전자화폐.</td></tr>
+<tr><th>Millicent</th><td>상점별 전용 증서(scrip)를 써서 공개키 연산 없이 소액 결제.</td></tr>
+<tr><th>PayWord</th><td>한 번 서명 + 해시 체인 값 공개로 소액 결제.</td></tr>
+<tr><th>MicroMint</th><td>해시 충돌을 찾는 데 큰 계산량이 든다는 점을 이용해 "동전"을 만든다(위조 비용 &gt; 이득).</td></tr>
+</tbody>
+</table>
+
+<!-- ====================================================== 6 -->
+<h2 id="s6">6. 전자투표와 전자입찰</h2>
+
+<div class="motive"><strong>왜 같은 장에서 다루나</strong>
+전자투표와 전자입찰은 전자화폐와 똑같은 모순을 안고 있다. "자격 있는 사람이 정확히 한 번 참여했음"은 증명해야 하지만, "누가 무엇을 골랐는지(얼마를 써냈는지)"는 정해진 때까지 아무도 몰라야 한다. 그래서 은닉 서명, 익명 통신, 암호화된 봉인과 시간 지정 공개 같은 같은 부품을 쓴다. 남은 과제는 강요·매수(투표자가 자기 표를 증명할 수 있으면 표를 팔 수 있다)와 단말·서버 자체에 대한 신뢰다.
+</div>
+
+<h3>전자투표 방식</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 210" role="img" aria-labelledby="f22t" xmlns="http://www.w3.org/2000/svg"><title id="f22t">전자투표 방식 비교</title><defs><marker id="a25-22" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="200" height="80" rx="6" class="bx-proc"/><text x="120" y="44" class="t-c t-b">PSEV</text><text x="120" y="66" class="t-c t-s">지정 투표소의</text><text x="120" y="84" class="t-c t-s">전자 투표기 사용</text>
+<rect x="260" y="20" width="200" height="80" rx="6" class="bx-key"/><text x="360" y="44" class="t-c t-b">키오스크(Kiosk)</text><text x="360" y="66" class="t-c t-s">공공장소의 무인 단말</text><text x="360" y="84" class="t-c t-s">투표소에 묶이지 않음</text>
+<rect x="500" y="20" width="200" height="80" rx="6" class="bx-cipher"/><text x="600" y="44" class="t-c t-b">REV</text><text x="600" y="66" class="t-c t-s">원격 인터넷 투표</text><text x="600" y="84" class="t-c t-s">자기 PC·모바일</text>
+<path d="M30 135 H690" class="ln" marker-end="url(#a25-22)"/>
+<text x="30" y="125" class="t-s">관리·통제 쉬움</text><text x="690" y="125" class="t-e t-s">편의·이동성 높음</text>
+<text x="30" y="160" class="t-s">투표 환경을 선거 관리 기관이 통제</text><text x="690" y="160" class="t-e t-s">단말 악성코드·강요·대리 투표 위험 증가</text>
+<text x="360" y="195" class="t-c t-s">PSEV = Poll Site E-Voting, REV = Remote Internet E-Voting</text>
+</svg>
+<figcaption><b>그림 25-22</b> 전자투표 방식. 오른쪽으로 갈수록 편해지지만, 투표 환경을 통제하지 못해 비밀 투표와 강요 방지가 어려워진다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>요구사항</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th>완전성(completeness)</th><td>정당한 표는 빠짐없이 정확하게 집계된다</td></tr>
+<tr><th>건전성(soundness)</th><td>부정한 투표자나 조작된 표가 결과를 바꾸지 못한다</td></tr>
+<tr><th>비밀성(privacy) / 익명성</th><td>누가 누구에게 투표했는지 알 수 없다</td></tr>
+<tr><th>정당성·적격성(eligibility)</th><td>투표권이 있는 사람만 투표한다</td></tr>
+<tr><th>이중 투표 방지(unreusability)</th><td>한 사람은 한 번만 투표한다</td></tr>
+<tr><th>공정성(fairness)</th><td>집계가 끝나기 전 중간 결과가 알려져 남은 투표에 영향을 주지 않는다</td></tr>
+<tr><th>검증성(verifiability)</th><td>투표자가 자기 표가 반영되었는지(개별), 누구나 집계가 맞는지(전체) 확인할 수 있다</td></tr>
+<tr><th>강요 저항·영수증 없음(receipt-freeness)</th><td>투표자가 자기 선택을 제3자에게 증명할 수 없어, 매수·강요가 통하지 않는다</td></tr>
+</tbody>
+</table>
+
+<figure class="fig">
+<svg viewBox="0 0 720 340" role="img" aria-labelledby="f23t" xmlns="http://www.w3.org/2000/svg"><title id="f23t">은닉 서명 기반 전자투표 흐름</title><defs><marker id="a25-23" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="d25-23" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="10" width="160" height="36" rx="6" class="bx-plain"/><text x="100" y="33" class="t-c t-b">유권자</text>
+<rect x="280" y="10" width="160" height="36" rx="6" class="bx-proc"/><text x="360" y="33" class="t-c t-b">관리자(인증)</text>
+<rect x="540" y="10" width="160" height="36" rx="6" class="bx-proc"/><text x="620" y="33" class="t-c t-b">집계자</text>
+<path d="M100 46 V330 M360 46 V330 M620 46 V330" class="ln-dash"/>
+<rect x="30" y="58" width="140" height="44" rx="6" class="bx-key"/><text x="100" y="77" class="t-c t-s">표 v 작성</text><text x="100" y="94" class="t-c t-s">은닉: v′ = 은닉(v)</text>
+<path d="M100 120 H358" class="ln" marker-end="url(#a25-23)"/><text x="230" y="114" class="t-c t-s">① v′ + 유권자 서명(신원 증명)</text>
+<rect x="290" y="132" width="140" height="62" rx="6" class="bx-proc"/><text x="360" y="153" class="t-c t-s">② 명부 확인</text><text x="360" y="170" class="t-c t-s">중복 확인 후</text><text x="360" y="187" class="t-c t-s">v′에 은닉 서명</text>
+<path d="M358 212 H102" class="ln" marker-end="url(#a25-23)"/><text x="230" y="206" class="t-c t-s">③ 서명된 v′</text>
+<rect x="30" y="222" width="140" height="40" rx="6" class="bx-key"/><text x="100" y="247" class="t-c t-s">은닉 해제 → (v, 서명)</text>
+<path d="M100 285 H618" class="ln-dash" marker-end="url(#d25-23)"/><text x="360" y="279" class="t-c t-s">④ 익명 통신 채널로 (v, 관리자 서명) 제출</text>
+<rect x="545" y="292" width="150" height="40" rx="6" class="bx-proc"/><text x="620" y="317" class="t-c t-s">⑤ 서명 검증 후 집계</text>
+</svg>
+<figcaption><b>그림 25-23</b> 은닉 서명을 쓰는 전자투표(단순화). 관리자는 자격과 중복을 확인하지만 표의 내용을 모르고, 집계자는 표의 내용을 알지만 누구 표인지 모른다.</figcaption>
+</figure>
+
+<ul>
+<li>②에서 관리자가 명부를 확인하므로 <strong>정당성·이중 투표 방지</strong>, 은닉 서명이라 내용을 보지 못하므로 <strong>비밀성</strong>이 생긴다.</li>
+<li>④는 신원과 표를 끊기 위해 익명 채널(믹스넷 등)로 보낸다. 집계자는 관리자 서명만 확인하면 된다.</li>
+<li>실제 방식에서는 공정성을 위해 표를 한 번 더 암호화해 두었다가 마감 뒤 열쇠를 공개하거나, 동형 암호로 암호문 상태에서 더해 집계하는 기법을 쓴다.</li>
+</ul>
+
+<h3>전자입찰</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 280" role="img" aria-labelledby="f24t" xmlns="http://www.w3.org/2000/svg"><title id="f24t">전자입찰의 봉인과 개찰 흐름</title><defs><marker id="a25-24" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="30" width="130" height="36" rx="6" class="bx-plain"/><text x="85" y="53" class="t-c">입찰자 A</text>
+<rect x="20" y="80" width="130" height="36" rx="6" class="bx-plain"/><text x="85" y="103" class="t-c">입찰자 B</text>
+<rect x="20" y="130" width="130" height="36" rx="6" class="bx-plain"/><text x="85" y="153" class="t-c">입찰자 C</text>
+<rect x="190" y="70" width="170" height="56" rx="6" class="bx-cipher"/><text x="275" y="92" class="t-c t-b">봉인된 입찰서</text><text x="275" y="112" class="t-c t-s">암호화 + 입찰자 서명</text>
+<path d="M150 48 L188 86" class="ln" marker-end="url(#a25-24)"/><path d="M150 98 H188" class="ln" marker-end="url(#a25-24)"/><path d="M150 148 L188 112" class="ln" marker-end="url(#a25-24)"/>
+<rect x="400" y="70" width="130" height="56" rx="6" class="bx-proc"/><text x="465" y="92" class="t-c t-b">입찰 서버</text><text x="465" y="112" class="t-c t-s">접수 시각 기록</text>
+<path d="M360 98 H398" class="ln" marker-end="url(#a25-24)"/>
+<path d="M560 20 V185" class="ln-bad"/><text x="560" y="14" class="t-c t-sb">마감 시각</text>
+<rect x="580" y="70" width="125" height="56" rx="6" class="bx-key"/><text x="642" y="92" class="t-c t-b">개찰</text><text x="642" y="112" class="t-c t-s">일괄 복호화</text>
+<path d="M530 98 H578" class="ln" marker-end="url(#a25-24)"/>
+<rect x="20" y="200" width="330" height="66" rx="6" class="bx-note"/><text x="185" y="222" class="t-c t-s">마감 전: 서버 관리자도 가격을 볼 수 없어야 한다</text><text x="185" y="242" class="t-c t-s">→ 열쇠를 여럿이 나눠 갖거나(비밀 분산)</text><text x="185" y="260" class="t-c t-s">→ 가격의 해시 약정만 먼저 제출</text>
+<rect x="370" y="200" width="335" height="66" rx="6" class="bx-note"/><text x="537" y="222" class="t-c t-s">마감 후: 모든 입찰서를 동시에 열고 결과 공개</text><text x="537" y="242" class="t-c t-s">→ 입찰자는 자기 입찰서가 그대로 반영됐는지</text><text x="537" y="260" class="t-c t-s">확인할 수 있어야 한다(무결성·검증성)</text>
+</svg>
+<figcaption><b>그림 25-24</b> 전자입찰의 봉인과 개찰(단순화). 마감 시각을 기준으로 "아무도 못 봄"과 "모두가 동시에 봄"이 갈린다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>전자입찰 요구사항</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th>독립성</th><td>입찰자들이 서로의 입찰 내용에 영향을 받지 않고 독립적으로 입찰한다</td></tr>
+<tr><th>비밀성</th><td>마감 전까지 입찰 내용이 네트워크와 서버 어디에서도 드러나지 않는다</td></tr>
+<tr><th>무결성</th><td>입찰서가 접수 뒤 바뀌거나 빠지지 않았음을 입찰자가 확인할 수 있다</td></tr>
+<tr><th>공평성</th><td>모든 입찰자가 같은 조건(정보·시각)에서 참여하고, 개찰 결과가 공개된다</td></tr>
+<tr><th>안전성</th><td>입찰자끼리, 또는 입찰자와 서버 관리자가 공모해 결과를 조작하지 못한다</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>전자투표의 <strong>공정성</strong>은 "누구나 공평하게 한 표"가 아니라 "중간 결과가 남은 투표에 영향을 주지 않음"이다. 한 사람 한 표는 이중 투표 방지(단일성)다.</li>
+<li>원격 인터넷 투표(REV)가 가장 편하지만 강요·대리 투표에 가장 취약하다. "REV가 투표소 방식보다 보안 통제가 쉽다"는 선지는 틀리다.</li>
+<li>전자입찰 요구사항 다섯 가지(독립성, 비밀성, 무결성, 공평성, 안전성)와 전자투표 요구사항을 섞어 내는 문제가 있다. 입찰에는 "익명성"보다 "공모 방지(안전성)"가 강조된다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 7 -->
+<h2 id="s7">7. 블록체인과 메타버스 기초</h2>
+
+<div class="motive"><strong>왜 등장했나 — 그리고 무엇이 남았나</strong>
+앞의 전자화폐는 모두 이중 사용을 막기 위해 <strong>믿을 수 있는 중앙 은행</strong>이 필요했다. 2008년 사토시 나카모토(Satoshi Nakamoto)라는 이름으로 발표된 비트코인 논문은 중앙 기관 없이, 서로 모르는 다수가 "어느 거래가 먼저인가"에 합의하는 방법을 제시했다. 거래 장부를 블록으로 묶어 <strong>해시로 사슬처럼 잇고</strong>, 새 블록을 붙일 권리를 계산 경쟁(작업 증명)으로 정하게 해, 과거 기록을 고치려면 그 뒤의 모든 블록을 다시 계산해야 하도록 만든 것이다. 대가로 막대한 전력 소비, 느린 처리 속도, 개인키 분실 시 복구 불가, 스마트 컨트랙트 코드 취약점 같은 새로운 문제가 생겼다. 시험에서는 원리 수준(해시 체인, 머클 트리, 합의 방식 이름과 특징)만 묻는다.
+</div>
+
+<h3>해시로 이은 블록</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 340" role="img" aria-labelledby="f25t" xmlns="http://www.w3.org/2000/svg"><title id="f25t">블록 해시 체인과 변조 전파</title><defs><marker id="a25-25" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="b25-25" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="200" height="180" rx="8" class="bx"/><text x="120" y="42" class="t-c t-b">블록 #100</text>
+<rect x="30" y="52" width="180" height="26" rx="4" class="bx-key"/><text x="120" y="70" class="t-c t-s">이전 해시: 91f0…</text>
+<rect x="30" y="84" width="180" height="26" rx="4" class="bx"/><text x="120" y="102" class="t-c t-s">머클 루트</text>
+<rect x="30" y="116" width="180" height="26" rx="4" class="bx"/><text x="120" y="134" class="t-c t-s">타임스탬프 · 논스</text>
+<rect x="30" y="150" width="180" height="40" rx="4" class="bx-plain"/><text x="120" y="175" class="t-c t-s">거래(Tx) 목록</text>
+<text x="120" y="220" class="t-c t-s">블록 해시 = H(헤더) = 3c9e…</text>
+<rect x="260" y="20" width="200" height="180" rx="8" class="bx"/><text x="360" y="42" class="t-c t-b">블록 #101</text>
+<rect x="270" y="52" width="180" height="26" rx="4" class="bx-key"/><text x="360" y="70" class="t-c t-s">이전 해시: 3c9e…</text>
+<rect x="270" y="84" width="180" height="26" rx="4" class="bx"/><text x="360" y="102" class="t-c t-s">머클 루트</text>
+<rect x="270" y="116" width="180" height="26" rx="4" class="bx"/><text x="360" y="134" class="t-c t-s">타임스탬프 · 논스</text>
+<rect x="270" y="150" width="180" height="40" rx="4" class="bx-plain"/><text x="360" y="175" class="t-c t-s">거래(Tx) 목록</text>
+<text x="360" y="220" class="t-c t-s">블록 해시 = b71d…</text>
+<rect x="500" y="20" width="200" height="180" rx="8" class="bx"/><text x="600" y="42" class="t-c t-b">블록 #102</text>
+<rect x="510" y="52" width="180" height="26" rx="4" class="bx-key"/><text x="600" y="70" class="t-c t-s">이전 해시: b71d…</text>
+<rect x="510" y="84" width="180" height="26" rx="4" class="bx"/><text x="600" y="102" class="t-c t-s">머클 루트</text>
+<rect x="510" y="116" width="180" height="26" rx="4" class="bx"/><text x="600" y="134" class="t-c t-s">타임스탬프 · 논스</text>
+<rect x="510" y="150" width="180" height="40" rx="4" class="bx-plain"/><text x="600" y="175" class="t-c t-s">거래(Tx) 목록</text>
+<text x="600" y="220" class="t-c t-s">블록 해시 = e04a…</text>
+<path d="M220 65 H268" class="ln" marker-end="url(#a25-25)"/><path d="M460 65 H508" class="ln" marker-end="url(#a25-25)"/>
+<rect x="20" y="250" width="200" height="44" rx="6" class="bx-cipher"/><text x="120" y="268" class="t-c t-s">#101의 거래 하나 변조</text><text x="120" y="286" class="t-c t-s">(금액 1 → 100)</text>
+<rect x="260" y="250" width="200" height="44" rx="6" class="bx-cipher"/><text x="360" y="268" class="t-c t-s">머클 루트 → 블록 해시 변경</text><text x="360" y="286" class="t-c t-m">b71d… → 5a02…</text>
+<rect x="500" y="250" width="200" height="44" rx="6" class="bx-cipher"/><text x="600" y="268" class="t-c t-s">#102의 이전 해시 b71d…</text><text x="600" y="286" class="t-c t-s">와 불일치 → 사슬 끊김</text>
+<path d="M220 272 H258" class="ln-bad" marker-end="url(#b25-25)"/><path d="M460 272 H498" class="ln-bad" marker-end="url(#b25-25)"/>
+<text x="360" y="325" class="t-c t-s">들키지 않으려면 #101 이후 모든 블록을 다시 계산해 다른 노드들보다 긴 사슬을 만들어야 한다</text>
+</svg>
+<figcaption><b>그림 25-25</b> 블록 해시 체인(해시 값은 예시). 각 블록 헤더에 직전 블록 헤더의 해시가 들어 있어, 한 곳을 고치면 그 뒤가 줄줄이 어긋난다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 265" role="img" aria-labelledby="f26t" xmlns="http://www.w3.org/2000/svg"><title id="f26t">머클 트리와 포함 증명</title><defs></defs>
+<rect x="290" y="15" width="140" height="36" rx="6" class="bx-proc"/><text x="360" y="38" class="t-c t-b">머클 루트</text>
+<rect x="135" y="85" width="130" height="36" rx="6" class="bx-key"/><text x="200" y="108" class="t-c">H12 = H(H1∥H2)</text>
+<rect x="455" y="85" width="130" height="36" rx="6" class="bx"/><text x="520" y="108" class="t-c">H34 = H(H3∥H4)</text>
+<rect x="70" y="155" width="100" height="34" rx="6" class="bx"/><text x="120" y="177" class="t-c">H1</text>
+<rect x="230" y="155" width="100" height="34" rx="6" class="bx"/><text x="280" y="177" class="t-c">H2</text>
+<rect x="390" y="155" width="100" height="34" rx="6" class="bx"/><text x="440" y="177" class="t-c">H3</text>
+<rect x="550" y="155" width="100" height="34" rx="6" class="bx-key"/><text x="600" y="177" class="t-c">H4</text>
+<rect x="70" y="215" width="100" height="34" rx="6" class="bx-plain"/><text x="120" y="237" class="t-c">Tx1</text>
+<rect x="230" y="215" width="100" height="34" rx="6" class="bx-plain"/><text x="280" y="237" class="t-c">Tx2</text>
+<rect x="390" y="215" width="100" height="34" rx="6" class="bx-cipher"/><text x="440" y="237" class="t-c t-b">Tx3</text>
+<rect x="550" y="215" width="100" height="34" rx="6" class="bx-plain"/><text x="600" y="237" class="t-c">Tx4</text>
+<path d="M120 215 V189 M280 215 V189 M440 215 V189 M600 215 V189 M120 155 L190 121 M280 155 L210 121 M440 155 L510 121 M600 155 L530 121 M200 85 L340 51 M520 85 L380 51" class="ln"/>
+<text x="610" y="40" class="t-c t-s">Tx3 포함 증명에 필요한 값:</text><text x="610" y="58" class="t-c t-s">H4, H12 (노란 상자) 두 개</text>
+</svg>
+<figcaption><b>그림 25-26</b> 머클 트리. 거래 해시를 둘씩 묶어 올라가 루트 하나로 요약한다. 거래 n개 중 하나가 포함됐는지 확인하는 데 log₂n개의 해시만 있으면 된다.</figcaption>
+</figure>
+
+<h3>합의 방식</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 245" role="img" aria-labelledby="f27t" xmlns="http://www.w3.org/2000/svg"><title id="f27t">작업 증명 논스 탐색</title><defs><marker id="a25-27" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="30" width="150" height="50" rx="6" class="bx-plain"/><text x="95" y="52" class="t-c t-s">블록 헤더</text><text x="95" y="70" class="t-c t-s">+ 논스 n</text>
+<rect x="210" y="30" width="120" height="50" rx="6" class="bx-proc"/><text x="270" y="60" class="t-c t-b">해시 H</text>
+<rect x="370" y="30" width="150" height="50" rx="6" class="bx-key"/><text x="445" y="52" class="t-c t-s">결과 &lt; 목표값?</text><text x="445" y="70" class="t-c t-s">(앞자리 0이 충분)</text>
+<rect x="560" y="30" width="140" height="50" rx="6" class="bx-proc"/><text x="630" y="52" class="t-c t-s">예 → 블록 전파</text><text x="630" y="70" class="t-c t-s">다른 노드가 검증</text>
+<path d="M170 55 H208" class="ln" marker-end="url(#a25-27)"/><path d="M330 55 H368" class="ln" marker-end="url(#a25-27)"/><path d="M520 55 H558" class="ln" marker-end="url(#a25-27)"/>
+<path d="M445 80 V110 H95 V82" class="ln" marker-end="url(#a25-27)"/><text x="270" y="104" class="t-c t-s">아니오 → n + 1 하고 다시</text>
+<rect x="20" y="135" width="330" height="96" rx="6" class="bx"/>
+<text x="35" y="157" class="t-s t-m">n = 0  → 8f2c…  ✗</text>
+<text x="35" y="179" class="t-s t-m">n = 1  → 47aa…  ✗</text>
+<text x="35" y="201" class="t-s t-m">  …</text>
+<text x="35" y="223" class="t-s t-m">n = k  → 0000 3b…  ✓</text>
+<rect x="370" y="135" width="330" height="96" rx="6" class="bx-note"/>
+<text x="385" y="157" class="t-s">찾기는 어렵고(무차별 대입), 검증은 해시 1번</text>
+<text x="385" y="181" class="t-s">고치려면 이후 블록 전부 다시 채굴</text>
+<text x="385" y="205" class="t-s">전체 계산력 과반을 가진 쪽은 사슬을</text>
+<text x="385" y="225" class="t-s">다시 쓸 수 있다 → 51% 공격</text>
+</svg>
+<figcaption><b>그림 25-27</b> 작업 증명(PoW). 조건을 만족하는 논스를 찾을 때까지 해시를 반복한다(해시 값은 예시). 비트코인은 SHA-256을 두 번 적용한다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>합의 방식</th><th>블록 생성 권리를 정하는 기준</th><th>특징</th></tr></thead>
+<tbody>
+<tr><th>PoW(작업 증명)</th><td>해시 퍼즐을 먼저 푼 노드</td><td>누구나 참여, 전력 소모 큼, 51% 공격 위험. 비트코인</td></tr>
+<tr><th>PoS(지분 증명)</th><td>보유(예치)한 지분에 비례해 선정</td><td>전력 소모 적음. 이더리움은 2022년 PoW에서 PoS로 전환</td></tr>
+<tr><th>DPoS(위임 지분 증명)</th><td>지분 보유자가 투표로 뽑은 소수 대표</td><td>빠르지만 소수에 권한 집중</td></tr>
+<tr><th>PBFT 계열</th><td>정해진 참여 노드들이 투표로 합의</td><td>전체 n개 중 f개가 악의적이어도 n ≥ 3f + 1이면 합의. 즉시 확정, 허가형 체인에 적합</td></tr>
+</tbody>
+</table>
+
+<table>
+<thead><tr><th>유형</th><th>참여</th><th>예·용도</th></tr></thead>
+<tbody>
+<tr><th>퍼블릭(public)</th><td>누구나 노드로 참여, 누구나 조회</td><td>비트코인, 이더리움</td></tr>
+<tr><th>컨소시엄(consortium)</th><td>미리 정한 여러 기관만 노드로 참여</td><td>금융기관 공동 결제망, 공급망</td></tr>
+<tr><th>프라이빗(private)</th><td>한 기관이 참여 자격을 통제</td><td>기업 내부 기록 관리</td></tr>
+</tbody>
+</table>
+
+<h3>보안 관점에서 볼 점과 메타버스</h3>
+
+<ul>
+<li><strong>블록체인이 보장하는 것</strong>: 기록된 뒤의 위·변조 탐지(무결성), 분산 저장에 따른 가용성. <strong>보장하지 않는 것</strong>: 기밀성(퍼블릭 체인은 모든 거래가 공개), 입력된 데이터 자체가 참인지, 개인키 관리.</li>
+<li><strong>주요 위협</strong>: 51% 공격, 이중 지불 시도, 개인키 탈취(지갑 해킹, 피싱), 거래소 해킹, 스마트 컨트랙트 취약점(재진입 공격 등), 시빌(Sybil) 공격.</li>
+<li><strong>메타버스(metaverse)</strong>는 가상 공간에서 아바타로 활동하며 경제 활동까지 하는 서비스다. 보안 이슈는 기존 문제가 새 환경으로 옮겨 온 것이 대부분이다: 아바타 계정 탈취·사칭, 가상 자산과 NFT 탈취·사기, 시선·동작 같은 새로운 생체·행동 정보의 과다 수집, 가상 공간 내 괴롭힘과 불법 콘텐츠, 기기(VR 헤드셋) 보안.</li>
+</ul>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>블록체인의 블록이 사슬처럼 이어지는 근거는 암호화가 아니라 <strong>이전 블록 헤더의 해시값</strong>이다.</li>
+<li>"블록체인은 데이터를 암호화하므로 기밀성을 보장한다"는 틀린 선지다. 퍼블릭 체인의 거래 내역은 누구나 본다.</li>
+<li>51% 공격은 노드 <strong>수</strong>의 과반이 아니라 <strong>계산력(PoW) 또는 지분(PoS)</strong>의 과반이다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 8 -->
+<h2 id="s8">8. DRM</h2>
+
+<div class="motive"><strong>왜 등장했나 — 그리고 무엇이 남았나</strong>
+음악·영상·전자책이 파일로 팔리기 시작하자 한 번 산 파일을 무한히 복사해 나누는 문제가 생겼다. 단순 암호화는 "구매자에게 키를 주는 순간" 보호가 끝난다. 구매자가 키나 복호화된 파일을 남에게 넘기면 그만이기 때문이다. DRM(Digital Rights Management, 디지털 저작권 관리)은 콘텐츠와 <strong>사용 권한(라이선스)</strong>을 분리하고, 사용자 기기 안의 <strong>DRM 컨트롤러</strong>가 라이선스에 적힌 조건(재생 횟수, 기간, 복사 금지)대로만 복호화·재생하게 했다. 남은 문제는 화면을 녹화하거나 아날로그로 다시 녹음하는 우회(아날로그 홀), 기기·플랫폼 간 호환성, 정당한 구매자의 불편이다. 유출된 뒤를 추적하는 일은 다음 절의 워터마킹·핑거프린팅이 맡는다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f28t" xmlns="http://www.w3.org/2000/svg"><title id="f28t">DRM 구성요소와 패키징 라이선스 흐름</title><defs><marker id="a25-28" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="40" width="140" height="50" rx="6" class="bx-plain"/><text x="90" y="62" class="t-c t-b">콘텐츠 제공자</text><text x="90" y="80" class="t-c t-s">저작권자</text>
+<rect x="230" y="40" width="150" height="50" rx="6" class="bx-proc"/><text x="305" y="62" class="t-c t-b">패키저</text><text x="305" y="80" class="t-c t-s">암호화 + 메타데이터</text>
+<rect x="480" y="40" width="150" height="50" rx="6" class="bx"/><text x="555" y="62" class="t-c t-b">배포자</text><text x="555" y="80" class="t-c t-s">유통 서버</text>
+<rect x="230" y="200" width="150" height="60" rx="6" class="bx-key"/><text x="305" y="224" class="t-c t-b">클리어링하우스</text><text x="305" y="244" class="t-c t-s">라이선스·키·결제</text>
+<rect x="470" y="180" width="235" height="100" rx="8" class="bx-plain"/><text x="587" y="198" class="t-c t-s">사용자 기기</text>
+<rect x="485" y="206" width="205" height="40" rx="6" class="bx-proc"/><text x="587" y="231" class="t-c t-b">DRM 컨트롤러</text>
+<text x="587" y="268" class="t-c t-s">⑥ 복호화·이용 통제</text>
+<path d="M160 65 H228" class="ln" marker-end="url(#a25-28)"/><text x="194" y="57" class="t-c t-s">① 원본</text>
+<path d="M380 65 H478" class="ln" marker-end="url(#a25-28)"/><text x="429" y="57" class="t-c t-s">③ 보안 컨테이너</text>
+<path d="M555 90 V178" class="ln" marker-end="url(#a25-28)"/><text x="563" y="140" class="t-s">③ 다운로드</text>
+<path d="M305 90 V198" class="ln" marker-end="url(#a25-28)"/><text x="313" y="130" class="t-s">② 콘텐츠 키</text><text x="313" y="148" class="t-s">·사용 규칙 등록</text>
+<path d="M470 215 H382" class="ln" marker-end="url(#a25-28)"/><text x="426" y="208" class="t-c t-s">④ 라이선스 요청</text>
+<path d="M382 248 H468" class="ln" marker-end="url(#a25-28)"/><text x="426" y="268" class="t-c t-s">⑤ 라이선스 발급</text>
+<text x="20" y="150" class="t-s">결제는 ④ 단계에서</text><text x="20" y="168" class="t-s">클리어링하우스가 처리</text>
+</svg>
+<figcaption><b>그림 25-28</b> DRM 구성요소와 흐름(단순화). 콘텐츠는 암호화된 채 자유롭게 유통되고, 열쇠(콘텐츠 키)는 라이선스에 담겨 정당한 구매자의 기기에만 간다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 225" role="img" aria-labelledby="f29t" xmlns="http://www.w3.org/2000/svg"><title id="f29t">보안 컨테이너와 라이선스의 필드 배치</title><defs></defs>
+<text x="20" y="22" class="t-b">보안 컨테이너(콘텐츠 파일)</text>
+<rect x="20" y="32" width="120" height="50" rx="4" class="bx"/><text x="80" y="54" class="t-c t-s">헤더·식별자</text><text x="80" y="72" class="t-c t-s">(DOI 등)</text>
+<rect x="140" y="32" width="130" height="50" rx="4" class="bx-note"/><text x="205" y="54" class="t-c t-s">메타데이터</text><text x="205" y="72" class="t-c t-s">제목·권리자</text>
+<rect x="270" y="32" width="130" height="50" rx="4" class="bx-note"/><text x="335" y="54" class="t-c t-s">라이선스 서버</text><text x="335" y="72" class="t-c t-s">주소·정책 ID</text>
+<rect x="400" y="32" width="200" height="50" rx="4" class="bx-cipher"/><text x="500" y="62" class="t-c t-s">E(CEK, 콘텐츠 본문)</text>
+<rect x="600" y="32" width="100" height="50" rx="4" class="bx-proc"/><text x="650" y="54" class="t-c t-s">무결성</text><text x="650" y="72" class="t-c t-s">서명·MAC</text>
+<text x="20" y="122" class="t-b">라이선스</text>
+<rect x="20" y="132" width="150" height="50" rx="4" class="bx-plain"/><text x="95" y="154" class="t-c t-s">콘텐츠 ID</text><text x="95" y="172" class="t-c t-s">사용자·기기 ID</text>
+<rect x="170" y="132" width="210" height="50" rx="4" class="bx-note"/><text x="275" y="154" class="t-c t-s">권한: 재생 3회, 30일</text><text x="275" y="172" class="t-c t-s">복사·인쇄 금지</text>
+<rect x="380" y="132" width="200" height="50" rx="4" class="bx-key"/><text x="480" y="162" class="t-c t-s">E(기기 공개키, CEK)</text>
+<rect x="580" y="132" width="120" height="50" rx="4" class="bx-proc"/><text x="640" y="162" class="t-c t-s">발급자 서명</text>
+<text x="360" y="210" class="t-c t-s">CEK(콘텐츠 암호화 키)는 그 기기의 개인키로만 풀린다 → 파일을 복사해 가도 다른 기기에서는 재생 불가</text>
+</svg>
+<figcaption><b>그림 25-29</b> 보안 컨테이너와 라이선스의 구성 예(단순화). 권한 부분은 XrML, ODRL 같은 권리 표현 언어(REL)로 적는다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>구성요소</th><th>역할</th></tr></thead>
+<tbody>
+<tr><th>콘텐츠 제공자(provider)</th><td>저작권을 가진 원본 콘텐츠 공급</td></tr>
+<tr><th>패키저(packager)</th><td>콘텐츠를 암호화하고 메타데이터·식별자를 붙여 보안 컨테이너로 묶는다</td></tr>
+<tr><th>배포자(distributor)</th><td>보안 컨테이너를 유통한다(웹, 앱 마켓 등)</td></tr>
+<tr><th>클리어링하우스(clearing house)</th><td>라이선스 발급, 콘텐츠 키 관리, 결제·정산, 사용 내역 관리</td></tr>
+<tr><th>DRM 컨트롤러</th><td>사용자 기기에서 라이선스를 받아 복호화하고, 권한 조건대로 사용을 통제한다</td></tr>
+<tr><th>보안 컨테이너(secure container)</th><td>암호화된 콘텐츠 + 메타데이터 + 무결성 정보를 담은 안전한 배포 단위</td></tr>
+<tr><th>식별자·메타데이터</th><td>콘텐츠를 유일하게 가리키는 번호(DOI 등)와 설명 정보</td></tr>
+<tr><th>권리 표현 언어(REL)</th><td>누가 무엇을 몇 번, 언제까지 할 수 있는지 기계가 읽게 적는 언어(XrML, ODRL)</td></tr>
+</tbody>
+</table>
+
+<table>
+<thead><tr><th>구분</th><th>CAS(제한 수신 시스템)</th><th>DRM</th></tr></thead>
+<tbody>
+<tr><th>대상</th><td>방송 신호(유료 채널)</td><td>파일·스트리밍 콘텐츠</td></tr>
+<tr><th>통제 시점</th><td>수신할 때(볼 자격이 있는가)</td><td>수신한 뒤 사용할 때까지(어떻게 쓸 수 있는가)</td></tr>
+<tr><th>수단</th><td>스크램블링 + 수신 자격 키(스마트카드 등)</td><td>암호화 + 라이선스 + 기기 내 컨트롤러</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>라이선스와 키를 발급하는 곳은 <strong>클리어링하우스</strong>, 암호화해 포장하는 곳은 <strong>패키저</strong>, 기기에서 사용을 통제하는 것은 <strong>DRM 컨트롤러</strong>다. 셋의 역할을 바꾼 선지가 자주 나온다.</li>
+<li>DRM은 "복호화된 뒤"를 기기 안에서 통제할 뿐, 화면 녹화·아날로그 재녹음까지 막지는 못한다. 유출 뒤 추적은 핑거프린팅의 몫이다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 9 -->
+<h2 id="s9">9. 워터마킹·핑거프린팅·스테가노그래피</h2>
+
+<div class="motive"><strong>왜 등장했나 — 그리고 무엇이 남았나</strong>
+암호화와 DRM은 콘텐츠가 기기 밖으로 "평문으로" 나가는 순간 할 일이 끝난다. 화면을 찍거나 복호화된 파일을 빼돌리면 누가 원래 주인인지, 누가 흘렸는지 알 수 없다. <strong>워터마킹</strong>은 콘텐츠 자체에 소유자 정보를 지워지지 않게 새겨 넣어 "누구 것인가"를 증명하고, <strong>핑거프린팅</strong>은 구매자마다 다른 정보를 넣어 "누가 흘렸는가"를 추적한다. 둘은 사전에 막는 기술이 아니라 사후에 증명·추적하는 기술이다. 같은 삽입 기법을 비밀 통신에 쓰면 <strong>스테가노그래피</strong>가 된다. 남은 문제는 강인성과 화질 사이의 줄다리기, 그리고 여러 구매자가 짜고 복사본을 섞는 공모 공격이다.
+</div>
+
+<h3>디지털 워터마킹</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 340" role="img" aria-labelledby="f30t" xmlns="http://www.w3.org/2000/svg"><title id="f30t">워터마크 삽입과 검출 흐름</title><defs><marker id="a25-30" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="b25-30" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="20" y="20" class="t-b">삽입</text>
+<rect x="20" y="35" width="130" height="40" rx="6" class="bx-plain"/><text x="85" y="60" class="t-c">원본 콘텐츠</text>
+<rect x="20" y="90" width="130" height="44" rx="6" class="bx-note"/><text x="85" y="109" class="t-c">워터마크 W</text><text x="85" y="126" class="t-c t-s">소유자 ID 등</text>
+<rect x="20" y="149" width="130" height="40" rx="6" class="bx-key"/><text x="85" y="174" class="t-c">비밀키 K</text>
+<rect x="200" y="82" width="110" height="60" rx="6" class="bx-proc"/><text x="255" y="108" class="t-c t-b">삽입기</text><text x="255" y="127" class="t-c t-s">공간·주파수</text>
+<path d="M150 55 L198 92" class="ln" marker-end="url(#a25-30)"/><path d="M150 112 H198" class="ln" marker-end="url(#a25-30)"/><path d="M150 169 L198 132" class="ln" marker-end="url(#a25-30)"/>
+<rect x="350" y="82" width="140" height="60" rx="6" class="bx-plain"/><text x="420" y="108" class="t-c t-b">워터마크된</text><text x="420" y="127" class="t-c t-b">콘텐츠</text>
+<path d="M310 112 H348" class="ln" marker-end="url(#a25-30)"/>
+<rect x="540" y="82" width="165" height="60" rx="6" class="bx-cipher"/><text x="622" y="106" class="t-c t-b">유통 중 변형</text><text x="622" y="126" class="t-c t-s">압축·잘라내기·잡음</text>
+<path d="M490 112 H538" class="ln-bad" marker-end="url(#b25-30)"/>
+<text x="20" y="225" class="t-b">검출</text>
+<rect x="250" y="240" width="170" height="60" rx="6" class="bx-proc"/><text x="335" y="266" class="t-c t-b">검출기</text><text x="335" y="285" class="t-c t-s">W와의 상관도 계산</text>
+<path d="M622 142 V270 H422" class="ln" marker-end="url(#a25-30)"/><text x="630" y="210" class="t-s">의심 콘텐츠</text>
+<rect x="470" y="300" width="230" height="34" rx="6" class="bx-key"/><text x="585" y="322" class="t-c t-s">키 K (+ 원본: 비블라인드일 때)</text>
+<path d="M470 317 H335 V302" class="ln" marker-end="url(#a25-30)"/>
+<rect x="20" y="240" width="190" height="60" rx="6" class="bx-proc"/><text x="115" y="264" class="t-c t-s">상관도 &gt; 임계값</text><text x="115" y="284" class="t-c t-b">→ 소유권 입증</text>
+<path d="M250 270 H212" class="ln" marker-end="url(#a25-30)"/>
+</svg>
+<figcaption><b>그림 25-30</b> 워터마크 삽입과 검출. 검출에 원본이 필요 없는 방식을 블라인드(blind), 원본이 필요한 방식을 비블라인드(non-blind) 검출이라 한다.</figcaption>
+</figure>
+
+<p>가장 단순한 삽입 기법은 화소 값의 최하위 비트(LSB)를 바꾸는 것이다. 공간 영역 기법이라 구현은 쉽지만 압축 한 번에 지워진다. 강인한 워터마크는 DCT·DWT 같은 <strong>주파수 영역</strong>의 중간 대역 계수에 넣는다. 압축이 버리는 고주파도, 눈에 잘 띄는 저주파도 피하는 절충이다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="f31t" xmlns="http://www.w3.org/2000/svg"><title id="f31t">LSB 삽입 계산 예</title><defs></defs>
+<text x="15" y="50" class="t-s">원래 화소</text><text x="15" y="100" class="t-s">숨길 비트</text><text x="15" y="150" class="t-s">삽입 후</text><text x="15" y="190" class="t-s">밝기 변화</text>
+<rect x="125" y="30" width="130" height="30" rx="4" class="bx-plain"/><text x="190" y="50" class="t-c t-m">154=1001101<tspan class="t-bad">0</tspan></text>
+<rect x="265" y="30" width="130" height="30" rx="4" class="bx-plain"/><text x="330" y="50" class="t-c t-m">201=1100100<tspan class="t-bad">1</tspan></text>
+<rect x="405" y="30" width="130" height="30" rx="4" class="bx-plain"/><text x="470" y="50" class="t-c t-m"> 88=0101100<tspan class="t-bad">0</tspan></text>
+<rect x="545" y="30" width="130" height="30" rx="4" class="bx-plain"/><text x="610" y="50" class="t-c t-m"> 47=0010111<tspan class="t-bad">1</tspan></text>
+<rect x="170" y="80" width="40" height="30" rx="4" class="bx-key"/><text x="190" y="100" class="t-c t-b">1</text>
+<rect x="310" y="80" width="40" height="30" rx="4" class="bx-key"/><text x="330" y="100" class="t-c t-b">0</text>
+<rect x="450" y="80" width="40" height="30" rx="4" class="bx-key"/><text x="470" y="100" class="t-c t-b">1</text>
+<rect x="590" y="80" width="40" height="30" rx="4" class="bx-key"/><text x="610" y="100" class="t-c t-b">1</text>
+<rect x="125" y="130" width="130" height="30" rx="4" class="bx-proc"/><text x="190" y="150" class="t-c t-m">155=1001101<tspan class="t-bad">1</tspan></text>
+<rect x="265" y="130" width="130" height="30" rx="4" class="bx-proc"/><text x="330" y="150" class="t-c t-m">200=1100100<tspan class="t-bad">0</tspan></text>
+<rect x="405" y="130" width="130" height="30" rx="4" class="bx-proc"/><text x="470" y="150" class="t-c t-m"> 89=0101100<tspan class="t-bad">1</tspan></text>
+<rect x="545" y="130" width="130" height="30" rx="4" class="bx-proc"/><text x="610" y="150" class="t-c t-m"> 47=0010111<tspan class="t-bad">1</tspan></text>
+<text x="190" y="190" class="t-c t-s">+1</text><text x="330" y="190" class="t-c t-s">−1</text><text x="470" y="190" class="t-c t-s">+1</text><text x="610" y="190" class="t-c t-s">0 (이미 같음)</text>
+<text x="360" y="222" class="t-c t-s">256단계 중 1단계 차이 → 눈으로 구분 불가(비가시성)</text>
+<text x="360" y="242" class="t-c t-s">그러나 JPEG 압축·필터 한 번에 LSB가 흔들려 쉽게 사라진다(강인성 낮음)</text>
+</svg>
+<figcaption><b>그림 25-31</b> LSB 삽입 예. 각 화소의 마지막 비트(붉은 글자)를 숨길 비트로 바꾼다. 검산: 154 → 155, 201 → 200, 88 → 89, 47은 이미 1이므로 그대로.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 280" role="img" aria-labelledby="f32t" xmlns="http://www.w3.org/2000/svg"><title id="f32t">강인한 워터마크와 연약한 워터마크</title><defs><marker id="a25-32" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="20" class="t-c t-b">강인한(robust) 워터마크</text><text x="540" y="20" class="t-c t-b">연약한(fragile) 워터마크</text>
+<path d="M360 10 V270" class="ln-dash"/>
+<rect x="80" y="35" width="200" height="40" rx="6" class="bx-plain"/><text x="180" y="60" class="t-c">워터마크된 이미지</text>
+<rect x="440" y="35" width="200" height="40" rx="6" class="bx-plain"/><text x="540" y="60" class="t-c">워터마크된 이미지</text>
+<rect x="80" y="100" width="200" height="40" rx="6" class="bx-cipher"/><text x="180" y="125" class="t-c">JPEG 압축·크기 변경</text>
+<rect x="440" y="100" width="200" height="40" rx="6" class="bx-cipher"/><text x="540" y="125" class="t-c">얼굴 부분만 합성 변조</text>
+<rect x="80" y="165" width="200" height="40" rx="6" class="bx-proc"/><text x="180" y="190" class="t-c">워터마크 살아남음</text>
+<rect x="440" y="165" width="200" height="40" rx="6" class="bx-cipher"/><text x="540" y="190" class="t-c">변조 부위 워터마크 깨짐</text>
+<path d="M180 75 V98" class="ln" marker-end="url(#a25-32)"/><path d="M180 140 V163" class="ln" marker-end="url(#a25-32)"/><path d="M540 75 V98" class="ln" marker-end="url(#a25-32)"/><path d="M540 140 V163" class="ln" marker-end="url(#a25-32)"/>
+<text x="180" y="232" class="t-c t-s">용도: 저작권·소유권 증명</text><text x="180" y="252" class="t-c t-s">변형을 견뎌야 한다</text>
+<text x="540" y="232" class="t-c t-s">용도: 무결성 확인·변조 위치 탐지</text><text x="540" y="252" class="t-c t-s">일부러 쉽게 깨지게 만든다</text>
+</svg>
+<figcaption><b>그림 25-32</b> 강인한(강성) 워터마크와 연약한(연성) 워터마크. 같은 "깨진다"는 결과가 한쪽에서는 실패, 다른 쪽에서는 탐지 성공이다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>워터마크 요구 조건</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th>비가시성(imperceptibility)</th><td>삽입 뒤에도 원본과 차이를 지각할 수 없다</td></tr>
+<tr><th>강인성(robustness)</th><td>압축, 필터링, 크기 변경, 잘라내기 같은 처리 뒤에도 검출된다(강인한 워터마크의 경우)</td></tr>
+<tr><th>보안성(security)</th><td>키를 모르는 사람은 워터마크를 찾거나 지우거나 위조할 수 없다</td></tr>
+<tr><th>명확성(unambiguity)</th><td>검출 결과가 소유자를 분명히 가리킨다(오검출이 적다)</td></tr>
+<tr><th>용량(capacity)</th><td>삽입할 수 있는 정보량. 강인성·비가시성과 서로 맞바꾸는 관계</td></tr>
+</tbody>
+</table>
+
+<table>
+<thead><tr><th>워터마크 공격</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th>제거(removal) 공격</th><td>잡음 추가, 필터링, 재압축으로 워터마크 신호를 약하게 만든다</td></tr>
+<tr><th>기하학적(geometric) 공격</th><td>회전, 크기 변경, 잘라내기로 검출기의 위치 동기를 깨뜨린다</td></tr>
+<tr><th>암호학적(cryptographic) 공격</th><td>키 전수 조사 등으로 워터마크를 찾아 지우거나 위조한다</td></tr>
+<tr><th>프로토콜(protocol) 공격</th><td>공격자가 자기 워터마크를 덧넣거나 거꾸로 추출된 것처럼 꾸며 소유권 주장을 혼란에 빠뜨린다(역 워터마킹), 워터마크만 다른 콘텐츠로 복사한다</td></tr>
+<tr><th>공모(collusion) 공격</th><td>서로 다른 표식이 든 여러 복사본을 비교·평균해 표식을 지운다(핑거프린팅에 치명적)</td></tr>
+</tbody>
+</table>
+
+<h3>핑거프린팅과 공모 공격</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 240" role="img" aria-labelledby="f33t" xmlns="http://www.w3.org/2000/svg"><title id="f33t">핑거프린팅으로 유포자 추적</title><defs><marker id="a25-33" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="b25-33" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="85" width="120" height="50" rx="6" class="bx-proc"/><text x="80" y="107" class="t-c t-b">판매자</text><text x="80" y="125" class="t-c t-s">원본 1개</text>
+<rect x="210" y="20" width="160" height="40" rx="6" class="bx-plain"/><text x="290" y="45" class="t-c">사본 + 코드 A</text>
+<rect x="210" y="90" width="160" height="40" rx="6" class="bx-plain"/><text x="290" y="115" class="t-c">사본 + 코드 B</text>
+<rect x="210" y="160" width="160" height="40" rx="6" class="bx-plain"/><text x="290" y="185" class="t-c">사본 + 코드 C</text>
+<path d="M140 100 L208 42" class="ln" marker-end="url(#a25-33)"/><path d="M140 110 H208" class="ln" marker-end="url(#a25-33)"/><path d="M140 120 L208 178" class="ln" marker-end="url(#a25-33)"/>
+<text x="400" y="45" class="t-s">구매자 A</text><text x="400" y="115" class="t-s">구매자 B</text><text x="400" y="185" class="t-s">구매자 C</text>
+<path d="M455 110 H508" class="ln-bad" marker-end="url(#b25-33)"/>
+<rect x="510" y="85" width="190" height="50" rx="6" class="bx-cipher"/><text x="605" y="107" class="t-c t-b">불법 유포본 발견</text><text x="605" y="125" class="t-c t-s">코드 추출 → B</text>
+<text x="605" y="170" class="t-c t-s">→ 구매자 B를 유포자로 지목</text>
+<text x="360" y="228" class="t-c t-s">워터마크: 모든 사본에 같은 정보(판매자) · 핑거프린트: 사본마다 다른 정보(구매자)</text>
+</svg>
+<figcaption><b>그림 25-33</b> 핑거프린팅. 구매자마다 다른 코드를 넣어 두면 유출본에서 코드를 뽑아 유포자를 추적할 수 있다(traitor tracing).</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 290" role="img" aria-labelledby="f34t" xmlns="http://www.w3.org/2000/svg"><title id="f34t">공모 공격 비트 예</title><defs></defs>
+<text x="20" y="22" class="t-s">위치</text>
+<text x="200" y="22" class="t-c t-s">1</text><text x="250" y="22" class="t-c t-s">2</text><text x="300" y="22" class="t-c t-s">3</text><text x="350" y="22" class="t-c t-s">4</text><text x="400" y="22" class="t-c t-s">5</text><text x="450" y="22" class="t-c t-s">6</text><text x="500" y="22" class="t-c t-s">7</text><text x="550" y="22" class="t-c t-s">8</text>
+<text x="20" y="57" class="t-b">구매자 A의 코드</text>
+<rect x="180" y="35" width="390" height="34" rx="4" class="bx-plain"/>
+<text x="200" y="57" class="t-c t-m">1</text><text x="250" y="57" class="t-c t-m t-bad">0</text><text x="300" y="57" class="t-c t-m">1</text><text x="350" y="57" class="t-c t-m t-bad">1</text><text x="400" y="57" class="t-c t-m">0</text><text x="450" y="57" class="t-c t-m t-bad">0</text><text x="500" y="57" class="t-c t-m">1</text><text x="550" y="57" class="t-c t-m">0</text>
+<text x="20" y="102" class="t-b">구매자 B의 코드</text>
+<rect x="180" y="80" width="390" height="34" rx="4" class="bx-plain"/>
+<text x="200" y="102" class="t-c t-m">1</text><text x="250" y="102" class="t-c t-m t-bad">1</text><text x="300" y="102" class="t-c t-m">1</text><text x="350" y="102" class="t-c t-m t-bad">0</text><text x="400" y="102" class="t-c t-m">0</text><text x="450" y="102" class="t-c t-m t-bad">1</text><text x="500" y="102" class="t-c t-m">1</text><text x="550" y="102" class="t-c t-m">0</text>
+<text x="20" y="145" class="t-s">비교하면 2·4·6번이 다름</text>
+<rect x="230" y="128" width="40" height="26" rx="4" class="bx-cipher"/><rect x="330" y="128" width="40" height="26" rx="4" class="bx-cipher"/><rect x="430" y="128" width="40" height="26" rx="4" class="bx-cipher"/>
+<text x="250" y="146" class="t-c t-sb">?</text><text x="350" y="146" class="t-c t-sb">?</text><text x="450" y="146" class="t-c t-sb">?</text>
+<text x="20" y="192" class="t-b">공모로 만든 사본</text>
+<rect x="180" y="170" width="390" height="34" rx="4" class="bx-cipher"/>
+<text x="200" y="192" class="t-c t-m">1</text><text x="250" y="192" class="t-c t-m">1</text><text x="300" y="192" class="t-c t-m">1</text><text x="350" y="192" class="t-c t-m">1</text><text x="400" y="192" class="t-c t-m">0</text><text x="450" y="192" class="t-c t-m">1</text><text x="500" y="192" class="t-c t-m">1</text><text x="550" y="192" class="t-c t-m">0</text>
+<text x="590" y="186" class="t-s">A와도 B와도</text><text x="590" y="202" class="t-s">일치하지 않음</text>
+<text x="360" y="240" class="t-c t-s">다른 위치는 섞고, 같은 위치(1·3·5·7·8)는 공모자도 어느 것이 표식인지 몰라 그대로 남는다</text>
+<text x="360" y="262" class="t-c t-s">→ 대책: 같은 위치에 남은 정보만으로도 공모자 중 한 명 이상을 찾아내는 공모 허용(collusion-secure) 코드</text>
+</svg>
+<figcaption><b>그림 25-34</b> 공모 공격(단순화). 공모자 A, B가 사본을 비교해 다른 비트를 찾아내고, 그 위치를 섞어 누구의 코드와도 같지 않은 사본을 만든다. 검산: 만든 사본은 A와 2·6번, B와 4번 위치가 다르다.</figcaption>
+</figure>
+
+<ul>
+<li><strong>대칭형 핑거프린팅</strong>: 판매자가 구매자 코드를 넣으므로 판매자도 그 사본을 갖고 있다. 판매자가 직접 유출하고 구매자에게 누명을 씌울 수 있다.</li>
+<li><strong>비대칭형 핑거프린팅</strong>: 암호 프로토콜로 구매자만 최종 사본을 갖게 한다. 판매자는 유출본을 발견했을 때만 구매자를 증명할 수 있고, 구매자도 "판매자가 흘렸다"고 발뺌하지 못한다.</li>
+<li><strong>익명 핑거프린팅</strong>: 구매할 때 신원을 숨기되, 유출이 확인되면 신원을 밝힐 수 있게 한다.</li>
+</ul>
+
+<h3>스테가노그래피</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 220" role="img" aria-labelledby="f35t" xmlns="http://www.w3.org/2000/svg"><title id="f35t">스테가노그래피 비밀 통신</title><defs><marker id="a25-35" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="130" height="36" rx="6" class="bx-key"/><text x="85" y="43" class="t-c">비밀 메시지</text>
+<rect x="20" y="70" width="130" height="36" rx="6" class="bx-plain"/><text x="85" y="93" class="t-c">커버 이미지</text>
+<rect x="20" y="120" width="130" height="36" rx="6" class="bx-key"/><text x="85" y="143" class="t-c">스테고 키</text>
+<rect x="190" y="60" width="100" height="56" rx="6" class="bx-proc"/><text x="240" y="93" class="t-c t-b">은닉</text>
+<path d="M150 38 L188 72" class="ln" marker-end="url(#a25-35)"/><path d="M150 88 H188" class="ln" marker-end="url(#a25-35)"/><path d="M150 138 L188 104" class="ln" marker-end="url(#a25-35)"/>
+<rect x="330" y="60" width="130" height="56" rx="6" class="bx-plain"/><text x="395" y="84" class="t-c t-b">스테고 이미지</text><text x="395" y="103" class="t-c t-s">평범한 사진</text>
+<path d="M290 88 H328" class="ln" marker-end="url(#a25-35)"/>
+<rect x="330" y="150" width="130" height="50" rx="6" class="bx-note"/><text x="395" y="172" class="t-c t-s">감시자</text><text x="395" y="190" class="t-c t-s">"그냥 사진이네"</text>
+<path d="M395 116 V148" class="ln-dash"/>
+<rect x="500" y="60" width="90" height="56" rx="6" class="bx-proc"/><text x="545" y="93" class="t-c t-b">추출</text>
+<rect x="620" y="60" width="85" height="56" rx="6" class="bx-key"/><text x="662" y="84" class="t-c t-s">비밀</text><text x="662" y="103" class="t-c t-s">메시지</text>
+<path d="M460 88 H498" class="ln" marker-end="url(#a25-35)"/><path d="M590 88 H618" class="ln" marker-end="url(#a25-35)"/>
+<text x="545" y="150" class="t-s">숨기는 것: 메시지의</text><text x="545" y="168" class="t-s">존재 자체</text>
+</svg>
+<figcaption><b>그림 25-35</b> 스테가노그래피. 암호는 내용을 숨기지만 "비밀 통신을 하고 있다"는 사실은 드러난다. 스테가노그래피는 통신의 존재 자체를 숨긴다. 악성코드가 이미지 속에 명령이나 코드를 숨기는 데도 쓰인다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>구분</th><th>스테가노그래피</th><th>워터마킹</th><th>핑거프린팅</th></tr></thead>
+<tbody>
+<tr><th>목적</th><td>비밀 통신(존재 은닉)</td><td>저작권·소유권 증명, 무결성 확인</td><td>불법 유포자 추적</td></tr>
+<tr><th>보호 대상</th><td>숨겨진 메시지</td><td>겉의 콘텐츠</td><td>겉의 콘텐츠</td></tr>
+<tr><th>삽입 정보</th><td>비밀 메시지</td><td>저작권자(판매자) 정보</td><td>구매자 정보</td></tr>
+<tr><th>사본마다</th><td>—</td><td>같은 정보</td><td>다른 정보</td></tr>
+<tr><th>강조되는 성질</th><td>탐지 불가능성, 용량</td><td>강인성(또는 연약성), 비가시성</td><td>강인성, 공모 저항성</td></tr>
+<tr><th>주요 위협</th><td>스테그분석(steganalysis)</td><td>제거·기하학적·프로토콜 공격</td><td>공모 공격</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>강인한(robust, 강성) = 변형에도 살아남음 = 저작권 증명. 연약한(fragile, 연성) = 쉽게 깨짐 = 무결성·변조 탐지. 용도를 바꾼 선지가 가장 흔하다.</li>
+<li>핑거프린팅에는 <strong>구매자</strong> 정보, 워터마킹에는 <strong>판매자(저작권자)</strong> 정보가 들어간다.</li>
+<li>공모 공격은 같은 콘텐츠의 <strong>서로 다른 표식이 든 사본 여러 개</strong>가 있어야 가능하다. 따라서 모든 사본이 같은 워터마크보다 사본마다 다른 핑거프린팅에 더 치명적이다.</li>
+<li>워터마킹·핑거프린팅은 불법 복제를 <strong>사전에 막는</strong> 기술이 아니라 <strong>사후에 증명·추적</strong>하는 기술이다. 사전 통제는 DRM이다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 10 -->
+<h2 id="s10">10. 핀테크·모바일 결제 보안</h2>
+
+<div class="motive"><strong>왜 등장했나 — 그리고 무엇이 남았나</strong>
+스마트폰이 지갑을 대신하면서 결제는 "카드번호를 입력하는 일"에서 "휴대폰을 대거나 앱에서 한 번 누르는 일"로 바뀌었다. 편해진 만큼 위험도 옮겨 왔다. 휴대폰 안에 카드 정보를 넣어 두면 분실·악성 앱·루팅으로 빼앗길 수 있고, 수많은 가맹점이 카드번호를 저장하면 한 곳만 뚫려도 대량 유출이 난다. 그래서 세 가지 축이 생겼다. ① 카드번호 대신 <strong>토큰</strong>을 쓰고, ② 키와 카드 정보를 휴대폰 안의 <strong>보안 요소(SE)</strong>나 서버 쪽에 두며, ③ 그래도 뚫리는 경우를 대비해 거래 패턴을 실시간으로 보는 <strong>FDS</strong>로 이상 거래를 막는다. 남은 문제는 사용자를 속여 직접 결제·이체하게 만드는 사회공학(피싱, 메신저 사칭)이다. 기술이 아니라 사람을 노리기 때문에 FDS와 사용자 교육이 함께 필요하다.
+</div>
+
+<h3>토큰화(tokenization)</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f36t" xmlns="http://www.w3.org/2000/svg"><title id="f36t">결제 토큰화 발급과 사용 흐름</title><defs><marker id="a25-36" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="20" y="20" class="t-b">발급(등록할 때 한 번)</text>
+<rect x="20" y="32" width="190" height="50" rx="6" class="bx-key"/><text x="115" y="53" class="t-c t-s">실제 카드번호(PAN)</text><text x="115" y="72" class="t-c t-m">9410 1234 5678 3456</text>
+<rect x="260" y="32" width="200" height="50" rx="6" class="bx-proc"/><text x="360" y="53" class="t-c t-s">토큰 서비스 제공자(TSP)</text><text x="360" y="72" class="t-c t-s">토큰 볼트: PAN ↔ 토큰</text>
+<rect x="510" y="32" width="190" height="50" rx="6" class="bx-plain"/><text x="605" y="53" class="t-c t-s">토큰 (기기에 저장)</text><text x="605" y="72" class="t-c t-m">4900 7788 1122 3456</text>
+<path d="M210 57 H258" class="ln" marker-end="url(#a25-36)"/><path d="M460 57 H508" class="ln" marker-end="url(#a25-36)"/>
+<text x="20" y="122" class="t-b">결제(매번)</text>
+<rect x="20" y="135" width="120" height="56" rx="6" class="bx-plain"/><text x="80" y="158" class="t-c t-s">휴대폰</text><text x="80" y="177" class="t-c t-s">토큰 + 암호값</text>
+<rect x="175" y="135" width="100" height="56" rx="6" class="bx-plain"/><text x="225" y="158" class="t-c t-s">상점</text><text x="225" y="177" class="t-c t-s">토큰만 봄</text>
+<rect x="310" y="135" width="100" height="56" rx="6" class="bx"/><text x="360" y="167" class="t-c t-s">매입사</text>
+<rect x="445" y="135" width="130" height="56" rx="6" class="bx-proc"/><text x="510" y="158" class="t-c t-s">네트워크·TSP</text><text x="510" y="177" class="t-c t-s">토큰 → PAN 복원</text>
+<rect x="610" y="135" width="95" height="56" rx="6" class="bx"/><text x="657" y="158" class="t-c t-s">발급사</text><text x="657" y="177" class="t-c t-s">PAN 승인</text>
+<path d="M140 163 H173" class="ln" marker-end="url(#a25-36)"/><path d="M275 163 H308" class="ln" marker-end="url(#a25-36)"/><path d="M410 163 H443" class="ln" marker-end="url(#a25-36)"/><path d="M575 163 H608" class="ln" marker-end="url(#a25-36)"/>
+<rect x="20" y="215" width="330" height="70" rx="6" class="bx-note"/><text x="185" y="237" class="t-c t-s">암호값(cryptogram): 거래마다 새로 만드는 값</text><text x="185" y="257" class="t-c t-s">→ 토큰을 엿봐 다시 보내도(재전송) 승인되지 않음</text><text x="185" y="275" class="t-c t-s">끝 네 자리는 영수증 표시용으로 유지하기도 한다</text>
+<rect x="370" y="215" width="335" height="70" rx="6" class="bx-note"/><text x="537" y="237" class="t-c t-s">도메인 제한: 이 기기·이 상점·이 결제 방식에서만 유효</text><text x="537" y="257" class="t-c t-s">→ 상점 DB가 털려도 토큰은 다른 곳에서 못 씀</text><text x="537" y="275" class="t-c t-s">→ 상점이 PAN을 저장하지 않아 PCI DSS 범위 축소</text>
+</svg>
+<figcaption><b>그림 25-36</b> 결제 토큰화(단순화, 번호는 예시). 상점과 휴대폰에는 진짜 카드번호 대신 토큰이 있고, 토큰을 카드번호로 되돌리는 대응표는 TSP만 가진다.</figcaption>
+</figure>
+
+<ul>
+<li><strong>토큰화</strong>는 민감한 값을 아무 의미 없는 대체 값으로 바꾸고, 원래 값과의 대응표(토큰 볼트)를 안전한 곳 한 군데에만 두는 기법이다. 토큰은 원래 값에서 수학적으로 계산해 되돌릴 수 없다. 이 점이 암호화와 다르다(암호문은 키만 있으면 복호화된다).</li>
+<li>결제 토큰 규격은 EMVCo가 정했고, 애플페이·삼성페이 같은 모바일 결제가 이를 쓴다.</li>
+</ul>
+
+<h3>FDS(이상금융거래탐지시스템)</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 310" role="img" aria-labelledby="f37t" xmlns="http://www.w3.org/2000/svg"><title id="f37t">FDS 처리 구조와 탐지 예</title><defs><marker id="a25-37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="d25-37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="15" y="30" width="160" height="96" rx="6" class="bx-plain"/><text x="95" y="52" class="t-c t-b">① 정보 수집</text><text x="95" y="74" class="t-c t-s">단말 정보·기기 ID</text><text x="95" y="94" class="t-c t-s">접속 IP·위치</text><text x="95" y="114" class="t-c t-s">거래 금액·시각·상대</text>
+<rect x="200" y="30" width="160" height="96" rx="6" class="bx-proc"/><text x="280" y="52" class="t-c t-b">② 분석·탐지</text><text x="280" y="74" class="t-c t-s">규칙(룰) 기반</text><text x="280" y="94" class="t-c t-s">평소 패턴 대비 이상치</text><text x="280" y="114" class="t-c t-s">기계학습 위험 점수</text>
+<rect x="385" y="30" width="160" height="96" rx="6" class="bx-key"/><text x="465" y="52" class="t-c t-b">③ 대응</text><text x="465" y="74" class="t-c t-s">정상 → 승인</text><text x="465" y="94" class="t-c t-s">의심 → 추가 인증</text><text x="465" y="114" class="t-c t-s">위험 → 차단·지급정지</text>
+<rect x="570" y="30" width="135" height="96" rx="6" class="bx-note"/><text x="637" y="52" class="t-c t-b">④ 모니터링</text><text x="637" y="74" class="t-c t-s">사후 확인</text><text x="637" y="94" class="t-c t-s">오탐·미탐 분석</text><text x="637" y="114" class="t-c t-s">감사 기록</text>
+<path d="M175 78 H198" class="ln" marker-end="url(#a25-37)"/><path d="M360 78 H383" class="ln" marker-end="url(#a25-37)"/><path d="M545 78 H568" class="ln" marker-end="url(#a25-37)"/>
+<path d="M637 126 V146 H280 V128" class="ln-dash" marker-end="url(#d25-37)"/><text x="460" y="162" class="t-c t-s">탐지 규칙·모델 갱신(피드백)</text>
+<rect x="15" y="185" width="330" height="110" rx="6" class="bx"/>
+<text x="30" y="207" class="t-b">평소 패턴(프로파일)</text>
+<text x="30" y="231" class="t-s">· 서울, 낮 시간, 같은 휴대폰</text>
+<text x="30" y="253" class="t-s">· 1회 이체 5만 원 이하</text>
+<text x="30" y="275" class="t-s">· 받는 사람은 대부분 기존 등록 계좌</text>
+<rect x="375" y="185" width="330" height="110" rx="6" class="bx-cipher"/>
+<text x="390" y="207" class="t-b">들어온 거래</text>
+<text x="390" y="231" class="t-s">· 새벽 3시, 해외 IP, 처음 보는 기기</text>
+<text x="390" y="253" class="t-s">· 300만 원을 처음 보는 계좌로</text>
+<text x="390" y="275" class="t-sb">→ 위험 점수 높음: 보류 + 본인 확인</text>
+</svg>
+<figcaption><b>그림 25-37</b> FDS의 네 단계와 탐지 예(단순화). 개별 거래만 보지 않고 그 사용자의 평소 패턴과 비교해 판단한다.</figcaption>
+</figure>
+
+<p>FDS(Fraud Detection System)는 인증을 통과한 거래라도 "평소와 다르면" 멈춰 세우는 사후 방어선이다. 인증 수단(비밀번호, OTP, 인증서)이 피싱으로 함께 털린 경우에도 기기·위치·시간·금액 패턴으로 잡아낼 수 있다는 점이 핵심이다. 오탐(정상 거래 차단)이 많으면 고객 불편이, 미탐(사기 통과)이 많으면 피해가 커지므로 규칙과 모델을 계속 조정해야 한다.</p>
+
+<h3>보안 요소(SE)와 HCE</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 320" role="img" aria-labelledby="f38t" xmlns="http://www.w3.org/2000/svg"><title id="f38t">USIM SE, eSE, HCE 비교</title><defs><marker id="a25-38" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="d25-38" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="125" y="22" class="t-c t-b">USIM 기반 SE</text><text x="360" y="22" class="t-c t-b">내장형 eSE</text><text x="595" y="22" class="t-c t-b">HCE</text>
+<rect x="45" y="35" width="160" height="170" rx="14" class="bx"/>
+<rect x="60" y="50" width="130" height="36" rx="6" class="bx-plain"/><text x="125" y="73" class="t-c t-s">결제 앱</text>
+<rect x="60" y="110" width="130" height="50" rx="6" class="bx-key"/><text x="125" y="131" class="t-c t-s">USIM 칩 안</text><text x="125" y="149" class="t-c t-s">카드 정보·키</text>
+<path d="M125 86 V108" class="ln" marker-end="url(#a25-38)"/>
+<text x="125" y="190" class="t-c t-s">NFC</text>
+<rect x="280" y="35" width="160" height="170" rx="14" class="bx"/>
+<rect x="295" y="50" width="130" height="36" rx="6" class="bx-plain"/><text x="360" y="73" class="t-c t-s">결제 앱</text>
+<rect x="295" y="110" width="130" height="50" rx="6" class="bx-key"/><text x="360" y="131" class="t-c t-s">기기 내장 칩</text><text x="360" y="149" class="t-c t-s">카드 정보·키</text>
+<path d="M360 86 V108" class="ln" marker-end="url(#a25-38)"/>
+<text x="360" y="190" class="t-c t-s">NFC</text>
+<rect x="515" y="100" width="160" height="105" rx="14" class="bx"/>
+<rect x="530" y="112" width="130" height="36" rx="6" class="bx-plain"/><text x="595" y="135" class="t-c t-s">결제 앱(카드 에뮬)</text>
+<rect x="530" y="155" width="130" height="30" rx="6" class="bx-note"/><text x="595" y="175" class="t-c t-s">일회용 키(LUK)</text>
+<rect x="515" y="35" width="160" height="46" rx="6" class="bx-proc"/><text x="595" y="54" class="t-c t-s">클라우드 서버</text><text x="595" y="72" class="t-c t-s">카드 정보·키 보관</text>
+<path d="M595 81 V110" class="ln-dash" marker-end="url(#d25-38)"/><text x="603" y="98" class="t-s">주기적 공급</text>
+<text x="125" y="232" class="t-c t-s">관리 주체: 통신사</text><text x="360" y="232" class="t-c t-s">관리 주체: 단말 제조사</text><text x="595" y="232" class="t-c t-s">관리 주체: 카드사·앱 사업자</text>
+<text x="125" y="252" class="t-c t-s">하드웨어 보안 높음</text><text x="360" y="252" class="t-c t-s">하드웨어 보안 높음</text><text x="595" y="252" class="t-c t-s">SE 없이 소프트웨어로 구현</text>
+<text x="125" y="272" class="t-c t-s">통신사 협력 필요</text><text x="360" y="272" class="t-c t-s">제조사 협력 필요</text><text x="595" y="272" class="t-c t-s">보안은 토큰·짧은 키 수명으로 보완</text>
+<text x="360" y="305" class="t-c t-s">SE에 카드 정보를 원격으로 안전하게 넣고 관리하는 중개자를 TSM(Trusted Service Manager)이라 한다</text>
+</svg>
+<figcaption><b>그림 25-38</b> 모바일 NFC 결제에서 카드 정보와 키를 두는 위치(단순화). SE 방식은 위·변조 방지 칩에, HCE는 클라우드에 두고 휴대폰에는 짧게 쓰는 키만 내려받는다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>구분</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th>보안 요소(SE, Secure Element)</th><td>키·카드 정보를 저장하고 암호 연산을 수행하는 위·변조 방지(tamper-resistant) 칩. 휴대폰 운영체제가 뚫려도 키를 꺼낼 수 없게 하는 것이 목적이다. 위치에 따라 USIM SE, 내장형 eSE(embedded SE), microSD SE로 나눈다.</td></tr>
+<tr><th>HCE(Host Card Emulation)</th><td>SE 없이 휴대폰의 소프트웨어가 NFC 카드처럼 동작하게 하는 방식. 안드로이드 4.4부터 지원했다. 통신사·제조사의 협력 없이 서비스할 수 있는 대신, 카드 정보를 클라우드에 두고 휴대폰에는 사용 횟수·기간이 제한된 키(LUK, Limited Use Key)와 토큰만 내려보낸다.</td></tr>
+<tr><th>TEE(Trusted Execution Environment)</th><td>휴대폰 프로세서 안에 일반 운영체제와 격리된 안전 실행 영역(ARM TrustZone 등). 생체 인증 비교, PIN 입력 화면 보호에 쓴다. SE보다 물리적 보호는 약하지만 일반 앱 영역보다 안전하다.</td></tr>
+<tr><th>MST(Magnetic Secure Transmission)</th><td>휴대폰이 자기 신호를 만들어 기존 마그네틱 카드 단말기에 결제 정보를 전달하는 방식. NFC 단말이 없는 가맹점을 위한 것이다.</td></tr>
+</tbody>
+</table>
+
+<h3>간편결제·오픈뱅킹 앱의 보안 수단</h3>
+
+<table>
+<thead><tr><th>위협</th><th>대응</th></tr></thead>
+<tbody>
+<tr><td>휴대폰 분실·도난</td><td>결제마다 PIN 또는 생체 인증, 원격 잠금·토큰 정지</td></tr>
+<tr><td>다른 기기로 계정 복제</td><td>기기 바인딩(등록된 기기에서만 결제), 기기 변경 시 재인증</td></tr>
+<tr><td>앱 위·변조, 리패키징</td><td>앱 무결성 검증, 코드 난독화, 서명 확인</td></tr>
+<tr><td>루팅·탈옥 환경의 메모리 탈취</td><td>루팅·탈옥 탐지 후 실행 제한, 키는 SE·TEE에 보관</td></tr>
+<tr><td>화면·키 입력 가로채기</td><td>보안 키패드(무작위 배열), 화면 캡처 차단</td></tr>
+<tr><td>API 악용(오픈뱅킹)</td><td>OAuth 2.0 기반 접근 토큰, 이용 기관 인증, 호출량 제한</td></tr>
+<tr><td>피싱·메신저 사칭 송금 유도</td><td>FDS, 지연 이체, 신규 기기 첫 이체 한도 제한</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>HCE는 SE를 <strong>쓰지 않는</strong> 방식이다. "HCE는 USIM의 보안 영역을 이용한다"는 틀린 선지다.</li>
+<li>토큰화와 암호화를 같다고 보는 선지에 주의한다. 토큰은 키로 복호화하는 값이 아니라 볼트에서 대응표로 찾는 값이다.</li>
+<li>FDS는 "인증 수단"이 아니라 인증 이후 거래 패턴을 보는 <strong>탐지·대응 시스템</strong>이다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 11 -->
+<h2 id="s11">11. 바이오 결제</h2>
+
+<div class="motive"><strong>왜 등장했나 — 그리고 무엇이 남았나</strong>
+비밀번호와 인증서는 잊어버리고, 빼앗기고, 입력이 번거롭다. 지문·얼굴·정맥 같은 바이오 정보는 늘 몸에 지니고 있어 결제 인증을 크게 간편하게 한다. 그러나 바이오 정보는 <strong>유출되면 바꿀 수 없다</strong>. 그래서 "바이오 정보를 어디에 두고 어디서 비교하는가"가 보안의 핵심이 되었다. 생체 인증의 일반 원리(FAR, FRR, EER)는 SECTION 09에서 다뤘다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 265" role="img" aria-labelledby="f39t" xmlns="http://www.w3.org/2000/svg"><title id="f39t">단말 매칭형과 서버 저장형 바이오 결제</title><defs><marker id="a25-39" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="175" y="22" class="t-c t-b">단말 매칭형(FIDO 방식)</text><text x="545" y="22" class="t-c t-b">서버 저장형</text>
+<path d="M360 10 V255" class="ln-dash"/>
+<rect x="20" y="35" width="320" height="120" rx="10" class="bx"/><text x="30" y="52" class="t-s">휴대폰</text>
+<rect x="35" y="62" width="90" height="36" rx="6" class="bx-plain"/><text x="80" y="85" class="t-c t-s">지문 입력</text>
+<rect x="140" y="62" width="185" height="36" rx="6" class="bx-key"/><text x="232" y="85" class="t-c t-s">TEE·SE 안의 템플릿과 비교</text>
+<rect x="140" y="108" width="185" height="36" rx="6" class="bx-proc"/><text x="232" y="131" class="t-c t-s">일치 → 개인키로 서명</text>
+<path d="M125 80 H138" class="ln" marker-end="url(#a25-39)"/><path d="M232 98 V106" class="ln" marker-end="url(#a25-39)"/>
+<rect x="140" y="190" width="185" height="50" rx="6" class="bx-proc"/><text x="232" y="211" class="t-c t-s">결제 서버</text><text x="232" y="229" class="t-c t-s">등록된 공개키로 서명 검증</text>
+<path d="M232 144 V188" class="ln" marker-end="url(#a25-39)"/><text x="240" y="172" class="t-s">서명만 전송</text>
+<text x="20" y="215" class="t-s">바이오 정보는</text><text x="20" y="233" class="t-s">기기 밖으로 안 나감</text>
+<rect x="380" y="35" width="150" height="50" rx="6" class="bx-plain"/><text x="455" y="56" class="t-c t-s">매장 단말</text><text x="455" y="74" class="t-c t-s">손바닥 정맥 등</text>
+<rect x="560" y="35" width="145" height="50" rx="6" class="bx-proc"/><text x="632" y="56" class="t-c t-s">인증 서버</text><text x="632" y="74" class="t-c t-s">템플릿과 비교</text>
+<path d="M530 60 H558" class="ln" marker-end="url(#a25-39)"/>
+<rect x="380" y="120" width="325" height="66" rx="6" class="bx-key"/><text x="542" y="143" class="t-c t-s">템플릿을 쪼개 서로 다른 기관에 나눠 보관</text><text x="542" y="165" class="t-c t-s">(분산 저장) + 암호화 → 한 곳만 털려도 복원 불가</text>
+<path d="M632 85 V118" class="ln" marker-end="url(#a25-39)"/>
+<text x="545" y="215" class="t-c t-s">장점: 휴대폰 없이 몸만으로 결제</text><text x="545" y="235" class="t-c t-s">단점: 서버 유출 시 피해가 큼</text>
+</svg>
+<figcaption><b>그림 25-39</b> 바이오 결제의 두 구조(단순화). FIDO 방식은 바이오 정보를 기기 안에서만 비교하고 서버에는 공개키 서명만 보낸다.</figcaption>
+</figure>
+
+<ul>
+<li><strong>FIDO(Fast IDentity Online)</strong>: 기기에서 사용자를 확인(바이오 등)한 뒤 그 기기의 개인키로 서명해 서버에 보내는 인증 표준. 서버에는 공개키만 저장되므로 서버가 털려도 바이오 정보와 비밀번호가 새지 않는다.</li>
+<li>바이오 템플릿 보호: 원본 이미지가 아닌 특징점만 저장, 암호화, 분산 저장, 필요하면 변환해 폐기·재발급할 수 있게 만드는 <strong>취소 가능 생체 인식(cancelable biometrics)</strong>.</li>
+<li>위협: 위조 지문·사진·마스크를 이용한 제시 공격(presentation attack) → 생체 감지(liveness detection)로 대응.</li>
+</ul>
+
+<!-- ====================================================== 12 -->
+<h2 id="s12">12. 한눈에 정리</h2>
+
+<div class="key"><strong>전자상거래와 응용 보안 기술 핵심</strong>
+<ul>
+<li><strong>요구사항</strong>: CIA + 인증 + 부인방지 + 프라이버시. 디지털 화폐에는 이중 사용 방지가 더해진다.</li>
+<li><strong>지불 분류</strong>: 신용카드형(후불), 전자화폐형(선불), 계좌이체·직불카드(직불), 전자수표형. 소액 지불: Millicent, PayWord, MicroMint.</li>
+<li><strong>SET</strong>: Visa·MasterCard, 응용 계층. 참여자 = 카드 소지자, 상점, 발급사, 매입사, 지불 게이트웨이, CA. 인증서 계층 루트 → 브랜드 → (지역) → CCA·MCA·PCA.</li>
+<li><strong>이중 서명</strong>: POMD = H(H(PI) ∥ H(OI)), DS = 고객 개인키로 POMD 서명 1번. 상점 = OI + PIMD + DS, 게이트웨이 = PI + OIMD + DS(전자봉투 안). PI를 여는 곳은 게이트웨이.</li>
+<li><strong>SET 단점</strong>: 전자지갑·인증서 설치, 느림, 비용 → 보급 실패.</li>
+<li><strong>SSL 결제</strong>: 전송 구간만 보호, 상점이 카드번호를 봄, 소지자 인증 없음. <strong>3D Secure</strong>: 3개 도메인, 발급사 ACS가 소지자 인증. 2.x는 위험 기반(무마찰/챌린지).</li>
+<li><strong>전자화폐</strong>: 인출 → 지불 → 예치. 성질 6가지 = 독립성, 안전성, 익명성, 오프라인성, 양도성, 분할성. 은닉 서명 = 서명자가 내용을 모름 → 익명성(연결 불가능성). 이중 사용: 온라인은 번호 DB로 사전 차단, 오프라인은 비밀 분할로 두 번 쓰면 신원 노출.</li>
+<li><strong>전자투표</strong>: PSEV·키오스크·REV. 완전성, 건전성, 비밀성, 정당성, 이중 투표 방지, 공정성(중간 결과 비공개), 검증성, 영수증 없음. <strong>전자입찰</strong>: 독립성, 비밀성, 무결성, 공평성, 안전성(공모 방지).</li>
+<li><strong>블록체인</strong>: 이전 블록 해시로 연결, 머클 트리로 거래 요약. PoW(계산), PoS(지분), DPoS(대표), PBFT(n ≥ 3f+1). 51% 공격. 기밀성은 보장하지 않는다.</li>
+<li><strong>DRM</strong>: 패키저(암호화·포장), 클리어링하우스(라이선스·키·결제), DRM 컨트롤러(기기 내 이용 통제), 보안 컨테이너, 식별자(DOI), REL(XrML·ODRL).</li>
+<li><strong>워터마킹</strong>: 판매자 정보, 모든 사본 같음. 강인한 = 저작권 증명, 연약한 = 변조 탐지. <strong>핑거프린팅</strong>: 구매자 정보, 사본마다 다름, 유포자 추적, 공모 공격에 취약 → 공모 허용 코드. <strong>스테가노그래피</strong>: 존재 자체 은닉.</li>
+<li><strong>핀테크</strong>: 토큰화(PAN 대체, 볼트, 도메인 제한, 거래별 암호값), FDS(수집 → 분석 → 대응 → 모니터링), SE(USIM·eSE) 대 HCE(SE 없음, 클라우드 + LUK), TEE.</li>
+<li><strong>바이오 결제</strong>: 바이오 정보는 바꿀 수 없다 → 기기 내 비교(FIDO), 분산 저장, 생체 감지.</li>
+</ul>
+</div>
+
+</body>
+</html>

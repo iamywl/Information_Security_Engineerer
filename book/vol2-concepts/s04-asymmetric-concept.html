@@ -1,0 +1,2091 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>비대칭키 암호 — 정보보안기사 2권 개념+문제집</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<p class="book-head">2권 개념+문제집 · PART 02 암호학 · SECTION 04</p>
+<h1>비대칭키 암호</h1>
+<p class="lead">비대칭키 암호(공개키 암호)는 암호화에 쓰는 키와 복호화에 쓰는 키가 서로 다른 방식이다. 대칭키 암호가 끝내 풀지 못한 키 배송 문제를 해결하려고 등장했고, 덤으로 전자서명이라는 새로운 기능을 가져왔다. 이 장에서는 키 배송 문제의 네 가지 해결책에서 출발해, 공개키 암호를 떠받치는 수학(모듈러 연산, 소인수분해, 이산대수)을 작은 수로 익히고, Diffie-Hellman · RSA · Rabin · ElGamal · ECC를 실제 숫자로 끝까지 계산해 본다. 마지막에는 공개키 암호의 한계와 그것을 메우는 하이브리드 암호 시스템을 다룬다. "어느 알고리즘이 어떤 수학 문제에 기대는가", "어느 키로 무엇을 하는가", "작은 수 RSA 계산"은 필기와 실기 양쪽의 단골이다.</p>
+
+<nav class="toc">
+<strong>이 장의 순서</strong>
+<ol>
+<li><a href="#s1">키 배송 문제와 네 가지 해결책</a></li>
+<li><a href="#s2">공개키 암호의 개념</a></li>
+<li><a href="#s3">공개키 암호를 떠받치는 수학</a></li>
+<li><a href="#s4">Diffie-Hellman 키 교환</a></li>
+<li><a href="#s5">RSA</a></li>
+<li><a href="#s6">Rabin · ElGamal · ECC · 배낭 암호</a></li>
+<li><a href="#s7">알고리즘 비교와 키 길이</a></li>
+<li><a href="#s8">공개키 암호의 한계</a></li>
+<li><a href="#s9">하이브리드 암호 시스템</a></li>
+<li><a href="#s10">대칭키 대 비대칭키 종합 비교</a></li>
+<li><a href="#s11">한눈에 정리</a></li>
+</ol>
+</nav>
+
+<!-- ====================================================== 1 -->
+<h2 id="s1">1. 키 배송 문제와 네 가지 해결책</h2>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f1t" xmlns="http://www.w3.org/2000/svg"><title id="f1t">키 배송 문제</title><defs><marker id="ah1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ah1b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="20" class="t-c t-b">① 키를 암호문과 같은 통로로 보내면</text>
+<rect x="20" y="45" width="100" height="50" rx="6" class="bx-plain"/>
+<text x="70" y="75" class="t-c">Alice</text>
+<rect x="600" y="45" width="100" height="50" rx="6" class="bx-plain"/>
+<text x="650" y="75" class="t-c">Bob</text>
+<rect x="250" y="35" width="100" height="28" rx="6" class="bx-cipher"/>
+<text x="300" y="54" class="t-c">암호문 C</text>
+<rect x="370" y="35" width="100" height="28" rx="6" class="bx-key"/>
+<text x="420" y="54" class="t-c">키 K</text>
+<path d="M120 75 L600 75" class="ln" marker-end="url(#ah1)"/>
+<path d="M360 75 L360 100" class="ln-bad" marker-end="url(#ah1b)"/>
+<rect x="200" y="100" width="320" height="34" rx="6" class="bx-cipher"/>
+<text x="360" y="122" class="t-c t-bad">도청자: C와 K를 모두 얻는다 → 해독 성공</text>
+<path d="M20 152 L700 152" class="ln-dash"/>
+<text x="360" y="178" class="t-c t-b">② 키를 보내지 않으면</text>
+<rect x="20" y="200" width="100" height="50" rx="6" class="bx-plain"/>
+<text x="70" y="230" class="t-c">Alice</text>
+<rect x="600" y="200" width="100" height="50" rx="6" class="bx-plain"/>
+<text x="650" y="230" class="t-c">Bob</text>
+<rect x="310" y="192" width="100" height="28" rx="6" class="bx-cipher"/>
+<text x="360" y="211" class="t-c">암호문 C</text>
+<path d="M120 232 L600 232" class="ln" marker-end="url(#ah1)"/>
+<text x="700" y="270" class="t-e t-bad">K가 없어 복호화 불가</text>
+<text x="360" y="290" class="t-c t-s">키를 보내면 도청되고, 안 보내면 복호화할 수 없다 = 키 배송 문제</text>
+</svg>
+<figcaption><b>그림 4-1</b> 대칭키의 키 배송 문제. 키를 같은 통로로 보내면 도청되고, 보내지 않으면 수신자가 복호화할 수 없다.</figcaption>
+</figure>
+
+<p>대칭키 암호는 송신자와 수신자가 같은 키를 가져야 한다. 그런데 그 키를 상대에게 전하는 통로가 도청당하는 통로라면, 키를 보내는 순간 암호는 의미가 없어진다. 키를 암호화해서 보내려 해도 그 암호화에 쓸 또 다른 키가 필요하다. 이것이 <strong>키 배송 문제</strong>(key distribution problem)다. 해결책은 네 가지다.</p>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>해결책</th><th>방법</th><th>남는 문제</th></tr></thead>
+<tbody>
+<tr><th>① 사전 공유</th><td>안전한 통로(직접 만남, 인편)로 미리 키를 전달한다.</td><td>상대가 많거나 멀면 불가능. 키 개수 n(n−1)/2.</td></tr>
+<tr><th>② 키 배포 센터(KDC)</th><td>모두가 신뢰하는 센터가 통신할 때마다 세션키를 만들어 나눠 준다.</td><td>센터에 부하와 위험이 집중된다(단일 장애점).</td></tr>
+<tr><th>③ Diffie-Hellman 키 교환</th><td>공개해도 되는 값만 주고받아 양쪽이 같은 키를 계산한다.</td><td>상대를 인증하지 않아 중간자 공격에 취약.</td></tr>
+<tr><th>④ 공개키 암호</th><td>수신자의 공개키로 키를 암호화해 보낸다.</td><td>느리다. 공개키가 진짜인지 확인할 수단이 필요하다.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>해결책 ① 사전 공유</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 225" role="img" aria-labelledby="f2t" xmlns="http://www.w3.org/2000/svg"><title id="f2t">키의 사전 공유</title><defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="190" y="22" class="t-c t-b">① 미리: 안전한 통로로 키 전달</text>
+<rect x="30" y="45" width="100" height="44" rx="6" class="bx-plain"/>
+<text x="80" y="72" class="t-c">Alice</text>
+<rect x="250" y="45" width="100" height="44" rx="6" class="bx-plain"/>
+<text x="300" y="72" class="t-c">Bob</text>
+<rect x="150" y="34" width="80" height="26" rx="6" class="bx-key"/>
+<text x="190" y="52" class="t-c">키 K</text>
+<path d="M130 70 L250 70" class="ln" marker-end="url(#ah2)"/>
+<text x="190" y="90" class="t-c t-s">직접 만남 · 인편</text>
+<text x="190" y="128" class="t-c t-b">② 나중: 그 키로 암호 통신</text>
+<rect x="30" y="150" width="100" height="44" rx="6" class="bx-plain"/>
+<text x="80" y="177" class="t-c">Alice</text>
+<rect x="250" y="150" width="100" height="44" rx="6" class="bx-plain"/>
+<text x="300" y="177" class="t-c">Bob</text>
+<rect x="145" y="139" width="90" height="26" rx="6" class="bx-cipher"/>
+<text x="190" y="157" class="t-c">E(K, M)</text>
+<path d="M130 175 L250 175" class="ln" marker-end="url(#ah2)"/>
+<text x="190" y="196" class="t-c t-s">인터넷으로 전송</text>
+<rect x="400" y="30" width="300" height="34" rx="6" class="bx-proc"/>
+<text x="550" y="52" class="t-c t-b">장점: 단순하고 확실하다</text>
+<rect x="400" y="78" width="300" height="120" rx="6" class="bx-cipher"/>
+<text x="550" y="109" class="t-c t-b">한계</text>
+<text x="550" y="126" class="t-c t-s">멀리 있거나 처음 보는 상대와는 불가능</text>
+<text x="550" y="143" class="t-c t-s">n명이면 키 n(n−1)/2개를 일일이 전달</text>
+<text x="550" y="160" class="t-c t-s">100명 → 4,950개, 1,000명 → 499,500개</text>
+<text x="550" y="177" class="t-c t-s">키를 바꿀 때마다 다시 전달해야 한다</text>
+</svg>
+<figcaption><b>그림 4-2</b> 해결책 ① 사전 공유. 안전한 통로로 키를 미리 전달해 두고 나중에 그 키로 통신한다.</figcaption>
+</figure>
+
+<p>가장 단순한 방법이다. 통신을 시작하기 전에 도청 걱정이 없는 별도 통로로 키를 전달한다. 소수의 고정된 상대와 통신할 때는 지금도 쓰인다(무선 공유기의 사전 공유 키, 장비 간 수동 키 설정). 그러나 인터넷처럼 처음 만나는 상대와 즉시 통신해야 하는 환경에서는 쓸 수 없고, 사용자가 n명이면 n(n−1)/2개의 키를 일일이 전달해야 한다.</p>
+
+<h3>해결책 ② 키 배포 센터(KDC)</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+사전 공유는 사용자가 늘면 키 개수가 제곱으로 늘어난다. 모든 쌍이 키를 나누는 대신, 각 사용자가 <strong>센터 하나와만</strong> 키를 나눠 두면 키는 n개로 줄어든다. 두 사람이 통신하고 싶을 때 센터가 그때만 쓸 세션키를 만들어 각자의 키로 암호화해 전달한다. 다만 센터가 멈추면 전체가 멈추고, 센터가 뚫리면 모든 통신이 노출된다. 이 구조를 실제 프로토콜로 만든 것이 커버로스(Kerberos)다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" aria-labelledby="f3t" xmlns="http://www.w3.org/2000/svg"><title id="f3t">키 배포 센터를 이용한 세션키 분배</title><defs><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="270" y="20" width="180" height="70" rx="6" class="bx-proc"/>
+<text x="360" y="43" class="t-c t-b">키 배포 센터(KDC)</text>
+<text x="360" y="60" class="t-c t-s">Alice의 키 K_A 보관</text>
+<text x="360" y="77" class="t-c t-s">Bob의 키 K_B 보관</text>
+<rect x="30" y="200" width="150" height="60" rx="6" class="bx-plain"/>
+<text x="105" y="226.5" class="t-c t-b">Alice</text>
+<text x="105" y="243.5" class="t-c t-s">K_A 보유</text>
+<rect x="540" y="200" width="150" height="60" rx="6" class="bx-plain"/>
+<text x="615" y="226.5" class="t-c t-b">Bob</text>
+<text x="615" y="243.5" class="t-c t-s">K_B 보유</text>
+<path d="M120 200 L290 90" class="ln" marker-end="url(#ah3)"/>
+<text x="180" y="128" class="t-e t-s">① "Bob과 통신하겠다"</text>
+<path d="M450 50 L480 50" class="ln-dash"/>
+<rect x="480" y="30" width="220" height="40" rx="6" class="bx-key"/>
+<text x="590" y="55" class="t-c">② 세션키 Ks 생성(난수)</text>
+<path d="M320 90 L170 200" class="ln" marker-end="url(#ah3)"/>
+<text x="238" y="172" class="t-s">③ E(K_A, Ks)</text>
+<path d="M410 90 L560 200" class="ln" marker-end="url(#ah3)"/>
+<text x="500" y="172" class="t-e t-s">③ E(K_B, Ks)</text>
+<text x="105" y="280" class="t-c t-s">④ K_A로 복호화 → Ks</text>
+<text x="615" y="280" class="t-c t-s">④ K_B로 복호화 → Ks</text>
+<path d="M360 240 L540 240" class="ln" marker-end="url(#ah3)"/>
+<path d="M360 240 L180 240" class="ln" marker-end="url(#ah3)"/>
+<text x="360" y="232" class="t-c t-s">⑤ E(Ks, 메시지)</text>
+<text x="360" y="315" class="t-c t-s">사용자가 보관하는 키는 KDC와 나눈 1개뿐이다. 전체 키 수는 n개.</text>
+</svg>
+<figcaption><b>그림 4-3</b> 해결책 ② 키 배포 센터(KDC). 사용자는 KDC와 나눈 키 하나만 갖고, 통신할 때마다 KDC가 세션키를 만들어 나눠 준다(메시지 흐름은 단순화).</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>용어</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th>마스터키(키 암호화 키, KEK)</th><td>사용자와 KDC가 오래 나눠 갖는 키. 세션키를 암호화해 전달하는 데만 쓴다. 그림의 K_A, K_B.</td></tr>
+<tr><th>세션키(session key)</th><td>한 번의 통신(세션)에만 쓰고 버리는 키. 실제 데이터를 암호화한다. 그림의 Ks.</td></tr>
+</tbody>
+</table>
+
+<ul>
+<li>장점: 사용자가 보관할 키가 1개, 전체 키가 n개로 줄어든다. 세션키를 매번 새로 만들므로 키 하나가 노출되어도 피해가 그 세션에 한정된다.</li>
+<li>단점: KDC가 <strong>단일 장애점</strong>(single point of failure)이자 병목이다. KDC는 모든 사용자의 키를 알고 있으므로 가장 값진 공격 목표가 된다.</li>
+</ul>
+
+<h3>해결책 ③ Diffie-Hellman 키 교환</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+사전 공유도 KDC도 "먼저 어딘가와 비밀을 나눠 둔다"는 전제가 필요하다. 1976년 디피(Diffie)와 헬먼(Hellman)은 그 전제 없이, 도청당하는 통로만으로 두 사람이 같은 비밀값을 만들어 내는 방법을 발표했다. 키를 보내는 것이 아니라 양쪽이 <strong>계산해서 같은 값에 도달</strong>한다. 공개키 암호라는 개념 자체가 이 논문에서 시작됐다. 남은 문제는 상대가 누구인지 확인하지 못한다는 점이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="f4t" xmlns="http://www.w3.org/2000/svg"><title id="f4t">Diffie-Hellman 키 교환의 발상</title><defs><marker id="ah4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ah4b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="30" y="25" width="160" height="60" rx="6" class="bx-plain"/>
+<text x="110" y="51.5" class="t-c t-b">Alice</text>
+<text x="110" y="68.5" class="t-c t-s">비밀값 a (보내지 않음)</text>
+<rect x="530" y="25" width="160" height="60" rx="6" class="bx-plain"/>
+<text x="610" y="51.5" class="t-c t-b">Bob</text>
+<text x="610" y="68.5" class="t-c t-s">비밀값 b (보내지 않음)</text>
+<path d="M190 42 L530 42" class="ln" marker-end="url(#ah4)"/>
+<text x="360" y="35" class="t-c t-s">A = g^a mod p (공개해도 됨)</text>
+<path d="M530 74 L190 74" class="ln" marker-end="url(#ah4)"/>
+<text x="360" y="67" class="t-c t-s">B = g^b mod p (공개해도 됨)</text>
+<path d="M110 85 L110 115" class="ln" marker-end="url(#ah4)"/>
+<path d="M610 85 L610 115" class="ln" marker-end="url(#ah4)"/>
+<rect x="30" y="115" width="160" height="44" rx="6" class="bx-proc"/>
+<text x="110" y="133.5" class="t-c">B와 a로 계산</text>
+<text x="110" y="150.5" class="t-c">K = B^a mod p</text>
+<rect x="530" y="115" width="160" height="44" rx="6" class="bx-proc"/>
+<text x="610" y="133.5" class="t-c">A와 b로 계산</text>
+<text x="610" y="150.5" class="t-c">K = A^b mod p</text>
+<path d="M110 159 L110 180" class="ln" marker-end="url(#ah4)"/>
+<path d="M610 159 L610 180" class="ln" marker-end="url(#ah4)"/>
+<rect x="30" y="180" width="160" height="34" rx="6" class="bx-key"/>
+<text x="110" y="202" class="t-c t-b">같은 K</text>
+<rect x="530" y="180" width="160" height="34" rx="6" class="bx-key"/>
+<text x="610" y="202" class="t-c t-b">같은 K</text>
+<path d="M360 76 L360 115" class="ln-bad" marker-end="url(#ah4b)"/>
+<rect x="235" y="115" width="250" height="70" rx="6" class="bx-cipher"/>
+<text x="360" y="138" class="t-c t-b">도청자</text>
+<text x="360" y="155" class="t-c t-s">A와 B는 보이지만</text>
+<text x="360" y="172" class="t-c t-s">a, b가 없어 K를 만들 수 없다</text>
+<text x="360" y="238" class="t-c t-s">키 자체는 한 번도 전송되지 않는다. 양쪽이 "계산해서" 같은 키에 도달한다.</text>
+</svg>
+<figcaption><b>그림 4-4</b> 해결책 ③ Diffie-Hellman 키 교환. 키를 보내지 않고, 공개해도 되는 값만 주고받아 양쪽이 같은 키를 계산한다.</figcaption>
+</figure>
+
+<p>구체적인 계산과 중간자 공격은 <a href="#s4">4절</a>에서 숫자로 따라간다.</p>
+
+<h3>해결책 ④ 공개키 암호</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+Diffie-Hellman은 키를 "합의"할 수는 있어도 임의의 메시지를 암호화하지는 못한다. 디피와 헬먼이 제안한 더 일반적인 발상은 <strong>잠그는 키와 여는 키를 분리</strong>하는 것이었다. 잠그는 키(공개키)는 세상에 공개하고 여는 키(개인키)만 숨기면, 키를 배송할 필요 자체가 없어진다. 이 발상을 처음 실용적인 알고리즘으로 구현한 것이 1977년의 RSA다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 255" role="img" aria-labelledby="f5t" xmlns="http://www.w3.org/2000/svg"><title id="f5t">공개키 암호를 이용한 키 전달</title><defs><marker id="ah5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ah5b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="25" width="160" height="56" rx="6" class="bx-plain"/>
+<text x="100" y="49.5" class="t-c t-b">Alice</text>
+<text x="100" y="66.5" class="t-c t-s">세션키 K 생성</text>
+<rect x="540" y="25" width="160" height="56" rx="6" class="bx-plain"/>
+<text x="620" y="49.5" class="t-c t-b">Bob</text>
+<text x="620" y="66.5" class="t-c t-s">키 쌍(공개키·개인키) 생성</text>
+<path d="M540 53 L180 53" class="ln" marker-end="url(#ah5)"/>
+<text x="360" y="46" class="t-c t-s">① Bob의 공개키 (누구나 봐도 됨)</text>
+<rect x="20" y="100" width="160" height="50" rx="6" class="bx-proc"/>
+<text x="100" y="121.5" class="t-c">② Bob의 공개키로</text>
+<text x="100" y="138.5" class="t-c">K를 암호화</text>
+<rect x="540" y="100" width="160" height="50" rx="6" class="bx-proc"/>
+<text x="620" y="121.5" class="t-c">④ 개인키로</text>
+<text x="620" y="138.5" class="t-c">복호화 → K</text>
+<path d="M180 125 L540 125" class="ln" marker-end="url(#ah5)"/>
+<text x="360" y="118" class="t-c t-s">③ E(Bob의 공개키, K)</text>
+<path d="M360 125 L360 165" class="ln-bad" marker-end="url(#ah5b)"/>
+<rect x="190" y="165" width="340" height="50" rx="6" class="bx-cipher"/>
+<text x="360" y="186.5" class="t-c t-b">도청자: 공개키와 암호화된 K를 얻는다</text>
+<text x="360" y="203.5" class="t-c t-s">개인키가 없으므로 K를 꺼낼 수 없다</text>
+<text x="360" y="242" class="t-c t-s">이후 본문은 K로 대칭 암호화한다(하이브리드 암호).</text>
+</svg>
+<figcaption><b>그림 4-5</b> 해결책 ④ 공개키 암호. 수신자의 공개키로 세션키를 암호화해 보내면 개인키를 가진 수신자만 꺼낼 수 있다.</figcaption>
+</figure>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>키 배송 문제의 해결책 네 가지(사전 공유, KDC, Diffie-Hellman, 공개키 암호)를 고르는 문제가 나온다. "대칭키의 키 길이를 늘린다"는 해결책이 아니다.</li>
+<li>KDC 방식에서 전체 키 수는 n개다. n(n−1)/2(KDC 없는 대칭키)나 2n(공개키)과 구별한다.</li>
+<li>KDC가 만들어 주는 것은 <strong>세션키</strong>이고, 세션키를 감싸 전달하는 데 쓰는 것이 마스터키다. 역할을 바꿔 놓은 보기가 나온다.</li>
+<li>Diffie-Hellman은 키를 "전송"하지 않는다. 키를 "합의(교환)"한다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 2 -->
+<h2 id="s2">2. 공개키 암호의 개념</h2>
+
+<p>공개키 암호(public-key cryptography)는 수학적으로 짝을 이루는 두 개의 키를 쓴다. 비대칭키 암호(asymmetric-key cryptography)와 같은 말이다.</p>
+
+<table>
+<thead><tr><th>키</th><th>누가 갖는가</th><th>성질</th></tr></thead>
+<tbody>
+<tr><th>공개키(public key)</th><td>누구나. 디렉터리나 인증서로 배포한다.</td><td>알려져도 안전하다. 공개키에서 개인키를 계산해 내는 것은 계산상 불가능해야 한다.</td></tr>
+<tr><th>개인키(private key)</th><td>주인 한 사람만.</td><td>절대 내보내지 않는다. 사설키, 비밀키라고도 부르지만 대칭키의 "비밀키"와 혼동하지 않도록 이 책은 개인키로 쓴다.</td></tr>
+</tbody>
+</table>
+
+<p>두 키는 한 쌍으로 만들어지며, 한쪽 키로 처리한 것은 <strong>짝이 되는 다른 쪽 키로만</strong> 되돌릴 수 있다. 어느 키를 먼저 쓰느냐에 따라 용도가 둘로 갈린다.</p>
+
+<h3>암호화 용도: 수신자의 공개키로 잠근다</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="f6t" xmlns="http://www.w3.org/2000/svg"><title id="f6t">공개키 암호의 암호화 모델</title><defs><marker id="ah6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="150" y="25" width="130" height="34" rx="6" class="bx-key"/>
+<text x="215" y="47" class="t-c">Bob의 공개키</text>
+<rect x="450" y="25" width="130" height="34" rx="6" class="bx-key"/>
+<text x="515" y="47" class="t-c">Bob의 개인키</text>
+<text x="365" y="47" class="t-c t-s">← 한 쌍 →</text>
+<rect x="20" y="95" width="90" height="50" rx="6" class="bx-plain"/>
+<text x="65" y="125" class="t-c">평문 M</text>
+<rect x="160" y="95" width="110" height="50" rx="6" class="bx-proc"/>
+<text x="215" y="125" class="t-c">암호화 E</text>
+<rect x="320" y="95" width="90" height="50" rx="6" class="bx-cipher"/>
+<text x="365" y="125" class="t-c">암호문 C</text>
+<rect x="460" y="95" width="110" height="50" rx="6" class="bx-proc"/>
+<text x="515" y="125" class="t-c">복호화 D</text>
+<rect x="620" y="95" width="80" height="50" rx="6" class="bx-plain"/>
+<text x="660" y="125" class="t-c">평문 M</text>
+<path d="M110 120 L160 120" class="ln" marker-end="url(#ah6)"/>
+<path d="M270 120 L320 120" class="ln" marker-end="url(#ah6)"/>
+<path d="M410 120 L460 120" class="ln" marker-end="url(#ah6)"/>
+<path d="M570 120 L620 120" class="ln" marker-end="url(#ah6)"/>
+<path d="M215 59 L215 95" class="ln" marker-end="url(#ah6)"/>
+<path d="M515 59 L515 95" class="ln" marker-end="url(#ah6)"/>
+<text x="65" y="165" class="t-c t-s">송신자 Alice</text>
+<text x="660" y="165" class="t-c t-s">수신자 Bob</text>
+<path d="M365 145 L365 178" class="ln-dash"/>
+<rect x="215" y="178" width="300" height="36" rx="6" class="bx-cipher"/>
+<text x="365" y="201" class="t-c">도청자: C와 공개키로는 복호화 불가</text>
+<text x="360" y="238" class="t-c t-s">암호화는 누구나(공개키), 복호화는 개인키 주인만 → 기밀성</text>
+</svg>
+<figcaption><b>그림 4-6</b> 공개키 암호의 암호화 용도. 수신자의 공개키로 암호화하고 수신자의 개인키로 복호화한다.</figcaption>
+</figure>
+
+<p>Alice가 Bob에게 비밀 메시지를 보내려면 <strong>Bob의 공개키</strong>로 암호화한다. 이 암호문은 Bob의 개인키로만 풀리므로 Bob만 읽을 수 있다. 암호화한 Alice 자신도 다시 풀지 못한다. 제공되는 서비스는 <strong>기밀성</strong>이다.</p>
+
+<h3>서명 용도: 송신자의 개인키로 만든다</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 225" role="img" aria-labelledby="f7t" xmlns="http://www.w3.org/2000/svg"><title id="f7t">공개키 암호의 서명 모델</title><defs><marker id="ah7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="150" y="25" width="130" height="34" rx="6" class="bx-key"/>
+<text x="215" y="47" class="t-c">Alice의 개인키</text>
+<rect x="450" y="25" width="130" height="34" rx="6" class="bx-key"/>
+<text x="515" y="47" class="t-c">Alice의 공개키</text>
+<text x="365" y="47" class="t-c t-s">← 한 쌍 →</text>
+<rect x="20" y="95" width="90" height="50" rx="6" class="bx-plain"/>
+<text x="65" y="125" class="t-c">메시지 M</text>
+<rect x="160" y="95" width="110" height="50" rx="6" class="bx-proc"/>
+<text x="215" y="125" class="t-c">서명 생성</text>
+<rect x="320" y="95" width="90" height="50" rx="6" class="bx-note"/>
+<text x="365" y="125" class="t-c">서명 σ</text>
+<rect x="460" y="95" width="110" height="50" rx="6" class="bx-proc"/>
+<text x="515" y="125" class="t-c">서명 검증</text>
+<rect x="620" y="95" width="80" height="50" rx="6" class="bx-plain"/>
+<text x="660" y="125" class="t-c">유효/무효</text>
+<path d="M110 120 L160 120" class="ln" marker-end="url(#ah7)"/>
+<path d="M270 120 L320 120" class="ln" marker-end="url(#ah7)"/>
+<path d="M410 120 L460 120" class="ln" marker-end="url(#ah7)"/>
+<path d="M570 120 L620 120" class="ln" marker-end="url(#ah7)"/>
+<path d="M215 59 L215 95" class="ln" marker-end="url(#ah7)"/>
+<path d="M515 59 L515 95" class="ln" marker-end="url(#ah7)"/>
+<text x="65" y="165" class="t-c t-s">서명자 Alice</text>
+<text x="640" y="165" class="t-c t-s">검증자(누구나)</text>
+<text x="360" y="192" class="t-c t-s">M도 σ와 함께 전달되어 검증에 쓰인다</text>
+<text x="360" y="212" class="t-c t-s">서명은 개인키 주인만, 검증은 누구나(공개키) → 인증 · 무결성 · 부인 방지</text>
+</svg>
+<figcaption><b>그림 4-7</b> 공개키 암호의 서명 용도. 서명자의 개인키로 서명을 만들고 서명자의 공개키로 검증한다. 키를 쓰는 방향이 암호화와 반대다.</figcaption>
+</figure>
+
+<p>Alice가 자기 <strong>개인키</strong>로 메시지를 처리한 결과가 전자서명이다. 누구든 Alice의 공개키로 검증할 수 있고, 검증이 성공하면 그 서명은 Alice의 개인키를 가진 사람, 곧 Alice만 만들 수 있었다는 뜻이다. 제공되는 서비스는 <strong>인증, 무결성, 부인 방지</strong>다. 누구나 풀 수 있으므로 기밀성은 없다. 실제로는 메시지 전체가 아니라 메시지의 해시값에 서명한다(전자서명 장에서 다룬다).</p>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>목적</th><th>처리에 쓰는 키</th><th>되돌리는(확인하는) 키</th><th>얻는 것</th></tr></thead>
+<tbody>
+<tr><th>암호화(기밀성)</th><td><strong>수신자의 공개키</strong></td><td>수신자의 개인키</td><td>수신자만 읽을 수 있다</td></tr>
+<tr><th>전자서명(인증·부인 방지)</th><td><strong>송신자의 개인키</strong></td><td>송신자의 공개키</td><td>송신자가 만들었음을 누구나 확인한다</td></tr>
+<tr><th>기밀성 + 인증 둘 다</th><td>송신자의 개인키로 서명한 뒤 수신자의 공개키로 암호화</td><td>수신자의 개인키로 복호화한 뒤 송신자의 공개키로 검증</td><td>수신자만 읽고, 송신자도 확인된다</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>키 개수: 2n</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 255" role="img" aria-labelledby="f8t" xmlns="http://www.w3.org/2000/svg"><title id="f8t">공개키 방식의 키 개수</title><defs><marker id="ah8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<circle cx="80" cy="28" r="16" class="bx-plain"/>
+<text x="80" y="33" class="t-c t-b">A</text>
+<rect x="25" y="54" width="110" height="28" rx="6" class="bx-key"/>
+<text x="80" y="73" class="t-c">개인키 (보관)</text>
+<rect x="25" y="88" width="110" height="28" rx="6" class="bx-plain"/>
+<text x="80" y="107" class="t-c">공개키 (공개)</text>
+<path d="M80 116 L80 150" class="ln" marker-end="url(#ah8)"/>
+<circle cx="220" cy="28" r="16" class="bx-plain"/>
+<text x="220" y="33" class="t-c t-b">B</text>
+<rect x="165" y="54" width="110" height="28" rx="6" class="bx-key"/>
+<text x="220" y="73" class="t-c">개인키 (보관)</text>
+<rect x="165" y="88" width="110" height="28" rx="6" class="bx-plain"/>
+<text x="220" y="107" class="t-c">공개키 (공개)</text>
+<path d="M220 116 L220 150" class="ln" marker-end="url(#ah8)"/>
+<circle cx="360" cy="28" r="16" class="bx-plain"/>
+<text x="360" y="33" class="t-c t-b">C</text>
+<rect x="305" y="54" width="110" height="28" rx="6" class="bx-key"/>
+<text x="360" y="73" class="t-c">개인키 (보관)</text>
+<rect x="305" y="88" width="110" height="28" rx="6" class="bx-plain"/>
+<text x="360" y="107" class="t-c">공개키 (공개)</text>
+<path d="M360 116 L360 150" class="ln" marker-end="url(#ah8)"/>
+<circle cx="500" cy="28" r="16" class="bx-plain"/>
+<text x="500" y="33" class="t-c t-b">D</text>
+<rect x="445" y="54" width="110" height="28" rx="6" class="bx-key"/>
+<text x="500" y="73" class="t-c">개인키 (보관)</text>
+<rect x="445" y="88" width="110" height="28" rx="6" class="bx-plain"/>
+<text x="500" y="107" class="t-c">공개키 (공개)</text>
+<path d="M500 116 L500 150" class="ln" marker-end="url(#ah8)"/>
+<circle cx="640" cy="28" r="16" class="bx-plain"/>
+<text x="640" y="33" class="t-c t-b">E</text>
+<rect x="585" y="54" width="110" height="28" rx="6" class="bx-key"/>
+<text x="640" y="73" class="t-c">개인키 (보관)</text>
+<rect x="585" y="88" width="110" height="28" rx="6" class="bx-plain"/>
+<text x="640" y="107" class="t-c">공개키 (공개)</text>
+<path d="M640 116 L640 150" class="ln" marker-end="url(#ah8)"/>
+<rect x="60" y="150" width="600" height="34" rx="6" class="bx-proc"/>
+<text x="360" y="172" class="t-c">공개키 저장소(디렉터리): A · B · C · D · E의 공개키 5개</text>
+<text x="360" y="212" class="t-c">5명 → 개인키 5 + 공개키 5 = 10개 (2n).  100명 → 200개 (대칭키라면 4,950개)</text>
+<text x="360" y="238" class="t-c t-s">각자 지켜야 할 비밀은 자기 개인키 1개뿐이다.</text>
+</svg>
+<figcaption><b>그림 4-8</b> 공개키 방식의 키 개수. 사용자마다 키 쌍 하나씩이므로 n명이면 2n개다.</figcaption>
+</figure>
+
+<p>공개키 방식에서는 사용자마다 키 쌍 하나(공개키 1 + 개인키 1)만 있으면 된다. n명이면 전체 <strong>2n개</strong>이고, 각자 비밀로 지켜야 하는 것은 자기 개인키 하나뿐이다. 새 사용자가 들어와도 기존 사용자는 아무 키도 새로 만들 필요가 없다.</p>
+
+<table>
+<thead><tr><th>방식</th><th class="c">전체 키 개수</th><th class="c">1인이 비밀로 보관하는 키</th><th class="c">10명</th><th class="c">100명</th><th class="c">1,000명</th></tr></thead>
+<tbody>
+<tr><td>대칭키(쌍마다 공유)</td><td class="c">n(n−1)/2</td><td class="c">n−1</td><td class="c">45</td><td class="c">4,950</td><td class="c">499,500</td></tr>
+<tr><td>대칭키 + KDC</td><td class="c">n</td><td class="c">1</td><td class="c">10</td><td class="c">100</td><td class="c">1,000</td></tr>
+<tr><td>공개키</td><td class="c">2n</td><td class="c">1(자기 개인키)</td><td class="c">20</td><td class="c">200</td><td class="c">2,000</td></tr>
+</tbody>
+</table>
+
+<h3>일방향 함수와 트랩도어</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 235" role="img" aria-labelledby="f9t" xmlns="http://www.w3.org/2000/svg"><title id="f9t">일방향 함수와 트랩도어</title><defs><marker id="ah9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ah9b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="ah9d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="24" class="t-c t-b">일방향 함수와 트랩도어 일방향 함수</text>
+<rect x="40" y="55" width="150" height="64" rx="6" class="bx-plain"/>
+<text x="115" y="83.5" class="t-c t-b">x</text>
+<text x="115" y="100.5" class="t-c t-s">입력</text>
+<rect x="530" y="55" width="150" height="64" rx="6" class="bx-cipher"/>
+<text x="605" y="83.5" class="t-c t-b">y = f(x)</text>
+<text x="605" y="100.5" class="t-c t-s">출력</text>
+<path d="M190 72 L530 72" class="ln" marker-end="url(#ah9)"/>
+<text x="360" y="64" class="t-c">x → y 계산은 쉽다</text>
+<path d="M530 104 L190 104" class="ln-bad" marker-end="url(#ah9b)"/>
+<text x="360" y="96" class="t-c t-bad">y → x 계산은 어렵다</text>
+<path d="M360 158 L360 108" class="ln-dash" marker-end="url(#ah9d)"/>
+<rect x="250" y="158" width="220" height="38" rx="6" class="bx-key"/>
+<text x="360" y="182" class="t-c t-b">트랩도어(비밀 정보)</text>
+<text x="360" y="220" class="t-c t-s">트랩도어를 아는 사람만 역방향을 쉽게 계산한다 = 개인키의 주인</text>
+</svg>
+<figcaption><b>그림 4-9</b> 일방향 함수는 한쪽 방향으로만 계산이 쉽다. 트랩도어 일방향 함수는 비밀 정보를 아는 사람에게만 역방향이 쉽다.</figcaption>
+</figure>
+
+<p>공개키를 알려 줘도 개인키가 드러나지 않으려면 특별한 수학적 구조가 필요하다.</p>
+
+<ul>
+<li><strong>일방향 함수</strong>(one-way function): x에서 y = f(x)를 계산하기는 쉽지만, y에서 x를 찾기는 계산상 불가능한 함수. 해시 함수가 대표적이다.</li>
+<li><strong>트랩도어 일방향 함수</strong>(trapdoor one-way function): 일방향 함수인데, <strong>비밀 정보(트랩도어)를 아는 사람에게만</strong> 역방향 계산이 쉬운 함수. 공개키 암호는 모두 이 위에 서 있다. 공개키로 암호화하는 것이 정방향, 개인키(트랩도어)로 복호화하는 것이 역방향이다.</li>
+</ul>
+
+<table>
+<thead><tr><th>수학 문제</th><th>쉬운 방향</th><th>어려운 방향</th><th>트랩도어</th><th>이 문제에 기댄 알고리즘</th></tr></thead>
+<tbody>
+<tr><th>소인수분해</th><td>p × q = n</td><td>n → p, q</td><td>p, q를 아는 것</td><td>RSA, Rabin</td></tr>
+<tr><th>이산대수</th><td>g<sup>x</sup> mod p = y</td><td>y → x</td><td>x를 아는 것</td><td>Diffie-Hellman, ElGamal, DSA</td></tr>
+<tr><th>타원곡선 이산대수</th><td>kG = Q</td><td>Q → k</td><td>k를 아는 것</td><td>ECC(ECDH, ECDSA)</td></tr>
+<tr><th>부분집합 합(배낭)</th><td>골라서 더하기</td><td>합 → 고른 원소</td><td>초증가 수열</td><td>배낭 암호(해독됨)</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li><strong>암호화는 수신자의 공개키, 서명은 송신자의 개인키.</strong> "송신자의 공개키로 암호화", "수신자의 개인키로 서명" 같은 보기는 모두 틀렸다. 주어가 누구의 키인지까지 읽는다.</li>
+<li>"송신자의 개인키로 암호화하면 기밀성이 보장된다" → 틀림. 공개키는 누구나 가지므로 누구나 풀 수 있다. 얻는 것은 인증과 부인 방지다.</li>
+<li>공개키 방식의 키 개수는 2n이다. "n개"나 "n(n−1)/2개"로 바꿔 낸다. 10명이면 20개.</li>
+<li>공개키로 암호화한 것을 같은 공개키로 복호화할 수는 없다.</li>
+<li>공개키 암호의 안전성은 "수학 문제를 푸는 데 걸리는 계산량"에 근거한다(계산적 안전성). 무조건적으로 안전한 것이 아니다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 3 -->
+<h2 id="s3">3. 공개키 암호를 떠받치는 수학</h2>
+
+<p>공개키 알고리즘의 계산 문제를 풀려면 다섯 가지만 알면 된다. 모듈러 연산, 서로소와 역원, 오일러 함수, 소인수분해 문제, 이산대수 문제다.</p>
+
+<h3>모듈러 연산</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 295" role="img" aria-labelledby="f10t" xmlns="http://www.w3.org/2000/svg"><title id="f10t">모듈러 연산</title><defs><marker id="ah10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<circle cx="160" cy="152" r="96" class="bx"/>
+<text x="160" y="81" class="t-c">0</text>
+<text x="198" y="91" class="t-c">1</text>
+<circle cx="226" cy="114" r="13" class="bx-proc"/>
+<text x="226" y="119" class="t-c t-b">2</text>
+<text x="236" y="157" class="t-c">3</text>
+<text x="226" y="195" class="t-c">4</text>
+<text x="198" y="223" class="t-c">5</text>
+<text x="160" y="233" class="t-c">6</text>
+<text x="122" y="223" class="t-c">7</text>
+<text x="94" y="195" class="t-c">8</text>
+<circle cx="84" cy="152" r="13" class="bx-plain"/>
+<text x="84" y="157" class="t-c t-b">9</text>
+<text x="94" y="119" class="t-c">10</text>
+<text x="122" y="91" class="t-c">11</text>
+<path d="M46 152 A114 114 0 0 1 259 95" class="ln" marker-end="url(#ah10)"/>
+<text x="160" y="24" class="t-c t-s">+5칸</text>
+<text x="160" y="280" class="t-c t-s">시계는 mod 12: 9시 + 5시간 = 2시</text>
+<rect x="330" y="18" width="370" height="40" rx="6" class="bx-key"/>
+<text x="515" y="43" class="t-c t-b">a mod n = a를 n으로 나눈 나머지</text>
+<text x="345" y="88">9 + 5 = 14 ≡ 2 (mod 12)</text>
+<text x="345" y="112">17 mod 5 = 2,   −3 mod 7 = 4</text>
+<text x="345" y="136">(7 × 8) mod 5 = 56 mod 5 = 1</text>
+<text x="345" y="160">14 ≡ 2 (mod 12): 차 14 − 2가 12의 배수</text>
+<rect x="330" y="182" width="370" height="66" rx="6" class="bx-proc"/>
+<text x="515" y="203" class="t-c t-b">곱셈 역원</text>
+<text x="515" y="220" class="t-c">3 × 5 = 15 ≡ 1 (mod 7)</text>
+<text x="515" y="237" class="t-c">→ 3의 역원은 5 (3⁻¹ ≡ 5 mod 7)</text>
+<text x="515" y="272" class="t-c t-s">역원은 gcd(a, n) = 1일 때만 존재한다</text>
+</svg>
+<figcaption><b>그림 4-10</b> 모듈러 연산은 시계 계산이다. 법 n을 넘으면 다시 0부터 센다.</figcaption>
+</figure>
+
+<p><strong>a mod n</strong>은 a를 n으로 나눈 나머지다. 결과는 항상 0부터 n−1 사이에 머문다. 두 수를 n으로 나눈 나머지가 같으면 "n을 법으로 합동"이라 하고 a ≡ b (mod n)으로 쓴다.</p>
+
+<ul>
+<li>덧셈·뺄셈·곱셈은 <strong>중간에 mod를 취해도 결과가 같다.</strong> (a × b) mod n = ((a mod n) × (b mod n)) mod n. 큰 거듭제곱을 손으로 계산할 수 있는 이유다.</li>
+<li>나눗셈은 없다. 대신 <strong>곱셈 역원</strong>을 곱한다. a × a<sup>−1</sup> ≡ 1 (mod n)인 a<sup>−1</sup>이 a의 역원이다.</li>
+<li>역원은 <strong>gcd(a, n) = 1</strong>, 곧 a와 n이 서로소일 때만 존재한다. 역원은 확장 유클리드 알고리즘으로 구한다.</li>
+</ul>
+
+<h3>소수, 서로소, 오일러 함수</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 265" role="img" aria-labelledby="f11t" xmlns="http://www.w3.org/2000/svg"><title id="f11t">오일러 함수</title><defs><marker id="ah11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="20" y="28" class="t-b">φ(12): 1~12 중 12와 서로소인 수</text>
+<rect x="20" y="40" width="32" height="30" rx="6" class="bx-proc"/>
+<text x="36" y="60" class="t-c">1</text>
+<rect x="56" y="40" width="32" height="30" rx="6" class="bx"/>
+<text x="72" y="60" class="t-c">2</text>
+<rect x="92" y="40" width="32" height="30" rx="6" class="bx"/>
+<text x="108" y="60" class="t-c">3</text>
+<rect x="128" y="40" width="32" height="30" rx="6" class="bx"/>
+<text x="144" y="60" class="t-c">4</text>
+<rect x="164" y="40" width="32" height="30" rx="6" class="bx-proc"/>
+<text x="180" y="60" class="t-c">5</text>
+<rect x="200" y="40" width="32" height="30" rx="6" class="bx"/>
+<text x="216" y="60" class="t-c">6</text>
+<rect x="236" y="40" width="32" height="30" rx="6" class="bx-proc"/>
+<text x="252" y="60" class="t-c">7</text>
+<rect x="272" y="40" width="32" height="30" rx="6" class="bx"/>
+<text x="288" y="60" class="t-c">8</text>
+<rect x="308" y="40" width="32" height="30" rx="6" class="bx"/>
+<text x="324" y="60" class="t-c">9</text>
+<rect x="344" y="40" width="32" height="30" rx="6" class="bx"/>
+<text x="360" y="60" class="t-c">10</text>
+<rect x="380" y="40" width="32" height="30" rx="6" class="bx-proc"/>
+<text x="396" y="60" class="t-c">11</text>
+<rect x="416" y="40" width="32" height="30" rx="6" class="bx"/>
+<text x="432" y="60" class="t-c">12</text>
+<text x="464" y="60">→ 1, 5, 7, 11  ∴ φ(12) = 4</text>
+<text x="20" y="106" class="t-b">φ(15): 15 = 3 × 5</text>
+<rect x="20" y="118" width="32" height="30" rx="6" class="bx-proc"/>
+<text x="36" y="138" class="t-c">1</text>
+<rect x="56" y="118" width="32" height="30" rx="6" class="bx-proc"/>
+<text x="72" y="138" class="t-c">2</text>
+<rect x="92" y="118" width="32" height="30" rx="6" class="bx"/>
+<text x="108" y="138" class="t-c">3</text>
+<rect x="128" y="118" width="32" height="30" rx="6" class="bx-proc"/>
+<text x="144" y="138" class="t-c">4</text>
+<rect x="164" y="118" width="32" height="30" rx="6" class="bx"/>
+<text x="180" y="138" class="t-c">5</text>
+<rect x="200" y="118" width="32" height="30" rx="6" class="bx"/>
+<text x="216" y="138" class="t-c">6</text>
+<rect x="236" y="118" width="32" height="30" rx="6" class="bx-proc"/>
+<text x="252" y="138" class="t-c">7</text>
+<rect x="272" y="118" width="32" height="30" rx="6" class="bx-proc"/>
+<text x="288" y="138" class="t-c">8</text>
+<rect x="308" y="118" width="32" height="30" rx="6" class="bx"/>
+<text x="324" y="138" class="t-c">9</text>
+<rect x="344" y="118" width="32" height="30" rx="6" class="bx"/>
+<text x="360" y="138" class="t-c">10</text>
+<rect x="380" y="118" width="32" height="30" rx="6" class="bx-proc"/>
+<text x="396" y="138" class="t-c">11</text>
+<rect x="416" y="118" width="32" height="30" rx="6" class="bx"/>
+<text x="432" y="138" class="t-c">12</text>
+<rect x="452" y="118" width="32" height="30" rx="6" class="bx-proc"/>
+<text x="468" y="138" class="t-c">13</text>
+<rect x="488" y="118" width="32" height="30" rx="6" class="bx-proc"/>
+<text x="504" y="138" class="t-c">14</text>
+<rect x="524" y="118" width="32" height="30" rx="6" class="bx"/>
+<text x="540" y="138" class="t-c">15</text>
+<text x="566" y="138">∴ φ(15) = 8</text>
+<rect x="20" y="175" width="215" height="72" rx="6" class="bx-key"/>
+<text x="127.5" y="199" class="t-c t-b">p가 소수</text>
+<text x="127.5" y="216" class="t-c">φ(p) = p − 1</text>
+<text x="127.5" y="233" class="t-c t-s">φ(7) = 6</text>
+<rect x="252" y="175" width="215" height="72" rx="6" class="bx-key"/>
+<text x="359.5" y="199" class="t-c t-b">n = p × q (서로 다른 소수)</text>
+<text x="359.5" y="216" class="t-c">φ(n) = (p − 1)(q − 1)</text>
+<text x="359.5" y="233" class="t-c t-s">φ(15) = 2 × 4 = 8</text>
+<rect x="485" y="175" width="215" height="72" rx="6" class="bx-proc"/>
+<text x="592.5" y="199" class="t-c t-b">오일러 정리</text>
+<text x="592.5" y="216" class="t-c">a^φ(n) ≡ 1 (mod n)</text>
+<text x="592.5" y="233" class="t-c t-s">gcd(a, n) = 1일 때</text>
+</svg>
+<figcaption><b>그림 4-11</b> 오일러 함수 φ(n)은 1부터 n까지의 수 가운데 n과 서로소인 수의 개수다. 초록 칸이 서로소인 수.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>용어</th><th>뜻</th><th>예</th></tr></thead>
+<tbody>
+<tr><th>소수(prime)</th><td>1과 자기 자신만 약수로 갖는 1보다 큰 정수</td><td>2, 3, 5, 7, 11, 13 …</td></tr>
+<tr><th>서로소(coprime)</th><td>최대공약수가 1인 두 수. 둘 다 소수일 필요는 없다.</td><td>gcd(8, 15) = 1 → 8과 15는 서로소</td></tr>
+<tr><th>오일러 함수 φ(n)</th><td>1 이상 n 이하의 정수 중 n과 서로소인 수의 개수</td><td>φ(12) = 4, φ(7) = 6, φ(15) = 8</td></tr>
+<tr><th>페르마 소정리</th><td>p가 소수이고 a가 p의 배수가 아니면 a<sup>p−1</sup> ≡ 1 (mod p)</td><td>3<sup>6</sup> = 729 = 104 × 7 + 1 ≡ 1 (mod 7)</td></tr>
+<tr><th>오일러 정리</th><td>gcd(a, n) = 1이면 a<sup>φ(n)</sup> ≡ 1 (mod n). 페르마 소정리의 일반화.</td><td>2<sup>8</sup> = 256 = 17 × 15 + 1 ≡ 1 (mod 15)</td></tr>
+</tbody>
+</table>
+
+<p>RSA에 필요한 것은 두 가지 공식이다. p가 소수면 <strong>φ(p) = p − 1</strong>, 서로 다른 두 소수의 곱 n = pq면 <strong>φ(n) = (p − 1)(q − 1)</strong>. 여기서 중요한 점은 p와 q를 알면 φ(n)이 곱셈 한 번으로 나오지만, n만 알고 p와 q를 모르면 φ(n)을 구할 길이 없다는 것이다. 이 차이가 RSA의 트랩도어다.</p>
+
+<h3>확장 유클리드 알고리즘으로 역원 구하기</h3>
+
+<p>RSA의 개인키 d는 e의 역원(mod φ(n))이다. 큰 수를 작은 수로 나누는 일을 나머지가 1이 될 때까지 되풀이한 뒤 거꾸로 대입한다.</p>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>문제</th><th>나눗셈</th><th>거꾸로 정리</th><th>답</th></tr></thead>
+<tbody>
+<tr><td>7<sup>−1</sup> mod 120</td><td>120 = 17 × 7 + 1</td><td>1 = 120 − 17 × 7 → 7 × (−17) ≡ 1</td><td>−17 + 120 = <strong>103</strong></td></tr>
+<tr><td>7<sup>−1</sup> mod 160</td><td>160 = 22 × 7 + 6<br>7 = 1 × 6 + 1</td><td>1 = 7 − 6 = 7 − (160 − 22 × 7) = 23 × 7 − 160</td><td><strong>23</strong></td></tr>
+<tr><td>3<sup>−1</sup> mod 20</td><td>20 = 6 × 3 + 2<br>3 = 1 × 2 + 1</td><td>1 = 3 − 2 = 3 − (20 − 6 × 3) = 7 × 3 − 20</td><td><strong>7</strong></td></tr>
+</tbody>
+</table>
+</div>
+
+<p>시험장에서는 "e × d를 φ(n)으로 나눈 나머지가 1"이 되는 d를 직접 찾아도 된다. φ(n)의 배수에 1을 더한 수(121, 241, 361, 481, 601, 721 …) 가운데 e로 나누어떨어지는 것을 찾는다. 721 ÷ 7 = 103.</p>
+
+<h3>모듈러 거듭제곱: 제곱-곱 방식</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 225" role="img" aria-labelledby="f12t" xmlns="http://www.w3.org/2000/svg"><title id="f12t">제곱-곱 방식의 모듈러 거듭제곱</title><defs><marker id="ah12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="22" class="t-c t-b">9⁷ mod 143 계산 — 지수 7 = 111₂ = 4 + 2 + 1</text>
+<rect x="30" y="42" width="150" height="50" rx="6" class="bx-plain"/>
+<text x="105" y="72" class="t-c">9¹ = 9</text>
+<rect x="250" y="42" width="180" height="50" rx="6" class="bx-plain"/>
+<text x="340" y="72" class="t-c">9² = 81</text>
+<rect x="500" y="42" width="190" height="50" rx="6" class="bx-plain"/>
+<text x="595" y="63.5" class="t-c">9⁴ = 81² = 6561</text>
+<text x="595" y="80.5" class="t-c">≡ 126 (mod 143)</text>
+<path d="M180 67 L250 67" class="ln" marker-end="url(#ah12)"/>
+<text x="215" y="60" class="t-c t-s">제곱</text>
+<path d="M430 67 L500 67" class="ln" marker-end="url(#ah12)"/>
+<text x="465" y="60" class="t-c t-s">제곱</text>
+<rect x="30" y="125" width="300" height="50" rx="6" class="bx-proc"/>
+<text x="180" y="146.5" class="t-c">9⁴ × 9² = 126 × 81 = 10206</text>
+<text x="180" y="163.5" class="t-c">≡ 53 (mod 143)</text>
+<rect x="400" y="125" width="290" height="50" rx="6" class="bx-proc"/>
+<text x="545" y="146.5" class="t-c">53 × 9¹ = 477</text>
+<text x="545" y="163.5" class="t-c">≡ 48 (mod 143)</text>
+<path d="M330 150 L400 150" class="ln" marker-end="url(#ah12)"/>
+<text x="360" y="208" class="t-c">∴ 9⁷ mod 143 = 48.  곱할 때마다 mod를 취해 수가 커지지 않게 한다.</text>
+</svg>
+<figcaption><b>그림 4-12</b> 큰 지수의 거듭제곱은 제곱을 반복하고 필요한 것만 곱해 계산한다(square-and-multiply).</figcaption>
+</figure>
+
+<p>RSA와 Diffie-Hellman의 연산은 전부 a<sup>b</sup> mod n 꼴이다. 지수를 2진수로 풀어 제곱을 반복하고 필요한 항만 곱하면, 지수가 2048비트여도 곱셈 수천 번으로 끝난다. 곱할 때마다 mod를 취하므로 중간 값이 n보다 커지지 않는다. 이 "정방향은 빠르다"는 사실이 공개키 암호를 실용적으로 만든다.</p>
+
+<h3>소인수분해 문제</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 215" role="img" aria-labelledby="f13t" xmlns="http://www.w3.org/2000/svg"><title id="f13t">소인수분해 문제</title><defs><marker id="ah13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ah13b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="22" class="t-c t-b">소인수분해 문제 (IFP)</text>
+<rect x="30" y="40" width="130" height="44" rx="6" class="bx-key"/>
+<text x="95" y="67" class="t-c">p = 9,973</text>
+<rect x="30" y="100" width="130" height="44" rx="6" class="bx-key"/>
+<text x="95" y="127" class="t-c">q = 9,967</text>
+<rect x="290" y="60" width="140" height="50" rx="6" class="bx-proc"/>
+<text x="360" y="81.5" class="t-c">곱셈 p × q</text>
+<text x="360" y="98.5" class="t-c t-s">쉽다</text>
+<rect x="550" y="60" width="150" height="50" rx="6" class="bx-plain"/>
+<text x="625" y="90" class="t-c">n = 99,400,891</text>
+<path d="M160 62 L290 78" class="ln" marker-end="url(#ah13)"/>
+<path d="M160 122 L290 96" class="ln" marker-end="url(#ah13)"/>
+<path d="M430 85 L550 85" class="ln" marker-end="url(#ah13)"/>
+<path d="M625 110 L625 168 L95 168 L95 144" class="ln-bad" marker-end="url(#ah13b)"/>
+<text x="360" y="160" class="t-c t-bad">소인수분해: n만 보고 p, q 찾기 — 어렵다</text>
+<text x="360" y="200" class="t-c t-s">2048비트(십진 617자리) n은 현재 기술로 인수분해할 수 없다 → RSA · Rabin의 근거</text>
+</svg>
+<figcaption><b>그림 4-13</b> 소인수분해 문제. 두 소수를 곱하기는 쉽지만 곱만 보고 두 소수를 찾기는 어렵다.</figcaption>
+</figure>
+
+<p>큰 소수 두 개를 곱하는 것은 순식간이지만, 그 곱을 다시 두 소수로 쪼개는 효율적인 방법은 알려져 있지 않다. 이것이 <strong>소인수분해 문제</strong>(integer factorization problem, IFP)다. 공개적으로 인수분해에 성공한 가장 큰 RSA 수는 829비트(2020년)이며, 그래서 1024비트는 더 이상 안전하다고 보지 않고 2048비트 이상을 쓴다.</p>
+
+<h3>이산대수 문제</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 245" role="img" aria-labelledby="f14t" xmlns="http://www.w3.org/2000/svg"><title id="f14t">이산대수 문제</title><defs><marker id="ah14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="22" class="t-c t-b">이산대수 문제 (DLP): y = g^x mod p 에서 x 찾기   (g = 5, p = 23)</text>
+<rect x="20" y="38" width="108" height="30" rx="6" class="bx"/>
+<text x="74" y="58" class="t-c">x</text>
+<rect x="20" y="68" width="108" height="30" rx="6" class="bx"/>
+<text x="74" y="88" class="t-c">5^x mod 23</text>
+<rect x="130" y="38" width="50" height="30" rx="3" class="bx"/>
+<text x="155" y="58" class="t-c">1</text>
+<rect x="130" y="68" width="50" height="30" rx="3" class="bx-plain"/>
+<text x="155" y="88" class="t-c">5</text>
+<rect x="182" y="38" width="50" height="30" rx="3" class="bx"/>
+<text x="207" y="58" class="t-c">2</text>
+<rect x="182" y="68" width="50" height="30" rx="3" class="bx-plain"/>
+<text x="207" y="88" class="t-c">2</text>
+<rect x="234" y="38" width="50" height="30" rx="3" class="bx"/>
+<text x="259" y="58" class="t-c">3</text>
+<rect x="234" y="68" width="50" height="30" rx="3" class="bx-plain"/>
+<text x="259" y="88" class="t-c">10</text>
+<rect x="286" y="38" width="50" height="30" rx="3" class="bx"/>
+<text x="311" y="58" class="t-c">4</text>
+<rect x="286" y="68" width="50" height="30" rx="3" class="bx-plain"/>
+<text x="311" y="88" class="t-c">4</text>
+<rect x="338" y="38" width="50" height="30" rx="3" class="bx"/>
+<text x="363" y="58" class="t-c">5</text>
+<rect x="338" y="68" width="50" height="30" rx="3" class="bx-plain"/>
+<text x="363" y="88" class="t-c">20</text>
+<rect x="390" y="38" width="50" height="30" rx="3" class="bx-key"/>
+<text x="415" y="58" class="t-c">6</text>
+<rect x="390" y="68" width="50" height="30" rx="3" class="bx-cipher"/>
+<text x="415" y="88" class="t-c">8</text>
+<rect x="442" y="38" width="50" height="30" rx="3" class="bx"/>
+<text x="467" y="58" class="t-c">7</text>
+<rect x="442" y="68" width="50" height="30" rx="3" class="bx-plain"/>
+<text x="467" y="88" class="t-c">17</text>
+<rect x="494" y="38" width="50" height="30" rx="3" class="bx"/>
+<text x="519" y="58" class="t-c">8</text>
+<rect x="494" y="68" width="50" height="30" rx="3" class="bx-plain"/>
+<text x="519" y="88" class="t-c">16</text>
+<rect x="546" y="38" width="50" height="30" rx="3" class="bx"/>
+<text x="571" y="58" class="t-c">9</text>
+<rect x="546" y="68" width="50" height="30" rx="3" class="bx-plain"/>
+<text x="571" y="88" class="t-c">11</text>
+<rect x="598" y="38" width="50" height="30" rx="3" class="bx"/>
+<text x="623" y="58" class="t-c">10</text>
+<rect x="598" y="68" width="50" height="30" rx="3" class="bx-plain"/>
+<text x="623" y="88" class="t-c">9</text>
+<rect x="650" y="38" width="50" height="30" rx="3" class="bx"/>
+<text x="675" y="58" class="t-c">11</text>
+<rect x="650" y="68" width="50" height="30" rx="3" class="bx-plain"/>
+<text x="675" y="88" class="t-c">22</text>
+<rect x="40" y="122" width="300" height="56" rx="6" class="bx-proc"/>
+<text x="190" y="146.5" class="t-c t-b">정방향: x = 6 → y = 5⁶ mod 23 = 8</text>
+<text x="190" y="163.5" class="t-c t-s">거듭제곱 몇 번이면 끝난다(쉽다)</text>
+<rect x="380" y="122" width="300" height="56" rx="6" class="bx-cipher"/>
+<text x="530" y="146.5" class="t-c t-b">역방향: y = 8 → x = ?</text>
+<text x="530" y="163.5" class="t-c t-s">값이 규칙 없이 흩어져 하나씩 대입해야 한다</text>
+<text x="360" y="208" class="t-c t-s">p가 2048비트면 대입할 후보가 2²⁰⁴⁸개 수준이라 사실상 불가능하다.</text>
+<text x="360" y="230" class="t-c t-s">DH · ElGamal · DSA의 근거. 타원곡선 위의 같은 문제가 ECDLP(ECC의 근거).</text>
+</svg>
+<figcaption><b>그림 4-14</b> 이산대수 문제. 거듭제곱의 나머지는 쉽게 구하지만, 나머지만 보고 지수를 찾기는 어렵다.</figcaption>
+</figure>
+
+<p>소수 p와 생성원 g가 주어졌을 때, y = g<sup>x</sup> mod p에서 x를 찾는 문제가 <strong>이산대수 문제</strong>(discrete logarithm problem, DLP)다. 실수에서는 로그를 취하면 되지만, mod를 취하면 값이 규칙 없이 흩어져 로그를 쓸 수 없다. 그림의 표에서 x가 1씩 늘 때 결과가 5, 2, 10, 4, 20, 8 …으로 뛰는 것을 확인한다.</p>
+
+<ul>
+<li><strong>생성원(원시근)</strong> g: g를 1제곱, 2제곱 … 해 가면 1부터 p−1까지의 수가 모두 한 번씩 나오는 수. 5는 mod 23의 생성원이다(5<sup>1</sup>부터 5<sup>22</sup>까지 22개 값이 모두 다르다).</li>
+<li><strong>타원곡선 이산대수 문제</strong>(ECDLP): 타원곡선 위의 점 G와 Q = kG가 주어졌을 때 정수 k를 찾는 문제. 같은 크기의 수에서 DLP보다 훨씬 어렵기 때문에 ECC는 짧은 키로 같은 강도를 낸다.</li>
+</ul>
+
+<div class="tip"><strong>암기 요령</strong>
+<ul>
+<li><strong>소인수분해</strong>: RSA, Rabin. <strong>이산대수</strong>: Diffie-Hellman, ElGamal, DSA(그리고 국산 KCDSA). <strong>타원곡선 이산대수</strong>: ECC, ECDH, ECDSA.</li>
+<li>"R로 시작하면 인수분해(RSA, Rabin), 나머지는 이산대수"로 기억하면 대부분 맞는다.</li>
+<li>두 문제 모두 충분히 큰 양자 컴퓨터가 나오면 쇼어(Shor) 알고리즘으로 풀린다. 그래서 양자 내성 암호(PQC)가 연구·표준화되고 있다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 4 -->
+<h2 id="s4">4. Diffie-Hellman 키 교환</h2>
+
+<p>Diffie-Hellman(DH) 키 교환은 최초의 공개키 알고리즘이다(1976년). 암호화나 서명은 하지 못하고 <strong>두 사람이 같은 비밀키를 합의하는 일</strong>만 한다. 안전성은 <strong>이산대수 문제</strong>에 근거한다.</p>
+
+<h3>동작</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 395" role="img" aria-labelledby="f15t" xmlns="http://www.w3.org/2000/svg"><title id="f15t">Diffie-Hellman 키 교환의 동작 예</title><defs><marker id="ah15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ah15b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="240" y="8" width="240" height="34" rx="6" class="bx"/>
+<text x="360" y="30" class="t-c">공개 파라미터: p = 23, g = 5</text>
+<rect x="40" y="52" width="140" height="34" rx="6" class="bx-plain"/>
+<text x="110" y="74" class="t-c t-b">Alice</text>
+<rect x="540" y="52" width="140" height="34" rx="6" class="bx-plain"/>
+<text x="610" y="74" class="t-c t-b">Bob</text>
+<rect x="20" y="100" width="180" height="36" rx="6" class="bx-key"/>
+<text x="110" y="123" class="t-c">① 비밀값 a = 6 선택</text>
+<rect x="520" y="100" width="180" height="36" rx="6" class="bx-key"/>
+<text x="610" y="123" class="t-c">① 비밀값 b = 15 선택</text>
+<rect x="20" y="150" width="180" height="50" rx="6" class="bx-proc"/>
+<text x="110" y="171.5" class="t-c">② A = g^a mod p</text>
+<text x="110" y="188.5" class="t-c">= 5⁶ mod 23 = 8</text>
+<rect x="520" y="150" width="180" height="50" rx="6" class="bx-proc"/>
+<text x="610" y="171.5" class="t-c">② B = g^b mod p</text>
+<text x="610" y="188.5" class="t-c">= 5¹⁵ mod 23 = 19</text>
+<path d="M110 86 L110 100" class="ln" marker-end="url(#ah15)"/>
+<path d="M110 136 L110 150" class="ln" marker-end="url(#ah15)"/>
+<path d="M110 200 L110 270" class="ln" marker-end="url(#ah15)"/>
+<path d="M110 320 L110 340" class="ln" marker-end="url(#ah15)"/>
+<path d="M610 86 L610 100" class="ln" marker-end="url(#ah15)"/>
+<path d="M610 136 L610 150" class="ln" marker-end="url(#ah15)"/>
+<path d="M610 200 L610 270" class="ln" marker-end="url(#ah15)"/>
+<path d="M610 320 L610 340" class="ln" marker-end="url(#ah15)"/>
+<path d="M200 165 L520 165" class="ln" marker-end="url(#ah15)"/>
+<text x="360" y="158" class="t-c t-s">③ A = 8 전송 (공개 통로)</text>
+<path d="M520 192 L200 192" class="ln" marker-end="url(#ah15)"/>
+<text x="360" y="185" class="t-c t-s">③ B = 19 전송 (공개 통로)</text>
+<rect x="20" y="270" width="180" height="50" rx="6" class="bx-proc"/>
+<text x="110" y="291.5" class="t-c">④ K = B^a mod p</text>
+<text x="110" y="308.5" class="t-c">= 19⁶ mod 23 = 2</text>
+<rect x="520" y="270" width="180" height="50" rx="6" class="bx-proc"/>
+<text x="610" y="291.5" class="t-c">④ K = A^b mod p</text>
+<text x="610" y="308.5" class="t-c">= 8¹⁵ mod 23 = 2</text>
+<rect x="20" y="340" width="180" height="34" rx="6" class="bx-key"/>
+<text x="110" y="362" class="t-c t-b">공유 비밀키 K = 2</text>
+<rect x="520" y="340" width="180" height="34" rx="6" class="bx-key"/>
+<text x="610" y="362" class="t-c t-b">공유 비밀키 K = 2</text>
+<path d="M360 196 L360 232" class="ln-bad" marker-end="url(#ah15b)"/>
+<rect x="215" y="232" width="290" height="62" rx="6" class="bx-cipher"/>
+<text x="360" y="251" class="t-c t-b">도청자</text>
+<text x="360" y="268" class="t-c t-s">아는 것: p = 23, g = 5, A = 8, B = 19</text>
+<text x="360" y="285" class="t-c t-s">a 또는 b를 구하려면 이산대수를 풀어야 한다</text>
+<text x="360" y="330" class="t-c t-s">B^a = (g^b)^a = g^(ab) = (g^a)^b = A^b</text>
+<text x="360" y="350" class="t-c t-s">지수 법칙 때문에 양쪽 결과가 같다</text>
+</svg>
+<figcaption><b>그림 4-15</b> Diffie-Hellman 키 교환을 p = 23, g = 5로 따라가기. 전송되는 것은 A와 B뿐이고 K는 전송되지 않는다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>단계</th><th>Alice</th><th>Bob</th><th>통로에 보이는 값</th></tr></thead>
+<tbody>
+<tr><th>0. 공개 파라미터</th><td colspan="2">큰 소수 p = 23과 생성원 g = 5를 정한다. 비밀이 아니다.</td><td>p, g</td></tr>
+<tr><th>1. 비밀값 선택</th><td>a = 6 (개인키)</td><td>b = 15 (개인키)</td><td>—</td></tr>
+<tr><th>2. 공개값 계산</th><td>A = 5<sup>6</sup> mod 23 = 8</td><td>B = 5<sup>15</sup> mod 23 = 19</td><td>—</td></tr>
+<tr><th>3. 공개값 교환</th><td>A를 보낸다</td><td>B를 보낸다</td><td>A = 8, B = 19</td></tr>
+<tr><th>4. 공유키 계산</th><td>K = 19<sup>6</sup> mod 23 = 2</td><td>K = 8<sup>15</sup> mod 23 = 2</td><td>—</td></tr>
+</tbody>
+</table>
+
+<p>검산: 5<sup>2</sup> = 25 ≡ 2, 5<sup>4</sup> ≡ 4, 5<sup>6</sup> = 5<sup>4</sup> × 5<sup>2</sup> ≡ 8 (mod 23). 19 ≡ −4이므로 19<sup>2</sup> ≡ 16, 19<sup>4</sup> ≡ 256 ≡ 3, 19<sup>6</sup> ≡ 3 × 16 = 48 ≡ 2 (mod 23).</p>
+
+<ul>
+<li>양쪽 결과가 같은 이유: B<sup>a</sup> = (g<sup>b</sup>)<sup>a</sup> = g<sup>ab</sup> = (g<sup>a</sup>)<sup>b</sup> = A<sup>b</sup> (mod p).</li>
+<li>도청자는 p, g, A, B를 모두 본다. 그러나 K = g<sup>ab</sup>를 만들려면 a나 b가 필요하고, A = g<sup>a</sup> mod p에서 a를 구하는 것이 이산대수 문제다.</li>
+<li>K는 한 번도 전송되지 않는다. 이렇게 만든 K를 대칭키(세션키)로 써서 이후 통신을 암호화한다.</li>
+<li>세션마다 a, b를 새로 뽑아 쓰고 버리는 방식을 임시(ephemeral) DH, 곧 DHE라 한다. 나중에 장기 개인키가 유출되어도 과거 세션의 키는 복원되지 않는다. 이 성질이 <strong>전방향 안전성</strong>(perfect forward secrecy, PFS)이다.</li>
+</ul>
+
+<h3>약점: 중간자 공격</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 405" role="img" aria-labelledby="f16t" xmlns="http://www.w3.org/2000/svg"><title id="f16t">Diffie-Hellman에 대한 중간자 공격</title><defs><marker id="ah16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ah16b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="10" width="180" height="34" rx="6" class="bx-plain"/>
+<text x="110" y="32" class="t-c t-b">Alice  (a = 6)</text>
+<rect x="270" y="10" width="180" height="34" rx="6" class="bx-cipher"/>
+<text x="360" y="32" class="t-c t-b">Mallory  (m = 13)</text>
+<rect x="520" y="10" width="180" height="34" rx="6" class="bx-plain"/>
+<text x="610" y="32" class="t-c t-b">Bob  (b = 15)</text>
+<path d="M110 44 L110 165" class="ln-dash"/>
+<path d="M360 44 L360 165" class="ln-dash"/>
+<path d="M610 44 L610 165" class="ln-dash"/>
+<path d="M110 80 L360 80" class="ln" marker-end="url(#ah16)"/>
+<text x="235" y="73" class="t-c t-s">A = 5⁶ mod 23 = 8</text>
+<path d="M360 80 L610 80" class="ln-bad" marker-end="url(#ah16b)"/>
+<text x="485" y="73" class="t-c t-s">M = 5¹³ mod 23 = 21</text>
+<path d="M610 130 L360 130" class="ln" marker-end="url(#ah16)"/>
+<text x="485" y="123" class="t-c t-s">B = 5¹⁵ mod 23 = 19</text>
+<path d="M360 130 L110 130" class="ln-bad" marker-end="url(#ah16b)"/>
+<text x="235" y="123" class="t-c t-s">M = 21 (B인 척)</text>
+<text x="360" y="100" class="t-c t-bad">가로챔</text>
+<rect x="20" y="165" width="180" height="50" rx="6" class="bx-proc"/>
+<text x="110" y="186.5" class="t-c">K₁ = M^a mod p</text>
+<text x="110" y="203.5" class="t-c">= 21⁶ mod 23 = 18</text>
+<rect x="235" y="165" width="250" height="66" rx="6" class="bx-cipher"/>
+<text x="360" y="186" class="t-c">K₁ = A^m = 8¹³ mod 23 = 18</text>
+<text x="360" y="203" class="t-c">K₂ = B^m = 19¹³ mod 23 = 7</text>
+<text x="360" y="220" class="t-c t-s">두 키를 모두 가진다</text>
+<rect x="520" y="165" width="180" height="50" rx="6" class="bx-proc"/>
+<text x="610" y="186.5" class="t-c">K₂ = M^b mod p</text>
+<text x="610" y="203.5" class="t-c">= 21¹⁵ mod 23 = 7</text>
+<rect x="20" y="258" width="180" height="44" rx="6" class="bx-plain"/>
+<text x="110" y="285" class="t-c">E(K₁, 메시지) 전송</text>
+<path d="M200 280 L260 280" class="ln" marker-end="url(#ah16)"/>
+<rect x="260" y="250" width="200" height="60" rx="6" class="bx-cipher"/>
+<text x="360" y="276.5" class="t-c">K₁로 복호화 → 열람 · 변조</text>
+<text x="360" y="293.5" class="t-c">→ K₂로 다시 암호화</text>
+<path d="M460 280 L520 280" class="ln-bad" marker-end="url(#ah16b)"/>
+<rect x="520" y="258" width="180" height="44" rx="6" class="bx-plain"/>
+<text x="610" y="285" class="t-c">K₂로 복호화: 정상 수신</text>
+<rect x="40" y="330" width="640" height="58" rx="6" class="bx-note"/>
+<text x="360" y="355.5" class="t-c t-b">원인: 받은 공개값이 "누구의 것인지" 확인할 방법이 없다(인증 부재)</text>
+<text x="360" y="372.5" class="t-c t-s">Alice와 Bob은 서로 직접 키를 나눴다고 믿는다. 이산대수 문제가 풀린 것이 아니다.</text>
+</svg>
+<figcaption><b>그림 4-16</b> 인증이 없는 DH에 대한 중간자 공격(MITM). Mallory는 양쪽과 각각 키를 맺고 가운데에서 복호화·재암호화한다.</figcaption>
+</figure>
+
+<p>DH는 상대가 보낸 공개값이 정말 그 사람의 것인지 확인하지 않는다. 공격자 Mallory가 통신 경로 가운데에 끼어들어 Alice에게는 Bob인 척, Bob에게는 Alice인 척 자기 공개값 M을 보내면, Alice와 Mallory 사이에 K₁, Mallory와 Bob 사이에 K₂가 따로 만들어진다. Mallory는 Alice의 암호문을 K₁로 풀어 읽거나 고친 뒤 K₂로 다시 암호화해 Bob에게 넘긴다. 양쪽은 아무 이상도 느끼지 못한다. 이것이 <strong>중간자 공격</strong>(man-in-the-middle attack, MITM)이다.</p>
+
+<table>
+<thead><tr><th>DH의 약점</th><th>원인</th><th>대책</th></tr></thead>
+<tbody>
+<tr><th>중간자 공격</th><td>교환하는 공개값에 대한 <strong>인증이 없다</strong></td><td>공개값에 전자서명을 붙인다(인증된 DH, STS). 공개키 인증서를 쓴다.</td></tr>
+<tr><th>서비스 거부(DoS)</th><td>거듭제곱 계산이 무겁다. 공격자가 위조한 요청을 대량으로 보내면 서버가 계산에 자원을 소진한다.</td><td>계산 전에 쿠키를 주고받아 상대가 실제로 응답하는지 먼저 확인한다(IKE).</td></tr>
+<tr><th>재전송·반사</th><td>메시지에 신선함을 보증하는 값이 없다</td><td>난스(nonce)를 포함한다.</td></tr>
+</tbody>
+</table>
+
+<h3>대책: 인증된 Diffie-Hellman</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+중간자 공격은 이산대수 문제를 푼 것이 아니다. "이 공개값을 누가 보냈는가"를 확인하지 않는 빈틈을 이용했을 뿐이다. 그렇다면 공개값에 보낸 사람의 전자서명을 붙이고, 서명 검증에 쓸 공개키는 인증서로 확인하면 된다. STS(Station-to-Station) 프로토콜이 이 방식을 정리한 것이며, TLS와 IPsec(IKE)의 키 교환도 같은 원리로 DH 공개값에 서명한다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 345" role="img" aria-labelledby="f17t" xmlns="http://www.w3.org/2000/svg"><title id="f17t">인증된 Diffie-Hellman(STS)</title><defs><marker id="ah17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="10" width="180" height="44" rx="6" class="bx-plain"/>
+<text x="110" y="28.5" class="t-c t-b">Alice</text>
+<text x="110" y="45.5" class="t-c t-s">서명용 개인키 + 인증서 Cert_A</text>
+<rect x="520" y="10" width="180" height="44" rx="6" class="bx-plain"/>
+<text x="610" y="28.5" class="t-c t-b">Bob</text>
+<text x="610" y="45.5" class="t-c t-s">서명용 개인키 + 인증서 Cert_B</text>
+<path d="M110 54 L110 240" class="ln-dash"/>
+<path d="M610 54 L610 240" class="ln-dash"/>
+<path d="M110 88 L610 88" class="ln" marker-end="url(#ah17)"/>
+<text x="360" y="81" class="t-c">① g^a mod p</text>
+<path d="M610 140 L110 140" class="ln" marker-end="url(#ah17)"/>
+<text x="360" y="133" class="t-c">② g^b mod p,  Cert_B,  E_K( Sig_B( g^b, g^a ) )</text>
+<text x="360" y="158" class="t-c t-s">Bob이 두 공개값에 자기 개인키로 서명하고 K로 암호화</text>
+<path d="M110 200 L610 200" class="ln" marker-end="url(#ah17)"/>
+<text x="360" y="193" class="t-c">③ Cert_A,  E_K( Sig_A( g^a, g^b ) )</text>
+<text x="360" y="218" class="t-c t-s">Alice도 같은 방식으로 응답 (K = g^ab mod p)</text>
+<rect x="20" y="240" width="330" height="60" rx="6" class="bx-proc"/>
+<text x="185" y="258" class="t-c t-b">검증</text>
+<text x="185" y="275" class="t-c t-s">인증서의 공개키로 상대의 서명을 확인한다</text>
+<text x="185" y="292" class="t-c t-s">서명된 g^a, g^b가 내가 주고받은 값과 같은가</text>
+<rect x="370" y="240" width="330" height="60" rx="6" class="bx-cipher"/>
+<text x="535" y="258" class="t-c t-b">Mallory가 공개값을 바꾸면</text>
+<text x="535" y="275" class="t-c t-s">Bob의 개인키가 없어 서명을 만들 수 없다</text>
+<text x="535" y="292" class="t-c t-s">→ 검증 실패, 연결 중단</text>
+<text x="360" y="328" class="t-c t-s">STS(Station-to-Station) = DH + 전자서명 + 인증서</text>
+</svg>
+<figcaption><b>그림 4-17</b> 대책: 인증된 DH. STS 프로토콜은 주고받은 공개값에 전자서명을 붙여 출처를 확인한다(단순화).</figcaption>
+</figure>
+
+<p>Mallory가 g<sup>b</sup>를 자기 값으로 바꾸면 Bob의 서명과 맞지 않게 되고, Bob의 개인키가 없으므로 새 서명을 만들 수도 없다. Alice는 검증에 실패한 연결을 끊는다.</p>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>DH의 수학적 근거는 <strong>이산대수</strong>다. 소인수분해가 아니다.</li>
+<li>DH는 키 교환 전용이다. DH만으로는 메시지 암호화도 전자서명도 하지 못한다.</li>
+<li>DH가 취약한 공격은 <strong>중간자 공격</strong>이고 원인은 <strong>인증의 부재</strong>다. "키 길이가 짧아서"가 아니다.</li>
+<li>중간자 공격(man-in-the-middle)과 2DES의 중간 일치 공격(meet-in-the-middle)을 혼동하지 않는다.</li>
+<li>공개되는 값은 p, g, A, B이고 비밀인 값은 a, b, K다. "g를 비밀로 한다"는 보기는 틀렸다.</li>
+<li>계산 문제에서 공유키는 "상대의 공개값을 내 비밀값만큼 거듭제곱"한 것이다. 자기 공개값을 거듭제곱하지 않도록 주의한다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 5 -->
+<h2 id="s5">5. RSA</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+Diffie-Hellman 논문은 "공개키로 암호화하고 개인키로 복호화한다"는 개념을 제시했지만 그것을 실현하는 함수는 내놓지 못했다. 1977년 리베스트(Rivest), 샤미르(Shamir), 애들먼(Adleman)이 큰 수의 소인수분해가 어렵다는 사실을 트랩도어로 삼아 최초의 실용적인 공개키 암호를 만들었다. RSA는 <strong>암호화와 전자서명을 모두</strong> 할 수 있어 사실상의 표준이 됐다. 남은 문제는 속도가 느리다는 것, 그리고 수식 그대로 쓰면 여러 공격에 뚫린다는 것이다.
+</div>
+
+<h3>키 생성</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 385" role="img" aria-labelledby="f18t" xmlns="http://www.w3.org/2000/svg"><title id="f18t">RSA 키 생성</title><defs><marker id="ah18" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="15" width="310" height="44" rx="6" class="bx-proc"/>
+<text x="175" y="42" class="t-c">① 큰 소수 p, q를 고른다</text>
+<rect x="380" y="15" width="320" height="44" rx="6" class="bx-key"/>
+<text x="540" y="42" class="t-c">p = 11,  q = 13</text>
+<path d="M330 37 L380 37" class="ln" marker-end="url(#ah18)"/>
+<path d="M175 59 L175 73" class="ln" marker-end="url(#ah18)"/>
+<rect x="20" y="73" width="310" height="44" rx="6" class="bx-proc"/>
+<text x="175" y="100" class="t-c">② n = p × q 계산</text>
+<rect x="380" y="73" width="320" height="44" rx="6" class="bx-plain"/>
+<text x="540" y="100" class="t-c">n = 11 × 13 = 143</text>
+<path d="M330 95 L380 95" class="ln" marker-end="url(#ah18)"/>
+<path d="M175 117 L175 131" class="ln" marker-end="url(#ah18)"/>
+<rect x="20" y="131" width="310" height="44" rx="6" class="bx-proc"/>
+<text x="175" y="158" class="t-c">③ φ(n) = (p − 1)(q − 1) 계산</text>
+<rect x="380" y="131" width="320" height="44" rx="6" class="bx-key"/>
+<text x="540" y="158" class="t-c">φ(143) = 10 × 12 = 120</text>
+<path d="M330 153 L380 153" class="ln" marker-end="url(#ah18)"/>
+<path d="M175 175 L175 189" class="ln" marker-end="url(#ah18)"/>
+<rect x="20" y="189" width="310" height="44" rx="6" class="bx-proc"/>
+<text x="175" y="216" class="t-c">④ φ(n)과 서로소인 e 선택 (1 &lt; e &lt; φ(n))</text>
+<rect x="380" y="189" width="320" height="44" rx="6" class="bx-plain"/>
+<text x="540" y="216" class="t-c">e = 7   (gcd(7, 120) = 1)</text>
+<path d="M330 211 L380 211" class="ln" marker-end="url(#ah18)"/>
+<path d="M175 233 L175 247" class="ln" marker-end="url(#ah18)"/>
+<rect x="20" y="247" width="310" height="44" rx="6" class="bx-proc"/>
+<text x="175" y="274" class="t-c">⑤ e·d ≡ 1 (mod φ(n))인 d 계산</text>
+<rect x="380" y="247" width="320" height="44" rx="6" class="bx-key"/>
+<text x="540" y="274" class="t-c">d = 103   (7 × 103 = 721 = 6 × 120 + 1)</text>
+<path d="M330 269 L380 269" class="ln" marker-end="url(#ah18)"/>
+<rect x="20" y="312" width="330" height="54" rx="6" class="bx-plain"/>
+<text x="185" y="335.5" class="t-c t-b">공개키 (n, e) = (143, 7)</text>
+<text x="185" y="352.5" class="t-c t-s">누구에게나 공개</text>
+<rect x="370" y="312" width="330" height="54" rx="6" class="bx-key"/>
+<text x="535" y="335.5" class="t-c t-b">개인키 d = 103</text>
+<text x="535" y="352.5" class="t-c t-s">p, q, φ(n)도 비밀 (새면 d가 계산된다)</text>
+</svg>
+<figcaption><b>그림 4-18</b> RSA 키 생성 다섯 단계를 p = 11, q = 13으로 따라가기. 노란 상자는 비밀로 지켜야 하는 값이다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>단계</th><th>내용</th><th>예</th><th>공개 여부</th></tr></thead>
+<tbody>
+<tr><th>①</th><td>서로 다른 큰 소수 p, q를 고른다.</td><td>p = 11, q = 13</td><td>비밀</td></tr>
+<tr><th>②</th><td>n = p × q. n을 법(modulus)이라 한다. "RSA 2048비트"는 n의 길이다.</td><td>n = 143</td><td><strong>공개</strong></td></tr>
+<tr><th>③</th><td>φ(n) = (p − 1)(q − 1)</td><td>φ(n) = 120</td><td>비밀</td></tr>
+<tr><th>④</th><td>1 &lt; e &lt; φ(n)이고 gcd(e, φ(n)) = 1인 e를 고른다. 실제로는 65537(2<sup>16</sup> + 1)을 주로 쓴다.</td><td>e = 7</td><td><strong>공개</strong></td></tr>
+<tr><th>⑤</th><td>e × d ≡ 1 (mod φ(n))인 d를 구한다(확장 유클리드).</td><td>d = 103</td><td>비밀</td></tr>
+</tbody>
+</table>
+
+<p><strong>공개키는 (n, e), 개인키는 d</strong>다. e를 고를 때 φ(n)과 서로소여야 하는 이유는 그래야 역원 d가 존재하기 때문이다. 이 예에서 e = 3은 쓸 수 없다(gcd(3, 120) = 3).</p>
+
+<h3>암호화와 복호화</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 290" role="img" aria-labelledby="f19t" xmlns="http://www.w3.org/2000/svg"><title id="f19t">RSA 암호화와 복호화</title><defs><marker id="ah19" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="110" y="12" width="180" height="40" rx="6" class="bx-plain"/>
+<text x="200" y="37" class="t-c">Bob의 공개키 (143, 7)</text>
+<rect x="425" y="12" width="180" height="40" rx="6" class="bx-key"/>
+<text x="515" y="37" class="t-c">Bob의 개인키 d = 103</text>
+<rect x="10" y="92" width="80" height="50" rx="6" class="bx-plain"/>
+<text x="50" y="113.5" class="t-c">평문</text>
+<text x="50" y="130.5" class="t-c">M = 9</text>
+<rect x="120" y="84" width="160" height="66" rx="6" class="bx-proc"/>
+<text x="200" y="105" class="t-c t-b">암호화</text>
+<text x="200" y="122" class="t-c">C = M^e mod n</text>
+<text x="200" y="139" class="t-c">= 9⁷ mod 143</text>
+<rect x="310" y="92" width="90" height="50" rx="6" class="bx-cipher"/>
+<text x="355" y="113.5" class="t-c">암호문</text>
+<text x="355" y="130.5" class="t-c">C = 48</text>
+<rect x="430" y="84" width="170" height="66" rx="6" class="bx-proc"/>
+<text x="515" y="105" class="t-c t-b">복호화</text>
+<text x="515" y="122" class="t-c">M = C^d mod n</text>
+<text x="515" y="139" class="t-c">= 48¹⁰³ mod 143</text>
+<rect x="630" y="92" width="80" height="50" rx="6" class="bx-plain"/>
+<text x="670" y="113.5" class="t-c">평문</text>
+<text x="670" y="130.5" class="t-c">M = 9</text>
+<path d="M90 117 L120 117" class="ln" marker-end="url(#ah19)"/>
+<path d="M280 117 L310 117" class="ln" marker-end="url(#ah19)"/>
+<path d="M400 117 L430 117" class="ln" marker-end="url(#ah19)"/>
+<path d="M600 117 L630 117" class="ln" marker-end="url(#ah19)"/>
+<path d="M200 52 L200 84" class="ln" marker-end="url(#ah19)"/>
+<path d="M515 52 L515 84" class="ln" marker-end="url(#ah19)"/>
+<text x="50" y="162" class="t-c t-s">Alice</text>
+<text x="670" y="162" class="t-c t-s">Bob</text>
+<rect x="60" y="185" width="600" height="88" rx="6" class="bx-note"/>
+<text x="360" y="208.5" class="t-c t-b">왜 원래대로 돌아오는가</text>
+<text x="360" y="225.5" class="t-c">(M^e)^d = M^(ed) = M^(k·φ(n) + 1) ≡ 1^k × M = M (mod n)</text>
+<text x="360" y="242.5" class="t-c t-s">e·d ≡ 1 (mod φ(n))과 오일러 정리 M^φ(n) ≡ 1 (mod n)을 쓴다</text>
+<text x="360" y="259.5" class="t-c t-s">이 예에서는 7 × 103 = 721 = 6 × 120 + 1</text>
+</svg>
+<figcaption><b>그림 4-19</b> RSA 암호화·복호화 예. 평문 9를 공개키 (143, 7)로 암호화하면 48, 개인키 103으로 복호화하면 다시 9가 된다.</figcaption>
+</figure>
+
+<ul>
+<li><strong>암호화</strong>: C = M<sup>e</sup> mod n. 평문 M은 n보다 작은 수여야 한다.</li>
+<li><strong>복호화</strong>: M = C<sup>d</sup> mod n.</li>
+<li>예의 암호화 계산: 9<sup>2</sup> = 81, 9<sup>4</sup> ≡ 126, 9<sup>7</sup> = 9<sup>4</sup> × 9<sup>2</sup> × 9 ≡ 126 × 81 × 9 ≡ 53 × 9 = 477 ≡ <strong>48</strong> (mod 143).</li>
+<li>예의 복호화 검산: 48<sup>103</sup> mod 143은 p, q로 나눠 보면 쉽다. mod 11에서 48 ≡ 4이고 지수는 103 mod 10 = 3이므로 4<sup>3</sup> = 64 ≡ 9. mod 13에서 48 ≡ 9이고 지수는 103 mod 12 = 7이므로 9<sup>7</sup> ≡ 9. 두 조건(mod 11에서 9, mod 13에서 9)을 만족하는 143 미만의 수는 <strong>9</strong>다. 실제 구현도 이렇게 중국인의 나머지 정리(CRT)로 복호화를 빠르게 한다.</li>
+</ul>
+
+<h4>연습용 작은 수 예제</h4>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th class="c">p, q</th><th class="c">n</th><th class="c">φ(n)</th><th class="c">e</th><th class="c">d</th><th class="c">평문 M</th><th class="c">암호문 C = M<sup>e</sup> mod n</th></tr></thead>
+<tbody>
+<tr><td class="c">3, 11</td><td class="c">33</td><td class="c">20</td><td class="c">3</td><td class="c">7</td><td class="c">4</td><td class="c">4<sup>3</sup> = 64 → 31</td></tr>
+<tr><td class="c">5, 11</td><td class="c">55</td><td class="c">40</td><td class="c">3</td><td class="c">27</td><td class="c">8</td><td class="c">8<sup>3</sup> = 512 → 17</td></tr>
+<tr><td class="c">7, 11</td><td class="c">77</td><td class="c">60</td><td class="c">13</td><td class="c">37</td><td class="c">5</td><td class="c">26</td></tr>
+<tr><td class="c">11, 13</td><td class="c">143</td><td class="c">120</td><td class="c">7</td><td class="c">103</td><td class="c">9</td><td class="c">48</td></tr>
+<tr><td class="c">17, 11</td><td class="c">187</td><td class="c">160</td><td class="c">7</td><td class="c">23</td><td class="c">88</td><td class="c">11</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>서명에도 쓴다</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 195" role="img" aria-labelledby="f20t" xmlns="http://www.w3.org/2000/svg"><title id="f20t">RSA 서명과 검증</title><defs><marker id="ah20" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="110" y="12" width="180" height="40" rx="6" class="bx-key"/>
+<text x="200" y="37" class="t-c">Alice의 개인키 d = 103</text>
+<rect x="425" y="12" width="180" height="40" rx="6" class="bx-plain"/>
+<text x="515" y="37" class="t-c">Alice의 공개키 (143, 7)</text>
+<rect x="10" y="92" width="80" height="50" rx="6" class="bx-plain"/>
+<text x="50" y="113.5" class="t-c">해시값</text>
+<text x="50" y="130.5" class="t-c">h = 42</text>
+<rect x="120" y="84" width="160" height="66" rx="6" class="bx-proc"/>
+<text x="200" y="105" class="t-c t-b">서명 생성</text>
+<text x="200" y="122" class="t-c">S = h^d mod n</text>
+<text x="200" y="139" class="t-c">= 42¹⁰³ mod 143</text>
+<rect x="310" y="92" width="90" height="50" rx="6" class="bx-note"/>
+<text x="355" y="113.5" class="t-c">서명</text>
+<text x="355" y="130.5" class="t-c">S = 3</text>
+<rect x="430" y="84" width="170" height="66" rx="6" class="bx-proc"/>
+<text x="515" y="105" class="t-c t-b">서명 검증</text>
+<text x="515" y="122" class="t-c">S^e mod n</text>
+<text x="515" y="139" class="t-c">= 3⁷ mod 143 = 42</text>
+<rect x="630" y="92" width="80" height="50" rx="6" class="bx-plain"/>
+<text x="670" y="113.5" class="t-c">h와 같다</text>
+<text x="670" y="130.5" class="t-c">→ 유효</text>
+<path d="M90 117 L120 117" class="ln" marker-end="url(#ah20)"/>
+<path d="M280 117 L310 117" class="ln" marker-end="url(#ah20)"/>
+<path d="M400 117 L430 117" class="ln" marker-end="url(#ah20)"/>
+<path d="M600 117 L630 117" class="ln" marker-end="url(#ah20)"/>
+<path d="M200 52 L200 84" class="ln" marker-end="url(#ah20)"/>
+<path d="M515 52 L515 84" class="ln" marker-end="url(#ah20)"/>
+<text x="360" y="180" class="t-c t-s">3⁷ = 2187 = 15 × 143 + 42.  개인키로 만들고 공개키로 확인한다(암호화와 반대 방향).</text>
+</svg>
+<figcaption><b>그림 4-20</b> RSA 서명 예. 해시값 42를 개인키 103으로 서명하면 3, 공개키 7로 검증하면 다시 42가 나온다.</figcaption>
+</figure>
+
+<p>RSA는 키를 쓰는 순서를 뒤집으면 전자서명이 된다. 서명 S = h<sup>d</sup> mod n(개인키), 검증은 S<sup>e</sup> mod n이 h와 같은지 확인(공개키)한다. h는 메시지의 해시값이다. e가 작으므로 <strong>암호화와 서명 검증은 빠르고</strong>, d가 크므로 <strong>복호화와 서명 생성은 느리다.</strong></p>
+
+<h3>안전성 근거와 권장 키 길이</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 245" role="img" aria-labelledby="f21t" xmlns="http://www.w3.org/2000/svg"><title id="f21t">RSA의 안전성 근거</title><defs><marker id="ah21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ah21b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="24" class="t-c t-b">RSA를 깨려면: 공개된 n에서 개인키 d까지</text>
+<rect x="20" y="110" width="120" height="50" rx="6" class="bx-plain"/>
+<text x="80" y="140" class="t-c">n = 143</text>
+<rect x="270" y="110" width="130" height="50" rx="6" class="bx-key"/>
+<text x="335" y="140" class="t-c">p = 11, q = 13</text>
+<rect x="450" y="110" width="110" height="50" rx="6" class="bx-key"/>
+<text x="505" y="140" class="t-c">φ(n) = 120</text>
+<rect x="610" y="110" width="90" height="50" rx="6" class="bx-key"/>
+<text x="655" y="140" class="t-c">d = 103</text>
+<path d="M140 135 L270 135" class="ln-bad" marker-end="url(#ah21b)"/>
+<path d="M400 135 L450 135" class="ln" marker-end="url(#ah21)"/>
+<path d="M560 135 L610 135" class="ln" marker-end="url(#ah21)"/>
+<text x="205" y="126" class="t-c t-bad">소인수분해</text>
+<text x="205" y="156" class="t-c t-s">어렵다(여기가 벽)</text>
+<text x="425" y="126" class="t-c t-s">쉽다</text>
+<text x="585" y="126" class="t-c t-s">쉽다</text>
+<text x="80" y="98" class="t-c t-s">공개</text>
+<text x="485" y="98" class="t-c t-s">비밀</text>
+<rect x="20" y="190" width="330" height="40" rx="6" class="bx-proc"/>
+<text x="185" y="215" class="t-c t-s">n이 충분히 크면(2048비트 이상) 첫 단계에서 막힌다</text>
+<rect x="370" y="190" width="330" height="40" rx="6" class="bx-cipher"/>
+<text x="535" y="215" class="t-c t-s">p, q, φ(n), d 중 하나라도 새면 전부 무너진다</text>
+</svg>
+<figcaption><b>그림 4-21</b> RSA의 안전성 근거. 공개된 n에서 개인키 d에 이르는 길의 첫 단계인 소인수분해가 막혀 있다.</figcaption>
+</figure>
+
+<p>RSA의 안전성은 <strong>큰 수의 소인수분해가 어렵다</strong>는 데 있다. n을 인수분해해 p, q를 얻으면 φ(n)과 d가 차례로 계산된다. 따라서 p, q, φ(n)은 d와 똑같이 비밀로 지켜야 한다.</p>
+
+<table>
+<thead><tr><th>n의 길이</th><th class="c">보안 강도</th><th>평가</th></tr></thead>
+<tbody>
+<tr><td>1024비트</td><td class="c">80비트</td><td>더 이상 안전하지 않다. 사용 금지.</td></tr>
+<tr><td><strong>2048비트</strong></td><td class="c">112비트</td><td>현재의 최소 권장 길이. NIST SP 800-57 기준으로 2030년까지 허용.</td></tr>
+<tr><td>3072비트</td><td class="c">128비트</td><td>2031년 이후에도 쓸 수 있는 길이. AES-128과 같은 강도.</td></tr>
+</tbody>
+</table>
+
+<h3>RSA에 대한 공격</h3>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>분류</th><th>공격</th><th>원리</th><th>대책</th></tr></thead>
+<tbody>
+<tr><th rowspan="5">수학적 공격</th><td>소인수분해 공격</td><td>n을 p와 q로 인수분해한다. 가장 빠른 방법은 수체 체(NFS).</td><td>n을 2048비트 이상으로. p와 q는 비슷한 길이로 하되 차이가 충분히 크게.</td></tr>
+<tr><td>작은 공개 지수 공격</td><td>e가 작고(예: 3) 같은 평문을 여러 수신자에게 패딩 없이 보내면 CRT로 평문이 복원된다. M<sup>e</sup> &lt; n이면 그냥 e제곱근을 구하면 된다.</td><td>e = 65537 사용, 난수 패딩(OAEP).</td></tr>
+<tr><td>작은 개인 지수 공격</td><td>복호화를 빠르게 하려고 d를 작게 잡으면 연분수로 d가 복원된다(위너 공격).</td><td>d를 충분히 크게.</td></tr>
+<tr><td>공통 법 공격</td><td>여러 사용자가 같은 n을 쓰고 e만 다르게 하면, 같은 평문의 두 암호문에서 평문이 계산된다.</td><td>사용자마다 n을 따로 생성.</td></tr>
+<tr><td>전수조사</td><td>가능한 d를 모두 시도한다.</td><td>키 길이가 충분하면 현실성이 없다.</td></tr>
+<tr><th>부채널 공격</th><td><strong>타이밍 공격</strong></td><td>복호화(서명)에 걸리는 시간이 개인키 비트에 따라 달라지는 것을 측정해 d를 추정한다. 전력 분석, 오류 주입도 같은 계열.</td><td>블라인딩, 상수 시간 구현, 임의 지연.</td></tr>
+<tr><th>프로토콜 공격</th><td><strong>선택 암호문 공격(CCA)</strong></td><td>RSA의 곱셈 성질을 이용해 변형한 암호문을 복호화시키고 그 결과에서 원래 평문을 얻는다.</td><td><strong>OAEP 패딩.</strong></td></tr>
+</tbody>
+</table>
+</div>
+
+<h4>타이밍 공격</h4>
+
+<figure class="fig">
+<svg viewBox="0 0 720 255" role="img" aria-labelledby="f22t" xmlns="http://www.w3.org/2000/svg"><title id="f22t">RSA 타이밍 공격</title><defs><marker id="ah22" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="22" class="t-c t-b">개인키 d = 103 = 1100111₂ 로 거듭제곱할 때의 연산</text>
+<rect x="35" y="58" width="55" height="38" rx="3" class="bx-proc"/>
+<text x="62.5" y="82" class="t-c">제곱</text>
+<rect x="90" y="58" width="55" height="38" rx="3" class="bx-cipher"/>
+<text x="117.5" y="82" class="t-c">곱셈</text>
+<text x="90" y="50" class="t-c t-b">1</text>
+<text x="90" y="114" class="t-c t-s">길다</text>
+<rect x="145" y="58" width="55" height="38" rx="3" class="bx-proc"/>
+<text x="172.5" y="82" class="t-c">제곱</text>
+<rect x="200" y="58" width="55" height="38" rx="3" class="bx-cipher"/>
+<text x="227.5" y="82" class="t-c">곱셈</text>
+<text x="200" y="50" class="t-c t-b">1</text>
+<text x="200" y="114" class="t-c t-s">길다</text>
+<rect x="255" y="58" width="50" height="38" rx="3" class="bx-proc"/>
+<text x="280" y="82" class="t-c">제곱</text>
+<text x="280" y="50" class="t-c t-b">0</text>
+<text x="280" y="114" class="t-c t-s">짧다</text>
+<rect x="305" y="58" width="50" height="38" rx="3" class="bx-proc"/>
+<text x="330" y="82" class="t-c">제곱</text>
+<text x="330" y="50" class="t-c t-b">0</text>
+<text x="330" y="114" class="t-c t-s">짧다</text>
+<rect x="355" y="58" width="55" height="38" rx="3" class="bx-proc"/>
+<text x="382.5" y="82" class="t-c">제곱</text>
+<rect x="410" y="58" width="55" height="38" rx="3" class="bx-cipher"/>
+<text x="437.5" y="82" class="t-c">곱셈</text>
+<text x="410" y="50" class="t-c t-b">1</text>
+<text x="410" y="114" class="t-c t-s">길다</text>
+<rect x="465" y="58" width="55" height="38" rx="3" class="bx-proc"/>
+<text x="492.5" y="82" class="t-c">제곱</text>
+<rect x="520" y="58" width="55" height="38" rx="3" class="bx-cipher"/>
+<text x="547.5" y="82" class="t-c">곱셈</text>
+<text x="520" y="50" class="t-c t-b">1</text>
+<text x="520" y="114" class="t-c t-s">길다</text>
+<rect x="575" y="58" width="55" height="38" rx="3" class="bx-proc"/>
+<text x="602.5" y="82" class="t-c">제곱</text>
+<rect x="630" y="58" width="55" height="38" rx="3" class="bx-cipher"/>
+<text x="657.5" y="82" class="t-c">곱셈</text>
+<text x="630" y="50" class="t-c t-b">1</text>
+<text x="630" y="114" class="t-c t-s">길다</text>
+<text x="360" y="144" class="t-c t-s">공격자는 구간별 처리 시간(또는 소비 전력)을 정밀하게 측정한다</text>
+<rect x="60" y="160" width="280" height="60" rx="6" class="bx-cipher"/>
+<text x="200" y="186.5" class="t-c t-b">타이밍 공격 (부채널 공격)</text>
+<text x="200" y="203.5" class="t-c t-s">긴 구간 = 1, 짧은 구간 = 0 → d 복원</text>
+<rect x="380" y="160" width="280" height="60" rx="6" class="bx-proc"/>
+<text x="520" y="186.5" class="t-c t-b">대책</text>
+<text x="520" y="203.5" class="t-c t-s">블라인딩, 상수 시간 구현, 임의 지연</text>
+<text x="360" y="243" class="t-c t-s">소인수분해를 푸는 것이 아니라 구현에서 새는 시간 정보를 이용한다.</text>
+</svg>
+<figcaption><b>그림 4-22</b> 타이밍 공격. 개인키 비트가 1이면 곱셈이 한 번 더 들어가 시간이 길어지는 점을 이용한다(단순화).</figcaption>
+</figure>
+
+<p>제곱-곱 방식에서는 지수의 비트가 1일 때만 곱셈이 추가된다. 따라서 연산 시간이나 소비 전력의 굴곡이 개인키 d의 비트열을 그대로 비춘다. 1996년 코처(Kocher)가 발표한 이 공격은 알고리즘이 아니라 구현을 노리는 <strong>부채널 공격</strong>이다. 대책은 세 가지다.</p>
+<ul>
+<li><strong>블라인딩</strong>(blinding): 복호화하기 전에 암호문에 난수 r<sup>e</sup>를 곱해 두고, 복호화 뒤 r로 나눈다. 공격자가 아는 입력과 실제 연산 대상의 관계가 끊어진다.</li>
+<li><strong>상수 시간 구현</strong>: 비트가 0이든 1이든 같은 연산을 수행해 시간이 일정하게 만든다.</li>
+<li><strong>임의 지연</strong>: 무작위 지연을 넣어 측정을 어렵게 한다.</li>
+</ul>
+
+<h4>선택 암호문 공격</h4>
+
+<figure class="fig">
+<svg viewBox="0 0 720 335" role="img" aria-labelledby="f23t" xmlns="http://www.w3.org/2000/svg"><title id="f23t">RSA 선택 암호문 공격</title><defs><marker id="ah23" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ah23b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="22" class="t-c t-b">교과서 RSA의 곱셈 성질을 이용한 선택 암호문 공격  (n = 143, e = 7)</text>
+<rect x="20" y="40" width="340" height="44" rx="6" class="bx-cipher"/>
+<text x="190" y="67" class="t-c">① 도청한 암호문 C = 48 (평문 M은 모른다)</text>
+<rect x="20" y="100" width="340" height="62" rx="6" class="bx-cipher"/>
+<text x="190" y="119" class="t-c">② 임의의 r = 2를 골라 암호문을 변형</text>
+<text x="190" y="136" class="t-c">C′ = C × r^e mod n</text>
+<text x="190" y="153" class="t-c">= 48 × 128 mod 143 = 138</text>
+<rect x="20" y="178" width="340" height="44" rx="6" class="bx-cipher"/>
+<text x="190" y="205" class="t-c">③ C′ = 138의 복호화를 요청한다</text>
+<rect x="20" y="240" width="340" height="44" rx="6" class="bx-cipher"/>
+<text x="190" y="267" class="t-c">④ 18 ÷ r = 18 ÷ 2 = 9 = M  → 평문 복구</text>
+<path d="M190 84 L190 100" class="ln" marker-end="url(#ah23)"/>
+<path d="M190 162 L190 178" class="ln" marker-end="url(#ah23)"/>
+<rect x="410" y="100" width="290" height="122" rx="6" class="bx-proc"/>
+<text x="555" y="140.5" class="t-c t-b">복호화 오라클(서버)</text>
+<text x="555" y="157.5" class="t-c">C′ ≠ C 이므로 의심 없이 처리</text>
+<text x="555" y="174.5" class="t-c">138¹⁰³ mod 143 = 18</text>
+<text x="555" y="191.5" class="t-c t-s">= M × r mod n 을 돌려준다</text>
+<path d="M360 200 L410 200" class="ln" marker-end="url(#ah23)"/>
+<path d="M555 222 L555 262 L360 262" class="ln-bad" marker-end="url(#ah23b)"/>
+<text x="360" y="304" class="t-c t-s">원리: (M × r)^e = M^e × r^e (mod n). 암호문에 r^e를 곱하면 평문에 r을 곱한 것과 같다.</text>
+<text x="360" y="323" class="t-c t-s">대책: OAEP 패딩 — 변형된 암호문은 복호화 뒤 형식 검사에서 걸러진다.</text>
+</svg>
+<figcaption><b>그림 4-23</b> 패딩 없는 RSA에 대한 선택 암호문 공격(CCA). 암호문을 변형해 복호화시킨 뒤 결과를 되돌려 원래 평문을 얻는다.</figcaption>
+</figure>
+
+<p>패딩 없는 RSA는 (M₁ × M₂)<sup>e</sup> = M₁<sup>e</sup> × M₂<sup>e</sup> (mod n)이 성립한다. 암호문끼리 곱하면 평문끼리 곱한 것의 암호문이 된다는 뜻이다(곱셈 준동형). 공격자는 표적 암호문 C에 r<sup>e</sup>를 곱한 C′을 만들어 복호화 서비스에 넣는다. C′은 C와 다른 값이라 서버는 거부할 이유가 없고, 돌려받은 M × r을 r로 나누면 M이 나온다. 그림의 예에서 "÷ 2"는 2의 역원을 곱하는 것이며, 18이 짝수라 그대로 나눠도 같은 값이다.</p>
+<p>현실에서는 서버가 평문을 직접 돌려주지 않아도, "패딩이 올바른가"에 대한 오류 응답의 차이만으로 같은 공격이 성립했다(PKCS #1 v1.5 패딩에 대한 블라이헨바허 공격, 1998년).</p>
+
+<h3>OAEP 패딩</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+수식 그대로의 RSA(교과서 RSA)는 두 가지 구조적 약점이 있다. 첫째, <strong>결정적</strong>이다. 같은 평문은 언제나 같은 암호문이 되므로 공격자가 평문 후보를 공개키로 암호화해 비교할 수 있다. 둘째, <strong>변형 가능</strong>하다. 암호문을 곱해 의미 있는 다른 암호문을 만들 수 있어 선택 암호문 공격이 된다. OAEP(Optimal Asymmetric Encryption Padding, 최적 비대칭 암호 패딩)는 암호화 전에 평문에 난수와 해시 기반 마스크를 섞어 두 약점을 함께 없앤다. PKCS #1 v2 이후의 표준 RSA 암호화 방식(RSAES-OAEP)이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 335" role="img" aria-labelledby="f24t" xmlns="http://www.w3.org/2000/svg"><title id="f24t">교과서 RSA와 OAEP</title><defs><marker id="ah24" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="175" y="22" class="t-c t-b">패딩 없는(교과서) RSA</text>
+<rect x="25" y="40" width="85" height="40" rx="6" class="bx-plain"/>
+<text x="67.5" y="65" class="t-c">M = 9</text>
+<rect x="140" y="40" width="80" height="40" rx="6" class="bx-proc"/>
+<text x="180" y="65" class="t-c">RSA</text>
+<rect x="250" y="40" width="85" height="40" rx="6" class="bx-cipher"/>
+<text x="292.5" y="65" class="t-c">C = 48</text>
+<path d="M110 60 L140 60" class="ln" marker-end="url(#ah24)"/>
+<path d="M220 60 L250 60" class="ln" marker-end="url(#ah24)"/>
+<rect x="25" y="96" width="85" height="40" rx="6" class="bx-plain"/>
+<text x="67.5" y="121" class="t-c">M = 9</text>
+<rect x="140" y="96" width="80" height="40" rx="6" class="bx-proc"/>
+<text x="180" y="121" class="t-c">RSA</text>
+<rect x="250" y="96" width="85" height="40" rx="6" class="bx-cipher"/>
+<text x="292.5" y="121" class="t-c">C = 48</text>
+<path d="M110 116 L140 116" class="ln" marker-end="url(#ah24)"/>
+<path d="M220 116 L250 116" class="ln" marker-end="url(#ah24)"/>
+<text x="175" y="160" class="t-c t-s">같은 평문 → 항상 같은 암호문(결정적)</text>
+<rect x="25" y="180" width="310" height="84" rx="6" class="bx-cipher"/>
+<text x="180" y="201.5" class="t-c t-b">문제</text>
+<text x="180" y="218.5" class="t-c t-s">추측한 평문을 암호화해 비교할 수 있다</text>
+<text x="180" y="235.5" class="t-c t-s">암호문을 곱해 변형할 수 있다(CCA)</text>
+<text x="180" y="252.5" class="t-c t-s">짧은 평문은 e제곱근으로 풀릴 수 있다</text>
+<path d="M358 10 L358 300" class="ln-dash"/>
+<text x="540" y="22" class="t-c t-b">RSA-OAEP</text>
+<rect x="380" y="38" width="170" height="36" rx="6" class="bx-plain"/>
+<text x="465" y="61" class="t-c">M ‖ 패딩</text>
+<rect x="590" y="38" width="110" height="36" rx="6" class="bx-key"/>
+<text x="645" y="61" class="t-c">난수 r</text>
+<path d="M465 74 L465 98" class="ln" marker-end="url(#ah24)"/>
+<circle cx="465" cy="110" r="12" class="bx"/>
+<path d="M458 110 L472 110 M465 103 L465 117" class="ln"/>
+<rect x="540" y="95" width="60" height="30" rx="6" class="bx-proc"/>
+<text x="570" y="115" class="t-c">G</text>
+<path d="M645 74 L645 110" class="ln"/>
+<path d="M645 110 L600 110" class="ln" marker-end="url(#ah24)"/>
+<path d="M540 110 L477 110" class="ln" marker-end="url(#ah24)"/>
+<circle cx="645" cy="110" r="3" class="ah"/>
+<path d="M645 110 L645 153" class="ln" marker-end="url(#ah24)"/>
+<circle cx="645" cy="165" r="12" class="bx"/>
+<path d="M638 165 L652 165 M645 158 L645 172" class="ln"/>
+<rect x="525" y="150" width="60" height="30" rx="6" class="bx-proc"/>
+<text x="555" y="170" class="t-c">H</text>
+<path d="M465 122 L465 165" class="ln"/>
+<circle cx="465" cy="165" r="3" class="ah"/>
+<path d="M465 165 L525 165" class="ln" marker-end="url(#ah24)"/>
+<path d="M585 165 L633 165" class="ln" marker-end="url(#ah24)"/>
+<path d="M465 165 L465 205" class="ln" marker-end="url(#ah24)"/>
+<path d="M645 177 L645 205" class="ln" marker-end="url(#ah24)"/>
+<rect x="380" y="205" width="170" height="36" rx="6" class="bx-cipher"/>
+<text x="465" y="228" class="t-c">X (가려진 데이터)</text>
+<rect x="590" y="205" width="110" height="36" rx="6" class="bx-cipher"/>
+<text x="645" y="228" class="t-c">Y (가려진 r)</text>
+<path d="M465 241 L465 265" class="ln" marker-end="url(#ah24)"/>
+<path d="M645 241 L645 265" class="ln" marker-end="url(#ah24)"/>
+<rect x="380" y="265" width="320" height="36" rx="6" class="bx-proc"/>
+<text x="540" y="288" class="t-c">RSA 암호화: C = (X ‖ Y)^e mod n</text>
+<text x="540" y="322" class="t-c t-s">r이 매번 달라 같은 평문도 다른 암호문이 된다</text>
+</svg>
+<figcaption><b>그림 4-24</b> 패딩 없는 RSA는 결정적이다. OAEP는 난수와 두 개의 마스크 함수(G, H)로 평문을 섞은 뒤 RSA에 넣는다(구조 단순화).</figcaption>
+</figure>
+
+<ul>
+<li>난수 r을 G로 늘인 값으로 평문을 가리고(X), 가려진 평문 X를 H에 넣은 값으로 r을 가린다(Y). X와 Y를 이어 붙여 RSA로 암호화한다.</li>
+<li>매번 r이 달라지므로 같은 평문도 다른 암호문이 된다(확률적 암호화).</li>
+<li>복호화 쪽은 X, Y에서 r과 평문을 복원한 뒤 패딩 형식이 맞는지 검사한다. 공격자가 암호문을 조금이라도 변형하면 형식이 깨져 복호화가 거부된다.</li>
+<li>서명 쪽에서 같은 역할을 하는 패딩은 PSS(Probabilistic Signature Scheme)다.</li>
+</ul>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>RSA의 근거는 <strong>소인수분해</strong>다. 이산대수가 아니다.</li>
+<li>공개키는 <strong>(n, e)</strong>, 개인키는 d. p, q, φ(n)은 공개하지 않는다. "n과 φ(n)을 공개한다"는 보기는 틀렸다.</li>
+<li>e는 <strong>φ(n)과 서로소</strong>여야 한다. "n과 서로소"로 바꿔 놓는다.</li>
+<li>d는 e × d ≡ 1 (mod <strong>φ(n)</strong>). "mod n"으로 바꿔 놓는다.</li>
+<li>타이밍 공격은 수학적 공격이 아니라 부채널 공격이다. 대책은 블라인딩·상수 시간·임의 지연이지 "키 길이 증가"가 아니다.</li>
+<li>선택 암호문 공격의 대책은 OAEP다. OAEP는 암호화용, PSS는 서명용 패딩이다.</li>
+<li>RSA는 암호화·서명·키 교환(키 전송)에 모두 쓸 수 있다. 다만 느리므로 긴 데이터를 직접 암호화하지 않는다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 6 -->
+<h2 id="s6">6. Rabin · ElGamal · ECC · 배낭 암호</h2>
+
+<h3>Rabin 암호</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+RSA는 "n을 인수분해하면 깨진다"는 것은 분명하지만, 거꾸로 "RSA를 깨는 것이 인수분해만큼 어렵다"는 것은 증명되지 않았다. 인수분해를 하지 않고 RSA를 깨는 지름길이 있을지도 모른다는 뜻이다. 1979년 라빈(Rabin)은 <strong>깨는 것이 소인수분해와 정확히 같은 난이도임이 증명되는</strong> 암호를 제안했다. 대가는 복호화 결과가 하나로 정해지지 않는다는 것이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 320" role="img" aria-labelledby="f25t" xmlns="http://www.w3.org/2000/svg"><title id="f25t">Rabin 암호의 동작 예</title><defs><marker id="ah25" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="12" width="330" height="40" rx="6" class="bx-key"/>
+<text x="185" y="37" class="t-c">개인키 p = 7, q = 11  (둘 다 4k + 3 꼴)</text>
+<rect x="370" y="12" width="330" height="40" rx="6" class="bx-plain"/>
+<text x="535" y="37" class="t-c">공개키 n = p × q = 77</text>
+<rect x="20" y="85" width="90" height="46" rx="6" class="bx-plain"/>
+<text x="65" y="113" class="t-c">M = 20</text>
+<rect x="150" y="78" width="230" height="60" rx="6" class="bx-proc"/>
+<text x="265" y="104.5" class="t-c t-b">암호화: C = M² mod n</text>
+<text x="265" y="121.5" class="t-c">20² = 400 mod 77 = 15</text>
+<rect x="420" y="85" width="90" height="46" rx="6" class="bx-cipher"/>
+<text x="465" y="113" class="t-c">C = 15</text>
+<rect x="550" y="78" width="150" height="60" rx="6" class="bx-proc"/>
+<text x="625" y="104.5" class="t-c t-b">복호화</text>
+<text x="625" y="121.5" class="t-c">mod n 제곱근 계산</text>
+<path d="M110 108 L150 108" class="ln" marker-end="url(#ah25)"/>
+<path d="M380 108 L420 108" class="ln" marker-end="url(#ah25)"/>
+<path d="M510 108 L550 108" class="ln" marker-end="url(#ah25)"/>
+<path d="M625 138 L625 165 L140 165" class="ln"/>
+<path d="M140 165 L140 188" class="ln" marker-end="url(#ah25)"/>
+<rect x="90" y="188" width="100" height="40" rx="6" class="bx"/>
+<text x="140" y="213" class="t-c">13</text>
+<path d="M270 165 L270 188" class="ln" marker-end="url(#ah25)"/>
+<rect x="220" y="188" width="100" height="40" rx="6" class="bx-plain"/>
+<text x="270" y="213" class="t-c t-b">20</text>
+<path d="M400 165 L400 188" class="ln" marker-end="url(#ah25)"/>
+<rect x="350" y="188" width="100" height="40" rx="6" class="bx"/>
+<text x="400" y="213" class="t-c">57</text>
+<path d="M530 165 L530 188" class="ln" marker-end="url(#ah25)"/>
+<rect x="480" y="188" width="100" height="40" rx="6" class="bx"/>
+<text x="530" y="213" class="t-c">64</text>
+<text x="600" y="213">후보 4개</text>
+<rect x="20" y="248" width="680" height="58" rx="6" class="bx-note"/>
+<text x="360" y="273.5" class="t-c">mod 7: 15 ≡ 1 → 제곱근 ±1   /   mod 11: 15 ≡ 4 → 제곱근 ±2</text>
+<text x="360" y="290.5" class="t-c t-s">네 조합을 CRT로 합치면 13, 20, 57, 64. 진짜 평문은 미리 넣어 둔 여분 정보(중복)로 고른다.</text>
+</svg>
+<figcaption><b>그림 4-25</b> Rabin 암호. 암호화는 제곱 한 번이고, 복호화하면 제곱근 네 개가 나와 그중 진짜 평문을 골라야 한다.</figcaption>
+</figure>
+
+<ul>
+<li>암호화: C = M<sup>2</sup> mod n. 제곱 한 번이라 매우 빠르다(RSA에서 e = 2로 고정한 꼴).</li>
+<li>복호화: p, q를 아는 사람만 mod n의 제곱근을 구할 수 있다. 제곱근이 <strong>네 개</strong> 나오므로, 평문에 미리 넣어 둔 여분 정보로 진짜를 가려낸다.</li>
+<li>근거: <strong>소인수분해</strong>. mod n에서 제곱근을 구하는 것과 n을 인수분해하는 것은 동등한 문제다.</li>
+<li>약점: 선택 암호문 공격에 취약하다. 복호화 결과(제곱근)를 돌려받으면 n이 인수분해된다.</li>
+</ul>
+
+<h3>ElGamal 암호</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+Diffie-Hellman은 이산대수 문제 위에서 키를 합의할 뿐 메시지를 암호화하지 못했다. 1985년 엘가말(ElGamal)은 DH를 조금 바꿔 <strong>이산대수 기반으로 암호화와 서명을 모두</strong> 할 수 있게 만들었다. 수신자의 공개키를 DH의 한쪽 공개값으로 고정해 두고, 송신자가 메시지마다 새 난수로 DH의 다른 한쪽을 만드는 구조다. 남은 문제는 암호문이 평문의 두 배로 커진다는 것이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 395" role="img" aria-labelledby="f26t" xmlns="http://www.w3.org/2000/svg"><title id="f26t">ElGamal 암호의 동작 예</title><defs><marker id="ah26" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="10" width="310" height="56" rx="6" class="bx"/>
+<text x="175" y="34.5" class="t-c t-b">공개 파라미터</text>
+<text x="175" y="51.5" class="t-c">p = 23,  g = 5</text>
+<rect x="390" y="10" width="310" height="56" rx="6" class="bx-key"/>
+<text x="545" y="34.5" class="t-c t-b">Bob의 키</text>
+<text x="545" y="51.5" class="t-c">개인키 x = 6,  공개키 y = 5⁶ mod 23 = 8</text>
+<rect x="20" y="85" width="310" height="40" rx="6" class="bx-plain"/>
+<text x="175" y="110" class="t-c">평문 M = 7,  일회용 난수 k = 3 선택</text>
+<rect x="20" y="140" width="310" height="46" rx="6" class="bx-proc"/>
+<text x="175" y="168" class="t-c">C₁ = g^k mod p = 5³ mod 23 = 10</text>
+<rect x="20" y="201" width="310" height="54" rx="6" class="bx-proc"/>
+<text x="175" y="224.5" class="t-c">C₂ = M × y^k mod p</text>
+<text x="175" y="241.5" class="t-c">= 7 × 8³ mod 23 = 7 × 6 mod 23 = 19</text>
+<path d="M175 125 L175 140" class="ln" marker-end="url(#ah26)"/>
+<path d="M175 186 L175 201" class="ln" marker-end="url(#ah26)"/>
+<path d="M175 255 L175 275" class="ln" marker-end="url(#ah26)"/>
+<rect x="20" y="275" width="310" height="40" rx="6" class="bx-cipher"/>
+<text x="175" y="300" class="t-c t-b">암호문 (C₁, C₂) = (10, 19)</text>
+<path d="M330 295 L390 295" class="ln" marker-end="url(#ah26)"/>
+<rect x="390" y="270" width="310" height="50" rx="6" class="bx-proc"/>
+<text x="545" y="300" class="t-c">s = C₁^x mod p = 10⁶ mod 23 = 6</text>
+<path d="M545 320 L545 335" class="ln" marker-end="url(#ah26)"/>
+<rect x="390" y="335" width="310" height="50" rx="6" class="bx-proc"/>
+<text x="545" y="356.5" class="t-c">M = C₂ × s⁻¹ mod p</text>
+<text x="545" y="373.5" class="t-c">= 19 × 4 mod 23 = 7</text>
+<text x="175" y="350" class="t-c t-s">6⁻¹ mod 23 = 4  (6 × 4 = 24 ≡ 1)</text>
+<text x="175" y="370" class="t-c t-s">Alice 쪽 y^k와 Bob 쪽 s는 둘 다 g^(xk) = 6</text>
+<rect x="390" y="85" width="310" height="170" rx="6" class="bx-note"/>
+<text x="545" y="132.5" class="t-c t-b">특징</text>
+<text x="545" y="149.5" class="t-c t-s">난수 k를 매번 새로 뽑는다</text>
+<text x="545" y="166.5" class="t-c t-s">→ 같은 평문도 암호문이 달라진다(확률적 암호)</text>
+<text x="545" y="183.5" class="t-c t-s">암호문이 (C₁, C₂) 두 개 → 평문 길이의 2배</text>
+<text x="545" y="200.5" class="t-c t-s">k를 재사용하면 두 평문의 관계가 드러난다</text>
+<text x="545" y="217.5" class="t-c t-s">s = g^(xk)는 DH의 공유 비밀과 같은 꼴</text>
+</svg>
+<figcaption><b>그림 4-26</b> ElGamal 암호를 p = 23, g = 5로 따라가기. 암호문이 두 부분이어서 평문 길이의 두 배가 된다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>항목</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th>근거</th><td><strong>이산대수 문제</strong></td></tr>
+<tr><th>키</th><td>개인키 x, 공개키 y = g<sup>x</sup> mod p (p, g는 공개 파라미터)</td></tr>
+<tr><th>암호화</th><td>난수 k를 뽑아 C₁ = g<sup>k</sup> mod p, C₂ = M × y<sup>k</sup> mod p</td></tr>
+<tr><th>복호화</th><td>M = C₂ × (C₁<sup>x</sup>)<sup>−1</sup> mod p</td></tr>
+<tr><th>암호문 길이</th><td><strong>평문의 2배</strong> (C₁과 C₂ 두 덩어리)</td></tr>
+<tr><th>난수</th><td>암호화할 때마다 새 난수 k를 쓴다. 같은 평문도 매번 다른 암호문이 된다. k를 재사용하면 안 된다.</td></tr>
+<tr><th>용도</th><td>암호화, 전자서명. 미국 표준 서명 DSA는 ElGamal 서명을 고쳐 만든 것이다.</td></tr>
+</tbody>
+</table>
+
+<h3>타원곡선 암호(ECC)</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+인수분해와 이산대수를 푸는 알고리즘이 조금씩 빨라지면서 RSA와 DH의 키는 512 → 1024 → 2048 → 3072비트로 계속 길어졌다. 키가 길어지면 연산이 느려지고 메모리와 전력이 더 든다. 스마트카드나 휴대 기기에는 큰 부담이다. 1985년 코블리츠(Koblitz)와 밀러(Miller)는 각각 독립적으로, 이산대수 문제를 정수의 곱셈 대신 <strong>타원곡선 위 점들의 덧셈</strong>으로 옮기자고 제안했다. 타원곡선 위에서는 정수에서 통하던 빠른 풀이법이 통하지 않아, <strong>훨씬 짧은 키로 같은 강도</strong>를 얻는다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" aria-labelledby="f27t" xmlns="http://www.w3.org/2000/svg"><title id="f27t">타원곡선 위의 점 덧셈과 두 배 연산</title><defs><marker id="ah27" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ah27d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<path d="M20 156 L332 156" class="ln-dash"/>
+<path d="M164 30 L164 282" class="ln-dash"/>
+<path d="M326.0 31.2 L316.4 44.1 L307.0 56.3 L297.8 67.8 L288.7 78.6 L279.8 88.7 L271.0 97.9 L262.4 106.1 L254.0 113.3 L245.7 119.0 L237.6 123.1 L229.6 125.2 L221.8 125.3 L214.2 123.8 L206.7 121.2 L199.4 117.8 L192.2 114.1 L185.3 110.4 L178.4 106.6 L171.7 103.1 L165.2 99.7 L158.9 96.6 L152.7 93.8 L146.7 91.2 L140.8 89.0 L135.1 87.0 L129.5 85.4 L124.2 84.0 L118.9 83.0 L113.9 82.2 L109.0 81.7 L104.2 81.5 L99.6 81.6 L95.2 81.9 L91.0 82.5 L86.9 83.3 L82.9 84.3 L79.1 85.6 L75.5 87.1 L72.1 88.8 L68.8 90.7 L65.6 92.8 L62.7 95.0 L59.9 97.5 L57.2 100.1 L54.7 102.8 L52.4 105.7 L50.2 108.7 L48.2 111.9 L46.4 115.2 L44.7 118.5 L43.1 122.0 L41.8 125.6 L40.6 129.2 L39.5 132.9 L38.6 136.7 L37.9 140.5 L37.3 144.3 L36.9 148.2 L36.7 152.1 L36.6 156.0 L36.7 159.9 L36.9 163.8 L37.3 167.7 L37.9 171.5 L38.6 175.3 L39.5 179.1 L40.6 182.8 L41.8 186.4 L43.1 190.0 L44.7 193.5 L46.4 196.8 L48.2 200.1 L50.2 203.3 L52.4 206.3 L54.7 209.2 L57.2 211.9 L59.9 214.5 L62.7 217.0 L65.6 219.2 L68.8 221.3 L72.1 223.2 L75.5 224.9 L79.1 226.4 L82.9 227.7 L86.9 228.7 L91.0 229.5 L95.2 230.1 L99.6 230.4 L104.2 230.5 L109.0 230.3 L113.9 229.8 L118.9 229.0 L124.2 228.0 L129.5 226.6 L135.1 225.0 L140.8 223.0 L146.7 220.8 L152.7 218.2 L158.9 215.4 L165.2 212.3 L171.7 208.9 L178.4 205.4 L185.3 201.6 L192.2 197.9 L199.4 194.2 L206.7 190.8 L214.2 188.2 L221.8 186.7 L229.6 186.8 L237.6 188.9 L245.7 193.0 L254.0 198.7 L262.4 205.9 L271.0 214.1 L279.8 223.3 L288.7 233.4 L297.8 244.2 L307.0 255.7 L316.4 267.9 L326.0 280.8" class="ln"/>
+<path d="M24 201 L328 64" class="ln-bad"/>
+<path d="M44 186 L44 127" class="ln-dash" marker-end="url(#ah27d)"/>
+<circle cx="204" cy="120" r="5" class="bx-plain"/>
+<text x="212" y="138">P (1, 2)</text>
+<circle cx="284" cy="84" r="5" class="bx-plain"/>
+<text x="292" y="102">Q (3, 4)</text>
+<circle cx="44" cy="192" r="5" class="bx"/>
+<text x="54" y="208" class="t-s">(−3, −2)</text>
+<circle cx="44" cy="120" r="5" class="bx-proc"/>
+<text x="54" y="125" class="t-b">P + Q = (−3, 2)</text>
+<path d="M380 156 L692 156" class="ln-dash"/>
+<path d="M524 30 L524 282" class="ln-dash"/>
+<path d="M686.0 31.2 L676.4 44.1 L667.0 56.3 L657.8 67.8 L648.7 78.6 L639.8 88.7 L631.0 97.9 L622.4 106.1 L614.0 113.3 L605.7 119.0 L597.6 123.1 L589.6 125.2 L581.8 125.3 L574.2 123.8 L566.7 121.2 L559.4 117.8 L552.2 114.1 L545.3 110.4 L538.4 106.6 L531.7 103.1 L525.2 99.7 L518.9 96.6 L512.7 93.8 L506.7 91.2 L500.8 89.0 L495.1 87.0 L489.5 85.4 L484.2 84.0 L478.9 83.0 L473.9 82.2 L469.0 81.7 L464.2 81.5 L459.6 81.6 L455.2 81.9 L451.0 82.5 L446.9 83.3 L442.9 84.3 L439.1 85.6 L435.5 87.1 L432.1 88.8 L428.8 90.7 L425.6 92.8 L422.7 95.0 L419.9 97.5 L417.2 100.1 L414.7 102.8 L412.4 105.7 L410.2 108.7 L408.2 111.9 L406.4 115.2 L404.7 118.5 L403.1 122.0 L401.8 125.6 L400.6 129.2 L399.5 132.9 L398.6 136.7 L397.9 140.5 L397.3 144.3 L396.9 148.2 L396.7 152.1 L396.6 156.0 L396.7 159.9 L396.9 163.8 L397.3 167.7 L397.9 171.5 L398.6 175.3 L399.5 179.1 L400.6 182.8 L401.8 186.4 L403.1 190.0 L404.7 193.5 L406.4 196.8 L408.2 200.1 L410.2 203.3 L412.4 206.3 L414.7 209.2 L417.2 211.9 L419.9 214.5 L422.7 217.0 L425.6 219.2 L428.8 221.3 L432.1 223.2 L435.5 224.9 L439.1 226.4 L442.9 227.7 L446.9 228.7 L451.0 229.5 L455.2 230.1 L459.6 230.4 L464.2 230.5 L469.0 230.3 L473.9 229.8 L478.9 229.0 L484.2 228.0 L489.5 226.6 L495.1 225.0 L500.8 223.0 L506.7 220.8 L512.7 218.2 L518.9 215.4 L525.2 212.3 L531.7 208.9 L538.4 205.4 L545.3 201.6 L552.2 197.9 L559.4 194.2 L566.7 190.8 L574.2 188.2 L581.8 186.7 L589.6 186.8 L597.6 188.9 L605.7 193.0 L614.0 198.7 L622.4 205.9 L631.0 214.1 L639.8 223.3 L648.7 233.4 L657.8 244.2 L667.0 255.7 L676.4 267.9 L686.0 280.8" class="ln"/>
+<path d="M448 68 L668 167" class="ln-bad"/>
+<path d="M484 90 L484 221" class="ln-dash" marker-end="url(#ah27d)"/>
+<circle cx="564" cy="120" r="5" class="bx-plain"/>
+<text x="574" y="114">P (1, 2)</text>
+<circle cx="484" cy="84" r="5" class="bx"/>
+<text x="432" y="106" class="t-s">(−1, 4)</text>
+<circle cx="484" cy="228" r="5" class="bx-proc"/>
+<text x="372" y="250" class="t-b">2P = (−1, −4)</text>
+<text x="176" y="20" class="t-c t-b">점 덧셈 P + Q</text>
+<text x="536" y="20" class="t-c t-b">점 두 배 2P (접선 사용)</text>
+<text x="176" y="303" class="t-c t-s">① 두 점을 잇는 직선 → ② 세 번째 교점 → ③ x축 대칭</text>
+<text x="536" y="303" class="t-c t-s">① P에서 접선 → ② 다른 교점 → ③ x축 대칭</text>
+<text x="360" y="322" class="t-c t-s">곡선 y² = x³ − 7x + 10 (실수 위, 설명용). 실제 암호는 유한체 위의 점을 쓴다.</text>
+</svg>
+<figcaption><b>그림 4-27</b> 타원곡선의 점 연산. 직선(또는 접선)이 곡선과 만나는 또 다른 점을 x축에 대칭시킨 것이 결과다. 두 예 모두 좌표를 직접 계산한 값이다.</figcaption>
+</figure>
+
+<p>타원곡선은 y<sup>2</sup> = x<sup>3</sup> + ax + b 꼴의 곡선이다(타원 모양이 아니다). 곡선 위의 두 점을 "더하는" 규칙을 다음과 같이 정한다.</p>
+<ul>
+<li><strong>점 덧셈 P + Q</strong>: P와 Q를 지나는 직선이 곡선과 만나는 세 번째 점을 구하고, 그 점을 x축에 대칭시킨다. 그림 왼쪽: P(1, 2)와 Q(3, 4)를 지나는 직선 y = x + 1은 곡선과 (−3, −2)에서 다시 만난다. 대칭시키면 P + Q = (−3, 2).</li>
+<li><strong>점 두 배 2P</strong>: P = Q인 경우는 P에서의 접선을 쓴다. 그림 오른쪽: P(1, 2)에서의 접선 y = −x + 3은 곡선과 (−1, 4)에서 만난다. 대칭시키면 2P = (−1, −4).</li>
+<li><strong>스칼라 곱 kP</strong>: P를 k번 더한 것. P + P + … + P. 두 배와 덧셈을 섞으면 큰 k도 빠르게 계산된다(제곱-곱 방식과 같은 요령).</li>
+<li><strong>무한원점 O</strong>: 덧셈의 항등원(0의 역할). P와 그 대칭점 −P를 더하면 직선이 수직이 되어 곡선과 다시 만나지 않는데, 이때의 결과를 O로 정한다.</li>
+</ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 320" role="img" aria-labelledby="f28t" xmlns="http://www.w3.org/2000/svg"><title id="f28t">유한체 위의 타원곡선과 스칼라 곱</title><defs><marker id="ah28" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="152" y="22" class="t-c t-b">E: y² = x³ + 2x + 2 (mod 17)</text>
+<rect x="32" y="36" width="240" height="240" rx="2" class="bx"/>
+<circle cx="110" cy="254" r="4" class="bx-cipher"/>
+<circle cx="124" cy="226" r="4" class="bx-cipher"/>
+<circle cx="180" cy="184" r="4" class="bx-cipher"/>
+<circle cx="82" cy="254" r="4" class="bx-plain"/>
+<circle cx="166" cy="44" r="4" class="bx-plain"/>
+<circle cx="264" cy="86" r="4" class="bx-plain"/>
+<circle cx="40" cy="184" r="4" class="bx-plain"/>
+<circle cx="222" cy="170" r="4" class="bx-plain"/>
+<circle cx="138" cy="184" r="4" class="bx-plain"/>
+<circle cx="138" cy="114" r="4" class="bx-plain"/>
+<circle cx="222" cy="128" r="4" class="bx-plain"/>
+<circle cx="40" cy="114" r="4" class="bx-plain"/>
+<circle cx="264" cy="212" r="4" class="bx-plain"/>
+<circle cx="166" cy="254" r="4" class="bx-plain"/>
+<circle cx="82" cy="44" r="4" class="bx-plain"/>
+<circle cx="180" cy="114" r="4" class="bx-plain"/>
+<circle cx="124" cy="72" r="4" class="bx-plain"/>
+<circle cx="110" cy="44" r="4" class="bx-plain"/>
+<text x="118" y="258" class="t-s">G</text>
+<text x="132" y="230" class="t-s">2G</text>
+<text x="188" y="188" class="t-s">3G</text>
+<text x="152" y="296" class="t-c t-s">점 18개 + 무한원점 O = 19개 (가로 x, 세로 y)</text>
+<rect x="300" y="36" width="400" height="34" rx="6" class="bx-key"/>
+<text x="500" y="58" class="t-c t-b">기준점 G = (5, 1),  위수 19</text>
+<rect x="300" y="82" width="400" height="92" rx="6" class="bx-proc"/>
+<text x="500" y="107.5" class="t-c t-b">2G 계산 (접선의 기울기 λ)</text>
+<text x="500" y="124.5" class="t-c">λ = (3·5² + 2) / (2·1) = 77 × 2⁻¹ ≡ 9 × 9 ≡ 13</text>
+<text x="500" y="141.5" class="t-c">x = 13² − 5 − 5 = 159 ≡ 6 (mod 17)</text>
+<text x="500" y="158.5" class="t-c">y = 13 × (5 − 6) − 1 = −14 ≡ 3 (mod 17)</text>
+<text x="310" y="198">G = (5,1),  2G = (6,3),  3G = (10,6),  4G = (3,1),</text>
+<text x="310" y="220">5G = (9,16),  6G = (16,13),  7G = (0,6),  8G = (13,7),</text>
+<text x="310" y="242">…,  18G = (5,16),  19G = O (무한원점)</text>
+<rect x="300" y="258" width="400" height="40" rx="6" class="bx-cipher"/>
+<text x="500" y="283" class="t-c">ECDLP: G와 Q = kG를 알아도 k를 구하기 어렵다</text>
+</svg>
+<figcaption><b>그림 4-28</b> 유한체 위의 타원곡선은 매끈한 곡선이 아니라 흩어진 점들의 집합이다. G를 거듭 더한 kG가 점들을 불규칙하게 옮겨 다닌다.</figcaption>
+</figure>
+
+<p>실제 암호에서는 좌표를 실수가 아니라 <strong>유한체</strong>(소수 p로 나눈 나머지)에서 계산한다. 그러면 곡선은 흩어진 점들의 집합이 되고, G를 한 번씩 더할 때마다 점이 예측하기 어렵게 옮겨 다닌다. G와 Q = kG가 주어졌을 때 k를 찾는 문제가 <strong>타원곡선 이산대수 문제</strong>(ECDLP)다. 정방향(k와 G로 kG 계산)은 쉽고 역방향은 어렵다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 290" role="img" aria-labelledby="f29t" xmlns="http://www.w3.org/2000/svg"><title id="f29t">타원곡선 Diffie-Hellman(ECDH)의 동작 예</title><defs><marker id="ah29" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="200" y="8" width="320" height="34" rx="6" class="bx"/>
+<text x="360" y="30" class="t-c">공개: 곡선 E(mod 17), 기준점 G = (5, 1)</text>
+<rect x="20" y="58" width="200" height="34" rx="6" class="bx-key"/>
+<text x="120" y="80" class="t-c">Alice 비밀값 a = 3</text>
+<rect x="500" y="58" width="200" height="34" rx="6" class="bx-key"/>
+<text x="600" y="80" class="t-c">Bob 비밀값 b = 7</text>
+<rect x="20" y="105" width="200" height="54" rx="6" class="bx-proc"/>
+<text x="120" y="128.5" class="t-c">A = aG = 3G</text>
+<text x="120" y="145.5" class="t-c">= (10, 6)</text>
+<rect x="500" y="105" width="200" height="54" rx="6" class="bx-proc"/>
+<text x="600" y="128.5" class="t-c">B = bG = 7G</text>
+<text x="600" y="145.5" class="t-c">= (0, 6)</text>
+<path d="M220 120 L500 120" class="ln" marker-end="url(#ah29)"/>
+<text x="360" y="113" class="t-c t-s">A = (10, 6) 전송</text>
+<path d="M500 148 L220 148" class="ln" marker-end="url(#ah29)"/>
+<text x="360" y="141" class="t-c t-s">B = (0, 6) 전송</text>
+<path d="M120 92 L120 105" class="ln" marker-end="url(#ah29)"/>
+<path d="M120 159 L120 180" class="ln" marker-end="url(#ah29)"/>
+<path d="M600 92 L600 105" class="ln" marker-end="url(#ah29)"/>
+<path d="M600 159 L600 180" class="ln" marker-end="url(#ah29)"/>
+<rect x="20" y="180" width="200" height="50" rx="6" class="bx-proc"/>
+<text x="120" y="201.5" class="t-c">K = a·B = 3 × (0, 6)</text>
+<text x="120" y="218.5" class="t-c">= (6, 3)</text>
+<rect x="500" y="180" width="200" height="50" rx="6" class="bx-proc"/>
+<text x="600" y="201.5" class="t-c">K = b·A = 7 × (10, 6)</text>
+<text x="600" y="218.5" class="t-c">= (6, 3)</text>
+<rect x="235" y="186" width="250" height="38" rx="6" class="bx-key"/>
+<text x="360" y="210" class="t-c t-b">공유 비밀 = 21G = 2G = (6, 3)</text>
+<text x="360" y="256" class="t-c t-s">a·B = a·(bG) = b·(aG) = b·A.  G의 위수가 19이므로 21G = 2G.</text>
+<text x="360" y="276" class="t-c t-s">도청자는 G, A, B를 알아도 a나 b를 구하려면 ECDLP를 풀어야 한다.</text>
+</svg>
+<figcaption><b>그림 4-29</b> ECDH 예. 거듭제곱 대신 점의 스칼라 곱을 쓴다는 점만 다르고 흐름은 DH와 같다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>항목</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th>근거</th><td><strong>타원곡선 이산대수 문제(ECDLP)</strong></td></tr>
+<tr><th>키</th><td>개인키는 정수 d, 공개키는 점 Q = dG</td></tr>
+<tr><th>장점</th><td><strong>짧은 키로 같은 안전성</strong>: ECC 256비트 ≈ RSA 3072비트. 키·서명이 작고 연산량·메모리·전력 소모가 적다.</td></tr>
+<tr><th>적합한 곳</th><td>스마트카드, 모바일 기기, 사물인터넷(IoT) 등 자원이 제한된 환경</td></tr>
+<tr><th>용도</th><td>키 교환(ECDH), 전자서명(ECDSA, 국산 EC-KCDSA), 암호화(ECIES)</td></tr>
+<tr><th>주의</th><td>ECC는 하나의 알고리즘 이름이 아니라 "타원곡선 위에서 하는 공개키 암호" 전체를 가리킨다. 기존의 DH, DSA를 타원곡선 위로 옮긴 것이 ECDH, ECDSA다.</td></tr>
+</tbody>
+</table>
+
+<h3>배낭(Knapsack) 암호</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+RSA와 거의 같은 시기인 1978년, 머클(Merkle)과 헬먼(Hellman)은 소인수분해 대신 <strong>부분집합 합 문제</strong>(배낭 문제)에 기댄 공개키 암호를 내놓았다. 여러 개의 수 가운데 몇 개를 골라 더한 합만 보고 어떤 수를 골랐는지 맞히는 문제로, 일반적으로는 매우 어렵다. 그러나 이 방식은 몇 년 만에 해독되어 지금은 쓰지 않는다. "어려운 문제에 기댔다"고 해서 그 암호가 곧 안전한 것은 아니라는 교훈으로 남았다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 370" role="img" aria-labelledby="f30t" xmlns="http://www.w3.org/2000/svg"><title id="f30t">배낭 암호의 동작 예</title><defs><marker id="ah30" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="20" y="24" class="t-b">개인키: 초증가 수열 b, 법 m = 110, 승수 w = 31</text>
+<text x="20" y="60">b (비밀)</text>
+<text x="20" y="108">a = w·b mod m (공개)</text>
+<text x="20" y="156">평문 비트</text>
+<rect x="210" y="40" width="70" height="30" rx="3" class="bx-key"/>
+<text x="245" y="60" class="t-c">1</text>
+<rect x="210" y="88" width="70" height="30" rx="3" class="bx-plain"/>
+<text x="245" y="108" class="t-c">31</text>
+<rect x="210" y="136" width="70" height="30" rx="3" class="bx-proc"/>
+<text x="245" y="156" class="t-c">1</text>
+<path d="M245 70 L245 88" class="ln" marker-end="url(#ah30)"/>
+<rect x="290" y="40" width="70" height="30" rx="3" class="bx-key"/>
+<text x="325" y="60" class="t-c">2</text>
+<rect x="290" y="88" width="70" height="30" rx="3" class="bx-plain"/>
+<text x="325" y="108" class="t-c">62</text>
+<rect x="290" y="136" width="70" height="30" rx="3" class="bx"/>
+<text x="325" y="156" class="t-c">0</text>
+<path d="M325 70 L325 88" class="ln" marker-end="url(#ah30)"/>
+<rect x="370" y="40" width="70" height="30" rx="3" class="bx-key"/>
+<text x="405" y="60" class="t-c">4</text>
+<rect x="370" y="88" width="70" height="30" rx="3" class="bx-plain"/>
+<text x="405" y="108" class="t-c">14</text>
+<rect x="370" y="136" width="70" height="30" rx="3" class="bx"/>
+<text x="405" y="156" class="t-c">0</text>
+<path d="M405 70 L405 88" class="ln" marker-end="url(#ah30)"/>
+<rect x="450" y="40" width="70" height="30" rx="3" class="bx-key"/>
+<text x="485" y="60" class="t-c">10</text>
+<rect x="450" y="88" width="70" height="30" rx="3" class="bx-plain"/>
+<text x="485" y="108" class="t-c">90</text>
+<rect x="450" y="136" width="70" height="30" rx="3" class="bx-proc"/>
+<text x="485" y="156" class="t-c">1</text>
+<path d="M485 70 L485 88" class="ln" marker-end="url(#ah30)"/>
+<rect x="530" y="40" width="70" height="30" rx="3" class="bx-key"/>
+<text x="565" y="60" class="t-c">20</text>
+<rect x="530" y="88" width="70" height="30" rx="3" class="bx-plain"/>
+<text x="565" y="108" class="t-c">70</text>
+<rect x="530" y="136" width="70" height="30" rx="3" class="bx-proc"/>
+<text x="565" y="156" class="t-c">1</text>
+<path d="M565 70 L565 88" class="ln" marker-end="url(#ah30)"/>
+<rect x="610" y="40" width="70" height="30" rx="3" class="bx-key"/>
+<text x="645" y="60" class="t-c">40</text>
+<rect x="610" y="88" width="70" height="30" rx="3" class="bx-plain"/>
+<text x="645" y="108" class="t-c">30</text>
+<rect x="610" y="136" width="70" height="30" rx="3" class="bx"/>
+<text x="645" y="156" class="t-c">0</text>
+<path d="M645 70 L645 88" class="ln" marker-end="url(#ah30)"/>
+<rect x="20" y="186" width="680" height="40" rx="6" class="bx-proc"/>
+<text x="360" y="211" class="t-c">암호화: C = 31 + 90 + 70 = 191   (비트가 1인 자리의 공개키 값을 더한다)</text>
+<rect x="20" y="240" width="680" height="58" rx="6" class="bx-proc"/>
+<text x="360" y="265.5" class="t-c">복호화: C × w⁻¹ mod m = 191 × 71 mod 110 = 31   (31 × 71 = 2201 ≡ 1)</text>
+<text x="360" y="282.5" class="t-c">31 = 20 + 10 + 1  (큰 수부터 빼기) → 비트 1 0 0 1 1 0</text>
+<rect x="20" y="312" width="680" height="40" rx="6" class="bx-cipher"/>
+<text x="360" y="337" class="t-c t-s">근거는 부분집합 합 문제. 그러나 Merkle–Hellman 방식은 1982년 Shamir가 해독해 지금은 쓰지 않는다.</text>
+</svg>
+<figcaption><b>그림 4-30</b> 배낭(Merkle–Hellman) 암호의 원리. 쉬운 배낭(초증가 수열)을 곱셈으로 뒤섞어 어려운 배낭처럼 보이게 한 것이 공개키다.</figcaption>
+</figure>
+
+<ul>
+<li><strong>초증가 수열</strong>(superincreasing sequence): 각 항이 앞의 모든 항의 합보다 큰 수열(1, 2, 4, 10, 20, 40). 이런 수열에서는 큰 수부터 차례로 빼 보면 배낭 문제가 곧바로 풀린다. 이것이 개인키(트랩도어)다.</li>
+<li>초증가 수열의 각 항에 w를 곱하고 mod m을 취해 순서와 크기를 뒤섞은 것이 공개키다. 겉보기에는 일반적인(어려운) 배낭 문제가 된다.</li>
+<li>수신자는 암호문에 w의 역원을 곱해 쉬운 배낭 문제로 되돌린 뒤 푼다.</li>
+<li>1982년 샤미르가 공개키에서 트랩도어 구조를 찾아내는 방법을 발표해 해독됐다.</li>
+</ul>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li><strong>Rabin = 소인수분해</strong>, <strong>ElGamal = 이산대수</strong>. 서로 바꿔 낸다.</li>
+<li>ElGamal의 특징 두 가지: 암호문이 평문의 <strong>2배</strong>, 암호화마다 <strong>난수</strong> 사용. "암호문 길이가 평문과 같다"는 틀린 보기다.</li>
+<li>ECC는 RSA보다 <strong>짧은 키</strong>로 같은 안전성을 낸다. "ECC는 RSA보다 키가 길어야 한다"는 틀린 보기다.</li>
+<li>ECC의 근거는 "타원곡선 위의 <strong>이산대수</strong> 문제"다. 소인수분해가 아니다.</li>
+<li>Rabin의 복호화 결과는 4개다. 그리고 Rabin은 암호화가 복호화보다 훨씬 빠르다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 7 -->
+<h2 id="s7">7. 알고리즘 비교와 키 길이</h2>
+
+<h3>수학적 기반과 용도</h3>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>알고리즘</th><th>수학적 기반</th><th class="c">암호화</th><th class="c">전자서명</th><th class="c">키 교환</th><th>비고</th></tr></thead>
+<tbody>
+<tr><th>RSA</th><td>소인수분해</td><td class="c">○</td><td class="c">○</td><td class="c">○</td><td>사실상의 표준. 키 교환은 세션키를 암호화해 보내는 방식(키 전송).</td></tr>
+<tr><th>Rabin</th><td>소인수분해</td><td class="c">○</td><td class="c">○</td><td class="c">—</td><td>해독 난이도가 인수분해와 동등함이 증명됨. 복호화 결과 4개.</td></tr>
+<tr><th>Diffie-Hellman</th><td>이산대수</td><td class="c">✕</td><td class="c">✕</td><td class="c">○</td><td><strong>키 교환 전용.</strong> 최초의 공개키 알고리즘.</td></tr>
+<tr><th>ElGamal</th><td>이산대수</td><td class="c">○</td><td class="c">○</td><td class="c">○</td><td>암호문이 평문의 2배. 난수 사용.</td></tr>
+<tr><th>DSA(DSS)</th><td>이산대수</td><td class="c">✕</td><td class="c">○</td><td class="c">✕</td><td><strong>서명 전용.</strong> 미국 전자서명 표준.</td></tr>
+<tr><th>KCDSA</th><td>이산대수</td><td class="c">✕</td><td class="c">○</td><td class="c">✕</td><td>국산 전자서명 표준. 타원곡선판은 EC-KCDSA.</td></tr>
+<tr><th>ECC</th><td>타원곡선 이산대수</td><td class="c">○</td><td class="c">○</td><td class="c">○</td><td>ECIES / ECDSA / ECDH. 짧은 키.</td></tr>
+<tr><th>배낭 암호</th><td>부분집합 합</td><td class="c">○</td><td class="c">—</td><td class="c">—</td><td>해독됨. 사용하지 않는다.</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="trap"><strong>시험 함정 — 교재에 따라 갈리는 부분</strong>
+<ul>
+<li>확실하게 외울 것은 네 줄이다. <strong>RSA와 ECC는 세 용도 모두</strong>, <strong>DH는 키 교환만</strong>, <strong>DSA는 서명만</strong>.</li>
+<li>Rabin과 ElGamal의 "키 교환" 칸은 교재마다 표기가 다르다. 암호화가 되면 세션키를 암호화해 보낼 수 있으므로 ○로 적는 교재도 있고, 그 용도의 표준이 없다는 이유로 비워 두는 교재도 있다. 시험에서는 Rabin은 "소인수분해, 암호화", ElGamal은 "이산대수, 암호화와 서명, 암호문 2배"로 묻는다.</li>
+</ul>
+</div>
+
+<h3>동등 보안 강도의 키 길이</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 255" role="img" aria-labelledby="f31t" xmlns="http://www.w3.org/2000/svg"><title id="f31t">동등 보안 강도의 키 길이</title><defs><marker id="ah31" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="22" class="t-c t-b">같은 보안 강도를 내는 데 필요한 키 길이(비트)</text>
+<text x="20" y="52" class="t-b">보안 강도 112비트</text>
+<text x="20" y="76">대칭키(3DES)</text>
+<rect x="150" y="62" width="18" height="18" rx="2" class="bx-plain"/>
+<text x="176" y="76">112</text>
+<text x="20" y="100">ECC</text>
+<rect x="150" y="86" width="36" height="18" rx="2" class="bx-key"/>
+<text x="194" y="100">224</text>
+<text x="20" y="124">RSA · DH</text>
+<rect x="150" y="110" width="333" height="18" rx="2" class="bx-cipher"/>
+<text x="491" y="124">2,048</text>
+<text x="20" y="152" class="t-b">보안 강도 128비트</text>
+<text x="20" y="176">대칭키(AES)</text>
+<rect x="150" y="162" width="21" height="18" rx="2" class="bx-plain"/>
+<text x="179" y="176">128</text>
+<text x="20" y="200">ECC</text>
+<rect x="150" y="186" width="42" height="18" rx="2" class="bx-key"/>
+<text x="200" y="200">256</text>
+<text x="20" y="224">RSA · DH</text>
+<rect x="150" y="210" width="500" height="18" rx="2" class="bx-cipher"/>
+<text x="658" y="224">3,072</text>
+<text x="360" y="246" class="t-c t-s">RSA는 키를 크게 늘려야 강도가 오른다. ECC는 대칭키의 약 2배면 된다.</text>
+</svg>
+<figcaption><b>그림 4-31</b> 같은 보안 강도에 필요한 키 길이. 막대 길이는 비트 수에 비례한다.</figcaption>
+</figure>
+
+<p>보안 강도 k비트란 "가장 좋은 공격으로도 약 2<sup>k</sup>번의 연산이 필요하다"는 뜻이다. 대칭키는 전수조사가 최선의 공격이어서 키 길이가 곧 강도가 되지만, 공개키는 전수조사보다 훨씬 빠른 수학적 풀이가 있어 키가 훨씬 길어야 같은 강도가 된다.</p>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th class="c">보안 강도</th><th class="c">대칭키</th><th class="c">RSA (n의 길이)<br>DH (p의 길이)</th><th class="c">ECC</th><th class="c">해시(충돌 저항 기준)</th><th>평가</th></tr></thead>
+<tbody>
+<tr><td class="c">80비트</td><td class="c">2키 3DES</td><td class="c">1024</td><td class="c">160</td><td class="c">SHA-1(160)</td><td>사용 금지</td></tr>
+<tr><td class="c"><strong>112비트</strong></td><td class="c">3키 3DES</td><td class="c"><strong>2048</strong></td><td class="c">224</td><td class="c">SHA-224</td><td>현재 최소 기준(2030년까지)</td></tr>
+<tr><td class="c"><strong>128비트</strong></td><td class="c">AES-128</td><td class="c"><strong>3072</strong></td><td class="c">256</td><td class="c">SHA-256</td><td>2031년 이후에도 사용 가능</td></tr>
+<tr><td class="c">192비트</td><td class="c">AES-192</td><td class="c">7680</td><td class="c">384</td><td class="c">SHA-384</td><td></td></tr>
+<tr><td class="c">256비트</td><td class="c">AES-256</td><td class="c">15360</td><td class="c">512</td><td class="c">SHA-512</td><td></td></tr>
+</tbody>
+</table>
+</div>
+<p>표는 NIST SP 800-57의 분류를 따랐다. ECC의 키 길이는 대칭키의 약 2배, 해시의 출력 길이도 약 2배라는 규칙이 보인다. RSA는 강도를 128에서 256으로 두 배 올리려면 키를 3072에서 15360으로 다섯 배 늘려야 한다.</p>
+
+<div class="tip"><strong>암기 요령</strong>
+<ul>
+<li>기준 줄 두 개만 외운다. <strong>112 – 2048 – 224</strong>, <strong>128 – 3072 – 256</strong>.</li>
+<li>"RSA 1024비트 ≈ ECC 160비트", "RSA 2048비트 ≈ ECC 224비트", "RSA 3072비트 ≈ ECC 256비트 ≈ AES-128"이 보기로 나온다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 8 -->
+<h2 id="s8">8. 공개키 암호의 한계</h2>
+
+<p>공개키 암호는 키 배송 문제를 풀었지만 두 가지 문제를 새로 남겼다.</p>
+
+<h3>한계 ① 느리다</h3>
+
+<p>대칭키 암호는 XOR와 표 찾기 같은 단순한 연산을 쓰지만, 공개키 암호는 수천 비트짜리 수의 거듭제곱을 계산한다. 같은 양의 데이터를 처리할 때 <strong>대칭키보다 수백~수천 배 느리다.</strong> 큰 파일이나 실시간 통신 전체를 공개키로 암호화하는 것은 현실적이지 않다. 이 문제는 <a href="#s9">하이브리드 암호 시스템</a>으로 해결한다.</p>
+
+<h3>한계 ② 공개키가 진짜인지 알 수 없다</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 325" role="img" aria-labelledby="f32t" xmlns="http://www.w3.org/2000/svg"><title id="f32t">공개키 바꿔치기 중간자 공격</title><defs><marker id="ah32" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ah32b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="12" width="150" height="40" rx="6" class="bx-plain"/>
+<text x="95" y="37" class="t-c t-b">Alice</text>
+<rect x="285" y="12" width="150" height="40" rx="6" class="bx-cipher"/>
+<text x="360" y="37" class="t-c t-b">Mallory</text>
+<rect x="550" y="12" width="150" height="40" rx="6" class="bx-plain"/>
+<text x="625" y="37" class="t-c t-b">Bob</text>
+<path d="M95 52 L95 240" class="ln-dash"/>
+<path d="M360 52 L360 240" class="ln-dash"/>
+<path d="M625 52 L625 240" class="ln-dash"/>
+<path d="M625 88 L360 88" class="ln" marker-end="url(#ah32)"/>
+<text x="492.5" y="81" class="t-c t-s">① Bob의 공개키 PK_B</text>
+<path d="M360 88 L95 88" class="ln-bad" marker-end="url(#ah32b)"/>
+<text x="227.5" y="81" class="t-c t-s">② PK_M으로 바꿔 전달</text>
+<path d="M95 140 L360 140" class="ln" marker-end="url(#ah32)"/>
+<text x="227.5" y="133" class="t-c t-s">③ E(PK_M, 세션키 K)</text>
+<rect x="270" y="152" width="180" height="44" rx="6" class="bx-cipher"/>
+<text x="360" y="170.5" class="t-c t-s">자기 개인키로 복호화</text>
+<text x="360" y="187.5" class="t-c t-s">→ K 획득</text>
+<path d="M360 222 L625 222" class="ln-bad" marker-end="url(#ah32b)"/>
+<text x="492.5" y="215" class="t-c t-s">④ E(PK_B, K)로 재암호화</text>
+<rect x="40" y="252" width="640" height="56" rx="6" class="bx-note"/>
+<text x="360" y="276.5" class="t-c t-b">남은 문제: "이 공개키가 정말 Bob의 것인가?"</text>
+<text x="360" y="293.5" class="t-c t-s">암호 자체는 깨지지 않았다. 공개키의 주인을 보증할 제3자가 필요하다 → 인증서와 PKI</text>
+</svg>
+<figcaption><b>그림 4-32</b> 공개키 암호에 대한 중간자 공격. 공개키를 바꿔치기하면 암호가 아무리 강해도 엉뚱한 사람에게 암호화해 보내게 된다.</figcaption>
+</figure>
+
+<p>공개키는 숨길 필요가 없다. 그러나 <strong>바꿔치기당하지 않아야</strong> 한다. Alice가 받은 공개키가 Bob의 것이 아니라 Mallory의 것이라면, Alice는 암호화를 완벽하게 하고도 Mallory에게 내용을 내주게 된다. Diffie-Hellman의 중간자 공격과 원인이 같다. 공개키 암호는 "기밀성"의 문제를 "공개키의 <strong>진위(인증)</strong>" 문제로 바꿔 놓은 것이다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 245" role="img" aria-labelledby="f33t" xmlns="http://www.w3.org/2000/svg"><title id="f33t">공개키 인증서의 발상</title><defs><marker id="ah33" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="25" width="180" height="80" rx="6" class="bx-plain"/>
+<text x="110" y="53" class="t-c t-b">Bob</text>
+<text x="110" y="70" class="t-c t-s">신원 정보와 공개키 PK_B를</text>
+<text x="110" y="87" class="t-c t-s">CA에 제출</text>
+<rect x="260" y="20" width="200" height="90" rx="6" class="bx-proc"/>
+<text x="360" y="44.5" class="t-c t-b">인증기관(CA)</text>
+<text x="360" y="61.5" class="t-c t-s">신원을 확인한 뒤</text>
+<text x="360" y="78.5" class="t-c t-s">(Bob 신원 + PK_B)에</text>
+<text x="360" y="95.5" class="t-c t-s">CA 개인키로 서명</text>
+<rect x="520" y="25" width="180" height="80" rx="6" class="bx-note"/>
+<text x="610" y="53" class="t-c t-b">Bob의 인증서</text>
+<text x="610" y="70" class="t-c t-s">Bob 신원, PK_B</text>
+<text x="610" y="87" class="t-c t-s">CA의 서명</text>
+<path d="M200 65 L260 65" class="ln" marker-end="url(#ah33)"/>
+<path d="M460 65 L520 65" class="ln" marker-end="url(#ah33)"/>
+<path d="M610 105 L610 145" class="ln" marker-end="url(#ah33)"/>
+<rect x="520" y="145" width="180" height="56" rx="6" class="bx-plain"/>
+<text x="610" y="169.5" class="t-c t-b">Alice</text>
+<text x="610" y="186.5" class="t-c t-s">CA 공개키로 서명 검증</text>
+<path d="M520 173 L470 173" class="ln" marker-end="url(#ah33)"/>
+<rect x="170" y="147" width="300" height="52" rx="6" class="bx-proc"/>
+<text x="320" y="169.5" class="t-c">검증 성공 → PK_B는 Bob의 것</text>
+<text x="320" y="186.5" class="t-c t-s">Mallory는 CA의 서명을 위조할 수 없다</text>
+<text x="360" y="230" class="t-c t-s">공개키 + 주인의 신원을 CA의 전자서명으로 묶은 문서 = 공개키 인증서(X.509)</text>
+</svg>
+<figcaption><b>그림 4-33</b> 인증서의 발상. 신뢰하는 인증기관(CA)이 "이 공개키는 Bob의 것"이라고 서명해 준다. 자세한 내용은 전자서명·PKI 장에서 다룬다.</figcaption>
+</figure>
+
+<p>해결책은 믿을 수 있는 제3자가 "이 공개키는 이 사람의 것"이라고 보증해 주는 것이다. 그 보증서가 <strong>공개키 인증서</strong>(certificate)이고, 보증하는 기관이 <strong>인증기관</strong>(CA), 인증서의 발급·검증·폐지를 운영하는 체계 전체가 <strong>공개키 기반 구조</strong>(PKI)다. 전자서명과 PKI 장에서 자세히 다룬다.</p>
+
+<table>
+<thead><tr><th>한계</th><th>내용</th><th>해결책</th></tr></thead>
+<tbody>
+<tr><th>처리 속도</th><td>대칭키보다 수백~수천 배 느리다. 암호문도 커진다.</td><td>하이브리드 암호 시스템</td></tr>
+<tr><th>공개키의 진위</th><td>공개키 바꿔치기(중간자 공격)를 스스로 막지 못한다.</td><td>공개키 인증서, PKI</td></tr>
+<tr><th>긴 키</th><td>같은 강도에 훨씬 긴 키가 필요하다.</td><td>ECC</td></tr>
+<tr><th>수학적 가정</th><td>인수분해·이산대수의 효율적 풀이가 나오면 무너진다(양자 컴퓨터).</td><td>양자 내성 암호(PQC)</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>"공개키 암호는 키 배송 문제를 해결했으므로 중간자 공격에 안전하다" → 틀림. 공개키의 인증 문제가 남는다.</li>
+<li>중간자 공격을 막는 것은 더 긴 키가 아니라 <strong>인증</strong>(인증서, 전자서명)이다.</li>
+<li>공개키는 <strong>기밀성</strong>이 필요 없고 <strong>무결성과 인증</strong>이 필요하다. 개인키는 기밀성이 필요하다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 9 -->
+<h2 id="s9">9. 하이브리드 암호 시스템</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+대칭키 암호는 빠르지만 키 배송 문제가 있다. 공개키 암호는 키 배송 문제가 없지만 느리다. 두 방식의 약점은 서로의 강점으로 정확히 메워진다. <strong>긴 메시지는 대칭키로 암호화</strong>하고, <strong>그 대칭키(짧다)만 공개키로 암호화</strong>해 함께 보내면 된다. 이것이 하이브리드 암호 시스템이며 PGP, S/MIME, SSL/TLS 등 실제로 쓰이는 거의 모든 암호 통신이 이 구조다.
+</div>
+
+<h3>송신(암호화)</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 355" role="img" aria-labelledby="f34t" xmlns="http://www.w3.org/2000/svg"><title id="f34t">하이브리드 암호 시스템의 송신 과정</title><defs><marker id="ah34" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="22" class="t-c t-b">송신자 Alice</text>
+<rect x="20" y="48" width="130" height="46" rx="6" class="bx-plain"/>
+<text x="85" y="76" class="t-c">① 메시지 M</text>
+<rect x="220" y="43" width="160" height="56" rx="6" class="bx-proc"/>
+<text x="300" y="67.5" class="t-c t-b">③ 대칭 암호화</text>
+<text x="300" y="84.5" class="t-c t-s">AES 등 — 빠르다</text>
+<rect x="450" y="48" width="210" height="46" rx="6" class="bx-cipher"/>
+<text x="555" y="76" class="t-c">암호화된 메시지 E(K, M)</text>
+<path d="M150 71 L220 71" class="ln" marker-end="url(#ah34)"/>
+<path d="M380 71 L450 71" class="ln" marker-end="url(#ah34)"/>
+<rect x="20" y="140" width="170" height="56" rx="6" class="bx-key"/>
+<text x="105" y="164.5" class="t-c t-b">② 세션키 K 생성</text>
+<text x="105" y="181.5" class="t-c t-s">의사난수 생성기</text>
+<path d="M190 160 L300 160 L300 99" class="ln" marker-end="url(#ah34)"/>
+<path d="M105 196 L105 268 L220 268" class="ln" marker-end="url(#ah34)"/>
+<rect x="220" y="240" width="160" height="56" rx="6" class="bx-proc"/>
+<text x="300" y="264.5" class="t-c t-b">④ 공개키 암호화</text>
+<text x="300" y="281.5" class="t-c t-s">RSA 등 — 느리다</text>
+<rect x="20" y="296" width="170" height="36" rx="6" class="bx-key"/>
+<text x="105" y="319" class="t-c">Bob의 공개키</text>
+<path d="M190 314 L300 314 L300 296" class="ln" marker-end="url(#ah34)"/>
+<rect x="450" y="245" width="210" height="46" rx="6" class="bx-cipher"/>
+<text x="555" y="273" class="t-c">암호화된 세션키 E(PK_B, K)</text>
+<path d="M380 268 L450 268" class="ln" marker-end="url(#ah34)"/>
+<rect x="465" y="145" width="180" height="46" rx="6" class="bx-note"/>
+<text x="555" y="173" class="t-c t-b">⑤ 둘을 묶는다</text>
+<path d="M555 94 L555 145" class="ln" marker-end="url(#ah34)"/>
+<path d="M555 245 L555 191" class="ln" marker-end="url(#ah34)"/>
+<path d="M645 168 L708 168" class="ln" marker-end="url(#ah34)"/>
+<text x="678" y="158" class="t-c t-s">전송</text>
+<text x="360" y="345" class="t-c t-s">K는 이 통신에만 쓰는 일회용 키다. 공개키 연산은 짧은 K 하나에만 쓴다.</text>
+</svg>
+<figcaption><b>그림 4-34</b> 하이브리드 암호의 송신(암호화) 과정. 메시지는 세션키로, 세션키는 수신자의 공개키로 암호화한다.</figcaption>
+</figure>
+
+<ol>
+<li>보낼 메시지 M을 준비한다.</li>
+<li>의사난수 생성기로 이번 통신에만 쓸 <strong>세션키 K</strong>를 만든다.</li>
+<li>M을 세션키 K로 <strong>대칭 암호화</strong>한다. → E(K, M)</li>
+<li>세션키 K를 <strong>수신자의 공개키</strong>로 암호화한다. → E(PK<sub>B</sub>, K)</li>
+<li>둘을 묶어 보낸다.</li>
+</ol>
+
+<h3>수신(복호화)</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 325" role="img" aria-labelledby="f35t" xmlns="http://www.w3.org/2000/svg"><title id="f35t">하이브리드 암호 시스템의 수신 과정</title><defs><marker id="ah35" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="300" y="22" class="t-c t-b">수신자 Bob</text>
+<rect x="20" y="125" width="150" height="60" rx="6" class="bx-note"/>
+<text x="95" y="151.5" class="t-c t-b">① 받은 묶음</text>
+<text x="95" y="168.5" class="t-c t-s">두 부분으로 분리</text>
+<path d="M95 125 L95 78 L200 78" class="ln" marker-end="url(#ah35)"/>
+<path d="M95 185 L95 242 L200 242" class="ln" marker-end="url(#ah35)"/>
+<rect x="200" y="55" width="210" height="46" rx="6" class="bx-cipher"/>
+<text x="305" y="83" class="t-c">암호화된 세션키 E(PK_B, K)</text>
+<rect x="450" y="50" width="150" height="56" rx="6" class="bx-proc"/>
+<text x="525" y="74.5" class="t-c t-b">② 공개키 복호화</text>
+<text x="525" y="91.5" class="t-c t-s">Bob의 개인키 사용</text>
+<rect x="640" y="55" width="60" height="46" rx="6" class="bx-key"/>
+<text x="670" y="83" class="t-c t-b">K</text>
+<path d="M410 78 L450 78" class="ln" marker-end="url(#ah35)"/>
+<path d="M600 78 L640 78" class="ln" marker-end="url(#ah35)"/>
+<rect x="465" y="8" width="120" height="28" rx="6" class="bx-key"/>
+<text x="525" y="27" class="t-c">Bob의 개인키</text>
+<path d="M525 36 L525 50" class="ln" marker-end="url(#ah35)"/>
+<rect x="200" y="219" width="210" height="46" rx="6" class="bx-cipher"/>
+<text x="305" y="247" class="t-c">암호화된 메시지 E(K, M)</text>
+<rect x="450" y="214" width="150" height="56" rx="6" class="bx-proc"/>
+<text x="525" y="238.5" class="t-c t-b">③ 대칭 복호화</text>
+<text x="525" y="255.5" class="t-c t-s">세션키 K 사용</text>
+<rect x="640" y="219" width="60" height="46" rx="6" class="bx-plain"/>
+<text x="670" y="247" class="t-c t-b">M</text>
+<path d="M410 242 L450 242" class="ln" marker-end="url(#ah35)"/>
+<path d="M600 242 L640 242" class="ln" marker-end="url(#ah35)"/>
+<path d="M670 101 L670 160 L525 160 L525 214" class="ln" marker-end="url(#ah35)"/>
+<text x="360" y="296" class="t-c t-s">개인키는 세션키를 꺼내는 데만 쓰고, 본문 복호화는 빠른 대칭키가 맡는다.</text>
+<text x="360" y="314" class="t-c t-s">개인키가 없는 도청자는 K를 얻지 못하므로 M도 얻지 못한다.</text>
+</svg>
+<figcaption><b>그림 4-35</b> 하이브리드 암호의 수신(복호화) 과정. 개인키로 세션키를 먼저 꺼내고, 그 세션키로 메시지를 복호화한다.</figcaption>
+</figure>
+
+<ol>
+<li>받은 묶음을 "암호화된 세션키"와 "암호화된 메시지"로 나눈다.</li>
+<li>암호화된 세션키를 <strong>자기 개인키</strong>로 복호화해 K를 얻는다.</li>
+<li>K로 암호화된 메시지를 <strong>대칭 복호화</strong>해 M을 얻는다.</li>
+</ol>
+
+<table>
+<thead><tr><th>구성 요소</th><th>하는 일</th><th>무엇으로 보호되는가</th></tr></thead>
+<tbody>
+<tr><th>의사난수 생성기</th><td>세션키 생성</td><td>예측할 수 없어야 한다. 세션키가 추측되면 전체가 무너진다.</td></tr>
+<tr><th>대칭키 암호</th><td>메시지 암호화 (기밀성)</td><td>세션키</td></tr>
+<tr><th>공개키 암호</th><td>세션키 암호화 (키 배송)</td><td>수신자의 개인키</td></tr>
+</tbody>
+</table>
+
+<ul>
+<li>공개키 암호가 처리하는 것은 수백 비트짜리 세션키 하나뿐이므로 느린 속도가 문제가 되지 않는다.</li>
+<li>전체의 강도는 <strong>가장 약한 고리</strong>가 정한다. 대칭키 암호, 공개키 암호, 난수 생성기 가운데 하나만 약해도 뚫린다. 세 요소의 강도를 맞춘다(예: AES-128에는 RSA 3072 또는 ECC 256).</li>
+<li>공개키 암호의 키는 오래 쓰고 여러 세션키를 보호하므로, 대칭키보다 강도를 높게 잡는 것이 안전하다.</li>
+<li>세션키를 공개키로 암호화해 보내는 대신 DH(ECDH)로 합의해도 하이브리드다. TLS 1.3은 이 방식만 쓴다.</li>
+</ul>
+
+<h3>명령어로 따라 하기</h3>
+
+<p>OpenSSL로 하이브리드 암호화를 손으로 수행하면 구조가 그대로 보인다.</p>
+
+<pre><code># [수신자 Bob] 키 쌍 생성
+openssl genrsa -out bob_priv.pem 2048
+openssl rsa -in bob_priv.pem -pubout -out bob_pub.pem
+
+# [송신자 Alice] 세션키 생성 → 메시지 대칭 암호화 → 세션키 공개키 암호화
+openssl rand -hex 32 &gt; session.key
+openssl enc -aes-256-cbc -pbkdf2 -in msg.txt -out msg.enc -pass file:session.key
+openssl pkeyutl -encrypt -pubin -inkey bob_pub.pem \
+        -pkeyopt rsa_padding_mode:oaep -in session.key -out session.key.enc
+
+# [수신자 Bob] 개인키로 세션키 복호화 → 세션키로 메시지 복호화
+openssl pkeyutl -decrypt -inkey bob_priv.pem \
+        -pkeyopt rsa_padding_mode:oaep -in session.key.enc -out session.key
+openssl enc -d -aes-256-cbc -pbkdf2 -in msg.enc -out msg.txt -pass file:session.key</code></pre>
+
+<table>
+<thead><tr><th>줄</th><th>해석</th></tr></thead>
+<tbody>
+<tr><td><code>genrsa … 2048</code></td><td>2048비트 RSA 개인키를 만든다. 파일에는 n, e, d, p, q가 모두 들어 있으므로 반드시 보호한다.</td></tr>
+<tr><td><code>rsa -pubout</code></td><td>개인키 파일에서 공개키 (n, e)만 뽑아낸다. 이 파일만 배포한다.</td></tr>
+<tr><td><code>rand -hex 32</code></td><td>난수 32바이트(256비트)를 만들어 세션키 재료로 쓴다.</td></tr>
+<tr><td><code>enc -aes-256-cbc</code></td><td>메시지를 AES-256-CBC로 대칭 암호화한다. 빠른 쪽이 본문을 맡는다.</td></tr>
+<tr><td><code>pkeyutl -encrypt -pubin</code></td><td>세션키를 Bob의 <strong>공개키</strong>로 암호화한다. <code>rsa_padding_mode:oaep</code>로 OAEP 패딩을 지정했다.</td></tr>
+<tr><td><code>pkeyutl -decrypt</code></td><td>Bob이 <strong>개인키</strong>로 세션키를 꺼낸다. <code>-pubin</code>이 없다는 점이 암호화와 다르다.</td></tr>
+<tr><td><code>enc -d</code></td><td>꺼낸 세션키로 본문을 복호화한다.</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>하이브리드에서 <strong>메시지는 대칭키(세션키)로</strong>, <strong>세션키는 수신자의 공개키로</strong> 암호화한다. "메시지를 공개키로, 세션키를 대칭키로"라고 뒤집은 보기가 단골이다.</li>
+<li>세션키를 암호화하는 키는 <strong>수신자의 공개키</strong>다. 송신자의 개인키가 아니다.</li>
+<li>세션키는 난수로 매번 새로 만든다. 고정값을 재사용하지 않는다.</li>
+<li>하이브리드 암호가 제공하는 것은 기밀성이다. 송신자 인증과 부인 방지까지 얻으려면 전자서명을 더해야 한다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 10 -->
+<h2 id="s10">10. 대칭키 대 비대칭키 종합 비교</h2>
+
+<figure class="fig">
+<svg viewBox="0 0 720 215" role="img" aria-labelledby="f36t" xmlns="http://www.w3.org/2000/svg"><title id="f36t">암호 기술의 역할 분담</title><defs><marker id="ah36" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="22" class="t-c t-b">역할 분담</text>
+<rect x="20" y="38" width="210" height="84" rx="6" class="bx-proc"/>
+<text x="125" y="68" class="t-c t-b">대칭키 암호</text>
+<text x="125" y="85" class="t-c">본문 암호화</text>
+<text x="125" y="102" class="t-c t-s">빠르다 · 기밀성</text>
+<rect x="255" y="38" width="210" height="84" rx="6" class="bx-key"/>
+<text x="360" y="68" class="t-c t-b">공개키 암호 · DH</text>
+<text x="360" y="85" class="t-c">세션키 전달 · 키 합의</text>
+<text x="360" y="102" class="t-c t-s">키 배송 문제 해결</text>
+<rect x="490" y="38" width="210" height="84" rx="6" class="bx-note"/>
+<text x="595" y="68" class="t-c t-b">전자서명 · 인증서</text>
+<text x="595" y="85" class="t-c">상대 확인 · 부인 방지</text>
+<text x="595" y="102" class="t-c t-s">공개키의 진위 보증</text>
+<path d="M125 122 L220 160" class="ln" marker-end="url(#ah36)"/>
+<path d="M360 122 L360 160" class="ln" marker-end="url(#ah36)"/>
+<path d="M595 122 L500 160" class="ln" marker-end="url(#ah36)"/>
+<rect x="110" y="160" width="500" height="40" rx="6" class="bx-plain"/>
+<text x="360" y="185" class="t-c">TLS · SSH · IPsec · PGP · S/MIME — 모두 세 가지를 조합한다</text>
+</svg>
+<figcaption><b>그림 4-36</b> 실제 보안 프로토콜은 대칭키, 공개키, 전자서명을 각자 잘하는 일에 나눠 쓴다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>항목</th><th>대칭키 암호</th><th>비대칭키(공개키) 암호</th></tr></thead>
+<tbody>
+<tr><th>키의 관계</th><td>암호화 키 = 복호화 키</td><td>암호화 키 ≠ 복호화 키 (공개키·개인키 한 쌍)</td></tr>
+<tr><th>다른 이름</th><td>비밀키, 관용, 공유키, 단일키 암호</td><td>공개키 암호</td></tr>
+<tr><th>비밀로 지킬 것</th><td>공유한 키 (양쪽 모두)</td><td>개인키 (주인 한 사람)</td></tr>
+<tr><th>전체 키 개수(n명)</th><td>n(n−1)/2</td><td>2n</td></tr>
+<tr><th>키 배송</th><td>필요하다 (가장 큰 약점)</td><td>필요 없다. 다만 공개키의 인증이 필요하다.</td></tr>
+<tr><th>속도</th><td>빠르다</td><td>느리다 (수백~수천 배)</td></tr>
+<tr><th>키 길이(128비트 강도)</th><td>128비트</td><td>RSA 3072비트, ECC 256비트</td></tr>
+<tr><th>연산</th><td>치환, 전치, XOR</td><td>큰 수의 모듈러 거듭제곱, 타원곡선 점 연산</td></tr>
+<tr><th>안전성 근거</th><td>혼돈과 확산, 키 길이(전수조사 불가)</td><td>수학 문제의 어려움(소인수분해, 이산대수)</td></tr>
+<tr><th>제공 서비스</th><td>기밀성 (MAC과 결합하면 무결성·메시지 인증)</td><td>기밀성, 키 교환, <strong>인증, 부인 방지</strong>(전자서명)</td></tr>
+<tr><th>부인 방지</th><td>불가능 (양쪽이 같은 키를 가진다)</td><td>가능 (개인키는 한 사람만 가진다)</td></tr>
+<tr><th>암호문 크기</th><td>평문과 거의 같다</td><td>평문보다 커진다 (ElGamal은 2배)</td></tr>
+<tr><th>대표 알고리즘</th><td>DES, 3DES, AES, SEED, ARIA, LEA, RC4</td><td>RSA, Rabin, ElGamal, DH, DSA, ECC</td></tr>
+<tr><th>주된 용도</th><td>대량 데이터 암호화</td><td>세션키 전달·합의, 전자서명, 인증</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="tip"><strong>정리하는 요령</strong>
+<ul>
+<li>대칭키의 단점 세 가지(키 배송, 키 개수, 부인 방지 불가)가 그대로 공개키의 장점이고, 공개키의 단점(속도, 키 길이)이 그대로 대칭키의 장점이다.</li>
+<li>둘은 경쟁 관계가 아니라 분업 관계다. 실제 시스템은 항상 둘을 함께 쓴다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 11 -->
+<h2 id="s11">11. 한눈에 정리</h2>
+
+<div class="key"><strong>비대칭키 암호 핵심</strong>
+<ul>
+<li><strong>키 배송 문제의 해결책 4가지</strong>: 사전 공유, KDC(세션키 분배, 키 n개, 단일 장애점), Diffie-Hellman, 공개키 암호.</li>
+<li><strong>공개키 암호</strong>: 공개키·개인키 한 쌍. 키 개수 2n. 트랩도어 일방향 함수에 기반.</li>
+<li><strong>키 사용 방향</strong>: 암호화 = 수신자의 공개키 → 수신자의 개인키로 복호화(기밀성). 서명 = 송신자의 개인키 → 송신자의 공개키로 검증(인증·무결성·부인 방지).</li>
+<li><strong>수학</strong>: φ(p) = p − 1, φ(pq) = (p − 1)(q − 1). 오일러 정리 a<sup>φ(n)</sup> ≡ 1 (mod n). 역원은 서로소일 때만 존재.</li>
+<li><strong>수학적 기반</strong>: 소인수분해 = RSA, Rabin. 이산대수 = DH, ElGamal, DSA, KCDSA. 타원곡선 이산대수 = ECC.</li>
+<li><strong>Diffie-Hellman</strong>: 키 교환 전용. A = g<sup>a</sup> mod p, B = g<sup>b</sup> mod p, K = g<sup>ab</sup> mod p. 인증이 없어 <strong>중간자 공격</strong>에 취약 → 서명·인증서로 인증(STS). 예: p = 23, g = 5, a = 6, b = 15 → A = 8, B = 19, K = 2.</li>
+<li><strong>RSA</strong>: n = pq, φ(n) = (p − 1)(q − 1), gcd(e, φ(n)) = 1, ed ≡ 1 (mod φ(n)). 공개키 (n, e), 개인키 d. C = M<sup>e</sup> mod n, M = C<sup>d</sup> mod n. 예: p = 11, q = 13, e = 7 → d = 103, M = 9 → C = 48.</li>
+<li><strong>RSA 키 길이</strong>: 최소 2048비트(112비트 강도), 3072비트 = AES-128급.</li>
+<li><strong>RSA 공격</strong>: 수학적 공격(인수분해, 작은 e, 작은 d, 공통 법), 타이밍 공격(부채널 → 블라인딩), 선택 암호문 공격(→ <strong>OAEP</strong>).</li>
+<li><strong>Rabin</strong>: 소인수분해와 동등함이 증명. C = M<sup>2</sup> mod n, 복호화 결과 4개.</li>
+<li><strong>ElGamal</strong>: 이산대수. 암호문이 평문의 2배. 암호화마다 난수.</li>
+<li><strong>ECC</strong>: 타원곡선 이산대수. 짧은 키로 같은 강도(256비트 ≈ RSA 3072비트). 모바일·스마트카드에 적합. ECDH, ECDSA.</li>
+<li><strong>배낭 암호</strong>: 부분집합 합 문제, 초증가 수열이 트랩도어. 해독되어 쓰지 않는다.</li>
+<li><strong>동등 강도</strong>: 112 – RSA 2048 – ECC 224 / 128 – RSA 3072 – ECC 256.</li>
+<li><strong>공개키의 한계</strong>: 느리다 → 하이브리드. 공개키의 진위를 보증하지 못한다(중간자 공격) → 인증서·PKI.</li>
+<li><strong>하이브리드 암호</strong>: 메시지는 세션키(대칭)로, 세션키는 수신자의 공개키로 암호화. 수신자는 개인키로 세션키를 꺼내 메시지를 복호화. PGP, S/MIME, SSL/TLS.</li>
+</ul>
+</div>
+
+</body>
+</html>

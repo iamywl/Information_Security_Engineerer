@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>유닉스/리눅스 서버 보안 — 1권 요약본</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="summary">
+<p class="book-head">1권 요약본 · PART 04 시스템 보안 · SECTION 15</p>
+<h1>유닉스/리눅스 서버 보안</h1>
+<p class="lead">누가(계정) 무엇을(파일) 어떤 권한으로, 어떤 서비스가 어떤 경로로. 시험은 필드 순서, 권한 숫자, umask 계산, PAM 플래그, TCP Wrapper 판정 순서에서 나온다.</p>
+
+<h2>1. 한 장 지도</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img">
+<title>유닉스 서버 보안 지도</title>
+<defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<rect class="bx-key" x="260" y="8" width="200" height="32" rx="6"/><text class="t-c t-b" x="360" y="29">유닉스/리눅스 서버 보안</text>
+<path class="ln" d="M360,40V54M80,54H640M80,54V66M248,54V66M416,54V66M584,54V66"/>
+<rect class="bx-plain" x="10" y="66" width="140" height="120" rx="6"/><text class="t-c t-b" x="80" y="88">계정</text>
+<text class="t-c t-s" x="80" y="110">/etc/passwd 7필드</text><text class="t-c t-s" x="80" y="128">/etc/shadow 9필드</text><text class="t-c t-s" x="80" y="146">UID 0 = root</text><text class="t-c t-s" x="80" y="164">su → wheel</text>
+<rect class="bx-key" x="168" y="66" width="160" height="120" rx="6"/><text class="t-c t-b" x="248" y="88">파일 권한</text>
+<text class="t-c t-s" x="248" y="110">rwx = 4·2·1</text><text class="t-c t-s" x="248" y="128">SUID·SGID·Sticky</text><text class="t-c t-s" x="248" y="146">umask: 비트 끄기</text><text class="t-c t-s" x="248" y="164">chattr · ACL</text>
+<rect class="bx-proc" x="346" y="66" width="140" height="120" rx="6"/><text class="t-c t-b" x="416" y="88">PAM</text>
+<text class="t-c t-s" x="416" y="110">/etc/pam.d/서비스</text><text class="t-c t-s" x="416" y="128">auth · account</text><text class="t-c t-s" x="416" y="146">password · session</text><text class="t-c t-s" x="416" y="164">required … optional</text>
+<rect class="bx-note" x="504" y="66" width="160" height="120" rx="6"/><text class="t-c t-b" x="584" y="88">부팅 · 서비스</text>
+<text class="t-c t-s" x="584" y="110">BIOS → GRUB → 커널</text><text class="t-c t-s" x="584" y="128">→ init/systemd</text><text class="t-c t-s" x="584" y="146">inetd · xinetd</text><text class="t-c t-s" x="584" y="164">TCP Wrapper</text>
+<path class="ln" d="M80,186V206M248,186V206M416,186V206M584,186V206M80,206H584M332,206V218"/>
+<path class="ln" d="M332,218V226" marker-end="url(#m1)"/>
+<rect class="bx-cipher" x="110" y="228" width="500" height="62" rx="8"/>
+<text class="t-c t-b" x="360" y="250">취약점 점검 (주요정보통신기반시설 기준식)</text>
+<text class="t-c t-s" x="360" y="272">계정 관리 · 파일·디렉터리 · 서비스 관리 · 패치 · 로그(→ SECTION 17)</text>
+</svg>
+<figcaption><b>그림 1</b> 네 기둥(계정·권한·인증·서비스)을 점검 항목 하나로 묶는다.</figcaption>
+</figure>
+
+<h2>2. 계정 파일</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 200" role="img">
+<title>passwd와 shadow 필드 배치</title>
+<text class="t-b" x="10" y="20">/etc/passwd (644)</text>
+<rect class="bx-plain" x="10" y="28" width="60" height="30" rx="4"/><text class="t-c t-m t-s" x="40" y="48">kim</text>
+<rect class="bx-key" x="76" y="28" width="40" height="30" rx="4"/><text class="t-c t-m t-s" x="96" y="48">x</text>
+<rect class="bx-cipher" x="122" y="28" width="60" height="30" rx="4"/><text class="t-c t-m t-s" x="152" y="48">1001</text>
+<rect class="bx-plain" x="188" y="28" width="60" height="30" rx="4"/><text class="t-c t-m t-s" x="218" y="48">1001</text>
+<rect class="bx" x="254" y="28" width="90" height="30" rx="4"/><text class="t-c t-m t-s" x="299" y="48">Kim</text>
+<rect class="bx" x="350" y="28" width="110" height="30" rx="4"/><text class="t-c t-m t-s" x="405" y="48">/home/kim</text>
+<rect class="bx-proc" x="466" y="28" width="110" height="30" rx="4"/><text class="t-c t-m t-s" x="521" y="48">/bin/bash</text>
+<text class="t-c t-s" x="40" y="74">이름</text><text class="t-c t-s" x="96" y="74">PW</text><text class="t-c t-s" x="152" y="74">UID</text><text class="t-c t-s" x="218" y="74">GID</text><text class="t-c t-s" x="299" y="74">설명</text><text class="t-c t-s" x="405" y="74">홈</text><text class="t-c t-s" x="521" y="74">셸</text>
+<text class="t-b" x="10" y="108">/etc/shadow (400 이하)</text>
+<rect class="bx-plain" x="10" y="116" width="44" height="30" rx="4"/><text class="t-c t-m t-s" x="32" y="136">kim</text>
+<rect class="bx-key" x="60" y="116" width="110" height="30" rx="4"/><text class="t-c t-m t-s" x="115" y="136">$6$솔트$해시</text>
+<rect class="bx-proc" x="176" y="116" width="64" height="30" rx="4"/><text class="t-c t-m t-s" x="208" y="136">20148</text>
+<rect class="bx-proc" x="246" y="116" width="40" height="30" rx="4"/><text class="t-c t-m t-s" x="266" y="136">1</text>
+<rect class="bx-proc" x="292" y="116" width="40" height="30" rx="4"/><text class="t-c t-m t-s" x="312" y="136">90</text>
+<rect class="bx-proc" x="338" y="116" width="40" height="30" rx="4"/><text class="t-c t-m t-s" x="358" y="136">7</text>
+<rect class="bx-proc" x="384" y="116" width="40" height="30" rx="4"/><text class="t-c t-m t-s" x="404" y="136">30</text>
+<rect class="bx-cipher" x="430" y="116" width="64" height="30" rx="4"/><text class="t-c t-m t-s" x="462" y="136">20454</text>
+<rect class="bx" x="500" y="116" width="40" height="30" rx="4"/><text class="t-c t-s" x="520" y="136">예약</text>
+<text class="t-c t-s" x="32" y="162">이름</text><text class="t-c t-s" x="115" y="162">해시</text><text class="t-c t-s" x="208" y="162">최종변경</text><text class="t-c t-s" x="266" y="162">최소</text><text class="t-c t-s" x="312" y="162">최대</text><text class="t-c t-s" x="358" y="162">경고</text><text class="t-c t-s" x="404" y="162">비활성</text><text class="t-c t-s" x="462" y="162">계정만료</text>
+<text class="t-s" x="10" y="190">날짜 = 1970-01-01부터 센 일수.  만료일 = 최종변경 + 최대,  경고 시작 = 만료일 − 경고,  사용 불가 = 만료일 + 비활성</text>
+<text class="t-s" x="590" y="44">UID 0 = root</text><text class="t-s" x="590" y="62">nologin = 로그인 불가</text>
+<text class="t-s" x="552" y="124">$1$ MD5 · $5$ SHA-256</text><text class="t-s" x="552" y="142">$6$ SHA-512 · ! 잠금</text><text class="t-s" x="552" y="160">* 로그인 불가</text>
+</svg>
+<figcaption><b>그림 2</b> passwd 7필드와 shadow 9필드. 기간 필드는 시간 순서(최소 → 최대 → 경고 → 비활성)로 놓여 있다.</figcaption>
+</figure>
+<table>
+<thead><tr><th>점검</th><th>명령·설정</th></tr></thead>
+<tbody>
+<tr><td>UID 0 계정</td><td><code>awk -F: '$3==0' /etc/passwd</code> → root 하나만</td></tr>
+<tr><td>섀도 변환</td><td><code>pwconv</code> (해제 pwunconv), 검사 <code>pwck</code></td></tr>
+<tr><td>수명 설정</td><td>새 계정: /etc/login.defs <code>PASS_MAX_DAYS</code> 등 / 기존 계정: <code>chage -M 90 -m 1 -W 7</code></td></tr>
+<tr><td>잠금</td><td><code>passwd -l</code>(해시 앞 !) / 해제 <code>passwd -u</code></td></tr>
+<tr><td>root 원격 금지</td><td>텔넷: /etc/securetty에 pts 없음 + pam_securetty / SSH: <code>PermitRootLogin no</code></td></tr>
+<tr><td>su 제한</td><td>/etc/pam.d/su <code>auth required pam_wheel.so use_uid</code> + <code>chmod 4750</code> su(그룹 wheel)</td></tr>
+</tbody>
+</table>
+
+<h2>3. 파일 권한과 특수 권한</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 220" role="img">
+<title>권한 비트 배치와 표기</title>
+<rect class="bx-cipher" x="10" y="10" width="170" height="34" rx="4"/><text class="t-c t-m" x="95" y="32">SUID SGID Sticky</text>
+<rect class="bx-plain" x="190" y="10" width="160" height="34" rx="4"/><text class="t-c t-m" x="270" y="32">r w x</text>
+<rect class="bx-key" x="360" y="10" width="160" height="34" rx="4"/><text class="t-c t-m" x="440" y="32">r w x</text>
+<rect class="bx-proc" x="530" y="10" width="180" height="34" rx="4"/><text class="t-c t-m" x="620" y="32">r w x</text>
+<text class="t-c t-s" x="95" y="62">4 · 2 · 1</text><text class="t-c t-s" x="270" y="62">소유자 4·2·1</text><text class="t-c t-s" x="440" y="62">그룹 4·2·1</text><text class="t-c t-s" x="620" y="62">기타 4·2·1</text>
+<text class="t-m" x="20" y="96">4755</text><text class="t-m" x="80" y="96">rwsr-xr-x</text><text class="t-s" x="190" y="96">passwd · su(4750)</text>
+<text class="t-m" x="20" y="120">2755</text><text class="t-m" x="80" y="120">rwxr-sr-x</text><text class="t-s" x="190" y="120">디렉터리면 그룹 상속</text>
+<text class="t-m" x="20" y="144">1777</text><text class="t-m" x="80" y="144">rwxrwxrwt</text><text class="t-s" x="190" y="144">/tmp: 남의 파일 삭제 금지</text>
+<text class="t-m" x="20" y="168">4644</text><text class="t-m t-bad" x="80" y="168">rwSr--r--</text><text class="t-s" x="190" y="168">대문자 = x 없음(설정 실수)</text>
+<rect class="bx-note" x="400" y="80" width="310" height="128" rx="6"/>
+<text class="t-b" x="414" y="102">권한 검사 순서</text>
+<text class="t-s" x="414" y="124">root? → 소유자? → 그룹? → 기타</text>
+<text class="t-s" x="414" y="144">처음 일치한 부류 하나만 적용(합산 아님)</text>
+<text class="t-s" x="414" y="168">삭제 가능 여부 = 디렉터리의 w+x</text>
+<text class="t-s" x="414" y="192">SetUID: EUID ← 소유자, RUID 유지</text>
+<text class="t-s" x="20" y="200">find / -perm -4000 -type f  (SetUID 전부)</text>
+</svg>
+<figcaption><b>그림 3</b> 12비트 권한. 특수 비트는 각 부류의 x 자리에 겹쳐 표시되고 소문자는 x 있음, 대문자는 x 없음이다.</figcaption>
+</figure>
+<table>
+<thead><tr><th>권한</th><th>파일</th><th>디렉터리</th></tr></thead>
+<tbody>
+<tr><td>r 4</td><td>내용 읽기</td><td>목록(ls)</td></tr>
+<tr><td>w 2</td><td>내용 수정</td><td>생성·삭제·이름 변경(x 필요)</td></tr>
+<tr><td>x 1</td><td>실행</td><td>진입·통과(cd)</td></tr>
+</tbody>
+</table>
+
+<h2>4. umask</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 150" role="img">
+<title>umask 계산</title>
+<rect class="bx-key" x="10" y="10" width="700" height="34" rx="6"/><text class="t-c t-b" x="360" y="32">최종 = 요청(파일 666 / 디렉터리 777) AND NOT umask</text>
+<text class="t-s" x="20" y="70">666</text><text class="t-m" x="80" y="70">110 110 110</text>
+<text class="t-s" x="20" y="92">NOT 022</text><text class="t-m" x="80" y="92">111 101 101</text>
+<text class="t-s" x="20" y="116">결과</text><text class="t-m t-b" x="80" y="116">110 100 100 = 644</text>
+<rect class="bx-cipher" x="330" y="56" width="380" height="80" rx="6"/>
+<text class="t-b" x="344" y="78">함정: umask 033 · 035처럼 홀수 자리</text>
+<text class="t-s" x="344" y="100">뺄셈 666−033=633 (x가 생김, 틀림)</text>
+<text class="t-s" x="344" y="122">비트 끄기 → 파일 644, 디렉터리 744 (옳음)</text>
+</svg>
+<figcaption><b>그림 4</b> umask는 빼기가 아니라 비트 끄기다. 파일 기본값에는 x가 없어 x가 생길 수 없다.</figcaption>
+</figure>
+<table>
+<thead><tr><th class="c">umask</th><th class="c">022</th><th class="c">027</th><th class="c">077</th><th class="c">002</th></tr></thead>
+<tbody><tr><td class="c">파일 / 디렉터리</td><td class="c">644 / 755</td><td class="c">640 / 750</td><td class="c">600 / 700</td><td class="c">664 / 775</td></tr></tbody>
+</table>
+<p>설정 위치: /etc/profile, /etc/bashrc(전체), ~/.bashrc(개인), /etc/login.defs UMASK. 점검 기준 "022 이상".</p>
+
+<h2>5. PAM</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 170" role="img">
+<title>PAM 유형과 제어 플래그</title>
+<defs><marker id="m5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<rect class="bx-plain" x="10" y="10" width="120" height="40" rx="6"/><text class="t-c t-s" x="70" y="35">login · sshd · su</text>
+<path class="ln" d="M130,30H158" marker-end="url(#m5)"/>
+<rect class="bx-proc" x="160" y="10" width="90" height="40" rx="6"/><text class="t-c t-b" x="205" y="35">libpam</text>
+<path class="ln" d="M250,30H278" marker-end="url(#m5)"/>
+<rect class="bx-key" x="280" y="10" width="160" height="40" rx="6"/><text class="t-c t-m t-s" x="360" y="35">/etc/pam.d/서비스</text>
+<path class="ln" d="M440,30H468" marker-end="url(#m5)"/>
+<rect class="bx-note" x="470" y="10" width="240" height="40" rx="6"/><text class="t-c t-m t-s" x="590" y="35">pam_*.so 모듈 순서대로</text>
+<rect class="bx" x="10" y="64" width="170" height="44" rx="6"/><text class="t-c t-b" x="95" y="84">auth</text><text class="t-c t-s" x="95" y="100">본인 확인·잠금·wheel</text>
+<rect class="bx" x="186" y="64" width="170" height="44" rx="6"/><text class="t-c t-b" x="271" y="84">account</text><text class="t-c t-s" x="271" y="100">만료·시간·출발지</text>
+<rect class="bx" x="362" y="64" width="170" height="44" rx="6"/><text class="t-c t-b" x="447" y="84">password</text><text class="t-c t-s" x="447" y="100">변경 시 복잡도·재사용</text>
+<rect class="bx" x="538" y="64" width="172" height="44" rx="6"/><text class="t-c t-b" x="624" y="84">session</text><text class="t-c t-s" x="624" y="100">자원 제한·기록</text>
+<text class="t-s" x="10" y="134">required: 실패해도 끝까지 실행 후 실패   requisite: 실패 즉시 종료</text>
+<text class="t-s" x="10" y="156">sufficient: 앞선 required 실패 없으면 성공 즉시 종료, 실패는 무시   optional: 단독일 때만 의미</text>
+</svg>
+<figcaption><b>그림 5</b> 응용은 libpam만 부르고, 서비스 이름과 같은 설정 파일이 모듈과 순서를 정한다.</figcaption>
+</figure>
+<table>
+<thead><tr><th>모듈</th><th>용도</th><th>핵심 설정</th></tr></thead>
+<tbody>
+<tr><td>pam_pwquality</td><td>복잡도(password)</td><td>minlen, d/u/l/ocredit(음수 = 최소 개수), retry</td></tr>
+<tr><td>pam_faillock (tally2)</td><td>계정 잠금(auth)</td><td>deny, unlock_time</td></tr>
+<tr><td>pam_wheel</td><td>su 제한(auth)</td><td>use_uid</td></tr>
+<tr><td>pam_securetty</td><td>root 터미널 제한</td><td>/etc/securetty</td></tr>
+<tr><td>pam_unix</td><td>기본 인증</td><td>sha512, remember=N, nullok 제거</td></tr>
+</tbody>
+</table>
+
+<h2>6. 부팅 · 서비스 · TCP Wrapper</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img">
+<title>부팅 순서와 inetd·TCP Wrapper 흐름</title>
+<defs><marker id="m6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<rect class="bx" x="10" y="10" width="110" height="34" rx="6"/><text class="t-c t-s" x="65" y="32">BIOS/UEFI</text>
+<rect class="bx-key" x="150" y="10" width="110" height="34" rx="6"/><text class="t-c t-s" x="205" y="32">GRUB</text>
+<rect class="bx-proc" x="290" y="10" width="110" height="34" rx="6"/><text class="t-c t-s" x="345" y="32">커널</text>
+<rect class="bx-proc" x="430" y="10" width="130" height="34" rx="6"/><text class="t-c t-s" x="495" y="32">PID 1 init/systemd</text>
+<rect class="bx-plain" x="590" y="10" width="120" height="34" rx="6"/><text class="t-c t-s" x="650" y="32">런레벨·타깃</text>
+<path class="ln" d="M120,27H148" marker-end="url(#m6)"/><path class="ln" d="M260,27H288" marker-end="url(#m6)"/><path class="ln" d="M400,27H428" marker-end="url(#m6)"/><path class="ln" d="M560,27H588" marker-end="url(#m6)"/>
+<text class="t-sb" x="150" y="62">init=/bin/bash → GRUB 패스워드로 차단</text>
+<text class="t-s" x="430" y="62">0 정지 1 단일 3 텍스트 5 그래픽 6 재부팅</text>
+<text class="t-b" x="10" y="94">inetd.conf</text>
+<text class="t-m t-s" x="100" y="94">telnet stream tcp nowait root /usr/sbin/tcpd in.telnetd</text>
+<text class="t-s" x="100" y="114">서비스(→/etc/services) 소켓 프로토콜 wait 사용자 서버경로 인자</text>
+<rect class="bx-plain" x="10" y="134" width="90" height="36" rx="6"/><text class="t-c t-s" x="55" y="156">접속</text>
+<path class="ln" d="M100,152H128" marker-end="url(#m6)"/>
+<rect class="bx-proc" x="130" y="134" width="80" height="36" rx="6"/><text class="t-c t-s" x="170" y="156">tcpd</text>
+<path class="ln" d="M210,152H238" marker-end="url(#m6)"/>
+<rect class="bx-note" x="240" y="134" width="130" height="36" rx="6"/><text class="t-c t-s" x="305" y="156">① hosts.allow</text>
+<path class="ln" d="M370,152H398" marker-end="url(#m6)"/>
+<rect class="bx-note" x="400" y="134" width="130" height="36" rx="6"/><text class="t-c t-s" x="465" y="156">② hosts.deny</text>
+<path class="ln" d="M530,152H558" marker-end="url(#m6)"/>
+<rect class="bx-key" x="560" y="134" width="150" height="36" rx="6"/><text class="t-c t-s" x="635" y="156">③ 없으면 허용</text>
+<text class="t-c t-s" x="305" y="188">일치 → 허용</text><text class="t-c t-s" x="465" y="188">일치 → 거부</text>
+<text class="t-s" x="10" y="218">기본 차단: hosts.deny에 ALL: ALL + hosts.allow에 필요한 것만 (데몬 이름 = 프로세스 이름)</text>
+<text class="t-s" x="10" y="240">xinetd: disable = yes 로 끄기, only_from · no_access · access_times · instances 내장</text>
+</svg>
+<figcaption><b>그림 6</b> 부팅 체인과 inetd → tcpd → allow → deny → 기본 허용의 판정 순서.</figcaption>
+</figure>
+<table>
+<thead><tr><th>systemctl</th><th>효과</th></tr></thead>
+<tbody>
+<tr><td>stop</td><td>지금만 중지</td></tr>
+<tr><td>disable</td><td>다음 부팅부터 자동 기동 안 함</td></tr>
+<tr><td>mask</td><td>수동·의존성 기동까지 모두 차단</td></tr>
+</tbody>
+</table>
+
+<h2>7. 설정 파일과 점검 기준</h2>
+<table>
+<thead><tr><th>대상</th><th>양호 기준(대표 표현)</th></tr></thead>
+<tbody>
+<tr><td>/etc/passwd · /etc/shadow</td><td>root 소유, 644 이하 · 400 이하</td></tr>
+<tr><td>/etc/hosts · (x)inetd.conf · services</td><td>root 소유, 600 이하 · 600 이하 · 644 이하</td></tr>
+<tr><td>PATH</td><td>앞·중간에 "." 없음</td></tr>
+<tr><td>TMOUT</td><td>600초 이하 (csh는 autologout, 분 단위)</td></tr>
+<tr><td>hosts.equiv · .rhosts</td><td>미사용, 쓰면 600 이하·"+" 금지</td></tr>
+<tr><td>cron.allow · cron.deny</td><td>root 소유, 640 이하. allow 있으면 목록만, 없으면 deny 목록 제외 전부</td></tr>
+<tr><td>/etc/ftpusers</td><td>root 포함(접속 <b>금지</b> 목록)</td></tr>
+<tr><td>/etc/exports</td><td>* 공유·no_root_squash 금지</td></tr>
+<tr><td>불필요 서비스</td><td>finger, r 계열(512·513·514), tftp, echo·chargen 등 비활성</td></tr>
+</tbody>
+</table>
+
+<h2>8. 숫자 암기 카드</h2>
+<div class="cards">
+<div class="card"><h4>필드 수</h4><ul>
+<li>passwd 7 · shadow 9 · group 4</li>
+<li>inetd.conf 7 · crontab 5(+사용자+명령)</li>
+</ul></div>
+<div class="card"><h4>특수 권한</h4><ul>
+<li>SUID 4000 · SGID 2000 · Sticky 1000</li>
+<li>/tmp 1777 · su 4750 · passwd 4755</li>
+</ul></div>
+<div class="card"><h4>umask</h4><ul>
+<li>파일 666 · 디렉터리 777에서 비트 끄기</li>
+<li>022 → 644/755 · 027 → 640/750</li>
+</ul></div>
+<div class="card"><h4>해시 식별자</h4><ul>
+<li>$1$ MD5 · $5$ SHA-256 · $6$ SHA-512</li>
+<li>$2a$·$2y$ bcrypt · $y$ yescrypt</li>
+</ul></div>
+<div class="card"><h4>런레벨</h4><ul>
+<li>0 정지 · 1 단일 · 3 다중 텍스트</li>
+<li>5 그래픽 · 6 재부팅</li>
+<li>3 = multi-user.target, 5 = graphical.target</li>
+</ul></div>
+<div class="card"><h4>포트</h4><ul>
+<li>telnet 23 · ftp 21 · finger 79 · tftp 69/udp</li>
+<li>rexec 512 · rlogin 513 · rsh 514</li>
+</ul></div>
+</div>
+
+<h2>9. 시험 함정 TOP 10</h2>
+<div class="trap"><strong>1. UID와 GID 자리</strong>passwd 3번째가 UID, 4번째가 GID. 이름이 root가 아니어도 UID 0이면 root다.</div>
+<div class="trap"><strong>2. shadow 기간 순서</strong>최종변경 → 최소 → 최대 → 경고 → 비활성 → 계정만료. 날짜는 1970-01-01부터 센 일수.</div>
+<div class="trap"><strong>3. login.defs는 소급 안 됨</strong>새 계정 기본값일 뿐. 기존 계정은 chage로 바꾼다.</div>
+<div class="trap"><strong>4. 권한은 합산이 아니다</strong>소유자로 일치하면 그룹 비트는 보지 않는다. 소유자 r--, 그룹 rw-면 소유자는 못 쓴다.</div>
+<div class="trap"><strong>5. 삭제 권한은 디렉터리에</strong>파일이 600이어도 디렉터리에 w+x가 있으면 지운다. 막는 것은 Sticky bit.</div>
+<div class="trap"><strong>6. 대문자 S·T</strong>특수 비트는 켜졌고 x가 꺼진 것. -rwSr-s--T = 7650.</div>
+<div class="trap"><strong>7. umask는 뺄셈이 아니다</strong>umask 033 → 파일 644(633 아님). 파일에는 x가 생기지 않는다.</div>
+<div class="trap"><strong>8. required vs requisite</strong>둘 다 실패면 결과 실패. required는 끝까지 진행, requisite는 즉시 종료. sufficient 성공도 앞의 required 실패를 뒤집지 못한다.</div>
+<div class="trap"><strong>9. TCP Wrapper 순서</strong>allow 먼저 → deny → 둘 다 없으면 <b>허용</b>. 데몬 이름은 프로세스 이름.</div>
+<div class="trap"><strong>10. 신뢰 파일과 금지 목록</strong>hosts.equiv는 root에 적용 안 됨, /root/.rhosts는 적용됨. /etc/ftpusers는 금지 목록이라 root가 있어야 양호.</div>
+</body>
+</html>

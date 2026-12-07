@@ -1,0 +1,1746 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VPN과 무선 보안 — 정보보안기사 2권 개념+문제집</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<p class="book-head">2권 개념+문제집 · PART 05 네트워크 보안 · SECTION 21</p>
+<h1>VPN과 무선 보안</h1>
+<p class="lead">인터넷이나 전파처럼 누구나 엿볼 수 있는 통신로 위에서 기밀성과 무결성을 지키는 기술을 모았다. 3계층의 IPsec, 4계층 위의 SSL/TLS, 2계층 무선 LAN의 WEP·WPA·WPA2·WPA3가 같은 질문에 서로 다른 계층에서 답한다. 무엇을 암호화하고 무엇을 인증하는지(보호 범위), 키를 어떤 메시지 순서로 합의하는지(핸드셰이크), 옛 방식은 왜 뚫렸는지(취약점) 세 가지가 시험에 거듭 나온다. 대칭키·해시·MAC·공개키·인증서 같은 부품은 PART 02(SECTION 03~07)에서 다뤘으므로 여기서는 그 부품이 프로토콜 안에서 어디에 쓰이는지만 짚는다.</p>
+
+<nav class="toc">
+<strong>이 장의 순서</strong>
+<ol>
+<li><a href="#s1">VPN의 개념과 분류</a></li>
+<li><a href="#s2">IPsec의 구조</a></li>
+<li><a href="#s3">AH와 ESP: 헤더 필드와 보호 범위</a></li>
+<li><a href="#s4">SA·SPI·SAD·SPD와 재전송 방지</a></li>
+<li><a href="#s5">IKE: IPsec의 키 교환</a></li>
+<li><a href="#s6">SSL/TLS의 구조와 레코드 프로토콜</a></li>
+<li><a href="#s7">TLS 핸드셰이크: 1.2와 1.3</a></li>
+<li><a href="#s8">암호 스위트와 TLS 취약점</a></li>
+<li><a href="#s9">무선 LAN의 구성과 WEP</a></li>
+<li><a href="#s10">WPA·WPA2·WPA3와 4-way 핸드셰이크</a></li>
+<li><a href="#s11">802.1X·EAP와 무선 공격</a></li>
+<li><a href="#s12">한눈에 정리</a></li>
+</ol>
+</nav>
+
+<!-- ====================================================== 1 -->
+<h2 id="s1">1. VPN의 개념과 분류</h2>
+
+<div class="motive"><strong>왜 등장했나 — 그리고 무엇이 남았나</strong>
+본사와 지사를 잇거나 집에서 사내망에 들어가려면 예전에는 통신사의 전용선을 빌려야 했다. 전용선은 남이 끼어들 수 없어 안전하지만 비싸고, 거점이 늘 때마다 회선을 새로 깔아야 했다. 인터넷은 싸고 어디서나 닿지만 중간 라우터 누구나 패킷을 읽고 고칠 수 있다. VPN(Virtual Private Network, 가상 사설망)은 이 둘을 섞는다. 공용망 위로 다니되, 원래 패킷을 암호화해 다른 패킷 안에 넣어(터널링) 보내므로 바깥에서는 내용도 내부 주소도 보이지 않는다. 남은 숙제는 "어느 계층에서 감쌀 것인가"였고, 그 답에 따라 PPTP·L2TP(2계층), IPsec(3계층), SSL VPN(4계층 위)이 나뉘었다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" xmlns="http://www.w3.org/2000/svg"><title>VPN의 두 가지 쓰임: 사이트 간 VPN과 원격 접속 VPN</title><defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="370" y="20" class="t-c t-b">사이트 간 VPN (게이트웨이 ↔ 게이트웨이)</text>
+<rect x="20" y="45" width="150" height="70" rx="8" class="bx-plain"/><text x="95" y="75" class="t-c t-b">본사 LAN</text><text x="95" y="97" class="t-c t-s">10.1.0.0/16</text>
+<rect x="185" y="60" width="90" height="40" rx="6" class="bx-proc"/><text x="230" y="85" class="t-c">VPN GW</text>
+<rect x="300" y="35" width="140" height="125" rx="40" class="bx"/><text x="370" y="58" class="t-c">인터넷</text><text x="370" y="140" class="t-c t-s">공용망 · 도청 가능</text>
+<rect x="275" y="70" width="190" height="20" rx="4" class="bx-key"/><text x="370" y="84" class="t-c t-s">암호화 터널</text>
+<rect x="465" y="60" width="90" height="40" rx="6" class="bx-proc"/><text x="510" y="85" class="t-c">VPN GW</text>
+<rect x="570" y="45" width="130" height="70" rx="8" class="bx-plain"/><text x="635" y="75" class="t-c t-b">지사 LAN</text><text x="635" y="97" class="t-c t-s">10.2.0.0/16</text>
+<path d="M170 80 L185 80" class="ln"/><path d="M555 80 L570 80" class="ln"/>
+<rect x="470" y="185" width="230" height="44" rx="6" class="bx-plain"/><text x="585" y="212" class="t-c">원격 사용자(VPN 클라이언트)</text>
+<path d="M470 207 L230 207 L230 102" class="ln-dash" marker-end="url(#a1)"/>
+<text x="350" y="199" class="t-c t-s">원격 접속 VPN (클라이언트 ↔ 게이트웨이)</text>
+<text x="20" y="250" class="t-s">터널: 원래 패킷을 암호화해 새 패킷에 싣는다 → 공용망 위에 전용선처럼 보이는 가상 회선이 생긴다</text>
+</svg>
+<figcaption><b>그림 21-1</b> 사이트 간 VPN은 거점의 게이트웨이끼리, 원격 접속 VPN은 사용자 단말과 게이트웨이가 터널을 맺는다.</figcaption>
+</figure>
+
+<p>VPN은 공중망을 사설망처럼 쓰게 하는 기술의 총칭이다. 쓰임에 따라 두 가지로 나눈다.</p>
+
+<table>
+<thead><tr><th>구분</th><th>사이트 간(site-to-site) VPN</th><th>원격 접속(remote access) VPN</th></tr></thead>
+<tbody>
+<tr><th>터널 양 끝</th><td>본사 VPN 게이트웨이 ↔ 지사 VPN 게이트웨이</td><td>사용자 단말(클라이언트) ↔ 본사 VPN 게이트웨이</td></tr>
+<tr><th>사용자 입장</th><td>터널을 의식하지 않는다(게이트웨이가 대신 처리)</td><td>클라이언트 프로그램이나 브라우저로 직접 접속</td></tr>
+<tr><th>주로 쓰는 기술</th><td>IPsec 터널 모드</td><td>SSL VPN, IPsec(IKEv2), L2TP/IPsec</td></tr>
+<tr><th>대체하는 것</th><td>거점 간 전용선</td><td>전화 접속(dial-up) 원격 접속</td></tr>
+</tbody>
+</table>
+
+<h3>터널링: 패킷 안에 패킷</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 232" role="img" xmlns="http://www.w3.org/2000/svg"><title>터널링 캡슐화</title><defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="268" y="68" class="t-e t-s">원래 패킷</text>
+<rect x="280" y="40" width="140" height="44" class="bx-plain"/><text x="350" y="58" class="t-c">IP 헤더</text><text x="350" y="76" class="t-c t-s">10.1.1.5→10.2.2.9</text>
+<rect x="420" y="40" width="70" height="44" class="bx-plain"/><text x="455" y="67" class="t-c">TCP</text>
+<rect x="490" y="40" width="120" height="44" class="bx-plain"/><text x="550" y="67" class="t-c">데이터</text>
+<path d="M280 86 L280 126" class="ln-dash" marker-end="url(#a2)"/><path d="M610 86 L610 126" class="ln-dash" marker-end="url(#a2)"/>
+<text x="445" y="112" class="t-c t-s">통째로 암호화해 새 패킷의 데이터로 넣는다</text>
+<rect x="10" y="130" width="180" height="44" class="bx-note"/><text x="100" y="148" class="t-c">새 IP 헤더</text><text x="100" y="166" class="t-c t-s">203.0.113.1→198.51.100.2</text>
+<rect x="190" y="130" width="90" height="44" class="bx-proc"/><text x="235" y="157" class="t-c">VPN 헤더</text>
+<rect x="280" y="130" width="140" height="44" class="bx-cipher"/><text x="350" y="157" class="t-c">원래 IP 헤더</text>
+<rect x="420" y="130" width="70" height="44" class="bx-cipher"/><text x="455" y="157" class="t-c">TCP</text>
+<rect x="490" y="130" width="120" height="44" class="bx-cipher"/><text x="550" y="157" class="t-c">데이터</text>
+<rect x="610" y="130" width="90" height="44" class="bx-proc"/><text x="655" y="157" class="t-c t-s">VPN 트레일러</text>
+<path d="M280 182 L280 190 L610 190 L610 182" class="ln-bad"/>
+<text x="445" y="206" class="t-c t-sb">암호화 → 내부 주소·포트·내용이 모두 숨는다</text>
+<text x="100" y="206" class="t-c t-s">밖에서 보이는 것</text>
+<text x="100" y="222" class="t-c t-s">= 게이트웨이 주소뿐</text>
+</svg>
+<figcaption><b>그림 21-2</b> 터널링(캡슐화). 사설 주소를 단 원래 패킷이 공인 주소를 단 바깥 패킷 안에 숨는다. 헤더 이름은 프로토콜마다 다르다(ESP 헤더, GRE 헤더 등).</figcaption>
+</figure>
+
+<p>터널링(tunneling)은 한 프로토콜의 패킷을 다른 프로토콜의 데이터 부분에 통째로 넣어(캡슐화, encapsulation) 보내는 것이다. 터널 자체는 암호화를 뜻하지 않는다. GRE처럼 감싸기만 하고 암호화하지 않는 터널도 있다. VPN은 터널링에 <strong>암호화(기밀성)</strong>, <strong>무결성·출처 인증</strong>, <strong>접근통제</strong>를 더한 것이다.</p>
+
+<h3>계층별 VPN 프로토콜</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" xmlns="http://www.w3.org/2000/svg"><title>계층별 VPN 프로토콜 지도</title>
+<rect x="20" y="20" width="170" height="50" rx="6" class="bx"/><text x="105" y="42" class="t-c t-b">응용·표현·세션</text><text x="105" y="60" class="t-c t-s">5~7계층</text>
+<rect x="20" y="78" width="170" height="44" rx="6" class="bx"/><text x="105" y="105" class="t-c t-b">전송 (4계층)</text>
+<rect x="20" y="130" width="170" height="44" rx="6" class="bx"/><text x="105" y="157" class="t-c t-b">네트워크 (3계층)</text>
+<rect x="20" y="182" width="170" height="44" rx="6" class="bx"/><text x="105" y="209" class="t-c t-b">데이터 링크 (2계층)</text>
+<rect x="205" y="20" width="495" height="102" rx="6" class="bx-proc"/>
+<text x="220" y="48" class="t-b">SSL/TLS VPN</text><text x="340" y="48" class="t-s">TCP 443 · 웹 브라우저나 경량 클라이언트로 접속</text>
+<text x="220" y="74" class="t-s">응용 단위로 접근을 통제하기 쉽다 · NAT·방화벽 통과가 쉽다</text>
+<text x="220" y="100" class="t-s">교재에 따라 "4계층" 또는 "4~7계층" VPN으로 분류한다</text>
+<rect x="205" y="130" width="495" height="44" rx="6" class="bx-key"/>
+<text x="220" y="150" class="t-b">IPsec</text><text x="290" y="150" class="t-s">AH(IP 프로토콜 51) · ESP(50) · IKE(UDP 500, NAT-T 4500)</text>
+<text x="290" y="167" class="t-s">IP 위의 모든 트래픽을 응용과 무관하게 보호한다</text>
+<rect x="205" y="182" width="495" height="44" rx="6" class="bx-plain"/>
+<text x="220" y="202" class="t-b">PPTP · L2F · L2TP</text><text x="370" y="202" class="t-s">PPP 프레임을 터널로 운반</text>
+<text x="220" y="219" class="t-s">PPTP: TCP 1723 + GRE(47) · L2TP: UDP 1701 · L2F: Cisco 제안</text>
+<text x="360" y="250" class="t-c t-s">아래 계층일수록 보호 범위가 넓고(응용 무관), 위 계층일수록 세밀한 통제가 쉽다</text>
+</svg>
+<figcaption><b>그림 21-3</b> 계층별 VPN 프로토콜. 시험은 "어느 계층의 프로토콜인가"를 짝지어 묻는다.</figcaption>
+</figure>
+
+<h3>2계층 터널링: PPTP, L2F, L2TP</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+전화 접속 시절 원격 사용자는 PPP(Point-to-Point Protocol)로 회사 모뎀에 붙어 인증을 받고 IP 주소를 받았다. 장거리 전화비를 아끼려고 "가까운 ISP까지만 전화하고 나머지는 인터넷으로 PPP를 실어 나르자"는 발상이 2계층 터널링이다. 마이크로소프트 진영이 PPTP를, 시스코가 L2F를 내놓았고, 둘을 합쳐 IETF 표준으로 만든 것이 L2TP다. 그러나 L2TP는 터널만 만들고 암호화를 하지 않아 IPsec과 묶어 쓰게 되었고(L2TP/IPsec), PPTP는 인증(MS-CHAPv2)과 암호화(MPPE, RC4 기반)가 약해 지금은 쓰지 않는 것이 권고된다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 222" role="img" xmlns="http://www.w3.org/2000/svg"><title>PPTP의 두 연결: 제어 연결과 GRE 데이터</title><defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="30" width="120" height="120" rx="8" class="bx-plain"/><text x="80" y="85" class="t-c t-b">PPTP</text><text x="80" y="105" class="t-c t-b">클라이언트</text>
+<rect x="580" y="30" width="120" height="120" rx="8" class="bx-proc"/><text x="640" y="85" class="t-c t-b">PPTP</text><text x="640" y="105" class="t-c t-b">서버</text>
+<path d="M142 65 L578 65" class="ln" marker-start="url(#a3)" marker-end="url(#a3)"/>
+<text x="360" y="56" class="t-c">① 제어 연결: TCP 1723 (터널 생성·유지·해제)</text>
+<path d="M142 122 L578 122" class="ln" marker-start="url(#a3)" marker-end="url(#a3)"/>
+<text x="360" y="113" class="t-c">② 데이터: GRE(IP 프로토콜 47)에 PPP 프레임을 실음</text>
+<rect x="140" y="170" width="60" height="32" class="bx"/><text x="170" y="191" class="t-c t-s">IP</text>
+<rect x="200" y="170" width="70" height="32" class="bx-proc"/><text x="235" y="191" class="t-c t-s">GRE</text>
+<rect x="270" y="170" width="60" height="32" class="bx-plain"/><text x="300" y="191" class="t-c t-s">PPP</text>
+<rect x="330" y="170" width="250" height="32" class="bx-cipher"/><text x="455" y="191" class="t-c t-s">원래 IP 패킷 (MPPE로 암호화)</text>
+<text x="360" y="216" class="t-c t-s">방화벽에서 TCP 1723만 열고 GRE를 막으면 터널은 맺히지만 데이터가 흐르지 않는다</text>
+</svg>
+<figcaption><b>그림 21-4</b> PPTP는 제어용 TCP 1723 연결과 데이터용 GRE 터널, 두 갈래로 동작한다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 166" role="img" xmlns="http://www.w3.org/2000/svg"><title>L2TP/IPsec 캡슐화</title>
+<rect x="15" y="30" width="60" height="44" class="bx"/><text x="45" y="57" class="t-c">IP</text>
+<rect x="75" y="30" width="80" height="44" class="bx-key"/><text x="115" y="57" class="t-c t-s">ESP 헤더</text>
+<rect x="155" y="30" width="80" height="44" class="bx-cipher"/><text x="195" y="57" class="t-c t-s">UDP 1701</text>
+<rect x="235" y="30" width="60" height="44" class="bx-cipher"/><text x="265" y="57" class="t-c t-s">L2TP</text>
+<rect x="295" y="30" width="50" height="44" class="bx-cipher"/><text x="320" y="57" class="t-c t-s">PPP</text>
+<rect x="345" y="30" width="70" height="44" class="bx-cipher"/><text x="380" y="57" class="t-c t-s">원래 IP</text>
+<rect x="415" y="30" width="120" height="44" class="bx-cipher"/><text x="475" y="57" class="t-c t-s">데이터</text>
+<rect x="535" y="30" width="90" height="44" class="bx-cipher"/><text x="580" y="57" class="t-c t-s">ESP 트레일러</text>
+<rect x="625" y="30" width="80" height="44" class="bx-key"/><text x="665" y="57" class="t-c t-s">ESP 인증</text>
+<text x="15" y="20" class="t-s">L2TP 패킷 전체를 IPsec ESP(전송 모드)가 감싼다</text>
+<path d="M155 82 L155 90 L625 90 L625 82" class="ln-bad"/><text x="390" y="106" class="t-c t-sb">ESP 암호화 범위</text>
+<path d="M75 116 L75 124 L625 124 L625 116" class="ln"/><text x="350" y="140" class="t-c t-s">ESP 인증(무결성) 범위</text>
+<text x="360" y="160" class="t-c t-s">L2TP는 터널·세션 관리만 하고 암호화는 하지 않는다 → 기밀성은 IPsec이 맡는다</text>
+</svg>
+<figcaption><b>그림 21-5</b> L2TP/IPsec의 패킷 배치. 바깥에서는 ESP만 보이고 UDP 1701 이하는 모두 암호화된다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>항목</th><th>PPTP</th><th>L2F</th><th>L2TP</th></tr></thead>
+<tbody>
+<tr><th>제안</th><td>마이크로소프트 등</td><td>시스코</td><td>IETF 표준(PPTP + L2F 통합)</td></tr>
+<tr><th>계층</th><td>2계층(PPP 운반)</td><td>2계층</td><td>2계층</td></tr>
+<tr><th>전송</th><td>제어 TCP 1723, 데이터 GRE(IP 47)</td><td>IP 위의 UDP 등</td><td>UDP 1701 (제어·데이터 모두)</td></tr>
+<tr><th>암호화</th><td>MPPE(RC4 기반) — 약함</td><td>자체 암호화 없음</td><td>자체 암호화 없음 → IPsec과 결합</td></tr>
+<tr><th>터널 수</th><td>클라이언트–서버 1:1 터널</td><td>한 터널에 여러 연결</td><td>한 터널에 여러 세션</td></tr>
+<tr><th>현재 평가</th><td>사용 중지 권고</td><td>L2TP로 대체</td><td>L2TP/IPsec 형태로 일부 사용</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>SSL VPN</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+IPsec VPN은 단말마다 전용 클라이언트를 설치하고 설정해야 했고, 호텔이나 공항처럼 NAT와 방화벽이 겹겹인 곳에서는 IPsec 패킷(ESP, UDP 500)이 막히기 일쑤였다. 웹 브라우저에는 이미 SSL/TLS가 들어 있고 TCP 443은 거의 어디서나 열려 있다. 그래서 "브라우저만 있으면 붙는 VPN"이 SSL VPN이다. 응용별로 접근을 허용할 수 있어 세밀한 통제에도 유리하다. 다만 TCP 위에서 동작하므로 모든 IP 트래픽을 투명하게 보호하는 데는 IPsec보다 불리하고, 브라우저에서 접속하는 만큼 단말 보안(악성코드, 세션 잔존)을 함께 관리해야 한다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 208" role="img" xmlns="http://www.w3.org/2000/svg"><title>SSL VPN의 세 가지 접속 방식</title><defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="130" height="170" rx="8" class="bx-plain"/><text x="85" y="95" class="t-c t-b">사용자</text><text x="85" y="115" class="t-c t-s">브라우저</text><text x="85" y="131" class="t-c t-s">또는 클라이언트</text>
+<rect x="290" y="20" width="140" height="170" rx="8" class="bx-proc"/><text x="360" y="95" class="t-c t-b">SSL VPN</text><text x="360" y="115" class="t-c t-b">게이트웨이</text><text x="360" y="135" class="t-c t-s">TLS 종단 · 인증</text>
+<rect x="570" y="20" width="130" height="170" rx="8" class="bx"/><text x="635" y="95" class="t-c t-b">내부 서버</text><text x="635" y="115" class="t-c t-s">웹 · 메일 · 파일</text>
+<path d="M150 50 L288 50" class="ln" marker-end="url(#a4)"/><text x="220" y="42" class="t-c t-s">① 웹 포털</text>
+<path d="M150 105 L288 105" class="ln" marker-end="url(#a4)"/><text x="220" y="97" class="t-c t-s">② 포트 포워딩</text>
+<path d="M150 160 L288 160" class="ln" marker-end="url(#a4)"/><text x="220" y="152" class="t-c t-s">③ 네트워크 터널</text>
+<path d="M430 50 L568 50" class="ln-dash" marker-end="url(#a4)"/><text x="500" y="42" class="t-c t-s">웹 응용만 중계</text>
+<path d="M430 105 L568 105" class="ln-dash" marker-end="url(#a4)"/><text x="500" y="97" class="t-c t-s">지정 TCP 포트</text>
+<path d="M430 160 L568 160" class="ln-dash" marker-end="url(#a4)"/><text x="500" y="152" class="t-c t-s">IP 대역 전체</text>
+<text x="220" y="200" class="t-c t-s">TLS (TCP 443)</text>
+</svg>
+<figcaption><b>그림 21-6</b> SSL VPN의 접속 방식(제품마다 명칭이 다르다). ①은 클라이언트 설치가 필요 없고, ③으로 갈수록 IPsec VPN처럼 넓은 범위를 터널링한다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>항목</th><th>IPsec VPN</th><th>SSL VPN</th></tr></thead>
+<tbody>
+<tr><th>동작 계층</th><td>3계층(네트워크)</td><td>4계층 위(전송~응용). TLS 사용</td></tr>
+<tr><th>보호 대상</th><td>IP 위의 모든 트래픽(응용 무관)</td><td>주로 웹·지정 응용(터널 모드면 IP 전체)</td></tr>
+<tr><th>클라이언트</th><td>전용 클라이언트 필요</td><td>브라우저만으로도 가능(클라이언트리스)</td></tr>
+<tr><th>NAT·방화벽 통과</th><td>까다롭다(NAT-T 필요)</td><td>쉽다(TCP 443)</td></tr>
+<tr><th>접근통제 단위</th><td>IP 주소·포트 단위</td><td>사용자·URL·응용 단위로 세밀</td></tr>
+<tr><th>주 용도</th><td>사이트 간 VPN</td><td>원격 접속 VPN</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>PPTP·L2F·L2TP는 <strong>2계층</strong>, IPsec은 <strong>3계층</strong>이다. "L2TP는 3계층 터널링"은 틀린 보기다.</li>
+<li><strong>L2TP 자체에는 암호화 기능이 없다.</strong> 기밀성은 IPsec이 제공한다.</li>
+<li>GRE의 IP 프로토콜 번호 47과 PPTP 제어 포트 TCP 1723을 바꿔 놓는 보기가 나온다. GRE는 포트가 아니라 프로토콜 번호다.</li>
+<li>SSL VPN의 계층은 교재마다 "4계층" 또는 "4~7계층"으로 다르게 쓴다. 보기에 둘 중 하나가 나오면 IPsec(3계층), L2TP(2계층)와의 상대 위치로 판단한다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 2 -->
+<h2 id="s2">2. IPsec의 구조</h2>
+
+<div class="motive"><strong>왜 등장했나 — 그리고 무엇이 남았나</strong>
+IP는 처음부터 보안을 고려하지 않고 설계됐다. 출발지 주소는 누구나 위조할 수 있고(IP 스푸핑), 내용은 평문으로 흘러 도청과 변조가 쉬웠다. 응용마다 따로 암호화(SSH, HTTPS)를 붙이는 방법도 있지만, 모든 응용을 고칠 수는 없다. IPsec은 <strong>IP 계층 자체에</strong> 보안을 넣어 그 위의 TCP·UDP·ICMP와 모든 응용을 손대지 않고 한꺼번에 보호한다. IPv6 설계 과정에서 함께 만들어졌고 IPv4에도 쓸 수 있다. 대가는 복잡성이다. 보호 방식(AH·ESP), 적용 모드(전송·터널), 키 교환(IKE), 정책 DB(SPD·SAD)가 맞물려야 하고, NAT와의 충돌처럼 IP 헤더를 건드리는 장비와 마찰이 생겼다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 248" role="img" xmlns="http://www.w3.org/2000/svg"><title>IPsec 구성 요소 지도</title><defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="8" width="700" height="34" rx="6" class="bx"/><text x="360" y="30" class="t-c t-b">IPsec — IP 계층에서 기밀성 · 무결성 · 출처 인증 · 재전송 방지</text>
+<text x="125" y="66" class="t-c t-s">보안 프로토콜(패킷 보호)</text>
+<rect x="20" y="76" width="100" height="62" rx="6" class="bx-proc"/><text x="70" y="98" class="t-c t-b">AH</text><text x="70" y="114" class="t-c t-s">프로토콜 51</text><text x="70" y="130" class="t-c t-s">인증·무결성</text>
+<rect x="130" y="76" width="100" height="62" rx="6" class="bx-proc"/><text x="180" y="98" class="t-c t-b">ESP</text><text x="180" y="114" class="t-c t-s">프로토콜 50</text><text x="180" y="130" class="t-c t-s">암호화+인증</text>
+<text x="360" y="66" class="t-c t-s">키 관리(SA 협상)</text>
+<rect x="260" y="76" width="200" height="62" rx="6" class="bx-key"/><text x="360" y="98" class="t-c t-b">IKE</text><text x="360" y="116" class="t-c t-s">UDP 500 · NAT-T 4500</text><text x="360" y="132" class="t-c t-s">상호 인증 + 키 생성</text>
+<text x="600" y="66" class="t-c t-s">정책·상태 DB</text>
+<rect x="490" y="76" width="105" height="62" rx="6" class="bx-note"/><text x="542" y="100" class="t-c t-b">SPD</text><text x="542" y="122" class="t-c t-s">무엇을 보호?</text>
+<rect x="605" y="76" width="105" height="62" rx="6" class="bx-note"/><text x="657" y="100" class="t-c t-b">SAD</text><text x="657" y="122" class="t-c t-s">어떻게 보호?</text>
+<path d="M360 138 L360 152 L657 152 L657 140" class="ln" marker-end="url(#a5)"/>
+<text x="508" y="168" class="t-c t-s">협상한 SA를 SAD에 등록</text>
+<path d="M70 138 L70 152 L360 152 M180 138 L180 152" class="ln-dash"/>
+<text x="20" y="194" class="t-s">적용 모드</text>
+<rect x="20" y="200" width="330" height="40" rx="6" class="bx-plain"/><text x="185" y="225" class="t-c">전송 모드: IP 페이로드 보호 (호스트↔호스트)</text>
+<rect x="370" y="200" width="340" height="40" rx="6" class="bx-plain"/><text x="540" y="225" class="t-c">터널 모드: IP 패킷 전체 보호 (GW↔GW)</text>
+</svg>
+<figcaption><b>그림 21-7</b> IPsec의 부품. AH·ESP가 패킷을 보호하고, IKE가 그에 쓸 SA와 키를 만들어 SAD에 넣으며, SPD가 어떤 트래픽에 적용할지 정한다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>구성 요소</th><th>역할</th><th>표준(RFC)</th></tr></thead>
+<tbody>
+<tr><th>보안 구조</th><td>IPsec 전체 구조, SA·SPD·SAD 정의</td><td>4301</td></tr>
+<tr><th>AH</th><td>무결성, 데이터 출처 인증, 재전송 방지. <strong>기밀성 없음</strong></td><td>4302</td></tr>
+<tr><th>ESP</th><td>기밀성 + (선택) 무결성·출처 인증·재전송 방지</td><td>4303</td></tr>
+<tr><th>IKE</th><td>상호 인증, SA 협상, 키 생성. IKEv1(2409)과 IKEv2(현행 7296)</td><td>2409 / 7296</td></tr>
+</tbody>
+</table>
+
+<p>IPsec이 제공하는 보안 서비스는 <strong>접근통제, 비연결형 무결성, 데이터 출처 인증, 재전송 방지, 기밀성, 제한된 트래픽 흐름 기밀성</strong>이다. "비연결형"은 TCP 스트림 전체가 아니라 IP 패킷 하나하나의 무결성을 검사한다는 뜻이다. 트래픽 흐름 기밀성은 터널 모드 ESP가 내부 주소를 숨기고 패딩으로 길이를 조금 흐리는 정도라서 "제한된"이 붙는다.</p>
+
+<!-- ====================================================== 3 -->
+<h2 id="s3">3. AH와 ESP: 헤더 필드와 보호 범위</h2>
+
+<h3>AH (Authentication Header)</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+수출 규제 때문에 강한 암호화 기술을 자유롭게 쓰기 어렵던 시절, 암호화 없이 "이 패킷은 위조·변조되지 않았고 정말 그 주소에서 왔다"는 것만 보증하는 장치가 따로 필요했다. AH는 IP 헤더의 바뀌지 않는 필드까지 포함해 패킷 전체에 MAC(ICV)을 붙여 출발지 주소 위조를 잡아낸다. 하지만 바로 그 성질 때문에 주소를 바꾸는 NAT를 통과하지 못하고, 기밀성이 없어 지금은 ESP(인증 포함)만 쓰는 구성이 일반적이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 236" role="img" xmlns="http://www.w3.org/2000/svg"><title>AH 헤더 필드 배치</title>
+<text x="120" y="30" class="t-s">0</text><text x="240" y="30" class="t-s">8</text><text x="360" y="30" class="t-s">16</text><text x="600" y="30" class="t-e t-s">31 (비트)</text>
+<rect x="120" y="38" width="120" height="36" class="bx-plain"/><text x="180" y="61" class="t-c t-s">Next Header</text>
+<rect x="240" y="38" width="120" height="36" class="bx-plain"/><text x="300" y="61" class="t-c t-s">Payload Len</text>
+<rect x="360" y="38" width="240" height="36" class="bx"/><text x="480" y="61" class="t-c t-s">Reserved (0)</text>
+<rect x="120" y="74" width="480" height="36" class="bx-key"/><text x="360" y="97" class="t-c">SPI (Security Parameters Index) 32비트</text>
+<rect x="120" y="110" width="480" height="36" class="bx-note"/><text x="360" y="133" class="t-c">Sequence Number (순서번호) 32비트</text>
+<rect x="120" y="146" width="480" height="44" class="bx-proc"/><text x="360" y="166" class="t-c">ICV (Integrity Check Value)</text><text x="360" y="183" class="t-c t-s">가변 길이 · 32비트(IPv6는 64비트) 배수 · 예: HMAC-SHA-256-128</text>
+<text x="612" y="61" class="t-s">다음 헤더 종류</text>
+<text x="612" y="97" class="t-s">SA 식별</text>
+<text x="612" y="133" class="t-s">재전송 방지</text>
+<text x="612" y="173" class="t-s">MAC 값</text>
+<text x="110" y="97" class="t-e t-s">고정 12바이트</text>
+<text x="360" y="212" class="t-c t-s">Payload Len = AH 길이(32비트 워드 수) − 2 · 예: ICV 96비트(3워드) → 고정 3워드 + 3워드 = 6 → 값 4</text>
+<text x="360" y="230" class="t-c t-s">Next Header: 전송 모드면 6(TCP)·17(UDP), 터널 모드면 4(IPv4)</text>
+</svg>
+<figcaption><b>그림 21-8</b> AH 헤더. 앞 12바이트는 고정이고 ICV 길이는 인증 알고리즘에 따라 달라진다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>필드</th><th>크기</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th>Next Header</th><td>8비트</td><td>AH 바로 뒤에 오는 헤더의 프로토콜 번호(TCP 6, UDP 17, IPv4 4 …)</td></tr>
+<tr><th>Payload Len</th><td>8비트</td><td>AH 길이를 32비트 워드 단위로 센 값에서 2를 뺀 값</td></tr>
+<tr><th>Reserved</th><td>16비트</td><td>예약, 0</td></tr>
+<tr><th>SPI</th><td>32비트</td><td>수신 측이 어느 SA로 처리할지 찾는 색인</td></tr>
+<tr><th>Sequence Number</th><td>32비트</td><td>패킷마다 1씩 늘어나는 카운터. 재전송 방지에 쓴다</td></tr>
+<tr><th>ICV</th><td>가변</td><td>무결성 검사값(HMAC 등으로 계산한 MAC)</td></tr>
+</tbody>
+</table>
+
+<figure class="fig">
+<svg viewBox="0 0 720 298" role="img" xmlns="http://www.w3.org/2000/svg"><title>AH 전송 모드와 터널 모드의 패킷 배치와 인증 범위</title>
+<text x="10" y="50" class="t-b">원래 패킷</text>
+<rect x="150" y="28" width="120" height="34" class="bx-plain"/><text x="210" y="50" class="t-c">IP 헤더</text>
+<rect x="270" y="28" width="80" height="34" class="bx-plain"/><text x="310" y="50" class="t-c">TCP</text>
+<rect x="350" y="28" width="200" height="34" class="bx-plain"/><text x="450" y="50" class="t-c">데이터</text>
+<text x="10" y="117" class="t-b">AH 전송 모드</text>
+<rect x="150" y="95" width="120" height="34" class="bx-plain"/><text x="210" y="117" class="t-c">원래 IP 헤더</text>
+<rect x="270" y="95" width="80" height="34" class="bx-key"/><text x="310" y="117" class="t-c t-b">AH</text>
+<rect x="350" y="95" width="80" height="34" class="bx-plain"/><text x="390" y="117" class="t-c">TCP</text>
+<rect x="430" y="95" width="200" height="34" class="bx-plain"/><text x="530" y="117" class="t-c">데이터</text>
+<path d="M150 137 L150 145 L630 145 L630 137" class="ln"/>
+<text x="390" y="162" class="t-c t-s">인증 범위: 패킷 전체 (IP 헤더의 가변 필드는 0으로 두고 계산)</text>
+<text x="10" y="217" class="t-b">AH 터널 모드</text>
+<rect x="150" y="195" width="120" height="34" class="bx-note"/><text x="210" y="217" class="t-c">새 IP 헤더</text>
+<rect x="270" y="195" width="80" height="34" class="bx-key"/><text x="310" y="217" class="t-c t-b">AH</text>
+<rect x="350" y="195" width="120" height="34" class="bx-plain"/><text x="410" y="217" class="t-c">원래 IP 헤더</text>
+<rect x="470" y="195" width="80" height="34" class="bx-plain"/><text x="510" y="217" class="t-c">TCP</text>
+<rect x="550" y="195" width="150" height="34" class="bx-plain"/><text x="625" y="217" class="t-c">데이터</text>
+<path d="M150 237 L150 245 L700 245 L700 237" class="ln"/>
+<text x="425" y="262" class="t-c t-s">인증 범위: 새 IP 헤더(가변 필드 제외)부터 끝까지 전체</text>
+<text x="360" y="290" class="t-c t-sb">AH는 어느 모드에서도 암호화하지 않는다 → 내용은 보이지만 1비트만 바뀌어도 ICV 검증 실패</text>
+</svg>
+<figcaption><b>그림 21-9</b> AH의 보호 범위. 암호화 범위는 없고, 인증 범위가 바깥 IP 헤더까지 미친다는 점이 ESP와 다르다.</figcaption>
+</figure>
+
+<p>AH가 IP 헤더까지 인증한다고 해서 모든 필드를 넣을 수는 없다. 라우터를 지날 때마다 값이 바뀌는 <strong>가변 필드</strong>는 0으로 간주하고 ICV를 계산한다. IPv4에서 가변 필드는 <strong>TOS(DSCP·ECN), 플래그, 단편 오프셋, TTL, 헤더 체크섬</strong>이고, 버전·헤더 길이·전체 길이·식별자·프로토콜·출발지/목적지 주소는 인증 대상이다. 출발지 주소가 인증 대상이므로 IP 스푸핑을 잡아내지만, 같은 이유로 NAT와 충돌한다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 222" role="img" xmlns="http://www.w3.org/2000/svg"><title>AH가 NAT를 통과하지 못하는 이유</title><defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="30" width="150" height="56" rx="6" class="bx-plain"/><text x="95" y="54" class="t-c t-b">송신 호스트</text><text x="95" y="74" class="t-c t-s">ICV 계산(출발지 포함)</text>
+<rect x="285" y="30" width="150" height="56" rx="6" class="bx"/><text x="360" y="54" class="t-c t-b">NAT 장비</text><text x="360" y="74" class="t-c t-s">출발지 주소 교체</text>
+<rect x="550" y="30" width="150" height="56" rx="6" class="bx-proc"/><text x="625" y="54" class="t-c t-b">수신 IPsec</text><text x="625" y="74" class="t-c t-s">ICV 재계산·비교</text>
+<path d="M170 58 L283 58" class="ln" marker-end="url(#a6)"/><path d="M435 58 L548 58" class="ln" marker-end="url(#a6)"/>
+<rect x="20" y="104" width="150" height="40" class="bx-plain"/><text x="95" y="122" class="t-c t-s">src 10.0.0.5</text><text x="95" y="138" class="t-c t-s">AH ICV = 9f3a…</text>
+<rect x="285" y="104" width="150" height="40" class="bx-cipher"/><text x="360" y="122" class="t-c t-s">src 203.0.113.7</text><text x="360" y="138" class="t-c t-s">ICV 9f3a… 그대로</text>
+<rect x="550" y="104" width="150" height="40" class="bx-cipher"/><text x="625" y="122" class="t-c t-s">203.0.113.7로 계산</text><text x="625" y="138" class="t-c t-s">→ 51c0… ≠ 9f3a…</text>
+<text x="625" y="166" class="t-c t-bad">ICV 불일치 → 폐기</text>
+<text x="360" y="194" class="t-c t-s">ESP는 바깥 IP 헤더를 인증하지 않아 ICV는 깨지지 않지만, 포트가 암호화되어 NAPT가 세션을 구분하지 못한다</text>
+<text x="360" y="212" class="t-c t-s">→ ESP 앞에 UDP 헤더(4500)를 붙이는 NAT-T로 해결한다. AH는 NAT-T로도 해결되지 않는다</text>
+</svg>
+<figcaption><b>그림 21-10</b> NAT가 주소를 바꾸면 AH의 ICV가 맞지 않는다. ICV 값은 설명용 예시다.</figcaption>
+</figure>
+
+<h3>ESP (Encapsulating Security Payload)</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+AH만으로는 내용이 그대로 보인다. 기밀성을 주려면 페이로드를 암호화해야 하고, 블록 암호를 쓰려면 길이를 블록 크기에 맞출 패딩이 필요하다. ESP는 암호화를 기본으로 하고 무결성·인증(ICV)을 선택으로 붙일 수 있게 설계됐다. 바깥 IP 헤더는 인증하지 않으므로 NAT와의 충돌이 덜하다(NAT-T로 해결). 현재 IPsec VPN은 사실상 ESP(인증 포함, 또는 AES-GCM 같은 인증 암호)만으로 구성한다. 남은 약점은 바깥 IP 헤더가 보호되지 않는다는 점인데, 터널 모드에서는 원래 IP 헤더가 안쪽에서 암호화·인증되므로 실무상 문제가 되지 않는다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 286" role="img" xmlns="http://www.w3.org/2000/svg"><title>ESP 패킷 필드 배치와 암호화·인증 범위</title>
+<text x="120" y="30" class="t-s">0</text><text x="360" y="30" class="t-s">16</text><text x="480" y="30" class="t-s">24</text><text x="600" y="30" class="t-e t-s">31</text>
+<rect x="120" y="38" width="480" height="34" class="bx-key"/><text x="360" y="60" class="t-c">SPI 32비트</text>
+<rect x="120" y="72" width="480" height="34" class="bx-note"/><text x="360" y="94" class="t-c">Sequence Number 32비트</text>
+<rect x="120" y="106" width="480" height="52" class="bx-cipher"/><text x="360" y="128" class="t-c">Payload Data (가변)</text><text x="360" y="147" class="t-c t-s">보호할 TCP 세그먼트 또는 원래 IP 패킷 · 알고리즘이 요구하면 앞에 IV</text>
+<rect x="120" y="158" width="240" height="34" class="bx-cipher"/><text x="240" y="180" class="t-c t-s">Padding (0~255바이트)</text>
+<rect x="360" y="158" width="120" height="34" class="bx-cipher"/><text x="420" y="180" class="t-c t-s">Pad Length</text>
+<rect x="480" y="158" width="120" height="34" class="bx-cipher"/><text x="540" y="180" class="t-c t-s">Next Header</text>
+<rect x="120" y="192" width="480" height="34" class="bx-proc"/><text x="360" y="214" class="t-c">ICV (가변, 선택)</text>
+<text x="110" y="78" class="t-e t-s">ESP 헤더</text>
+<text x="110" y="137" class="t-e t-s">페이로드</text>
+<text x="110" y="180" class="t-e t-s">ESP 트레일러</text>
+<text x="110" y="214" class="t-e t-s">ESP 인증</text>
+<path d="M606 106 L614 106 L614 192 L606 192" class="ln-bad"/><text x="620" y="154" class="t-sb">암호화</text>
+<path d="M674 38 L682 38 L682 192 L674 192" class="ln"/><text x="688" y="120" class="t-s">인증</text>
+<text x="360" y="252" class="t-c t-s">SPI·순서번호는 암호화하지 않는다: 수신자가 복호화 전에 SA를 찾고 재전송을 먼저 걸러야 하기 때문</text>
+<text x="360" y="274" class="t-c t-s">ICV는 맨 뒤에 붙고 암호화 범위 밖이다 · Next Header는 트레일러 안에 있어 암호화된다</text>
+</svg>
+<figcaption><b>그림 21-11</b> ESP 패킷 형식. 암호화 범위는 페이로드~트레일러, 인증 범위는 ESP 헤더~트레일러다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>필드</th><th>크기</th><th>암호화</th><th>인증</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th>SPI</th><td>32비트</td><td class="c">×</td><td class="c">○</td><td>SA 식별</td></tr>
+<tr><th>Sequence Number</th><td>32비트</td><td class="c">×</td><td class="c">○</td><td>재전송 방지 카운터</td></tr>
+<tr><th>Payload Data</th><td>가변</td><td class="c">○</td><td class="c">○</td><td>보호 대상 데이터(필요하면 IV 포함, IV 자체는 평문)</td></tr>
+<tr><th>Padding</th><td>0~255바이트</td><td class="c">○</td><td class="c">○</td><td>블록 크기 맞춤, 32비트 정렬, 길이 은닉</td></tr>
+<tr><th>Pad Length</th><td>8비트</td><td class="c">○</td><td class="c">○</td><td>패딩 바이트 수</td></tr>
+<tr><th>Next Header</th><td>8비트</td><td class="c">○</td><td class="c">○</td><td>페이로드의 종류(TCP 6, IPv4 4 …)</td></tr>
+<tr><th>ICV</th><td>가변</td><td class="c">×</td><td class="c">—</td><td>인증 서비스를 선택했을 때만 붙는 MAC</td></tr>
+</tbody>
+</table>
+
+<figure class="fig">
+<svg viewBox="0 0 720 306" role="img" xmlns="http://www.w3.org/2000/svg"><title>ESP 전송 모드와 터널 모드의 패킷 배치와 보호 범위</title>
+<text x="20" y="28" class="t-b">ESP 전송 모드</text>
+<rect x="20" y="38" width="100" height="36" class="bx-plain"/><text x="70" y="61" class="t-c">IP 헤더</text>
+<rect x="120" y="38" width="90" height="36" class="bx-key"/><text x="165" y="61" class="t-c t-s">ESP 헤더</text>
+<rect x="210" y="38" width="80" height="36" class="bx-cipher"/><text x="250" y="61" class="t-c">TCP</text>
+<rect x="290" y="38" width="180" height="36" class="bx-cipher"/><text x="380" y="61" class="t-c">데이터</text>
+<rect x="470" y="38" width="100" height="36" class="bx-cipher"/><text x="520" y="61" class="t-c t-s">ESP 트레일러</text>
+<rect x="570" y="38" width="90" height="36" class="bx-key"/><text x="615" y="61" class="t-c t-s">ESP 인증</text>
+<path d="M210 82 L210 90 L570 90 L570 82" class="ln-bad"/><text x="390" y="106" class="t-c t-sb">암호화 범위</text>
+<path d="M120 114 L120 122 L570 122 L570 114" class="ln"/><text x="345" y="138" class="t-c t-s">인증 범위 (IP 헤더는 포함되지 않음)</text>
+<text x="20" y="168" class="t-b">ESP 터널 모드</text>
+<rect x="20" y="178" width="100" height="36" class="bx-note"/><text x="70" y="201" class="t-c">새 IP 헤더</text>
+<rect x="120" y="178" width="90" height="36" class="bx-key"/><text x="165" y="201" class="t-c t-s">ESP 헤더</text>
+<rect x="210" y="178" width="90" height="36" class="bx-cipher"/><text x="255" y="201" class="t-c t-s">원래 IP 헤더</text>
+<rect x="300" y="178" width="70" height="36" class="bx-cipher"/><text x="335" y="201" class="t-c">TCP</text>
+<rect x="370" y="178" width="150" height="36" class="bx-cipher"/><text x="445" y="201" class="t-c">데이터</text>
+<rect x="520" y="178" width="90" height="36" class="bx-cipher"/><text x="565" y="201" class="t-c t-s">ESP 트레일러</text>
+<rect x="610" y="178" width="90" height="36" class="bx-key"/><text x="655" y="201" class="t-c t-s">ESP 인증</text>
+<path d="M210 222 L210 230 L610 230 L610 222" class="ln-bad"/><text x="410" y="246" class="t-c t-sb">암호화 범위 (원래 IP 헤더 포함 → 내부 주소 은닉)</text>
+<path d="M120 254 L120 262 L610 262 L610 254" class="ln"/><text x="365" y="278" class="t-c t-s">인증 범위 (새 IP 헤더는 포함되지 않음)</text>
+<text x="360" y="300" class="t-c t-s">ESP는 어느 모드에서도 자기 앞의 (바깥) IP 헤더를 보호하지 않는다</text>
+</svg>
+<figcaption><b>그림 21-12</b> ESP의 보호 범위. 전송 모드는 상위 계층 데이터만, 터널 모드는 원래 IP 패킷 전체를 암호화한다.</figcaption>
+</figure>
+
+<p>네 가지 조합의 보호 범위를 한 표로 정리한다. 시험에서 가장 많이 묻는 표다.</p>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>조합</th><th>패킷 배치</th><th>암호화 범위</th><th>인증(무결성) 범위</th></tr></thead>
+<tbody>
+<tr><th>AH 전송</th><td>IP | AH | TCP | 데이터</td><td>없음</td><td>IP 헤더(가변 필드 제외) 포함 패킷 전체</td></tr>
+<tr><th>AH 터널</th><td>새 IP | AH | 원래 IP | TCP | 데이터</td><td>없음</td><td>새 IP 헤더(가변 필드 제외) 포함 패킷 전체</td></tr>
+<tr><th>ESP 전송</th><td>IP | ESP 헤더 | TCP | 데이터 | ESP 트레일러 | ESP 인증</td><td>TCP ~ ESP 트레일러</td><td>ESP 헤더 ~ ESP 트레일러</td></tr>
+<tr><th>ESP 터널</th><td>새 IP | ESP 헤더 | 원래 IP | TCP | 데이터 | ESP 트레일러 | ESP 인증</td><td>원래 IP ~ ESP 트레일러</td><td>ESP 헤더 ~ ESP 트레일러</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>전송 모드와 터널 모드</h3>
+
+<div class="motive"><strong>왜 두 모드가 필요한가</strong>
+두 호스트가 직접 IPsec을 말할 수 있다면 IP 헤더는 그대로 두고 그 뒤만 보호하면 된다(전송 모드, 헤더가 덜 붙어 효율적). 그러나 거점의 PC 수백 대에 모두 IPsec을 설정할 수는 없다. 게이트웨이가 대신 보호하려면 원래 패킷을 통째로 감싸고 게이트웨이 주소를 단 새 헤더를 붙여야 한다(터널 모드). 이렇게 하면 내부 주소 체계까지 숨길 수 있다. 그 대신 헤더가 하나 더 붙어 오버헤드가 커진다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 214" role="img" xmlns="http://www.w3.org/2000/svg"><title>전송 모드와 터널 모드의 사용 장면</title>
+<text x="175" y="24" class="t-c t-b">전송 모드: 호스트 ↔ 호스트</text>
+<rect x="20" y="50" width="80" height="44" rx="6" class="bx-plain"/><text x="60" y="77" class="t-c">호스트 A</text>
+<rect x="250" y="50" width="80" height="44" rx="6" class="bx-plain"/><text x="290" y="77" class="t-c">호스트 B</text>
+<rect x="100" y="64" width="150" height="16" class="bx-key"/>
+<text x="175" y="118" class="t-c t-s">보호 구간 = 종단 간 전체</text>
+<text x="175" y="138" class="t-c t-s">IP 헤더 = 실제 호스트 주소(노출)</text>
+<text x="175" y="158" class="t-c t-s">양쪽 호스트에 IPsec 구현 필요</text>
+<path d="M350 12 L350 170" class="ln-thin"/>
+<text x="540" y="24" class="t-c t-b">터널 모드: 게이트웨이 ↔ 게이트웨이</text>
+<rect x="370" y="50" width="60" height="44" rx="6" class="bx-plain"/><text x="400" y="77" class="t-c t-s">PC</text>
+<rect x="450" y="50" width="60" height="44" rx="6" class="bx-proc"/><text x="480" y="77" class="t-c t-s">GW1</text>
+<rect x="570" y="50" width="60" height="44" rx="6" class="bx-proc"/><text x="600" y="77" class="t-c t-s">GW2</text>
+<rect x="650" y="50" width="60" height="44" rx="6" class="bx-plain"/><text x="680" y="77" class="t-c t-s">서버</text>
+<path d="M430 72 L450 72" class="ln"/><path d="M630 72 L650 72" class="ln"/>
+<rect x="510" y="64" width="60" height="16" class="bx-key"/>
+<text x="540" y="118" class="t-c t-s">보호 구간 = 게이트웨이 사이</text>
+<text x="540" y="138" class="t-c t-s">바깥 IP = GW 주소, 내부 주소는 암호화</text>
+<text x="540" y="158" class="t-c t-s">내부 PC·서버는 IPsec을 몰라도 된다</text>
+<text x="360" y="194" class="t-c t-s">원격 사용자 PC ↔ 게이트웨이처럼 한쪽만 호스트인 경우에도 터널 모드를 쓴다</text>
+</svg>
+<figcaption><b>그림 21-13</b> 전송 모드는 종단 호스트끼리, 터널 모드는 게이트웨이가 관여할 때 쓴다(노란 띠가 보호 구간).</figcaption>
+</figure>
+
+<h3>ESP 패딩 계산</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 196" role="img" xmlns="http://www.w3.org/2000/svg"><title>ESP 패딩 계산 예</title>
+<text x="20" y="24" class="t-s">예: AES-CBC(블록 16바이트), 전송 모드로 보호할 TCP 세그먼트 37바이트</text>
+<rect x="40" y="38" width="360" height="44" class="bx-cipher"/><text x="220" y="65" class="t-c">TCP 세그먼트 37바이트</text>
+<rect x="400" y="38" width="160" height="44" class="bx-cipher"/><text x="480" y="57" class="t-c t-s">Padding 9바이트</text><text x="480" y="74" class="t-c t-s t-m">01 02 03 … 09</text>
+<rect x="560" y="38" width="60" height="44" class="bx-cipher"/><text x="590" y="57" class="t-c t-s">PadLen</text><text x="590" y="74" class="t-c t-s t-m">09</text>
+<rect x="620" y="38" width="60" height="44" class="bx-cipher"/><text x="650" y="57" class="t-c t-s">NextHdr</text><text x="650" y="74" class="t-c t-s t-m">06</text>
+<path d="M40 90 L40 98 L680 98 L680 90" class="ln-bad"/><text x="360" y="114" class="t-c t-sb">암호화 대상 = 37 + 9 + 1 + 1 = 48바이트 = 블록 3개</text>
+<text x="360" y="142" class="t-c">① 37 + 2(Pad Length·Next Header) = 39</text>
+<text x="360" y="164" class="t-c">② 39 이상인 16의 배수 중 가장 작은 수 = 48 → 패딩 = 48 − 39 = 9</text>
+<text x="360" y="188" class="t-c t-s">기본 패딩 값은 1, 2, 3 …으로 늘어나는 바이트 열 · Next Header 6 = TCP (터널 모드면 4 = IPv4)</text>
+</svg>
+<figcaption><b>그림 21-14</b> ESP 패딩 계산. Pad Length와 Next Header 2바이트까지 합친 길이가 블록 크기의 배수가 되어야 한다(IV와 ICV는 계산에서 빠진다).</figcaption>
+</figure>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li><strong>AH = 51, ESP = 50.</strong> 숫자가 작은 쪽이 ESP다. 이 둘은 TCP·UDP 포트가 아니라 IP 헤더의 프로토콜 번호다.</li>
+<li>AH는 <strong>기밀성을 제공하지 않는다</strong>. "AH는 페이로드를 암호화한다"는 틀린 보기다.</li>
+<li>AH는 IP 헤더를 인증하지만 <strong>TTL·체크섬 같은 가변 필드는 제외</strong>한다. 출발지 주소는 포함된다 → NAT와 충돌.</li>
+<li>ESP의 <strong>SPI와 순서번호는 암호화되지 않는다</strong>(인증은 된다). ICV는 암호화도 인증도 되지 않는 맨 끝 필드다.</li>
+<li>ESP 인증 범위에 <strong>IP 헤더는 들어가지 않는다</strong>. 터널 모드라도 새 IP 헤더는 보호 대상이 아니다.</li>
+<li>터널 모드 = "원래 IP 헤더까지 암호화", 전송 모드 = "IP 헤더는 원래 것 그대로". 내부 주소를 숨기는 것은 터널 모드뿐이다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 4 -->
+<h2 id="s4">4. SA·SPI·SAD·SPD와 재전송 방지</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+두 장비가 IPsec으로 통신하려면 "어떤 알고리즘, 어떤 키, 어떤 모드, 키 수명은 얼마"에 미리 합의해 두어야 한다. 이 합의 묶음이 SA(Security Association, 보안 연관)다. 그런데 한 장비는 수십 개의 상대와 수백 개의 SA를 맺는다. 도착한 ESP 패킷을 어느 SA로 풀어야 할지 알려면 패킷 안에 짧은 꼬리표가 있어야 하고, 그것이 SPI다. 또 어떤 트래픽은 보호하고 어떤 것은 그냥 보낼지 정한 규칙표(SPD)와, 실제 맺어진 SA의 키·카운터를 담는 표(SAD)를 분리해 관리 정책과 실행 상태를 나눴다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 214" role="img" xmlns="http://www.w3.org/2000/svg"><title>SA는 단방향이다</title><defs><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="30" width="150" height="140" rx="8" class="bx-plain"/><text x="95" y="56" class="t-c t-b">호스트 A</text><text x="95" y="74" class="t-c t-s">203.0.113.1</text>
+<text x="95" y="112" class="t-c t-s">송신: SA①</text><text x="95" y="146" class="t-c t-s">수신: SA②</text>
+<rect x="550" y="30" width="150" height="140" rx="8" class="bx-plain"/><text x="625" y="56" class="t-c t-b">호스트 B</text><text x="625" y="74" class="t-c t-s">198.51.100.2</text>
+<text x="625" y="112" class="t-c t-s">수신: SA①</text><text x="625" y="146" class="t-c t-s">송신: SA②</text>
+<path d="M172 108 L548 108" class="ln" marker-end="url(#a7)"/>
+<text x="360" y="100" class="t-c t-s">SA① A→B · ESP · SPI 0x5e1a0001 (B가 정함)</text>
+<path d="M548 142 L172 142" class="ln" marker-end="url(#a7)"/>
+<text x="360" y="134" class="t-c t-s">SA② B→A · ESP · SPI 0x7c3f0002 (A가 정함)</text>
+<text x="360" y="194" class="t-c t-s">SA 식별 = (SPI, 목적지 IP 주소, 보안 프로토콜 AH/ESP) · 양방향 ESP = SA 2개, AH+ESP 양방향 = SA 4개</text>
+</svg>
+<figcaption><b>그림 21-15</b> SA는 한 방향, 한 프로토콜에 하나다. SPI 값은 설명용 예시다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>용어</th><th>뜻</th><th>핵심 성질</th></tr></thead>
+<tbody>
+<tr><th>SA</th><td>보안 연관. 한 방향 트래픽을 어떻게 보호할지에 대한 합의(알고리즘, 키, 모드, 수명, 순서번호 상태 등)</td><td><strong>단방향</strong>, 프로토콜(AH/ESP)마다 따로. (SPI, 목적지 IP, 프로토콜)로 식별</td></tr>
+<tr><th>SPI</th><td>보안 파라미터 색인. AH·ESP 헤더에 실리는 32비트 값</td><td>수신 측이 SAD에서 SA를 찾는 열쇠. 수신 측이 값을 정한다</td></tr>
+<tr><th>SAD</th><td>SA 데이터베이스. 활성 SA마다 SPI, 키, 알고리즘, 모드, 순서번호 카운터, 재전송 윈도, 수명 등을 저장</td><td>"어떻게 보호하는가"</td></tr>
+<tr><th>SPD</th><td>보안 정책 데이터베이스. 트래픽 선택자(주소, 프로토콜, 포트)별로 처리 방법을 정함</td><td>"무엇을 보호하는가". 처리: <strong>PROTECT(보호) / BYPASS(통과) / DISCARD(폐기)</strong></td></tr>
+</tbody>
+</table>
+
+<figure class="fig">
+<svg viewBox="0 0 720 288" role="img" xmlns="http://www.w3.org/2000/svg"><title>송신과 수신에서 SPD와 SAD를 조회하는 순서</title><defs><marker id="a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="20" y="22" class="t-b">송신(outbound)</text>
+<rect x="20" y="34" width="80" height="44" rx="6" class="bx-plain"/><text x="60" y="61" class="t-c">IP 패킷</text>
+<rect x="130" y="34" width="120" height="44" rx="6" class="bx-note"/><text x="190" y="61" class="t-c">① SPD 조회</text>
+<rect x="290" y="34" width="180" height="44" rx="6" class="bx-note"/><text x="380" y="61" class="t-c">② SAD에서 SA 선택</text>
+<rect x="500" y="34" width="110" height="44" rx="6" class="bx-proc"/><text x="555" y="61" class="t-c">③ ESP 적용</text>
+<rect x="640" y="34" width="70" height="44" rx="6" class="bx-plain"/><text x="675" y="61" class="t-c">송신</text>
+<path d="M100 56 L128 56" class="ln" marker-end="url(#a8)"/><path d="M250 56 L288 56" class="ln" marker-end="url(#a8)"/><path d="M470 56 L498 56" class="ln" marker-end="url(#a8)"/><path d="M610 56 L638 56" class="ln" marker-end="url(#a8)"/>
+<text x="269" y="28" class="t-c t-s">PROTECT</text>
+<text x="190" y="98" class="t-c t-s">BYPASS → 그대로 송신</text>
+<text x="190" y="114" class="t-c t-s">DISCARD → 폐기</text>
+<text x="380" y="98" class="t-c t-s">SA가 없으면 IKE로 협상</text>
+<text x="555" y="98" class="t-c t-s">순서번호 +1, ICV</text>
+<path d="M10 132 L710 132" class="ln-thin"/>
+<text x="20" y="158" class="t-b">수신(inbound)</text>
+<rect x="20" y="170" width="80" height="44" rx="6" class="bx-cipher"/><text x="60" y="197" class="t-c">ESP 패킷</text>
+<rect x="130" y="170" width="170" height="44" rx="6" class="bx-note"/><text x="215" y="197" class="t-c">① SPI로 SAD 조회</text>
+<rect x="330" y="170" width="160" height="44" rx="6" class="bx-proc"/><text x="410" y="189" class="t-c t-s">② 재전송·ICV 검사</text><text x="410" y="206" class="t-c t-s">→ 복호화</text>
+<rect x="520" y="170" width="110" height="44" rx="6" class="bx-note"/><text x="575" y="197" class="t-c">③ SPD 확인</text>
+<rect x="650" y="170" width="60" height="44" rx="6" class="bx-plain"/><text x="680" y="197" class="t-c">전달</text>
+<path d="M100 192 L128 192" class="ln" marker-end="url(#a8)"/><path d="M300 192 L328 192" class="ln" marker-end="url(#a8)"/><path d="M490 192 L518 192" class="ln" marker-end="url(#a8)"/><path d="M630 192 L648 192" class="ln" marker-end="url(#a8)"/>
+<text x="215" y="234" class="t-c t-s">SA가 없으면 폐기</text>
+<text x="410" y="234" class="t-c t-s">실패하면 폐기·로그</text>
+<text x="575" y="234" class="t-c t-s">정책과 다르면 폐기</text>
+<text x="360" y="274" class="t-c t-s">송신은 정책(SPD) → 상태(SAD) 순, 수신은 SPI로 상태(SAD)를 먼저 찾고 마지막에 정책(SPD)과 맞춰 본다</text>
+</svg>
+<figcaption><b>그림 21-16</b> IPsec 패킷 처리 순서(단순화). 수신 측은 ③에서 "이 SA로 들어와도 되는 트래픽인가"를 정책과 대조한다.</figcaption>
+</figure>
+
+<h3>재전송 방지: 순서번호와 슬라이딩 윈도</h3>
+
+<div class="motive"><strong>왜 필요한가</strong>
+MAC만으로는 "이 패킷이 변조되지 않았다"는 것만 확인할 뿐, 공격자가 예전에 캡처한 정상 패킷을 그대로 다시 보내는 것(재전송 공격)은 막지 못한다. 그래서 AH·ESP는 SA마다 0에서 시작해 패킷마다 1씩 늘어나는 32비트 순서번호를 싣고 ICV로 함께 보호한다. 수신자는 이미 받은 번호를 기억해 두었다가 두 번째 것을 버린다. IP는 순서를 보장하지 않으므로 "가장 큰 번호보다 작으면 무조건 폐기"로는 안 되고, 일정 범위 안의 늦게 온 패킷은 받아 주는 슬라이딩 윈도를 쓴다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 296" role="img" xmlns="http://www.w3.org/2000/svg"><title>재전송 방지 윈도 예</title>
+<text x="360" y="22" class="t-c t-s">수신 윈도(설명용 크기 8, 오른쪽 끝 = 지금까지 받은 가장 큰 번호 20)</text>
+<path d="M200 44 L200 34 L520 34 L520 44" class="ln-bad"/>
+<rect x="40" y="48" width="40" height="36" class="bx-note"/><text x="60" y="71" class="t-c t-m">9</text>
+<rect x="80" y="48" width="40" height="36" class="bx-note"/><text x="100" y="71" class="t-c t-m">10</text>
+<rect x="120" y="48" width="40" height="36" class="bx-note"/><text x="140" y="71" class="t-c t-m">11</text>
+<rect x="160" y="48" width="40" height="36" class="bx-note"/><text x="180" y="71" class="t-c t-m">12</text>
+<rect x="200" y="48" width="40" height="36" class="bx-proc"/><text x="220" y="71" class="t-c t-m">13</text>
+<rect x="240" y="48" width="40" height="36" class="bx-proc"/><text x="260" y="71" class="t-c t-m">14</text>
+<rect x="280" y="48" width="40" height="36" class="bx-plain"/><text x="300" y="71" class="t-c t-m">15</text>
+<rect x="320" y="48" width="40" height="36" class="bx-proc"/><text x="340" y="71" class="t-c t-m">16</text>
+<rect x="360" y="48" width="40" height="36" class="bx-plain"/><text x="380" y="71" class="t-c t-m">17</text>
+<rect x="400" y="48" width="40" height="36" class="bx-proc"/><text x="420" y="71" class="t-c t-m">18</text>
+<rect x="440" y="48" width="40" height="36" class="bx-proc"/><text x="460" y="71" class="t-c t-m">19</text>
+<rect x="480" y="48" width="40" height="36" class="bx-proc"/><text x="500" y="71" class="t-c t-m">20</text>
+<rect x="520" y="48" width="40" height="36" class="bx"/><text x="540" y="71" class="t-c t-m">21</text>
+<rect x="560" y="48" width="40" height="36" class="bx"/><text x="580" y="71" class="t-c t-m">22</text>
+<rect x="600" y="48" width="40" height="36" class="bx"/><text x="620" y="71" class="t-c t-m">23</text>
+<rect x="640" y="48" width="40" height="36" class="bx"/><text x="660" y="71" class="t-c t-m">24</text>
+<rect x="40" y="98" width="16" height="14" class="bx-proc"/><text x="62" y="110" class="t-s">받음</text>
+<rect x="130" y="98" width="16" height="14" class="bx-plain"/><text x="152" y="110" class="t-s">윈도 안, 아직 안 받음</text>
+<rect x="320" y="98" width="16" height="14" class="bx-note"/><text x="342" y="110" class="t-s">윈도 왼쪽 밖</text>
+<rect x="460" y="98" width="16" height="14" class="bx"/><text x="482" y="110" class="t-s">오른쪽 밖(새 번호)</text>
+<rect x="20" y="130" width="56" height="28" rx="4" class="bx-cipher"/><text x="48" y="149" class="t-c t-m">18</text><text x="90" y="149">윈도 안 · 이미 받은 번호 → </text><text x="262" y="149" class="t-bad">재전송으로 판정, 폐기</text>
+<rect x="20" y="166" width="56" height="28" rx="4" class="bx-plain"/><text x="48" y="185" class="t-c t-m">15</text><text x="90" y="185">윈도 안 · 아직 안 받은 번호 → ICV 검증 성공 시 수락, 15를 "받음"으로 표시</text>
+<rect x="20" y="202" width="56" height="28" rx="4" class="bx-note"/><text x="48" y="221" class="t-c t-m">10</text><text x="90" y="221">윈도 왼쪽 밖(너무 오래됨) → </text><text x="276" y="221" class="t-bad">폐기</text>
+<rect x="20" y="238" width="56" height="28" rx="4" class="bx"/><text x="48" y="257" class="t-c t-m">23</text><text x="90" y="257">오른쪽 밖 → ICV 검증 성공 시 수락, 윈도를 16~23으로 민다</text>
+<text x="360" y="288" class="t-c t-s">실제 윈도 크기는 기본 64(최소 32) · 윈도는 ICV 검증에 성공한 패킷으로만 갱신한다</text>
+</svg>
+<figcaption><b>그림 21-17</b> 슬라이딩 윈도로 재전송을 걸러 내는 예. 23을 받은 뒤에는 13~15가 윈도 밖으로 밀려나 이후 15가 와도 폐기된다.</figcaption>
+</figure>
+
+<ul>
+<li>송신자는 SA를 만들 때 카운터를 0으로 두고, 첫 패킷에 1을 싣는다. 32비트 카운터가 한 바퀴 돌기 전에 새 SA를 맺어야 한다(재사용 금지). 고속 링크를 위해 64비트 확장 순서번호(ESN)도 정의되어 있다.</li>
+<li>수신 측의 재전송 검사는 선택이지만, 송신 측은 순서번호를 항상 채운다.</li>
+<li>윈도 갱신 전에 ICV를 검증하는 이유: 위조 패킷의 큰 번호로 윈도를 밀어 버리면 정상 패킷이 모두 "너무 오래됨"으로 버려지는 서비스 거부가 가능하기 때문이다.</li>
+</ul>
+
+<!-- ====================================================== 5 -->
+<h2 id="s5">5. IKE: IPsec의 키 교환</h2>
+
+<div class="motive"><strong>왜 등장했나 — 그리고 무엇이 남았나</strong>
+SA마다 키를 관리자가 손으로 넣는 수동 키 방식은 키를 바꾸기 어렵고 상대가 많아지면 감당할 수 없다. IKE(Internet Key Exchange)는 두 장비가 서로를 인증한 뒤 Diffie-Hellman으로 키를 합의하고, 그 키로 IPsec SA를 자동으로 만들고 주기적으로 갱신한다. IKEv1은 ISAKMP(메시지 틀과 협상 절차), Oakley·SKEME(키 교환 방식)를 조합해 만들어 모드가 많고 복잡했다. 이를 정리해 메시지 수를 줄이고 NAT-T·EAP 인증·생존 확인을 기본으로 넣은 것이 IKEv2다.
+</div>
+
+<table>
+<thead><tr><th>구분</th><th>IKEv1</th><th>IKEv2</th></tr></thead>
+<tbody>
+<tr><th>1단계</th><td>ISAKMP SA(IKE SA) 생성: 메인 모드 6메시지 또는 공격적 모드 3메시지</td><td rowspan="2">IKE_SA_INIT(2) + IKE_AUTH(2) = <strong>4메시지</strong>로 IKE SA와 첫 Child SA(IPsec SA)를 함께 생성</td></tr>
+<tr><th>2단계</th><td>IPsec SA 생성: 퀵 모드 3메시지(1단계 SA로 보호)</td></tr>
+<tr><th>추가 SA</th><td>퀵 모드 반복</td><td>CREATE_CHILD_SA(2메시지)</td></tr>
+<tr><th>인증 방식</th><td>사전 공유키(PSK), 전자서명(인증서), 공개키 암호화</td><td>PSK, 전자서명, <strong>EAP</strong></td></tr>
+<tr><th>NAT 통과</th><td>별도 확장(NAT-T)</td><td>기본 포함</td></tr>
+<tr><th>포트</th><td colspan="2">UDP 500, NAT가 감지되면 UDP 4500</td></tr>
+</tbody>
+</table>
+
+<figure class="fig">
+<svg viewBox="0 0 720 322" role="img" xmlns="http://www.w3.org/2000/svg"><title>IKEv1 1단계 메인 모드의 6개 메시지</title><defs><marker id="a9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="80" y="10" width="100" height="30" rx="6" class="bx-plain"/><text x="130" y="30" class="t-c t-b">개시자</text>
+<rect x="540" y="10" width="100" height="30" rx="6" class="bx-plain"/><text x="590" y="30" class="t-c t-b">응답자</text>
+<path d="M130 40 L130 284" class="ln-thin"/><path d="M590 40 L590 284" class="ln-thin"/>
+<path d="M132 76 L588 76" class="ln" marker-end="url(#a9)"/><text x="360" y="68" class="t-c t-s">① HDR, SA 제안 (암호·해시·인증 방식·DH 그룹 목록)</text>
+<path d="M588 110 L132 110" class="ln" marker-end="url(#a9)"/><text x="360" y="102" class="t-c t-s">② HDR, SA 선택 (제안 중 하나)</text>
+<path d="M132 152 L588 152" class="ln" marker-end="url(#a9)"/><text x="360" y="144" class="t-c t-s">③ HDR, KE (DH 공개값), Ni (논스)</text>
+<path d="M588 186 L132 186" class="ln" marker-end="url(#a9)"/><text x="360" y="178" class="t-c t-s">④ HDR, KE, Nr → 양쪽이 DH 공유 비밀로 키 유도</text>
+<path d="M132 228 L588 228" class="ln" marker-end="url(#a9)"/><text x="360" y="220" class="t-c t-s">⑤ HDR, {IDi, 인증값(HASH_I 또는 서명)} 암호화됨</text>
+<path d="M588 262 L132 262" class="ln" marker-end="url(#a9)"/><text x="360" y="254" class="t-c t-s">⑥ HDR, {IDr, 인증값(HASH_R 또는 서명)} 암호화됨</text>
+<path d="M66 62 L60 62 L60 120 L66 120" class="ln"/><text x="52" y="88" class="t-e t-s">정책</text><text x="52" y="104" class="t-e t-s">협상</text>
+<path d="M66 138 L60 138 L60 196 L66 196" class="ln"/><text x="52" y="164" class="t-e t-s">DH</text><text x="52" y="180" class="t-e t-s">교환</text>
+<path d="M66 214 L60 214 L60 272 L66 272" class="ln"/><text x="52" y="240" class="t-e t-s">상호</text><text x="52" y="256" class="t-e t-s">인증</text>
+<rect x="190" y="290" width="340" height="26" rx="6" class="bx-key"/><text x="360" y="308" class="t-c t-s">ISAKMP SA(IKE SA) 성립 → 2단계(퀵 모드)를 보호</text>
+</svg>
+<figcaption><b>그림 21-18</b> IKEv1 메인 모드. 두 메시지씩 짝지어 협상 → 키 교환 → 인증 순서로 진행하며, 신원(ID)은 ⑤⑥에서 암호화되어 보호된다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" xmlns="http://www.w3.org/2000/svg"><title>IKEv1 공격적 모드와 퀵 모드</title><defs><marker id="a10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="175" y="18" class="t-c t-b">1단계 공격적 모드 (3메시지)</text>
+<text x="30" y="40" class="t-c t-s">개시자</text><text x="320" y="40" class="t-c t-s">응답자</text>
+<path d="M30 48 L30 170" class="ln-thin"/><path d="M320 48 L320 170" class="ln-thin"/>
+<path d="M32 80 L318 80" class="ln" marker-end="url(#a10)"/><text x="175" y="72" class="t-c t-s">① SA 제안, KE, Ni, IDi</text>
+<path d="M318 120 L32 120" class="ln" marker-end="url(#a10)"/><text x="175" y="112" class="t-c t-s">② SA 선택, KE, Nr, IDr, 인증값</text>
+<path d="M32 160 L318 160" class="ln" marker-end="url(#a10)"/><text x="175" y="152" class="t-c t-s">③ 인증값</text>
+<rect x="20" y="186" width="310" height="62" rx="6" class="bx-cipher"/><text x="175" y="208" class="t-c t-s">빠르지만 ID가 평문으로 노출된다</text><text x="175" y="226" class="t-c t-s">PSK 인증이면 응답자의 인증값을 받아</text><text x="175" y="242" class="t-c t-s">오프라인 사전 공격을 시도할 수 있다</text>
+<path d="M360 10 L360 252" class="ln-thin"/>
+<text x="545" y="18" class="t-c t-b">2단계 퀵 모드 (3메시지)</text>
+<text x="400" y="40" class="t-c t-s">개시자</text><text x="690" y="40" class="t-c t-s">응답자</text>
+<path d="M400 48 L400 170" class="ln-thin"/><path d="M690 48 L690 170" class="ln-thin"/>
+<path d="M402 80 L688 80" class="ln" marker-end="url(#a10)"/><text x="545" y="72" class="t-c t-s">① HASH1, IPsec SA 제안, Ni [, KE]</text>
+<path d="M688 120 L402 120" class="ln" marker-end="url(#a10)"/><text x="545" y="112" class="t-c t-s">② HASH2, SA 선택, Nr [, KE]</text>
+<path d="M402 160 L688 160" class="ln" marker-end="url(#a10)"/><text x="545" y="152" class="t-c t-s">③ HASH3 (확인)</text>
+<rect x="390" y="186" width="310" height="62" rx="6" class="bx-proc"/><text x="545" y="208" class="t-c t-s">모든 메시지가 1단계 IKE SA로 암호화</text><text x="545" y="226" class="t-c t-s">[KE]로 새 DH를 하면 PFS 확보</text><text x="545" y="242" class="t-c t-s">결과: IPsec SA 한 쌍(송신용·수신용)</text>
+</svg>
+<figcaption><b>그림 21-19</b> 공격적 모드는 메인 모드의 6메시지를 3메시지로 줄인 대신 신원 보호를 포기했다. 퀵 모드는 1단계 SA의 보호 아래 실제 데이터용 IPsec SA를 만든다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" xmlns="http://www.w3.org/2000/svg"><title>IKEv2의 기본 4메시지 교환</title><defs><marker id="a11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="80" y="10" width="100" height="30" rx="6" class="bx-plain"/><text x="130" y="30" class="t-c t-b">개시자</text>
+<rect x="540" y="10" width="100" height="30" rx="6" class="bx-plain"/><text x="590" y="30" class="t-c t-b">응답자</text>
+<path d="M130 40 L130 222" class="ln-thin"/><path d="M590 40 L590 222" class="ln-thin"/>
+<path d="M132 76 L588 76" class="ln" marker-end="url(#a11)"/><text x="360" y="68" class="t-c t-s">① IKE_SA_INIT 요청: SAi1, KEi, Ni</text>
+<path d="M588 112 L132 112" class="ln" marker-end="url(#a11)"/><text x="360" y="104" class="t-c t-s">② IKE_SA_INIT 응답: SAr1, KEr, Nr [, CERTREQ]</text>
+<path d="M132 160 L588 160" class="ln" marker-end="url(#a11)"/><text x="360" y="152" class="t-c t-s">③ IKE_AUTH 요청: {IDi, [CERT], AUTH, SAi2, TSi, TSr}</text>
+<path d="M588 196 L132 196" class="ln" marker-end="url(#a11)"/><text x="360" y="188" class="t-c t-s">④ IKE_AUTH 응답: {IDr, [CERT], AUTH, SAr2, TSi, TSr}</text>
+<path d="M66 58 L60 58 L60 122 L66 122" class="ln"/><text x="52" y="86" class="t-e t-s">평문</text><text x="52" y="102" class="t-e t-s">DH</text>
+<path d="M66 142 L60 142 L60 206 L66 206" class="ln"/><text x="52" y="170" class="t-e t-s">암호화</text><text x="52" y="186" class="t-e t-s">인증</text>
+<rect x="120" y="232" width="480" height="28" rx="6" class="bx-key"/><text x="360" y="251" class="t-c t-s">결과: IKE SA + 첫 Child SA(IPsec SA). 추가 SA는 CREATE_CHILD_SA</text>
+</svg>
+<figcaption><b>그림 21-20</b> IKEv2. { }는 IKE_SA_INIT에서 만든 키로 암호화·무결성 보호된다는 뜻이다. TS(Traffic Selector)는 보호할 트래픽 범위다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 200" role="img" xmlns="http://www.w3.org/2000/svg"><title>NAT-T: ESP를 UDP 4500에 싣기</title><defs><marker id="a12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="20" y="22" class="t-s">NAT 안쪽(사설망)</text>
+<rect x="20" y="30" width="160" height="40" class="bx-plain"/><text x="100" y="55" class="t-c t-s">IP src 10.0.0.5</text>
+<rect x="180" y="30" width="150" height="40" class="bx-proc"/><text x="255" y="55" class="t-c t-s">UDP 4500 → 4500</text>
+<rect x="330" y="30" width="90" height="40" class="bx-key"/><text x="375" y="55" class="t-c t-s">ESP 헤더</text>
+<rect x="420" y="30" width="190" height="40" class="bx-cipher"/><text x="515" y="55" class="t-c t-s">암호화된 페이로드·트레일러</text>
+<rect x="610" y="30" width="90" height="40" class="bx-key"/><text x="655" y="55" class="t-c t-s">ESP 인증</text>
+<path d="M255 72 L255 104" class="ln" marker-end="url(#a12)"/><text x="265" y="94" class="t-s">NAPT: 주소와 포트를 바꿈</text>
+<text x="20" y="102" class="t-s">NAT 바깥(인터넷)</text>
+<rect x="20" y="110" width="160" height="40" class="bx-note"/><text x="100" y="135" class="t-c t-s">IP src 203.0.113.7</text>
+<rect x="180" y="110" width="150" height="40" class="bx-note"/><text x="255" y="135" class="t-c t-s">UDP 31002 → 4500</text>
+<rect x="330" y="110" width="90" height="40" class="bx-key"/><text x="375" y="135" class="t-c t-s">ESP 헤더</text>
+<rect x="420" y="110" width="190" height="40" class="bx-cipher"/><text x="515" y="135" class="t-c t-s">그대로</text>
+<rect x="610" y="110" width="90" height="40" class="bx-key"/><text x="655" y="135" class="t-c t-s">ESP 인증</text>
+<text x="360" y="174" class="t-c t-s">IKE 협상 중 NAT를 감지하면 UDP 500에서 4500으로 옮기고, 이후 ESP를 UDP에 싣는다</text>
+<text x="360" y="192" class="t-c t-s">ESP의 ICV는 UDP·IP 헤더를 덮지 않으므로 NAT가 바꿔도 검증에 영향이 없다</text>
+</svg>
+<figcaption><b>그림 21-21</b> NAT-T(NAT Traversal). 포트가 없는 ESP 앞에 UDP 헤더를 붙여 NAPT가 세션을 구분할 수 있게 한다. 포트 31002는 예시다.</figcaption>
+</figure>
+
+<h3>설정과 상태 확인: strongSwan 예</h3>
+
+<p>리눅스에서 널리 쓰는 strongSwan의 전통적 설정 파일 <code>ipsec.conf</code>로 본사–지사 터널을 정의한 예다(주소는 문서용 예시 주소).</p>
+
+<pre><code>conn hq-branch
+    keyexchange=ikev2
+    left=203.0.113.1
+    leftsubnet=10.1.0.0/16
+    right=198.51.100.2
+    rightsubnet=10.2.0.0/16
+    authby=secret
+    ike=aes256-sha256-modp2048!
+    esp=aes256gcm16-modp2048!
+    type=tunnel
+    auto=start</code></pre>
+
+<ol class="steps">
+<li><code>conn hq-branch</code>: 연결(터널) 이름.</li>
+<li><code>keyexchange=ikev2</code>: IKEv2로 협상한다(<code>ikev1</code>이면 메인/퀵 모드).</li>
+<li><code>left</code>·<code>right</code>: 이쪽과 상대 게이트웨이의 공인 주소. 바깥(새) IP 헤더에 들어간다.</li>
+<li><code>leftsubnet</code>·<code>rightsubnet</code>: 터널로 보호할 내부 대역. IKEv2의 트래픽 선택자(TS)가 되고 SPD 항목으로 설치된다.</li>
+<li><code>authby=secret</code>: 사전 공유키(PSK)로 상호 인증한다. 키 값은 별도 파일 <code>ipsec.secrets</code>에 둔다.</li>
+<li><code>ike=aes256-sha256-modp2048!</code>: IKE SA의 암호(AES-256), 무결성·PRF(SHA-256), DH 그룹(2048비트 MODP). 끝의 <code>!</code>는 이 조합만 허용한다는 뜻이다.</li>
+<li><code>esp=aes256gcm16-modp2048!</code>: Child SA(ESP)는 AES-256-GCM(16바이트 ICV)으로 암호화와 무결성을 함께 처리하고, 재협상 때 DH를 새로 해 PFS를 얻는다.</li>
+<li><code>type=tunnel</code>: 터널 모드(<code>transport</code>면 전송 모드).</li>
+<li><code>auto=start</code>: 데몬이 시작되면 바로 협상을 시작한다.</li>
+</ol>
+
+<p>터널이 맺어지면 커널의 SAD는 <code>ip xfrm state</code>로, SPD는 <code>ip xfrm policy</code>로 볼 수 있다. 다음은 출력의 일부를 줄인 예다(SPI와 키 값은 예시).</p>
+
+<pre><code>$ sudo ip xfrm state
+src 203.0.113.1 dst 198.51.100.2
+	proto esp spi 0xc8a1f30e reqid 1 mode tunnel
+	replay-window 0 flag af-unspec
+	aead rfc4106(gcm(aes)) 0x9b1f...(생략) 128
+src 198.51.100.2 dst 203.0.113.1
+	proto esp spi 0x0d4e2b71 reqid 1 mode tunnel
+	replay-window 32 flag af-unspec
+	aead rfc4106(gcm(aes)) 0x41c7...(생략) 128</code></pre>
+
+<ul>
+<li>SA가 <strong>방향별로 두 개</strong> 보인다(203.0.113.1→198.51.100.2, 반대 방향). SA가 단방향이라는 것을 그대로 보여 준다.</li>
+<li><code>proto esp spi 0x…</code>: (SPI, 목적지 주소, 프로토콜) 세 값이 SA를 식별한다.</li>
+<li><code>mode tunnel</code>: 터널 모드 SA.</li>
+<li><code>replay-window</code>: 수신용 SA에는 재전송 방지 윈도 크기가 잡혀 있고, 송신용 SA는 윈도가 필요 없어 0으로 보인다.</li>
+<li><code>aead rfc4106(gcm(aes)) … 128</code>: ESP에 AES-GCM을 쓰는 방식(RFC 4106), ICV 128비트. AEAD이므로 암호화 키와 인증 키가 따로 표시되지 않는다.</li>
+</ul>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>IKE는 <strong>UDP 500</strong>(NAT-T는 UDP 4500)이다. AH(51)·ESP(50)의 프로토콜 번호와 섞지 않는다.</li>
+<li>IKEv1 1단계 <strong>메인 모드 6메시지, 공격적 모드 3메시지</strong>, 2단계 <strong>퀵 모드 3메시지</strong>. 메인 모드는 신원을 보호하고 공격적 모드는 보호하지 않는다.</li>
+<li>1단계가 만드는 것은 IKE(ISAKMP) SA이고, 실제 데이터를 보호하는 IPsec SA는 2단계가 만든다. IKE SA는 양방향, IPsec SA는 단방향이다.</li>
+<li>IKEv2는 <strong>최소 4메시지</strong>로 IKE SA와 첫 IPsec SA를 함께 만든다. "IKEv2도 1단계 6메시지"는 틀린 보기다.</li>
+<li>PFS를 켜면 2단계(퀵 모드, CREATE_CHILD_SA)에서 <strong>DH를 새로</strong> 수행한다. 장기 키가 노출돼도 과거 세션키가 복원되지 않는 성질이다(SECTION 07).</li>
+</ul>
+</div>
+
+<!-- ====================================================== 6 -->
+<h2 id="s6">6. SSL/TLS의 구조와 레코드 프로토콜</h2>
+
+<div class="motive"><strong>왜 등장했나 — 그리고 무엇이 남았나</strong>
+웹으로 신용카드 번호를 보내기 시작하자 브라우저와 서버 사이를 암호화할 장치가 필요했다. IPsec은 운영체제와 네트워크 장비를 고쳐야 하지만, 응용이 직접 부르는 라이브러리 형태라면 브라우저만 바꿔서 바로 쓸 수 있다. 넷스케이프가 SSL(Secure Sockets Layer)을 만들었고, IETF가 이를 이어받아 TLS(Transport Layer Security)로 표준화했다. TLS는 서버 인증서로 상대를 확인하고(SECTION 06), 공개키·DH로 세션키를 합의하고(SECTION 04·07), 대칭키와 MAC으로 데이터를 보호한다(SECTION 03·05). 버전을 올릴 때마다 옛 암호와 기능에서 취약점이 나와, TLS 1.3에서 대대적으로 정리되었다.
+</div>
+
+<table>
+<thead><tr><th>버전</th><th>연도</th><th>표준</th><th>현재 상태</th></tr></thead>
+<tbody>
+<tr><td>SSL 2.0</td><td>1995</td><td>넷스케이프</td><td>폐기(DROWN 등)</td></tr>
+<tr><td>SSL 3.0</td><td>1996</td><td>넷스케이프</td><td>폐기(POODLE)</td></tr>
+<tr><td>TLS 1.0</td><td>1999</td><td>RFC 2246</td><td>폐기(RFC 8996, 2021)</td></tr>
+<tr><td>TLS 1.1</td><td>2006</td><td>RFC 4346</td><td>폐기(RFC 8996, 2021)</td></tr>
+<tr><td>TLS 1.2</td><td>2008</td><td>RFC 5246</td><td>사용(AEAD 스위트 권장)</td></tr>
+<tr><td>TLS 1.3</td><td>2018</td><td>RFC 8446</td><td>권장</td></tr>
+</tbody>
+</table>
+
+<figure class="fig">
+<svg viewBox="0 0 720 222" role="img" xmlns="http://www.w3.org/2000/svg"><title>SSL/TLS 프로토콜 스택</title>
+<rect x="120" y="10" width="480" height="38" rx="6" class="bx-plain"/><text x="360" y="34" class="t-c">응용 계층: HTTP(→HTTPS), SMTP, IMAP, FTP …</text>
+<rect x="120" y="58" width="110" height="50" rx="6" class="bx-proc"/><text x="175" y="80" class="t-c t-s t-b">Handshake</text><text x="175" y="98" class="t-c t-s">타입 22</text>
+<rect x="230" y="58" width="140" height="50" rx="6" class="bx-proc"/><text x="300" y="80" class="t-c t-s t-b">ChangeCipherSpec</text><text x="300" y="98" class="t-c t-s">타입 20</text>
+<rect x="370" y="58" width="100" height="50" rx="6" class="bx-proc"/><text x="420" y="80" class="t-c t-s t-b">Alert</text><text x="420" y="98" class="t-c t-s">타입 21</text>
+<rect x="470" y="58" width="130" height="50" rx="6" class="bx-plain"/><text x="535" y="80" class="t-c t-s t-b">Application Data</text><text x="535" y="98" class="t-c t-s">타입 23</text>
+<rect x="120" y="116" width="480" height="40" rx="6" class="bx-key"/><text x="360" y="141" class="t-c">레코드 프로토콜: 단편화 · (압축) · MAC · 암호화</text>
+<rect x="120" y="164" width="480" height="34" rx="6" class="bx"/><text x="360" y="186" class="t-c">TCP</text>
+<text x="110" y="88" class="t-e t-s">상위 프로토콜</text>
+<text x="110" y="141" class="t-e t-s">레코드 계층</text>
+<text x="612" y="80" class="t-s">협상·인증·</text><text x="612" y="96" class="t-s">오류 통보</text>
+<text x="612" y="141" class="t-s">실제 보호</text>
+<text x="612" y="186" class="t-s">신뢰성 전송</text>
+<text x="360" y="216" class="t-c t-s">TLS는 TCP 위에서 동작한다(UDP용은 DTLS) · Heartbeat 확장은 타입 24</text>
+</svg>
+<figcaption><b>그림 21-22</b> TLS의 두 층. 위층 네 프로토콜의 메시지는 모두 아래층 레코드에 담겨 전송되며, 레코드 헤더의 타입 값으로 구분한다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>하위 프로토콜</th><th>역할</th></tr></thead>
+<tbody>
+<tr><th>Handshake</th><td>버전·암호 스위트 협상, 서버(선택적으로 클라이언트) 인증, 키 합의</td></tr>
+<tr><th>ChangeCipherSpec</th><td>"이제부터 방금 협상한 키와 알고리즘으로 보호한다"는 신호. 1바이트 메시지. TLS 1.3에서는 호환용 더미로만 남았다</td></tr>
+<tr><th>Alert</th><td>경고(warning, 1)와 치명적(fatal, 2) 오류 통보. 예: close_notify(연결 종료), handshake_failure, bad_record_mac, bad_certificate</td></tr>
+<tr><th>Application Data</th><td>암호화된 응용 데이터</td></tr>
+<tr><th>Record</th><td>위 메시지를 단편화하고 MAC·암호화를 적용해 TCP로 보낸다</td></tr>
+</tbody>
+</table>
+
+<figure class="fig">
+<svg viewBox="0 0 720 268" role="img" xmlns="http://www.w3.org/2000/svg"><title>레코드 프로토콜의 처리 단계</title>
+<rect x="20" y="16" width="170" height="34" rx="6" class="bx-proc"/><text x="105" y="38" class="t-c">① 단편화</text>
+<rect x="220" y="16" width="300" height="34" class="bx-plain"/><text x="370" y="38" class="t-c t-s">단편 1: 16,384바이트(2¹⁴)</text>
+<rect x="520" y="16" width="90" height="34" class="bx-plain"/><text x="565" y="38" class="t-c t-s">단편 2: 3,616</text>
+<text x="620" y="38" class="t-s">← 20,000B</text>
+<rect x="20" y="62" width="170" height="34" rx="6" class="bx-proc"/><text x="105" y="84" class="t-c">② 압축(선택)</text>
+<rect x="220" y="62" width="260" height="34" class="bx-plain"/><text x="350" y="84" class="t-c t-s">압축된 단편</text>
+<text x="490" y="84" class="t-s">CRIME 이후 끔 · TLS 1.3 폐지</text>
+<rect x="20" y="108" width="170" height="34" rx="6" class="bx-proc"/><text x="105" y="130" class="t-c">③ MAC 추가</text>
+<rect x="220" y="108" width="260" height="34" class="bx-plain"/><text x="350" y="130" class="t-c t-s">단편</text>
+<rect x="480" y="108" width="90" height="34" class="bx-key"/><text x="525" y="130" class="t-c t-s">HMAC</text>
+<text x="580" y="130" class="t-s">순서번호 포함</text>
+<rect x="20" y="154" width="170" height="34" rx="6" class="bx-proc"/><text x="105" y="176" class="t-c">④ 암호화</text>
+<rect x="220" y="154" width="390" height="34" class="bx-cipher"/><text x="415" y="176" class="t-c t-s">암호문 (단편 + MAC + CBC면 패딩)</text>
+<rect x="20" y="200" width="170" height="34" rx="6" class="bx-proc"/><text x="105" y="222" class="t-c">⑤ 헤더 추가</text>
+<rect x="220" y="200" width="80" height="34" class="bx-note"/><text x="260" y="222" class="t-c t-s">헤더 5B</text>
+<rect x="300" y="200" width="390" height="34" class="bx-cipher"/><text x="495" y="222" class="t-c t-s">암호문</text>
+<text x="360" y="258" class="t-c t-s">헤더 = 타입 1B + 버전 2B(0x0303 = TLS 1.2) + 길이 2B · AEAD 스위트는 ③④를 한 번에 처리한다</text>
+</svg>
+<figcaption><b>그림 21-23</b> 레코드 프로토콜. TLS 1.2의 CBC 스위트는 "MAC 후 암호화(MAC-then-Encrypt)" 순서이며, 이 순서가 패딩 오라클 계열 공격의 뿌리가 되었다.</figcaption>
+</figure>
+
+<div class="tip"><strong>암기 요령</strong>
+레코드 처리 순서는 "<strong>단·압·맥·암·헤</strong>"(단편화 → 압축 → MAC → 암호화 → 헤더). 수신 측은 정확히 거꾸로(헤더 해석 → 복호화 → MAC 검증 → 압축 해제 → 재조립)다. 레코드 하나의 평문 단편은 최대 2<sup>14</sup> = 16,384바이트다.
+</div>
+
+<!-- ====================================================== 7 -->
+<h2 id="s7">7. TLS 핸드셰이크: 1.2와 1.3</h2>
+
+<h3>TLS 1.2 전체 핸드셰이크</h3>
+
+<div class="motive"><strong>무엇을 해결하는가</strong>
+처음 만난 클라이언트와 서버는 공유한 비밀이 하나도 없다. 핸드셰이크는 평문으로 시작해서 ① 둘 다 지원하는 버전과 암호 스위트를 고르고, ② 인증서로 서버가 진짜인지 확인하고, ③ 도청자가 알 수 없는 공유 비밀(pre-master secret)을 만들고, ④ 지금까지 주고받은 메시지가 중간에 바뀌지 않았는지 Finished로 확인한다. 이 과정에 왕복이 두 번(2-RTT) 필요하다는 것이 TLS 1.2의 성능상 약점이었고, 1.3이 이를 1-RTT로 줄였다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 438" role="img" xmlns="http://www.w3.org/2000/svg"><title>TLS 1.2 전체 핸드셰이크 메시지 순서</title><defs><marker id="a13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="70" y="10" width="120" height="30" rx="6" class="bx-plain"/><text x="130" y="30" class="t-c t-b">클라이언트</text>
+<rect x="530" y="10" width="120" height="30" rx="6" class="bx-proc"/><text x="590" y="30" class="t-c t-b">서버</text>
+<path d="M130 40 L130 420" class="ln-thin"/><path d="M590 40 L590 420" class="ln-thin"/>
+<path d="M132 72 L588 72" class="ln" marker-end="url(#a13)"/><text x="360" y="64" class="t-c t-s">① ClientHello: 최고 버전, Random, 세션 ID, 스위트 목록, 확장</text>
+<path d="M588 104 L132 104" class="ln" marker-end="url(#a13)"/><text x="360" y="96" class="t-c t-s">② ServerHello: 선택한 버전·스위트, Random, 세션 ID</text>
+<path d="M588 132 L132 132" class="ln" marker-end="url(#a13)"/><text x="360" y="124" class="t-c t-s">③ Certificate: 서버 인증서 체인</text>
+<path d="M588 160 L132 160" class="ln-dash" marker-end="url(#a13)"/><text x="360" y="152" class="t-c t-s">④ ServerKeyExchange*: (EC)DHE 공개값 + 서버 서명</text>
+<path d="M588 188 L132 188" class="ln-dash" marker-end="url(#a13)"/><text x="360" y="180" class="t-c t-s">⑤ CertificateRequest*: 클라이언트 인증서 요구</text>
+<path d="M588 216 L132 216" class="ln" marker-end="url(#a13)"/><text x="360" y="208" class="t-c t-s">⑥ ServerHelloDone</text>
+<path d="M132 256 L588 256" class="ln-dash" marker-end="url(#a13)"/><text x="360" y="248" class="t-c t-s">⑦ Certificate*: 클라이언트 인증서</text>
+<path d="M132 284 L588 284" class="ln" marker-end="url(#a13)"/><text x="360" y="276" class="t-c t-s">⑧ ClientKeyExchange: RSA면 암호화한 pre-master, (EC)DHE면 공개값</text>
+<path d="M132 312 L588 312" class="ln-dash" marker-end="url(#a13)"/><text x="360" y="304" class="t-c t-s">⑨ CertificateVerify*: 지금까지 메시지에 대한 클라이언트 서명</text>
+<path d="M132 342 L588 342" class="ln" marker-end="url(#a13)"/><text x="360" y="334" class="t-c t-s">⑩ [ChangeCipherSpec] → Finished (암호화됨)</text>
+<path d="M588 376 L132 376" class="ln" marker-end="url(#a13)"/><text x="360" y="368" class="t-c t-s">⑪ [ChangeCipherSpec] → Finished (암호화됨)</text>
+<rect x="200" y="394" width="320" height="26" rx="6" class="bx-key"/><text x="360" y="412" class="t-c t-s">Application Data (양방향, 암호화)</text>
+<path d="M66 58 L60 58 L60 224 L66 224" class="ln"/><text x="52" y="136" class="t-e t-s">1차</text><text x="52" y="152" class="t-e t-s">왕복</text>
+<path d="M66 240 L60 240 L60 384 L66 384" class="ln"/><text x="52" y="306" class="t-e t-s">2차</text><text x="52" y="322" class="t-e t-s">왕복</text>
+<text x="664" y="136" class="t-c t-s">점선·* =</text><text x="664" y="152" class="t-c t-s">상황에 따라</text><text x="664" y="168" class="t-c t-s">생략</text>
+</svg>
+<figcaption><b>그림 21-24</b> TLS 1.2 전체 핸드셰이크(2-RTT). ④는 (EC)DHE 스위트에서만, ⑤⑦⑨는 서버가 클라이언트 인증을 요구할 때만 나간다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>메시지</th><th>핵심 내용</th><th>시험 포인트</th></tr></thead>
+<tbody>
+<tr><th>ClientHello</th><td>지원하는 최고 버전, 32바이트 Random, 세션 ID, 암호 스위트 목록, 압축 방식, 확장(SNI 등)</td><td>스위트를 "제안"하는 쪽은 클라이언트</td></tr>
+<tr><th>ServerHello</th><td>선택한 버전과 스위트, 서버 Random, 세션 ID</td><td>스위트를 "선택"하는 쪽은 서버</td></tr>
+<tr><th>Certificate</th><td>서버 인증서 체인(X.509)</td><td>클라이언트가 체인·유효기간·폐지·도메인명 검증</td></tr>
+<tr><th>ServerKeyExchange</th><td>(EC)DHE 공개값과 그에 대한 서버 서명</td><td>RSA 키 전송 스위트에서는 보내지 않는다</td></tr>
+<tr><th>ClientKeyExchange</th><td>RSA: 서버 공개키로 암호화한 48바이트 pre-master secret / (EC)DHE: 클라이언트 공개값</td><td>항상 보낸다</td></tr>
+<tr><th>CertificateVerify</th><td>클라이언트가 개인키로 서명한 핸드셰이크 해시</td><td>클라이언트 인증서를 보냈을 때만. 개인키 소유 증명</td></tr>
+<tr><th>Finished</th><td>master secret과 지금까지 모든 핸드셰이크 메시지의 해시로 만든 검증값(12바이트)</td><td>새 키로 보호되는 첫 메시지. 다운그레이드·변조 탐지</td></tr>
+</tbody>
+</table>
+
+<figure class="fig">
+<svg viewBox="0 0 720 230" role="img" xmlns="http://www.w3.org/2000/svg"><title>TLS 1.2의 키 유도</title><defs><marker id="a14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="40" width="180" height="56" rx="6" class="bx-key"/><text x="110" y="64" class="t-c t-b">pre-master secret</text><text x="110" y="84" class="t-c t-s">RSA 48B 또는 (EC)DH 공유값</text>
+<rect x="20" y="120" width="180" height="56" rx="6" class="bx-plain"/><text x="110" y="144" class="t-c">Client Random</text><text x="110" y="164" class="t-c">+ Server Random</text>
+<rect x="240" y="84" width="80" height="48" rx="6" class="bx-proc"/><text x="280" y="113" class="t-c t-b">PRF</text>
+<path d="M200 68 L238 100" class="ln" marker-end="url(#a14)"/><path d="M200 148 L238 118" class="ln" marker-end="url(#a14)"/>
+<rect x="350" y="80" width="140" height="56" rx="6" class="bx-key"/><text x="420" y="104" class="t-c t-b">master secret</text><text x="420" y="124" class="t-c t-s">48바이트</text>
+<path d="M320 108 L348 108" class="ln" marker-end="url(#a14)"/>
+<path d="M490 108 L528 108" class="ln" marker-end="url(#a14)"/><text x="509" y="98" class="t-c t-s">PRF</text>
+<rect x="530" y="20" width="170" height="26" class="bx-key"/><text x="615" y="38" class="t-c t-s">클라이언트 MAC 키</text>
+<rect x="530" y="46" width="170" height="26" class="bx-key"/><text x="615" y="64" class="t-c t-s">서버 MAC 키</text>
+<rect x="530" y="72" width="170" height="26" class="bx-key"/><text x="615" y="90" class="t-c t-s">클라이언트 암호 키</text>
+<rect x="530" y="98" width="170" height="26" class="bx-key"/><text x="615" y="116" class="t-c t-s">서버 암호 키</text>
+<rect x="530" y="124" width="170" height="26" class="bx-key"/><text x="615" y="142" class="t-c t-s">클라이언트 IV</text>
+<rect x="530" y="150" width="170" height="26" class="bx-key"/><text x="615" y="168" class="t-c t-s">서버 IV</text>
+<text x="615" y="194" class="t-c t-s">key block (방향별로 다른 키)</text>
+<text x="360" y="222" class="t-c t-s">master = PRF(pre-master, "master secret", ClientRandom ‖ ServerRandom)</text>
+</svg>
+<figcaption><b>그림 21-25</b> TLS 1.2 키 계층. 양쪽은 같은 입력으로 같은 키 묶음을 각자 계산하며, 키 자체는 네트워크로 전송되지 않는다(AEAD 스위트는 MAC 키가 없다).</figcaption>
+</figure>
+
+<h3>RSA 키 전송과 (EC)DHE: 전방향 안전성</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" xmlns="http://www.w3.org/2000/svg"><title>RSA 키 전송과 ECDHE의 전방향 안전성 비교</title><defs><marker id="a15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="175" y="20" class="t-c t-b">RSA 키 전송</text>
+<rect x="20" y="32" width="310" height="34" rx="6" class="bx-plain"/><text x="175" y="54" class="t-c t-s">클라이언트가 pre-master를 만든다</text>
+<rect x="20" y="82" width="310" height="34" rx="6" class="bx-cipher"/><text x="175" y="104" class="t-c t-s">서버 RSA 공개키로 암호화해 전송 → 도청자가 녹화</text>
+<rect x="20" y="132" width="310" height="34" rx="6" class="bx-proc"/><text x="175" y="154" class="t-c t-s">서버가 장기 개인키로 복호화</text>
+<path d="M175 66 L175 80" class="ln" marker-end="url(#a15)"/><path d="M175 116 L175 130" class="ln" marker-end="url(#a15)"/>
+<rect x="20" y="186" width="310" height="62" rx="6" class="bx-cipher"/><text x="175" y="208" class="t-c t-bad">몇 년 뒤 개인키 유출</text><text x="175" y="228" class="t-c t-s">→ 녹화한 pre-master 복호화</text><text x="175" y="244" class="t-c t-s">→ 과거 세션 전부 해독 (PFS 없음)</text>
+<path d="M360 10 L360 256" class="ln-thin"/>
+<text x="545" y="20" class="t-c t-b">ECDHE 키 합의</text>
+<rect x="390" y="32" width="310" height="34" rx="6" class="bx-plain"/><text x="545" y="54" class="t-c t-s">양쪽이 세션마다 임시 키 쌍(a, b)을 만든다</text>
+<rect x="390" y="82" width="310" height="34" rx="6" class="bx-key"/><text x="545" y="104" class="t-c t-s">aG, bG 교환 · 서버는 bG에 인증서 키로 서명</text>
+<rect x="390" y="132" width="310" height="34" rx="6" class="bx-proc"/><text x="545" y="154" class="t-c t-s">공유값 abG 계산 후 a, b를 폐기</text>
+<path d="M545 66 L545 80" class="ln" marker-end="url(#a15)"/><path d="M545 116 L545 130" class="ln" marker-end="url(#a15)"/>
+<rect x="390" y="186" width="310" height="62" rx="6" class="bx-proc"/><text x="545" y="208" class="t-c t-b">몇 년 뒤 개인키 유출</text><text x="545" y="228" class="t-c t-s">→ 서명 위조만 가능, a·b는 이미 없음</text><text x="545" y="244" class="t-c t-s">→ 과거 세션 안전 (PFS 제공)</text>
+</svg>
+<figcaption><b>그림 21-26</b> 장기 개인키를 "암호화"에 쓰면 PFS가 없고, "서명(인증)"에만 쓰고 세션키는 임시 DH로 만들면 PFS가 생긴다.</figcaption>
+</figure>
+
+<p>TLS 1.3이 RSA 키 전송과 정적 DH를 아예 없애고 (EC)DHE만 남긴 이유가 바로 이것이다. 전방향 안전성(PFS)의 원리는 SECTION 07에서 다뤘다.</p>
+
+<h3>세션 재개</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 200" role="img" xmlns="http://www.w3.org/2000/svg"><title>TLS 1.2 세션 재개의 축약 핸드셰이크</title><defs><marker id="a16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="130" y="24" class="t-c t-b">클라이언트</text><text x="590" y="24" class="t-c t-b">서버</text>
+<path d="M130 32 L130 150" class="ln-thin"/><path d="M590 32 L590 150" class="ln-thin"/>
+<path d="M132 62 L588 62" class="ln" marker-end="url(#a16)"/><text x="360" y="54" class="t-c t-s">① ClientHello: 지난번 세션 ID (또는 세션 티켓)</text>
+<path d="M588 98 L132 98" class="ln" marker-end="url(#a16)"/><text x="360" y="90" class="t-c t-s">② ServerHello(같은 세션 ID) + [ChangeCipherSpec] + Finished</text>
+<path d="M132 134 L588 134" class="ln" marker-end="url(#a16)"/><text x="360" y="126" class="t-c t-s">③ [ChangeCipherSpec] + Finished</text>
+<text x="360" y="174" class="t-c t-s">인증서·키 교환 생략 → 저장해 둔 master secret과 새 Random으로 새 키 블록 생성 (1-RTT)</text>
+<text x="360" y="192" class="t-c t-s">세션 ID: 서버가 상태 저장 · 세션 티켓: 암호화한 상태를 클라이언트가 보관(서버는 무상태)</text>
+</svg>
+<figcaption><b>그림 21-27</b> 세션 재개. 전체 핸드셰이크와 달리 서버가 먼저 Finished를 보낸다.</figcaption>
+</figure>
+
+<h3>TLS 1.3</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+TLS 1.2까지는 수십 년간 덧붙인 선택지가 많아 RSA 키 전송, CBC, RC4, 압축, 재협상, 수출용 약한 스위트 같은 낡은 부품이 남아 있었고, 공격자는 다운그레이드로 그 약한 부품을 골라 공격했다(POODLE, FREAK, Logjam 등). 또 2-RTT라 모바일 환경에서 느렸다. TLS 1.3은 약한 선택지를 지우고(AEAD와 (EC)DHE만 남김), 키 교환 값을 첫 메시지에 미리 실어 보내 1-RTT로 줄였으며, ServerHello 다음부터는 인증서까지 모두 암호화한다. 이전 세션의 PSK로 첫 메시지에 데이터를 싣는 0-RTT도 생겼지만, 0-RTT 데이터는 재전송 공격을 막지 못한다는 한계가 남았다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 352" role="img" xmlns="http://www.w3.org/2000/svg"><title>TLS 1.3 1-RTT 핸드셰이크</title><defs><marker id="a17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="70" y="10" width="120" height="30" rx="6" class="bx-plain"/><text x="130" y="30" class="t-c t-b">클라이언트</text>
+<rect x="530" y="10" width="120" height="30" rx="6" class="bx-proc"/><text x="590" y="30" class="t-c t-b">서버</text>
+<path d="M130 40 L130 334" class="ln-thin"/><path d="M590 40 L590 334" class="ln-thin"/>
+<path d="M132 74 L588 74" class="ln" marker-end="url(#a17)"/><text x="360" y="52" class="t-c t-s">① ClientHello + key_share(DH 공개값 미리 전송)</text><text x="360" y="67" class="t-c t-s">+ supported_versions + signature_algorithms</text>
+<path d="M588 108 L132 108" class="ln" marker-end="url(#a17)"/><text x="360" y="100" class="t-c t-s">② ServerHello + key_share → 이 시점에 핸드셰이크 키 확보</text>
+<path d="M588 136 L132 136" class="ln" marker-end="url(#a17)"/><text x="360" y="128" class="t-c t-s">{EncryptedExtensions}</text>
+<path d="M588 162 L132 162" class="ln-dash" marker-end="url(#a17)"/><text x="360" y="154" class="t-c t-s">{CertificateRequest*}</text>
+<path d="M588 188 L132 188" class="ln" marker-end="url(#a17)"/><text x="360" y="180" class="t-c t-s">{Certificate} (인증서도 암호화)</text>
+<path d="M588 214 L132 214" class="ln" marker-end="url(#a17)"/><text x="360" y="206" class="t-c t-s">{CertificateVerify} (핸드셰이크 전체에 서명)</text>
+<path d="M588 240 L132 240" class="ln" marker-end="url(#a17)"/><text x="360" y="232" class="t-c t-s">{Finished}</text>
+<path d="M132 278 L588 278" class="ln" marker-end="url(#a17)"/><text x="360" y="270" class="t-c t-s">③ {Certificate*} {CertificateVerify*} {Finished}</text>
+<rect x="200" y="300" width="320" height="26" rx="6" class="bx-key"/><text x="360" y="318" class="t-c t-s">[Application Data] (양방향)</text>
+<path d="M66 50 L60 50 L60 112 L66 112" class="ln"/><text x="52" y="78" class="t-e t-s">평문</text>
+<path d="M66 124 L60 124 L60 284 L66 284" class="ln-bad"/><text x="52" y="198" class="t-e t-sb">암호화</text>
+<text x="660" y="230" class="t-c t-s">{ } = 핸드셰이크</text><text x="660" y="246" class="t-c t-s">키로 암호화</text>
+</svg>
+<figcaption><b>그림 21-28</b> TLS 1.3. 클라이언트가 첫 메시지에 DH 공개값을 미리 넣어 보내므로 1-RTT에 끝난다. ChangeCipherSpec·ServerKeyExchange·ServerHelloDone·ClientKeyExchange가 사라졌다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>항목</th><th>TLS 1.2</th><th>TLS 1.3</th></tr></thead>
+<tbody>
+<tr><th>전체 핸드셰이크</th><td>2-RTT</td><td><strong>1-RTT</strong> (재개 시 0-RTT 선택 가능)</td></tr>
+<tr><th>키 교환</th><td>RSA 키 전송, 정적 DH, DHE, ECDHE</td><td><strong>(EC)DHE와 PSK만</strong>(RSA 키 전송·정적 DH 삭제 → 항상 PFS)</td></tr>
+<tr><th>대칭 암호</th><td>CBC, RC4, AEAD(GCM 등)</td><td><strong>AEAD만</strong>(AES-GCM, ChaCha20-Poly1305, AES-CCM)</td></tr>
+<tr><th>키 유도</th><td>PRF(HMAC 기반)</td><td>HKDF</td></tr>
+<tr><th>암호화 시작</th><td>Finished부터</td><td>ServerHello 다음부터(인증서도 암호화)</td></tr>
+<tr><th>삭제된 기능</th><td>—</td><td>압축, 재협상, ChangeCipherSpec(호환용 더미만), 수출용 스위트, 핸드셰이크 서명의 MD5·SHA-1</td></tr>
+<tr><th>버전 협상</th><td>ClientHello의 버전 필드</td><td>supported_versions 확장(버전 필드는 0x0303으로 고정)</td></tr>
+<tr><th>암호 스위트</th><td>키 교환·인증·암호·해시를 모두 이름에 표기</td><td>AEAD 암호와 해시만 표기(5개 정의)</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>TLS 1.2 서버 쪽 메시지 순서: <strong>ServerHello → Certificate → ServerKeyExchange → CertificateRequest → ServerHelloDone</strong>. CertificateRequest가 Certificate보다 먼저 나오는 보기는 틀리다.</li>
+<li>ChangeCipherSpec은 Handshake 프로토콜의 메시지가 아니라 <strong>별도의 하위 프로토콜</strong>이다(타입 20).</li>
+<li>Finished는 <strong>암호화되어 전송되는 첫 핸드셰이크 메시지</strong>다. 평문이 아니다.</li>
+<li>RSA 키 전송 스위트에는 ServerKeyExchange가 없고, PFS도 없다.</li>
+<li>TLS 1.3은 1-RTT, 0-RTT는 "재개할 때 선택적으로". 0-RTT 데이터는 재전송 공격에 취약하다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 8 -->
+<h2 id="s8">8. 암호 스위트와 TLS 취약점</h2>
+
+<h3>암호 스위트 읽기</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 248" role="img" xmlns="http://www.w3.org/2000/svg"><title>암호 스위트 이름 분해</title>
+<text x="20" y="22" class="t-s">TLS 1.2 (IANA 표기)</text>
+<rect x="95" y="32" width="60" height="34" class="bx"/><text x="125" y="54" class="t-c t-m">TLS</text>
+<rect x="165" y="32" width="80" height="34" class="bx-key"/><text x="205" y="54" class="t-c t-m">ECDHE</text>
+<rect x="255" y="32" width="60" height="34" class="bx-note"/><text x="285" y="54" class="t-c t-m">RSA</text>
+<rect x="325" y="32" width="60" height="34" class="bx"/><text x="355" y="54" class="t-c t-m">WITH</text>
+<rect x="395" y="32" width="130" height="34" class="bx-cipher"/><text x="460" y="54" class="t-c t-m">AES_128_GCM</text>
+<rect x="535" y="32" width="90" height="34" class="bx-proc"/><text x="580" y="54" class="t-c t-m">SHA256</text>
+<text x="125" y="86" class="t-c t-s">프로토콜</text>
+<text x="205" y="86" class="t-c t-s">키 교환</text><text x="205" y="102" class="t-c t-s">(PFS 제공)</text>
+<text x="285" y="86" class="t-c t-s">인증</text><text x="285" y="102" class="t-c t-s">(인증서 서명)</text>
+<text x="355" y="86" class="t-c t-s">구분자</text>
+<text x="460" y="86" class="t-c t-s">대칭 암호·키 길이·모드</text><text x="460" y="102" class="t-c t-s">(GCM = AEAD)</text>
+<text x="580" y="86" class="t-c t-s">PRF 해시</text><text x="580" y="102" class="t-c t-s">(CBC면 HMAC 해시)</text>
+<text x="20" y="138" class="t-s">TLS 1.3</text>
+<rect x="95" y="148" width="60" height="34" class="bx"/><text x="125" y="170" class="t-c t-m">TLS</text>
+<rect x="165" y="148" width="130" height="34" class="bx-cipher"/><text x="230" y="170" class="t-c t-m">AES_256_GCM</text>
+<rect x="305" y="148" width="90" height="34" class="bx-proc"/><text x="350" y="170" class="t-c t-m">SHA384</text>
+<text x="410" y="162" class="t-s">AEAD 암호 + HKDF 해시만 표기</text>
+<text x="410" y="178" class="t-s">키 교환·인증은 확장(key_share 등)으로 협상</text>
+<text x="360" y="214" class="t-c t-s">OpenSSL 표기는 같은 스위트를 다르게 쓴다: ECDHE-RSA-AES128-GCM-SHA256</text>
+<text x="360" y="236" class="t-c t-s">"RSA"만 있는 TLS_RSA_WITH_… 은 키 교환과 인증이 모두 RSA → PFS 없음</text>
+</svg>
+<figcaption><b>그림 21-29</b> 암호 스위트는 "키 교환_인증_WITH_대칭 암호_해시" 순서로 읽는다. TLS 1.3 스위트는 이름이 짧다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>스위트</th><th>키 교환</th><th>인증</th><th>암호</th><th>무결성</th><th>평가</th></tr></thead>
+<tbody>
+<tr><td><code>TLS_RSA_WITH_AES_128_CBC_SHA</code></td><td>RSA</td><td>RSA</td><td>AES-128-CBC</td><td>HMAC-SHA1</td><td>PFS 없음, CBC → 비권장</td></tr>
+<tr><td><code>TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256</code></td><td>ECDHE</td><td>RSA</td><td>AES-128-GCM</td><td>GCM(AEAD)</td><td>권장</td></tr>
+<tr><td><code>TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256</code></td><td>ECDHE</td><td>ECDSA</td><td>ChaCha20</td><td>Poly1305(AEAD)</td><td>권장</td></tr>
+<tr><td><code>TLS_RSA_WITH_RC4_128_SHA</code></td><td>RSA</td><td>RSA</td><td>RC4</td><td>HMAC-SHA1</td><td>금지(RC4)</td></tr>
+<tr><td><code>TLS_DH_anon_WITH_AES_128_CBC_SHA</code></td><td>DH</td><td>없음(anon)</td><td>AES-128-CBC</td><td>HMAC-SHA1</td><td>금지(중간자 공격)</td></tr>
+<tr><td><code>TLS_AES_128_GCM_SHA256</code></td><td colspan="2">(TLS 1.3: 따로 협상)</td><td>AES-128-GCM</td><td>AEAD</td><td>TLS 1.3 필수 구현</td></tr>
+</tbody>
+</table>
+
+<h3>점검 명령과 서버 설정</h3>
+
+<p><code>openssl s_client</code>는 서버와 핸드셰이크를 하고 그 결과를 보여 준다. 다음은 TLS 1.2로 접속한 출력의 일부다(도메인과 CA 이름은 예시, 긴 값은 생략).</p>
+
+<pre><code>$ openssl s_client -connect www.example.com:443 -servername www.example.com -tls1_2
+CONNECTED(00000003)
+depth=2 C = US, O = Example Trust, CN = Example Root CA
+verify return:1
+depth=1 C = US, O = Example Trust, CN = Example Issuing CA
+verify return:1
+depth=0 CN = www.example.com
+verify return:1
+---
+Certificate chain
+ 0 s:CN = www.example.com
+   i:C = US, O = Example Trust, CN = Example Issuing CA
+ 1 s:C = US, O = Example Trust, CN = Example Issuing CA
+   i:C = US, O = Example Trust, CN = Example Root CA
+---
+New, TLSv1.2, Cipher is ECDHE-RSA-AES128-GCM-SHA256
+Server public key is 2048 bit
+Secure Renegotiation IS supported
+Compression: NONE
+SSL-Session:
+    Protocol  : TLSv1.2
+    Cipher    : ECDHE-RSA-AES128-GCM-SHA256
+    Session-ID: 5A1C...(생략)
+    Master-Key: 8E03...(생략)
+    Verify return code: 0 (ok)</code></pre>
+
+<ol class="steps">
+<li><code>-connect 호스트:443</code>로 접속하고, <code>-servername</code>으로 SNI 확장을 넣어 가상 호스트에 맞는 인증서를 받는다. <code>-tls1_2</code>는 TLS 1.2만 쓰도록 강제한다(<code>-tls1_3</code>도 있다).</li>
+<li><code>depth=2 … depth=0</code>: 루트 CA(2) → 중간 CA(1) → 서버 인증서(0) 순으로 체인을 검증했고 각 단계가 성공(<code>verify return:1</code>)했다.</li>
+<li><code>Certificate chain</code>: <code>s:</code>는 주체(subject), <code>i:</code>는 발급자(issuer)다. 0번의 발급자가 1번의 주체와 같아야 체인이 이어진다.</li>
+<li><code>Cipher is ECDHE-RSA-AES128-GCM-SHA256</code>: ECDHE 키 교환(PFS), RSA 인증서, AES-128-GCM. 서버가 고른 스위트다.</li>
+<li><code>Compression: NONE</code>: TLS 압축이 꺼져 있다(CRIME 대응).</li>
+<li><code>Master-Key</code>: 이 세션의 48바이트 master secret. 클라이언트 쪽 값이라 보이는 것이며, 네트워크에는 실리지 않는다.</li>
+<li><code>Verify return code: 0 (ok)</code>: 인증서 검증 최종 성공. 자체 서명 인증서면 18, 체인이 끊기면 20 같은 다른 코드가 나온다.</li>
+</ol>
+
+<pre><code>$ openssl ciphers -v 'ECDHE-RSA-AES128-GCM-SHA256:AES128-SHA'
+(TLS 1.3 스위트 줄은 생략)
+ECDHE-RSA-AES128-GCM-SHA256 TLSv1.2 Kx=ECDH  Au=RSA  Enc=AESGCM(128)  Mac=AEAD
+AES128-SHA                  SSLv3   Kx=RSA   Au=RSA  Enc=AES(128)     Mac=SHA1</code></pre>
+
+<ul>
+<li><code>Kx</code> 키 교환, <code>Au</code> 인증, <code>Enc</code> 대칭 암호, <code>Mac</code> 무결성. 스위트 이름을 네 부품으로 풀어 준다.</li>
+<li>두 번째 줄 <code>AES128-SHA</code>는 <code>Kx=RSA</code>라 PFS가 없고, CBC 모드에 HMAC-SHA1을 쓴다. 두 번째 열 <code>SSLv3</code>은 "이 스위트가 처음 정의된 버전"이지 SSL 3.0으로 통신한다는 뜻이 아니다.</li>
+</ul>
+
+<p>웹 서버(nginx)에서 안전한 TLS를 강제하는 설정 예다.</p>
+
+<pre><code>server {
+    listen 443 ssl;
+    server_name www.example.com;
+    ssl_certificate     /etc/nginx/tls/fullchain.pem;
+    ssl_certificate_key /etc/nginx/tls/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-GCM-SHA384;
+    ssl_prefer_server_ciphers on;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+}</code></pre>
+
+<ol class="steps">
+<li><code>ssl_certificate</code>: 서버 인증서와 중간 CA 인증서를 이어 붙인 체인 파일. 중간 CA가 빠지면 클라이언트에서 체인 검증이 실패한다.</li>
+<li><code>ssl_certificate_key</code>: 서버 개인키. 권한을 600 등으로 제한해야 한다.</li>
+<li><code>ssl_protocols TLSv1.2 TLSv1.3</code>: SSL 3.0, TLS 1.0, 1.1을 끈다(POODLE·BEAST 계열 차단).</li>
+<li><code>ssl_ciphers</code>: TLS 1.2에서 허용할 스위트를 ECDHE + GCM으로 제한한다(PFS + AEAD). TLS 1.3 스위트는 이 지시자의 영향을 받지 않는다.</li>
+<li><code>ssl_prefer_server_ciphers on</code>: 클라이언트 목록 순서가 아니라 서버 선호 순서로 스위트를 고른다.</li>
+<li><code>Strict-Transport-Security</code>: HSTS. 브라우저가 앞으로 1년(31,536,000초) 동안 이 도메인과 하위 도메인에 HTTPS로만 접속하게 한다(SSL 스트리핑 대응).</li>
+</ol>
+
+<h3>주요 취약점과 공격</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 268" role="img" xmlns="http://www.w3.org/2000/svg"><title>Heartbleed의 원리</title><defs><marker id="a18" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a18b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="20" y="22" class="t-b">정상</text>
+<rect x="20" y="32" width="200" height="34" rx="6" class="bx-plain"/><text x="120" y="54" class="t-c t-s">요청: 내용 "bird", 길이 4</text>
+<path d="M222 49 L438 49" class="ln" marker-end="url(#a18)"/>
+<rect x="440" y="32" width="260" height="34" rx="6" class="bx-proc"/><text x="570" y="54" class="t-c t-s">응답: 4바이트 복사 → "bird"</text>
+<text x="20" y="102" class="t-b">공격</text>
+<rect x="20" y="112" width="200" height="34" rx="6" class="bx-cipher"/><text x="120" y="134" class="t-c t-s">요청: 내용 "bird", 길이 500</text>
+<path d="M222 129 L438 129" class="ln-bad" marker-end="url(#a18b)"/>
+<text x="330" y="120" class="t-c t-sb">실제 길이 확인 없음</text>
+<rect x="440" y="112" width="260" height="34" rx="6" class="bx-cipher"/><text x="570" y="134" class="t-c t-s">응답: 500바이트 복사</text>
+<text x="20" y="178" class="t-s">서버 메모리</text>
+<rect x="100" y="162" width="60" height="30" class="bx-plain"/><text x="130" y="182" class="t-c t-m t-s">bird</text>
+<rect x="160" y="162" width="180" height="30" class="bx-cipher"/><text x="250" y="182" class="t-c t-s">Cookie: SESSID=7f2c…</text>
+<rect x="340" y="162" width="170" height="30" class="bx-cipher"/><text x="425" y="182" class="t-c t-s">id=kim&amp;pw=…</text>
+<rect x="510" y="162" width="190" height="30" class="bx-key"/><text x="605" y="182" class="t-c t-s">개인키 조각 …</text>
+<path d="M100 202 L100 210 L600 210 L600 202" class="ln-bad"/><text x="350" y="226" class="t-c t-sb">공격자에게 되돌아가는 500바이트: 요청 4바이트 + 인접 메모리 496바이트</text>
+<text x="360" y="256" class="t-c t-s">길이 필드 16비트 → 요청 한 번에 최대 약 64KB · 로그에 흔적이 거의 남지 않는다</text>
+</svg>
+<figcaption><b>그림 21-30</b> Heartbleed(2014, OpenSSL). 하트비트 요청의 길이 필드를 실제 데이터 길이와 비교하지 않아 서버 메모리가 새어 나갔다. 메모리 내용은 예시다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" xmlns="http://www.w3.org/2000/svg"><title>다운그레이드와 POODLE</title><defs><marker id="a19" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a19b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="120" height="44" rx="6" class="bx-plain"/><text x="80" y="47" class="t-c">브라우저</text>
+<rect x="300" y="20" width="120" height="44" rx="6" class="bx-cipher"/><text x="360" y="47" class="t-c">중간자</text>
+<rect x="580" y="20" width="120" height="44" rx="6" class="bx-proc"/><text x="640" y="47" class="t-c">서버</text>
+<path d="M140 90 L298 90" class="ln" marker-end="url(#a19)"/><text x="220" y="84" class="t-c t-s">① TLS 1.2 시도</text>
+<text x="360" y="95" class="t-c t-sb">연결 끊기 ✕</text>
+<path d="M140 120 L298 120" class="ln" marker-end="url(#a19)"/><text x="220" y="114" class="t-c t-s">② 1.1 → 1.0 재시도</text>
+<text x="360" y="125" class="t-c t-sb">또 끊기 ✕</text>
+<path d="M140 150 L578 150" class="ln-bad" marker-end="url(#a19b)"/><text x="360" y="144" class="t-c t-s">③ SSL 3.0으로 폴백 → 연결 성공</text>
+<rect x="140" y="166" width="440" height="40" rx="6" class="bx-cipher"/><text x="360" y="184" class="t-c t-s">④ SSL 3.0은 CBC 패딩 내용을 검사하지도, MAC으로 보호하지도 않는다</text><text x="360" y="200" class="t-c t-s">→ 블록을 바꿔 보내며 서버의 수락·거부로 쿠키를 한 바이트씩 알아냄</text>
+<text x="360" y="234" class="t-c t-s">대응: SSL 3.0 비활성화 · TLS_FALLBACK_SCSV(정당하지 않은 폴백을 서버가 거부) · TLS 1.3의 다운그레이드 보호</text>
+</svg>
+<figcaption><b>그림 21-31</b> POODLE(2014). 브라우저의 "실패하면 낮은 버전으로 재시도" 동작을 악용해 SSL 3.0으로 끌어내린 뒤 패딩 오라클을 수행한다(단순화).</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 226" role="img" xmlns="http://www.w3.org/2000/svg"><title>SSL 스트리핑과 HSTS</title><defs><marker id="a20" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a20b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="30" width="130" height="50" rx="6" class="bx-plain"/><text x="85" y="60" class="t-c">사용자</text>
+<rect x="295" y="30" width="130" height="50" rx="6" class="bx-cipher"/><text x="360" y="60" class="t-c">중간자</text>
+<rect x="570" y="30" width="130" height="50" rx="6" class="bx-proc"/><text x="635" y="60" class="t-c">은행 서버</text>
+<path d="M150 55 L293 55" class="ln-bad" marker-start="url(#a20b)" marker-end="url(#a20b)"/><text x="222" y="22" class="t-c t-sb">HTTP (평문)</text>
+<path d="M425 55 L568 55" class="ln" marker-start="url(#a20)" marker-end="url(#a20)"/><text x="497" y="22" class="t-c t-s">HTTPS</text>
+<text x="20" y="108" class="t-s">① 사용자가 주소창에 bank.example 입력 → 브라우저는 먼저 http://로 접속</text>
+<text x="20" y="128" class="t-s">② 중간자가 서버와는 HTTPS로 통신하고, 사용자에게는 https 링크를 http로 바꿔 평문으로 전달</text>
+<text x="20" y="148" class="t-s">③ 사용자가 입력한 아이디·비밀번호를 중간자가 평문으로 읽는다 (인증서 경고도 뜨지 않음)</text>
+<rect x="20" y="166" width="680" height="48" rx="6" class="bx-proc"/><text x="360" y="186" class="t-c t-s">대응: HSTS(Strict-Transport-Security 헤더) → 브라우저가 해당 도메인에 http 요청 자체를 하지 않는다</text><text x="360" y="204" class="t-c t-s">첫 방문도 보호하려면 HSTS 프리로드 목록에 등록</text>
+</svg>
+<figcaption><b>그림 21-32</b> SSL 스트리핑. 암호를 깨는 것이 아니라 HTTPS로 넘어가는 순간을 가로챈다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>이름</th><th>연도</th><th>대상</th><th>원리</th><th>대응</th></tr></thead>
+<tbody>
+<tr><th>Heartbleed</th><td>2014</td><td>OpenSSL 1.0.1~1.0.1f 구현</td><td>하트비트 길이 미검증 → 서버 메모리 최대 64KB씩 유출(개인키·세션 쿠키)</td><td>1.0.1g 이상으로 패치, 개인키 교체·인증서 재발급</td></tr>
+<tr><th>POODLE</th><td>2014</td><td>SSL 3.0 CBC</td><td>다운그레이드 후 패딩 오라클</td><td>SSL 3.0 비활성화, TLS_FALLBACK_SCSV</td></tr>
+<tr><th>BEAST</th><td>2011</td><td>SSL 3.0·TLS 1.0 CBC</td><td>앞 레코드의 마지막 암호문 블록을 IV로 쓰는(예측 가능한 IV) 약점 이용</td><td>TLS 1.1 이상(레코드마다 명시적 IV), AEAD</td></tr>
+<tr><th>CRIME</th><td>2012</td><td>TLS 압축</td><td>압축 후 길이 변화로 쿠키 추측</td><td>TLS 압축 끄기</td></tr>
+<tr><th>BREACH</th><td>2013</td><td>HTTP 응답 압축</td><td>CRIME과 같은 원리를 HTTP 계층 압축에 적용</td><td>비밀 값 마스킹, 민감 응답 압축 끄기</td></tr>
+<tr><th>FREAK</th><td>2015</td><td>수출용 RSA(512비트)</td><td>다운그레이드해 약한 RSA 키 인수분해</td><td>수출용 스위트 제거</td></tr>
+<tr><th>Logjam</th><td>2015</td><td>수출용·약한 DHE(512비트)</td><td>약한 DH 그룹으로 다운그레이드 후 이산대수 계산</td><td>2048비트 이상 DH 그룹, ECDHE</td></tr>
+<tr><th>DROWN</th><td>2016</td><td>SSL 2.0</td><td>같은 RSA 키를 쓰는 SSLv2 서버를 이용해 TLS 세션 해독</td><td>SSLv2 완전 비활성화, 키 공유 금지</td></tr>
+<tr><th>Lucky 13</th><td>2013</td><td>TLS CBC(MAC-then-Encrypt)</td><td>MAC 검증 시간 차이로 평문 추측</td><td>상수 시간 구현, AEAD</td></tr>
+<tr><th>Sweet32</th><td>2016</td><td>64비트 블록 암호(3DES 등)</td><td>긴 세션에서 블록 충돌(생일 공격)</td><td>3DES 제거, AES</td></tr>
+<tr><th>SSL 스트리핑</th><td>2009</td><td>HTTP→HTTPS 전환 과정</td><td>중간자가 https 링크를 http로 바꿈</td><td>HSTS, 프리로드</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li><strong>Heartbleed는 프로토콜 설계 결함이 아니라 OpenSSL 구현 버그</strong>다(하트비트 확장의 경계 검사 누락). 암호 알고리즘이 깨진 것이 아니다.</li>
+<li>POODLE = SSL 3.0 + CBC 패딩 + 다운그레이드. BEAST = TLS 1.0 CBC의 예측 가능한 IV. CRIME = 압축. 짝을 섞는 문제가 나온다.</li>
+<li>FREAK(RSA)와 Logjam(DH)은 둘 다 "수출용 약한 암호로 다운그레이드"다. 대상 알고리즘으로 구분한다.</li>
+<li>SSL 스트리핑의 대응은 인증서 강화가 아니라 <strong>HSTS</strong>다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 9 -->
+<h2 id="s9">9. 무선 LAN의 구성과 WEP</h2>
+
+<div class="motive"><strong>왜 무선은 따로 다루나</strong>
+유선 LAN은 케이블에 몸으로 접근해야 도청할 수 있다. 무선 LAN은 전파가 벽을 넘어 주차장까지 퍼지므로 <strong>범위 안의 누구나</strong> 프레임을 수신하고, 가짜 프레임을 보내고, 가짜 AP를 세울 수 있다. 그래서 IEEE 802.11은 처음부터 "유선과 같은 수준의 비밀성"을 목표로 WEP(Wired Equivalent Privacy)를 넣었다. WEP이 설계 결함으로 무너진 뒤 WPA(임시방편) → WPA2(802.11i 정식 표준) → WPA3 순으로 교체되었다. 이 절과 다음 두 절은 그 교체의 이유를 따라간다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 256" role="img" xmlns="http://www.w3.org/2000/svg"><title>802.11 무선 LAN의 구성: BSS, ESS, IBSS</title>
+<rect x="10" y="10" width="470" height="236" rx="10" class="bx"/><text x="245" y="30" class="t-c t-b">ESS: 같은 SSID "CorpWiFi"를 쓰는 BSS의 묶음</text>
+<rect x="30" y="42" width="430" height="28" rx="4" class="bx-proc"/><text x="245" y="61" class="t-c t-s">분배 시스템(DS): AP들을 잇는 유선 LAN</text>
+<rect x="25" y="82" width="210" height="154" rx="30" class="ln-dash"/>
+<rect x="85" y="96" width="90" height="32" rx="6" class="bx-key"/><text x="130" y="117" class="t-c">AP1</text>
+<path d="M130 70 L130 96" class="ln"/>
+<rect x="45" y="165" width="60" height="28" rx="6" class="bx-plain"/><text x="75" y="184" class="t-c t-s">STA</text>
+<rect x="155" y="165" width="60" height="28" rx="6" class="bx-plain"/><text x="185" y="184" class="t-c t-s">STA</text>
+<path d="M120 128 L80 165" class="ln-dash"/><path d="M140 128 L180 165" class="ln-dash"/>
+<text x="130" y="222" class="t-c t-s">BSS1 · BSSID = AP1의 MAC</text>
+<rect x="255" y="82" width="210" height="154" rx="30" class="ln-dash"/>
+<rect x="315" y="96" width="90" height="32" rx="6" class="bx-key"/><text x="360" y="117" class="t-c">AP2</text>
+<path d="M360 70 L360 96" class="ln"/>
+<rect x="275" y="165" width="60" height="28" rx="6" class="bx-plain"/><text x="305" y="184" class="t-c t-s">STA</text>
+<rect x="385" y="165" width="60" height="28" rx="6" class="bx-plain"/><text x="415" y="184" class="t-c t-s">STA</text>
+<path d="M350 128 L310 165" class="ln-dash"/><path d="M370 128 L410 165" class="ln-dash"/>
+<text x="360" y="222" class="t-c t-s">BSS2 · BSSID = AP2의 MAC</text>
+<rect x="500" y="10" width="210" height="236" rx="10" class="bx"/><text x="605" y="30" class="t-c t-b">IBSS (애드혹)</text>
+<rect x="520" y="90" width="60" height="28" rx="6" class="bx-plain"/><text x="550" y="109" class="t-c t-s">STA</text>
+<rect x="630" y="90" width="60" height="28" rx="6" class="bx-plain"/><text x="660" y="109" class="t-c t-s">STA</text>
+<rect x="575" y="170" width="60" height="28" rx="6" class="bx-plain"/><text x="605" y="189" class="t-c t-s">STA</text>
+<path d="M580 104 L630 104" class="ln-dash"/><path d="M560 118 L595 170" class="ln-dash"/><path d="M650 118 L615 170" class="ln-dash"/>
+<text x="605" y="226" class="t-c t-s">AP 없이 단말끼리 직접</text>
+</svg>
+<figcaption><b>그림 21-33</b> 802.11 구성 요소. 인프라스트럭처 모드는 AP를 거치고(BSS·ESS), 애드혹 모드는 단말끼리 직접 통신한다(IBSS).</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>용어</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th>STA</th><td>무선 단말(station)</td></tr>
+<tr><th>AP</th><td>무선 접속점(access point). 무선 단말을 유선망(DS)에 잇는다</td></tr>
+<tr><th>BSS / BSSID</th><td>AP 하나와 그에 연결된 단말의 묶음 / 그 BSS의 식별자(보통 AP 무선 인터페이스의 MAC 주소, 48비트)</td></tr>
+<tr><th>ESS / SSID</th><td>DS로 이어진 여러 BSS의 묶음 / 사용자에게 보이는 네트워크 이름(최대 32바이트). 같은 SSID 안에서 로밍한다</td></tr>
+<tr><th>IBSS</th><td>AP 없는 애드혹 네트워크</td></tr>
+<tr><th>프레임 종류</th><td>관리(beacon, probe, authentication, association, deauthentication …), 제어(RTS, CTS, ACK), 데이터</td></tr>
+</tbody>
+</table>
+
+<figure class="fig">
+<svg viewBox="0 0 720 372" role="img" xmlns="http://www.w3.org/2000/svg"><title>무선 단말이 AP에 접속하는 과정</title><defs><marker id="a21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="80" y="10" width="100" height="30" rx="6" class="bx-plain"/><text x="130" y="30" class="t-c t-b">단말(STA)</text>
+<rect x="540" y="10" width="100" height="30" rx="6" class="bx-key"/><text x="590" y="30" class="t-c t-b">AP</text>
+<path d="M130 40 L130 360" class="ln-thin"/><path d="M590 40 L590 360" class="ln-thin"/>
+<path d="M588 70 L132 70" class="ln-dash" marker-end="url(#a21)"/><text x="360" y="62" class="t-c t-s">Beacon: SSID·지원 보안 방식(RSN IE)을 주기적으로 광고</text>
+<path d="M132 100 L588 100" class="ln" marker-end="url(#a21)"/><text x="360" y="92" class="t-c t-s">Probe Request (능동 탐색)</text>
+<path d="M588 128 L132 128" class="ln" marker-end="url(#a21)"/><text x="360" y="120" class="t-c t-s">Probe Response</text>
+<path d="M132 166 L588 166" class="ln" marker-end="url(#a21)"/><text x="360" y="158" class="t-c t-s">Authentication 요청 (Open System)</text>
+<path d="M588 194 L132 194" class="ln" marker-end="url(#a21)"/><text x="360" y="186" class="t-c t-s">Authentication 응답</text>
+<path d="M132 232 L588 232" class="ln" marker-end="url(#a21)"/><text x="360" y="224" class="t-c t-s">Association Request (선택한 암호 방식 포함)</text>
+<path d="M588 260 L132 260" class="ln" marker-end="url(#a21)"/><text x="360" y="252" class="t-c t-s">Association Response</text>
+<rect x="150" y="276" width="420" height="26" rx="6" class="bx-note"/><text x="360" y="294" class="t-c t-s">802.1X/EAP 인증 (Enterprise만, 11절) → PMK</text>
+<rect x="150" y="308" width="420" height="26" rx="6" class="bx-key"/><text x="360" y="326" class="t-c t-s">4-way 핸드셰이크 → PTK·GTK 설치 (10절)</text>
+<text x="360" y="354" class="t-c t-s">이후 데이터 프레임 암호화</text>
+<path d="M66 56 L60 56 L60 136 L66 136" class="ln"/><text x="52" y="100" class="t-e t-s">탐색</text>
+<path d="M66 150 L60 150 L60 202 L66 202" class="ln"/><text x="52" y="180" class="t-e t-s">인증</text>
+<path d="M66 216 L60 216 L60 268 L66 268" class="ln"/><text x="52" y="246" class="t-e t-s">연결</text>
+<path d="M66 276 L60 276 L60 336 L66 336" class="ln"/><text x="52" y="310" class="t-e t-s">보안</text>
+<text x="664" y="166" class="t-c t-s">Open System</text><text x="664" y="182" class="t-c t-s">= 사실상</text><text x="664" y="198" class="t-c t-s">인증 없음</text>
+</svg>
+<figcaption><b>그림 21-34</b> 802.11 접속 과정. WPA2 이후의 실제 인증과 키 합의는 연결(association) 뒤의 802.1X와 4-way 핸드셰이크에서 일어난다.</figcaption>
+</figure>
+
+<div class="tip"><strong>실무: 효과가 약한 보호 수단</strong>
+<ul>
+<li><strong>SSID 숨기기</strong>(브로드캐스트 중지): 비콘에서 이름만 빠질 뿐, 단말의 Probe Request와 Association Request에 SSID가 평문으로 실리므로 스니핑으로 바로 알아낸다.</li>
+<li><strong>MAC 주소 필터링</strong>: 허용된 단말의 MAC은 프레임 헤더에 평문으로 보이고, 공격자는 그 주소로 자기 MAC을 바꾸면(MAC 스푸핑) 통과한다.</li>
+<li>두 방법 모두 보조 수단일 뿐이며, 실제 보호는 WPA2/WPA3 암호화와 802.1X 인증이 맡는다.</li>
+</ul>
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 206" role="img" xmlns="http://www.w3.org/2000/svg"><title>무선 LAN 보안 방식의 변천</title><defs><marker id="a22" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="15" y="20" width="150" height="92" rx="6" class="bx-cipher"/><text x="90" y="42" class="t-c t-b">WEP (1999)</text><text x="90" y="62" class="t-c t-s">802.11 원 표준</text><text x="90" y="80" class="t-c t-s">RC4 + CRC-32</text><text x="90" y="98" class="t-c t-s">IV 24비트 · 정적 키</text>
+<rect x="195" y="20" width="150" height="92" rx="6" class="bx-key"/><text x="270" y="42" class="t-c t-b">WPA (2003)</text><text x="270" y="62" class="t-c t-s">802.11i 초안 기반</text><text x="270" y="80" class="t-c t-s">TKIP(RC4) + Michael</text><text x="270" y="98" class="t-c t-s">펌웨어 갱신으로 적용</text>
+<rect x="375" y="20" width="150" height="92" rx="6" class="bx-proc"/><text x="450" y="42" class="t-c t-b">WPA2 (2004)</text><text x="450" y="62" class="t-c t-s">802.11i 정식 표준</text><text x="450" y="80" class="t-c t-s">CCMP(AES)</text><text x="450" y="98" class="t-c t-s">RSN · 4-way</text>
+<rect x="555" y="20" width="150" height="92" rx="6" class="bx-proc"/><text x="630" y="42" class="t-c t-b">WPA3 (2018)</text><text x="630" y="62" class="t-c t-s">SAE (PSK 대체)</text><text x="630" y="80" class="t-c t-s">PMF 필수</text><text x="630" y="98" class="t-c t-s">192비트 모드</text>
+<path d="M165 66 L193 66" class="ln" marker-end="url(#a22)"/><path d="M345 66 L373 66" class="ln" marker-end="url(#a22)"/><path d="M525 66 L553 66" class="ln" marker-end="url(#a22)"/>
+<text x="20" y="140" class="t-s">남은 문제</text>
+<rect x="15" y="148" width="150" height="46" rx="6" class="bx"/><text x="90" y="167" class="t-c t-s">IV 재사용·약한 IV</text><text x="90" y="185" class="t-c t-s">수 분 안에 키 복구</text>
+<rect x="195" y="148" width="150" height="46" rx="6" class="bx"/><text x="270" y="167" class="t-c t-s">여전히 RC4</text><text x="270" y="185" class="t-c t-s">WEP 하드웨어 한계</text>
+<rect x="375" y="148" width="150" height="46" rx="6" class="bx"/><text x="450" y="167" class="t-c t-s">PSK 오프라인 사전 공격</text><text x="450" y="185" class="t-c t-s">KRACK · 관리 프레임</text>
+<rect x="555" y="148" width="150" height="46" rx="6" class="bx"/><text x="630" y="167" class="t-c t-s">전환 모드 다운그레이드</text><text x="630" y="185" class="t-c t-s">초기 구현 결함</text>
+</svg>
+<figcaption><b>그림 21-35</b> 무선 보안의 세대 교체. 각 세대의 "남은 문제"가 다음 세대의 설계 목표가 되었다.</figcaption>
+</figure>
+
+<h3>WEP의 동작</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 268" role="img" xmlns="http://www.w3.org/2000/svg"><title>WEP 암호화 과정</title><defs><marker id="a23" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a23d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="110" height="34" rx="6" class="bx-note"/><text x="75" y="42" class="t-c t-s">IV 24비트</text>
+<rect x="140" y="20" width="150" height="34" rx="6" class="bx-key"/><text x="215" y="42" class="t-c t-s">공유키 40 / 104비트</text>
+<rect x="100" y="84" width="130" height="44" rx="6" class="bx-proc"/><text x="165" y="103" class="t-c t-b">RC4</text><text x="165" y="120" class="t-c t-s">시드 = IV ‖ 키</text>
+<path d="M90 54 L130 82" class="ln" marker-end="url(#a23)"/><path d="M215 54 L190 82" class="ln" marker-end="url(#a23)"/>
+<rect x="400" y="20" width="160" height="34" rx="6" class="bx-plain"/><text x="480" y="42" class="t-c">평문 데이터</text>
+<rect x="590" y="20" width="110" height="34" rx="6" class="bx-proc"/><text x="645" y="42" class="t-c t-s">CRC-32</text>
+<path d="M560 37 L588 37" class="ln" marker-end="url(#a23)"/>
+<rect x="400" y="86" width="200" height="34" class="bx-plain"/><text x="500" y="108" class="t-c t-s">평문 데이터</text>
+<rect x="600" y="86" width="100" height="34" class="bx-plain"/><text x="650" y="108" class="t-c t-s">ICV 32비트</text>
+<path d="M480 54 L480 84" class="ln" marker-end="url(#a23)"/><path d="M645 54 L650 84" class="ln" marker-end="url(#a23)"/>
+<circle cx="550" cy="152" r="12" class="bx-note"/><text x="550" y="157" class="t-c">⊕</text>
+<path d="M550 120 L550 138" class="ln" marker-end="url(#a23)"/>
+<path d="M230 106 L300 106 L300 152 L536 152" class="ln" marker-end="url(#a23)"/><text x="410" y="145" class="t-c t-s">키스트림</text>
+<rect x="400" y="180" width="300" height="34" class="bx-cipher"/><text x="550" y="202" class="t-c t-s">암호문 (데이터 + ICV)</text>
+<path d="M550 164 L550 178" class="ln" marker-end="url(#a23)"/>
+<text x="200" y="226" class="t-s">전송 프레임</text>
+<rect x="200" y="232" width="120" height="30" class="bx-note"/><text x="260" y="252" class="t-c t-s">IV (평문)</text>
+<rect x="320" y="232" width="70" height="30" class="bx"/><text x="355" y="252" class="t-c t-s">Key ID</text>
+<rect x="390" y="232" width="310" height="30" class="bx-cipher"/><text x="545" y="252" class="t-c t-s">암호문</text>
+<path d="M40 54 L40 247 L198 247" class="ln-dash" marker-end="url(#a23d)"/>
+<text x="50" y="200" class="t-s">IV는 암호화하지 않고</text><text x="50" y="216" class="t-s">프레임에 그대로 싣는다</text>
+</svg>
+<figcaption><b>그림 21-36</b> WEP. IV와 공유키를 이어 붙여 RC4 시드로 쓰고, CRC-32 무결성 값을 붙인 평문을 키스트림과 XOR한다. 64비트 WEP = 40 + 24, 128비트 WEP = 104 + 24.</figcaption>
+</figure>
+
+<p>WEP은 RC4 스트림 암호(SECTION 03)를 쓴다. 스트림 암호의 철칙은 "<strong>같은 키스트림을 두 번 쓰지 않는다</strong>"이다. 그런데 WEP의 공유키는 사람이 바꾸기 전까지 고정이고, 프레임마다 달라지는 것은 24비트 IV뿐이다. IV가 같으면 키스트림도 같다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" xmlns="http://www.w3.org/2000/svg"><title>WEP 키스트림 재사용 계산 예</title>
+<text x="20" y="20" class="t-s">같은 IV로 암호화된 두 프레임. 키스트림 KS는 공격자가 모른다.</text>
+<text x="230" y="44" class="t-c t-s">1바이트</text><text x="330" y="44" class="t-c t-s">2바이트</text>
+<text x="160" y="72" class="t-e">P1 = "HI"</text>
+<rect x="190" y="52" width="80" height="28" class="bx-plain"/><text x="230" y="72" class="t-c t-m">48</text>
+<rect x="290" y="52" width="80" height="28" class="bx-plain"/><text x="330" y="72" class="t-c t-m">49</text>
+<text x="160" y="106" class="t-e">KS</text>
+<rect x="190" y="86" width="80" height="28" class="bx-key"/><text x="230" y="106" class="t-c t-m">A7</text>
+<rect x="290" y="86" width="80" height="28" class="bx-key"/><text x="330" y="106" class="t-c t-m">3C</text>
+<text x="160" y="140" class="t-e">C1 = P1 ⊕ KS</text>
+<rect x="190" y="120" width="80" height="28" class="bx-cipher"/><text x="230" y="140" class="t-c t-m">EF</text>
+<rect x="290" y="120" width="80" height="28" class="bx-cipher"/><text x="330" y="140" class="t-c t-m">75</text>
+<text x="160" y="174" class="t-e">P2 = "OK"</text>
+<rect x="190" y="154" width="80" height="28" class="bx-plain"/><text x="230" y="174" class="t-c t-m">4F</text>
+<rect x="290" y="154" width="80" height="28" class="bx-plain"/><text x="330" y="174" class="t-c t-m">4B</text>
+<text x="160" y="208" class="t-e">C2 = P2 ⊕ KS</text>
+<rect x="190" y="188" width="80" height="28" class="bx-cipher"/><text x="230" y="208" class="t-c t-m">E8</text>
+<rect x="290" y="188" width="80" height="28" class="bx-cipher"/><text x="330" y="208" class="t-c t-m">77</text>
+<path d="M20 226 L700 226" class="ln-thin"/>
+<text x="160" y="254" class="t-e t-b">C1 ⊕ C2</text>
+<rect x="190" y="234" width="80" height="28" class="bx-note"/><text x="230" y="254" class="t-c t-m">07</text>
+<rect x="290" y="234" width="80" height="28" class="bx-note"/><text x="330" y="254" class="t-c t-m">02</text>
+<text x="390" y="250" class="t-s">= P1 ⊕ P2 (48⊕4F = 07, 49⊕4B = 02)</text>
+<text x="390" y="268" class="t-s">→ KS가 지워지고 두 평문의 XOR만 남는다</text>
+<text x="390" y="74" class="t-s">공격자가 보는 것: C1, C2, 같은 IV</text>
+<rect x="390" y="110" width="310" height="98" rx="6" class="bx-cipher"/>
+<text x="545" y="132" class="t-c t-b">P1을 알거나 추측하면</text>
+<text x="545" y="156" class="t-c t-m t-s">P2 = C1 ⊕ C2 ⊕ P1</text>
+<text x="545" y="178" class="t-c t-m t-s">= 07 02 ⊕ 48 49 = 4F 4B</text>
+<text x="545" y="198" class="t-c t-bad">= "OK" 복구</text>
+<text x="360" y="292" class="t-c t-s">ARP·DHCP처럼 형식이 정해진 프레임은 평문을 쉽게 추측할 수 있어 실제로 위험하다</text>
+</svg>
+<figcaption><b>그림 21-37</b> 키스트림 재사용. 같은 IV의 두 암호문을 XOR하면 키 없이 평문 관계가 드러난다(H = 0x48, I = 0x49, O = 0x4F, K = 0x4B).</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" xmlns="http://www.w3.org/2000/svg"><title>WEP 공유키 인증에서 키스트림이 새는 과정</title><defs><marker id="a24" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a24d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="130" y="24" class="t-c t-b">단말</text><text x="590" y="24" class="t-c t-b">AP</text>
+<path d="M130 32 L130 170" class="ln-thin"/><path d="M590 32 L590 170" class="ln-thin"/>
+<path d="M132 58 L588 58" class="ln" marker-end="url(#a24)"/><text x="360" y="50" class="t-c t-s">① 인증 요청 (Shared Key)</text>
+<path d="M588 92 L132 92" class="ln" marker-end="url(#a24)"/><text x="360" y="84" class="t-c t-s">② 챌린지 128바이트 (평문)</text>
+<path d="M132 126 L588 126" class="ln" marker-end="url(#a24)"/><text x="360" y="118" class="t-c t-s">③ IV + WEP(챌린지) 암호문</text>
+<path d="M588 160 L132 160" class="ln" marker-end="url(#a24)"/><text x="360" y="152" class="t-c t-s">④ 성공</text>
+<rect x="170" y="186" width="410" height="64" rx="6" class="bx-cipher"/>
+<text x="375" y="206" class="t-c t-b">도청자</text>
+<text x="375" y="224" class="t-c t-s">② 평문 ⊕ ③ 암호문 = 그 IV의 키스트림 128바이트+</text>
+<text x="375" y="242" class="t-c t-s">→ 키 없이 다음 인증 통과, 같은 IV로 프레임 위조</text>
+<path d="M560 96 L560 184" class="ln-bad-dash" marker-end="url(#a24d)"/>
+</svg>
+<figcaption><b>그림 21-38</b> 공유키 인증은 평문과 그 암호문을 함께 노출한다. 그래서 WEP에서는 공유키 인증이 오픈 시스템 인증보다 오히려 더 위험하다고 평가된다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>WEP의 결함</th><th>원인</th><th>결과</th><th>후속 기술의 해결</th></tr></thead>
+<tbody>
+<tr><th>IV가 짧다</th><td>24비트 = 약 1,677만 개뿐, 평문 전송. 생일 역설로 약 5천 프레임이면 충돌 확률이 절반에 이른다</td><td>같은 IV → 같은 키스트림 재사용</td><td>TKIP 48비트 TSC, CCMP 48비트 PN</td></tr>
+<tr><th>약한 IV</th><td>RC4 키 스케줄링의 약점 + IV가 키 앞에 그대로 붙음</td><td>특정 IV 프레임을 모으면 키 바이트를 통계적으로 복구(FMS 계열 공격)</td><td>TKIP 패킷별 키 혼합, CCMP는 AES로 교체</td></tr>
+<tr><th>무결성이 약하다</th><td>ICV가 암호학적 MAC이 아닌 CRC-32(선형)</td><td>암호문 비트를 뒤집고 ICV도 맞춰 고칠 수 있다(비트 플리핑)</td><td>Michael MIC, CCMP의 CBC-MAC</td></tr>
+<tr><th>재전송 방지 없음</th><td>순서 카운터가 없다</td><td>캡처한 프레임을 그대로 다시 보내도 수락</td><td>TSC·PN 순서 검사</td></tr>
+<tr><th>키 관리가 없다</th><td>모든 사용자가 같은 정적 키를 수동 설정</td><td>키 교체가 어렵고 한 명 유출이 전체 유출</td><td>802.1X로 사용자별 키, 4-way로 세션키 생성</td></tr>
+<tr><th>인증이 단방향</th><td>AP가 단말만 확인(공유키 인증)</td><td>가짜 AP를 구별하지 못한다</td><td>802.1X/EAP 상호 인증</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>WEP의 암호 알고리즘은 <strong>RC4</strong>(스트림), 무결성은 <strong>CRC-32</strong>. "WEP은 AES를 쓴다", "WEP의 ICV는 해시 MAC이다"는 틀린 보기다.</li>
+<li>IV는 <strong>24비트</strong>이고 <strong>평문</strong>으로 전송된다. "128비트 WEP"의 실제 비밀 키는 104비트다.</li>
+<li>SSID 숨기기와 MAC 필터링은 근본 대책이 아니다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 10 -->
+<h2 id="s10">10. WPA·WPA2·WPA3와 4-way 핸드셰이크</h2>
+
+<h3>WPA와 TKIP</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+WEP이 무너졌을 때 IEEE 802.11i 표준은 아직 완성 전이었고, 이미 팔린 수많은 AP와 랜카드는 RC4 하드웨어만 갖고 있었다. Wi-Fi Alliance는 802.11i 초안 가운데 <strong>펌웨어 갱신만으로</strong> 적용할 수 있는 부분을 떼어 WPA로 내놓았다. 핵심인 TKIP(Temporal Key Integrity Protocol)는 RC4를 그대로 쓰되, 패킷마다 다른 RC4 키를 만들고, IV를 48비트로 늘려 재사용과 재전송을 막고, CRC 대신 Michael MIC를 붙였다. 그러나 RC4와 약한 MIC라는 뿌리는 남아 있어 WPA2의 AES 기반 CCMP로 넘어가는 다리 역할에 그쳤다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 246" role="img" xmlns="http://www.w3.org/2000/svg"><title>TKIP의 키 혼합과 Michael MIC</title><defs><marker id="a25" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="16" width="130" height="32" rx="6" class="bx-key"/><text x="85" y="37" class="t-c t-s">TK 128비트</text>
+<rect x="170" y="16" width="150" height="32" rx="6" class="bx-plain"/><text x="245" y="37" class="t-c t-s">송신자 MAC(TA)</text>
+<rect x="340" y="16" width="200" height="32" rx="6" class="bx-note"/><text x="440" y="37" class="t-c t-s">TSC 48비트 (패킷 카운터)</text>
+<rect x="20" y="84" width="200" height="40" rx="6" class="bx-proc"/><text x="120" y="109" class="t-c">1단계 키 혼합</text>
+<rect x="270" y="84" width="200" height="40" rx="6" class="bx-proc"/><text x="370" y="109" class="t-c">2단계 키 혼합</text>
+<rect x="520" y="84" width="180" height="40" rx="6" class="bx-proc"/><text x="610" y="102" class="t-c t-s">RC4</text><text x="610" y="118" class="t-c t-s">(기존 WEP 엔진)</text>
+<path d="M85 48 L85 82" class="ln" marker-end="url(#a25)"/><path d="M200 48 L170 82" class="ln" marker-end="url(#a25)"/>
+<path d="M400 48 L200 82" class="ln" marker-end="url(#a25)"/><text x="318" y="80" class="t-c t-s">상위 32비트</text>
+<path d="M480 48 L420 82" class="ln" marker-end="url(#a25)"/><text x="500" y="70" class="t-s">하위 16비트</text>
+<path d="M220 104 L268 104" class="ln" marker-end="url(#a25)"/><text x="244" y="96" class="t-c t-s">TTAK</text>
+<path d="M470 104 L518 104" class="ln" marker-end="url(#a25)"/><text x="494" y="140" class="t-c t-s">패킷별 128비트 키</text>
+<rect x="20" y="164" width="260" height="34" class="bx-plain"/><text x="150" y="186" class="t-c t-s">평문 MSDU</text>
+<rect x="280" y="164" width="140" height="34" class="bx-key"/><text x="350" y="186" class="t-c t-s">Michael MIC 64비트</text>
+<path d="M420 181 L518 181" class="ln" marker-end="url(#a25)"/>
+<rect x="520" y="164" width="180" height="34" class="bx-cipher"/><text x="610" y="186" class="t-c t-s">암호문</text>
+<path d="M610 124 L610 162" class="ln" marker-end="url(#a25)"/>
+<text x="360" y="222" class="t-c t-s">RC4는 그대로 · 패킷마다 다른 키 · 48비트 카운터로 IV 재사용·재전송 방지 · CRC 대신 MIC</text>
+<text x="360" y="240" class="t-c t-s">MIC 검증 실패가 60초 안에 두 번이면 60초 동안 통신을 끊는 대응책(countermeasure)을 둔다</text>
+</svg>
+<figcaption><b>그림 21-39</b> TKIP(단순화). 두 단계 키 혼합으로 패킷마다 RC4 키를 바꿔 WEP의 IV 재사용과 약한 IV 문제를 피한다.</figcaption>
+</figure>
+
+<h3>WPA2와 CCMP</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+TKIP는 기존 하드웨어를 살리기 위한 타협이었다. 2004년 완성된 IEEE 802.11i(WPA2)는 하드웨어 교체를 감수하고 블록 암호 AES로 넘어갔다. CCMP(CTR mode with CBC-MAC Protocol)는 AES 하나로 기밀성(CTR 모드)과 무결성(CBC-MAC)을 함께 제공하는 CCM 모드를 쓴다. 이 표준이 정의한 보안 네트워크를 RSN(Robust Security Network)이라 하고, 키 합의를 위해 4-way 핸드셰이크를 도입했다. WPA2-Personal의 남은 약점은 비밀번호(PSK)에서 모든 키가 나온다는 점이다. 핸드셰이크를 한 번 캡처하면 오프라인에서 비밀번호를 무한히 대입해 볼 수 있다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 236" role="img" xmlns="http://www.w3.org/2000/svg"><title>CCMP의 구조</title><defs><marker id="a26" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="190" y="16" width="150" height="32" rx="6" class="bx-key"/><text x="265" y="37" class="t-c t-s">TK 128비트 (AES 키)</text>
+<rect x="380" y="16" width="160" height="32" rx="6" class="bx-note"/><text x="460" y="37" class="t-c t-s">Nonce (PN 48비트 포함)</text>
+<path d="M265 48 L265 70 M460 48 L460 70 M200 70 L520 70" class="ln"/>
+<path d="M200 70 L200 94" class="ln" marker-end="url(#a26)"/><path d="M520 70 L520 94" class="ln" marker-end="url(#a26)"/>
+<rect x="60" y="96" width="280" height="48" rx="6" class="bx-proc"/><text x="200" y="116" class="t-c">① CBC-MAC (AES)</text><text x="200" y="134" class="t-c t-s">헤더 일부(AAD) + 평문 → MIC 8바이트</text>
+<rect x="380" y="96" width="280" height="48" rx="6" class="bx-proc"/><text x="520" y="116" class="t-c">② CTR 모드 (AES)</text><text x="520" y="134" class="t-c t-s">평문 + MIC를 암호화</text>
+<path d="M340 120 L378 120" class="ln" marker-end="url(#a26)"/><text x="359" y="112" class="t-c t-s">MIC</text>
+<path d="M520 144 L520 170" class="ln" marker-end="url(#a26)"/>
+<rect x="20" y="172" width="120" height="34" class="bx-plain"/><text x="80" y="194" class="t-c t-s">MAC 헤더</text>
+<rect x="140" y="172" width="140" height="34" class="bx-note"/><text x="210" y="194" class="t-c t-s">CCMP 헤더(PN)</text>
+<rect x="280" y="172" width="300" height="34" class="bx-cipher"/><text x="430" y="194" class="t-c t-s">암호화된 데이터</text>
+<rect x="580" y="172" width="120" height="34" class="bx-cipher"/><text x="640" y="194" class="t-c t-s">암호화된 MIC</text>
+<text x="360" y="228" class="t-c t-s">AES 하나로 기밀성과 무결성 · MAC 헤더도 AAD로 무결성 보호 · PN 증가 검사로 재전송 방지</text>
+</svg>
+<figcaption><b>그림 21-40</b> CCMP(단순화). 먼저 CBC-MAC으로 MIC를 만들고, 그다음 평문과 MIC를 CTR 모드로 함께 암호화한다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>항목</th><th>WEP</th><th>WPA</th><th>WPA2</th><th>WPA3</th></tr></thead>
+<tbody>
+<tr><th>기반</th><td>802.11(1999)</td><td>802.11i 초안(2003)</td><td>802.11i(2004)</td><td>Wi-Fi Alliance(2018)</td></tr>
+<tr><th>데이터 보호</th><td>RC4</td><td>TKIP(RC4)</td><td>CCMP(AES-CCM)</td><td>CCMP / 192비트 모드는 GCMP-256</td></tr>
+<tr><th>무결성</th><td>CRC-32</td><td>Michael MIC(64비트)</td><td>CBC-MAC</td><td>CCM·GCM의 인증 태그</td></tr>
+<tr><th>IV·카운터</th><td>IV 24비트</td><td>TSC 48비트</td><td>PN 48비트</td><td>PN 48비트</td></tr>
+<tr><th>개인용 인증</th><td>공유 WEP 키</td><td>PSK</td><td>PSK</td><td><strong>SAE</strong></td></tr>
+<tr><th>기업용 인증</th><td>없음</td><td>802.1X/EAP</td><td>802.1X/EAP</td><td>802.1X/EAP (+192비트 모드)</td></tr>
+<tr><th>관리 프레임 보호</th><td>없음</td><td>없음</td><td>선택(802.11w)</td><td><strong>필수</strong></td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>키 계층과 4-way 핸드셰이크</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 264" role="img" xmlns="http://www.w3.org/2000/svg"><title>WPA2의 키 계층</title><defs><marker id="a27" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="14" width="320" height="50" rx="6" class="bx-key"/><text x="180" y="34" class="t-c t-s t-b">Personal(PSK)</text><text x="180" y="54" class="t-c t-s">PBKDF2(패스프레이즈, SSID, 4096회) → 256비트</text>
+<rect x="380" y="14" width="320" height="50" rx="6" class="bx-key"/><text x="540" y="34" class="t-c t-s t-b">Enterprise(802.1X)</text><text x="540" y="54" class="t-c t-s">EAP 인증 성공 후 RADIUS 서버가 MSK 전달</text>
+<path d="M180 64 L300 92" class="ln" marker-end="url(#a27)"/><path d="M540 64 L420 92" class="ln" marker-end="url(#a27)"/>
+<rect x="290" y="94" width="140" height="34" rx="6" class="bx-key"/><text x="360" y="116" class="t-c t-b">PMK 256비트</text>
+<path d="M360 128 L360 162" class="ln" marker-end="url(#a27)"/>
+<text x="350" y="150" class="t-e t-s">PRF(PMK, ANonce, SNonce, AP MAC, STA MAC)</text>
+<text x="372" y="150" class="t-s">4-way에서 계산</text>
+<rect x="150" y="164" width="140" height="36" class="bx-key"/><text x="220" y="187" class="t-c t-b">KCK</text>
+<rect x="290" y="164" width="140" height="36" class="bx-key"/><text x="360" y="187" class="t-c t-b">KEK</text>
+<rect x="430" y="164" width="140" height="36" class="bx-key"/><text x="500" y="187" class="t-c t-b">TK</text>
+<text x="220" y="220" class="t-c t-s">4-way 메시지의 MIC</text><text x="360" y="220" class="t-c t-s">GTK 전달 시 암호화</text><text x="500" y="220" class="t-c t-s">유니캐스트 데이터 암호화</text>
+<text x="360" y="252" class="t-c t-s">PTK(CCMP) = KCK 128 + KEK 128 + TK 128 = 384비트 · 브로드캐스트용 GTK는 AP가 만들어 4-way ③에서 전달</text>
+<text x="140" y="187" class="t-e t-s">PTK</text>
+</svg>
+<figcaption><b>그림 21-41</b> PMK는 오래 쓰는 키이고, PTK는 접속할 때마다 새 논스로 만들어지는 세션키다. PTK는 용도별로 세 조각으로 나뉜다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 352" role="img" xmlns="http://www.w3.org/2000/svg"><title>WPA2 4-way 핸드셰이크</title><defs><marker id="a28" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="110" y="10" width="120" height="30" rx="6" class="bx-plain"/><text x="170" y="30" class="t-c t-b">단말(신청자)</text>
+<rect x="490" y="10" width="120" height="30" rx="6" class="bx-key"/><text x="550" y="30" class="t-c t-b">AP(인증자)</text>
+<text x="170" y="58" class="t-c t-s">PMK 보유</text><text x="550" y="58" class="t-c t-s">PMK 보유</text>
+<path d="M170 64 L170 300" class="ln-thin"/><path d="M550 64 L550 300" class="ln-thin"/>
+<path d="M548 96 L172 96" class="ln" marker-end="url(#a28)"/><text x="360" y="88" class="t-c t-s">① ANonce (MIC 없음)</text>
+<text x="160" y="118" class="t-e t-s">SNonce 생성</text><text x="160" y="134" class="t-e t-s">→ PTK 계산</text>
+<path d="M172 158 L548 158" class="ln" marker-end="url(#a28)"/><text x="360" y="150" class="t-c t-s">② SNonce + MIC(KCK)</text>
+<text x="560" y="180" class="t-s">PTK 계산</text><text x="560" y="196" class="t-s">→ MIC 검증</text>
+<path d="M548 220 L172 220" class="ln" marker-end="url(#a28)"/><text x="360" y="212" class="t-c t-s">③ ANonce + GTK(KEK로 암호화) + MIC, 키 설치 지시</text>
+<text x="160" y="242" class="t-e t-s">MIC 검증</text><text x="160" y="258" class="t-e t-s">→ PTK·GTK 설치</text>
+<path d="M172 282 L548 282" class="ln" marker-end="url(#a28)"/><text x="360" y="274" class="t-c t-s">④ 확인 + MIC</text>
+<text x="560" y="302" class="t-s">PTK 설치</text>
+<rect x="170" y="314" width="380" height="28" rx="6" class="bx-proc"/><text x="360" y="333" class="t-c t-s">이후 데이터는 TK로 CCMP 암호화</text>
+</svg>
+<figcaption><b>그림 21-42</b> 4-way 핸드셰이크. 두 논스와 두 MAC 주소, PMK로 양쪽이 같은 PTK를 계산하고, ②의 MIC로 "상대도 같은 PMK를 갖고 있음"을 서로 확인한다. PMK 자체는 전송되지 않는다.</figcaption>
+</figure>
+
+<ol class="steps">
+<li><strong>① AP → 단말</strong>: ANonce. 단말은 SNonce를 만들고 PMK, 두 논스, 두 MAC 주소로 PTK를 계산한다. 아직 공유 키가 없으므로 MIC가 없다.</li>
+<li><strong>② 단말 → AP</strong>: SNonce와 KCK로 만든 MIC. AP도 PTK를 계산하고 MIC를 검증한다. MIC가 맞으면 단말이 올바른 PMK(즉 올바른 비밀번호)를 가졌다는 증거다.</li>
+<li><strong>③ AP → 단말</strong>: KEK로 암호화한 GTK와 MIC, 키 설치 지시. AP도 올바른 PMK를 가졌음이 증명된다(상호 인증).</li>
+<li><strong>④ 단말 → AP</strong>: 확인. 양쪽이 TK를 설치하고 암호화 통신을 시작한다.</li>
+</ol>
+
+<figure class="fig">
+<svg viewBox="0 0 720 236" role="img" xmlns="http://www.w3.org/2000/svg"><title>WPA2-PSK 오프라인 사전 공격</title><defs><marker id="a29" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a29b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="220" height="60" rx="6" class="bx-cipher"/><text x="130" y="44" class="t-c t-s t-b">① 4-way 핸드셰이크 캡처</text><text x="130" y="64" class="t-c t-s">ANonce·SNonce·MAC 2개·MIC</text>
+<rect x="260" y="20" width="200" height="60" rx="6" class="bx-plain"/><text x="360" y="44" class="t-c t-s t-b">② 사전에서 후보 하나</text><text x="360" y="64" class="t-c t-s">예: "sunshine2026"</text>
+<rect x="480" y="20" width="220" height="60" rx="6" class="bx-proc"/><text x="590" y="44" class="t-c t-s t-b">③ PMK = PBKDF2(후보, SSID)</text><text x="590" y="64" class="t-c t-s">HMAC-SHA1 4096회</text>
+<rect x="480" y="112" width="220" height="60" rx="6" class="bx-proc"/><text x="590" y="136" class="t-c t-s t-b">④ PTK 유도 → KCK</text><text x="590" y="156" class="t-c t-s">KCK로 ②번 메시지 MIC 계산</text>
+<rect x="260" y="112" width="200" height="60" rx="6" class="bx-cipher"/><text x="360" y="136" class="t-c t-s t-b">⑤ 캡처한 MIC와 비교</text><text x="360" y="156" class="t-c t-sb">같으면 비밀번호 발견</text>
+<path d="M240 50 L258 50" class="ln" marker-end="url(#a29)"/><path d="M460 50 L478 50" class="ln" marker-end="url(#a29)"/>
+<path d="M590 80 L590 110" class="ln" marker-end="url(#a29)"/><path d="M480 142 L462 142" class="ln" marker-end="url(#a29)"/>
+<path d="M300 112 L300 82" class="ln-bad-dash" marker-end="url(#a29b)"/><text x="292" y="102" class="t-e t-s">다르면 다음 후보</text>
+<text x="360" y="200" class="t-c t-s">AP와 더 통신할 필요가 없어 횟수 제한·잠금이 통하지 않는다 · 디인증 공격으로 재접속을 유도해 캡처를 앞당긴다</text>
+<text x="360" y="222" class="t-c t-s">대응: 길고 무작위한 패스프레이즈(8~63자 중 긴 쪽), 기업은 802.1X, 근본 해결은 WPA3-SAE</text>
+</svg>
+<figcaption><b>그림 21-43</b> WPA2-PSK에 대한 오프라인 사전 공격. 4-way 핸드셰이크의 MIC가 "비밀번호가 맞는지 확인하는 검증기" 역할을 해 버린다.</figcaption>
+</figure>
+
+<h3>WPA3와 SAE</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+WPA2-PSK에서는 PMK가 비밀번호와 SSID만으로 결정된다. 그래서 핸드셰이크 한 번이면 오프라인 대입이 가능하고, 비밀번호가 나중에 유출되면 녹화해 둔 과거 트래픽까지 풀린다(전방향 안전성 없음). 2017년 KRACK 공격은 4-way의 ③번 메시지를 재전송시켜 이미 쓰던 키를 다시 설치하게 하고 논스(PN)를 되돌려 키스트림을 재사용시켰다. 또 디인증 같은 관리 프레임이 보호되지 않았다. WPA3는 PSK 대신 SAE(Simultaneous Authentication of Equals, Dragonfly 기반)로 비밀번호를 직접 드러내지 않는 키 합의를 하고, 관리 프레임 보호(PMF, 802.11w)를 필수로 만들었다. 다만 WPA2와 함께 쓰는 전환 모드는 다운그레이드 위험이 있고, 초기 구현에서는 부채널 등 결함(Dragonblood)이 보고되었다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" xmlns="http://www.w3.org/2000/svg"><title>WPA3 SAE 교환</title><defs><marker id="a30" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="70" y="10" width="200" height="44" rx="6" class="bx-plain"/><text x="170" y="30" class="t-c t-b">단말</text><text x="170" y="47" class="t-c t-s">비밀번호 → 비밀 점 PWE</text>
+<rect x="450" y="10" width="200" height="44" rx="6" class="bx-key"/><text x="550" y="30" class="t-c t-b">AP</text><text x="550" y="47" class="t-c t-s">비밀번호 → 비밀 점 PWE</text>
+<path d="M170 54 L170 206" class="ln-thin"/><path d="M550 54 L550 206" class="ln-thin"/>
+<path d="M172 86 L548 86" class="ln" marker-end="url(#a30)"/><text x="360" y="78" class="t-c t-s">Commit: 임시 난수로 만든 스칼라 + 원소</text>
+<path d="M548 112 L172 112" class="ln" marker-end="url(#a30)"/><text x="360" y="104" class="t-c t-s">Commit (동시에 독립적으로 보내도 된다)</text>
+<path d="M172 152 L548 152" class="ln" marker-end="url(#a30)"/><text x="360" y="144" class="t-c t-s">Confirm: 합의한 키로 만든 확인값</text>
+<path d="M548 178 L172 178" class="ln" marker-end="url(#a30)"/><text x="360" y="170" class="t-c t-s">Confirm</text>
+<rect x="170" y="196" width="380" height="26" rx="6" class="bx-proc"/><text x="360" y="214" class="t-c t-s">세션마다 다른 PMK → 이어서 4-way 핸드셰이크</text>
+<text x="360" y="244" class="t-c t-s">캡처한 교환으로는 비밀번호를 확인할 수 없다 → 후보 하나 시험에 AP와 실제 교환 한 번 필요</text>
+</svg>
+<figcaption><b>그림 21-44</b> SAE(단순화). 양쪽이 대등한 입장에서 비밀번호 기반 키 합의를 하므로 오프라인 사전 공격이 막히고, 임시 난수 덕분에 전방향 안전성이 생긴다.</figcaption>
+</figure>
+
+<h3>설정 예: hostapd</h3>
+
+<p>리눅스 AP 소프트웨어 hostapd의 <code>hostapd.conf</code>로 WPA2/WPA3 전환 모드를 구성한 예다.</p>
+
+<pre><code>interface=wlan0
+ssid=CorpWiFi
+hw_mode=g
+channel=6
+wpa=2
+wpa_key_mgmt=WPA-PSK SAE
+rsn_pairwise=CCMP
+wpa_passphrase=Plum-Harbor-Orbit-7319-Lantern
+ieee80211w=1</code></pre>
+
+<ol class="steps">
+<li><code>ssid=CorpWiFi</code>: 네트워크 이름(SSID).</li>
+<li><code>hw_mode=g</code>, <code>channel=6</code>: 2.4GHz 대역 6번 채널.</li>
+<li><code>wpa=2</code>: RSN(WPA2 이상)을 쓴다. 1이면 구형 WPA, 3이면 둘 다 허용한다. WEP·WPA(TKIP)는 켜지 않는다.</li>
+<li><code>wpa_key_mgmt=WPA-PSK SAE</code>: WPA2-PSK 단말과 WPA3-SAE 단말을 함께 받는 전환 모드. WPA3 전용이면 <code>SAE</code>만 둔다.</li>
+<li><code>rsn_pairwise=CCMP</code>: 유니캐스트 암호로 CCMP(AES)만 허용한다. <code>TKIP</code>를 넣지 않는다.</li>
+<li><code>wpa_passphrase</code>: PSK의 패스프레이즈(8~63자). 별도 <code>sae_password</code>가 없으면 SAE도 이 값을 쓴다. 오프라인 사전 공격을 버티도록 길고 무작위하게 만든다.</li>
+<li><code>ieee80211w=1</code>: 관리 프레임 보호(PMF)를 선택(지원 단말만)으로 켠다. 2는 필수, 0은 끔. WPA3 전용 망은 2로 둔다.</li>
+</ol>
+
+<!-- ====================================================== 11 -->
+<h2 id="s11">11. 802.1X·EAP와 무선 공격</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+PSK는 모든 사용자가 같은 비밀번호를 나눠 쓴다. 퇴사자가 생기면 모두의 비밀번호를 바꿔야 하고, 누가 접속했는지 사용자 단위로 기록할 수도 없다. IEEE 802.1X는 원래 유선 스위치 포트용 "포트 기반 접근통제" 표준으로, 인증에 성공하기 전에는 포트를 닫아 두고 인증 메시지만 통과시킨다. 실제 인증 방식은 EAP(Extensible Authentication Protocol)라는 틀에 담아 비밀번호, 인증서, OTP 등 무엇이든 끼울 수 있고(PAP·CHAP의 한계는 SECTION 09), 판정은 중앙의 RADIUS 서버(SECTION 08)가 맡는다. 무선에서는 인증 성공 결과로 사용자마다 다른 PMK가 만들어진다. 남는 위험은 단말이 인증 서버의 인증서를 확인하지 않으면 가짜 AP에 자격 증명을 넘겨준다는 점이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 240" role="img" xmlns="http://www.w3.org/2000/svg"><title>802.1X의 세 구성 요소와 포트 모델</title>
+<rect x="20" y="40" width="150" height="70" rx="8" class="bx-plain"/><text x="95" y="68" class="t-c t-b">신청자</text><text x="95" y="88" class="t-c t-s">Supplicant · 단말</text>
+<rect x="285" y="40" width="150" height="70" rx="8" class="bx-key"/><text x="360" y="68" class="t-c t-b">인증자</text><text x="360" y="88" class="t-c t-s">Authenticator · AP</text>
+<rect x="550" y="40" width="150" height="70" rx="8" class="bx-proc"/><text x="625" y="68" class="t-c t-b">인증 서버</text><text x="625" y="88" class="t-c t-s">RADIUS</text>
+<path d="M170 75 L285 75" class="ln"/><text x="227" y="66" class="t-c t-s">EAPOL</text><text x="227" y="96" class="t-c t-s">EAP over LAN</text>
+<path d="M435 75 L550 75" class="ln"/><text x="492" y="66" class="t-c t-s">RADIUS</text><text x="492" y="96" class="t-c t-s">UDP 1812</text>
+<path d="M360 110 L360 130 L250 130 L250 150 M360 130 L560 130 L560 150" class="ln"/>
+<rect x="110" y="150" width="280" height="40" rx="6" class="bx-proc"/><text x="250" y="168" class="t-c t-s t-b">비제어 포트</text><text x="250" y="184" class="t-c t-s">인증 전에도 EAPOL만 통과</text>
+<rect x="410" y="150" width="300" height="40" rx="6" class="bx-cipher"/><text x="560" y="168" class="t-c t-s t-b">제어 포트</text><text x="560" y="184" class="t-c t-s">인증 성공 전에는 일반 트래픽 차단</text>
+<text x="360" y="224" class="t-c t-s">인증자는 EAP 메시지를 EAPOL과 RADIUS 사이에서 옮겨 담을 뿐 판정하지 않는다 · 판정은 인증 서버</text>
+</svg>
+<figcaption><b>그림 21-45</b> 802.1X의 세 주체. 단말–AP 구간은 EAPOL, AP–서버 구간은 RADIUS로 같은 EAP 메시지를 나른다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 388" role="img" xmlns="http://www.w3.org/2000/svg"><title>802.1X와 EAP 인증 메시지 흐름</title><defs><marker id="a31" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="40" y="10" width="100" height="30" rx="6" class="bx-plain"/><text x="90" y="30" class="t-c t-b">신청자</text>
+<rect x="310" y="10" width="100" height="30" rx="6" class="bx-key"/><text x="360" y="30" class="t-c t-b">인증자(AP)</text>
+<rect x="580" y="10" width="100" height="30" rx="6" class="bx-proc"/><text x="630" y="30" class="t-c t-b">RADIUS</text>
+<path d="M90 40 L90 372" class="ln-thin"/><path d="M360 40 L360 372" class="ln-thin"/><path d="M630 40 L630 372" class="ln-thin"/>
+<path d="M92 70 L358 70" class="ln-dash" marker-end="url(#a31)"/><text x="225" y="62" class="t-c t-s">① EAPOL-Start (선택)</text>
+<path d="M358 100 L92 100" class="ln" marker-end="url(#a31)"/><text x="225" y="92" class="t-c t-s">② EAP-Request/Identity</text>
+<path d="M92 130 L358 130" class="ln" marker-end="url(#a31)"/><text x="225" y="122" class="t-c t-s">③ EAP-Response/Identity</text>
+<path d="M362 160 L628 160" class="ln" marker-end="url(#a31)"/><text x="495" y="152" class="t-c t-s">④ Access-Request (EAP 담음)</text>
+<path d="M628 190 L362 190" class="ln" marker-end="url(#a31)"/><text x="495" y="182" class="t-c t-s">⑤ Access-Challenge (방식 제시)</text>
+<path d="M358 220 L92 220" class="ln" marker-end="url(#a31)"/><text x="225" y="212" class="t-c t-s">⑥ EAP-Request (예: PEAP)</text>
+<rect x="100" y="234" width="520" height="30" rx="6" class="bx-note"/><text x="360" y="254" class="t-c t-s">⑦ 방식별로 여러 번 왕복: TLS 터널 수립 → 터널 안에서 사용자 인증</text>
+<path d="M628 290 L362 290" class="ln" marker-end="url(#a31)"/><text x="495" y="282" class="t-c t-s">⑧ Access-Accept (EAP-Success + MSK)</text>
+<path d="M358 318 L92 318" class="ln" marker-end="url(#a31)"/><text x="225" y="310" class="t-c t-s">⑨ EAP-Success</text>
+<rect x="90" y="334" width="270" height="28" rx="6" class="bx-key"/><text x="225" y="353" class="t-c t-s">⑩ 4-way 핸드셰이크 (PMK ← MSK)</text>
+<text x="495" y="353" class="t-c t-s">AP는 MSK를 RADIUS로부터 받음</text>
+</svg>
+<figcaption><b>그림 21-46</b> 802.1X 인증 흐름(PEAP 예, 단순화). 인증이 끝나면 서버가 키 재료(MSK)를 AP에 넘기고, AP와 단말은 그로부터 PMK를 얻어 4-way 핸드셰이크를 한다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>EAP 방식</th><th>서버 인증서</th><th>클라이언트 인증</th><th>특징</th></tr></thead>
+<tbody>
+<tr><th>EAP-MD5</th><td>없음</td><td>비밀번호(챌린지-응답)</td><td>단방향 인증, 키 생성 없음 → 무선에 부적합</td></tr>
+<tr><th>EAP-TLS</th><td>필요</td><td><strong>클라이언트 인증서</strong></td><td>양쪽 인증서로 상호 인증. 가장 강하지만 단말마다 인증서 발급·관리 부담</td></tr>
+<tr><th>EAP-TTLS</th><td>필요</td><td>터널 안에서 PAP·CHAP 등</td><td>서버 인증서로 TLS 터널을 만든 뒤 기존 인증 방식을 보호</td></tr>
+<tr><th>PEAP</th><td>필요</td><td>터널 안에서 주로 MS-CHAPv2</td><td>TTLS와 비슷한 터널 방식. 윈도 환경에서 널리 쓰임</td></tr>
+<tr><th>LEAP</th><td>없음</td><td>MS-CHAP 변형</td><td>시스코 독자 방식, 사전 공격에 취약 → 사용 금지</td></tr>
+<tr><th>EAP-FAST</th><td>선택</td><td>PAC(보호용 자격 증명)</td><td>시스코가 LEAP 대체로 제안, 인증서 없이 터널 구성 가능</td></tr>
+<tr><th>EAP-SIM / AKA</th><td>—</td><td>SIM 카드</td><td>이동통신 가입자 인증 재사용</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>단말 쪽 설정(<code>wpa_supplicant.conf</code>)에서 PEAP를 쓰는 예다.</p>
+
+<pre><code>network={
+    ssid="CorpWiFi"
+    key_mgmt=WPA-EAP
+    eap=PEAP
+    identity="kim@corp.example"
+    password="********"
+    ca_cert="/etc/wpa_supplicant/corp-ca.pem"
+    phase2="auth=MSCHAPV2"
+}</code></pre>
+
+<ol class="steps">
+<li><code>key_mgmt=WPA-EAP</code>: PSK가 아니라 802.1X/EAP로 PMK를 얻는다(WPA2/WPA3-Enterprise).</li>
+<li><code>eap=PEAP</code>: 바깥 방식. 서버 인증서로 TLS 터널을 만든다.</li>
+<li><code>identity</code>, <code>password</code>: 터널 안에서 쓸 사용자 자격 증명.</li>
+<li><code>ca_cert</code>: <strong>인증 서버 인증서를 검증할 CA</strong>. 이 줄을 빼면 단말은 아무 서버 인증서나 받아들여, 같은 SSID의 가짜 AP와 가짜 RADIUS가 MS-CHAPv2 응답을 수집할 수 있다(이블 트윈).</li>
+<li><code>phase2="auth=MSCHAPV2"</code>: 터널 안쪽(2단계) 인증 방식.</li>
+</ol>
+
+<p>AP 쪽(hostapd)에서 RADIUS 서버를 지정하는 핵심 줄은 <code>ieee8021x=1</code>, <code>wpa_key_mgmt=WPA-EAP</code>, <code>auth_server_addr</code>·<code>auth_server_port=1812</code>·<code>auth_server_shared_secret</code>이다. 마지막 값은 AP와 RADIUS 서버 사이의 공유 비밀(SECTION 08의 RADIUS 공유 비밀)이다.</p>
+
+<h3>무선 공격</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" xmlns="http://www.w3.org/2000/svg"><title>악성 AP와 이블 트윈</title>
+<text x="175" y="20" class="t-c t-b">악성 AP (rogue AP)</text>
+<rect x="20" y="34" width="310" height="150" rx="8" class="bx-plain"/><text x="36" y="54" class="t-s">사내망 (방화벽 안쪽)</text>
+<rect x="40" y="70" width="100" height="32" rx="6" class="bx"/><text x="90" y="91" class="t-c t-s">스위치</text>
+<rect x="40" y="136" width="100" height="32" rx="6" class="bx"/><text x="90" y="157" class="t-c t-s">내부 서버</text>
+<rect x="200" y="70" width="110" height="32" rx="6" class="bx-cipher"/><text x="255" y="91" class="t-c t-s">무단 설치 AP</text>
+<path d="M90 102 L90 136" class="ln"/><path d="M140 86 L200 86" class="ln"/>
+<rect x="180" y="210" width="150" height="34" rx="6" class="bx-cipher"/><text x="255" y="232" class="t-c t-s">외부인(주차장)</text>
+<path d="M255 210 L255 104" class="ln-bad-dash"/>
+<text x="175" y="262" class="t-c t-s">보안 설정 없는 AP가 방화벽을 우회하는 뒷문</text>
+<path d="M360 10 L360 256" class="ln-thin"/>
+<text x="545" y="20" class="t-c t-b">이블 트윈 (evil twin)</text>
+<rect x="380" y="40" width="140" height="48" rx="6" class="bx-proc"/><text x="450" y="60" class="t-c t-s t-b">정상 AP</text><text x="450" y="78" class="t-c t-s">SSID CorpWiFi</text>
+<rect x="560" y="40" width="150" height="48" rx="6" class="bx-cipher"/><text x="635" y="60" class="t-c t-s t-b">가짜 AP</text><text x="635" y="78" class="t-c t-s">같은 SSID · 강한 신호</text>
+<rect x="475" y="150" width="140" height="40" rx="6" class="bx-plain"/><text x="545" y="175" class="t-c t-s">사용자 단말</text>
+<path d="M455 88 L515 150" class="ln-dash"/><text x="440" y="126" class="t-e t-s">약한 신호</text>
+<path d="M630 88 L575 150" class="ln-bad"/><text x="640" y="126" class="t-sb">접속</text>
+<text x="545" y="216" class="t-c t-s">가로채기 · 가짜 로그인 페이지 · 자격 증명 수집</text>
+<text x="545" y="236" class="t-c t-s">흔히 디인증 공격으로 정상 AP에서 떼어 낸 뒤 유인</text>
+</svg>
+<figcaption><b>그림 21-47</b> 악성 AP는 내부에 무단으로 붙은 AP이고, 이블 트윈은 정상 AP를 흉내 낸 외부의 가짜 AP다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 236" role="img" xmlns="http://www.w3.org/2000/svg"><title>디인증 공격</title><defs><marker id="a32" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a32b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="120" y="24" class="t-c t-b">단말</text><text x="380" y="24" class="t-c t-b">AP</text><text x="620" y="24" class="t-c t-bad">공격자</text>
+<path d="M120 32 L120 186" class="ln-thin"/><path d="M380 32 L380 186" class="ln-thin"/><path d="M620 32 L620 186" class="ln-thin"/>
+<path d="M122 60 L378 60" class="ln" marker-start="url(#a32)" marker-end="url(#a32)"/><text x="250" y="52" class="t-c t-s">① 정상 통신</text>
+<path d="M618 100 L122 100" class="ln-bad" marker-end="url(#a32b)"/><text x="500" y="92" class="t-c t-sb">② Deauth 위조 (출발지 = AP MAC)</text>
+<text x="130" y="126" class="t-s">연결 끊김</text>
+<path d="M122 146 L378 146" class="ln" marker-end="url(#a32)"/><text x="250" y="140" class="t-c t-s">③ 재연결 + 4-way</text>
+<path d="M380 166 L618 166" class="ln-bad-dash" marker-end="url(#a32b)"/><text x="500" y="160" class="t-c t-sb">④ 엿듣고 캡처</text>
+<text x="360" y="208" class="t-c t-s">반복하면 서비스 거부, 한 번이면 핸드셰이크 수집(오프라인 사전 공격) 또는 이블 트윈 유인</text>
+<text x="360" y="226" class="t-c t-s">원인: 관리 프레임이 인증되지 않음 → 대응: 802.11w PMF (WPA3에서 필수), WIPS 탐지</text>
+</svg>
+<figcaption><b>그림 21-48</b> 디인증(deauthentication) 공격. 관리 프레임은 PMF 이전에는 보호되지 않아 누구나 위조할 수 있었다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>공격</th><th>내용</th><th>대응</th></tr></thead>
+<tbody>
+<tr><th>워드라이빙</th><td>차량·도보로 이동하며 무선 AP와 보안 설정을 수집</td><td>WPA2/WPA3, 출력 조정</td></tr>
+<tr><th>무선 스니핑</th><td>모니터 모드로 범위 안의 프레임을 수집</td><td>강한 암호화(CCMP), 상위 계층 TLS</td></tr>
+<tr><th>악성 AP(rogue AP)</th><td>내부망에 허가 없이 연결된 AP. 방화벽을 우회하는 뒷문</td><td>WIPS·유선 스캔으로 탐지, 스위치 포트 802.1X</td></tr>
+<tr><th>이블 트윈</th><td>정상과 같은 SSID의 가짜 AP로 유인해 중간자 공격·자격 증명 수집</td><td>EAP 서버 인증서 검증, WIPS, 사용자 교육</td></tr>
+<tr><th>디인증·연결 해제 플러딩</th><td>위조한 관리 프레임으로 연결을 끊음(DoS, 핸드셰이크 수집)</td><td>PMF(802.11w)</td></tr>
+<tr><th>PSK 사전 공격</th><td>캡처한 4-way로 오프라인 비밀번호 대입</td><td>긴 패스프레이즈, WPA3-SAE, 802.1X</td></tr>
+<tr><th>KRACK</th><td>4-way ③ 재전송으로 키 재설치 → 논스 재사용</td><td>단말·AP 패치</td></tr>
+<tr><th>WPS PIN 공격</th><td>8자리 PIN의 마지막은 검사 숫자이고 앞 4자리와 뒤 3자리를 따로 검증 → 최대 10⁴ + 10³ = 11,000번 시도</td><td>WPS 끄기</td></tr>
+<tr><th>재밍</th><td>강한 전파로 채널을 방해(물리 계층 DoS)</td><td>탐지·위치 추적, 다른 채널·대역</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>802.1X의 세 주체: <strong>신청자(Supplicant) – 인증자(Authenticator) – 인증 서버(Authentication Server)</strong>. AP는 인증 "서버"가 아니라 인증"자"다.</li>
+<li>단말–AP 구간은 <strong>EAPOL</strong>, AP–서버 구간은 <strong>RADIUS</strong>. 순서를 바꾼 보기가 나온다.</li>
+<li>클라이언트 인증서가 필요한 것은 <strong>EAP-TLS</strong>. PEAP·EAP-TTLS는 서버 인증서만 필요하다.</li>
+<li>4-way 핸드셰이크에서 <strong>PMK는 전송되지 않는다</strong>. 전송되는 것은 두 논스와 MIC, 암호화된 GTK다.</li>
+<li>WPA는 TKIP(RC4), WPA2는 CCMP(AES). "WPA2의 필수 암호는 TKIP"는 틀린 보기다.</li>
+<li>악성 AP는 "내부에 무단 연결된 AP", 이블 트윈은 "정상 AP를 사칭하는 가짜 AP". 둘을 바꿔 낸다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 12 -->
+<h2 id="s12">12. 한눈에 정리</h2>
+
+<div class="key"><strong>VPN·IPsec</strong>
+<ul>
+<li><strong>VPN 계층</strong>: PPTP(TCP 1723 + GRE 47)·L2F·L2TP(UDP 1701) = 2계층, IPsec = 3계층, SSL VPN = 4계층 위(TCP 443). L2TP는 암호화 없음 → L2TP/IPsec.</li>
+<li><strong>AH(51)</strong>: 무결성·출처 인증·재전송 방지, 기밀성 없음, IP 헤더(가변 필드 제외)까지 인증 → NAT와 충돌. <strong>ESP(50)</strong>: 기밀성 + 선택적 인증, 바깥 IP 헤더는 보호하지 않음.</li>
+<li><strong>전송 모드</strong>: IP 페이로드 보호, 호스트 간. <strong>터널 모드</strong>: 원래 IP 패킷 전체 보호, 새 IP 헤더, 게이트웨이 간.</li>
+<li>ESP 암호화 = 페이로드~트레일러, 인증 = ESP 헤더~트레일러. SPI·순서번호는 평문, ICV는 맨 끝.</li>
+<li><strong>SA</strong>: 단방향, 프로토콜별, (SPI, 목적지 IP, AH/ESP)로 식별. <strong>SPD</strong> = 무엇을(PROTECT/BYPASS/DISCARD), <strong>SAD</strong> = 어떻게(키·알고리즘·카운터).</li>
+<li><strong>재전송 방지</strong>: 32비트 순서번호 + 슬라이딩 윈도(기본 64, 최소 32), ICV 검증 후 갱신.</li>
+<li><strong>IKE</strong>: UDP 500/4500. IKEv1 = 1단계(메인 6 / 공격적 3, IKE SA) + 2단계(퀵 3, IPsec SA). IKEv2 = IKE_SA_INIT + IKE_AUTH 4메시지.</li>
+</ul>
+</div>
+
+<div class="key"><strong>SSL/TLS</strong>
+<ul>
+<li>하위 프로토콜: Handshake(22), ChangeCipherSpec(20), Alert(21), Application Data(23) / 레코드: 단편화(2<sup>14</sup>) → 압축 → MAC → 암호화 → 헤더(5바이트).</li>
+<li><strong>TLS 1.2</strong>: ClientHello → ServerHello → Certificate → ServerKeyExchange → CertificateRequest → ServerHelloDone → (Certificate) → ClientKeyExchange → (CertificateVerify) → CCS·Finished ×2. 2-RTT.</li>
+<li>pre-master → PRF(+두 Random) → master secret 48바이트 → 키 블록.</li>
+<li><strong>TLS 1.3</strong>: 1-RTT(0-RTT 선택), (EC)DHE만(PFS 항상), AEAD만, HKDF, ServerHello 뒤 전부 암호화, 압축·재협상 삭제.</li>
+<li>스위트 = 키 교환_인증_WITH_암호_해시. RSA 키 전송은 PFS 없음.</li>
+<li>Heartbleed(OpenSSL 구현, 메모리 유출) · POODLE(SSL 3.0 CBC 패딩) · BEAST(TLS 1.0 CBC IV) · CRIME(압축) · FREAK/Logjam(수출용 RSA/DH) · DROWN(SSLv2) · SSL 스트리핑(HSTS로 대응).</li>
+</ul>
+</div>
+
+<div class="key"><strong>무선 LAN</strong>
+<ul>
+<li><strong>WEP</strong>: RC4 + CRC-32, IV 24비트 평문, 키 40/104비트, 정적 공유키. IV 재사용·약한 IV·비트 플리핑·재전송·키 관리 부재.</li>
+<li><strong>WPA</strong>: TKIP(RC4 유지, 패킷별 키, 48비트 TSC, Michael MIC). <strong>WPA2</strong>: CCMP(AES, CTR + CBC-MAC, 48비트 PN), 4-way. <strong>WPA3</strong>: SAE, PMF 필수, 192비트 모드.</li>
+<li>PSK: PMK = PBKDF2(패스프레이즈, SSID, 4096회). PTK = PRF(PMK, ANonce, SNonce, 두 MAC) = KCK + KEK + TK.</li>
+<li>4-way: ① ANonce → ② SNonce+MIC → ③ GTK(KEK 암호화)+MIC → ④ 확인. PMK는 전송되지 않는다.</li>
+<li><strong>802.1X</strong>: 신청자–인증자–인증 서버, EAPOL과 RADIUS. EAP-TLS(양쪽 인증서), PEAP·TTLS(서버 인증서 + 터널).</li>
+<li>공격: 악성 AP(내부 무단), 이블 트윈(사칭), 디인증(관리 프레임 위조 → PMF), PSK 사전 공격, KRACK, WPS PIN.</li>
+</ul>
+</div>
+
+</body>
+</html>

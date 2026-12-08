@@ -9,7 +9,14 @@
 - **2026-12-08 현재**: 31장 전부 3종 완성. s26~s31은 집필→QA→Fable 검수→반영 완료(r). 1~31장 원어 병기·표기 정리(sweep) 완료. check_terms 누락 1666→208(대부분 오탐). index.html 재생성(31 sections). 커밋·푸시 완료(a7c2c60까지), 이후 섹션 단위로 자율 커밋·푸시(사용자 위임).
 - GLOSSARY 재검토 완료(1,451행, reports/glossary-recheck.md). 원고 치환 2절 적용 중(Sonnet) + check_terms 약어 풀이름 오탐 보완.
 - P3 진행 중: 1~25장 엄밀성 검수(Fable, 5장씩 병렬) → Opus 반영 → 커밋·푸시. 그다음 P4 전권 교차 검수.
-- **s01~s20 P3 완료·커밋**(s06~s20은 Opus 대체 검수 — Fable 재검수 여부는 P4에서 판단). 다음: s21~s25 검수.
+- **P3 완료(2026-12-08): s01~s25 전 장 엄밀성 검수·반영·커밋.** s01~s05는 Fable, s06~s25는 Opus 대체 검수.
+- **다음 P4(전권 교차 검수) 순서** — Fable 한도 초기화 후:
+  1. 법령·고시 원문 대조(Fable): 안전성 확보조치 기준 고시 제2026-9호(제5·6·8조, 망분리 100만 명) — s08·s17·s20·s30. KISA 상세가이드 2026판 기준값 — s14·s15·s17.
+  2. GLOSSARY 일괄 확정(Fable): 미결 [GLOSSARY] 줄 + 각 sNN-fix.md "GLOSSARY 추가 후보". 이후 check_terms 재실행·표기 반영(Sonnet).
+  3. 교차 일관성(Opus/Sonnet): TLS 1.3 PFS 서술, DMARC·OpenPGP 옛 번호, 변조 방지/부정 조작 불가, chattr=파일 속성(s15), 반환/리턴 주소, NIST IR 8547 일정.
+  4. Opus 대체 검수 장(s06~s25) 중 고위험 장(암호·네트워크 수치 많은 장) Fable 재검수 선별.
+  5. 새로 쓴 큰 절 재검수: s18 DHCP 절, s23 CORS 절.
+  6. index.html 재생성, 최종 QA 일괄.
 - (이전) s01~s05 P3 완료·커밋. s06~s25 QA 완료(reports/sNN-qa.md: 공통 .deep 0개, 그림 겹침 s09·s19·s20·s22·s25, 괄호·병기 소수) → 반영 때 review+qa 함께.
 - **Fable 한도 소진(2026-12-08 02:00 UTC), 13:00 UTC(22:00 KST) 초기화.** s06~s10 검수 보고서는 `상태: 진행 중`으로 저장됨 — 재개 시 같은 보고서에서 이어서(에이전트 인계 규약). s11~s25 검수 미착수. Opus 반영(s01~s05)과 Sonnet 작업은 계속 가능.
 - 26~31장은 처음부터 REVISION.md 규칙(장 단위 원어 병기, 엄밀한 정의, `.deep` 심화)을 적용한다.
@@ -63,7 +70,7 @@
 | 20 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 21 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 22 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
-| 23 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
+| 23 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 24 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 25 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 26 | 3종 완(d) | d(sweep) | 반영 d | r | |

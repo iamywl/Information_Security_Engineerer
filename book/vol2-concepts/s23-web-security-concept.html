@@ -191,11 +191,11 @@ HTTP(HyperText Transfer Protocol)는 문서를 가져오기 위해 만든 단순
 <tbody>
 <tr><th>GET</th><td>자원 조회. 파라미터는 URI에</td><td>상태를 바꾸는 기능(삭제·이체)을 GET으로 만들면 링크 하나로 CSRF가 된다</td></tr>
 <tr><th>POST</th><td>데이터 제출(폼, 업로드)</td><td>일반적인 쓰기 요청. 본문은 기본 로그에 없다</td></tr>
-<tr><th>HEAD</th><td>GET과 같되 응답 헤더만</td><td>배너·서버 정보 수집에 쓰인다. 접근통제를 GET에만 걸면 HEAD로 우회되는 설정 실수가 있다</td></tr>
+<tr><th>HEAD</th><td>GET과 같되 응답 헤더만</td><td>배너·서버 정보 수집에 쓰인다. 접근통제를 메서드별로 걸면서 GET만 적으면(예: Java 웹 애플리케이션 설정에서 보호할 메서드로 GET만 지정) HEAD 등 다른 메서드로 우회되는 설정 실수가 있다. Apache의 <code>&lt;Limit GET&gt;</code>은 HEAD도 함께 제한한다</td></tr>
 <tr><th>OPTIONS</th><td>지원 메서드 조회(Allow 헤더)</td><td>어떤 위험 메서드가 열려 있는지 알려 주는 정찰 수단</td></tr>
 <tr><th>PUT</th><td>지정한 URI에 자원을 생성·교체</td><td><strong>위험</strong>: 웹 디렉터리에 웹셸(Web Shell)을 올릴 수 있다</td></tr>
 <tr><th>DELETE</th><td>지정한 자원 삭제</td><td><strong>위험</strong>: 웹 페이지 삭제·변조</td></tr>
-<tr><th>TRACE</th><td>받은 요청을 본문에 그대로 되돌려 줌(루프백[Loopback] 진단)</td><td><strong>위험</strong>: 요청 헤더(쿠키·인증 정보)가 응답 본문에 반사된다. XST(Cross-Site Tracing)</td></tr>
+<tr><th>TRACE</th><td>받은 요청을 본문에 그대로 되돌려 줌(루프백[Loopback] 진단)</td><td><strong>위험</strong>: 요청 헤더(쿠키·인증 정보)가 응답 본문에 반사된다. 교차 사이트 추적(XST, Cross-Site Tracing)</td></tr>
 <tr><th>CONNECT</th><td>프록시에 터널 연결 요청(HTTPS 중계)</td><td>잘못 열린 프록시가 공격 중계에 악용된다</td></tr>
 <tr><th>PATCH</th><td>자원의 일부 수정</td><td>REST API에서 쓰며, 인가(Authorization) 검사를 메서드마다 걸어야 한다</td></tr>
 </tbody>
@@ -223,7 +223,7 @@ HTTP(HyperText Transfer Protocol)는 문서를 가져오기 위해 만든 단순
 <figcaption><b>그림 23-5</b> 위험 메서드의 악용 흐름. OPTIONS 응답의 Allow 헤더로 열린 메서드를 확인하고, PUT은 파일 생성, DELETE는 삭제, TRACE는 요청 헤더 반사에 쓴다.</figcaption>
 </figure>
 
-<p>TRACE 자체는 진단용이다. 문제는 피해자 브라우저에서 실행되는 스크립트가 TRACE 요청을 보낼 수 있던 시절에, 응답 본문으로 돌아온 Cookie 헤더를 읽어 <strong>HttpOnly 쿠키까지 빼낼 수 있었다</strong>는 점이다. 이것을 XST(Cross-Site Tracing)라 한다. 현재 브라우저는 스크립트에서 TRACE 요청을 보내지 못하게 막지만, 웹 서버 점검 기준은 여전히 TRACE를 끄라고 요구한다(Apache <code>TraceEnable Off</code>, SECTION 22). 대책은 필요한 메서드만 허용하는 것이다. 일반 웹 사이트라면 GET, POST(필요하면 HEAD)만 남긴다.</p>
+<p>TRACE 자체는 진단용이다. 문제는 피해자 브라우저에서 실행되는 스크립트가 TRACE 요청을 보낼 수 있던 시절에, 응답 본문으로 돌아온 Cookie 헤더를 읽어 <strong>HttpOnly 쿠키까지 빼낼 수 있었다</strong>는 점이다. 이것을 교차 사이트 추적(XST)이라 한다. 현재 브라우저는 스크립트에서 TRACE 요청을 보내지 못하게 막지만, 웹 서버 점검 기준은 여전히 TRACE를 끄라고 요구한다(Apache <code>TraceEnable Off</code>, SECTION 22). 대책은 필요한 메서드만 허용하는 것이다. 일반 웹 사이트라면 GET, POST(필요하면 HEAD)만 남긴다.</p>
 
 <h3>상태 코드</h3>
 
@@ -318,7 +318,7 @@ HTTP(HyperText Transfer Protocol)는 문서를 가져오기 위해 만든 단순
 <li>401은 "인증 필요(로그인 안 됨)", 403은 "인증과 무관하게 금지"다. 이름이 Unauthorized라서 둘을 바꿔 놓은 보기가 나온다.</li>
 <li>위험 메서드로 꼽히는 것은 PUT, DELETE, TRACE(점검 기준에 따라 CONNECT, OPTIONS 포함)다. HEAD는 위험 메서드로 분류하지 않는 것이 일반적이다.</li>
 <li>POST는 파라미터를 본문에 실을 뿐 암호화하지 않는다. 도청을 막는 것은 HTTPS다.</li>
-<li>TRACE를 이용해 HttpOnly 쿠키를 읽는 공격은 XSS가 아니라 <strong>XST</strong>(Cross-Site Tracing)라는 이름으로 묻는다.</li>
+<li>TRACE를 이용해 HttpOnly 쿠키를 읽는 공격은 XSS가 아니라 <strong>교차 사이트 추적(XST)</strong>이라는 이름으로 묻는다.</li>
 <li>HTTP는 무상태다. "HTTP가 연결을 유지하므로 상태를 기억한다"는 틀린 말이다. HTTP/1.1의 지속 연결(keep-alive)은 TCP(Transmission Control Protocol) 연결을 재사용할 뿐 사용자 상태와는 관계없다.</li>
 </ul>
 </div>
@@ -399,7 +399,7 @@ HTTP(HyperText Transfer Protocol)는 문서를 가져오기 위해 만든 단순
 </div>
 
 <div class="tip"><strong>최신판에 대하여</strong>
-OWASP는 2025년 11월에 2025판을 공개했다. 접근통제 실패가 계속 1위이고, SSRF는 접근통제 실패에 흡수되었으며, 소프트웨어 공급망 실패와 예외 상황 처리 미흡이 새 범주로 들어갔다. 출제 기준과 시중 자료가 아직 2017판·2021판 중심이므로 이 책은 두 판의 대응을 기본으로 삼고, 2025판은 이 변화만 알아 둔다.
+OWASP는 2025년 11월에 2025판을 공개했다. 접근통제 실패가 계속 1위이고, SSRF는 접근통제 실패에 흡수되었으며, 소프트웨어 공급망 실패(2021판 A06 취약·오래된 구성요소를 넓힌 것)와 예외 상황 처리 미흡이 새 범주로 들어갔다. 출제 기준과 시중 자료가 아직 2017판·2021판 중심이므로 이 책은 두 판의 대응을 기본으로 삼고, 2025판은 이 변화만 알아 둔다.
 </div>
 
 <!-- ====================================================== 4 -->
@@ -410,6 +410,8 @@ OWASP는 2025년 11월에 2025판을 공개했다. 접근통제 실패가 계속
 </div>
 
 <h3>원리: 입력이 쿼리의 구조를 바꾼다</h3>
+
+<p><strong>SQL 인젝션(SQL Injection)은 사용자 입력이 SQL 문장에 데이터가 아니라 문법으로 섞여 들어가, 개발자가 의도하지 않은 질의가 실행되는 취약점이다.</strong> 원인은 언제나 같다. 코드와 데이터가 한 문자열로 합쳐진 뒤에 파싱되므로, DB는 어디까지가 개발자가 쓴 부분인지 구별할 수 없다. 아래 코드가 전형이다.</p>
 
 <pre><code>String id = request.getParameter("id");
 String pw = request.getParameter("pw");
@@ -522,9 +524,9 @@ if (rs.next()) { session.setAttribute("user", rs.getString("id")); }   // 한 �
 <rect x="200" y="268" width="320" height="24" class="bx-cipher"/><text x="280" y="285" class="t-c t-m t-s">admin</text><text x="440" y="285" class="t-c t-m t-s">5f4dcc3b…</text>
 <rect x="200" y="292" width="320" height="24" class="bx-cipher"/><text x="280" y="309" class="t-c t-m t-s">kim01</text><text x="440" y="309" class="t-c t-m t-s">e10adc39…</text>
 <path d="M360 244V316" class="ln-thin"/>
-<text x="540" y="288" class="t-s">UNION의 두 SELECT는</text><text x="540" y="306" class="t-s">컬럼 수·자료형이 맞아야 한다</text>
+<text x="540" y="288" class="t-s">UNION의 두 SELECT는</text><text x="540" y="306" class="t-s">컬럼 수 같고 자료형 호환</text>
 </svg>
-<figcaption><b>그림 23-12</b> UNION 기반 인젝션의 세 단계. ORDER BY 번호를 올려 가며 컬럼 수를 찾고, 원래 결과는 없는 번호로 비운 뒤 다른 테이블의 SELECT를 이어 붙이면 화면의 "상품명·가격" 칸에 회원 ID와 비밀번호 해시가 찍힌다(값은 예시).</figcaption>
+<figcaption><b>그림 23-12</b> UNION 기반 인젝션의 세 단계. ORDER BY 번호를 올려 가며 컬럼 수를 찾고, 원래 결과는 없는 번호로 비운 뒤 다른 테이블의 SELECT를 이어 붙이면 화면의 "상품명·가격" 칸에 회원 ID와 비밀번호 해시가 찍힌다(값은 예시). 컬럼 수는 모든 DBMS에서 같아야 하지만, 자료형은 DBMS마다 엄격함이 다르다. MySQL은 암묵 변환으로 관대해 가격 칸에 문자열이 들어가고, MSSQL·Oracle은 서로 호환되는 형이어야 해서 이 예 그대로는 형 오류가 난다(그때는 NULL이나 형 변환 함수로 맞춘다). 이 그림은 MySQL 기준이다.</figcaption>
 </figure>
 
 <p>공격자가 다른 테이블의 이름을 모를 때는 DB의 메타데이터(MySQL·MSSQL 등의 <code>information_schema.tables</code>, <code>information_schema.columns</code>)를 같은 방식으로 조회해 테이블·컬럼 이름부터 알아낸다. 그래서 로그에서 <code>UNION</code>, <code>information_schema</code>가 보이면 데이터 탈취 단계로 판단한다. 비밀번호를 해시로 저장하더라도 솔트(Salt) 없는 단순 해시라면 사전 공격(Dictionary Attack)으로 원문이 드러나므로, 저장 방식(SECTION 05·09)도 피해 규모를 좌우한다.</p>
@@ -573,14 +575,17 @@ if (rs.next()) { session.setAttribute("user", rs.getString("id")); }   // 한 �
 <figcaption><b>그림 23-14</b> 시간 기반 블라인드 인젝션. 조건이 참일 때만 지연 함수가 실행되도록 만든다. 지연 함수는 DBMS마다 다르다(MySQL <code>SLEEP(5)</code>, MSSQL <code>WAITFOR DELAY '0:0:5'</code>, PostgreSQL <code>pg_sleep(5)</code>).</figcaption>
 </figure>
 
+<p>SQL 인젝션의 분류는 교재마다 두 갈래다. 하나는 위 절들처럼 <strong>기법</strong>(오류·UNION·불리언·시간)을 나열하는 방식이고, 다른 하나는 공격자가 <strong>결과를 받아 보는 통로</strong>로 묶는 3분류다. 3분류에서는 결과가 같은 HTTP 응답으로 돌아오면 인밴드(In-band: 오류 기반·UNION 기반), 응답의 차이로 추론하면 추론형(Inferential, 곧 블라인드: 불리언·시간), DB 서버가 DNS(Domain Name System) 조회나 HTTP 요청 같은 <strong>별도 통로</strong>로 공격자 서버에 데이터를 보내게 하면 대역 외(Out-of-band) 인젝션이다(DNS 조회는 방화벽[Firewall]이 밖으로 잘 열어 두므로 자주 쓰인다). 아래 표는 두 분류를 함께 보인다.</p>
+
 <div class="tbl-wrap">
 <table>
 <thead><tr><th>유형</th><th>결과를 얻는 통로</th><th>특징적인 문자열·징후</th></tr></thead>
 <tbody>
-<tr><th>오류 기반</th><td>화면에 출력되는 DB 오류 메시지</td><td>작은따옴표 단독, 형 변환 오류를 일으키는 함수. 응답 500</td></tr>
-<tr><th>UNION 기반</th><td>원래 결과가 출력되던 화면 칸</td><td><code>ORDER BY n</code>, <code>UNION SELECT</code>, <code>information_schema</code></td></tr>
-<tr><th>불리언 블라인드</th><td>참·거짓에 따른 응답 내용(크기) 차이</td><td><code>AND 1=1</code>/<code>AND 1=2</code>, <code>SUBSTRING</code>, <code>ASCII</code>, 같은 URL 대량 반복</td></tr>
-<tr><th>시간 블라인드</th><td>응답 지연</td><td><code>SLEEP</code>, <code>WAITFOR DELAY</code>, <code>BENCHMARK</code>, 응답 시간 일정하게 몇 초</td></tr>
+<tr><th>오류 기반 (인밴드)</th><td>화면에 출력되는 DB 오류 메시지</td><td>작은따옴표 단독, 형 변환 오류를 일으키는 함수. 응답 500</td></tr>
+<tr><th>UNION 기반 (인밴드)</th><td>원래 결과가 출력되던 화면 칸</td><td><code>ORDER BY n</code>, <code>UNION SELECT</code>, <code>information_schema</code></td></tr>
+<tr><th>불리언 블라인드 (추론형)</th><td>참·거짓에 따른 응답 내용(크기) 차이</td><td><code>AND 1=1</code>/<code>AND 1=2</code>, <code>SUBSTRING</code>, <code>ASCII</code>, 같은 URL 대량 반복</td></tr>
+<tr><th>시간 블라인드 (추론형)</th><td>응답 지연</td><td><code>SLEEP</code>, <code>WAITFOR DELAY</code>, <code>BENCHMARK</code>, 응답 시간 일정하게 몇 초</td></tr>
+<tr><th>대역 외 (Out-of-band)</th><td>DB 서버가 공격자 도메인으로 보내는 DNS 조회·HTTP 요청</td><td>DB의 네트워크 기능을 부르는 함수(예: Oracle <code>UTL_HTTP</code>, MSSQL <code>xp_dirtree</code>에 UNC 경로). 화면·응답 시간 어느 쪽도 쓸 수 없을 때 쓰며, DB 서버에서 밖으로 나가는 DNS·HTTP 통신이 징후다</td></tr>
 <tr><th>스택 쿼리</th><td>세미콜론으로 두 번째 문장 실행</td><td><code>; DROP TABLE</code> 등. DB·드라이버가 다중 문장을 허용할 때만</td></tr>
 <tr><th>2차(Second-order)</th><td>저장된 입력이 나중에 다른 쿼리에 쓰일 때 발동</td><td>입력 시점에는 무해해 보인다. "DB에서 꺼낸 값은 안전"이라는 가정이 원인</td></tr>
 </tbody>
@@ -636,7 +641,8 @@ ps2.setString(1, "%" + q + "%");</code></pre>
 <ul>
 <li>2~3행: 입력을 이어 붙인 문자열을 prepareStatement에 넘기면 이름만 Prepared Statement이고 효과는 없다.</li>
 <li>6행: ORDER BY 뒤의 컬럼 이름, 테이블 이름은 <code>?</code>로 바인딩할 수 없다. 이런 자리는 정해진 값 중 하나만 고르게 하는 <strong>허용 목록</strong>으로 처리한다.</li>
-<li>7~8행: LIKE 검색은 와일드카드(%)를 값 쪽에 붙여 바인딩한다.</li>
+<li>7~8행: 정렬 컬럼만 허용 목록에서 고른 값으로 채우고, 검색어 자리는 <code>?</code>로 비워 둔 채 쿼리를 준비한다.</li>
+<li>9행: LIKE 검색은 와일드카드(%)를 값 쪽에 붙여 바인딩한다. <code>%</code>와 <code>_</code>는 바인딩된 값 안에서도 LIKE의 와일드카드로 해석되므로, 검색어에 든 이 문자를 글자 그대로 찾게 하려면 따로 이스케이프한다(이것은 인젝션이 아니라 검색 결과의 문제다).</li>
 </ul>
 
 <table>
@@ -655,10 +661,21 @@ ps2.setString(1, "%" + q + "%");</code></pre>
 <ul>
 <li>근본 대책을 물으면 답은 <strong>Prepared Statement(매개변수화 쿼리, 바인드 변수)</strong>다. "특수문자 필터링"이나 "웹 방화벽"은 보조 대책이다.</li>
 <li>저장 프로시저를 쓴다고 안전한 것이 아니다. 프로시저 안에서 입력을 이어 붙여 동적 SQL을 만들면 똑같이 취약하다.</li>
+<li>"인밴드·추론형(블라인드)·대역 외"는 결과를 얻는 통로에 따른 분류이고, "오류·UNION·불리언·시간"은 기법에 따른 분류다. 둘은 경쟁하는 분류가 아니라 축이 다르다. 오류·UNION은 인밴드, 불리언·시간은 추론형에 속한다.</li>
 <li>블라인드 인젝션은 "오류 메시지를 숨기면 막힌다"가 아니다. 오류를 숨긴 환경을 전제로 하는 기법이다.</li>
 <li>시간 기반 블라인드 인젝션은 화면 차이가 전혀 없어도 가능하다. 로그에서는 요청 처리 시간(Apache <code>%D</code> 등을 기록한 경우)이 일정하게 늘어나는 것으로 보인다.</li>
 <li>클라이언트 측 자바스크립트의 입력 검증은 보안 대책이 아니다. 공격자는 브라우저를 거치지 않고 요청을 직접 만든다.</li>
 </ul>
+</div>
+
+<div class="deep"><strong>심화 — Prepared Statement의 내부: 서버 측 준비와 드라이버 쪽 처리</strong>
+<p>그림 23-15는 "DB가 자리표시자 쿼리를 먼저 컴파일하고 값은 나중에 받는다"는 <b>서버 측 준비(server-side prepare)</b>를 그렸다. 이 방식에서는 값이 SQL 문장과 다른 메시지로 전달되므로, 값이 문법이 될 길이 구조적으로 없다.</p>
+<p>그러나 모든 드라이버가 이렇게 동작하지는 않는다. 일부 드라이버는 기본 설정에서 <b>클라이언트 측 에뮬레이션(Emulation)</b>을 쓴다. 드라이버가 값을 이스케이프해 따옴표로 감싼 뒤 완성된 SQL 문자열 하나를 DB로 보내는 것이다(MySQL용 Java 드라이버의 기본 동작이 이렇고, 설정으로 서버 측 준비를 켤 수 있다). 겉보기에는 문자열 이어 붙이기와 같은데도 안전한 이유는 두 가지다.</p>
+<ul>
+<li>이스케이프를 개발자가 아니라 드라이버가 <b>빠짐없이</b> 한다. 사람이 함수 호출을 잊는 일이 없다.</li>
+<li>드라이버는 연결의 <b>문자 집합</b>을 알고 그에 맞게 이스케이프한다.</li>
+</ul>
+<p>둘째 조건이 깨지면 우회가 생긴다. 고전적 예가 멀티바이트 문자 집합 우회다. 연결 문자 집합이 GBK 같은 2바이트 집합인데 이스케이프 함수가 이를 모르고 바이트 단위로 <code>'</code>(0x27) 앞에 <code>\</code>(0x5C)를 넣는다고 하자. 공격자가 0xBF 0x27을 보내면 이스케이프 결과는 0xBF 0x5C 0x27이 되고, DB는 0xBF 0x5C를 한 글자로 읽은 뒤 남은 0x27을 따옴표로 본다. 이스케이프가 무력화된다. 그래서 "이스케이프는 문자 집합마다 규칙이 달라 누락 위험"(위 대책 표)이라고 했고, 근본 대책은 값과 문장을 분리하는 바인딩이다.</p>
 </div>
 
 <!-- ====================================================== 5 -->
@@ -850,6 +867,15 @@ document.getElementById("hello").textContent = "환영합니다, " + name;</code
 </ul>
 </div>
 
+<div class="deep"><strong>심화 — 문맥별 인코딩과 브라우저의 해석 순서</strong>
+<p>브라우저는 한 문서를 여러 해석기로 차례로 읽는다. 먼저 <b>HTML 파서</b>가 태그와 속성을 나누면서 문자 참조(<code>&amp;#x27;</code>, <code>&amp;quot;</code> 등)를 원래 글자로 되돌린다. 그다음 속성의 종류에 따라 그 값이 <b>자바스크립트 파서</b>(onclick 같은 이벤트 핸들러 속성, script 요소 내용)나 <b>URL 파서</b>(href, src)로 넘어간다. 출력 인코딩은 "그 값을 <em>마지막으로</em> 해석하는 해석기"의 문법을 깨지 못하게 하는 일이므로, 바깥 해석기의 인코딩만으로는 부족한 경우가 생긴다.</p>
+<ul>
+<li><b>href의 <code>javascript:</code></b>: <code>&lt;a href="[입력]"&gt;</code>에 <code>javascript:alert(1)</code>이 들어오면 HTML 인코딩할 글자(<code>&lt; &gt; " ' &amp;</code>)가 하나도 없다. HTML 파서는 정상 속성으로 읽고, URL 파서가 javascript 스킴을 실행한다. 그래서 URL 문맥은 스킴을 http·https로 제한하는 검사가 따로 필요하다(위 표).</li>
+<li><b>이벤트 핸들러 속성 안의 문자열</b>: <code>onclick="go('[입력]')"</code>에 입력을 HTML 인코딩해 <code>&amp;#x27;</code>로 넣어도, HTML 파서가 속성값을 디코딩해 <code>'</code>로 되돌린 뒤 자바스크립트 파서에 넘긴다. 결국 문자열이 닫힌다. 이 자리는 값을 최종적으로 읽는 자바스크립트 문자열 규칙으로 인코딩해야 한다. 영숫자가 아닌 글자를 모두 <code>\xHH</code> 꼴(예: <code>\x27</code>)로 바꾸면 결과에 HTML 특수문자가 남지 않아 바깥의 HTML 파서도 그대로 통과한다. 원칙은 "가장 안쪽 해석기 기준으로 인코딩하고, 바깥 해석기의 디코딩이 그 결과를 되돌리지 않는지 확인한다"이다.</li>
+<li><b>mXSS(Mutation XSS)</b>: HTML 정화기가 안전하다고 판단해 직렬화한 문자열을 브라우저가 innerHTML로 다시 파싱할 때, 파서의 오류 복구 규칙 때문에 DOM 구조가 바뀌어(변이) 정화기가 보지 못한 스크립트 실행 경로가 생기는 XSS다. 정화한 결과를 문자열로 바꿨다가 다시 파싱하는 과정 자체가 위험 요인이므로, 정화는 브라우저와 같은 파서로 하고 그 DOM을 그대로 쓰는 방식이 권장된다.</li>
+</ul>
+</div>
+
 <!-- ====================================================== 6 -->
 <h2 id="s6">6. CSRF(사이트 간 요청 위조)</h2>
 
@@ -932,11 +958,19 @@ document.getElementById("hello").textContent = "환영합니다, " + name;</code
 </ul>
 </div>
 
+<div class="deep"><strong>심화 — SameSite의 "사이트"는 출처(origin)가 아니다</strong>
+<p>동일 출처 정책의 <b>출처(Origin)</b>는 스킴·호스트·포트 세 가지가 모두 같아야 같은 것이다. SameSite 쿠키가 쓰는 <b>사이트(Site)</b>는 이보다 훨씬 넓다. 스킴과 <b>등록 가능 도메인</b>(공개 접미사 목록[Public Suffix List]에 오른 접미사에 왼쪽 레이블 하나를 더한 도메인, 흔히 eTLD+1이라 부른다)이 같으면 같은 사이트다. 예를 들어 <code>https://shop.example.com</code>과 <code>https://blog.example.com</code>은 출처는 다르지만 사이트는 같은 <code>example.com</code>이다. <code>co.kr</code>처럼 공개 접미사 자체가 두 단계인 경우에는 <code>a.co.kr</code>과 <code>b.co.kr</code>이 서로 다른 사이트다.</p>
+<ul>
+<li>그래서 SameSite는 <b>같은 사이트의 다른 하위 도메인</b>에서 오는 요청을 막지 못한다. 하위 도메인 하나에 XSS가 있거나 하위 도메인을 탈취당하면(버려진 DNS 레코드 등) 그곳에서 보낸 요청에는 Strict 쿠키도 실린다. 위 표에서 SameSite를 보조 대책으로 둔 이유다.</li>
+<li>SameSite 속성이 없는 쿠키를 Lax로 다루는 기본값은 Chrome 계열 브라우저가 도입했다. 이때 갓 만들어진(약 2분 이내) 쿠키에 한해 최상위 교차 사이트 POST에도 쿠키를 싣는 임시 예외(흔히 Lax+POST라 부른다)가 있었다. 브라우저마다 기본값과 예외가 다르고 바뀔 수 있으므로, 서버는 기본값에 기대지 말고 속성을 명시한다.</li>
+</ul>
+</div>
+
 <!-- ====================================================== 7 -->
 <h2 id="s7">7. SSRF(서버 측 요청 위조)</h2>
 
 <div class="motive"><strong>왜 생겼나 — 무엇이 해결했나 — 무엇이 남았나</strong>
-웹 애플리케이션이 "URL을 주면 서버가 대신 가져오는" 기능(링크 미리보기, 원격 이미지 가져오기, 웹훅, PDF 변환)을 갖추면서 서버가 HTTP 클라이언트 역할도 하게 되었다. 서버는 방화벽(Firewall) 안쪽에 있어 외부에서 닿지 않는 내부 관리 페이지, 내부 API, 클라우드의 <strong>인스턴스 메타데이터 서비스(IMDS, Instance Metadata Service)</strong>에 접근할 수 있다. 사용자가 준 URL을 확인 없이 요청하면 공격자는 서버를 <strong>내부망으로 들어가는 대리인</strong>으로 쓴다. CSRF가 "피해자 브라우저"를 시키는 것이라면 SSRF는 "서버"를 시킨다. 클라우드 확산으로 피해가 커져 OWASP 2021판에서 독립 범주(A10)가 되었다. 대책은 목적지 허용 목록과 내부 대역 차단이며, 리다이렉트나 DNS(Domain Name System) 재바인딩으로 검사를 피해 가는 우회가 남아 네트워크 분리와 메타데이터 서비스 보호(토큰 요구)를 함께 쓴다.
+웹 애플리케이션이 "URL을 주면 서버가 대신 가져오는" 기능(링크 미리보기, 원격 이미지 가져오기, 웹훅, PDF 변환)을 갖추면서 서버가 HTTP 클라이언트 역할도 하게 되었다. 서버는 방화벽(Firewall) 안쪽에 있어 외부에서 닿지 않는 내부 관리 페이지, 내부 API, 클라우드의 <strong>인스턴스 메타데이터 서비스(IMDS, Instance Metadata Service)</strong>에 접근할 수 있다. 사용자가 준 URL을 확인 없이 요청하면 공격자는 서버를 <strong>내부망으로 들어가는 대리인</strong>으로 쓴다. CSRF가 "피해자 브라우저"를 시키는 것이라면 SSRF는 "서버"를 시킨다. 클라우드 확산으로 피해가 커져 OWASP 2021판에서 독립 범주(A10)가 되었다. 대책은 목적지 허용 목록과 내부 대역 차단이며, 리다이렉트나 DNS 재바인딩(DNS Rebinding)으로 검사를 피해 가는 우회가 남아 네트워크 분리와 메타데이터 서비스 보호(토큰 요구)를 함께 쓴다.
 </div>
 
 <figure class="fig">
@@ -974,7 +1008,7 @@ out.print(r.body());</code></pre>
 <thead><tr><th>대책</th><th>내용</th></tr></thead>
 <tbody>
 <tr><th>목적지 허용 목록</th><td>가져올 수 있는 도메인·스킴(http/https)·포트를 정해 둔다. 가장 확실한 방법</td></tr>
-<tr><th>내부 대역 차단</th><td>호스트 이름을 <strong>IP로 해석한 뒤</strong> 사설(10/8, 172.16/12, 192.168/16), 루프백(127/8), 링크 로컬(169.254/16) 대역이면 거부. 문자열 비교만 하면 10진수 IP·다른 표기로 우회된다</td></tr>
+<tr><th>내부 대역 차단</th><td>호스트 이름을 <strong>IP로 해석한 뒤</strong> 사설(10/8, 172.16/12, 192.168/16), 루프백(127/8), 링크 로컬(169.254/16) 대역이면 거부. <code>0.0.0.0/8</code>(리눅스에서 0.0.0.0으로 연결하면 자기 자신에 닿는다), IPv6(Internet Protocol version 6) 루프백(<code>::1</code>)·고유 로컬(<code>fc00::/7</code>)·링크 로컬(<code>fe80::/10</code>), IPv4 대응 IPv6 주소(<code>::ffff:127.0.0.1</code>)도 함께 거부한다. 문자열 비교만 하면 10진수 IP·다른 표기로 우회된다</td></tr>
 <tr><th>리다이렉트 제한</th><td>허용 목록 사이트가 내부 주소로 3xx 리다이렉트해도 따라가지 않게 한다</td></tr>
 <tr><th>네트워크 분리</th><td>외부 URL을 가져오는 기능을 별도 서버·프록시로 분리하고 그 서버의 내부 접근을 막는다</td></tr>
 <tr><th>메타데이터 보호</th><td>세션 토큰을 먼저 받아야 응답하는 방식(예: AWS IMDSv2)을 강제한다</td></tr>
@@ -987,6 +1021,17 @@ out.print(r.body());</code></pre>
 <li>SSRF는 OWASP 2021판에서 처음 독립 범주(A10)가 되었다. 2017판에는 없다.</li>
 <li>XXE도 외부 개체로 내부 URL을 요청하게 만들 수 있어 결과가 SSRF와 비슷하다. 입력 경로(XML 문서 대 URL 파라미터)로 구분한다.</li>
 </ul>
+</div>
+
+<div class="deep"><strong>심화 — SSRF 검사의 검사·사용 시점 차이와 DNS 재바인딩, IMDSv2의 설계</strong>
+<p>"호스트 이름을 IP로 해석해 내부 대역이면 거부"하는 검사는 <b>검사 시점과 사용 시점이 다르면</b> 뚫린다. 이런 결함을 TOCTOU(Time-Of-Check to Time-Of-Use)라 한다. 전형이 DNS 재바인딩이다. 공격자는 자기 도메인의 DNS 응답 TTL(Time To Live, 캐시 유효 시간)을 0에 가깝게 두고, 첫 조회(검사)에는 공인 IP(Public IP Address)를, 두 번째 조회(실제 연결)에는 <code>127.0.0.1</code>이나 <code>169.254.169.254</code>를 돌려준다. 검사 코드와 HTTP 라이브러리가 따로 이름을 해석하기 때문이다. 대책은 이름을 <b>한 번만</b> 해석해 그 IP를 검사하고, 바로 그 IP로 연결하는 것이다(Host 헤더와 TLS 이름 확인은 원래 이름으로). 리다이렉트를 따라간다면 각 단계마다 같은 검사를 다시 한다.</p>
+<p>클라우드 메타데이터 서비스 쪽에서도 SSRF를 어렵게 만드는 설계가 있다. AWS IMDSv2를 예로 들면 다음과 같다.</p>
+<ul>
+<li><b>토큰을 PUT으로 발급</b>: 먼저 PUT 요청으로 세션 토큰을 받아야 하고, 이후 GET 요청마다 그 토큰을 전용 헤더에 넣어야 응답한다. 대부분의 SSRF는 공격자가 URL만 정할 수 있고 메서드와 헤더는 못 바꾸므로 여기서 막힌다.</li>
+<li><b>X-Forwarded-For가 붙은 토큰 요청 거부</b>: 이 헤더가 있다는 것은 리버스 프록시(Reverse Proxy)를 거친 요청이라는 뜻이므로 토큰을 내주지 않는다. 잘못 설정된 프록시가 SSRF 통로가 되는 것을 막는다.</li>
+<li><b>응답 홉 제한</b>: 토큰 응답 패킷의 IP TTL, 곧 홉 제한(Hop Limit)을 기본 1로 둔다. 인스턴스 자신은 받지만, 한 홉을 더 거치는 곳(라우팅을 거치는 컨테이너 등)에는 닿기 전에 버려진다.</li>
+</ul>
+<p>이 장치들은 SSRF 자체를 고치는 것이 아니라 가장 값진 표적을 지키는 심층 방어(Defense in Depth)다. 애플리케이션의 목적지 검사가 여전히 1차 대책이다.</p>
 </div>
 
 <!-- ====================================================== 8 -->
@@ -1043,10 +1088,10 @@ part.write("/data/upload_store/" + saved);                // 웹 루트 밖
 db.insert(fileId, originalName, saved);                   // 다운로드는 fileId로</code></pre>
 
 <ul>
-<li>2~3행: 마지막 확장자를 소문자로 바꾼 뒤 <strong>허용 목록</strong>과 비교한다. 크기 제한은 디스크 고갈(DoS)도 막는다.</li>
-<li>4행: 파일 시그니처(Signature) 확인은 보조 수단이다. 정상 이미지 뒤에 스크립트를 붙인 파일도 있으므로 이것만 믿지 않는다.</li>
-<li>5~6행: 이름을 난수로 바꾸고 <strong>웹 루트 밖</strong>에 저장하면 URL로 직접 호출할 수 없다.</li>
-<li>7행: 원래 이름은 DB에만 두고, 다운로드는 파일 ID로 처리한다(다음 절).</li>
+<li>2~4행: 마지막 확장자를 소문자로 바꾼 뒤 <strong>허용 목록</strong>과 비교한다. 크기 제한은 디스크 고갈(DoS)도 막는다.</li>
+<li>5행: 파일 시그니처(Signature) 확인은 보조 수단이다. 정상 이미지 뒤에 스크립트를 붙인 파일도 있으므로 이것만 믿지 않는다.</li>
+<li>6~7행: 이름을 난수로 바꾸고 <strong>웹 루트 밖</strong>에 저장하면 URL로 직접 호출할 수 없다.</li>
+<li>8행: 원래 이름은 DB에만 두고, 다운로드는 파일 ID로 처리한다(다음 절).</li>
 <li>웹 루트 안에 둘 수밖에 없다면 업로드 디렉터리의 스크립트 실행 권한을 웹 서버 설정에서 끈다(SECTION 22).</li>
 </ul>
 
@@ -1122,7 +1167,17 @@ sendFile(response, new File(STORE_DIR, info.savedName()));</code></pre>
 </tbody>
 </table>
 
-<p>경로 조작과 이름이 비슷한 <strong>파일 포함(File Inclusion)</strong> 취약점도 있다. PHP의 <code>include($_GET['page'])</code>처럼 입력으로 정한 파일을 <strong>코드로 실행</strong>하는 경우다. 서버 안의 파일을 포함하면 LFI(Local File Inclusion), 외부 URL의 파일을 포함하면 RFI(Remote File Inclusion)라 한다. 경로 조작은 파일을 "읽어 내려보내고", 파일 포함은 파일을 "실행"한다는 점이 다르다. PHP는 <code>allow_url_include</code>를 끄면(기본값 Off) RFI를 막을 수 있다.</p>
+<p>경로 조작과 이름이 비슷한 <strong>파일 포함(File Inclusion)</strong> 취약점도 있다. PHP의 <code>include($_GET['page'])</code>처럼 입력으로 정한 파일을 <strong>코드로 실행</strong>하는 경우다. 서버 안의 파일을 포함하면 LFI(Local File Inclusion), 외부 URL의 파일을 포함하면 RFI(Remote File Inclusion)라 한다. 경로 조작은 파일을 "읽어 내려보내고", 파일 포함은 파일을 "실행"한다는 점이 다르다. PHP는 <code>allow_url_include</code>를 끄면(기본값 Off) http·ftp 같은 URL 래퍼를 통한 RFI를 막을 수 있다. 다만 윈도우 서버에서는 UNC 경로(<code>\\host\share\x.php</code>)가 URL이 아니라 파일 경로로 취급되어 이 설정과 무관하게 원격 SMB(Server Message Block) 공유의 파일이 포함된 사례가 알려져 있으므로, 이 설정만 믿지 말고 포함할 파일을 허용 목록으로 고정한다.</p>
+
+<div class="deep"><strong>심화 — 경로 정규화의 함정</strong>
+<p>경로 검사의 원칙은 "<b>모든 디코딩과 정규화를 끝낸 최종 경로</b>를, <b>실제로 열 때와 같은 방식으로</b> 해석해 검사한다"이다. 이 원칙이 깨지는 대표 지점은 다음과 같다.</p>
+<ul>
+<li><b>디코딩 순서</b>: 웹 서버가 한 번 디코딩하고 애플리케이션이 또 디코딩하면, 검사가 첫 단계 뒤에 있을 때 <code>%252e%252e%252f</code>가 검사를 지나 두 번째 단계에서 <code>../</code>가 된다(위 표의 이중 인코딩). 검사는 마지막 디코딩 뒤에 둔다.</li>
+<li><b>윈도우 파일 시스템의 별칭</b>: 같은 파일을 가리키는 이름이 여럿이다. 8.3 짧은 이름(<code>PROGRA~1</code> 같은 형식)이 켜져 있으면 긴 이름을 막는 목록을 짧은 이름으로 피해 간다. NTFS(New Technology File System)의 대체 데이터 스트림(ADS, Alternate Data Stream) 표기 <code>file.asp::$DATA</code>는 기본 스트림 자체를 가리키므로, 문자열 끝의 확장자만 보는 검사와 실제로 열리는 파일이 어긋난다. 끝의 점·공백을 윈도우가 떼어 내는 동작도 같은 유형이다.</li>
+<li><b>검사와 사용 사이의 교체(TOCTOU)</b>: 정규화한 경로가 기준 디렉터리 안인지 확인한 뒤 파일을 열기 전에, 공격자가 쓸 수 있는 디렉터리 안의 경로 구성요소를 심볼릭 링크로 바꾸면 검사한 경로와 연 파일이 달라진다. 업로드 디렉터리처럼 공격자가 쓰기 권한을 가진 곳에서 문제가 된다. 운영체제가 제공하는 "링크를 따라가지 않고 열기" 옵션이나, 연 뒤의 파일 핸들로 위치를 다시 확인하는 방법으로 줄인다.</li>
+</ul>
+<p>위 수정 2(번호로 받고 서버가 경로를 찾기)가 더 좋은 이유가 여기 있다. 사용자 입력이 경로 문자열이 되지 않으므로 이 함정들이 처음부터 생기지 않는다.</p>
+</div>
 
 <h3>디렉터리 리스팅</h3>
 
@@ -1218,6 +1273,8 @@ HTTP 위의 로그인 상태는 세션 ID 하나에 달려 있다(그림 23-7). 
 
 <h3>세션 고정(Session Fixation)</h3>
 
+<p><strong>세션 고정은 공격자가 미리 알고 있는 세션 ID를 피해자가 인증에 쓰게 만든 뒤, 인증된 그 세션을 공격자가 함께 쓰는 공격이다.</strong> 공격자는 사이트에서 정상적으로 세션 ID를 하나 받아 두고, 그 ID를 링크(URL 세션 ID)나 쿠키 주입으로 피해자 브라우저에 심는다. 서버가 로그인 성공 뒤에도 같은 ID를 계속 쓰면, 피해자가 로그인하는 순간 공격자가 가진 ID도 로그인된 세션이 된다.</p>
+
 <figure class="fig">
 <svg viewBox="0 0 720 360" role="img" aria-labelledby="f23-28t" xmlns="http://www.w3.org/2000/svg"><title id="f23-28t">세션 고정 공격의 시간 순서와 재발급 대책</title><defs><marker id="a23-28" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="b23-28" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
 <rect x="10" y="10" width="110" height="34" rx="6" class="bx-cipher"/><text x="65" y="32" class="t-c t-b">공격자</text>
@@ -1263,7 +1320,7 @@ session_regenerate_id(true);    // true: 이전 세션 데이터 삭제</code></
 <table>
 <thead><tr><th>취약점</th><th>원인</th><th>대책</th></tr></thead>
 <tbody>
-<tr><td>세션 예측</td><td>ID가 순번·시각·사용자 ID 기반</td><td>암호학적 난수로 충분히 긴 ID</td></tr>
+<tr><td>세션 예측</td><td>ID가 순번·시각·사용자 ID 기반</td><td>암호학적으로 안전한 난수 생성기(CSPRNG, Cryptographically Secure PRNG)로 만든 추측 불가능한 ID. OWASP 세션 관리 지침은 ID의 엔트로피(Entropy, 추측해야 할 불확실성의 양)를 최소 64비트로 권고한다. 길이가 아니라 무작위성(Randomness)의 양이 기준이다</td></tr>
 <tr><td>세션 하이재킹</td><td>도청, XSS로 쿠키 탈취</td><td>HTTPS + Secure, HttpOnly, XSS 제거</td></tr>
 <tr><td>세션 고정</td><td>로그인 전후 ID가 같다, URL로 ID 수용</td><td><strong>로그인 시 재발급</strong>, URL 세션 ID 금지</td></tr>
 <tr><td>세션 만료 미흡</td><td>유휴 시간 무제한, 로그아웃 시 서버 세션 유지</td><td>유휴 타임아웃, 절대 만료 시간, 서버 측 폐기</td></tr>
@@ -1328,6 +1385,8 @@ if (o2 == null) { response.sendError(404); return; }</code></pre>
 
 <h3>X-Frame-Options와 클릭재킹</h3>
 
+<p><strong>클릭재킹(Clickjacking)은 대상 페이지를 투명한 프레임으로 겹쳐, 사용자가 보는 화면과 실제로 클릭되는 요소를 다르게 만드는 UI 위장 공격이다.</strong> 사용자는 자기 손으로 진짜 사이트의 진짜 버튼을 누르므로, 그 요청에는 정상 세션 쿠키가 실리고 CSRF 토큰도 들어 있다(프레임 안 페이지가 정상적으로 만든 폼이기 때문이다). 그래서 CSRF 토큰으로는 막히지 않고, 페이지가 남의 프레임에 들어가는 것 자체를 거부해야 한다.</p>
+
 <figure class="fig">
 <svg viewBox="0 0 720 280" role="img" aria-labelledby="f23-30t" xmlns="http://www.w3.org/2000/svg"><title id="f23-30t">클릭재킹의 화면 겹치기와 X-Frame-Options의 차단</title>
 <text x="170" y="22" class="t-c t-b">헤더 없음: 투명 프레임 겹치기</text>
@@ -1376,6 +1435,8 @@ if (o2 == null) { response.sendError(404); return; }</code></pre>
 <figcaption><b>그림 23-31</b> HSTS(HTTP Strict Transport Security). 서버 쪽 301 리다이렉트만으로는 첫 요청이 평문으로 나가므로 중간자가 끼어들 틈이 있다. HSTS는 그 첫 평문 요청을 브라우저 안에서 없앤다.</figcaption>
 </figure>
 
+<p><strong>SSL(Secure Sockets Layer) 스트리핑(SSL Stripping)은 사용자가 http://로 접속하는 순간을 중간자가 잡아, 서버와는 HTTPS로 통신하면서 사용자 쪽에는 HTTPS 링크와 리다이렉트를 HTTP로 바꿔 보내 계속 평문으로 붙잡아 두는 공격이다.</strong> 이름의 SSL은 TLS의 전신으로, 관습상 이름에 남았다. <strong>HSTS는 서버가 "이 도메인은 정해진 기간 동안 HTTPS로만 접속하라"고 응답 헤더로 지시하고, 브라우저가 그 기간 동안 http:// 요청을 보내기 전에 https://로 바꾸는 정책이다.</strong></p>
+
 <h3>X-Content-Type-Options와 MIME 스니핑</h3>
 
 <figure class="fig">
@@ -1404,7 +1465,7 @@ if (o2 == null) { response.sendError(404); return; }</code></pre>
 <table>
 <thead><tr><th>헤더</th><th>예</th><th>막는 위협</th></tr></thead>
 <tbody>
-<tr><th>Strict-Transport-Security</th><td><code>max-age=31536000; includeSubDomains</code></td><td>SSL 스트리핑(SSL Stripping), 평문 접속, 인증서 오류 무시</td></tr>
+<tr><th>Strict-Transport-Security</th><td><code>max-age=31536000; includeSubDomains</code><br>preload 목록 등록용: <code>max-age=31536000; includeSubDomains; preload</code></td><td>SSL 스트리핑(SSL Stripping), 평문 접속, 인증서 오류 무시</td></tr>
 <tr><th>X-Frame-Options</th><td><code>DENY</code> / <code>SAMEORIGIN</code></td><td>클릭재킹</td></tr>
 <tr><th>X-Content-Type-Options</th><td><code>nosniff</code></td><td>MIME 스니핑을 이용한 스크립트 실행</td></tr>
 <tr><th>Content-Security-Policy</th><td><code>default-src 'self'; frame-ancestors 'none'</code></td><td>XSS 피해, 클릭재킹, 허용하지 않은 외부 리소스 로드</td></tr>
@@ -1436,17 +1497,112 @@ referrer-policy: strict-origin-when-cross-origin</code></pre>
 <ul>
 <li>클릭재킹 대책 = X-Frame-Options(또는 CSP frame-ancestors). HSTS나 nosniff와 짝을 바꿔 낸다.</li>
 <li>HSTS의 max-age 단위는 <strong>초</strong>다. 31536000초 = 365일.</li>
-<li>HSTS는 첫 방문을 보호하지 못한다. 보완책은 preload 목록이다.</li>
+<li>HSTS는 첫 방문을 보호하지 못한다. 보완책은 브라우저에 내장된 preload 목록이다. 목록에 올리려면 유효한 인증서, HTTP에서 HTTPS로의 리다이렉트, 그리고 헤더에 <code>max-age</code> 1년(31536000초) 이상·<code>includeSubDomains</code>·<code>preload</code> 지시어가 모두 있어야 한다(목록 운영 측의 등록 요건이며 바뀔 수 있다). 등록하면 모든 하위 도메인까지 HTTPS가 강제되므로 되돌리기 어렵다.</li>
 <li>X-Content-Type-Options의 유효한 값은 <code>nosniff</code> 하나뿐이다.</li>
 <li>보안 헤더는 브라우저가 집행한다. 공격자가 브라우저가 아닌 도구로 서버를 직접 공격하는 경우(SQL 인젝션 등)에는 효과가 없다.</li>
 </ul>
+</div>
+
+<h3>CORS: 동일 출처 정책을 서버가 골라서 푸는 방법</h3>
+
+<p><strong>CORS(Cross-Origin Resource Sharing, 교차 출처 자원 공유)는 서버가 응답 헤더로 "이 출처의 스크립트는 내 응답을 읽어도 된다"고 밝히면, 브라우저가 동일 출처 정책(SOP, Same-Origin Policy)의 읽기 제한을 그 출처에 한해 풀어 주는 메커니즘이다.</strong> 출처(Origin)는 스킴·호스트·포트 세 가지의 조합이고, 셋 중 하나라도 다르면 다른 출처다(SECTION 13). 보안 헤더 가운데 앞의 것들은 브라우저의 동작을 <em>조이는</em> 헤더인데, CORS 헤더는 반대로 SOP를 <em>푸는</em> 헤더다. 그래서 잘못 쓰면 방어가 아니라 구멍이 된다.</p>
+
+<div class="motive"><strong>왜 등장했나</strong>
+SOP는 다른 출처의 응답을 스크립트가 읽지 못하게 막는다. 그런데 프런트엔드(<code>app.example</code>)와 API 서버(<code>api.example</code>)를 나누는 구성이 흔해지면서, 정당하게 다른 출처의 응답을 읽어야 하는 경우가 생겼다. 예전에는 <code>&lt;script&gt;</code> 태그가 출처 제한을 받지 않는 점을 이용해 응답을 스크립트로 받아 실행하는 우회(JSONP, JSON with Padding: JSON 데이터를 함수 호출로 감싸 스크립트로 보내는 방식)를 썼지만, 이는 상대 서버가 보낸 코드를 내 페이지에서 그대로 실행하는 것이라 위험했다. CORS는 "읽기를 허용할지"를 <strong>응답하는 서버가 명시적으로 선택</strong>하게 만든 표준 방식이다. 남은 문제는 설정 실수다. 허용 출처를 느슨하게 비교하면 아무 사이트나 로그인한 사용자의 데이터를 읽어 간다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 380" role="img" aria-labelledby="f23-c1t" xmlns="http://www.w3.org/2000/svg"><title id="f23-c1t">CORS 사전 요청과 실제 요청의 메시지 순서</title><defs><marker id="a23-c1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="10" width="170" height="44" rx="6" class="bx-plain"/><text x="105" y="30" class="t-c t-b">브라우저</text><text x="105" y="47" class="t-c t-s">app.example 페이지</text>
+<rect x="530" y="10" width="170" height="44" rx="6" class="bx"/><text x="615" y="30" class="t-c t-b">api.example</text><text x="615" y="47" class="t-c t-s">다른 출처의 서버</text>
+<path d="M105 54V372" class="ln-thin"/><path d="M615 54V372" class="ln-thin"/>
+<text x="360" y="74" class="t-c t-s">① 사전 요청: PUT은 단순 요청이 아니므로 브라우저가 먼저 묻는다</text>
+<path d="M105 80H613" class="ln" marker-end="url(#a23-c1)"/>
+<rect x="150" y="88" width="420" height="82" rx="4" class="bx-note"/>
+<text x="160" y="106" class="t-m t-s">OPTIONS /orders HTTP/1.1</text>
+<text x="160" y="124" class="t-m t-s">Origin: https://app.example</text>
+<text x="160" y="142" class="t-m t-s">Access-Control-Request-Method: PUT</text>
+<text x="160" y="160" class="t-m t-s">Access-Control-Request-Headers: content-type</text>
+<text x="360" y="186" class="t-c t-s">② 사전 응답: 이 출처·메서드·헤더를 허용한다</text>
+<path d="M615 192H107" class="ln" marker-end="url(#a23-c1)"/>
+<rect x="150" y="200" width="420" height="82" rx="4" class="bx-proc"/>
+<text x="160" y="218" class="t-m t-s">HTTP/1.1 204 No Content</text>
+<text x="160" y="236" class="t-m t-s">Access-Control-Allow-Origin: https://app.example</text>
+<text x="160" y="254" class="t-m t-s">Access-Control-Allow-Methods: PUT</text>
+<text x="160" y="272" class="t-m t-s">Access-Control-Allow-Headers: content-type</text>
+<text x="360" y="298" class="t-c t-s">③ 실제 요청: 허용이 확인됐을 때만 보낸다</text>
+<path d="M105 304H613" class="ln" marker-end="url(#a23-c1)"/>
+<rect x="150" y="312" width="420" height="26" rx="4" class="bx-plain"/>
+<text x="160" y="330" class="t-m t-s">PUT /orders   Origin: https://app.example</text>
+<text x="360" y="356" class="t-c t-s">④ 응답에도 Allow-Origin이 있어야 스크립트가 응답을 읽는다</text>
+<path d="M615 362H107" class="ln" marker-end="url(#a23-c1)"/>
+</svg>
+<figcaption><b>그림 23-33</b> CORS 사전 요청(Preflight Request). 단순 요청이 아닌 요청은 브라우저가 OPTIONS로 먼저 허용 여부를 묻고, 서버가 허용한 경우에만 실제 요청을 보낸다. 단순 요청은 ①·②를 건너뛰고 바로 ③을 보낸 뒤, ④의 응답 헤더를 보고 스크립트에 응답을 넘길지만 정한다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>구분</th><th>조건·헤더</th><th>브라우저의 동작</th></tr></thead>
+<tbody>
+<tr><th>단순 요청(Simple Request)</th><td>메서드가 GET·HEAD·POST이고, 헤더는 몇 가지 기본 헤더뿐이며, Content-Type이 <code>application/x-www-form-urlencoded</code>·<code>multipart/form-data</code>·<code>text/plain</code> 중 하나</td><td>바로 보낸다. 응답의 <code>Access-Control-Allow-Origin</code>이 내 출처와 맞지 않으면 <strong>응답을 스크립트에 넘기지 않을 뿐</strong>, 요청은 이미 서버에서 처리되었다</td></tr>
+<tr><th>사전 요청이 필요한 요청</th><td>PUT·DELETE 등 다른 메서드, <code>Content-Type: application/json</code>, <code>Authorization</code> 같은 사용자 지정 헤더</td><td>OPTIONS로 먼저 묻는다(그림 23-33). 허용되지 않으면 실제 요청을 보내지 않는다. 결과는 <code>Access-Control-Max-Age</code> 동안 캐시된다</td></tr>
+<tr><th>자격 증명 포함 요청</th><td>스크립트가 쿠키·HTTP 인증을 함께 보내도록 지정(<code>fetch</code>의 <code>credentials: 'include'</code>, XHR의 <code>withCredentials</code>)</td><td>응답에 <code>Access-Control-Allow-Credentials: true</code>가 있고, <code>Access-Control-Allow-Origin</code>이 <code>*</code>가 아닌 <strong>정확한 출처</strong>여야 응답을 넘긴다</td></tr>
+</tbody>
+</table>
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f23-c2t" xmlns="http://www.w3.org/2000/svg"><title id="f23-c2t">요청의 Origin을 그대로 반사하면서 자격 증명을 허용한 CORS 설정의 악용</title><defs><marker id="a23-c2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="b23-c2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="10" width="200" height="44" rx="6" class="bx-cipher"/><text x="120" y="30" class="t-c t-b">피해자 브라우저</text><text x="120" y="47" class="t-c t-s">evil.example 스크립트 실행 중</text>
+<rect x="500" y="10" width="200" height="44" rx="6" class="bx"/><text x="600" y="30" class="t-c t-b">api.example</text><text x="600" y="47" class="t-c t-s">잘못된 CORS 설정</text>
+<path d="M120 54V222" class="ln-thin"/><path d="M600 54V222" class="ln-thin"/>
+<text x="360" y="74" class="t-c t-s">① 로그인된 사용자의 쿠키와 함께 요청(credentials: 'include')</text>
+<path d="M120 80H598" class="ln-bad" marker-end="url(#b23-c2)"/>
+<rect x="160" y="88" width="400" height="46" rx="4" class="bx-note"/>
+<text x="170" y="106" class="t-m t-s">GET /me   Origin: https://evil.example</text>
+<text x="170" y="124" class="t-m t-s">Cookie: SID=(피해자의 세션)</text>
+<text x="360" y="154" class="t-c t-s">② 서버가 요청의 Origin을 검사 없이 그대로 되돌려 준다</text>
+<path d="M600 160H122" class="ln" marker-end="url(#a23-c2)"/>
+<rect x="160" y="168" width="400" height="46" rx="4" class="bx-cipher"/>
+<text x="170" y="186" class="t-m t-s">Access-Control-Allow-Origin: https://evil.example</text>
+<text x="170" y="204" class="t-m t-s">Access-Control-Allow-Credentials: true</text>
+<text x="360" y="244" class="t-c t-sb">③ 브라우저가 응답을 넘겨 주고, 스크립트는 피해자의 개인정보를 공격자 서버로 보낸다</text>
+<text x="360" y="268" class="t-c t-s">대책: 허용 출처를 정확히 일치하는 목록과 비교 · null 출처 거부 · 접미사 비교 금지</text>
+<text x="360" y="288" class="t-c t-s">출처 반사는 "*와 자격 증명을 함께 쓸 수 없다"는 브라우저 규칙을 사실상 무력화한다</text>
+</svg>
+<figcaption><b>그림 23-34</b> 출처 반사(Origin Reflection)와 자격 증명 허용이 겹친 설정. CSRF와 달리 공격자는 요청을 보내는 데 그치지 않고 <strong>응답을 읽는다</strong>. 세션 쿠키가 SameSite=None이어서 교차 사이트 요청에 실리는 경우를 가정했다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>흔한 설정 실수</th><th>왜 위험한가</th></tr></thead>
+<tbody>
+<tr><td>요청의 <code>Origin</code>을 그대로 <code>Access-Control-Allow-Origin</code>에 반사하고 <code>Allow-Credentials: true</code></td><td>모든 사이트가 로그인한 사용자의 응답을 읽는다(그림 23-34)</td></tr>
+<tr><td><code>Origin: null</code> 허용</td><td>샌드박스(Sandbox) 처리된 iframe, <code>file:</code> 문서 등은 출처가 <code>null</code>로 보내진다. 공격자도 이런 문서를 만들어 <code>null</code> 출처를 낼 수 있다</td></tr>
+<tr><td>접미사·접두사 문자열 비교(<code>endsWith("example.com")</code>), 점을 이스케이프하지 않은 정규식</td><td><code>evilexample.com</code>, <code>example.com.evil.net</code> 같은 공격자 도메인이 통과한다</td></tr>
+<tr><td>목록에서 고른 출처를 돌려주면서 <code>Vary: Origin</code>을 빠뜨림</td><td>중간 캐시가 한 출처용 응답을 다른 출처에 재사용해 허용·거부가 뒤섞인다</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li><strong>CORS는 접근통제가 아니다.</strong> 브라우저가 "다른 출처의 스크립트에게 응답을 보여 줄지"를 정하는 읽기 허용 규칙이다. curl 같은 비브라우저 클라이언트는 CORS 헤더를 무시하므로, API의 인증·인가는 서버가 따로 해야 한다.</li>
+<li>CORS는 CSRF 대책이 아니다. 단순 요청(폼으로 보낼 수 있는 POST 등)은 사전 요청 없이 서버에 도착해 처리된다. 막히는 것은 응답을 읽는 단계뿐이다.</li>
+<li><code>Access-Control-Allow-Origin: *</code>는 자격 증명 포함 요청에 쓸 수 없다. 이때는 정확한 출처 하나를 돌려줘야 한다.</li>
+<li>CORS 헤더는 SOP를 <strong>완화</strong>한다. "CORS를 설정해 보안을 강화했다"는 진술은 틀린 방향이다.</li>
+</ul>
+</div>
+
+<div class="deep"><strong>심화 — 사전 요청은 왜 있고, <code>*</code>는 왜 자격 증명과 함께 쓸 수 없나</strong>
+<p>CORS 이전에도 브라우저는 다른 출처로 요청을 <b>보내는 것</b>은 허용했다. HTML 폼은 GET·POST를 세 가지 Content-Type으로 어느 사이트에나 보낼 수 있었고, 서버들은 이 사실을 전제로 만들어져 있었다. 단순 요청의 조건이 정확히 "폼으로 보낼 수 있던 요청"인 이유가 여기 있다. 이런 요청은 CORS가 생겨도 새로운 위험을 더하지 않으므로 바로 보낸다.</p>
+<p>반대로 PUT·DELETE, JSON 본문, 사용자 지정 헤더는 예전 브라우저가 다른 출처로 보낼 방법이 없던 요청이다. 그래서 오래된 서버는 "이런 요청은 같은 출처의 내 스크립트만 보낼 수 있다"고 암묵적으로 믿고 있을 수 있다. 사전 요청은 이 믿음을 깨지 않기 위한 장치다. 서버가 CORS를 알고 명시적으로 허용했을 때만 새 종류의 요청이 나간다. 즉 사전 요청은 공격 방어 장치라기보다 <b>하위 호환을 지키는 동의 절차</b>다.</p>
+<p><code>Access-Control-Allow-Origin: *</code>는 "누구에게 보여 줘도 되는 공개 자원"이라는 뜻이다. 자격 증명이 실린 요청의 응답은 사용자마다 다른 개인 데이터다. 둘을 함께 허용하면 세상의 모든 사이트가 방문자의 로그인 상태로 그 데이터를 읽을 수 있게 된다. 그래서 표준은 자격 증명 포함 요청에 대해 <code>*</code>를 와일드카드로 인정하지 않고(Allow-Methods·Allow-Headers의 <code>*</code>도 마찬가지), 서버가 출처를 하나 정확히 지목하게 한다. 출처 반사 설정은 서버가 이 지목을 기계적으로 해 버려 규칙의 취지를 무너뜨린다.</p>
 </div>
 
 <!-- ====================================================== 12 -->
 <h2 id="s12">12. 웹 로그 분석</h2>
 
 <div class="motive"><strong>왜 필요한가</strong>
-방어가 완벽할 수 없으므로 공격이 있었는지, 성공했는지, 어디까지 갔는지를 사후에 확인할 수단이 필요하다. 웹 서버의 접근 로그(access log)는 모든 요청을 한 줄씩 남기는 가장 기본적인 증거다. 다만 기본 형식은 <strong>요청 줄·상태 코드·크기·Referer·User-Agent</strong>만 남기므로 POST 본문, 쿠키, 응답 내용은 보이지 않는다. 그래서 접근 로그로 "의심 지점"을 찾고, 애플리케이션 로그·WAF 로그·파일 시스템 흔적(새로 생긴 스크립트 파일)으로 보완한다. 로그 파일의 보관·순환과 grep·awk 사용법은 SECTION 17을 참고한다.
+방어가 완벽할 수 없으므로 공격이 있었는지, 성공했는지, 어디까지 갔는지를 사후에 확인할 수단이 필요하다. 웹 서버의 접근 로그(access log)는 모든 요청을 한 줄씩 남기는 가장 기본적인 증거다. 다만 널리 쓰는 Common·Combined 형식은 <strong>요청 줄·상태 코드·크기</strong>(Combined는 <strong>Referer·User-Agent</strong>까지)만 남기므로 POST 본문, 쿠키, 응답 내용은 보이지 않는다. 그래서 접근 로그로 "의심 지점"을 찾고, 애플리케이션 로그·WAF 로그·파일 시스템 흔적(새로 생긴 스크립트 파일)으로 보완한다. 로그 파일의 보관·순환과 grep·awk 사용법은 SECTION 17을 참고한다.
 </div>
 
 <h3>Combined 로그 형식</h3>
@@ -1470,7 +1626,7 @@ referrer-policy: strict-origin-when-cross-origin</code></pre>
 <text x="30" y="210" class="t-m t-s">LogFormat "%h %l %u %t \"%r\" %&gt;s %b \"%{Referer}i\" \"%{User-Agent}i\"" combined</text>
 <text x="30" y="227" class="t-s">공백으로 나누면 $1 IP · $4~$5 시각 · $6~$8 요청 줄 · $9 상태 코드 · $10 바이트 (awk 기준)</text>
 </svg>
-<figcaption><b>그림 23-33</b> Combined 로그 형식(Combined Log Format)의 필드. 앞의 일곱 필드까지가 Common 형식이고, Combined는 Referer와 User-Agent를 더한다. 이 한 줄만으로 "작은따옴표(%27) 하나에 서버 오류(500)"라는 SQL 인젝션 탐색 흔적을 읽을 수 있다.</figcaption>
+<figcaption><b>그림 23-35</b> Combined 로그 형식(Combined Log Format)의 필드. 앞의 일곱 필드까지가 Common 형식이고, Combined는 Referer와 User-Agent를 더한다. 이 한 줄만으로 "작은따옴표(%27) 하나에 서버 오류(500)"라는 SQL 인젝션 탐색 흔적을 읽을 수 있다.</figcaption>
 </figure>
 
 <h3>URL 디코딩부터</h3>
@@ -1578,7 +1734,7 @@ referrer-policy: strict-origin-when-cross-origin</code></pre>
 <text x="365" y="178" class="t-c t-s">분석 순서: 의심 줄 찾기 → 같은 IP·세션으로 앞뒤 요청 묶기 → 상태 코드·크기로 성공 판단</text>
 <text x="365" y="200" class="t-c t-s">→ 첫 침입 시점과 경로 확정 → 서버의 파일·계정 변경 확인(SECTION 17·28)</text>
 </svg>
-<figcaption><b>그림 23-34</b> 여러 로그 줄을 시간 순서로 엮은 공격 흐름(예시는 서로 다른 IP의 로그를 한 시나리오로 단순화했다). 한 줄 한 줄보다 "상태 코드가 바뀐 지점"이 침입 시점을 알려 준다.</figcaption>
+<figcaption><b>그림 23-36</b> 여러 로그 줄을 시간 순서로 엮은 공격 흐름(예시는 서로 다른 IP의 로그를 한 시나리오로 단순화했다). 한 줄 한 줄보다 "상태 코드가 바뀐 지점"이 침입 시점을 알려 준다.</figcaption>
 </figure>
 
 <pre><code>$ grep -Ei "union|select|%27|information_schema|sleep\(" access.log     # SQL 인젝션 후보
@@ -1625,7 +1781,7 @@ $ awk '$9 == 404 {print $1}' access.log | sort | uniq -c | sort -rn | head   # �
 <text x="20" y="254" class="t-s">배치 형태: 리버스 프록시형(앞단 장비·인라인) · 호스트 기반(웹 서버 모듈, 예: ModSecurity) · 클라우드형(DNS를 WAF 사업자로 돌림)</text>
 <text x="20" y="276" class="t-s">운영: 처음엔 탐지 모드로 오탐을 조정한 뒤 차단 모드로 · 규칙 집합 예: OWASP CRS(Core Rule Set)</text>
 </svg>
-<figcaption><b>그림 23-35</b> WAF의 위치와 검사 단계. WAF는 7계층(HTTP)에서 요청을 해석한다. 정규화를 먼저 하지 않으면 같은 공격의 다른 표기를 놓친다.</figcaption>
+<figcaption><b>그림 23-37</b> WAF의 위치와 검사 단계. WAF는 7계층(HTTP)에서 요청을 해석한다. 정규화를 먼저 하지 않으면 같은 공격의 다른 표기를 놓친다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -1642,7 +1798,7 @@ $ awk '$9 == 404 {print $1}' access.log | sort | uniq -c | sort -rn | head   # �
 <text x="20" y="184" class="t-s">%2555nion → (1회 디코딩) %55nion → (2회) Union. %55 = 'U'</text>
 <text x="20" y="208" class="t-s">한계: 정규화 규칙이 백엔드의 해석과 다르면 그 차이로 다시 우회된다 → WAF는 보조 수단</text>
 </svg>
-<figcaption><b>그림 23-36</b> 시그니처 우회와 정규화. 같은 공격을 다른 모양으로 쓰는 변형이 많아, WAF는 검사 전에 입력을 표준 형태로 바꾼다. <code>/**/</code>는 SQL에서 공백처럼 쓰이는 주석이다.</figcaption>
+<figcaption><b>그림 23-38</b> 시그니처 우회와 정규화. 같은 공격을 다른 모양으로 쓰는 변형이 많아, WAF는 검사 전에 입력을 표준 형태로 바꾼다. <code>/**/</code>는 SQL에서 공백처럼 쓰이는 주석이다.</figcaption>
 </figure>
 
 <div class="tbl-wrap">
@@ -1650,7 +1806,7 @@ $ awk '$9 == 404 {print $1}' access.log | sort | uniq -c | sort -rn | head   # �
 <thead><tr><th>구분</th><th>네트워크 방화벽</th><th>IPS</th><th>웹 방화벽(WAF)</th></tr></thead>
 <tbody>
 <tr><th>보는 계층</th><td>3·4계층(IP, 포트)</td><td>3~7계층 패킷 패턴</td><td>7계층 HTTP 의미(URI, 파라미터, 쿠키, 본문)</td></tr>
-<tr><th>HTTPS</th><td>상관없음(포트만)</td><td>복호화(Decryption) 없이는 내용을 못 봄</td><td>TLS(Transport Layer Security)를 종료하거나 인증서를 받아 복호화해 검사</td></tr>
+<tr><th>HTTPS</th><td>상관없음(포트만)</td><td>복호화(Decryption) 없이는 내용을 못 봄</td><td>TLS(Transport Layer Security)를 종료(리버스 프록시)해 복호화한 뒤 검사. 인증서에는 공개키(Public Key)만 있어 그것으로는 복호화할 수 없다. 서버 개인키(Private Key)만 받아 미러링(Mirroring) 트래픽을 수동으로 복호화하는 방식은 RSA 키 교환에서만 통하고, ECDHE(Elliptic Curve Diffie-Hellman Ephemeral) 키 교환이나 TLS 1.3에서는 세션 키가 일회용 키로 합의되어(전방향 안전성[PFS, Perfect Forward Secrecy]) 쓸 수 없다(SECTION 20)</td></tr>
 <tr><th>막는 것</th><td>허용하지 않은 포트·주소</td><td>알려진 익스플로잇, 웜, 스캔</td><td>SQL 인젝션, XSS, 경로 조작, 업로드 공격, 정보 유출 응답</td></tr>
 <tr><th>못 막는 것</th><td>열린 포트 안의 공격</td><td>복잡한 HTTP 변형</td><td>비즈니스 논리 결함(IDOR, 가격 변조), 정상 모양의 공격</td></tr>
 </tbody>
@@ -1682,14 +1838,14 @@ $ awk '$9 == 404 {print $1}' access.log | sort | uniq -c | sort -rn | head   # �
 <li><strong>HTTP</strong>: 텍스트·요청-응답·무상태. 요청 = 요청 줄 + 헤더 + 빈 줄 + 본문. GET 파라미터는 URI(로그에 남음), POST는 본문(로그에 없음, 암호화도 아님). 위험 메서드 PUT·DELETE·TRACE(XST). 401 인증 필요, 403 금지, 404 없음, 500 서버 오류.</li>
 <li><strong>세션</strong>: 세션 ID = 임시 비밀번호. 난수·쿠키 전달·Secure·HttpOnly·SameSite·로그인 시 재발급·서버 측 폐기.</li>
 <li><strong>OWASP 2021</strong>: A01 접근통제 실패 · A02 암호화 실패 · A03 인젝션(XSS 포함) · A04 안전하지 않은 설계 · A05 보안 구성 오류(XXE 포함) · A06 취약·오래된 구성요소 · A07 식별·인증 실패 · A08 소프트웨어·데이터 무결성 실패(역직렬화 포함) · A09 로깅·모니터링 실패 · A10 SSRF. 신설은 A04·A08·A10.</li>
-<li><strong>SQL 인젝션</strong>: <code>' OR '1'='1</code>, <code>admin'-- </code>로 인증 우회. 오류 기반·UNION 기반(ORDER BY로 컬럼 수)·블라인드(불리언·시간). 근본 대책 Prepared Statement, 식별자는 허용 목록, 오류 숨김, DB 최소 권한.</li>
+<li><strong>SQL 인젝션</strong>: <code>' OR '1'='1</code>, <code>admin'-- </code>로 인증 우회. 오류 기반·UNION 기반(ORDER BY로 컬럼 수)·블라인드(불리언·시간). 통로로 나누면 인밴드(오류·UNION)·추론형(블라인드)·대역 외(DNS·HTTP로 유출). 근본 대책 Prepared Statement, 식별자는 허용 목록, 오류 숨김, DB 최소 권한.</li>
 <li><strong>XSS</strong>: 저장형(서버 저장, 조회자 전체)·반사형(링크, 응답에 반사)·DOM 기반(브라우저 스크립트, #은 서버에 안 감). 근본 대책 출력 인코딩, 보조 CSP·HttpOnly.</li>
 <li><strong>CSRF</strong>: 피해자 브라우저가 쿠키를 자동 첨부한 위조 요청. 대책 CSRF 토큰, SameSite, 재인증, Origin 검사. HttpOnly는 무관.</li>
 <li><strong>SSRF</strong>: 서버가 공격자 URL을 대신 요청 → 내부망·메타데이터. 대책 목적지 허용 목록, IP 해석 후 내부 대역 차단, 리다이렉트 제한.</li>
 <li><strong>파일</strong>: 업로드 → 웹셸(허용 확장자, 웹 루트 밖, 이름 재생성, 실행 권한 제거). 다운로드 → <code>../</code> 경로 조작(정규화 후 기준 디렉터리 확인, ID 매핑). 디렉터리 리스팅 → <code>Options -Indexes</code>.</li>
 <li><strong>명령 삽입</strong>: <code>; | &amp;&amp; ` $( )</code>. 셸을 거치지 않는 API, 형식 허용 목록, escapeshellarg.</li>
 <li><strong>세션 고정</strong>: 공격자가 아는 ID로 피해자가 로그인 → 로그인 시 재발급이 정답. <strong>접근통제</strong>: IDOR·강제 브라우징·파라미터 변조(Parameter Tampering) → 요청마다 서버가 소유·권한 확인.</li>
-<li><strong>보안 헤더</strong>: HSTS(SSL 스트리핑, max-age 초, 첫 방문은 preload) · X-Frame-Options(클릭재킹, DENY/SAMEORIGIN) · X-Content-Type-Options(nosniff) · CSP.</li>
+<li><strong>보안 헤더</strong>: HSTS(SSL 스트리핑, max-age 초, 첫 방문은 preload) · X-Frame-Options(클릭재킹, DENY/SAMEORIGIN) · X-Content-Type-Options(nosniff) · CSP. <strong>CORS</strong>는 SOP를 서버가 골라서 <em>푸는</em> 헤더(접근통제 아님). 단순 요청 외에는 OPTIONS 사전 요청, 자격 증명 포함 요청에는 <code>*</code> 불가·정확한 출처 + Allow-Credentials. 출처 반사·null 허용·접미사 비교가 흔한 실수.</li>
 <li><strong>로그</strong>: Combined = IP·identd·사용자·시각·요청 줄·상태·바이트·Referer·UA. 디코딩 → 패턴 → 상태·크기로 성공 판단 → 앞뒤 추적. POST 본문은 없다.</li>
 <li><strong>WAF</strong>: 7계층, TLS 종료 후 정규화 → 시그니처(부정)·허용 목록(긍정). 가상 패치. 논리 결함은 못 본다.</li>
 </ul>

@@ -53,7 +53,7 @@
     <li>두 스캔 모두 닫힌 포트로부터 RST/ACK를 받으면 그 포트를 닫힌 것으로 판정한다.</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
-    <p><span class="ans-key">정답 ①</span> SYN 스캔은 SYN/ACK를 받으면 ACK 대신 RST(Reset)를 보내 연결을 완성하지 않는다. 그래서 half-open 스캔이라 부른다.</p>
+    <p><span class="ans-key">정답 ①</span> SYN 스캔은 SYN/ACK를 받으면 ACK 대신 RST(Reset)를 보내 연결을 완성하지 않는다. 그래서 TCP SYN 스캔(TCP SYN Scan)을 반개방(half-open) 스캔이라고도 부른다.</p>
     <ul>
       <li>① 틀리다. 설명한 동작(ACK로 연결 완성 후 RST)은 TCP connect 스캔(TCP Connect Scan)이다. SYN 스캔은 두 번째 패킷만 보고 판정한 뒤 RST를 보낸다.</li>
       <li>② 옳다. connect()는 일반 사용자도 호출할 수 있다. SYN 스캔은 원시 소켓(Socket)으로 패킷을 직접 만들어야 하므로 root 권한이 필요하다.</li>
@@ -85,7 +85,7 @@
       <li>① 틀리다. 5행에서 스캐너가 보낸 것은 ACK가 아니라 RST이다. 핸드셰이크가 완료되지 않았다.</li>
       <li>② 틀리다. 반대이다. 21번은 <code>[R.]</code>(RST/ACK)로 닫혔고, 25번은 <code>[S.]</code>(SYN/ACK)로 열렸다.</li>
       <li>③ 틀리다. SYN을 보내는 쪽은 10.1.1.50이고, 목적지 포트가 21, 25, 110으로 바뀌어 간다. 한 포트에 SYN을 퍼붓는 Flood가 아니라 여러 포트를 훑는 스캔이다.</li>
-      <li>④ 옳다. 같은 출발지 포트(61001)와 같은 seq(774001)로 목적지 포트만 바꾸는 것도 스캔 도구의 전형적인 모양이다.</li>
+      <li>④ 옳다. 이 덤프에서는 같은 출발지 포트(61001)와 같은 seq(774001)로 목적지 포트만 바꾼다. 정상 클라이언트는 연결마다 출발지 포트와 seq를 새로 고르므로 스캔 도구가 만든 패킷이라는 강한 단서이다(도구와 설정에 따라 탐침마다 바뀔 수도 있다).</li>
     </ul>
     <p>관련 개념: tcpdump 플래그 표기는 S(SYN), S.(SYN/ACK), R(RST), R.(RST/ACK), F(FIN), P(PSH[Push]), U(URG[Urgent]), .(ACK)이다. 마지막 행의 110번은 아직 응답이 없으므로 이 덤프만으로는 판정할 수 없다.</p>
   </details>
@@ -129,7 +129,7 @@
       <li>③ 옳다. 크리스마스 트리처럼 불을 켠 모양이라는 데서 이름이 붙었고, SYN·ACK·RST는 켜지 않는다.</li>
       <li>④ 틀리다. 모든 플래그를 켜는 것은 Xmas 스캔의 정의가 아니다. SYN과 RST가 섞이면 응답 규칙이 달라진다.</li>
     </ul>
-    <p>관련 개념: FIN 스캔(FIN Scan)은 FIN 하나, NULL 스캔은 아무것도, Xmas 스캔은 FIN·PSH·URG. 세 스캔 모두 SYN·ACK·RST가 없는 패킷이어야 RFC 793의 "닫힌 포트는 RST, 열린 포트는 무시" 규칙이 적용된다.</p>
+    <p>관련 개념: FIN 스캔(FIN Scan)은 FIN 하나, NULL 스캔은 아무것도, Xmas 스캔은 FIN·PSH·URG. 세 스캔 모두 SYN·ACK·RST가 없는 패킷이어야 RFC 793(현행 RFC 9293)의 "닫힌 포트는 RST, 열린 포트는 무시" 규칙이 적용된다. 표준은 LISTEN 상태가 SYN도 ACK도 RST도 없는 세그먼트(Segment)를 받으면 그냥 버리고, CLOSED 상태는 RST가 아닌 모든 세그먼트에 RST로 답하도록 정했다. Windows 계열은 이 규칙과 달리 열린 포트도 RST를 보내므로 세 스캔이 통하지 않는다.</p>
   </details>
 </section>
 
@@ -183,7 +183,7 @@
       <li>① 틀리다. RST는 TCP의 응답이다. UDP에는 플래그도 RST도 없다.</li>
       <li>② 틀리다. Echo Reply는 Echo Request(ping)에 대한 응답으로, 포트와 관계가 없다.</li>
       <li>③ 틀리다. Time Exceeded는 TTL(Time To Live)이 0이 되었을 때 라우터(Router)가 보내는 메시지로, traceroute가 이용한다.</li>
-      <li>④ 옳다. type 3의 다른 코드(1, 2, 9, 10, 13)가 오면 필터링으로 본다.</li>
+      <li>④ 옳다. type 3의 다른 코드(0, 1, 2, 9, 10, 13)가 오면 필터링으로 본다.</li>
     </ul>
     <p>관련 개념: UDP 스캔(UDP Scan)은 닫힌 포트만 확실한 응답을 준다. 열린 포트는 응용이 응답하지 않으면 조용하므로 open|filtered가 되고, ICMP 오류의 발송 속도 제한 때문에 스캔이 매우 느리다.</p>
   </details>
@@ -236,7 +236,7 @@
       <li>① 옳다. UDP 스캔에서 open은 대상의 응용이 UDP로 응답한 경우에만 확정된다. DNS(Domain Name System)는 질의를 받으면 응답하므로 open이 나오기 쉽다.</li>
       <li>② 옳다. UDP 스캔의 closed는 ICMP type 3 code 3을 받았다는 뜻이다.</li>
       <li>③ 틀리다. 응답이 없어서 열렸는지 막혔는지 모를 때 open|filtered가 된다. TFTP(Trivial File Transfer Protocol)처럼 엉뚱한 요청에 답하지 않는 서비스에서 흔하다.</li>
-      <li>④ 옳다. UDP 스캔에서 filtered는 type 3의 다른 코드(1, 2, 9, 10, 13)를 받았을 때 나온다. 방화벽이 관리 금지 메시지를 보낸 경우가 대표적이다.</li>
+      <li>④ 옳다. UDP 스캔에서 filtered는 type 3의 다른 코드(0, 1, 2, 9, 10, 13)를 받았을 때 나온다. 방화벽이 관리 금지 메시지를 보낸 경우가 대표적이다.</li>
     </ul>
     <p>관련 개념: UDP 스캔의 네 판정을 "UDP 응답 = open, code 3 = closed, 다른 type 3 = filtered, 무응답 = open|filtered"로 정리해 둔다.</p>
   </details>
@@ -257,7 +257,7 @@
       <li>① 틀리다. 스니핑은 엿보기만 하는 수동적 공격이다. 패킷을 보내지 않으므로 흔적이 거의 남지 않는다.</li>
       <li>② 틀리다. 스위치(Switch)는 목적지 포트로만 프레임(Frame)을 보내므로 남의 프레임이 애초에 오지 않는다. 그래서 MAC(Media Access Control) 플러딩이나 ARP 스푸핑(ARP Spoofing) 같은 추가 기법이 필요하다.</li>
       <li>③ 틀리다. 설명은 일반 모드의 동작이다. 무차별 모드(Promiscuous Mode)는 목적지와 관계없이 받은 프레임을 모두 올린다.</li>
-      <li>④ 옳다. 텔넷 → SSH(Secure Shell), FTP(File Transfer Protocol) → SFTP(SSH File Transfer Protocol), HTTP(HyperText Transfer Protocol) → HTTPS(HTTP over TLS)처럼 평문(Plaintext) 프로토콜을 바꾸는 것이 핵심 대응이다.</li>
+      <li>④ 옳다. 텔넷 → SSH(Secure Shell), FTP(File Transfer Protocol) → SFTP(SSH File Transfer Protocol), HTTP(HyperText Transfer Protocol) → HTTPS(HTTP over TLS[Transport Layer Security])처럼 평문(Plaintext) 프로토콜을 바꾸는 것이 핵심 대응이다.</li>
     </ul>
     <p>관련 개념: 허브(Hub) 환경에서는 무차별 모드만으로 충분했지만 스위치가 보급되면서 공격자는 트래픽을 자기에게 끌어오는 스푸핑 기법과 결합하게 되었다.</p>
   </details>
@@ -317,7 +317,7 @@
   <details class="ans"><summary>정답과 해설</summary>
     <p><span class="ans-key">정답 ④</span> ARP는 같은 브로드캐스트 도메인(Broadcast Domain) 안에서만 동작하므로 ARP 스푸핑도 같은 LAN 안에서만 가능하다.</p>
     <ul>
-      <li>① 옳다. 많은 운영체제가 요청하지 않은 응답(gratuitous ARP 포함)도 받아들여 캐시를 갱신한다.</li>
+      <li>① 옳다. 많은 운영체제가 요청하지 않은 응답도 받아들여 캐시를 갱신한다. 대표가 GARP(Gratuitous ARP)로, NIC 교체나 이중화 장비 절체로 같은 IP의 MAC이 바뀐 것을 이웃에게 빨리 알리려는 정상 기능이다. 인증이 없으니 공격자의 위조 응답도 똑같이 반영된다.</li>
       <li>② 옳다. 중간자 위치에서 엿보고 고친 뒤 전달하면 연결이 끊기지 않는다. 전달을 멈추면 서비스 거부가 된다.</li>
       <li>③ 옳다. 게이트웨이의 MAC이 다른 호스트의 MAC과 같아진 것은 그 호스트가 게이트웨이로 위장하고 있다는 강한 증거이다.</li>
       <li>④ 틀리다. ARP 프레임은 라우터를 넘지 못한다. 원격 공격자는 먼저 그 LAN의 호스트를 장악해야 한다.</li>
@@ -368,7 +368,7 @@ Interface: 10.10.5.21 --- 0x4
     <ul>
       <li>① 적절하지 않다. 공격자는 위조 응답을 주기적으로 보내므로 만료 시간을 늘려도 오염을 막지 못한다.</li>
       <li>② 적절하다. 정적 항목은 ARP 응답으로 바뀌지 않는다. 재부팅 후 유지와 관리 부담이 한계이다.</li>
-      <li>③ 적절하다. DAI는 DHCP(Dynamic Host Configuration Protocol) 스누핑(Snooping)이 만든 IP–MAC–포트 바인딩 표와 맞지 않는 ARP 패킷을 버린다.</li>
+      <li>③ 적절하다. DAI는 DHCP(Dynamic Host Configuration Protocol) 스누핑(Snooping)이 만든 IP–MAC–포트 바인딩(Binding) 표와 맞지 않는 ARP 패킷을 버린다.</li>
       <li>④ 적절하다. 탐지 수단이다. 막지는 못하지만 공격 사실과 공격자 MAC을 알려 준다.</li>
     </ul>
     <p>관련 개념: ARP 스푸핑 대응은 "고정(정적 ARP)", "검사(DAI)", "감시(arpwatch)", "무력화(암호화)"의 네 갈래로 정리한다.</p>
@@ -408,7 +408,7 @@ Interface: 10.10.5.21 --- 0x4
       <li>③ 틀리다. 이 공격은 서버의 ISN을 예측할 수 있어야 성립한다. ISN 무작위화(RFC 1948, RFC 6528)가 핵심 대책이다.</li>
       <li>④ 틀리다. 패스워드를 요구하면 공격자는 보이지 않는 응답 속에서 인증까지 통과해야 하므로 사실상 불가능하다. IP만으로 신뢰하는 구조가 이 공격의 전제이다.</li>
     </ul>
-    <p>관련 개념: IP 스푸핑 대응은 경계 라우터의 Ingress·Egress 필터링(Egress Filtering, BCP 38), ISN 무작위화, rlogin·rsh와 .rhosts 같은 IP 기반 신뢰의 제거이다.</p>
+    <p>관련 개념: IP 스푸핑 대응은 경계 라우터의 Ingress 필터링(Ingress Filtering)·Egress 필터링(Egress Filtering), BCP 38(RFC 2827, ISP가 고객망에서 들어오는 패킷의 출발지를 검사하는 ingress 필터링 권고. BCP는 Best Current Practice), ISN 무작위화, rlogin·rsh와 .rhosts 같은 IP 기반 신뢰의 제거이다.</p>
   </details>
 </section>
 
@@ -422,7 +422,7 @@ Interface: 10.10.5.21 --- 0x4
     <li>질의마다 출발지 포트를 무작위로 바꾸면 공격자가 맞혀야 할 경우의 수가 크게 늘어나며, 근본 대책으로는 응답에 전자서명을 붙이는 DNSSEC이 있다.</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
-    <p><span class="ans-key">정답 ④</span> 트랜잭션 ID(16비트)에 출발지 포트의 무작위성을 더하면 추측이 훨씬 어려워지고, DNSSEC(DNS Security Extensions)은 응답 자체의 위조를 서명 검증으로 막는다.</p>
+    <p><span class="ans-key">정답 ④</span> 트랜잭션 ID(16비트)에 출발지 포트의 무작위성(Randomness)을 더하면 추측이 훨씬 어려워지고, DNSSEC(DNS Security Extensions)은 응답 자체의 위조를 서명 검증으로 막는다.</p>
     <ul>
       <li>① 틀리다. ID와 포트가 맞는 첫 응답을 받아들이고 나머지는 버린다. 그래서 공격자는 진짜 서버보다 먼저 응답하려 한다.</li>
       <li>② 틀리다. 트랜잭션 ID는 16비트, 곧 65,536가지뿐이다. 이것만으로는 대량의 위조 응답으로 맞힐 수 있었다.</li>
@@ -448,10 +448,10 @@ Interface: 10.10.5.21 --- 0x4
     <ul>
       <li>① 틀리다. ARP 스푸핑은 라우팅 테이블이 아니라 ARP 캐시(ARP Cache)를 오염시킨다. 지문에 ICMP 메시지와 라우팅 테이블이 나오므로 해당하지 않는다.</li>
       <li>② 틀리다. type 3은 목적지 도달 불가이다. icmp_echo_ignore_all은 ping 응답을 끄는 설정으로 리다이렉트와 관계없다.</li>
-      <li>③ 옳다. 라우터가 아닌 호스트는 send_redirects=0으로 송신도 끄고, 경계에서 외부발 type 5를 차단한다.</li>
+      <li>③ 옳다. 보기 중 공격과 설정이 모두 맞는 유일한 짝이다. 다만 포워딩을 하지 않는 호스트는 <code>all</code>과 인터페이스 값 중 하나라도 1이면 리다이렉트를 받고 호스트의 기본값이 1이므로, 실무에서는 <code>net.ipv4.conf.default.accept_redirects</code>와 각 인터페이스 값도 0으로 둔다. 라우터가 아닌 호스트는 send_redirects=0으로 송신도 끄고, 경계에서 외부발 type 5를 차단한다.</li>
       <li>④ 틀리다. 소스 라우팅은 송신자가 패킷 안에 경로를 지정하는 IP 옵션이다. 그 설정은 소스 라우팅 패킷을 거부하는 것으로, 지문의 공격과 다르다.</li>
     </ul>
-    <p>관련 개념: 무엇이 오염되는지로 구별한다. ARP 스푸핑 = ARP 캐시, ICMP 리다이렉트 = 라우팅 테이블, DNS 캐시 포이즈닝(DNS Cache Poisoning) = DNS 서버 캐시.</p>
+    <p>관련 개념: ICMP 리다이렉트(type 5)는 원래 라우터가 같은 링크의 더 나은 다음 홉을 호스트에게 알려 주는 정상 메시지이다(RFC 792). 메시지에 인증이 없고 출발지 IP는 위조할 수 있으므로, 호스트는 리다이렉트 수신 자체를 끄는 것이 안전하다. 무엇이 오염되는지로 구별한다. ARP 스푸핑 = ARP 캐시, ICMP 리다이렉트 = 라우팅 테이블, DNS 캐시 포이즈닝(DNS Cache Poisoning) = DNS 서버 캐시.</p>
   </details>
 </section>
 
@@ -493,7 +493,7 @@ S → C : seq=7000, ack=2012, len=40, flags [P.]</code></pre>
       <li>① 옳다. 하이재킹은 인증 이후 순서 번호만 맞추면 되므로 인증 방식의 강도와 무관하다.</li>
       <li>② 틀리다. OTP가 막는 것은 훔친 패스워드의 재사용이다. 이미 맺어진 TCP 연결의 패킷 하나하나를 인증하지는 않는다.</li>
       <li>③ 옳다. 비동기화 상태에서 양쪽이 상대의 번호를 창 밖으로 보고 올바른 번호를 알리는 ACK를 반복한다. 탐지 단서가 된다.</li>
-      <li>④ 옳다. 위조 세그먼트는 세션키로 만든 MAC 검증을 통과하지 못한다. 근본 대책은 암호화·무결성 보호이다.</li>
+      <li>④ 옳다. 위조 세그먼트는 세션키(Session Key)로 만든 메시지 인증 코드(MAC, Message Authentication Code) 검증을 통과하지 못한다. 근본 대책은 암호화·무결성 보호이다.</li>
     </ul>
     <p>관련 개념: 세션 하이재킹 대응은 "패킷 단위로 출처를 검증하는 채널"을 쓰는 것이다. 웹에서는 세션 쿠키(Session Cookie) 탈취가 같은 문제이며, HTTPS와 쿠키 보안 속성으로 막는다.</p>
   </details>
@@ -656,7 +656,7 @@ tcp   0   0 10.20.1.5:443   192.0.2.18:7713       SYN_RECV
       <li>③ 틀리다. (나)와 (다)가 바뀌었다. TCP 윈도를 조작하는 것이 Slow Read이다.</li>
       <li>④ 틀리다. (가)와 (다)가 바뀌었다.</li>
     </ul>
-    <p>관련 개념: 대응은 헤더·본문 수신 제한 시간과 최소 전송 속도(Apache[Apache HTTP Server] mod_reqtimeout, nginx client_header_timeout·client_body_timeout), IP별 동시 연결 수 제한, 이벤트 기반 서버나 앞단 프록시 사용이다.</p>
+    <p>관련 개념: 대응은 헤더·본문 수신 제한 시간과 최소 전송 속도(Apache[Apache HTTP Server] mod_reqtimeout, nginx client_header_timeout·client_body_timeout), IP별 동시 연결 수 제한, 이벤트 기반 서버나 앞단 프록시(Proxy) 사용이다.</p>
   </details>
 </section>
 
@@ -708,7 +708,7 @@ tcp   0   0 10.20.1.5:443   192.0.2.18:7713       SYN_RECV
       <li>(4) UDP에는 RST가 없으므로 IP 계층의 ICMP 오류로 닫힘을 알린다.</li>
       <li>채점 포인트: 네 칸을 각각 채점한다. (4)는 "ICMP 포트 도달 불가"라고만 써도 인정하되 "ICMP type 3"만 쓰고 코드가 없으면 절반 점수. (2)를 "응답 없음"으로 쓰면 오답이다.</li>
     </ul>
-    <p>관련 개념: 모든 TCP 스캔의 근거는 RFC 793의 "닫힌 포트는 RST, 열린 포트는 SYN 없는 패킷을 무시" 규칙이다.</p>
+    <p>관련 개념: 모든 TCP 스캔의 근거는 RFC 793의 "닫힌 포트는 RST, 열린 포트는 SYN 없는 패킷을 무시(단, ACK만 켜진 패킷에는 RST)" 규칙이다. 닫힌 포트가 ACK 없는 탐침에 답하는 RST/ACK는 seq 0, ack = 탐침의 seq + 세그먼트 길이(SYN·FIN은 각각 1로 센다)이다.</p>
   </details>
 </section>
 
@@ -734,7 +734,7 @@ tcp   0   0 10.20.1.5:443   192.0.2.18:7713       SYN_RECV
   <details class="ans"><summary>정답과 해설</summary>
     <p><span class="ans-key">모범답안</span></p>
     <ul>
-      <li>(1) Xmas 스캔(FIN·PSH·URG 플래그를 설정한 스텔스 스캔). nmap 옵션 <code>-sX</code>.</li>
+      <li>(1) Xmas 스캔(FIN·PSH·URG 플래그를 설정한 스텔스 스캔[Stealth Scan]). nmap 옵션 <code>-sX</code>.</li>
       <li>(2) 닫힘: 21, 23(RST/ACK 응답). 열림 또는 필터링(open|filtered): 22, 80(응답 없음).</li>
       <li>(3) 모든 포트가 닫힘으로 나온다. Windows 계열은 RFC 793과 달리 포트가 열려 있어도 이런 패킷에 RST를 보내기 때문이다.</li>
       <li>(4) ① IDS/IPS(Intrusion Prevention System)에서 FIN·PSH·URG 조합, NULL, FIN 단독 같은 비정상 플래그 패킷을 탐지·차단하는 규칙 적용. ② 상태 기반 방화벽으로 세션 테이블에 없는 비SYN 패킷 폐기. ③ 한 출발지가 짧은 시간에 여러 포트를 두드리는 행위를 임계치로 탐지해 일정 시간 차단. 이 가운데 두 가지.</li>
@@ -806,7 +806,7 @@ TCP: request_sock_TCP: Possible SYN flooding on port 80. Sending cookies.  Check
       <li>(1) SYN_RECV 상태 연결이 1,024개이고 커널(Kernel)이 "Possible SYN flooding"을 알렸다.</li>
       <li>(2) SYN을 받고 SYN/ACK를 보낸 뒤 ACK를 기다리는 연결이 저장되는 큐이다. 크기는 <code>net.ipv4.tcp_max_syn_backlog</code> 등으로 조정한다.</li>
       <li>(3) "Sending cookies"는 SYN 쿠키로 응답하고 있다는 뜻이다.</li>
-      <li>채점 포인트: 항목별 독립 채점. (3)은 파라미터 이름과 값 1이 모두 있어야 득점. <code>tcp_max_syn_backlog</code>를 쓰면 오답이다.</li>
+      <li>채점 포인트: 항목별 독립 채점. (3)은 파라미터 이름과 값 1이 모두 있어야 득점. 값 2도 SYN 쿠키를 켜는 값이지만 백로그와 관계없이 항상 쿠키를 쓰는 설정이고, "Possible SYN flooding … Sending cookies"처럼 큐가 넘칠 때만 쿠키를 보내는 동작은 기본값 1에 해당하므로 1을 정답으로 한다(2를 쓰고 이 차이를 설명하면 인정). <code>tcp_max_syn_backlog</code>를 쓰면 오답이다.</li>
     </ul>
     <p>관련 개념: 큐 확대와 SYN/ACK 재전송 축소는 버티는 시간을 늘리는 보조책이고, SYN 쿠키와 SYN 프록시가 실질적인 대책이다.</p>
   </details>
@@ -908,7 +908,7 @@ Scoreboard Key: "_" Waiting for Connection, "R" Reading Request, "W" Sending Rep
       <li>(3) NTP(Network Time Protocol)는 UDP 123번을 쓴다. 악용된 명령은 최근 접속 주소 목록을 돌려주는 monlist이다.</li>
       <li>채점 포인트: (1)·(2)는 식과 값이 모두 있어야 만점, 값만 맞으면 감점 없이 인정. (2)에서 봇 수를 곱하지 않은 75 Mbps는 오답. (3)은 프로토콜과 포트가 모두 맞아야 득점(TCP 123은 오답).</li>
     </ul>
-    <p>관련 개념: NTP 증폭의 대책은 monlist가 없는 버전으로 업그레이드하거나 <code>disable monitor</code>, <code>restrict default noquery</code>로 조회를 막는 것이다. 근원적으로는 각 망이 출발지를 위조한 패킷을 내보내지 않게 하는 BCP 38(Egress 필터링)이 필요하다.</p>
+    <p>관련 개념: NTP 증폭의 대책은 monlist가 없는 버전으로 업그레이드하거나 <code>disable monitor</code>, <code>restrict default noquery</code>로 조회를 막는 것이다. 근원적으로는 각 망이 출발지를 위조한 패킷을 내보내지 않게 하는 BCP 38(출발지 검증. ISP 쪽에서는 ingress, 고객망 쪽에서는 egress 필터링)이 필요하다. 증폭률은 대역폭 증폭 계수, 곧 응답 바이트 ÷ 요청 바이트로 계산한다.</p>
   </details>
 </section>
 

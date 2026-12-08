@@ -115,7 +115,8 @@
 <tr><td>ARP 스푸핑(ARP Spoofing)</td><td>ARP 캐시(ARP Cache)</td><td>IP 둘이 같은 MAC</td><td>정적 ARP, DAI</td></tr>
 <tr><td>IP 스푸핑(IP Spoofing)</td><td>출발지 IP</td><td>외부 인터페이스에 내부·사설 출발지</td><td>Ingress·Egress, uRPF(Unicast Reverse Path Forwarding), ISN(Initial Sequence Number) 무작위화</td></tr>
 <tr><td>DNS(Domain Name System) 스푸핑·캐시 포이즈닝</td><td>DNS 응답·리졸버 캐시</td><td>같은 ID(16비트)의 응답 다수</td><td>포트 무작위화, DNSSEC(DNS Security Extensions)</td></tr>
-<tr><td>ICMP(Internet Control Message Protocol) 리다이렉트</td><td>라우팅 테이블(Routing Table)</td><td>ICMP type 5</td><td>accept_redirects=0</td></tr>
+<tr><td>ICMP(Internet Control Message Protocol) 리다이렉트</td><td>라우팅 테이블(Routing Table)</td><td>ICMP type 5</td><td>accept_redirects=0(all·default·인터페이스 모두)</td></tr>
+<tr><td>DHCP 스푸핑·고갈(DHCP Spoofing·DHCP Starvation)</td><td>DHCP 주소 풀, 호스트의 게이트웨이·DNS 설정</td><td>가짜 MAC의 DHCP 요청 폭주, 낯선 DHCP 서버 응답</td><td>DHCP 스누핑(신뢰 포트 응답만), 포트 보안</td></tr>
 <tr><td>스니퍼(Sniffer) 탐지</td><td>NIC(Network Interface Card) 무차별 모드(Promiscuous Mode)</td><td>가짜 MAC 요청에 응답, 가짜 IP 역질의, PROMISC</td><td>암호화(SSH[Secure Shell]·TLS[Transport Layer Security]·VPN[Virtual Private Network])</td></tr>
 </tbody>
 </table>
@@ -221,7 +222,7 @@
 <text class="t-c t-b" x="360" y="122">증폭률 = 응답 ÷ 요청 · 피해 트래픽 = 송신 총량 × 증폭률</text>
 <text class="t-c t-m t-s" x="360" y="148">예) 3,000B ÷ 60B = 50배 → 20 Mbps × 50 = 1 Gbps</text>
 </svg>
-<figcaption><b>그림 7</b> 출발지 위조 + 출발지를 확인하지 않는 UDP + 요청보다 큰 응답. 대응: BCP 38, 개방 서비스 차단, 상위망 세척.</figcaption>
+<figcaption><b>그림 7</b> 출발지 위조 + 출발지를 확인하지 않는 UDP + 요청보다 큰 응답. 대응: BCP(Best Current Practice) 38, 개방 서비스 차단, 상위망 세척.</figcaption>
 </figure>
 
 <div class="cards">
@@ -231,7 +232,7 @@
 <li>봇넷(Botnet) = C&amp;C(Command and Control, IRC·HTTP·P2P)로 조종</li>
 </ul></div>
 <div class="card"><h4>망 단계 대응</h4><ul>
-<li>BCP 38 = RFC 2827 출발지 검증</li>
+<li>BCP 38 = RFC 2827 = <strong>ingress 필터링</strong>(Ingress Filtering. ISP가 고객망 출발지 검증. 고객망 쪽에서 보면 egress)</li>
 <li>블랙홀(RTBH[Remotely Triggered Black Hole]): 피해 IP행 전부 폐기</li>
 <li>싱크홀(Sinkhole): 분석 서버로 우회</li>
 <li>스크러빙 센터 · KISA(Korea Internet &amp; Security Agency) 사이버대피소</li>
@@ -270,7 +271,7 @@
 <li>tcp_syncookies=1 · tcp_max_syn_backlog ↑</li>
 <li>tcp_synack_retries ↓</li>
 <li>icmp_echo_ignore_broadcasts=1</li>
-<li>conf.all.accept_redirects=0 · rp_filter=1</li>
+<li>conf.all·default(·인터페이스).accept_redirects=0 · rp_filter=1</li>
 </ul></div>
 <div class="card"><h4>TCP 플래그 표기</h4><ul>
 <li>tcpdump: S · S.(SYN/ACK) · R · R.</li>
@@ -280,11 +281,11 @@
 </div>
 
 <h2>8. 시험 함정 TOP 10</h2>
-<div class="trap"><strong>1. SYN 스캔이 핸드셰이크를 완료?</strong>완료하는 것은 connect 스캔(-sT). SYN 스캔은 SYN/ACK에 RST(Reset)로 끊는 half-open 스캔이고 root 권한이 필요하다.</div>
+<div class="trap"><strong>1. SYN 스캔이 핸드셰이크를 완료?</strong>완료하는 것은 connect 스캔(-sT). SYN 스캔은 SYN/ACK에 RST(Reset)로 끊는 반개방(half-open) 스캔이고 root 권한이 필요하다.</div>
 <div class="trap"><strong>2. FIN·NULL·Xmas의 판정 방향</strong>응답 없음 = 열림(open|filtered), RST = 닫힘. SYN 스캔과 반대. Windows 계열은 열린 포트도 RST를 보내 모두 닫힘으로 나온다.</div>
 <div class="trap"><strong>3. Xmas 플래그</strong>FIN + PSH + URG. "모든 플래그"나 SYN이 들어간 조합은 틀리다.</div>
 <div class="trap"><strong>4. ACK 스캔(ACK Scan)으로 열린 포트 찾기?</strong>못 찾는다. RST면 unfiltered, 무응답이면 filtered. 방화벽(Firewall) 규칙을 알아내는 스캔이다.</div>
-<div class="trap"><strong>5. UDP 닫힌 포트의 응답</strong>RST가 아니라 ICMP type 3 code 3. 다른 code(1·2·9·10·13)는 filtered, 무응답은 open|filtered.</div>
+<div class="trap"><strong>5. UDP 닫힌 포트의 응답</strong>RST가 아니라 ICMP type 3 code 3. 다른 code(0·1·2·9·10·13)는 filtered, 무응답은 open|filtered.</div>
 <div class="trap"><strong>6. 무엇이 오염되나</strong>ARP 스푸핑 = ARP 캐시(같은 LAN[Local Area Network]만), ICMP 리다이렉트(ICMP Redirect, type 5) = 라우팅 테이블, DNS 캐시 포이즈닝(DNS Cache Poisoning) = 리졸버 캐시(그 서버 사용자 전체 피해).</div>
 <div class="trap"><strong>7. 세션 하이재킹(Session Hijacking)과 OTP</strong>인증 이후의 연결을 가로채므로 OTP·강한 인증으로는 못 막는다. ACK 스톰(ACK Storm)은 공격 기법이 아니라 결과(탐지 단서)다.</div>
 <div class="trap"><strong>8. PoD · Teardrop · Land 뒤바꾸기</strong>너무 큰(65,535 초과) · 겹치는 오프셋 · 출발지 = 목적지(IP·포트). 설명을 엇갈려 짝지은 보기가 단골.</div>

@@ -690,7 +690,7 @@ iptables -A INPUT -p ah  -s 198.51.100.2 -j ACCEPT    # AH를 쓸 때만</code><
 </table></div>
 
 <div class="tip"><strong>답안 쓰는 법 — 설정 해석·개선 문제</strong>
-설정 해석은 줄마다 "지시자 → 무엇을 정하는가 → 값의 의미"로 쓴다. 개선 문제는 표의 "취약 → 양호"를 항목명과 함께 쓴다: "암호화 알고리즘 3DES → AES-256, DH 그룹 2 → 14 이상, 공격적 모드 비활성화, PFS 활성화". 장애 분석 문제는 "1단계 상태 → 2단계 SA → 양방향 카운터" 순으로 좁혀 쓴다.
+설정 해석은 설정 줄의 지시자(Directive)마다 "지시자 → 무엇을 정하는가 → 값의 의미"로 쓴다. 개선 문제는 표의 "취약 → 양호"를 항목명과 함께 쓴다: "암호화 알고리즘 3DES → AES-256, DH 그룹 2 → 14 이상, 공격적 모드 비활성화, PFS 활성화". 장애 분석 문제는 "1단계 상태 → 2단계 SA → 양방향 카운터" 순으로 좁혀 쓴다.
 </div>
 
 <div class="trap"><strong>자주 틀리는 점</strong>
@@ -923,7 +923,7 @@ VPN 게이트웨이는 인터넷에 열린 채 내부망으로 들어가는 문�
 <tr><td>45 (2d)</td><td>certificate_expired</td><td>인증서 유효기간 만료</td></tr>
 <tr><td>48 (30)</td><td>unknown_ca</td><td>신뢰하지 않는 CA(Certification Authority)가 발급(자체 서명 인증서[Self-signed Certificate] 등)</td></tr>
 <tr><td>70 (46)</td><td>protocol_version</td><td>상대가 요구한 버전을 지원하지 않음(TLS 1.0 접속을 서버가 거부 등)</td></tr>
-<tr><td>86 (56)</td><td>inappropriate_fallback</td><td>버전 다운그레이드 시도 탐지(TLS_FALLBACK_SCSV)</td></tr>
+<tr><td>86 (56)</td><td>inappropriate_fallback</td><td>버전 다운그레이드 시도 탐지(TLS_FALLBACK_SCSV, SCSV는 Signaling Cipher Suite Value)</td></tr>
 <tr><td>112 (70)</td><td>unrecognized_name</td><td>SNI의 호스트 이름을 서버가 모름</td></tr>
 </tbody>
 </table></div>
@@ -965,7 +965,7 @@ No.  Source          Destination     Info
 
 <ul>
 <li>(가) 6번: 서버가 한 번에 네 메시지를 보냈다. <strong>Server Key Exchange가 있다</strong> → (EC)DHE 키 교환 → 전방향 안전성(PFS)이 있다. RSA 키 전송 스위트였다면 이 메시지가 빠진다.</li>
-<li>(가) 6번의 Certificate는 평문이다. 패킷 상세 창에서 서버 인증서의 주체·발급자·유효기간을 그대로 읽을 수 있다.</li>
+<li>(가) 6번의 Certificate는 평문이다. 패킷 상세 창에서 서버 인증서의 주체·발행자(Issuer)·유효기간을 그대로 읽을 수 있다.</li>
 <li>(가) 8·9번의 Encrypted Handshake Message = 새 키로 처음 암호화된 Finished. 양쪽이 Finished를 보낸 뒤에야 응용 데이터가 흐른다(2-RTT).</li>
 <li>(나) 6번: ServerHello 뒤가 모두 Application Data로 보인다. 6절의 심화 상자처럼 암호화된 핸드셰이크 메시지다. 인증서·Finished가 보이지 않는다.</li>
 <li>(나) 8번: 클라이언트의 Finished(암호화). 9번부터 실제 응용 데이터다. 클라이언트는 서버의 첫 응답을 받은 직후 바로 데이터를 보낼 수 있다(1-RTT).</li>
@@ -1118,7 +1118,7 @@ X509v3 Subject Alternative Name:
 
 <ul>
 <li>앞 명령이 받은 서버 인증서를 뒤의 <code>openssl x509</code>가 읽는다.</li>
-<li><code>subject</code>·<code>issuer</code>: 주체와 발급자. 둘이 같으면 자체 서명 인증서(Self-signed Certificate)다.</li>
+<li><code>subject</code>·<code>issuer</code>: 주체와 발행자. 둘이 같으면 자체 서명 인증서(Self-signed Certificate)다.</li>
 <li><code>notBefore</code>·<code>notAfter</code>: 유효기간. 점검일이 이 범위 밖이면 만료(또는 아직 유효하지 않음)다.</li>
 <li><code>Subject Alternative Name</code>: 이 인증서가 유효한 호스트 이름 목록. 브라우저는 CN이 아니라 SAN으로 이름을 대조한다. 접속한 이름이 목록에 없으면 이름 불일치 오류가 난다.</li>
 </ul>
@@ -1158,7 +1158,7 @@ Verify return code: 21 (unable to verify the first certificate)</code></pre>
 <tr><td>10 (certificate has expired)</td><td>유효기간 만료</td><td>재발급·교체, 만료 감시 등록</td></tr>
 <tr><td>18 (self-signed certificate)</td><td>서버 인증서 자체가 자체 서명</td><td>공인 CA 또는 사내 CA 발급 인증서로 교체</td></tr>
 <tr><td>19 (self-signed certificate in certificate chain)</td><td>체인 위쪽의 루트를 클라이언트가 신뢰하지 않음</td><td>올바른 CA 사용, 사내 CA면 단말에 루트 배포</td></tr>
-<tr><td>20 (unable to get local issuer certificate)</td><td>발급자 인증서를 찾지 못함</td><td>중간 CA 인증서 포함(체인 파일 수정)</td></tr>
+<tr><td>20 (unable to get local issuer certificate)</td><td>발행자 인증서를 찾지 못함</td><td>중간 CA 인증서 포함(체인 파일 수정)</td></tr>
 <tr><td>21 (unable to verify the first certificate)</td><td>첫(서버) 인증서를 검증하지 못함. 20과 함께 나오는 일이 많다</td><td>위와 같음</td></tr>
 </tbody>
 </table></div>

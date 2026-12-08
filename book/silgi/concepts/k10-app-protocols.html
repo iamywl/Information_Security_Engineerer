@@ -12,7 +12,7 @@
 <h1>응용 프로토콜 보안</h1>
 <p class="lead">응용 프로토콜 보안은 DNS(Domain Name System)·HTTP(HyperText Transfer Protocol)·FTP(File Transfer Protocol)·SNMP(Simple Network Management Protocol)·DHCP(Dynamic Host Configuration Protocol)처럼 응용 계층에서 동작하는 프로토콜이 주고받는 메시지와 서버 설정을 읽어, 정보가 어디서 새고 무엇이 위조될 수 있는지 판단하고 막는 일이다. 실기 시험은 dig 출력 한 화면, FTP 세션 기록 몇 줄, snmpd.conf 몇 줄, DHCP 서버 로그 몇 줄을 주고 "무엇이 문제인가, 어떤 설정으로 막는가"를 묻는다. 프로토콜의 원리는 필기편에 있다: DNS·FTP는 <a href="../../pilgi/vol2-concepts/s22-internet-services-concept.html">필기 SECTION 22</a>, HTTP 메시지는 <a href="../../pilgi/vol2-concepts/s23-web-security-concept.html#s2">필기 SECTION 23의 2절</a>, DHCP와 포트 번호는 <a href="../../pilgi/vol2-concepts/s18-network-basics-concept.html">필기 SECTION 18</a>. 이 장은 그 원리를 한두 문장으로만 짚고, 출력과 설정을 줄 단위로 읽는 연습에 분량을 쓴다. 필기에서 짧게 지나간 SNMP는 이 장에서 구조, 버전별 인증 방식(커뮤니티 스트링[Community String, 커뮤니티 문자열]과 v3의 USM[User-based Security Model]·VACM[View-based Access Control Model]), 패킷, 점검과 설정까지 처음부터 다룬다.</p>
 
-<p><strong>기준: 한국인터넷진흥원(KISA, Korea Internet &amp; Security Agency) 「2026 주요정보통신기반시설 기술적 취약점 분석·평가 방법 상세가이드」 Unix 서버 항목.</strong> 점검 항목명은 가이드 원문 그대로 쓰고, 항목별 점검 명령의 자세한 풀이는 <a href="k04-unix-vuln-check.html">실기 CHAPTER 04</a>에 맡긴다. 이 장의 IP 주소(Internet Protocol Address)는 문서용 예시 대역(192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24)과 사설 대역이고, 출력은 실제 도구의 형식을 따르되 길이 때문에 일부 줄을 뺐다(뺀 곳은 <code>…</code>).</p>
+<p><strong>기준: 한국인터넷진흥원(KISA, Korea Internet &amp; Security Agency) 「2026 주요정보통신기반시설 기술적 취약점 분석·평가 방법 상세가이드」 Unix 서버 항목.</strong> 주요정보통신기반시설(CII, Critical Information Infrastructure)을 점검할 때 항목마다 취약점(Vulnerability)의 양호·취약 판단 기준을 정한 문서다. 점검 항목명은 가이드 원문 그대로 쓰고, 항목별 점검 명령의 자세한 풀이는 <a href="k04-unix-vuln-check.html">실기 CHAPTER 04</a>에 맡긴다. 이 장의 IP 주소(Internet Protocol Address)는 문서용 예시 대역(192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24)과 사설 대역이고, 출력은 실제 도구의 형식을 따르되 길이 때문에 일부 줄을 뺐다(뺀 곳은 <code>…</code>).</p>
 
 <nav class="toc">
 <strong>이 장의 순서</strong>
@@ -98,7 +98,7 @@
 <div class="trap"><strong>자주 틀리는 점</strong>
 <ul>
 <li>포트는 서버 쪽 번호다. DHCP는 서버 67·클라이언트 68, SNMP는 에이전트(Agent) 161·트랩을 받는 관리자 162다. 방향을 바꿔 쓰면 틀린다.</li>
-<li>"암호화(Encryption)하면 된다"만 쓰면 부분 점수다. 프로토콜마다 정해진 대체(SFTP[SSH File Transfer Protocol]·FTPS[FTP over SSL/TLS], HTTPS[HTTP over TLS], SNMPv3 authPriv, DoT[DNS over TLS]·DoH[DNS over HTTPS])를 이름으로 쓴다. DNS 응답의 위조는 암호화가 아니라 DNSSEC(DNS Security Extensions) 서명 검증이 막는다.</li>
+<li>"암호화(Encryption)하면 된다"만 쓰면 부분 점수다. 프로토콜마다 정해진 대체를 이름으로 쓴다. FTP는 SSH(Secure Shell) 위의 SFTP(SSH File Transfer Protocol)나 SSL(Secure Sockets Layer)·TLS(Transport Layer Security) 위의 FTPS(FTP over SSL/TLS)로, HTTP는 HTTPS(HTTP over TLS)로, SNMP는 SNMPv3 authPriv로, DNS 질의 전송은 DoT(DNS over TLS)·DoH(DNS over HTTPS)로 바꾼다. DNS 응답의 위조는 암호화가 아니라 DNSSEC(DNS Security Extensions) 서명 검증이 막는다.</li>
 </ul>
 </div>
 
@@ -1005,7 +1005,7 @@ Reason: authorizationError (access denied to that object)      ← VACM: 이 수
 <figcaption><b>그림 K10-19</b> VACM은 네 단계로 판단한다. access 줄의 뒤 세 칸이 읽기 뷰·쓰기 뷰·통지 뷰다. 쓰기 뷰가 none이면 Set은 모두 거부된다.</figcaption>
 </figure>
 
-<p>access 줄의 칸은 순서대로 그룹, 컨텍스트(보통 빈 문자열 <code>""</code>), 보안 모델(<code>any</code>·<code>v1</code>·<code>v2c</code>·<code>usm</code>), 최소 보안 수준(<code>noauth</code>·<code>auth</code>·<code>priv</code>), 컨텍스트 일치 방식(<code>exact</code>·<code>prefix</code>), 읽기 뷰, 쓰기 뷰, 통지 뷰다. net-snmp의 <code>rouser</code>·<code>rwuser</code>·<code>rocommunity</code>는 이 네 줄을 한 줄로 줄인 편의 지시자다. 예: <code>rouser nmsuser priv -V sysView</code>는 "nmsuser에게 priv 이상일 때 sysView 읽기만 허용"이다.</p>
+<p>access 줄의 칸은 순서대로 그룹, 컨텍스트(보통 빈 문자열 <code>""</code>), 보안 모델(<code>any</code>·<code>v1</code>·<code>v2c</code>·<code>usm</code>), 최소 보안 수준(<code>noauth</code>·<code>auth</code>·<code>priv</code>), 컨텍스트 일치 방식(<code>exact</code>·<code>prefix</code>), 읽기 뷰, 쓰기 뷰, 통지 뷰다. net-snmp의 <code>rouser</code>·<code>rwuser</code>·<code>rocommunity</code>는 이 네 줄을 한 줄로 줄인 편의 지시자(Directive)다. 예: <code>rouser nmsuser priv -V sysView</code>는 "nmsuser에게 priv 이상일 때 sysView 읽기만 허용"이다.</p>
 
 <div class="tip"><strong>답안 쓰는 법</strong>
 "SNMPv3의 보안 구성 요소 두 가지와 역할"을 물으면: "USM — 사용자 기반 보안 모델로 HMAC(MD5/SHA)을 이용한 메시지 인증(Message Authentication)·무결성, DES/AES를 이용한 기밀성, EngineBoots·EngineTime을 이용한 재전송 방지를 제공. VACM — 뷰 기반 접근통제 모델로 사용자 그룹과 보안 수준에 따라 접근 가능한 MIB 범위(뷰)와 읽기·쓰기·통지 권한을 제한." 보안 수준 세 가지의 이름(noAuthNoPriv, authNoPriv, authPriv)은 철자까지 정확히 쓴다.
@@ -1257,7 +1257,7 @@ MacAddress          IpAddress        Lease(sec)  Type           VLAN  Interface
 </table>
 
 <div class="deep"><strong>심화 — 바인딩 테이블이 다른 방어의 재료가 된다</strong>
-<p>스누핑은 비신뢰 포트에서 Ack가 나갈 때 "이 포트, 이 MAC, 이 IP, 이 VLAN(Virtual LAN), 임대 시간"을 바인딩 테이블에 기록한다(위 <code>show</code> 출력). 이 표는 스위치가 "누가 어느 포트에서 정당하게 받은 주소인가"를 아는 유일한 근거라, 다른 기능이 이것을 가져다 쓴다. DAI는 ARP 응답의 IP–MAC 짝을 이 표와 대조해 ARP 스푸핑을 막고, IP 소스 가드(IP Source Guard)는 포트에서 나가는 패킷의 출발지 IP를 이 표와 대조해 IP 위조를 막는다. 한편 포트 보안은 이더넷(Ethernet) 프레임의 출발지 MAC만 센다. 고갈 도구 가운데는 프레임의 출발지 MAC은 하나로 두고 DHCP 메시지 안의 클라이언트 MAC 주소 필드(chaddr)만 바꾸는 것이 있어 포트 보안만으로는 막지 못한다. 그래서 스누핑은 비신뢰 포트에서 두 MAC이 같은지 검사하는 기능을 함께 두며, 시스코 스위치에서는 이 검사가 기본으로 켜져 있다.</p>
+<p>스누핑은 비신뢰 포트에서 Ack가 나갈 때 "이 포트, 이 MAC, 이 IP, 이 VLAN(Virtual LAN, LAN은 Local Area Network), 임대 시간"을 바인딩 테이블에 기록한다(위 <code>show</code> 출력). 이 표는 스위치가 "누가 어느 포트에서 정당하게 받은 주소인가"를 아는 유일한 근거라, 다른 기능이 이것을 가져다 쓴다. DAI는 ARP 응답의 IP–MAC 짝을 이 표와 대조해 ARP 스푸핑을 막고, IP 소스 가드(IP Source Guard)는 포트에서 나가는 패킷의 출발지 IP를 이 표와 대조해 IP 위조를 막는다. 한편 포트 보안은 이더넷(Ethernet) 프레임의 출발지 MAC만 센다. 고갈 도구 가운데는 프레임의 출발지 MAC은 하나로 두고 DHCP 메시지 안의 클라이언트 MAC 주소 필드(chaddr)만 바꾸는 것이 있어 포트 보안만으로는 막지 못한다. 그래서 스누핑은 비신뢰 포트에서 두 MAC이 같은지 검사하는 기능을 함께 두며, 시스코 스위치에서는 이 검사가 기본으로 켜져 있다.</p>
 </div>
 
 <div class="tip"><strong>답안 쓰는 법</strong>

@@ -74,13 +74,13 @@ call   strcpy@plt</code></pre></div>
 <section class="q" id="q04">
 <div class="q-head"><span class="q-no">04</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">크래시 로그</span><span class="tag">난이도 하</span></div>
 <p class="q-body">다음 커널 로그에서 입력 값으로 덮인 것으로 판단되는, 스택에 저장된 값의 이름을 쓰시오.</p>
-<div class="q-box"><pre><code>backupd[2207]: segfault at 42424242 ip 42424242 sp ffffcf50 error 14</code></pre></div>
+<div class="q-box"><pre><code>backupd[2207]: segfault at 42424242 ip 0000000042424242 sp 00000000ffffcf50 error 14</code></pre></div>
 <div class="write-lines"></div>
 <details class="ans"><summary>모범답안과 해설</summary>
 <p><span class="ans-key">모범답안</span> 반환 주소(RET)</p>
 <p>인정 답안: 리턴 주소, return address, 복귀 주소.</p>
 <p>채점 기준: 반환 주소만 인정. EIP(Instruction Pointer)만 쓰면 부분 점수다. 덮인 것은 스택의 값이고, EIP는 그 값을 꺼내 받은 레지스터이기 때문이다. "SFP"는 0점.</p>
-<p>해설: ip, 곧 명령 포인터 EIP가 0x42424242('BBBB')다. 프로그램 코드에 그런 주소가 있을 리 없으므로 ret 명령이 스택의 반환 주소 자리에서 입력 값을 꺼내 점프한 것이다. at과 ip가 같다는 것은 그 주소에서 명령을 가져오다 실패했다는 뜻이고, error 14는 사용자 모드(User Mode)에서의 명령 인출 실패를 나타낸다.</p>
+<p>해설: 64비트 커널에서 도는 32비트 프로세스의 로그라 ip·sp가 16자리로 0이 채워져 찍혔다. 값은 0x42424242, 0xffffcf50이다. ip, 곧 명령 포인터 EIP가 0x42424242('BBBB')다. 프로그램 코드에 그런 주소가 있을 리 없으므로 ret 명령이 스택의 반환 주소 자리에서 입력 값을 꺼내 점프한 것이다. at과 ip가 같다는 것은 그 주소에서 명령을 가져오다 실패했다는 뜻이고, error 14는 사용자 모드(User Mode)에서의 명령 인출 실패를 나타낸다.</p>
 </details>
 </section>
 
@@ -209,9 +209,9 @@ call   strcpy@plt</code></pre></div>
 <div class="write-lines"></div>
 <details class="ans"><summary>모범답안과 해설</summary>
 <p><span class="ans-key">모범답안</span> -4000</p>
-<p>인정 답안: /4000, -u+s, /u+s.</p>
-<p>채점 기준: 4000(부호 없음)은 부분 점수(권한이 정확히 4000인 파일만 찾게 된다). -2000은 0점(SetGID).</p>
-<p>해설: <code>-perm -4000</code>의 앞 <code>-</code>는 "이 비트들을 모두 포함"이라는 뜻이다. 백도어(Backdoor) 점검에서는 결과를 기준 목록과 diff로 비교해 새로 생긴 SetUID 파일을 찾는다. 임시·숨김 경로의 root 소유 SetUID 셸 복사본이 전형적인 백도어다.</p>
+<p>인정 답안: /4000, -04000, -u+s, -u=s, /u+s.</p>
+<p>채점 기준: 4000(부호 없음)은 부분 점수(권한이 정확히 4000인 파일만 찾게 된다). +4000(옛 GNU find 문법, 지금의 find에서는 쓰지 않는다)도 부분 점수. -2000은 0점(SetGID).</p>
+<p>해설: <code>-perm -4000</code>의 앞 <code>-</code>는 "이 비트들을 모두 포함"이라는 뜻이다. 백도어(Backdoor) 점검에서는 결과를 기준 목록과 diff로 비교해 새로 생긴 SetUID 파일을 찾는다. 임시·숨김 경로의 root 소유 SetUID 셸 복사본이 전형적인 백도어다. bash는 실제 UID와 유효 UID가 다르게 시작되면 유효 UID를 실제 UID로 되돌리므로, 이런 복사본은 <code>-p</code> 옵션(권한 유지)으로 실행해야 EUID 0의 셸이 된다. 그래도 누구나 그렇게 실행할 수 있으므로 백도어 판정은 같다.</p>
 </details>
 </section>
 
@@ -387,7 +387,7 @@ call   strcpy@plt</code></pre></div>
 
 <section class="q" id="q26">
 <div class="q-head"><span class="q-no">26</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">코어 덤프 분석</span><span class="tag">난이도 상</span><span class="tag hot">빈출</span></div>
-<p class="q-body">관리자가 반복해서 죽는 프로그램의 코어 덤프와 관련 정보를 수집했다. 물음에 답하시오.</p>
+<p class="q-body">반복해서 죽는 SetUID 프로그램을 관리자가 root 계정으로 같은 입력을 주어 재현하고, 그 코어 덤프와 관련 정보를 수집했다. 물음에 답하시오.</p>
 <div class="q-box"><pre><code>$ ls -l /usr/local/bin/repgen
 -rwsr-xr-x 1 root root 15840 Nov 30 09:12 /usr/local/bin/repgen
 $ gdb -q /usr/local/bin/repgen core.4471
@@ -458,8 +458,8 @@ No RELRO        No canary found   NX disabled   No PIE          /usr/local/bin/r
 <div class="q-head"><span class="q-no">28</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">로그 분석</span><span class="tag">난이도 상</span><span class="tag hot">빈출</span></div>
 <p class="q-body">사내 인증 데몬의 로그다. 물음에 답하시오.</p>
 <div class="q-box"><pre><code>1  Dec  8 13:40:02 gw01 ssoauthd[3318]: invalid user: kim
-2  Dec  8 13:40:31 gw01 ssoauthd[3318]: invalid user: bfffe9c0.00000100.b7fcf5a0.0804b008
-3  Dec  8 13:40:47 gw01 ssoauthd[3318]: invalid user: 0x804b008-0xbfffea44-(nil)
+2  Dec  8 13:40:31 gw01 ssoauthd[3318]: invalid user: bfffe9c0.100.b7fcf5a0.0
+3  Dec  8 13:40:47 gw01 ssoauthd[3318]: invalid user: 0xbfffe9c0-0x100-0xb7fcf5a0-(nil)
 4  Dec  8 13:41:05 gw01 kernel: ssoauthd[3318]: segfault at 100 ip b7e61f4b sp bfffe4d0 error 4 in libc.so.6[b7e00000+1b5000]
 5  Dec  8 13:41:06 gw01 systemd[1]: ssoauthd.service: Main process exited, code=dumped, status=11/SEGV</code></pre></div>
 <p class="q-body">(1) 의심되는 취약점의 이름을 쓰시오. (2) 2·3·4행에서 공격자가 넣은 것으로 추정되는 서식 지정자와 각 행의 의미를 쓰시오. (3) 소스 코드에서 어떤 형태의 호출을 찾아야 하는지 쓰시오. (4) 조치를 쓰시오.</p>
@@ -468,12 +468,12 @@ No RELRO        No canary found   NX disabled   No PIE          /usr/local/bin/r
 <p><span class="ans-key">모범답안</span></p>
 <ul>
 <li>(1) 포맷 스트링 취약점.</li>
-<li>(2) 2행: %x(예: %x.%x.%x.%x). 8자리 이하 16진수 네 개 = 스택 값 유출. 0xbfff…는 스택 주소, 0xb7…는 라이브러리 주소, 0x0804…는 실행 파일 영역 주소로 보인다. 3행: %p. 0x 접두어와 (nil)은 glibc %p의 출력 형식 = 주소 유출. 4행: %s 여러 개. 스택의 작은 값(0x100)을 문자열 주소로 읽다 libc 안(ip가 b7e00000~b7fb5000 범위)에서 읽기 오류(error 4)로 죽었다 = 서비스 거부가 실제로 발생. 5행은 그 결과 서비스가 코어를 남기고 종료된 기록.</li>
+<li>(2) 2행: %x(예: %x.%x.%x.%x). 앞자리 0 없이 길이가 제각각인 8자리 이하 16진수 네 개 = 스택 값 유출. 0xbfff…는 스택 주소, 0xb7…는 라이브러리 주소로 보이고, 100과 0은 작은 정수다. 3행: %p. 0x 접두어와, 값 0을 나타내는 (nil)은 glibc %p의 출력 형식 = 주소 유출. 호출 지점이 같아 2행과 같은 스택 칸을 읽었으므로 자리마다 값이 같다. 4행: %s 여러 개. 첫째 자리(스택 주소)는 문자열로 읽히고, 둘째 자리의 작은 값(0x100)을 문자열 주소로 읽다 libc 안(ip가 b7e00000~b7fb5000 범위)에서 읽기 오류(error 4)로 죽었다 = 서비스 거부가 실제로 발생. 5행은 그 결과 서비스가 코어를 남기고 종료된 기록.</li>
 <li>(3) 사용자 이름이 들어간 문자열을 서식 문자열 자리에 그대로 넘기는 호출: <code>syslog(pri, buf)</code>, <code>printf(buf)</code>, <code>fprintf(fp, buf)</code>, <code>snprintf(dst, n, buf)</code>처럼 서식 자리에 변수 하나만 있고 뒤에 인자가 없는 호출. <code>-Wformat-security</code> 경고로 찾을 수 있다.</li>
 <li>(4) 서식을 상수로 고정(<code>syslog(LOG_WARNING, "invalid user: %s", user)</code>), <code>-Werror=format-security</code>로 재빌드, Full RELRO·PIE 적용, 유출된 주소가 있으므로 재시작해 배치를 바꾸고 패치 배포, 입력 칸의 % 문자 거부는 보조 수단. 같은 출발지의 시도를 차단하고 다른 서버의 같은 데몬도 점검.</li>
 </ul>
-<p>채점 기준(15점): (1) 2점, (2) 행마다 지정자 1점 + 의미 1.5점(7.5점, 5행 언급 가점 없음), (3) 2.5점, (4) 서식 고정 2점 + 기타 1점.</p>
-<p>해설: 입력 원문이 로그에 없어도 출력 형식으로 쓴 지정자를 추정할 수 있다. %x와 %p는 0x 접두어와 (nil) 표기로 구별한다. 같은 PID가 짧은 간격으로 유출 확인 → 크래시로 이어지는 순서는 포맷 스트링 공격(Format String Attack) 시도의 전형적 모습이다. %n이 섞이면 메모리 변조 시도로 위험도를 올린다.</p>
+<p>채점 기준(15점): (1) 2점, (2) 행마다 지정자 1점 + 의미 1.5점(7.5점, 5행 언급 가점 없음. 2행 지정자는 %08x·%lx 등 %x 계열이면 인정), (3) 2.5점, (4) 서식 고정 2점 + 기타 1점.</p>
+<p>해설: 입력 원문이 로그에 없어도 출력 형식으로 쓴 지정자를 추정할 수 있다. %x와 %p는 0x 접두어와 (nil) 표기로 구별한다. %x는 앞자리 0을 찍지 않으므로(0x100 → <code>100</code>) 8자리로 가지런히 0이 채워진 출력이면 %08x를 쓴 것이다. 같은 PID가 짧은 간격으로 유출 확인 → 크래시로 이어지는 순서는 포맷 스트링 공격(Format String Attack) 시도의 전형적 모습이다. %n이 섞이면 메모리 변조 시도로 위험도를 올린다.</p>
 </details>
 </section>
 
@@ -509,7 +509,7 @@ fs.protected_symlinks = 0</code></pre></div>
 <div class="q-head"><span class="q-no">30</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">침해 흔적 종합</span><span class="tag">난이도 상</span><span class="tag hot">빈출</span></div>
 <p class="q-body">침해가 의심되는 리눅스 서버에서 수집한 출력이다. (1) 백도어와 루트킷 흔적을 모두 찾아 각각 근거를 쓰고, (2) 시각 순서로 침입 후 행위를 재구성하고, (3) 대응 절차를 순서대로 쓰시오.</p>
 <div class="q-box"><pre><code>[A] # diff suid-baseline.txt suid-now.txt
-    &gt; -rwsr-xr-x 1 root root 1265648 Dec  7 02:41 /dev/shm/.p/.s
+    &gt; -rwsr-xr-x 1 root root 1265648 Dec  7 02:41 /var/tmp/.p/.s
 [B] # awk -F: '$3==0{print $1":"$6":"$7}' /etc/passwd
     root:/root:/bin/bash
     lpadmin2:/root:/bin/bash
@@ -518,11 +518,13 @@ fs.protected_symlinks = 0</code></pre></div>
 [C] # ss -tlnp | grep -v -E ':22 |:443 '
     LISTEN 0 5 0.0.0.0:8081 0.0.0.0:* users:(("kworkerd",pid=991,fd=3))
     # ls -l /proc/991/exe
-    lrwxrwxrwx 1 root root 0 Dec  8 09:02 /proc/991/exe -&gt; /dev/shm/.p/kworkerd (deleted)
-[D] # cat /etc/cron.d/.sync
-    */10 * * * * root /dev/shm/.p/kworkerd &gt;/dev/null 2&gt;&amp;1
-    # ls -l /etc/cron.d/.sync
-    -rw-r--r-- 1 root root 52 Dec  7 02:44 /etc/cron.d/.sync
+    lrwxrwxrwx 1 root root 0 Dec  8 09:02 /proc/991/exe -&gt; /var/tmp/.p/kworkerd
+[D] # cat /etc/cron.d/sysstat-sync
+    */10 * * * * root /var/tmp/.p/kworkerd &gt;/dev/null 2&gt;&amp;1
+    # ls -l /etc/cron.d/sysstat-sync
+    -rw-r--r-- 1 root root 55 Dec  7 02:44 /etc/cron.d/sysstat-sync
+    # rpm -qf /etc/cron.d/sysstat-sync
+    file /etc/cron.d/sysstat-sync is not owned by any package
 [E] # rpm -Va | grep -v ' c /'
     S.5....T.    /usr/bin/ps
     S.5....T.    /usr/bin/ss
@@ -533,10 +535,10 @@ fs.protected_symlinks = 0</code></pre></div>
 <p><span class="ans-key">모범답안</span></p>
 <p>(1) 흔적과 근거</p>
 <ul>
-<li>[A] SetUID 셸 백도어 의심: 기준 목록에 없던 root 소유 SetUID 파일이 메모리 파일 시스템(/dev/shm)의 숨김 디렉터리·숨김 이름으로 생겼고, 크기가 셸 실행 파일 수준이다(해시 비교로 확정).</li>
+<li>[A] SetUID 셸 백도어 의심: 기준 목록에 없던 root 소유 SetUID 파일이 누구나 쓸 수 있는 임시 디렉터리(/var/tmp)의 숨김 디렉터리·숨김 이름으로 생겼고, 크기가 셸 실행 파일 수준이다(해시 비교로 확정). 셸 복사본이라면 <code>-p</code> 옵션으로 실행해 EUID 0의 셸을 얻는다.</li>
 <li>[B] 계정 백도어: root 외에 UID 0 계정 lpadmin2가 있고 홈이 /root, 셸이 bash다. /etc/passwd 수정 시각 02:39.</li>
-<li>[C] 바인드 셸 등 원격 백도어 의심: 문서화되지 않은 8081 포트를 커널 스레드처럼 위장한 이름의 프로세스(kworkerd)가 열고 있고, 실행 파일이 /dev/shm에서 실행된 뒤 삭제되었다. 진짜 커널 스레드는 사용자 공간 실행 파일이 없어 /proc/PID/exe 링크를 읽을 수 없다.</li>
-<li>[D] 지속성(Persistence) 장치: 숨김 이름 cron 파일이 10분마다 root로 같은 백도어를 다시 실행한다.</li>
+<li>[C] 바인드 셸 등 원격 백도어 의심: 문서화되지 않은 8081 포트를 커널 스레드처럼 위장한 이름의 프로세스(kworkerd)가 열고 있고, 실행 파일이 [A]와 같은 /var/tmp의 숨김 디렉터리에 있다. 진짜 커널 스레드는 사용자 공간 실행 파일이 없어 /proc/PID/exe 링크를 읽을 수 없다.</li>
+<li>[D] 지속성(Persistence) 장치: 침입 시각(02:44)에 생기고 어느 패키지에도 속하지 않는 cron 파일이, 정상 패키지(sysstat)처럼 보이는 이름으로 10분마다 root 권한으로 [C]의 백도어를 다시 실행한다. 크기 55바이트는 보이는 한 줄(개행 포함)과 같아 다른 내용이 없다.</li>
 <li>[E] 사용자 모드 루트킷: 설정 파일이 아닌 ps와 ss의 크기·해시가 패키지 데이터베이스와 다르고, /proc에 있는 PID 991이 ps에 나타나지 않는다(교차 비교). ss도 교체되었으므로 [C]의 ss 출력 역시 일부가 숨겨졌을 수 있다.</li>
 </ul>
 <p>(2) 재구성: 12-07 02:39 UID 0 계정 추가 → 02:41 SetUID 셸 설치 → 02:44 cron 지속성 등록 → (그 사이 또는 이후) ps·ss 교체로 은닉 → 12-08 09:02 현재 백도어 프로세스가 8081 대기 중. 최초 침입 경로는 02:39 이전 로그(인증 로그, 웹 로그, 크래시 기록)로 추적해야 한다.</p>

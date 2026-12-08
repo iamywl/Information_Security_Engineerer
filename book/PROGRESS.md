@@ -96,8 +96,8 @@
 | 19 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 20 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 21 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
-| 22 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
-| 23 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
+| 22 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) → Fable 재검수 d, 반영 w | |
+| 23 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) → Fable 재검수 d, 반영 w | |
 | 24 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 25 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 26 | 3종 완(d) | d(sweep) | 반영 d | r | |
@@ -199,7 +199,7 @@
 - [해결 p4-glossary-2] [GLOSSARY] 디인증(s21) vs 인증 해제(k08) — Deauthentication 표기 확정 (k08-review.md)
 - [교차] KISA 2026판 DBMS 분야 D-01~D-26(4분야), SQL Server 인증 모드 = D-16 — k05 7절 "가이드 밖" 서술 정정(k14 fix에 포함) (k14-review.md)
 - [해결: s23·s28, k18 남음] %b 규칙("200 0"→"-") 실제 위치: s23 개념 1693·1705, s23 문제 784, s28 개념 916·917, s28 문제 724·726, k18 개념 287 (k12-review.md)
-- [P4] 실기 장 사이 배점 체계(서술·실무 점수) 일관성 점검 (k04-fix.md)
+- [진행] 실기 배점 통일(단답 3·서술 12·실무 16, REVISION 결정) — 일괄 환산 중 (p4-audit.md)
 - [결정 2026-12-08] 주표기 "공동 책임 모델"(이칭 책임 공유 모델·공유 책임 모델) — AWS·MS 한국어 공식 표기 근거(k15-review.md). GLOSSARY 9행·1524행 합치기, 필기 6곳(s26 개념·문제·요약, s29, s31 2곳) 치환은 P4 교차 정리에서
 - [범위] 필기 s25에 클라우드 보안 절 없음, 필기편에 제로 트러스트·SASE 없음 — 필기 SECTION 18·30 대응 보강 후보 (k15-write.md)
 - [해결 p4-glossary-2] [GLOSSARY] 1416행 비고 "경로 추적" 정리 여부 (k11-fix.md)
@@ -217,3 +217,6 @@
 - [해결 sweep3-*.md] [P4-3] GLOSSARY 1,705→1,912행, 원고 치환·병기 sweep 완료. 부록 k99는 병기 대상 제외(REVISION 결정).
 - [GLOSSARY] 전자서명 행 비고(법적 전자서명 vs 디지털 서명 구분) 비어 있음 — s31 4곳 판단 근거 (sweep3-s16-s31.md)
 - [원문 대조] ISMS-P 항목명 2.2.4·2.3.2·2.3.4(s29·k20 기억 근거) — 인증 고시 별표 7 원문으로 확인 필요. CSAP 등급별 국내 소재 요건 (p4-pilgi-fix-s14-s29.md)
+- [교차] Nikto UA: 브라우저 문자열은 2.5.0 판만 해당(master는 다시 Nikto 형식), 2.1.x UA에 `(Test:…)` 꼬리 — s17·s23·k12·k17·k99 "2.5.0부터" 표현 정정 (p4-rereview-s23.md)
+- [교차] DNS 루트 KSK 두 번째 교체(2026-10-11, IANA) — s22 외 k09 등 다른 장 확인 (p4-rereview-s22.md)
+- [잔여] "인증 기관" 띄어쓰기 3곳(vol1 s25 73, vol2 s01 445, s25 450), vol3 sample-symmetric "nonce" 11곳, s30P 803 "변조 방지" 병기, k03 q10 채점 기준 없음 (p4-audit.md)

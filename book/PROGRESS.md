@@ -214,4 +214,5 @@
 - [해결 cross-k21-fix.md] 겸직 제한 금액·제48조의3 제4항·유출 72시간은 k21 기재 기준 — k21 검수 결과로 재대조 (k20-fix.md)
 - [옛 표기] s31 개념편 860행 "디지털 서명" 2건 (cross-k21-fix.md)
 - [색인] pilgi/build_index.py: 머리글 "필기·실기 3권 세트" → "필기편", 책 첫 페이지(../index.html) 링크 추가. k99 11.2절 AIDE LOG 그룹(+sha256) 항목 추가 여부 (silgi-finish.md)
-- [P4-3] GLOSSARY 1,705→1,912행(p4-glossary-2.md). 원고 치환 17종·신규 용어 병기 sweep 진행 중(term-annotator ×4). 부록 k99는 병기 대상 제외(REVISION 결정).
+- [해결 sweep3-*.md] [P4-3] GLOSSARY 1,705→1,912행, 원고 치환·병기 sweep 완료. 부록 k99는 병기 대상 제외(REVISION 결정).
+- [GLOSSARY] 전자서명 행 비고(법적 전자서명 vs 디지털 서명 구분) 비어 있음 — s31 4곳 판단 근거 (sweep3-s16-s31.md)

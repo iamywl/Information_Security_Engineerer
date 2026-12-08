@@ -363,7 +363,7 @@ IP의 목표는 서로 다른 수많은 네트워크를 하나로 잇는 것이�
 <tr><th>프로토콜(Protocol)</th><td class="c">8</td><td>데이터 부분에 든 상위 프로토콜. 1 ICMP, 2 IGMP, 6 TCP, 17 UDP, 50 ESP(Encapsulating Security Payload), 51 AH(Authentication Header), 89 OSPF(Open Shortest Path First).</td></tr>
 <tr><th>헤더 체크섬</th><td class="c">16</td><td><strong>헤더만</strong> 검사한다. TTL이 바뀌므로 라우터마다 다시 계산한다.</td></tr>
 <tr><th>출발지·목적지 주소</th><td class="c">32+32</td><td>IPv4 주소.</td></tr>
-<tr><th>옵션</th><td class="c">가변</td><td>소스 라우팅, 경로 기록, 타임스탬프(Timestamp) 등. 소스 라우팅은 공격에 악용되므로 보통 차단한다.</td></tr>
+<tr><th>옵션</th><td class="c">가변</td><td>소스 라우팅(Source Routing), 경로 기록, 타임스탬프(Timestamp) 등. 소스 라우팅은 공격에 악용되므로 보통 차단한다.</td></tr>
 </tbody>
 </table>
 </div>
@@ -514,7 +514,7 @@ IP 패킷은 길이가 최대 65,535바이트인데, 실제 링크가 한 번에
 </div>
 
 <div class="deep"><strong>심화 — 인터넷 체크섬의 계산과 한계</strong>
-<p>IP·TCP·UDP·ICMP가 쓰는 체크섬은 모두 같은 방식이다. 검사 범위를 16비트 단어로 나눠 <strong>1의 보수 덧셈</strong>으로 더하고(자리올림이 넘치면 맨 아래 비트에 다시 더함), 그 합의 1의 보수(비트 반전)를 체크섬 필드에 넣는다. 예를 들어 두 단어 0xF000과 0x1234를 더하면 0x10234인데, 넘친 1을 아래로 돌려 더하면 0x0235이고, 반전하면 체크섬은 0xFDCA다. 수신 측이 체크섬 필드까지 포함해 같은 덧셈을 하면 결과가 0xFFFF가 되어야 한다. TCP와 UDP는 여기에 출발지·목적지 IP, 프로토콜 번호, 길이로 만든 <strong>의사 헤더(pseudo header)</strong>를 함께 더한다. 의사 헤더는 실제로 전송되지 않으며, 엉뚱한 호스트나 프로토콜로 잘못 배달된 세그먼트를 걸러 내려고 넣는다.</p>
+<p>IP·TCP·UDP·ICMP가 쓰는 체크섬은 모두 같은 방식이다. 검사 범위를 16비트 단어로 나눠 <strong>1의 보수(One's Complement) 덧셈</strong>으로 더하고(자리올림이 넘치면 맨 아래 비트에 다시 더함), 그 합의 1의 보수(비트 반전)를 체크섬 필드에 넣는다. 예를 들어 두 단어 0xF000과 0x1234를 더하면 0x10234인데, 넘친 1을 아래로 돌려 더하면 0x0235이고, 반전하면 체크섬은 0xFDCA다. 수신 측이 체크섬 필드까지 포함해 같은 덧셈을 하면 결과가 0xFFFF가 되어야 한다. TCP와 UDP는 여기에 출발지·목적지 IP, 프로토콜 번호, 길이로 만든 <strong>의사 헤더(pseudo header)</strong>를 함께 더한다. 의사 헤더는 실제로 전송되지 않으며, 엉뚱한 호스트나 프로토콜로 잘못 배달된 세그먼트를 걸러 내려고 넣는다.</p>
 <p>이 체크섬은 덧셈이라 계산이 빠르지만 약하다. 단어의 순서가 바뀌어도 합이 같아 잡지 못하고, 한 단어가 늘고 다른 단어가 같은 만큼 줄어드는 오류도 놓친다. 더 근본적으로 <strong>비밀값이 들어가지 않으므로</strong> 누구나 다시 계산할 수 있다. NAT(Network Address Translation) 장비가 주소를 바꾼 뒤 체크섬을 고쳐 쓰는 것과 똑같이, 공격자도 내용을 바꾼 뒤 체크섬을 맞춰 넣는다. 그래서 체크섬은 우연한 오류 검출용이고, 고의 변조를 막는 무결성에는 키가 들어가는 MAC이 필요하다.</p>
 </div>
 
@@ -1329,7 +1329,7 @@ IP는 패킷을 잃어버리거나, 순서를 바꾸거나, 두 번 배달할 �
 <tr><th>윈도우 크기</th><td class="c">16</td><td>수신 측이 지금 더 받을 수 있는 바이트 수(흐름 제어). 최대 65,535이며 윈도우 확장 옵션으로 늘린다.</td></tr>
 <tr><th>체크섬</th><td class="c">16</td><td>의사 헤더(출발지·목적지 IP, 프로토콜, 길이) + TCP 헤더 + 데이터 전체를 검사. <strong>필수</strong>.</td></tr>
 <tr><th>긴급 포인터</th><td class="c">16</td><td>URG가 1일 때만 유효. 이 세그먼트의 순서 번호에 더하면 긴급 데이터 바로 다음 바이트의 번호가 되는 오프셋.</td></tr>
-<tr><th>옵션</th><td class="c">가변</td><td>MSS(SYN에서만), 윈도우 확장(Window Scale), SACK 허용, 타임스탬프 등.</td></tr>
+<tr><th>옵션</th><td class="c">가변</td><td>MSS(SYN에서만), 윈도우 확장(Window Scale), SACK(Selective Acknowledgment) 허용, 타임스탬프 등.</td></tr>
 </tbody>
 </table>
 </div>
@@ -1373,7 +1373,7 @@ IP는 패킷을 잃어버리거나, 순서를 바꾸거나, 두 번 배달할 �
 <tr><th>FIN (Finish)</th><td>더 보낼 데이터가 없다. 정상 종료 요청(한 방향씩 닫는다).</td></tr>
 <tr><th>RST (Reset)</th><td>연결을 즉시 끊는다. 존재하지 않는 연결이나 닫힌 포트로 온 세그먼트에 대한 응답.</td></tr>
 <tr><th>PSH (Push)</th><td>버퍼에 모으지 말고 응용 계층으로 바로 넘긴다.</td></tr>
-<tr><th>URG (Urgent)</th><td>긴급 포인터가 유효하다. 긴급 데이터가 있다.</td></tr>
+<tr><th>URG (Urgent)</th><td>긴급 포인터(Urgent Pointer)가 유효하다. 긴급 데이터가 있다.</td></tr>
 <tr><th>ECE · CWR</th><td>명시적 혼잡 알림(ECN)에 쓴다. 오래된 교재는 이 두 비트를 예약 비트로 그려 "플래그 6개, 예약 6비트"로 설명한다.</td></tr>
 </tbody>
 </table>
@@ -1858,7 +1858,7 @@ traceroute to 203.0.113.50 (203.0.113.50), 30 hops max, 60 byte packets
 <li><strong>Echo Request는 8, Echo Reply는 0</strong>이다. 반대로 외우는 실수가 가장 흔하다.</li>
 <li>traceroute가 이용하는 것은 <strong>타입 11(Time Exceeded) 코드 0</strong>이다. 타입 3이 아니다(목적지 도착을 알리는 마지막 응답만 리눅스에서 3/3이다).</li>
 <li>"ICMP는 4계층 프로토콜이다", "ICMP는 TCP 위에서 동작한다"는 틀린 말이다. IP 프로토콜 번호 1, 3계층이다. 포트 번호도 없다.</li>
-<li>경로 MTU 탐색은 <strong>타입 3 코드 4</strong>(Fragmentation Needed and DF set)를 이용한다. 이 메시지를 방화벽이 모두 막으면 큰 패킷이 소리 없이 사라지는 장애가 생긴다.</li>
+<li>경로 MTU 탐색(Path MTU Discovery, PMTUD)은 <strong>타입 3 코드 4</strong>(Fragmentation Needed and DF set)를 이용한다. 이 메시지를 방화벽이 모두 막으면 큰 패킷이 소리 없이 사라지는 장애가 생긴다.</li>
 <li>IPv6의 ICMPv6는 번호가 다르다: Echo Request 128, Echo Reply 129, Packet Too Big 2, 이웃 요청·광고 135·136.</li>
 </ul>
 </div>
@@ -2202,7 +2202,7 @@ IP 주소는 호스트까지만 데려다준다. 한 서버에서 웹·메일·S
 <tr><td class="c">88</td><td class="c">UDP/TCP</td><td>Kerberos</td><td class="c">636</td><td class="c">TCP</td><td>LDAPS</td></tr>
 <tr><td class="c">110</td><td class="c">TCP</td><td>POP3(Post Office Protocol version 3)</td><td class="c">993 / 995</td><td class="c">TCP</td><td>IMAPS / POP3S</td></tr>
 <tr><td class="c">123</td><td class="c">UDP</td><td>NTP</td><td class="c">1433</td><td class="c">TCP</td><td>MS-SQL</td></tr>
-<tr><td class="c">137 ~ 139</td><td class="c">UDP/TCP</td><td>NetBIOS 이름(137)·데이터그램(138)·세션(139)</td><td class="c">1521</td><td class="c">TCP</td><td>Oracle 리스너</td></tr>
+<tr><td class="c">137 ~ 139</td><td class="c">UDP/TCP</td><td>NetBIOS(Network Basic Input/Output System) 이름(137)·데이터그램(138)·세션(139)</td><td class="c">1521</td><td class="c">TCP</td><td>Oracle 리스너</td></tr>
 <tr><td class="c">143</td><td class="c">TCP</td><td>IMAP(Internet Message Access Protocol)</td><td class="c">3306</td><td class="c">TCP</td><td>MySQL</td></tr>
 <tr><td class="c">512 / 513</td><td class="c">TCP</td><td>rexec / rlogin</td><td class="c">3389</td><td class="c">TCP</td><td>RDP(Remote Desktop Protocol, 원격 데스크톱)</td></tr>
 </tbody>

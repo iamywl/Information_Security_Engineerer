@@ -45,11 +45,11 @@
 | 03 | 3종 완 | d(sweep) | 반영 d | r | 견본 |
 | 04 | 3종 완 | d(sweep) | 반영 d | r | |
 | 05 | 3종 완 | d(sweep) | 반영 d | r | |
-| 06 | 3종 완(qa d) | d(sweep) | - | w | |
-| 07 | 3종 완(qa d) | d(sweep) | - | w | 문제 34 |
+| 06 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
+| 07 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | 문제 34 |
 | 08 | 3종 완 | - | - | - | 문제 32 |
 | 09 | 3종 완(qa d) | d(sweep) | - | w | |
-| 10 | 3종 완(qa d) | d(sweep) | - | w | |
+| 10 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
 | 11 | 3종 완(qa d) | d(sweep) | - | - | 원어 병기 4회(최저) |
 | 12 | 3종 완(qa d) | d(sweep) | - | - | |
 | 13 | 3종 완(qa d) | d(sweep) | - | - | |
@@ -133,3 +133,4 @@
 - [전권] 괄호 겹침 검사가 원문 정규식이라 태그 사이 겹침을 놓침(s01: 태그 벗기면 겹침 12·잇댐 5 등) — check_terms --parens 추가 후 전권 재점검 (s01-review.md)
 - [GLOSSARY 제안] P3 검수에서 나온 GLOSSARY 변경 제안은 각 sNN-review.md에 있음(s01: MTTF·위험 수용 기준, 논스 이칭; s02: 3건) — P3 끝난 뒤 일괄 판정
 - [암호 현행] NIST IR 8547 최종(2026-10): RSA·DH·ECC 2030 이후 자제(deprecated)·2035 이후 금지 — s02·s04·s06·s07 키 길이 서술 일치 확인. PQC 표준 2024 확정(FIPS 203/204/205) (s04-review.md)
+- [전권] P2 자동 병기가 합성어를 쪼갠 곳 발견(공유 비밀(Shared Secret)키, 사용자 인증(User Authentication)서, 도청(Eavesdropping)자 등) — check_terms --splits 추가 후 전권 정리 (s06-review.md)

@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>보안 프로토콜과 무선 보안 실무 — 문제편 — 정보보안기사 실기편</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+
+<p class="book-head">실기편 · PART 2 네트워크 · CHAPTER 08</p>
+<h1>보안 프로토콜과 무선 보안 실무 — 문제편</h1>
+<p class="lead">단답형 18문제, 서술형 7문제, 실무형 5문제다. 덤프·캡처·설정을 읽고 값과 근거를 쓰는 연습에 맞췄다. 모든 문제에 모범답안, 인정 답안(단답형), 채점 기준, 해설을 붙였다. 개념은 <a href="../concepts/k08-vpn-tls-wireless.html">CHAPTER 08 개념(실습)편</a>을 본다. 문제의 덤프는 길이와 체크섬(Checksum)을 직접 계산해 맞춘 값이다.</p>
+
+<nav class="toc">
+<strong>이 문제편의 순서</strong>
+<ol>
+<li><a href="#p1">단답형 (01~18)</a></li>
+<li><a href="#p2">서술형 (19~25)</a></li>
+<li><a href="#p3">실무형 (26~30)</a></li>
+<li><a href="#p4">빠른 정답표</a></li>
+</ol>
+</nav>
+
+<h2 id="p1">단답형</h2>
+
+<section class="q" id="q01">
+  <div class="q-head"><span class="q-no">01</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">IPsec 덤프</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">어떤 IPv4 패킷의 헤더에서 10번째 바이트(오프셋 9)가 0x32였다. 이 패킷이 IP 바로 위에 싣고 있는 보안 프로토콜의 이름과 그 번호(10진수)를 쓰시오.</p>
+  <div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> ESP, 프로토콜 번호 50</p>
+    <p><strong>인정 답안:</strong> ESP(Encapsulating Security Payload), 캡슐화[Encapsulation] 보안 페이로드 / 50번.</p>
+    <p><strong>채점 기준:</strong> 이름 1점, 번호 50 1점. "UDP(User Datagram Protocol) 50번 포트"처럼 포트로 쓰면 번호 점수 없음.</p>
+    <p><strong>해설:</strong> 오프셋 9는 IPv4의 프로토콜 필드다. 0x32 = 3×16 + 2 = 50이고 50은 ESP, 51(0x33)은 AH(Authentication Header)다. ESP와 AH는 TCP(Transmission Control Protocol)·UDP와 같은 높이에 있어 포트 번호가 없다. 관련 개념: IPsec(Internet Protocol Security)의 보호 헤더는 IP 프로토콜 번호로 구별되며, 이 때문에 포트로만 거르는 장비를 지날 때 따로 허용 규칙(<code>-p esp</code>)이 필요하다.</p>
+  </details>
+</section>
+
+<section class="q" id="q02">
+  <div class="q-head"><span class="q-no">02</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">IPsec 덤프</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">AH 헤더의 첫 바이트(Next Header)가 0x04였다. 이 AH가 어떤 모드로 쓰였는지 쓰고, 그렇게 판단한 근거를 한 구절로 쓰시오.</p>
+  <div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> 터널 모드. AH 바로 뒤에 IPv4 헤더(프로토콜 4)가 오므로 원래 IP 패킷 전체가 들어 있다.</p>
+    <p><strong>인정 답안:</strong> Tunnel Mode / "Next Header = 4 = IPv4(IP-in-IP)라서".</p>
+    <p><strong>채점 기준:</strong> 모드 1점, 근거(4 = IPv4) 1점.</p>
+    <p><strong>해설:</strong> Next Header는 AH 다음에 오는 헤더의 프로토콜 번호다. 4(IPv4)나 41(IPv6, Internet Protocol version 6)이면 안쪽에 원래 IP 패킷이 있는 터널 모드(Tunnel Mode), 6(TCP)·17(UDP)이면 IP 헤더 없이 상위 계층이 바로 오는 전송 모드(Transport Mode)다. 관련 개념: AH는 암호화(Encryption)하지 않으므로 Next Header가 평문이라 캡처만으로 모드를 안다. ESP는 Next Header가 트레일러 안에 암호화되어 같은 판정을 할 수 없다.</p>
+  </details>
+</section>
+
+<section class="q" id="q03">
+  <div class="q-head"><span class="q-no">03</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">IPsec 덤프</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">IPv4 위의 AH 헤더에서 두 번째 바이트(Payload Len)가 0x05였다. 이 AH 헤더 전체의 길이와 ICV의 길이를 바이트 단위로 쓰시오(계산식 포함).</p>
+  <div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> AH 길이 = (5 + 2) × 4 = 28바이트, ICV(Integrity Check Value) = 28 − 12 = 16바이트(128비트)</p>
+    <p><strong>인정 답안:</strong> 28바이트 / 16바이트. 식이 맞고 결과만 틀리면 부분 점수.</p>
+    <p><strong>채점 기준:</strong> AH 길이 28 2점(식 1 + 값 1), ICV 16 2점(고정부 12바이트를 뺀다는 근거 포함).</p>
+    <p><strong>해설:</strong> AH의 Payload Len은 AH의 길이를 4바이트 단위로 센 값에서 2를 뺀 값이다. 고정부는 Next Header 1 + Payload Len 1 + 예약 2 + SPI(Security Parameters Index) 4 + 순서번호 4 = 12바이트이므로 나머지가 ICV(Integrity Check Value, 무결성 검사값)다. 관련 개념: "−2"는 IPv6 확장 헤더(Extension Header)가 길이를 8바이트 단위에서 1을 빼 적는 규칙과 맞추려는 것이며, AH는 IPv4·IPv6 모두 4바이트 단위다. 16바이트 ICV는 HMAC(Keyed-Hash Message Authentication Code)-SHA-256을 128비트로 자르는 방식 등에서 나온다.</p>
+  </details>
+</section>
+
+<section class="q" id="q04">
+  <div class="q-head"><span class="q-no">04</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">IKE</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">UDP 500번으로 받은 메시지의 앞 28바이트가 다음과 같다. ㉠ 프로토콜 버전, ㉡ 교환 유형 이름, ㉢ 이것이 첫 요청이라고 볼 수 있는 근거를 쓰시오.</p>
+  <div class="q-box"><pre><code>0000  8d 41 06 2e 77 c3 a0 5b 00 00 00 00 00 00 00 00
+0010  21 20 22 08 00 00 00 00 00 00 01 30</code></pre></div>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> ㉠ IKEv2(IKE[Internet Key Exchange] 버전 2, 버전 바이트 0x20) ㉡ IKE_SA_INIT(0x22 = 34) ㉢ 응답자 SPI(오프셋 8~15)가 모두 0이다.</p>
+    <p><strong>인정 답안:</strong> ㉠ 2.0, 버전 2 ㉡ IKE_SA_INIT ㉢ "응답자 쿠키가 0", "메시지 ID 0 + 응답자 SPI 0", 플래그 0x08(개시자)도 보조 근거로 인정.</p>
+    <p><strong>채점 기준:</strong> 각 1점. ㉢에서 메시지 ID만 쓰면 0.5점(재전송·INVALID_KE 재시도도 ID 0이므로).</p>
+    <p><strong>해설:</strong> IKE(Internet Key Exchange) 헤더는 개시자 SPI 8, 응답자 SPI 8, 다음 페이로드 1(0x21 = SA), 버전 1, 교환 유형 1, 플래그 1, 메시지 ID 4, IKE 메시지 전체 길이(Total Length) 4바이트다. 0x20은 상위 4비트가 주 버전 2다. IKEv2 교환 유형은 34 IKE_SA_INIT, 35 IKE_AUTH, 36 CREATE_CHILD_SA, 37 INFORMATIONAL이다. 관련 개념: 응답자는 첫 요청을 받고 나서야 자기 SPI를 정하므로 첫 메시지의 응답자 SPI 자리는 0이다. 길이 0x130 = 304바이트는 이 IKE 메시지 전체 길이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q05">
+  <div class="q-head"><span class="q-no">05</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">IKE</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">VPN 접속 캡처에서 처음 두 IKE 메시지는 UDP 500을 썼는데 세 번째 메시지부터 출발지·목적지 포트가 모두 4500으로 바뀌었다. 포트를 바꾼 이유와 이 기능의 이름을 쓰시오.</p>
+  <div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> 첫 교환에서 경로 중간의 NAT(Network Address Translation)를 감지했기 때문이다. 기능 이름은 NAT-T(NAT 통과).</p>
+    <p><strong>인정 답안:</strong> NAT Traversal, NAT 트래버설, "NAT 감지 후 UDP 캡슐화로 전환".</p>
+    <p><strong>채점 기준:</strong> 이유(NAT 감지) 1점, 이름 1점.</p>
+    <p><strong>해설:</strong> IKE_SA_INIT에서 양쪽은 자신이 본 주소·포트의 해시(NAT_DETECTION 알림)를 교환한다. 상대가 계산한 값과 다르면 주소 변환이 있다는 뜻이다. 그러면 이후 IKE와 ESP를 모두 UDP 4500에 싣는다. 관련 개념: NAPT(Network Address Port Translation) 장비는 포트로 세션을 구별하는데 ESP에는 포트가 없어 여러 단말의 ESP를 구별해 넘기지 못한다. UDP 헤더를 덧씌우면 이 문제가 풀린다. 이 기능을 NAT-T(NAT Traversal)라 한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q06">
+  <div class="q-head"><span class="q-no">06</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">IKE</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">UDP 4500번 패킷 두 개의 페이로드 첫 4바이트가 각각 <code>00 00 00 00</code>과 <code>5f 2e 8a 11</code>이었다. 각 패킷이 싣고 있는 것을 쓰시오. 또 페이로드가 <code>ff</code> 1바이트뿐인 4500번 패킷의 용도를 쓰시오.</p>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> 첫째: IKE 메시지(4바이트 0은 비 ESP 표지). 둘째: ESP 패킷(첫 4바이트가 SPI 0x5f2e8a11). <code>ff</code> 1바이트: NAT 매핑 유지(keepalive) 패킷.</p>
+    <p><strong>인정 답안:</strong> Non-ESP Marker, IKE / UDP 캡슐화 ESP / NAT-keepalive, NAT 유지 신호.</p>
+    <p><strong>채점 기준:</strong> 각 1점, 총 3점.</p>
+    <p><strong>해설:</strong> NAT-T(NAT Traversal)에서는 같은 포트로 IKE와 ESP가 함께 다닌다. ESP는 SPI 0을 쓰지 않으므로 수신 측은 첫 4바이트가 0이면 IKE, 아니면 ESP로 처리한다. 관련 개념: 공유기의 NAT 매핑은 트래픽이 없으면 일정 시간 뒤 지워지므로, 조용한 터널이 끊기지 않게 1바이트 0xFF를 주기적으로 보낸다. tcpdump는 이것을 <code>isakmp-nat-keep-alive</code>로 표시한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q07">
+  <div class="q-head"><span class="q-no">07</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">IKE</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">tcpdump 출력에 다음 두 줄만 보이고 IKEv1 1단계가 세 번째 메시지로 끝났다. 이 1단계 모드의 이름과, 같은 단계를 6개 메시지로 하는 모드의 이름을 쓰시오.</p>
+  <div class="q-box"><pre><code>IP 203.0.113.9.500 &gt; 198.51.100.2.500: isakmp: phase 1 I agg
+IP 198.51.100.2.500 &gt; 203.0.113.9.500: isakmp: phase 1 R agg</code></pre></div>
+  <div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> 공격적 모드 / 메인 모드</p>
+    <p><strong>인정 답안:</strong> Aggressive Mode, 어그레시브 모드 / Main Mode, 주 모드, 신원 보호(Identity Protection) 교환.</p>
+    <p><strong>채점 기준:</strong> 각 1점.</p>
+    <p><strong>해설:</strong> tcpdump는 IKEv1 교환 유형 4를 <code>agg</code>, 2를 <code>ident</code>로 표시한다. 공격적 모드(Aggressive Mode)는 3메시지, 메인 모드(Main Mode)는 6메시지이며 2단계 퀵 모드(Quick Mode)는 3메시지다. 관련 개념: 공격적 모드는 메시지를 줄인 대가로 신원(ID)과 PSK(Pre-Shared Key, 사전 공유 키) 기반 인증 해시를 평문으로 보내므로 오프라인 사전 공격(Dictionary Attack)의 재료가 된다.</p>
+  </details>
+</section>
+
+<section class="q" id="q08">
+  <div class="q-head"><span class="q-no">08</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">VPN 장비</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">시스코 라우터에서 <code>show crypto isakmp sa</code>의 state 열에 나타나는 값 가운데, 1단계 협상이 완료되어 정상인 상태를 나타내는 값을 쓰시오.</p>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> QM_IDLE</p>
+    <p><strong>인정 답안:</strong> QM_IDLE(대소문자 무관).</p>
+    <p><strong>채점 기준:</strong> 정확한 값 2점. "IDLE"만 쓰면 1점.</p>
+    <p><strong>해설:</strong> QM_IDLE은 ISAKMP(Internet Security Association and Key Management Protocol) SA, 곧 IKE 1단계 SA가 완성되어 퀵 모드를 할 수 있는(또는 마친) 상태다. 이름의 "IDLE" 때문에 장애로 오해하기 쉽다. 관련 개념: MM_NO_STATE에 머물면 1단계 첫 교환 실패(UDP 500 차단, 정책 불일치), MM_KEY_EXCH에 머물면 인증 단계 실패(PSK 불일치가 흔함)를 의심한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q09">
+  <div class="q-head"><span class="q-no">09</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">VPN 설정</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">IPsec 설정에서 2단계(Child SA 또는 퀵 모드)에 DH 그룹을 지정해, 재협상 때마다 키 교환을 새로 수행하도록 하는 보안 성질의 이름을 쓰시오.</p>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> PFS(Perfect Forward Secrecy, 전방향 안전성)</p>
+    <p><strong>인정 답안:</strong> 전방향 안전성, Perfect Forward Secrecy, 그 밖의 이칭(순방향 비밀성 계열 번역어).</p>
+    <p><strong>채점 기준:</strong> 2점. "PFS"만 써도 정답.</p>
+    <p><strong>해설:</strong> 전방향 안전성(PFS, Perfect Forward Secrecy)은 장기 비밀이 나중에 노출되어도 이미 끝난 세션의 키를 계산할 수 없는 성질이다. 2단계에서 임시 Diffie-Hellman 키 교환(Diffie-Hellman Key Exchange)을 다시 하면 새 SA의 키가 1단계 키에서만 파생되지 않는다. 관련 개념: 시스코 <code>set pfs group14</code>, strongSwan <code>esp_proposals = aes256gcm16-modp2048</code>처럼 DH 그룹을 적는 것이 PFS를 켜는 설정이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q10">
+  <div class="q-head"><span class="q-no">10</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">TLS 덤프</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">TCP 443 연결의 페이로드가 <code>15 03 03 00 02 02 28</code>이었다. ㉠ 레코드의 내용 유형, ㉡ 경고 수준, ㉢ 경고 설명(이름 또는 번호)을 쓰시오.</p>
+  <div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> ㉠ Alert(21) ㉡ 치명적(fatal, 2) ㉢ handshake_failure(40)</p>
+    <p><strong>인정 답안:</strong> ㉠ 경고 레코드 ㉡ fatal ㉢ 40, 핸드셰이크 실패.</p>
+    <p><strong>채점 기준:</strong> 각 1점.</p>
+    <p><strong>해설:</strong> TLS(Transport Layer Security) 레코드 헤더는 유형 1바이트(0x15 = 21 = Alert), 버전 2바이트(03 03), 길이 2바이트(2)다. Alert 본문은 수준(1 경고, 2 치명적)과 설명 코드(0x28 = 40)다. 관련 개념: 핸드셰이크 도중의 경고는 암호화 전이라 평문으로 보인다. 40은 겹치는 암호 스위트(Cipher Suite)가 없는 등 협상이 성립하지 않을 때 나온다.</p>
+  </details>
+</section>
+
+<section class="q" id="q11">
+  <div class="q-head"><span class="q-no">11</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">TLS 점검</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">서버가 TLS 1.1을 받아들이는지 확인하려고 openssl로 TLS 1.1만 써서 접속했더니 "SSL alert number 70"이 출력되고 접속이 끝났다. 70이 뜻하는 경고 이름과 점검 판정(양호/취약)을 쓰시오.</p>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> protocol_version, 양호(서버가 TLS 1.1을 거부함)</p>
+    <p><strong>인정 답안:</strong> 프로토콜 버전 경고 / 양호.</p>
+    <p><strong>채점 기준:</strong> 이름 1점, 판정 1점.</p>
+    <p><strong>해설:</strong> 70(0x46)은 상대가 요청한 버전을 지원하지 않는다는 protocol_version 경고다. 서버가 보낸 경고이므로 서버가 TLS 1.1을 막고 있다는 근거다. 관련 개념: 최신 OpenSSL은 클라이언트 쪽에서 낮은 버전을 기본으로 막기도 하므로, 서버의 경고 번호가 아니라 로컬 오류가 나왔다면 판정 근거로 쓰지 않는다. TLS 1.0·1.1은 폐기되었으므로 거부하는 것이 양호다.</p>
+  </details>
+</section>
+
+<section class="q" id="q12">
+  <div class="q-head"><span class="q-no">12</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">TLS 덤프</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">어떤 ServerHello의 레코드 버전과 메시지 버전 자리는 모두 <code>03 03</code>인데, 확장 영역에 <code>00 2b 00 02 03 04</code>가 들어 있었다. 실제로 협상된 프로토콜 버전과, 이 확장의 이름을 쓰시오.</p>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> TLS 1.3, supported_versions 확장</p>
+    <p><strong>인정 답안:</strong> TLSv1.3 / 지원 버전 확장, 확장 번호 43(0x002b).</p>
+    <p><strong>채점 기준:</strong> 버전 1점, 확장 이름 1점.</p>
+    <p><strong>해설:</strong> 확장 유형 0x002b(43)는 supported_versions이고, ServerHello에서는 길이 2바이트에 선택한 버전 하나를 싣는다. 0x0304가 TLS 1.3이다. 관련 개념: TLS 1.3은 버전 필드를 보고 연결을 끊는 오래된 중간 장비와 호환하려고 기존 버전 자리를 0x0303(TLS 1.2)으로 고정하고 실제 버전은 이 확장으로 알린다. 그래서 레코드 헤더만 보고 1.2라고 판정하면 틀린다.</p>
+  </details>
+</section>
+
+<section class="q" id="q13">
+  <div class="q-head"><span class="q-no">13</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">TLS 분석</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">TLS 1.3으로 암호화된 HTTPS 접속을 캡처했다. 관리자는 사용자가 어느 호스트 이름(도메인)에 접속했는지 확인할 수 있었다. 접속 호스트 이름이 평문으로 실리는 ClientHello 확장의 이름을 쓰시오.</p>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> SNI(server_name 확장)</p>
+    <p><strong>인정 답안:</strong> Server Name Indication, server_name, 서버 이름 표시.</p>
+    <p><strong>채점 기준:</strong> 2점.</p>
+    <p><strong>해설:</strong> SNI(Server Name Indication)는 한 IP 주소(Internet Protocol Address)에 여러 도메인을 둔 서버가 알맞은 인증서를 고를 수 있게 클라이언트가 첫 메시지에 접속할 이름을 적는 확장(유형 0)이다. 첫 메시지라 아직 키가 없어 평문이다. 관련 개념: TLS 1.3도 ClientHello는 평문이므로 SNI가 보인다. 이를 숨기려는 ECH(Encrypted Client Hello)는 별도 확장이다. 보안 장비가 HTTPS(HTTP over TLS, HTTP[HyperText Transfer Protocol]를 TLS로 보호한 것)를 복호화(Decryption)하지 않고 도메인 단위로 차단할 수 있는 근거이기도 하다.</p>
+  </details>
+</section>
+
+<section class="q" id="q14">
+  <div class="q-head"><span class="q-no">14</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">TLS 분석</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">TLS 1.2 캡처의 Wireshark 정보 열에 서버 쪽 패킷이 "Server Hello, Certificate, ( ), Server Hello Done"으로 표시되었고, 이 세션은 전방향 안전성을 갖는 키 교환을 썼다. 괄호에 들어갈 메시지 이름을 쓰시오.</p>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> Server Key Exchange</p>
+    <p><strong>인정 답안:</strong> ServerKeyExchange, 서버 키 교환 메시지.</p>
+    <p><strong>채점 기준:</strong> 2점.</p>
+    <p><strong>해설:</strong> (EC)DHE 스위트에서 서버는 임시 DH 공개값과 그 값에 대한 서명을 ServerKeyExchange(핸드셰이크 유형 12)로 보낸다. RSA 키 전송(Key Transport) 스위트는 이 메시지가 없고 PFS도 없다. 관련 개념: TLS 1.2 서버 메시지 순서는 ServerHello → Certificate → ServerKeyExchange → (CertificateRequest) → ServerHelloDone이다. TLS 1.3에는 ServerKeyExchange가 없고 키 공유 값이 ServerHello의 key_share 확장에 실린다.</p>
+  </details>
+</section>
+
+<section class="q" id="q15">
+  <div class="q-head"><span class="q-no">15</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">인증서</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">openssl로 웹 서버에 접속했더니 "verify error:num=20:unable to get local issuer certificate"와 "Verify return code: 21 (unable to verify the first certificate)"가 나왔다. 브라우저에서는 정상인 경우가 있었다. 서버 설정에서 무엇이 빠졌는지 쓰시오.</p>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> 중간 CA 인증서(인증서 체인)가 서버 설정에서 빠졌다.</p>
+    <p><strong>인정 답안:</strong> 체인 인증서 누락, 중간 인증서 미포함, fullchain 미설정.</p>
+    <p><strong>채점 기준:</strong> "중간(체인) 인증서 누락" 2점. "루트 인증서 누락"은 0점(루트는 클라이언트가 갖는다).</p>
+    <p><strong>해설:</strong> 서버는 자기 인증서와 함께 중간 CA(Certification Authority) 인증서를 보내야 클라이언트가 루트까지 체인을 잇는다. 브라우저는 예전에 받아 둔 중간 인증서를 캐시로 쓰거나 인증서 안의 발급자 정보 주소로 내려받아 정상처럼 보이기도 하지만, 다른 클라이언트는 실패한다. 관련 개념: 아파치는 <code>SSLCertificateFile</code>에 서버 인증서 뒤 중간 CA 인증서를 이어 붙인 파일을, nginx는 <code>ssl_certificate</code>에 fullchain 파일을 지정한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q16">
+  <div class="q-head"><span class="q-no">16</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">웹 서버 TLS</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">브라우저가 일정 기간 동안 해당 도메인에 HTTPS로만 접속하도록 지시하는 HTTP 응답 헤더의 이름을 쓰고, 그 헤더의 max-age 값의 단위를 쓰시오.</p>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> Strict-Transport-Security, 초</p>
+    <p><strong>인정 답안:</strong> HSTS(HTTP Strict Transport Security) 헤더(정확한 헤더 이름을 쓴 경우 만점) / second, 초 단위.</p>
+    <p><strong>채점 기준:</strong> 헤더 이름 1점("HSTS"만 쓰면 0.5점), 단위 1점.</p>
+    <p><strong>해설:</strong> HSTS 정책은 <code>Strict-Transport-Security: max-age=31536000; includeSubDomains</code> 형태로 HTTPS 응답에 싣는다. 31,536,000초 = 365일이다. 관련 개념: 브라우저가 평문 HTTP 요청을 아예 보내지 않게 되어 SSL(Secure Sockets Layer) 스트리핑(SSL Stripping)이 끼어들 평문 구간이 사라진다. 첫 방문은 사전 등록(preload)으로 막는다.</p>
+  </details>
+</section>
+
+<section class="q" id="q17">
+  <div class="q-head"><span class="q-no">17</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">무선 분석</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">무선 캡처에서 관리 프레임 가운데 인증 해제 프레임만 보이도록 하는 Wireshark 표시 필터를 쓰시오(프레임 유형·부유형 필드를 사용).</p>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> <code>wlan.fc.type_subtype == 0x0c</code></p>
+    <p><strong>인정 답안:</strong> <code>wlan.fc.type_subtype == 12</code>, <code>wlan.fc.type_subtype eq 0x000c</code>.</p>
+    <p><strong>채점 기준:</strong> 필드 이름 1점, 값 1점.</p>
+    <p><strong>해설:</strong> 802.11 관리 프레임(Frame, 유형 0)의 부유형 12가 인증 해제(Deauthentication)다. 10(0x0a)은 연결 해제, 8은 비콘, 4는 프로브 요청이다. 관련 개념: PMF(Protected Management Frames, 관리 프레임 보호)가 없으면 인증 해제 프레임의 출발지를 위조할 수 있어, 이 필터로 짧은 시간의 대량 발생을 찾는 것이 인증 해제 공격 탐지의 첫 단계다.</p>
+  </details>
+</section>
+
+<section class="q" id="q18">
+  <div class="q-head"><span class="q-no">18</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">무선 설정</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">리눅스 AP 소프트웨어 hostapd에서 WPA3 전용 망을 만들 때 다음 빈칸에 들어갈 값을 쓰시오.</p>
+  <div class="q-box"><pre><code>wpa=2
+wpa_key_mgmt=( ㉠ )
+rsn_pairwise=CCMP
+ieee80211w=( ㉡ )
+wps_state=( ㉢ )</code></pre></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> ㉠ SAE(Simultaneous Authentication of Equals) ㉡ 2 ㉢ 0</p>
+    <p><strong>인정 답안:</strong> 철자가 정확해야 한다(sae 소문자는 인정하지 않는 것이 원칙이나 채점 재량).</p>
+    <p><strong>채점 기준:</strong> 각 1점.</p>
+    <p><strong>해설:</strong> WPA3(Wi-Fi Protected Access 3)-Personal은 키 관리에 SAE(Simultaneous Authentication of Equals)를 쓰고, 관리 프레임 보호(<code>ieee80211w</code>)가 필수다(0 끔, 1 선택, 2 필수). WPS(Wi-Fi Protected Setup)는 PIN 대입에 약해 끈다(0). 관련 개념: SAE는 비밀번호를 직접 검증할 단서를 공중에 내놓지 않아 캡처만으로는 오프라인 대입을 할 수 없다. <code>wpa=2</code>는 RSN(Robust Security Network, WPA2[Wi-Fi Protected Access 2] 이상)을 쓴다는 뜻이며 WPA3 여부는 <code>wpa_key_mgmt</code>가 정한다.</p>
+  </details>
+</section>
+
+<h2 id="p2">서술형</h2>
+
+<section class="q" id="q19">
+  <div class="q-head"><span class="q-no">19</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">IPsec</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">본사와 지사 게이트웨이 사이의 ESP 터널 모드 트래픽을 인터넷 구간에서 캡처했다. 캡처한 사람이 알 수 있는 정보와 알 수 없는 정보를 각각 쓰고, 그 경계가 생기는 이유를 설명하시오.</p>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> 알 수 있는 것: 바깥 IP 헤더의 두 게이트웨이 주소, 프로토콜 번호 50(ESP), SPI, 순서번호, 패킷 길이와 시각·빈도. 알 수 없는 것: 내부 출발지·목적지 주소, 상위 프로토콜과 포트, 응용 데이터, 터널 모드인지 여부를 확정하는 Next Header. 이유: 터널 모드 ESP는 원래 IP 패킷 전체를 암호화해 새 IP 헤더를 붙이고, ESP 헤더(SPI·순서번호)는 수신 측이 SA를 찾고 재전송을 검사하는 데 쓰여 암호화 범위 밖에 있기 때문이다.</p>
+    <p><strong>채점 기준:</strong> 보이는 것 3가지 이상 2점, 안 보이는 것 3가지 이상 2점, 이유(암호화 범위와 ESP 헤더의 역할) 2점. 총 6점.</p>
+    <p><strong>해설:</strong> ESP(Encapsulating Security Payload)의 암호화 범위는 페이로드~트레일러이고, 인증 범위는 ESP 헤더~트레일러다. SPI(Security Parameters Index)와 순서번호는 인증은 되지만 암호화되지 않는다. 관련 개념: 암호화되어도 트래픽 분석(Traffic Analysis)은 가능하다. 길이·시각·빈도로 통신 패턴을 추정할 수 있고, ESP는 패딩(Padding)으로 길이를 조금 흐리는 정도의 "제한된 트래픽 흐름 기밀성(Confidentiality)"만 제공한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q20">
+  <div class="q-head"><span class="q-no">20</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">IPsec</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">AH 패킷은 캡처만으로 전송 모드와 터널 모드를 구별할 수 있지만 ESP 패킷은 그렇지 않다. 그 이유를 두 헤더의 필드 위치를 들어 설명하고, ESP의 모드를 확인하는 방법을 쓰시오.</p>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> AH는 다음 헤더의 종류를 알리는 Next Header가 헤더 맨 앞에 평문으로 있어 4(IPv4)·41(IPv6)이면 터널, 6·17 등이면 전송 모드임을 바로 안다. ESP는 Next Header가 패딩 뒤 트레일러에 있고 트레일러가 암호화되므로 키 없이 읽을 수 없다. ESP의 모드는 게이트웨이의 SA 설정·상태(예: <code>ip xfrm state</code>의 mode, <code>swanctl --list-sas</code>의 TUNNEL, 시스코 transform-set의 mode)로 확인한다.</p>
+    <p><strong>채점 기준:</strong> AH Next Header 위치·평문 2점, ESP Next Header가 트레일러에서 암호화 2점, 확인 방법 1점.</p>
+    <p><strong>해설:</strong> ESP가 Next Header를 뒤에 둔 것은 안쪽 프로토콜까지 숨기려는 설계다. 관련 개념: 바깥 주소가 게이트웨이이고 내부 대역과 다르면 터널 모드일 가능성이 높다는 정황 판단은 가능하지만 확정 근거는 아니다. 암호화를 끈 ESP(ESP-NULL)도 경계 정보가 없어 중간 장비가 안쪽을 해석하기 어렵다.</p>
+  </details>
+</section>
+
+<section class="q" id="q21">
+  <div class="q-head"><span class="q-no">21</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">IKE</span><span class="tag">난이도 상</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">외부 점검에서 회사 VPN 게이트웨이가 IKEv1 공격적 모드와 사전 공유 키 인증에 응답하는 것이 확인되었다. 이 설정의 위험을 공격 절차 순서로 설명하고 대책을 세 가지 쓰시오.</p>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> 위험: ① 공격자가 게이트웨이에 공격적 모드 첫 메시지를 보내면 ② 응답 메시지에 응답자 ID와 PSK로 계산한 인증 해시, 그 계산에 쓰인 논스·DH 공개값이 평문으로 돌아온다. ③ 공격자는 후보 PSK마다 해시를 다시 계산해 비교하는 오프라인 사전 공격을 한다. ④ 게이트웨이에는 한 번만 질의하므로 잠금·탐지가 듣지 않고, 약한 PSK는 결국 맞혀진다. 대책: 공격적 모드 비활성화(메인 모드 또는 IKEv2), PSK 대신 인증서 인증, 부득이 PSK면 상대마다 다른 길고 무작위한 값 사용(그리고 IKEv2 전환, 약한 알고리즘 제거).</p>
+    <p><strong>채점 기준:</strong> 평문 노출(ID·해시) 2점, 오프라인 대입 2점, 대책 3가지 각 1점. 총 7점.</p>
+    <p><strong>해설:</strong> IKEv1의 PSK 인증에서는 SKEYID가 PSK와 두 논스로 정해지고 HASH_R이 SKEYID와 공개 값들로 계산되므로, 공격적 모드(Aggressive Mode) 응답 하나가 PSK 검증기가 된다. 메인 모드(Main Mode)는 인증 해시를 5·6번째 메시지에서 DH 결과로 만든 키로 암호화한다. 관련 개념: 핵심은 "검증 가능한 값이 평문으로 나간다 → 오프라인 대입"이라는 구조이며, WPA2-PSK의 4-way 핸드셰이크(Four-Way Handshake) 캡처 문제와 같은 꼴이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q22">
+  <div class="q-head"><span class="q-no">22</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">TLS 분석</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">TLS 1.2 캡처에서는 서버 인증서의 주체와 유효기간을 읽을 수 있었으나, 같은 서버에 TLS 1.3으로 접속한 캡처에서는 ServerHello 다음 레코드가 모두 Application Data로만 표시되고 인증서가 보이지 않았다. 이 차이가 생기는 이유를 설명하시오.</p>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> TLS 1.2는 키 교환이 끝나고 Finished를 보낼 때부터 암호화하므로 그 전에 보내는 Certificate가 평문이다. TLS 1.3은 클라이언트가 ClientHello의 key_share에 DH 공개값을 미리 보내고 서버가 ServerHello에 응답 공개값을 실으므로, ServerHello 직후부터 핸드셰이크 키로 암호화한다. 따라서 EncryptedExtensions·Certificate·CertificateVerify·Finished가 암호화된다. 또 TLS 1.3은 암호화한 레코드의 바깥 유형을 항상 23(Application Data)으로 적고 진짜 유형을 암호문(Ciphertext) 안에 넣으므로 캡처에는 Application Data로만 보인다.</p>
+    <p><strong>채점 기준:</strong> 1.2의 암호화 시작 시점 2점, 1.3의 key_share로 ServerHello 뒤 암호화 2점, 바깥 유형 23 표시 이유 1점.</p>
+    <p><strong>해설:</strong> 관련 개념: 이 설계로 TLS 1.3은 1-RTT로 줄었고 서버 신원(인증서) 노출도 줄었다. 그러나 ClientHello는 여전히 평문이라 SNI(Server Name Indication)로 접속 도메인은 보인다. Handshake 프로토콜(Handshake Protocol)의 메시지 이름과 순서를 함께 쓰면 좋은 답안이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q23">
+  <div class="q-head"><span class="q-no">23</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">TLS 분석</span><span class="tag">난이도 상</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">침해 조사 중 웹 서버의 개인키를 확보했다. 이 키로 과거에 녹화해 둔 HTTPS 트래픽을 복호화할 수 있는 경우와 없는 경우를 키 교환 방식에 따라 나눠 설명하고, 복호화가 불가능한 경우의 대안을 쓰시오.</p>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> 가능: TLS 1.2의 RSA 키 전송 스위트. 클라이언트가 pre-master secret을 서버 공개키(Public Key)로 암호화해 ClientKeyExchange에 실어 보냈으므로, 개인키(Private Key)로 이를 풀어 세션 키를 다시 만들 수 있다. 불가능: (EC)DHE 스위트와 TLS 1.3 전체. 세션 키가 양쪽의 임시 DH 비밀에서 나오고 개인키는 서명에만 쓰였으며, 임시 비밀은 핸드셰이크 뒤 지워졌기 때문이다(전방향 안전성). 대안: 앞으로의 트래픽은 클라이언트 키 로그 파일(SSLKEYLOGFILE)이나 TLS 종단 장비(복호화 프록시[Proxy])의 기록으로 본다. 과거 세션은 원칙적으로 복호화할 수 없다.</p>
+    <p><strong>채점 기준:</strong> RSA 키 전송 가능 + 이유 2점, ECDHE(Elliptic Curve Diffie-Hellman Ephemeral)·TLS 1.3 불가 + 이유 3점, 대안 1점.</p>
+    <p><strong>해설:</strong> 개인키(Private Key) 유출의 피해 범위가 키 교환 방식으로 갈린다는 것이 전방향 안전성(PFS, Perfect Forward Secrecy)의 실무적 의미다. 관련 개념: 이 사고에서는 서버 인증서를 폐지하고 새 키로 재발급해야 하며, RSA 키 전송 스위트를 허용하고 있었다면 과거 세션 노출 범위까지 평가해야 한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q24">
+  <div class="q-head"><span class="q-no">24</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">무선 보안</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">무선 점검에서 등록되지 않은 AP 두 대가 발견되었다. 하나는 사내 SSID와 같은 이름에 보안이 없는 AP이고, 다른 하나는 처음 보는 SSID에 구형 암호를 쓰는 AP이다. 두 AP를 각각 무엇으로 의심해야 하는지 쓰고, 둘을 구별하는 기준과 각각의 대응을 설명하시오.</p>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> 첫째는 사내 SSID(Service Set Identifier)를 내걸고 정상 AP를 사칭하는 이블 트윈, 둘째는 내부망에 무단 연결된 악성 AP로 의심한다. 구별 기준은 내부망(유선) 연결 여부다. 무선 쪽 BSSID와 유선 스위치(Switch)의 CAM 테이블(Content Addressable Memory Table)을 대조하거나 WIPS(Wireless Intrusion Prevention System)로 유선 연결을 확인해, 내부망에 붙어 있으면 악성 AP, 붙어 있지 않고 사내 SSID를 흉내 내면 이블 트윈이다. 대응: 악성 AP는 위치를 찾아 제거하고 해당 스위치 포트를 차단(포트 802.1X 적용)한다. 이블 트윈은 사용자에게 접속 금지를 알리고, 단말이 서버 인증서를 검증하도록(802.1X의 CA·서버 이름 고정) 설정하며, WIPS로 탐지·차단한다.</p>
+    <p><strong>채점 기준:</strong> 두 명칭 각 1점, 구별 기준(내부망 연결) 2점, 대응 각 1점. 총 6점.</p>
+    <p><strong>해설:</strong> 악성 AP(Rogue AP)는 방화벽(Firewall)을 우회하는 뒷문이 되고, 이블 트윈(Evil Twin)은 사용자를 끌어들여 자격 증명을 수집하거나 중간자 공격(MITM, Man-in-the-Middle Attack)을 한다. 관련 개념: SSID는 누구나 같은 이름을 내걸 수 있으므로 이름이 아니라 BSSID, 보안 방식, 서버 인증서로 진짜를 가린다. WIPS(Wireless Intrusion Prevention System)는 이 대조를 상시로 한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q25">
+  <div class="q-head"><span class="q-no">25</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">무선 보안</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">WPA2-PSK를 쓰는 사무실에서 AP 주소를 출발지로 한 인증 해제 프레임이 짧은 시간에 대량으로 관찰된 직후, 여러 단말이 다시 접속하며 4-way 핸드셰이크를 수행했다. 공격자가 노린 목적 두 가지와 대응 방안 세 가지를 쓰시오.</p>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> 목적: ① 단말의 연결을 끊는 서비스 거부, ② 재접속 때 4-way 핸드셰이크를 기록해 PSK를 오프라인 사전 대입할 재료 확보(이블 트윈으로 유도하는 목적도 인정). 대응: 관리 프레임 보호(PMF, 802.11w) 활성화, 길고 무작위한 패스프레이즈 또는 WPA3-SAE 전환, 사내망은 802.1X로 사용자별 키 사용, WIPS로 인증 해제 폭주 탐지.</p>
+    <p><strong>채점 기준:</strong> 목적 각 1점, 대응 3가지 각 1점. 총 5점.</p>
+    <p><strong>해설:</strong> 보호되지 않은 관리 프레임은 출발지 주소를 위조할 수 있다. 4-way 핸드셰이크(Four-Way Handshake)의 두 논스와 MIC(Message Integrity Code)는 "후보 비밀번호 → PMK(Pairwise Master Key) → PTK(Pairwise Transient Key) → MIC"라는 공개된 계산으로 검증되므로 오프라인 대입이 된다. 관련 개념: 핸드셰이크에 PMK(Pairwise Master Key)나 비밀번호는 실리지 않는다. 대입이 성공하는지는 비밀번호 강도가 정하며, SAE는 캡처만으로 검증할 식을 주지 않아 이 경로를 막는다.</p>
+  </details>
+</section>
+
+<h2 id="p3">실무형</h2>
+
+<section class="q" id="q26">
+  <div class="q-head"><span class="q-no">26</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">IPsec 덤프</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">지사 게이트웨이 바깥에서 다음 패킷을 캡처했다(IP 헤더부터). 물음에 답하시오.</p>
+  <div class="q-box"><pre><code>0000  45 00 00 4c 7b 02 40 00 40 33 59 38 c6 33 64 07
+0010  cb 00 71 09 04 05 00 00 00 00 2a 10 00 00 00 1c
+0020  a5 78 8d ec 0a 99 9d ac ad 67 e0 63 c2 55 71 f6
+0030  45 00 00 1c 51 a0 40 00 40 01 d5 30 0a 02 00 09
+0040  0a 01 00 05 08 00 b9 dd 3e 21 00 01</code></pre>
+  <p>(1) 바깥 IP 헤더가 싣는 보안 프로토콜과 SPI·순서번호(10진수) (2) 모드와 근거 (3) ICV 길이 (4) 안쪽 패킷의 출발지·목적지 주소와 종류 (5) 이 구성의 문제점과 개선안</p></div>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) 오프셋 9의 0x33 = 51 → AH. SPI 0x00002a10 = 10768, 순서번호 0x1c = 28. (2) 터널 모드. AH의 Next Header(오프셋 20)가 0x04(IPv4)이고, 오프셋 48(0x30)에서 <code>45</code>로 시작하는 원래 IP 헤더가 이어진다. (3) Payload Len 0x05 → AH 길이 (5 + 2) × 4 = 28바이트, ICV = 28 − 12 = 16바이트(오프셋 32~47). (4) 안쪽 IP: 출발지 0a 02 00 09 = 10.2.0.9, 목적지 0a 01 00 05 = 10.1.0.5, 프로토콜 01 = ICMP(Internet Control Message Protocol), 유형 08 = 에코 요청(Echo Request, ping). (5) AH만 써서 기밀성이 없다. 내부 주소 체계와 내용이 인터넷 구간에 그대로 노출된다. 개선: ESP(인증 포함) 또는 AES(Advanced Encryption Standard)-GCM(Galois/Counter Mode) ESP 터널 모드로 바꾼다. 무결성이 필요하면 ESP의 ICV로 충분하다.</p>
+    <p><strong>채점 기준:</strong> (1) 2점(프로토콜 1, SPI·순서 1) (2) 2점(모드 1, 근거 1) (3) 2점 (4) 2점(주소 1, ICMP 에코 요청 1) (5) 2점(문제 1, 개선 1). 총 10점.</p>
+    <p><strong>해설:</strong> 바깥 IP 헤더의 전체 길이 0x4c = 76 = 바깥 IP 20 + AH 28 + 안쪽 IP 20 + ICMP 8로 맞아떨어진다. 바깥 주소 c6 33 64 07 = 198.51.100.7, cb 00 71 09 = 203.0.113.9는 두 게이트웨이다. 관련 개념: AH(Authentication Header)는 바깥 IP 헤더의 불변 필드까지 인증해 주소 위조를 잡지만 내용을 숨기지 못하고, 주소를 바꾸는 NAT(Network Address Translation)를 통과하지 못한다. 그래서 오늘날 VPN은 ESP만으로 구성하는 것이 일반적이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q27">
+  <div class="q-head"><span class="q-no">27</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">IKE 장애</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">재택 근무자 두 명이 VPN에 접속하지 못한다는 신고가 들어왔다. 각 단말에서 잡은 캡처 요약이 다음과 같을 때 원인과 조치를 각각 쓰시오.</p>
+  <div class="q-box"><pre><code>[사용자 A]
+IP 192.168.0.23.500 &gt; 198.51.100.2.500: isakmp: parent_sa ikev2_init[I]
+IP 192.168.0.23.500 &gt; 198.51.100.2.500: isakmp: parent_sa ikev2_init[I]
+IP 192.168.0.23.500 &gt; 198.51.100.2.500: isakmp: parent_sa ikev2_init[I]
+(응답 없음, 같은 요청 반복)
+
+[사용자 B] (Wireshark 정보 열)
+IKE_SA_INIT MID=00 Initiator Request
+IKE_SA_INIT MID=00 Responder Response
+IKE_AUTH MID=01 Initiator Request
+IKE_AUTH MID=01 Responder Response   ← 복호화해 보니 Notify: AUTHENTICATION_FAILED</code></pre></div>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> A: 첫 요청에 응답이 없다. 단말과 게이트웨이 사이(단말 쪽 공유기·회사 앞단 방화벽)에서 UDP 500(과 4500)이 막혔거나, 게이트웨이 주소가 틀렸거나, 게이트웨이의 IKE 서비스가 멈췄다. 조치: 경로상 방화벽에서 UDP 500·4500 허용 확인, 접속 주소 확인, 게이트웨이 데몬과 로그 확인. B: IKE_SA_INIT(알고리즘·DH 협상)은 성공했고 IKE_AUTH에서 인증이 실패했다. PSK 불일치, 사용자 계정·비밀번호(EAP[Extensible Authentication Protocol] 인증) 오류, 인증서 만료·신뢰 실패, ID 불일치를 의심한다. 조치: 게이트웨이 로그에서 실패 사유를 확인하고 자격 증명·인증서·ID 설정을 맞춘다.</p>
+    <p><strong>채점 기준:</strong> A 원인 2점, A 조치 1점, B 실패 단계 판정 1점, B 원인 2점, B 조치 1점. 총 7점.</p>
+    <p><strong>해설:</strong> IKEv2는 IKE_SA_INIT 2메시지와 IKE_AUTH 2메시지로 IKE SA와 첫 Child SA를 만든다. 마지막으로 성공한 교환 다음 단계가 원인이다. 관련 개념: B의 IKE_AUTH는 IKE_SA_INIT에서 만든 키로 암호화되므로 캡처만으로는 알림 내용이 보이지 않고, 게이트웨이 로그나 키를 이용한 복호화로 확인한다. 알고리즘 불일치였다면 IKE_SA_INIT 응답에 NO_PROPOSAL_CHOSEN이 왔을 것이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q28">
+  <div class="q-head"><span class="q-no">28</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">VPN 장비</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">본사 라우터에서 다음 결과를 얻었다. 지사 라우터에서는 <code>#pkts decaps</code>가 계속 늘고 <code>#pkts encaps</code>는 0이었다. 터널 상태를 판정하고, 패킷이 사라지는 위치와 점검할 설정 두 가지를 쓰시오.</p>
+  <div class="q-box"><pre><code>Router# show crypto isakmp sa
+dst             src             state          conn-id status
+198.51.100.2    203.0.113.1     QM_IDLE           1001 ACTIVE
+
+Router# show crypto ipsec sa
+   local  ident (addr/mask/prot/port): (10.1.0.0/255.255.0.0/0/0)
+   remote ident (addr/mask/prot/port): (10.2.0.0/255.255.0.0/0/0)
+   current_peer 198.51.100.2 port 500
+    #pkts encaps: 1520, #pkts encrypt: 1520, #pkts digest: 1520
+    #pkts decaps: 0, #pkts decrypt: 0, #pkts verify: 0</code></pre></div>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> 판정: 1단계(QM_IDLE)와 2단계 SA는 맺어졌고 본사 → 지사 방향은 정상이다(본사 encaps 증가, 지사 decaps 증가). 지사 → 본사 방향이 실패한다. 위치: 지사 라우터(Router)가 복호화한 요청에 대한 응답을 터널로 암호화해 보내지 않는다(지사 encaps 0). 점검: ① 지사의 암호화 ACL이 본사 ACL의 거울상(10.2.0.0/16 → 10.1.0.0/16)인지, ② 지사 내부 서버의 응답이 지사 라우터로 돌아오는 라우팅과, 응답 트래픽이 NAT 규칙에 먼저 걸려 주소가 바뀌지 않도록 하는 NAT 예외 설정.</p>
+    <p><strong>채점 기준:</strong> 판정(한 방향 정상·반대 방향 실패) 2점, 위치(지사에서 암호화 안 됨) 2점, 점검 항목 2가지 각 1점. 총 6점.</p>
+    <p><strong>해설:</strong> encaps는 암호화해 보낸 수, decaps는 받아 복호화한 수다. 양쪽 카운터를 함께 보면 패킷이 사라진 구간이 좁혀진다. 지사 decaps가 0이었다면 경로상 ESP(프로토콜 50) 차단을 의심했을 것이다. 관련 개념: 암호화 ACL은 "무엇을 보호할지"를 정하는 SPD(Security Policy Database) 항목이며, 응답 트래픽이 여기에 맞지 않으면 평문으로 인터넷 쪽에 나가거나 NAT되어 버려진다.</p>
+  </details>
+</section>
+
+<section class="q" id="q29">
+  <div class="q-head"><span class="q-no">29</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">TLS 점검</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">아파치 웹 서버를 점검한 nmap 결과의 일부다. 취약 항목을 세 가지 찾아 근거를 쓰고, 아파치의 <code>SSLProtocol</code>과 <code>SSLCipherSuite</code>를 어떻게 고칠지 쓰시오.</p>
+  <div class="q-box"><pre><code>| ssl-enum-ciphers:
+|   TLSv1.0:
+|     ciphers:
+|       TLS_RSA_WITH_3DES_EDE_CBC_SHA (rsa 2048) - C
+|     warnings:
+|       64-bit block cipher 3DES vulnerable to SWEET32 attack
+|   TLSv1.2:
+|     ciphers:
+|       TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256 (secp256r1) - A
+|       TLS_RSA_WITH_AES_128_CBC_SHA (rsa 2048) - A
+|       TLS_RSA_WITH_RC4_128_SHA (rsa 2048) - C
+|     compressors:
+|       NULL
+|_  least strength: C</code></pre></div>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> 취약: ① <code>TLSv1.0:</code> 항목 → 폐기된 TLS 1.0 허용. ② <code>3DES_EDE_CBC</code> → 64비트 블록 암호(Block Cipher), Sweet32. ③ <code>RC4_128</code> → 깨진 스트림 암호(Stream Cipher). (④ <code>TLS_RSA_WITH_…</code> 스위트 → RSA 키 전송으로 PFS 없음도 인정.) 개선: <code>SSLProtocol -all +TLSv1.2 +TLSv1.3</code>, <code>SSLCipherSuite ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384</code>(ECDHE + AES-GCM만), <code>SSLHonorCipherOrder on</code>.</p>
+    <p><strong>채점 기준:</strong> 취약 항목 3가지 각 1점(근거 포함), SSLProtocol 2점, SSLCipherSuite 2점(64비트 블록 암호·RC4[Rivest Cipher 4]·RSA 키 전송 제외 + ECDHE·AEAD[Authenticated Encryption with Associated Data] 지정). 총 7점.</p>
+    <p><strong>해설:</strong> <code>compressors: NULL</code>은 TLS 압축을 쓰지 않는다는 뜻이므로 양호 항목이다. <code>(rsa 2048)</code>은 RSA 키 전송, <code>(secp256r1)</code>은 ECDHE 곡선을 뜻한다. 관련 개념: 3DES(Triple DES, DES[Data Encryption Standard]를 세 번 적용)는 블록이 64비트라 긴 세션에서 생일 역설(Birthday Paradox)로 블록 충돌이 생기고, RC4는 키스트림(Keystream) 편향으로 사용이 금지되었다. AEAD 스위트로 한정하면 CBC 패딩 계열 공격도 함께 피한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q30">
+  <div class="q-head"><span class="q-no">30</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">무선 설정</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">소규모 사무실 AP의 hostapd 설정이다. 보안상 문제가 있는 줄을 네 개 이상 찾아 각각 문제점과 개선 설정을 쓰시오. 보조 수단에 불과한 설정이 있으면 그렇다고 밝히시오.</p>
+  <div class="q-box"><pre><code>interface=wlan0
+ssid=OfficeNet
+wpa=1
+wpa_key_mgmt=WPA-PSK
+wpa_pairwise=TKIP
+wpa_passphrase=office2024
+ignore_broadcast_ssid=1
+macaddr_acl=1
+accept_mac_file=/etc/hostapd/allow.mac
+wps_state=2</code></pre></div>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+    <li><code>wpa=1</code>: 구형 WPA(Wi-Fi Protected Access) → <code>wpa=2</code>(RSN, WPA2 이상).</li>
+    <li><code>wpa_pairwise=TKIP</code>: RC4 기반 TKIP(Temporal Key Integrity Protocol) → <code>rsn_pairwise=CCMP</code>(AES).</li>
+    <li><code>wpa_passphrase=office2024</code>: 짧고 추측 쉬운 PSK → 핸드셰이크 캡처 후 오프라인 대입에 취약. 긴 무작위 패스프레이즈로 바꾸고, 가능하면 <code>wpa_key_mgmt=SAE</code>(WPA3)로 전환.</li>
+    <li><code>wps_state=2</code>: WPS 사용 → PIN 대입 공격(최대 11,000회) → <code>wps_state=0</code>.</li>
+    <li>관리 프레임 보호 설정 없음 → <code>ieee80211w=1</code>(전환 모드) 또는 <code>2</code>(WPA3 전용) 추가.</li>
+    <li><code>ignore_broadcast_ssid=1</code>, <code>macaddr_acl=1</code>: SSID 숨기기와 MAC 필터링은 프로브 요청·프레임 헤더에서 평문으로 드러나 우회되는 보조 수단이다. 유지해도 되지만 대책으로 삼지 않는다.</li>
+    </ul>
+    <p><strong>채점 기준:</strong> 문제 줄 4개 이상 각 1.5점(문제점 0.5 + 개선 1), 보조 수단 지적 1점. 최대 7점.</p>
+    <p><strong>해설:</strong> WPA(Wi-Fi Protected Access)의 TKIP(Temporal Key Integrity Protocol)는 WEP(Wired Equivalent Privacy) 하드웨어를 살리려던 과도기 방식이다. WPA2의 CCMP(Counter Mode with CBC-MAC Protocol)는 AES 기반이다. 관련 개념: PSK 방식은 모든 사용자가 같은 비밀을 나눠 쓰므로 인원이 많은 사내망은 IEEE 802.1X와 RADIUS(Remote Authentication Dial-In User Service)로 사용자별 인증을 하는 기업용 구성이 바람직하다.</p>
+  </details>
+</section>
+
+<h2 id="p4">빠른 정답표</h2>
+
+<div class="tbl-wrap"><table>
+<thead><tr><th class="c">번호</th><th>유형</th><th>핵심 답</th></tr></thead>
+<tbody>
+<tr><td class="c">01</td><td>단답</td><td>ESP, 50</td></tr>
+<tr><td class="c">02</td><td>단답</td><td>터널 모드(Next Header 4 = IPv4)</td></tr>
+<tr><td class="c">03</td><td>단답</td><td>AH 28바이트, ICV 16바이트</td></tr>
+<tr><td class="c">04</td><td>단답</td><td>IKEv2, IKE_SA_INIT, 응답자 SPI = 0</td></tr>
+<tr><td class="c">05</td><td>단답</td><td>NAT 감지, NAT-T</td></tr>
+<tr><td class="c">06</td><td>단답</td><td>IKE / ESP / NAT 유지 신호</td></tr>
+<tr><td class="c">07</td><td>단답</td><td>공격적 모드 / 메인 모드</td></tr>
+<tr><td class="c">08</td><td>단답</td><td>QM_IDLE</td></tr>
+<tr><td class="c">09</td><td>단답</td><td>PFS(전방향 안전성)</td></tr>
+<tr><td class="c">10</td><td>단답</td><td>Alert, 치명적, handshake_failure(40)</td></tr>
+<tr><td class="c">11</td><td>단답</td><td>protocol_version, 양호</td></tr>
+<tr><td class="c">12</td><td>단답</td><td>TLS 1.3, supported_versions</td></tr>
+<tr><td class="c">13</td><td>단답</td><td>SNI(server_name)</td></tr>
+<tr><td class="c">14</td><td>단답</td><td>Server Key Exchange</td></tr>
+<tr><td class="c">15</td><td>단답</td><td>중간 CA 인증서(체인) 누락</td></tr>
+<tr><td class="c">16</td><td>단답</td><td>Strict-Transport-Security, 초</td></tr>
+<tr><td class="c">17</td><td>단답</td><td><code>wlan.fc.type_subtype == 0x0c</code></td></tr>
+<tr><td class="c">18</td><td>단답</td><td>SAE / 2 / 0</td></tr>
+<tr><td class="c">19</td><td>서술</td><td>보임: 바깥 주소·50·SPI·순서·길이 / 숨음: 내부 주소·포트·데이터</td></tr>
+<tr><td class="c">20</td><td>서술</td><td>AH NH 평문 앞쪽, ESP NH 암호화된 트레일러 → SA 설정 확인</td></tr>
+<tr><td class="c">21</td><td>서술</td><td>ID·해시 평문 → 오프라인 PSK 대입 / 메인·IKEv2, 인증서, 강한 PSK</td></tr>
+<tr><td class="c">22</td><td>서술</td><td>1.3은 key_share로 ServerHello 뒤 암호화, 바깥 유형 23</td></tr>
+<tr><td class="c">23</td><td>서술</td><td>RSA 키 전송만 가능, (EC)DHE·1.3 불가(PFS), 키 로그</td></tr>
+<tr><td class="c">24</td><td>서술</td><td>이블 트윈 / 악성 AP, 내부망 연결 여부로 구별</td></tr>
+<tr><td class="c">25</td><td>서술</td><td>서비스 거부(DoS, Denial of Service) + 핸드셰이크 수집 / PMF, 강한 비밀번호·SAE, 802.1X, WIPS</td></tr>
+<tr><td class="c">26</td><td>실무</td><td>AH(SPI 10768, 순서 28), 터널, ICV 16, 10.2.0.9 → 10.1.0.5 ICMP 에코 요청, ESP로 교체</td></tr>
+<tr><td class="c">27</td><td>실무</td><td>A: UDP 500 차단 등 / B: 인증 실패(PSK·계정·인증서·ID)</td></tr>
+<tr><td class="c">28</td><td>실무</td><td>지사 → 본사 방향 실패, 지사 암호화 ACL 거울상·라우팅·NAT 예외</td></tr>
+<tr><td class="c">29</td><td>실무</td><td>TLS 1.0, 3DES, RC4(+RSA 키 전송) / -all +TLSv1.2 +TLSv1.3, ECDHE+GCM</td></tr>
+<tr><td class="c">30</td><td>실무</td><td>wpa=1, TKIP, 약한 PSK, WPS, PMF 없음 / 숨김·MAC 필터는 보조</td></tr>
+</tbody>
+</table></div>
+
+</body>
+</html>

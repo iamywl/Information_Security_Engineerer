@@ -7,7 +7,7 @@
 ## 현재 단계
 
 - **2026-12-08 현재**: 31장 전부 3종 완성. s26~s31은 집필→QA→Fable 검수→반영 완료(r). 1~31장 원어 병기·표기 정리(sweep) 완료. check_terms 누락 1666→208(대부분 오탐). index.html 재생성(31 sections). 커밋·푸시 완료(a7c2c60까지), 이후 섹션 단위로 자율 커밋·푸시(사용자 위임).
-- 진행 중: GLOSSARY 재검토(Fable, reports/glossary-recheck.md) → 원고 되돌림/치환 적용(Sonnet).
+- GLOSSARY 재검토 완료(1,451행, reports/glossary-recheck.md). 원고 치환 2절 적용 중(Sonnet) + check_terms 약어 풀이름 오탐 보완.
 - P3 진행 중: 1~25장 엄밀성 검수(Fable, 5장씩 병렬) → Opus 반영 → 커밋·푸시. 그다음 P4 전권 교차 검수.
 - 26~31장은 처음부터 REVISION.md 규칙(장 단위 원어 병기, 엄밀한 정의, `.deep` 심화)을 적용한다.
 - 1~25장의 원어 병기 보강은 Sonnet이 병행한다. 참고문헌·표준 인용·계보는 하지 않는다(사용자 결정).
@@ -42,8 +42,8 @@
 | 02 | 3종 완 | d(sweep) | - | w | |
 | 03 | 3종 완 | d(sweep) | - | w | 견본 |
 | 04 | 3종 완 | d(sweep) | - | w | |
-| 05 | 3종 완 | d(sweep) | - | w | |
-| 06 | 3종 완 | d(sweep) | - | - | |
+| 05 | 3종 완 | d(sweep) | w 반영 | d | |
+| 06 | 3종 완 | d(sweep) | - | w | |
 | 07 | 3종 완 | d(sweep) | - | - | 문제 34 |
 | 08 | 3종 완 | - | - | - | 문제 32 |
 | 09 | 3종 완 | d(sweep) | - | - | |
@@ -74,8 +74,8 @@
 
 보고서에서 나온 확인 필요 사실을 여기 모은다. 해결하면 줄을 지우지 말고 `[해결]`을 붙인다.
 
-- [GLOSSARY] 첫등장장은 문자열 일치로 계산 — 짧은 일반어형 용어(키, 객체, 역할, 권한, 로그 등)는 실제 도입 장보다 앞설 수 있음
-- [GLOSSARY] s18~s25 초안은 제목·강조·괄호 기준 추출 — 본문에 없는 용어 섞였을 수 있음(배너 그래빙, NTP 증폭 등), 본문 grep으로 거를 것
+- [해결] [GLOSSARY] 첫등장장은 문자열 일치로 계산 — 짧은 일반어형 용어(키, 객체, 역할, 권한, 로그 등)는 실제 도입 장보다 앞설 수 있음
+- [해결] [GLOSSARY] s18~s25 초안은 제목·강조·괄호 기준 추출 — 본문에 없는 용어 섞였을 수 있음(배너 그래빙, NTP 증폭 등), 본문 grep으로 거를 것
 - [해결] [GLOSSARY] 에이전트가 붙인 번역어·이칭 추정(오스, 웹오센, 래티스, 설비, 비밀키, 능력 목록, 키 배포 문제 등) 확정 필요
 - [원고] 원어 표기 확인: TGS가 "Server"로 병기, CER=EER 동치 표기, RSAES-OAEP·no DES 괄호, DoA 정의 (s01~s17 보고서 참조)
 - [해결] [GLOSSARY] MAC 약어 충돌(Message Authentication Code / Mandatory Access Control), 같은 원어·다른 표제어 20건, 같은 표제어·다른 원어 3건 (glossary-merge.md)
@@ -89,29 +89,29 @@
 - [원고] DoA의 KISA 안내서 표기, LEA·HIGHT 등 풀이름 원문 대조 미완 (glossary-review.md)
 - [P2] 스크립트 병기로 괄호 겹침 "X(Orig)(설명)" 발생(s01 4, s02 9) → 정리 지시. s06부터 프롬프트에 규칙 포함. [해결] REVISION 규칙 1-6으로 반영(괄호 안 병기는 대괄호)
 - [P2] 일반어로 쓰인 GLOSSARY 항목(범주·영역·객체·추론·노출 등)은 병기 생략 — GLOSSARY 정리 검토(s01-terms.md)
-- [GLOSSARY] 각 reports/sNN-terms.md의 "GLOSSARY 추가 후보"를 P2 끝난 뒤 취합해 Fable 확정 (예: TOE·EAL·SEED·LEA·Rijndael·ARX·ISPN)
+- [해결] [GLOSSARY] 각 reports/sNN-terms.md의 "GLOSSARY 추가 후보"를 P2 끝난 뒤 취합해 Fable 확정 (예: TOE·EAL·SEED·LEA·Rijndael·ARX·ISPN)
 - [P2] "인증 기관"(원고) vs "인증기관"(GLOSSARY) 띄어쓰기 불일치 — 전권 일괄 통일 필요 (s05-terms.md)
 - [원고] s08 그림 8-17 캡션 "XACML, eXtensible Access Control Markup Language의 용어" 문장 어색 — P3 손질 (s08-terms.md)
 - [원고] s06 "상호 인증(cross-certification)" — 상호 인증(mutual authentication)과 혼동 우려, "교차 인증"을 주표기로 할지 검수 판정 (s06-terms.md)
-- [GLOSSARY] UAF 약어 충돌(Universal Authentication Framework / Use-After-Free), FIDO 계열(U2F·CTAP·FIDO2·PKCE) 추가 후보 (s09-terms.md)
+- [해결] [GLOSSARY] UAF 약어 충돌(Universal Authentication Framework / Use-After-Free), FIDO 계열(U2F·CTAP·FIDO2·PKCE) 추가 후보 (s09-terms.md)
 - [P2] s07 개념편은 "nonce"(17곳), 문제편·GLOSSARY는 "논스" — 개념편 표기 통일 필요 (s07-terms.md)
 - [원고] s11 "TEMPEST[Emanation Security]" — TEMPEST는 약어가 아닌 코드명, Emanation Security는 EMSEC. 병기 방식 검수 판정 (s11-terms.md)
 - [P2] P2 끝난 뒤 전권 번역어 잔여 일괄 점검 필요: 5절 목록 밖 장에 옛 표기 남음(s15 "접근 통제" 5회, 인증 기관/인증기관, nonce/논스 등)
-- [GLOSSARY] "인증기관"이 Certification Authority(PKI)와 Certification Body(인증 제도) 두 뜻 — 행 분리 필요 (s29-write.md)
-- [GLOSSARY] "위험 평가" Risk Assessment(넓은 뜻)/Risk Evaluation(좁은 뜻) 표기 결정, 취약점↔취약성 이칭 (s27-write.md). s26·s27 DoA·잔여 위험 서술 교차 확인
-- [GLOSSARY] "대칭키" 행 원어가 Secret Key로 돼 있어 s22에 "대칭키(비밀키, Secret Key)"로 병기됨 — Symmetric Key로 고칠지 판정 (s22-terms.md)
-- [GLOSSARY] 법률상 "전자서명"(기술 중립)과 Digital Signature 구분 비고 (s31-write.md)
+- [해결] [GLOSSARY] "인증기관"이 Certification Authority(PKI)와 Certification Body(인증 제도) 두 뜻 — 행 분리 필요 (s29-write.md)
+- [해결] [GLOSSARY] "위험 평가" Risk Assessment(넓은 뜻)/Risk Evaluation(좁은 뜻) 표기 결정, 취약점↔취약성 이칭 (s27-write.md). s26·s27 DoA·잔여 위험 서술 교차 확인
+- [해결] [GLOSSARY] "대칭키" 행 원어가 Secret Key로 돼 있어 s22에 "대칭키(비밀키, Secret Key)"로 병기됨 — Symmetric Key로 고칠지 판정 (s22-terms.md)
+- [해결] [GLOSSARY] 법률상 "전자서명"(기술 중립)과 Digital Signature 구분 비고 (s31-write.md)
 - [해결] [충돌] ISMS-P 3영역 항목 수 → 확정 16/64/21, ISMS 80, ISMS-P 101 (개인정보위 인증제도 페이지, s26-review.md). 원래 기록:: s26은 22개(합계 102), s29는 2023 개정 후 21개 — s26·s29 검수에서 원문으로 하나로 확정 후 두 장 모두 반영
 - [P2] s20 문제편: 문제 문장에만 나오는 용어는 문제 문장·보기에 병기함(규칙상 해설 우선) — 정답 힌트 여부 검수 때 확인 (s20-terms.md)
-- [GLOSSARY] 약어 충돌 추가: MIC(Message Integrity Code / Mandatory Integrity Control), PAC(Protected Access Credential / Privilege Attribute Certificate), NAPT vs PAT 원어 (s21-terms.md)
+- [해결] [GLOSSARY] 약어 충돌 추가: MIC(Message Integrity Code / Mandatory Integrity Control), PAC(Protected Access Credential / Privilege Attribute Certificate), NAPT vs PAT 원어 (s21-terms.md)
 - [s29] QA: 원어 병기 누락(기밀성·무결성·가용성, SHA-2, LSH, 부채널 공격, 블록 암호 등) — 검수 반영 때 함께 보강 (s29-qa.md)
 - [s27] QA: 괄호 안 괄호 2건(개념 676 EDR, 요약 92 점수법), 병기 누락 소수 — 검수 반영 때 함께 (s27-qa.md)
-- [GLOSSARY] s25 "이중 지불"→"이중 사용"(Double Spending) 통일됨 — 통용 표기는 "이중 지불"이 더 흔함, 판정. ACS 병기(인증 서버 vs 접근통제 서버) (s25-terms.md)
+- [해결] [GLOSSARY] s25 "이중 지불"→"이중 사용"(Double Spending) 통일됨 — 통용 표기는 "이중 지불"이 더 흔함, 판정. ACS 병기(인증 서버 vs 접근통제 서버) (s25-terms.md)
 - [s28] QA: 괄호 안 괄호 병기 4건(방화벽·웹셸·백도어·타임스톰핑) → 대괄호, 병기 누락 후보 — 검수 반영 때 함께 (s28-qa.md)
 - [s26] QA: 괄호 안 괄호 5건(개념 13·311·472, 문제 63·292) → 대괄호 — 검수 반영 때 함께 (s26-qa.md)
 - [s31] QA: 괄호 안 괄호 5건, 장 단위 병기 누락(정보통신서비스 제공자·전자서명 등, 문제편 전반), 그림 31-2·14·16·33 겹침 수정 — 검수 반영 때 함께 (s31-qa.md)
 - [s27] 검수 미확인: ISMS-P 1.2.3 원문, ISO/IEC 27005:2022 원문 접속 실패(기억 근거) — 2022판 명칭은 본문 미언급으로 처리 (s27-review.md)
-- [GLOSSARY] "접속기록"(s30)과 "접근 로그"(s17) 둘 다 Access Log; "인증" certification/authentication 이중 의미 (s30-write.md)
+- [해결] [GLOSSARY] "접속기록"(s30)과 "접근 로그"(s17) 둘 다 Access Log; "인증" certification/authentication 이중 의미 (s30-write.md)
 - [법규] 정보통신망법 제48조의3 제1항(2026.3.31. 개정) 침해사고 신고 "24시간 이내" — s28·s31 반영. 부칙 시행일 미확인 (s28-review.md)
 - [법규] CISO 겸직 제한 시행령 제36조의7 현행(시행 2026.10.2.) 수치는 s31 검수에서 확정 (s26-review.md)
 - [s29] 검수 미확인: 보안적합성 검증 사전 요건, KCMVP 알고리즘 목록, CSAP 등급·유효기간, ISO/IEC 27701:2025 성격 (s29-review.md)
@@ -124,7 +124,7 @@
 - [s29] 반영 후 확인 필요: 3영역 항목명 일부 고시 별표 7과 글자 대조, 차등적용 세부 대상 (s29-fix.md)
 - [s31] 반영 후 확인 필요 8건(s31-fix.md): "전남광주통합특별시" 문구, 100만명 기준 변경 시점, 2026 CISO 신설 업무, 나목 개정일, 이용자 통지 "2시간" 근거 등. C-8 제11조 "대행" 범위 미확정(부분 반영)
 - [s30] 반영 후 확인 필요 7건(s30-fix.md): 제34조①7호 위임, 시행령 별표 1 경력, 국내대리인 시행일 2025-10-02, 제58조 삭제 호, EU 적정성 결정 2021-12, 옛 표시 제한 출처
-- [GLOSSARY] BCP 약어 충돌(Business Continuity Plan / Best Current Practice, s19). FCS 약어 충돌(Frame Check Sequence / CC 기능 클래스 FCS: Cryptographic Support) — 행 분리 (sweep-s25-s29.md)
-- [GLOSSARY 재검토] sweep에서 GLOSSARY 주표기로 바꾼 것 중 시험 관용과 다를 수 있음: 경로 순회→경로 조작(s17; path traversal은 보통 경로 순회/디렉터리 트래버설, "경로 조작"은 KISA 항목명), 확인 응답 번호→확인 번호(s18), 시도-응답→챌린지-응답(s14). 추가 후보 RIP·TLS(Thread Local Storage)·SPF 약어 충돌 (sweep-s13-s18.md)
-- [GLOSSARY] 이칭 칸이 넓어 check_terms 옛 표기 오탐 다수(인증서, 해시값, 충돌 내성 계열, 이동 암호, 우선순위, 마스터 등) — 이칭 칸 좁히기 (sweep-s01-s06.md)
-- [GLOSSARY 재검토] s11 "침투 테스트" vs 주표기 "모의 해킹" (sweep-s07-s12.md)
+- [해결] [GLOSSARY] BCP 약어 충돌(Business Continuity Plan / Best Current Practice, s19). FCS 약어 충돌(Frame Check Sequence / CC 기능 클래스 FCS: Cryptographic Support) — 행 분리 (sweep-s25-s29.md)
+- [해결] [GLOSSARY 재검토] sweep에서 GLOSSARY 주표기로 바꾼 것 중 시험 관용과 다를 수 있음: 경로 순회→경로 조작(s17; path traversal은 보통 경로 순회/디렉터리 트래버설, "경로 조작"은 KISA 항목명), 확인 응답 번호→확인 번호(s18), 시도-응답→챌린지-응답(s14). 추가 후보 RIP·TLS(Thread Local Storage)·SPF 약어 충돌 (sweep-s13-s18.md)
+- [해결] [GLOSSARY] 이칭 칸이 넓어 check_terms 옛 표기 오탐 다수(인증서, 해시값, 충돌 내성 계열, 이동 암호, 우선순위, 마스터 등) — 이칭 칸 좁히기 (sweep-s01-s06.md)
+- [해결] [GLOSSARY 재검토] s11 "침투 테스트" vs 주표기 "모의 해킹" (sweep-s07-s12.md)

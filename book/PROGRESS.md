@@ -157,3 +157,4 @@
 - [GLOSSARY] SET CCA·MCA·PCA 행(선택 암호문 공격 CCA, 정책 인증 기관 PCA와 약어 충돌), CAS 이칭 "제한 수신 시스템" (s25-review.md)
 - [표준 현행] DMARC RFC 9989(2026-05, RFC 7489 대체), OpenPGP RFC 9580(RFC 4880 대체) — 다른 장(s06 PGP 등)에 옛 번호 있는지 P4 확인 (s22-review.md)
 - [P4 사전 점검 완료] 옛 RFC 번호·TLS 1.3 PFS·방송통신위원회 잔존 표기 전권 grep — 모두 의도한 안내 문장, 정정 불필요(2026-12-08)
+- [방향 2026-12-08] 사용자: 필기/실기 분리 + 기출문제 반영 요청. 실기 목차(6 PART·18 SECTION + 문제편 6영역·부록 명령어 요약)를 받음. 현재 원고 키워드 대조 결과 실기 공백: Shellshock 0, SecaaS 0, 검색엔진 노출(robots.txt) 0, DRDoS 용어 0, 그 밖에 SNMP·라우터 보안·nessus·chkrootkit·침해사고 시나리오·MySQL 점검은 얕음. 기출은 CLAUDE.md 규칙대로 사용자가 book/sources/에 넣으면 분석(외부 사이트 수집 안 함). 구성안 확정 대기.

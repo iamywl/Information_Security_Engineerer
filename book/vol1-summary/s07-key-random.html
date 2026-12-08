@@ -78,7 +78,7 @@
 <tr><th>생성</th><td>암호학(Cryptology)적으로 안전한 난수 생성기로. 사람이 정하면 편중된다</td></tr>
 <tr><th>분배</th><td>사전 분배 · KDC(Key Distribution Center) · Diffie-Hellman · 공개키 암호(Public-key Cryptography) (3절)</td></tr>
 <tr><th>저장</th><td>평문(Plaintext)으로 두지 않는다. KEK로 암호화하거나 전용 장치에 보관</td></tr>
-<tr><th>갱신</th><td>주기적으로 교체. 현재 키의 해시값을 다음 키로 삼으면 키가 새어도 과거 키는 거꾸로 못 구한다(일방향성, 역상 저항성: Preimage Resistance)</td></tr>
+<tr><th>갱신</th><td>주기적으로 교체. 현재 키의 해시값을 다음 키로 삼으면 키가 새어도 과거 키는 거꾸로 못 구한다(일방향성, 역상 저항성: Preimage Resistance). 단 이후 키는 모두 계산되므로 노출 시에는 새 난수로 교체</td></tr>
 <tr><th>백업</th><td>분실에 대비하되 백업본도 암호화·접근통제(Access Control)</td></tr>
 <tr><th>폐기</th><td>복구할 수 없게 삭제. 옛 키가 남으면 옛 암호문(Ciphertext)이 풀린다</td></tr>
 </tbody>
@@ -143,6 +143,16 @@
 <figcaption><b>그림 3</b> 위: K = g<sup>ab</sup> mod p를 양쪽이 각자 계산한다. 아래: 중간자는 양쪽과 따로 키를 맺는다.</figcaption>
 </figure>
 
+<table>
+<thead><tr><th>비교</th><th>키 전송</th><th>키 합의</th></tr></thead>
+<tbody>
+<tr><th>대표</th><td>키 전송(Key Transport): RSA로 세션키를 감싸 보냄, KDC</td><td>키 합의(Key Agreement): Diffie-Hellman, ECDH(Elliptic Curve Diffie-Hellman)</td></tr>
+<tr><th>키가 통신로를 지나나</th><td>암호화된 형태로 지나감</td><td>지나가지 않음(각자 계산)</td></tr>
+<tr><th>장기 개인키(Private Key)가 나중에 새면</th><td>녹음된 과거 세션키가 모두 풀림</td><td>세션마다 새 DH 값(DHE, ECDHE[Elliptic Curve Diffie-Hellman Ephemeral])이면 과거 세션 안전</td></tr>
+</tbody>
+</table>
+<div class="key"><strong>전방향 안전성(PFS, Perfect Forward Secrecy)</strong>장기 개인키가 노출돼도 <b>그 이전</b> 세션의 세션키는 복원되지 않는 성질. 임시 DH(DHE, ECDHE)로 얻는다. 노출 <b>이후</b> 세션은 보호하지 않는다. DHE·ECDHE 자체는 인증이 아니며, 중간자 공격(MITM, Man-in-the-Middle Attack)은 서버의 서명·인증서가 막는다. 교재에 따라 "키 분배(KDC 방식) / 키 전송(공개키[Public Key] 방식) / 키 합의(DH 방식)"의 3분류를 쓰기도 한다.</div>
+
 <h2>4. 키 위탁 · 비밀 분산</h2>
 <table>
 <thead><tr><th>용어</th><th>핵심</th></tr></thead>
@@ -178,7 +188,7 @@
 <text class="t-c t-s" x="360" y="228">저장: 솔트(평문) + 암호화된 CEK　·　복호: 패스워드 + 저장된 솔트 → KEK → CEK → 데이터</text>
 <text class="t-c t-bad" x="360" y="250">솔트 = 사전 계산 무력화 · 반복 = 후보 하나당 비용 증가</text>
 </svg>
-<figcaption><b>그림 4</b> PBE. KEK를 디스크가 아니라 사람의 기억(패스워드)에서 그때그때 만들어 낸다. 표준 함수의 예: PBKDF2(Password-Based Key Derivation Function 2).</figcaption>
+<figcaption><b>그림 4</b> PBE. KEK–CEK 2단 구성. KEK를 디스크가 아니라 사람의 기억(패스워드)에서 그때그때 만들어 낸다. openssl enc처럼 유도 키로 데이터를 직접 암호화하는 형태도 있다. 표준 함수의 예: PBKDF2(Password-Based Key Derivation Function 2).</figcaption>
 </figure>
 
 <h2>6. 난수</h2>
@@ -193,7 +203,7 @@
 <text class="t-c t-s" x="123" y="166">선형 합동법 · 일반 rand()</text><text class="t-c t-s" x="360" y="166">해시 · 암호 기반 · X9.17</text><text class="t-c t-s" x="597" y="166">열잡음 등 물리 현상</text>
 <text class="t-c t-bad" x="123" y="186">암호에 사용 불가</text><text class="t-c t-s" x="360" y="186">암호에 사용 가능 (최소 조건)</text><text class="t-c t-s" x="597" y="186">소프트웨어만으로는 불가 · 시드 공급</text>
 </svg>
-<figcaption><b>그림 5</b> 세 계단. 위 성질을 가지면 아래 성질도 가진다. 소프트웨어는 주기가 있어 맨 위 칸에 오르지 못한다.</figcaption>
+<figcaption><b>그림 5</b> 세 계단. 위 성질을 가지면 아래 성질도 가진다. 소프트웨어는 결정적이라(같은 시드 → 같은 수열) 맨 위 칸에 오르지 못한다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -232,7 +242,7 @@
 <tbody>
 <tr><th>시드에 대한 공격</th><td>시각처럼 범위가 좁은 시드를 전수 조사해 수열 재현</td><td>재현 불가능한 진정한 난수를 시드로, 시드는 비밀로</td></tr>
 <tr><th>랜덤 풀에 대한 공격</th><td>시드의 재료를 모아 둔 풀이 덜 찼거나 내용이 노출됨</td><td>풀 보호, 충분한 무작위 정보 수집</td></tr>
-<tr><th>내부 상태 노출</th><td>상태를 알면 이후 출력 전부 계산</td><td>상태 보호, 주기적 재시드(Reseed)</td></tr>
+<tr><th>내부 상태 노출</th><td>상태를 알면 이후 출력 전부 계산</td><td>상태 보호, 충분한 엔트로피(Entropy)로 주기적 재시드(Reseed)</td></tr>
 </tbody>
 </table>
 
@@ -261,18 +271,18 @@
 <div class="card"><h4>PBE</h4><ul>
 <li>입력 셋: 패스워드 · 솔트 · 반복 횟수(Iteration Count)</li>
 <li>저장: 솔트 + 암호화된 CEK</li>
-<li>버림: KEK</li>
+<li>버림: KEK (KEK–CEK 2단 구성일 때)</li>
 </ul></div>
 <div class="card"><h4>난수</h4><ul>
 <li>성질 3: 무작위 · 예측 불가 · 재현 불가</li>
 <li>등급 3: 약한 · 강한 · 진정한</li>
 <li>LCG(Linear Congruential Generator) 주기 ≤ M</li>
-<li>X9.17: 암호화 3번, 3DES(Triple DES)</li>
+<li>X9.17: 암호화 3번, 3DES(Triple DES), 현재 비승인</li>
 </ul></div>
 </div>
 
 <h2>8. 시험 함정 TOP 10</h2>
-<div class="trap"><strong>1. 세션키와 마스터키 뒤바꾸기</strong>한 번 쓰고 버리는 쪽이 세션키, 되풀이해 쓰는 쪽이 마스터키. 데이터를 직접 암호화하는 것은 세션키(CEK)다.</div>
+<div class="trap"><strong>1. 세션키와 마스터키 뒤바꾸기</strong>한 번 쓰고 버리는 쪽이 세션키, 되풀이해 쓰는 쪽이 마스터키. 데이터를 직접 암호화하는 것은 세션키다(암호화 대상으로 부르면 CEK. 분류 기준이 다른 이름이다).</div>
 <div class="trap"><strong>2. 키 길이가 같으면 안전성도 같다?</strong>대칭키(Symmetric Key, 비밀키[Secret Key])와 공개키(Public Key)는 직접 비교할 수 없다. RSA는 같은 안전성에 훨씬 긴 키가 필요하다.</div>
 <div class="trap"><strong>3. KDC는 세션키를 모른다?</strong>KDC가 세션키를 만든다. 그래서 전적으로 믿어야 하고, 멈추면 전체가 멈춘다(단일 장애점, SPOF: Single Point of Failure).</div>
 <div class="trap"><strong>4. Diffie-Hellman은 키를 암호화해 보낸다?</strong>키는 통신로를 지나가지 않는다. 공개 값만 주고받고 각자 계산한다. 근거는 이산대수 문제(Discrete Logarithm Problem, 소인수분해 아님).</div>

@@ -46,7 +46,7 @@
 | 04 | 3종 완 | d(sweep) | 반영 d | r | |
 | 05 | 3종 완 | d(sweep) | 반영 d | r | |
 | 06 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
-| 07 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | 문제 34 |
+| 07 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | 문제 34 |
 | 08 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | 문제 32 |
 | 09 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
 | 10 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |

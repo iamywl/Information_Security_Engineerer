@@ -10,7 +10,7 @@
 
 <p class="book-head">실기편 · PART 3 애플리케이션 · K14</p>
 <h1>데이터베이스 보안</h1>
-<p class="lead">데이터베이스 보안(Database Security)은 DBMS(Database Management System)에 저장된 데이터의 기밀성(Confidentiality)·무결성(Integrity)·가용성(Availability)을 계정·권한·암호화(Encryption)·감사로 지키는 일이다. 실기에서는 원리를 외워 쓰는 것보다 <strong>권한 테이블을 조회해 누가 무엇을 할 수 있는지 읽어 내고, 점검 명령의 출력으로 양호·취약을 판정하고, 조치 SQL을 정확히 쓰는 능력</strong>을 본다. 이 장은 위협과 통제를 실습 관점에서 한 번 훑은 뒤 MySQL을 기준으로 계정 구조, 권한 테이블, GRANT·ROLE·VIEW, 취약점(Vulnerability) 점검 항목, 로그와 감사, 암호화 설정을 명령과 출력으로 따라간다. 집성·추론·폴리인스턴스화(Polyinstantiation)·DB 암호화(Database Encryption) 방식·접근제어 솔루션 배치의 원리는 <a href="../../pilgi/vol2-concepts/s24-secure-coding-db-concept.html#s11">필기 SECTION 24의 11~16절</a>에 있으므로 여기서는 한두 문장으로 줄이고 링크한다. SQL 인젝션(SQL Injection) 요청을 읽는 법은 <a href="k11-web-app-vuln.html">K11</a>, 윈도우 서버의 SQL Server 인증 모드는 <a href="k05-windows-vuln-check.html#k7">K05 7절</a>에서 다룬다.</p>
+<p class="lead">데이터베이스 보안(Database Security)은 DBMS(Database Management System)에 저장된 데이터의 기밀성(Confidentiality)·무결성(Integrity)·가용성(Availability)을 계정·권한·암호화(Encryption)·감사로 지키는 일이다. 실기에서는 원리를 외워 쓰는 것보다 <strong>권한 테이블(Grant Table)을 조회해 누가 무엇을 할 수 있는지 읽어 내고, 점검 명령의 출력으로 양호·취약을 판정하고, 조치 SQL을 정확히 쓰는 능력</strong>을 본다. 이 장은 위협과 통제를 실습 관점에서 한 번 훑은 뒤 MySQL을 기준으로 계정 구조, 권한 테이블, GRANT·ROLE·VIEW, 취약점(Vulnerability) 점검 항목, 로그와 감사, 암호화 설정을 명령과 출력으로 따라간다. 집성·추론·폴리인스턴스화(Polyinstantiation)·DB 암호화(Database Encryption) 방식·접근제어 솔루션 배치의 원리는 <a href="../../pilgi/vol2-concepts/s24-secure-coding-db-concept.html#s11">필기 SECTION 24의 11~16절</a>에 있으므로 여기서는 한두 문장으로 줄이고 링크한다. SQL 인젝션(SQL Injection) 요청을 읽는 법은 <a href="k11-web-app-vuln.html">K11</a>, 윈도우 서버의 SQL Server 인증 모드는 <a href="k05-windows-vuln-check.html#k7">K05 7절</a>에서 다룬다.</p>
 <p>기준: KISA(Korea Internet &amp; Security Agency) 주요정보통신기반시설(CII, Critical Information Infrastructure) 기술적 취약점 분석·평가 방법 상세가이드(2026판)의 DBMS 항목. 2026판의 DBMS 분야는 4분야 26항목(D-01~D-26)이다(6절 표). 항목 번호는 판마다 다시 매겨지므로 번호보다 <strong>항목의 요지와 판단 기준</strong>으로 익힌다. 출력 예는 리눅스에서 실행한 MySQL 8.0 Community Server의 mysql 클라이언트 형식이며, 사용자 이름·IP·해시·날짜는 예시 값이다. 5.7 이하와 문법이 다른 곳은 그 자리에서 밝힌다.</p>
 
 <nav class="toc">
@@ -180,8 +180,8 @@ GRANT SELECT ON hr.v_dept_stat TO 'analyst'@'10.0.3.%';
 <ul>
 <li>1행: <code>SQL SECURITY DEFINER</code>는 뷰를 실행할 때 뷰를 만든 계정의 권한으로 기본 테이블을 읽게 한다. 그래서 analyst에게 hr.emp 권한이 없어도 뷰는 동작한다(5절 그림 K14-10).</li>
 <li>2~6행: 묶는 단위가 부서로 고정되어 있다. analyst는 <code>hire_year</code> 같은 조건을 넣을 수 없으므로 앞의 트래커를 만들 수 없다.</li>
-<li>5행: 평균을 100 단위로 반올림해 정확한 값을 감춘다. 결과 교란(Perturbation)의 가장 단순한 꼴이다.</li>
-<li>8행: <code>HAVING COUNT(*) &gt;= 5</code>는 작은 집단의 집계를 결과에서 빼는 셀 은닉의 꼴이다.</li>
+<li>5행: 평균을 100 단위로 반올림해 정확한 값을 감춘다. 결과 교란(Output Perturbation)의 가장 단순한 꼴이다.</li>
+<li>8행: <code>HAVING COUNT(*) &gt;= 5</code>는 작은 집단의 집계를 결과에서 빼는 셀 은닉(Cell Suppression)의 꼴이다.</li>
 <li>10~11행: 기본 테이블 권한을 함께 주면 뷰는 아무것도 막지 못한다.</li>
 </ul>
 
@@ -1073,7 +1073,7 @@ mysql&gt; SELECT VERSION();
 +------------------+--------------------------+
 7 rows in set (0.00 sec)</code></pre>
 <ul>
-<li><code>general_log = OFF</code>, <code>slow_query_log = OFF</code>, 감사 플러그인 없음: 문장 수준 기록이 전혀 없다. 접속과 중요 테이블 접근을 남기는 감사 정책이 없으면 취약으로 본다.</li>
+<li><code>general_log = OFF</code>, <code>slow_query_log = OFF</code>, 감사 플러그인 없음: 문장 수준 기록이 전혀 없다. 접속과 중요 테이블 접근을 남기는 감사 정책(Audit Policy)이 없으면 취약으로 본다.</li>
 <li><code>log_output = FILE</code>: 일반·슬로 로그를 파일에 쓴다. <code>TABLE</code>이면 mysql.general_log 테이블에 쓰이는데, 이 경우 DB 권한만 있으면 기록을 지울 수 있다.</li>
 <li><code>log_timestamps = UTC</code>(기본): 로그 시각이 협정 세계시다. 한국 시각은 9시간을 더해야 한다. 사고 시간표를 만들 때 가장 흔한 실수다.</li>
 <li><code>general_log_file</code>이 데이터 디렉터리 안에 있다. 데이터 디렉터리 권한(750)으로 보호되지만, 원격 로그 서버로도 보내야 DBA가 지울 수 없다.</li>

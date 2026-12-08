@@ -10,7 +10,7 @@
 
 <p class="book-head">실기편 · PART 3 애플리케이션 · K14</p>
 <h1>데이터베이스 보안 — 문제편</h1>
-<p class="lead">단답형 18문제, 서술형 7문제, 실무형 5문제. 추론(Inference)·집성(Aggregation)·폴리인스턴스화(Polyinstantiation) 같은 DB 보안 위협의 판별, MySQL 계정·권한 테이블 조회와 판정, 취약점(Vulnerability) 점검 명령과 조치 SQL, 로그와 감사(Audit) 기록의 해석, TDE(Transparent Data Encryption)·컬럼 암호화(Encryption)·TLS(Transport Layer Security) 설정을 묻는다. 출력 예는 MySQL 8.0 형식이다. 개념은 <a href="../concepts/k14-db-sec.html">K14 개념(실습)편</a>, 원리는 <a href="../../pilgi/vol2-concepts/s24-secure-coding-db-concept.html#s11">필기 SECTION 24의 11~16절</a>에 있다. 문제 문장에는 원어를 적지 않았고, 해설에 적었다.</p>
+<p class="lead">단답형 18문제, 서술형 7문제, 실무형 5문제. 추론(Inference)·집성(Aggregation)·폴리인스턴스화(Polyinstantiation) 같은 DB 보안 위협의 판별, MySQL 계정·권한 테이블(Grant Table) 조회와 판정, 취약점(Vulnerability) 점검 명령과 조치 SQL, 로그와 감사(Audit) 기록의 해석, TDE(Transparent Data Encryption)·컬럼 암호화(Encryption)·TLS(Transport Layer Security) 설정을 묻는다. 출력 예는 MySQL 8.0 형식이다. 개념은 <a href="../concepts/k14-db-sec.html">K14 개념(실습)편</a>, 원리는 <a href="../../pilgi/vol2-concepts/s24-secure-coding-db-concept.html#s11">필기 SECTION 24의 11~16절</a>에 있다. 문제 문장에는 원어를 적지 않았고, 해설에 적었다.</p>
 
 <nav class="toc">
 <strong>이 문제편의 순서</strong>
@@ -194,7 +194,7 @@ mysql&gt; SELECT COUNT(*) AS n, SUM(salary) AS total FROM hr.emp
     <p><strong>채점 기준</strong></p>
     <ul><li>㉠ 6,700(계산식 포함): 60%. 값만 맞으면 50%.</li><li>㉡ 트래커: 40%. "추론 공격"이라고만 쓰면 20%(공격 이름이지 조건식의 이름이 아니다).</li></ul>
     <p><strong>해설</strong> 두 질의 모두 결과가 2명 이상이라 결과 크기 제한을 통과하지만, 차가 한 사람의 값이 된다. 이것이 추론(Inference)이고, 각 질의가 정당한 권한의 정당한 질의이므로 접근통제만으로는 막을 수 없다. 트래커(Tracker)는 금지된 질의를 허용 범위의 질의 몇 개로 나눠 계산하게 해 주는 조건식이다. 여기서는 C₁ = (dept = '영업'), C₂ = (hire_year = 2020)일 때 둘째 질의의 조건 전체 C₁ ∧ ¬C₂가 트래커다. <code>hire_year &lt;&gt; 2020</code> 조각만 가리키는 것이 아니다.</p>
-    <p>관련 개념: 막는 법은 질의 중첩 제한(둘째 질의의 4명이 모두 첫 질의와 겹침), 결과 교란(반올림·잡음), 셀 은닉, 고정 집계 뷰다. 결과 크기 제한은 너무 큰 집합(N − k 초과)도 거부해야 한다.</p>
+    <p>관련 개념: 막는 법은 질의 중첩 제한(둘째 질의의 4명이 모두 첫 질의와 겹침), 결과 교란(Output Perturbation, 반올림·잡음), 셀 은닉(Cell Suppression), 고정 집계 뷰다. 결과 크기 제한은 너무 큰 집합(N − k 초과)도 거부해야 한다.</p>
   </details>
 </section>
 
@@ -443,7 +443,7 @@ mysql&gt; SELECT COUNT(*) AS n, SUM(salary) AS total FROM hr.emp
     <p><span class="ans-key">모범답안</span></p>
     <ul>
       <li>듣는 주소: 설정 파일 <code>[mysqld]</code>의 <code>bind-address = 127.0.0.1</code>(로컬 전용) 또는 서비스용 내부 주소 하나. 재시작 뒤 <code>ss -lntp</code>로 확인. X 프로토콜은 <code>mysqlx-bind-address</code>.</li>
-      <li>네트워크 필터: 호스트 방화벽(iptables·firewalld 등)이나 네트워크 ACL로 3306을 애플리케이션 서버 주소만 허용.</li>
+      <li>네트워크 필터: 호스트 방화벽(iptables·firewalld 등)이나 네트워크 ACL(NACL, Network ACL)로 3306을 애플리케이션 서버 주소만 허용.</li>
       <li>계정 호스트: <code>'app'@'10.0.2.15'</code>처럼 host를 필요한 IP로 한정하고 <code>%</code>를 쓰지 않는다. <code>skip_name_resolve</code>를 켜 IP로 비교.</li>
       <li>이유: 하나가 설정 실수로 열려도 나머지가 막는 심층 방어. 계정 host만 쓰면 1130 응답으로 서버 존재가 드러나고, 바인드만 쓰면 그 주소에 닿는 모든 호스트가 시도할 수 있다.</li>
     </ul>

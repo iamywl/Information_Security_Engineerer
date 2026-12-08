@@ -517,7 +517,8 @@ def main(argv):
     else:
         files = [f for d in ("pilgi/vol1-summary", "pilgi/vol2-concepts", "silgi")
                  for f in sorted((ROOT / d).rglob("*.html"))
-                 if not f.name.startswith(".")]   # ._ 파일(AppleDouble) 제외
+                 if not f.name.startswith(".")      # ._ 파일(AppleDouble) 제외
+                 and not f.name.startswith("k99-")]  # 부록은 병기 제외(명시 인자로는 검사 가능)
     if "--splits" in argv:
         return splits_main(files, maxn)
     if parens:

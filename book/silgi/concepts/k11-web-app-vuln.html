@@ -585,7 +585,7 @@ if (sent == null || saved == null
 <table>
 <thead><tr><th>대책</th><th>막는 원리</th><th>한계</th></tr></thead>
 <tbody>
-<tr><td>CSRF 토큰</td><td>공격자가 모르는 값을 요구한다</td><td>같은 사이트의 XSS로 토큰이 읽히면 무력. 토큰을 GET URL에 넣으면 Referer·로그로 샌다</td></tr>
+<tr><td>CSRF 토큰(CSRF Token)</td><td>공격자가 모르는 값을 요구한다</td><td>같은 사이트의 XSS로 토큰이 읽히면 무력. 토큰을 GET URL에 넣으면 Referer·로그로 샌다</td></tr>
 <tr><td>재인증(현재 비밀번호, 추가 인증)</td><td>공격자가 모르는 비밀을 요구한다</td><td>사용자 불편. 비밀번호 변경·송금 같은 중요 기능에 한정</td></tr>
 <tr><td>SameSite 쿠키(<code>Lax</code>, <code>Strict</code>)</td><td>다른 사이트에서 시작한 요청에 쿠키를 싣지 않는다(<code>Lax</code>는 아래 예외가 있다)</td><td>보조 대책. <code>Lax</code>는 다른 사이트에서 시작한 최상위 GET 이동(링크 클릭 등)에는 쿠키를 싣는다(GET으로 상태를 바꾸는 기능은 막지 못한다). 같은 사이트의 다른 하위 도메인에서 오는 요청은 막지 못한다</td></tr>
 <tr><td>Origin·Referer 검사</td><td>요청이 시작된 출처를 확인한다</td><td>헤더가 빠지는 경우의 처리 정책이 필요. 단독 대책으로 쓰지 않는다</td></tr>
@@ -801,7 +801,7 @@ system("ping -c 1 " . escapeshellarg($ip));
 <div class="trap"><strong>자주 틀리는 점</strong>
 <ul>
 <li>메타문자 필터링은 보완책이다. 운영체제마다 메타문자가 다르고(윈도우의 <code>&amp;</code>, 유닉스의 줄바꿈) 빠뜨리기 쉽다. 근본 대책은 셸을 거치지 않는 호출과 허용 목록 검증이다.</li>
-<li>응답에 결과가 안 보인다고 양호가 아니다. 시간 지연, 외부로 나가는 DNS 조회 같은 대역 외 신호로 확인한다.</li>
+<li>응답에 결과가 안 보인다고 양호가 아니다. 시간 지연, 외부로 나가는 DNS 조회 같은 대역 외(OOB, Out-of-Band) 신호로 확인한다.</li>
 </ul>
 </div>
 
@@ -880,7 +880,7 @@ GET /upload/board/photo.jsp HTTP/1.1      →   HTTP/1.1 200 OK
 <tr><td><code>shell.PhP</code>, <code>shell.JSP</code></td><td>소문자 비교만 하는 차단 목록</td><td>소문자로 바꾼 뒤 허용 목록과 비교</td></tr>
 <tr><td><code>shell.php5</code>, <code>shell.phtml</code>, <code>shell.jspx</code></td><td><code>.php</code>, <code>.jsp</code>만 막는 차단 목록</td><td>차단 목록이 아니라 허용 목록(jpg, png, pdf …)</td></tr>
 <tr><td><code>shell.php.jpg</code></td><td>"<code>.jpg</code>를 포함하는가" 검사</td><td>마지막 확장자로 판단. 아파치가 이름 속 모든 확장자를 보고 처리기를 정하는 설정(<code>AddHandler</code>)이면 이런 이름도 실행될 수 있으므로 저장 이름을 새로 만든다</td></tr>
-<tr><td>파일 앞에 <code>GIF89a</code> 같은 시그니처(Signature) 삽입</td><td>첫 몇 바이트(매직 넘버)만 확인</td><td>이미지 라이브러리로 다시 인코딩해 저장, 실행 불가 위치</td></tr>
+<tr><td>파일 앞에 <code>GIF89a</code> 같은 시그니처(Signature) 삽입</td><td>첫 몇 바이트(매직 넘버[Magic Number])만 확인</td><td>이미지 라이브러리로 다시 인코딩해 저장, 실행 불가 위치</td></tr>
 <tr><td><code>filename="../../html/x.jsp"</code></td><td>받은 이름을 그대로 경로에 사용</td><td>받은 이름은 DB에만 기록, 저장 이름은 서버가 생성</td></tr>
 </tbody>
 </table>
@@ -934,7 +934,7 @@ fileDao.insert(saved, orig, ext, loginUser);       // 원래 이름·소유자�
 
 <ul>
 <li>2행: 그 디렉터리의 <code>.htaccess</code>를 읽지 않는다. 공격자가 <code>.htaccess</code>를 올려 처리기를 다시 붙이거나 접근 제한을 푸는 경로를 막는다.</li>
-<li>3행: CGI 실행과 디렉터리 목록을 끈다.</li>
+<li>3행: CGI(Common Gateway Interface) 실행과 디렉터리 목록을 끈다.</li>
 <li>4행: 기본 거부(Default Deny). 처음에는 모든 파일을 거부한다.</li>
 <li>5~7행: 이름에 점이 하나뿐이고 그 뒤가 허용 확장자인 파일만 내려준다. <code>(?i)</code>는 대소문자를 무시하라는 정규식 표시다. 그래서 <code>x.PHP</code>(허용 목록에 없음), <code>shell.php.jpg</code>(점이 둘), <code>.htaccess</code> 모두 403이 된다. 처리기(PHP 모듈이든 PHP-FPM 연결이든)가 붙기 전에 접근 단계에서 거부되므로 PHP를 어떤 방식으로 연결했는지와 상관없이 동작한다.</li>
 <li>PHP를 아파치 모듈로 쓰는 서버라면 같은 블록에 <code>php_admin_flag engine off</code>를 더해 그 디렉터리에서 PHP 해석 자체를 끄는 것도 보완이 된다.</li>
@@ -1427,7 +1427,7 @@ expose_php     = Off     ; X-Powered-By: PHP/x.y 헤더 제거</code></pre>
 <table>
 <thead><tr><th>점검 항목(2026판)</th><th>취약 판정 기준</th><th>대책</th><th>함께 볼 곳</th></tr></thead>
 <tbody>
-<tr><td>코드 인젝션의 나머지 유형(LDAP[Lightweight Directory Access Protocol], SSI, XPath, XML, SSTI 인젝션 등)</td><td>입력이 LDAP 필터·SSI 지시자·XPath 식·XML 문서(외부 개체 선언)·서버 템플릿 문법으로 해석된다</td><td>SQL과 같은 원리: 값과 구조 분리(매개변수화 질의, 템플릿에는 값만 전달), XML 파서의 외부 개체 처리 끄기, 특수문자 이스케이프</td><td>2·6절, <a href="../../pilgi/vol2-concepts/s23-web-security-concept.html#s3">필기 SECTION 23의 3절</a>(XXE)</td></tr>
+<tr><td>코드 인젝션의 나머지 유형(LDAP[Lightweight Directory Access Protocol], SSI, XPath, XML, SSTI 인젝션 등)</td><td>입력이 LDAP 필터·SSI 지시자(Directive)·XPath 식·XML 문서(외부 개체 선언)·서버 템플릿 문법으로 해석된다</td><td>SQL과 같은 원리: 값과 구조 분리(매개변수화 질의, 템플릿에는 값만 전달), XML 파서의 외부 개체 처리 끄기, 특수문자 이스케이프</td><td>2·6절, <a href="../../pilgi/vol2-concepts/s23-web-security-concept.html#s3">필기 SECTION 23의 3절</a>(XXE)</td></tr>
 <tr><td>약한 비밀번호 정책</td><td>짧거나 단순한 비밀번호가 가입·변경 때 허용되고, 로그인 실패 횟수 제한이 없어 무차별 대입이 된다</td><td>길이·문자 조합 규칙, 연속 실패 시 지연·잠금</td><td><a href="../../pilgi/vol2-concepts/s09-authentication-concept.html#s2">필기 SECTION 09의 2절</a></td></tr>
 <tr><td>불충분한 인증 절차</td><td>정보 수정·결제 같은 중요 기능에서 재인증이 없거나, 인증 결과를 클라이언트 값으로 판단해 인증 단계를 건너뛸 수 있다</td><td>중요 기능 재인증, 인증 결과는 서버 세션에서만 확인</td><td>4절(재인증), 10절</td></tr>
 <tr><td>취약한 비밀번호 복구 절차</td><td>본인 확인이 약하거나, 새 비밀번호를 화면에 바로 보여 주거나, 예측 가능한 임시 비밀번호를 준다</td><td>등록된 수단으로 일회용·유효 시간이 있는 재설정 수단 전달, 재설정 뒤 기존 세션 폐기</td><td>11절(세션 폐기)</td></tr>

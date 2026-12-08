@@ -426,7 +426,7 @@ num   pkts bytes target     prot opt in     out     source               destina
 
 <section class="q" id="q28">
 <div class="q-head"><span class="q-no">28</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">경보 분석</span><span class="tag">난이도 상</span></div>
-<p class="q-body">웹 서버 192.168.10.10 앞의 IDS 경보와 웹 서버 액세스 로그다. 물음에 답하시오. (sid 1000101은 URI의 경로 조작 요청, sid 1000403은 HTTP 응답 속 /etc/passwd 내용을 탐지하는 룰이다.)</p>
+<p class="q-body">웹 서버 192.168.10.10 앞의 IDS 경보와 웹 서버 접근 로그다. 물음에 답하시오. (sid 1000101은 URI의 경로 조작 요청, sid 1000403은 HTTP 응답 속 /etc/passwd 내용을 탐지하는 룰이다.)</p>
 <div class="q-box"><pre><code>[Snort alert]
 12/08-14:02:11.120044 [**] [1:1000101:1] WEB-ATTACK path traversal to passwd [**] [Classification: Web Application Attack] [Priority: 1] {TCP} 198.51.100.23:50110 -&gt; 192.168.10.10:80
 12/08-14:02:11.131502 [**] [1:1000403:1] INFO-LEAK passwd file in HTTP response [**] [Classification: Information Leak] [Priority: 2] {TCP} 192.168.10.10:80 -&gt; 198.51.100.23:50110
@@ -440,10 +440,10 @@ num   pkts bytes target     prot opt in     out     source               destina
 <details class="ans"><summary>모범답안과 해설</summary>
 <p><span class="ans-key">모범답안</span></p>
 <ol>
-<li>198.51.100.23. 근거 ① 같은 세션(출발지 포트 50110)에서 요청 룰(1000101)과 응답 속 passwd 내용 룰(1000403)이 0.01초 간격으로 함께 탐지되었다. ② 액세스 로그의 같은 요청이 상태 코드(Status Code) 200, 응답 크기 2,381바이트로 정상 응답되었다.</li>
-<li>실패로 판단한다. 액세스 로그의 상태 코드가 403(거부)이고 응답이 199바이트로 작으며, 응답 속 passwd 내용 경보(1000403)가 없다.</li>
+<li>198.51.100.23. 근거 ① 같은 세션(출발지 포트 50110)에서 요청 룰(1000101)과 응답 속 passwd 내용 룰(1000403)이 0.01초 간격으로 함께 탐지되었다. ② 접근 로그(Access Log)의 같은 요청이 상태 코드(Status Code) 200, 응답 크기 2,381바이트로 정상 응답되었다.</li>
+<li>실패로 판단한다. 접근 로그의 상태 코드가 403(거부)이고 응답이 199바이트로 작으며, 응답 속 passwd 내용 경보(1000403)가 없다.</li>
 <li>1000403은 서버가 보내는 응답을 검사하는 룰(서버 → 클라이언트)이기 때문이다. 공격자는 목적지 198.51.100.23이며, 내부 서버가 공격한 것이 아니다.</li>
-<li>(예) 198.51.100.23 차단(방화벽·IPS), download.php의 파일 경로 입력 검증(허용 목록[Allowlist]·경로 정규화 후 기준 폴더 확인) 등 취약점 조치, /etc/passwd 유출에 따른 계정 점검과 같은 취약점으로 다른 파일(설정 파일·키) 유출 여부 조사, 웹 로그 전체에서 같은 패턴 검색, WAF 룰 적용.</li>
+<li>(예) 198.51.100.23 차단(방화벽·IPS), download.php의 파일 경로 입력 검증(Input Validation, 허용 목록[Allowlist]·경로 정규화 후 기준 폴더 확인) 등 취약점 조치, /etc/passwd 유출에 따른 계정 점검과 같은 취약점으로 다른 파일(설정 파일·키) 유출 여부 조사, 웹 로그 전체에서 같은 패턴 검색, WAF 룰 적용.</li>
 </ol>
 <p>채점 기준: (1) 30%(IP 10, 근거 각 10), (2) 20%, (3) 20%, (4) 30%(조치당 10).</p>
 <p>해설: 요청 룰의 경보는 "시도", 응답 룰의 경보는 "결과"다. 둘이 같은 세션에서 짝지어 나오고 서버 로그가 200으로 응답했다면 성공으로 판단한다. 첫 요청은 <code>%2f</code>로 인코딩했지만 IDS는 % 디코딩된 URI를 보는 룰이고, <code>../</code>가 <code>?</code> 뒤 매개변수 값에 있어 디렉터리 정규화로 지워지지 않으므로 탐지했다. 경로 조작(Path Traversal)과 다운로드 취약점의 조치는 <a href="../concepts/k11-web-app-vuln.html">K11</a>을 본다.</p>

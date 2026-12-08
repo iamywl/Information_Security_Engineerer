@@ -89,7 +89,7 @@
 <text x="663" y="114" class="t-c t-sk">대량 전송</text><text x="663" y="136" class="t-c t-sk">파일 암호화</text><text x="663" y="158" class="t-c t-sk">서비스 장애</text>
 <text x="360" y="198" class="t-c t-s">한 단계의 흔적만으로 결론 내리지 않는다. 앞뒤 단계의 흔적이 시각·주소·프로세스로 이어지는지 본다.</text>
 </svg>
-<figcaption><b>그림 K18-2</b> 공격 단계와 단계마다 남는 대표 흔적(단순화). 숫자는 윈도우 보안 로그와 Sysmon의 이벤트 ID다. 모든 사고가 모든 단계를 거치지는 않으며 순서가 바뀌기도 한다.</figcaption>
+<figcaption><b>그림 K18-2</b> 공격 단계와 단계마다 남는 대표 흔적(단순화). 숫자는 윈도우 보안 로그와 Sysmon(System Monitor)의 이벤트 ID다. 모든 사고가 모든 단계를 거치지는 않으며 순서가 바뀌기도 한다.</figcaption>
 </figure>
 
 <div class="deep"><strong>심화 — 공격 단계를 나누는 틀</strong>
@@ -174,7 +174,7 @@ Dec  8 03:44:10 web01 kernel: [93075.567890] WEB-OUT IN= OUT=eth0 SRC=10.0.0.15 
 <thead><tr><th>출처</th><th>표기의 특징</th><th>맞추는 법</th></tr></thead>
 <tbody>
 <tr><td>웹 접근 로그 <code>%t</code></td><td>HTTP(HyperText Transfer Protocol) 요청을 받은 시각, 끝에 시간대 오프셋(+0900)이 붙는다</td><td>오프셋을 확인하고 그대로 쓴다. 서버가 UTC로 설정돼 있으면 +0000으로 찍힌다</td></tr>
-<tr><td>auditd <code>audit(초.밀리초:일련번호)</code></td><td>1970-01-01 00:00:00 UTC부터 센 초(유닉스 시각, Epoch Time). 콜론 뒤는 이벤트 일련번호로, 같은 번호의 줄은 한 사건이다</td><td><code>ausearch -i</code>로 지역 시각으로 풀거나 <code>date -d @초</code>로 변환</td></tr>
+<tr><td>auditd <code>audit(초.밀리초:일련번호)</code></td><td>1970-01-01 00:00:00 UTC부터 센 초(유닉스 시각[Unix Time], Epoch Time). 콜론 뒤는 이벤트 일련번호로, 같은 번호의 줄은 한 사건이다</td><td><code>ausearch -i</code>로 지역 시각으로 풀거나 <code>date -d @초</code>로 변환</td></tr>
 <tr><td>전통 syslog</td><td>"월 일 시:분:초"만 있고 <strong>연도와 시간대가 없다</strong></td><td>파일 수정 연도, 로그 순환(Log Rotation) 시점, 서버 시간대 설정으로 보완. 최근 rsyslog는 설정에 따라 연도와 오프셋이 들어간 형식으로도 쓴다</td></tr>
 <tr><td>SIEM(Security Information and Event Management)·EDR·Sysmon</td><td>대개 UTC. 끝의 <code>Z</code>(Zulu)가 UTC 표시다</td><td>+9시간. 날짜가 바뀌는 경계(UTC 15시 이후)에 주의</td></tr>
 <tr><td>윈도우 이벤트 로그</td><td>파일 안에는 UTC로 저장되고, 이벤트 뷰어는 보는 PC의 시간대로 바꿔 보여 준다</td><td>다른 시간대의 PC에서 연 화면 캡처끼리 비교할 때 주의</td></tr>
@@ -444,7 +444,7 @@ echo '&lt;pre&gt;' . htmlspecialchars(shell_exec('ping -c 1 ' . escapeshellarg($
 
 <ul>
 <li>4행: <code>FILTER_VALIDATE_IP</code>는 IPv4·IPv6(Internet Protocol version 6) 주소 형식이 아니면 false를 돌려준다. 세미콜론 같은 문자가 섞인 값은 여기서 거부된다(허용 목록 검증).</li>
-<li>8행: <code>escapeshellarg</code>는 값 전체를 작은따옴표로 감싸 셸이 하나의 인자로만 해석하게 한다. 입력 검증과 함께 쓰는 이중 방어다. 셸을 거치지 않는 방법(언어의 네트워크 함수 사용)이 있으면 그것이 더 낫다. 출력은 <code>htmlspecialchars</code>로 감싸 화면 출력 쪽 XSS도 막는다.</li>
+<li>8행: <code>escapeshellarg</code>는 값 전체를 작은따옴표로 감싸 셸이 하나의 인자로만 해석하게 한다. 입력 검증(Input Validation)과 함께 쓰는 이중 방어다. 셸을 거치지 않는 방법(언어의 네트워크 함수 사용)이 있으면 그것이 더 낫다. 출력은 <code>htmlspecialchars</code>로 감싸 화면 출력 쪽 XSS도 막는다.</li>
 </ul>
 
 <div class="tbl-wrap">
@@ -482,7 +482,7 @@ IEX (New-</code></pre>
 <li><strong>User</strong>: IIS 응용 프로그램 풀(Application Pool) 계정이다. 리눅스의 www-data에 해당한다. 웹 서비스 계정이 PowerShell을 띄운 것이다.</li>
 <li><strong>ParentImage</strong>: 부모는 cmd.exe이고, 그 cmd.exe의 이벤트 1을 찾으면 부모가 IIS 작업자 프로세스 <code>w3wp.exe</code>다. w3wp.exe → cmd.exe → powershell.exe는 웹 애플리케이션을 통한 명령 실행(웹셸 또는 명령 삽입)의 전형적 모양이다.</li>
 <li><strong>CommandLine</strong>: <code>-nop</code>(-NoProfile), <code>-w hidden</code>(-WindowStyle Hidden), <code>-enc</code>(-EncodedCommand)는 PowerShell 매개변수의 줄임형이다. -EncodedCommand의 값은 UTF-16LE 문자열을 Base64로 인코딩한 것이라 영문이면 "A"가 한 글자 걸러 끼는 모양(SQBFAFgA…)이 된다.</li>
-<li><strong>디코딩</strong>: 앞부분만 풀어도 <code>IEX (New-</code>, 곧 Invoke-Expression으로 무언가를 내려받아 메모리에서 바로 실행하는 형태임을 알 수 있다. 전체 스크립트는 PowerShell 운영 로그의 4104(스크립트 블록 로깅)에 디코딩된 채로 남는다(정책을 켠 경우).</li>
+<li><strong>디코딩</strong>: 앞부분만 풀어도 <code>IEX (New-</code>, 곧 Invoke-Expression으로 무언가를 내려받아 메모리에서 바로 실행하는 형태임을 알 수 있다. 전체 스크립트는 PowerShell 운영 로그의 4104(스크립트 블록 로깅[Script Block Logging])에 디코딩된 채로 남는다(정책을 켠 경우).</li>
 </ul>
 
 <figure class="fig">
@@ -563,7 +563,7 @@ Dec  8 09:10:03 fw01 kernel: FWD-OUT IN=eth1 OUT=eth0 SRC=10.0.0.16 DST=198.51.1
 <li><strong>5~8행</strong>: 시스템 <code>ps</code>는 머리글만 출력한다(그런 프로세스 없음). busybox는 root 소유의 <code>[kdevtmpd]</code>를 보여 준다. 대괄호 이름은 원래 커널 스레드의 표시인데, 사용자 프로그램도 자기 이름을 이렇게 바꿀 수 있다.</li>
 <li><strong>9~10행</strong>: 진짜 커널 스레드는 실행 파일이 없어 <code>/proc/PID/exe</code> 링크가 비어 있다. 이 프로세스는 라이브러리 디렉터리 안의 숨김 디렉터리(.cache)에 있는 파일을 실행 중이다. 커널 스레드로 위장한 사용자 프로세스다.</li>
 <li><strong>11~14행</strong>: 시스템 <code>cat</code>에는 파일이 "없다". busybox에는 있다. <code>/etc/ld.so.preload</code>에 적힌 라이브러리는 동적 링크되는 <strong>모든</strong> 프로그램에 먼저 올라가므로, 그 라이브러리가 파일 목록·연결 목록 조회 함수를 가로채 자기 흔적과 이 설정 파일까지 걸러 낸다.</li>
-<li><strong>15~16행</strong>: 커널 오염(taint) 표시가 0이다. 서명 없는 외부 모듈이 올라온 흔적은 없다. 지금까지의 근거로는 <strong>사용자 모드(User Mode)의 라이브러리 선적재형</strong> 루트킷으로 판단한다. 다만 커널 쪽 은닉이 없다는 "증명"은 아니다.</li>
+<li><strong>15~16행</strong>: 커널 오염(Kernel Taint) 표시가 0이다. 서명 없는 외부 모듈이 올라온 흔적은 없다. 지금까지의 근거로는 <strong>사용자 모드(User Mode)의 라이브러리 선적재형</strong> 루트킷으로 판단한다. 다만 커널 쪽 은닉이 없다는 "증명"은 아니다.</li>
 </ul>
 
 <figure class="fig">

@@ -10,7 +10,7 @@
 
 <p class="book-head">실기편 · PART 4 침해사고 분석 및 대응 · K19</p>
 <h1>주요 취약점 사례</h1>
-<p class="lead">이 장은 실기 시험에 이름으로 출제되는 대표 취약점(Vulnerability) 사례를 <strong>원리 한 문장 → 탐지 근거 → 대응 설정</strong>의 순서로 정리한다. 다루는 것은 셋이다. 첫째, GNU Bash의 환경 변수 처리 결함인 Shellshock(셸쇼크). 둘째, SSL/TLS(Secure Sockets Layer / Transport Layer Security)의 구현·설계 결함인 Heartbleed, POODLE(Padding Oracle On Downgraded Legacy Encryption), BEAST, CRIME, FREAK, Logjam, DROWN과 그 주변 사례. 셋째, 정상 UDP(User Datagram Protocol) 서비스를 반사기로 쓰는 증폭 공격(Amplification Attack)으로, NTP(Network Time Protocol)를 쓰는 NTP 증폭 공격(NTP Amplification Attack)과 SSDP(Simple Service Discovery Protocol) 증폭 공격, 그리고 같은 계열의 Memcached 증폭이다. 시험은 접근 로그(Access Log) 한 줄, 패킷 덤프 몇 바이트, 점검 도구 출력 한 화면을 주고 "어떤 취약점인가, 근거는, 조치는"을 묻는다. 원리는 <a href="../../pilgi/vol2-concepts/s16-system-attacks-concept.html">필기 SECTION 16</a>(시스템 공격), <a href="../../pilgi/vol2-concepts/s21-vpn-wireless-concept.html#s8">필기 SECTION 21의 8절</a>(TLS 취약점 표), <a href="../../pilgi/vol2-concepts/s19-network-attacks-concept.html#s7">필기 SECTION 19의 7절</a>(반사·증폭 공격)에 있으므로 여기서는 짧게 줄이고, 증거를 읽는 법과 답안에 쓸 설정에 분량을 쓴다. TLS 점검 명령의 기본은 <a href="k08-vpn-tls-wireless.html#s8">CHAPTER 08의 8~9절</a>, DRDoS(Distributed Reflection Denial of Service) 일반과 증폭 배수 계산은 <a href="k07-network-attack-analysis.html#s10">CHAPTER 07의 10절</a>, Snort 규칙 문법은 <a href="k16-security-devices.html">CHAPTER 16</a>을 본다. 공격을 재현하는 코드나 공격 문자열을 만드는 방법은 다루지 않는다. 로그에 찍힌 형태를 알아보는 데 필요한 만큼만 보인다. 주소는 문서용 예시 대역(192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24)과 사설 대역을 쓴다.</p>
+<p class="lead">이 장은 실기 시험에 이름으로 출제되는 대표 취약점(Vulnerability) 사례를 <strong>원리 한 문장 → 탐지 근거 → 대응 설정</strong>의 순서로 정리한다. 다루는 것은 셋이다. 첫째, GNU Bash의 환경 변수 처리 결함인 Shellshock(셸쇼크). 둘째, SSL/TLS(Secure Sockets Layer / Transport Layer Security)의 구현·설계 결함인 Heartbleed, POODLE(Padding Oracle On Downgraded Legacy Encryption), BEAST(Browser Exploit Against SSL/TLS), CRIME(Compression Ratio Info-leak Made Easy), FREAK(Factoring RSA Export Keys), Logjam, DROWN(Decrypting RSA with Obsolete and Weakened eNcryption)과 그 주변 사례. 셋째, 정상 UDP(User Datagram Protocol) 서비스를 반사 서버(Reflector)로 쓰는 증폭 공격(Amplification Attack)으로, NTP(Network Time Protocol)를 쓰는 NTP 증폭 공격(NTP Amplification Attack)과 SSDP(Simple Service Discovery Protocol) 증폭 공격, 그리고 같은 계열의 Memcached 증폭이다. 시험은 접근 로그(Access Log) 한 줄, 패킷 덤프 몇 바이트, 점검 도구 출력 한 화면을 주고 "어떤 취약점인가, 근거는, 조치는"을 묻는다. 원리는 <a href="../../pilgi/vol2-concepts/s16-system-attacks-concept.html">필기 SECTION 16</a>(시스템 공격), <a href="../../pilgi/vol2-concepts/s21-vpn-wireless-concept.html#s8">필기 SECTION 21의 8절</a>(TLS 취약점 표), <a href="../../pilgi/vol2-concepts/s19-network-attacks-concept.html#s7">필기 SECTION 19의 7절</a>(반사·증폭 공격)에 있으므로 여기서는 짧게 줄이고, 증거를 읽는 법과 답안에 쓸 설정에 분량을 쓴다. TLS 점검 명령의 기본은 <a href="k08-vpn-tls-wireless.html#s8">CHAPTER 08의 8~9절</a>, DRDoS(Distributed Reflection Denial of Service) 일반과 증폭 배수 계산은 <a href="k07-network-attack-analysis.html#s10">CHAPTER 07의 10절</a>, Snort 규칙 문법은 <a href="k16-security-devices.html">CHAPTER 16</a>을 본다. 공격을 재현하는 코드나 공격 문자열을 만드는 방법은 다루지 않는다. 로그에 찍힌 형태를 알아보는 데 필요한 만큼만 보인다. 주소는 문서용 예시 대역(192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24)과 사설 대역을 쓴다.</p>
 
 <nav class="toc">
 <strong>이 장의 순서</strong>
@@ -122,7 +122,7 @@
 <p><strong>정의.</strong> Shellshock(CVE-2014-6271)은 GNU Bash가 시작할 때 환경 변수(Environment Variable) 값이 <code>() {</code>로 시작하면 그것을 셸 함수 정의로 읽어 들이면서, 함수 본문이 끝난 뒤에 붙은 명령까지 그 자리에서 실행해 버리던 구현 결함이다. Bash Bug라고도 부른다. 공격자가 환경 변수의 값을 정할 수 있고 그 환경으로 bash가 실행되는 곳이면 어디서든 원격 명령 실행이 된다. 메모리를 넘치게 하는 공격이 아니라, 데이터가 코드로 해석되는 <strong>코드 주입</strong>이다. 시스템 공격 일반은 <a href="../../pilgi/vol2-concepts/s16-system-attacks-concept.html">필기 SECTION 16</a>을 본다.</p>
 
 <div class="motive"><strong>왜 이런 기능이 있었나 — 그리고 무엇이 문제였나</strong>
-bash에는 셸 함수를 자식 bash에게 물려주는 기능(<code>export -f</code>)이 있다. 부모와 자식 프로세스 사이에 문자열을 넘기는 통로는 환경 변수뿐이므로, bash는 함수를 "이름=() { 본문 }" 꼴의 환경 변수로 내보내고, 자식 bash는 시작할 때 모든 환경 변수를 훑어 이 꼴인 것을 다시 함수로 정의했다. 문제는 두 가지였다. 첫째, 자식 bash는 함수 정의를 만들려고 그 값을 <strong>셸 파서에 통째로 넣었고</strong>, 파서는 함수 정의가 끝난 뒤의 문자열도 이어서 실행했다. 둘째, 어떤 환경 변수든(이름이 무엇이든) 값만 <code>() {</code>로 시작하면 이 처리를 탔다. 그런데 웹 서버의 CGI(Common Gateway Interface), DHCP(Dynamic Host Configuration Protocol) 클라이언트 스크립트처럼 <strong>원격 사용자가 보낸 값을 환경 변수에 담아 셸을 실행하는</strong> 프로그램이 많았다. 기능 하나가 수십 년 동안 인터넷에서 닿을 수 있는 코드 실행 통로였던 셈이다. 첫 패치 뒤에도 파서 버그가 연달아 발견되었고, 최종 해결은 "특별한 이름의 변수만 함수로 읽는다"로 공격 표면 자체를 줄이는 것이었다(심화 상자).
+bash에는 셸 함수를 자식 bash에게 물려주는 기능(<code>export -f</code>)이 있다. 부모와 자식 프로세스 사이에 문자열을 넘기는 통로는 환경 변수뿐이므로, bash는 함수를 "이름=() { 본문 }" 꼴의 환경 변수로 내보내고, 자식 bash는 시작할 때 모든 환경 변수를 훑어 이 꼴인 것을 다시 함수로 정의했다. 문제는 두 가지였다. 첫째, 자식 bash는 함수 정의를 만들려고 그 값을 <strong>셸 파서에 통째로 넣었고</strong>, 파서는 함수 정의가 끝난 뒤의 문자열도 이어서 실행했다. 둘째, 어떤 환경 변수든(이름이 무엇이든) 값만 <code>() {</code>로 시작하면 이 처리를 탔다. 그런데 웹 서버의 CGI(Common Gateway Interface), DHCP(Dynamic Host Configuration Protocol) 클라이언트 스크립트처럼 <strong>원격 사용자가 보낸 값을 환경 변수에 담아 셸을 실행하는</strong> 프로그램이 많았다. 기능 하나가 수십 년 동안 인터넷에서 닿을 수 있는 코드 실행 통로였던 셈이다. 첫 패치 뒤에도 파서 버그가 연달아 발견되었고, 최종 해결은 "특별한 이름의 변수만 함수로 읽는다"로 공격 표면(Attack Surface) 자체를 줄이는 것이었다(심화 상자).
 </div>
 
 <figure class="fig">
@@ -197,7 +197,7 @@ BASH_FUNC_hello%%=() {  echo "hi from function"
 
 <div class="deep"><strong>심화 — 왜 패치가 여러 번 나왔나: 증상 수정과 공격 표면 축소</strong>
 <p>취약한 bash는 값의 처음 네 글자가 정확히 <code>() {</code>인지만 보고 그 값을 함수 정의 파서에 넣었다. 첫 패치(CVE-2014-6271 수정)는 "함수 정의 하나만 파싱하고 뒤에 명령이 있으면 거부"하도록 고쳤다. 그러나 공격자가 고른 문자열이 여전히 셸 파서까지 들어갔기 때문에, 파서 자체의 다른 버그를 건드리는 입력이 곧바로 발견되었다(CVE-2014-7169과 그 뒤의 여러 건). 이것은 "나쁜 입력을 골라 막는" 방식의 한계다. 파서처럼 복잡한 코드는 모든 나쁜 입력을 열거할 수 없다.</p>
-<p>최종 수정은 방향을 바꿨다. 함수를 담는 변수에 <code>BASH_FUNC_</code> 접두사와 <code>%%</code>(또는 <code>()</code>) 접미사를 붙이고, 이 이름의 변수만 함수로 읽는다. CGI나 DHCP 클라이언트는 이런 이름의 변수를 만들지 않으므로, 원격 입력이 파서에 닿는 길 자체가 사라졌다. 입력 검증보다 <strong>신뢰 경계에서 해석기에 닿는 경로를 없애는 것</strong>이 근본 대책이라는 교훈이다. 같은 교훈이 SQL 삽입에서 문자열 필터보다 매개변수화 질의가 근본 대책인 이유이기도 하다.</p>
+<p>최종 수정은 방향을 바꿨다. 함수를 담는 변수에 <code>BASH_FUNC_</code> 접두사와 <code>%%</code>(또는 <code>()</code>) 접미사를 붙이고, 이 이름의 변수만 함수로 읽는다. CGI나 DHCP 클라이언트는 이런 이름의 변수를 만들지 않으므로, 원격 입력이 파서에 닿는 길 자체가 사라졌다. 입력 검증(Input Validation)보다 <strong>신뢰 경계에서 해석기에 닿는 경로를 없애는 것</strong>이 근본 대책이라는 교훈이다. 같은 교훈이 SQL 삽입에서 문자열 필터보다 매개변수화 질의가 근본 대책인 이유이기도 하다.</p>
 </div>
 
 <div class="trap"><strong>자주 틀리는 점</strong>
@@ -350,7 +350,7 @@ bash-4.2.45-5.el7.x86_64
 # rpm -q --changelog bash | grep -E 'CVE-2014-(6271|7169)'
 (출력 없음)</code></pre>
 <ul>
-<li><code>bash --version</code>: 상류 버전(4.2.45)만 보인다. 배포판은 버전 번호를 그대로 두고 보안 수정을 덧붙이는(백포트) 일이 많아서, <strong>버전 번호만으로는 판정할 수 없다</strong>.</li>
+<li><code>bash --version</code>: 상류 버전(4.2.45)만 보인다. 배포판은 버전 번호를 그대로 두고 보안 수정을 덧붙이는(백포트[Backport]) 일이 많아서, <strong>버전 번호만으로는 판정할 수 없다</strong>.</li>
 <li><code>rpm -q --changelog bash | grep CVE-…</code>: 패키지 변경 기록에 해당 CVE 수정이 있는지 본다. 출력이 없으면 수정이 들어 있지 않은 패키지다(취약). 2절의 시험 명령과 함께 판정한다.</li>
 </ul>
 
@@ -451,7 +451,7 @@ tcp        0      0 192.0.2.10:44718        198.51.100.23:8080      ESTABLISHED 
 <p><strong>정의.</strong> Heartbleed(CVE-2014-0160)는 OpenSSL 1.0.1~1.0.1f의 TLS 하트비트 확장(Heartbeat Extension) 구현이, 하트비트 요청에 적힌 페이로드 길이(payload_length)를 실제로 받은 레코드 길이와 비교하지 않고 그 길이만큼 메모리를 복사해 돌려주던 버퍼 과다 읽기(Buffer Over-read) 결함이다. 한 번의 요청으로 최대 64KB(2¹⁶−1바이트)의 프로세스 메모리가 상대에게 넘어갔고, 요청을 반복하면 다른 영역을 계속 읽을 수 있었다. 1.0.1g에서 고쳐졌으며, 하트비트 기능이 없는 1.0.0·0.9.8 계열은 해당되지 않는다. TLS 레코드 구조는 <a href="../../pilgi/vol2-concepts/s21-vpn-wireless-concept.html#s6">필기 SECTION 21의 6절</a>을 본다.</p>
 
 <div class="motive"><strong>하트비트는 왜 있었나 — 그리고 무엇을 놓쳤나</strong>
-연결을 유지하는 중에 상대가 살아 있는지 확인하려면 데이터를 보내 봐야 한다. 특히 UDP 위의 DTLS(Datagram TLS)에서는 연결 상태가 없어, 재협상 같은 무거운 절차 없이 "살아 있니?"를 물을 가벼운 메시지가 필요했다. 하트비트 확장은 요청자가 임의의 페이로드를 보내면 응답자가 그 페이로드를 그대로 돌려주는 단순한 메아리다. 규격은 "페이로드 길이가 너무 크면 메시지를 조용히 버린다"고 정했지만, OpenSSL 구현은 이 검사를 빠뜨렸다. 요청자가 "64KB 보냈다"고 적고 실제로는 1바이트도 안 보내면, 서버는 받은 버퍼 뒤에 이어진 메모리를 64KB만큼 메아리로 돌려줬다. 검증되지 않은 길이 필드를 믿는 것은 버퍼 오버플로와 같은 뿌리의 실수다. 차이는 쓰기가 아니라 <strong>읽기</strong>를 넘쳤다는 것, 그래서 서버가 죽지도 않고 로그도 남기지 않았다는 것이다.
+연결을 유지하는 중에 상대가 살아 있는지 확인하려면 데이터를 보내 봐야 한다. 특히 UDP 위의 DTLS(Datagram Transport Layer Security)에서는 연결 상태가 없어, 재협상 같은 무거운 절차 없이 "살아 있니?"를 물을 가벼운 메시지가 필요했다. 하트비트 확장은 요청자가 임의의 페이로드를 보내면 응답자가 그 페이로드를 그대로 돌려주는 단순한 메아리다. 규격은 "페이로드 길이가 너무 크면 메시지를 조용히 버린다"고 정했지만, OpenSSL 구현은 이 검사를 빠뜨렸다. 요청자가 "64KB 보냈다"고 적고 실제로는 1바이트도 안 보내면, 서버는 받은 버퍼 뒤에 이어진 메모리를 64KB만큼 메아리로 돌려줬다. 검증되지 않은 길이 필드를 믿는 것은 버퍼 오버플로와 같은 뿌리의 실수다. 차이는 쓰기가 아니라 <strong>읽기</strong>를 넘쳤다는 것, 그래서 서버가 죽지도 않고 로그도 남기지 않았다는 것이다.
 </div>
 
 <figure class="fig">
@@ -647,7 +647,7 @@ master    1650   root  DEL   REG  253,0   2228302 /usr/lib64/libssl.so.1.0.1e</c
 <!-- ====================================================== 7 -->
 <h2 id="s7">7. 다운그레이드와 CBC 패딩: POODLE·BEAST·Lucky 13</h2>
 
-<p><strong>정의.</strong> 다운그레이드 공격(Downgrade Attack)은 양쪽이 더 강한 버전·알고리즘을 지원하는데도 중간자가 협상에 끼어들어 약한 쪽을 쓰게 만드는 공격이다. POODLE(CVE-2014-3566)은 이 방법으로 연결을 SSL 3.0까지 끌어내린 뒤, SSL 3.0의 CBC(Cipher Block Chaining) 패딩이 검증되지 않는 점을 패딩 오라클(Padding Oracle)로 써서 쿠키를 한 바이트씩 복원한다. BEAST(CVE-2011-3389)는 SSL 3.0·TLS 1.0의 CBC가 다음 레코드의 초기화 벡터(IV, Initialization Vector)를 미리 알 수 있게 만든 점을 쓴다. Lucky 13은 CBC 레코드의 MAC 검사에 걸리는 시간이 패딩 길이에 따라 달라지는 점을 재는 타이밍 부채널(Timing Side Channel) 공격이다. 세 공격 모두 공격자는 <strong>중간자 위치</strong>에 있어야 하고, 피해자의 브라우저가 공격자가 고른 요청을 반복해서 보내게 만들 수 있어야 한다(예: 공격자 페이지의 스크립트). 원리 표는 <a href="../../pilgi/vol2-concepts/s21-vpn-wireless-concept.html#s8">필기 SECTION 21의 8절</a>에 있다.</p>
+<p><strong>정의.</strong> 다운그레이드 공격(Downgrade Attack)은 양쪽이 더 강한 버전·알고리즘을 지원하는데도 중간자가 협상에 끼어들어 약한 쪽을 쓰게 만드는 공격이다. POODLE(CVE-2014-3566)은 이 방법으로 연결을 SSL 3.0까지 끌어내린 뒤, SSL 3.0의 CBC(Cipher Block Chaining) 패딩이 검증되지 않는 점을 패딩 오라클(Padding Oracle)로 써서 쿠키를 한 바이트씩 복원한다. BEAST(CVE-2011-3389)는 SSL 3.0·TLS 1.0의 CBC가 다음 레코드의 초기화 벡터(IV, Initialization Vector)를 미리 알 수 있게 만든 점을 쓴다. Lucky 13(Lucky Thirteen)은 CBC 레코드의 MAC 검사에 걸리는 시간이 패딩 길이에 따라 달라지는 점을 재는 타이밍 부채널(Timing Side Channel) 공격이다. 세 공격 모두 공격자는 <strong>중간자 위치</strong>에 있어야 하고, 피해자의 브라우저가 공격자가 고른 요청을 반복해서 보내게 만들 수 있어야 한다(예: 공격자 페이지의 스크립트). 원리 표는 <a href="../../pilgi/vol2-concepts/s21-vpn-wireless-concept.html#s8">필기 SECTION 21의 8절</a>에 있다.</p>
 
 <div class="motive"><strong>왜 다운그레이드가 통했나</strong>
 2010년대 초 브라우저는 TLS 1.2로 접속하다 실패하면 TLS 1.1, 1.0, SSL 3.0 순서로 다시 시도했다. TLS 버전 협상을 제대로 구현하지 못한 옛 서버와 장비가 많아서, 실패를 "버전 문제"로 보고 낮춰 보는 것이 호환성을 지키는 방법이었다. 이 재시도는 TLS 핸드셰이크 바깥의 브라우저 동작이라 TLS의 무결성(Integrity) 보호(Finished 메시지의 전체 대화 검증)가 미치지 못했다. 중간자는 TCP 연결을 몇 번 끊기만 하면 된다. 결과적으로 서버가 SSL 3.0을 켜 두고 있는 한, 양쪽이 TLS 1.2를 지원해도 연결 강도는 SSL 3.0이었다. 해결책은 두 갈래였다. 서버와 클라이언트에서 SSL 3.0을 끄는 것, 그리고 재시도임을 알리는 신호(TLS_FALLBACK_SCSV)로 서버가 부당한 하향을 거부하게 하는 것이다. TLS 1.3은 서버 무작위 값에 하향 감지용 표식을 넣어 이 문제를 규격 안에서 다룬다.
@@ -807,7 +807,7 @@ master    1650   root  DEL   REG  253,0   2228302 /usr/lib64/libssl.so.1.0.1e</c
 <thead><tr><th>구분</th><th>CRIME</th><th>BREACH</th></tr></thead>
 <tbody>
 <tr><th>압축 위치</th><td>TLS 계층 압축(요청 헤더까지 압축)</td><td>HTTP 응답 본문 압축(gzip 등)</td></tr>
-<tr><th>노리는 비밀</th><td>요청의 쿠키</td><td>응답 본문의 CSRF 토큰 등</td></tr>
+<tr><th>노리는 비밀</th><td>요청의 쿠키</td><td>응답 본문의 CSRF 토큰(CSRF Token) 등</td></tr>
 <tr><th>조건</th><td>TLS 압축 사용</td><td>응답이 압축되고, 같은 응답에 공격자 입력이 반사되며, 비밀이 들어 있음</td></tr>
 <tr><th>대응</th><td>TLS 압축 끄기(Apache <code>SSLCompression off</code>). TLS 1.3은 압축이 없다</td><td>민감 응답 압축 끄기, 비밀 값 요청마다 마스킹, 반사 입력 분리</td></tr>
 </tbody>
@@ -931,7 +931,7 @@ PORT    STATE SERVICE
 
 <div class="trap"><strong>자주 틀리는 점</strong>
 <ul>
-<li>CRIME 대책은 "TLS 압축 끄기"이고, BREACH는 TLS 압축을 꺼도 남는다(HTTP 압축이므로). 둘을 섞지 않는다.</li>
+<li>CRIME 대책은 "TLS 압축 끄기"이고, BREACH(Browser Reconnaissance and Exfiltration via Adaptive Compression of Hypertext)는 TLS 압축을 꺼도 남는다(HTTP 압축이므로). 둘을 섞지 않는다.</li>
 <li>FREAK는 RSA, Logjam은 DH. 둘 다 "수출용 512비트로 하향"이다. 대상 알고리즘으로 구분한다.</li>
 <li>DROWN은 "그 서버가 SSLv2를 켰는가"가 아니라 "그 <strong>키</strong>가 SSLv2로 노출되었는가"를 묻는다.</li>
 <li>Sweet32의 원인은 키 길이(3DES 112비트 안전성)가 아니라 <strong>블록 길이</strong>(64비트)다.</li>
@@ -941,7 +941,7 @@ PORT    STATE SERVICE
 <!-- ====================================================== 9 -->
 <h2 id="s9">9. TLS 취약점 일괄 점검과 조치</h2>
 
-<p><strong>정의.</strong> TLS 취약점 점검은 서버가 허용하는 프로토콜 버전·암호 스위트·압축·키 교환 파라미터와 라이브러리 결함 여부를 직접 접속해 확인하고, 각 사례의 조건과 대조해 판정하는 일이다. 출력 읽는 기본은 <a href="k08-vpn-tls-wireless.html#s8">CHAPTER 08의 8절</a>에 있으므로 여기서는 "출력 한 줄 → 사례 이름 → 고칠 지시어"의 연결에 집중한다.</p>
+<p><strong>정의.</strong> TLS 취약점 점검은 서버가 허용하는 프로토콜 버전·암호 스위트·압축·키 교환 파라미터와 라이브러리 결함 여부를 직접 접속해 확인하고, 각 사례의 조건과 대조해 판정하는 일이다. 출력 읽는 기본은 <a href="k08-vpn-tls-wireless.html#s8">CHAPTER 08의 8절</a>에 있으므로 여기서는 "출력 한 줄 → 사례 이름 → 고칠 지시자(Directive)"의 연결에 집중한다.</p>
 
 <pre><code>$ nmap -p 443 --script ssl-enum-ciphers 192.0.2.20
 PORT    STATE SERVICE
@@ -969,7 +969,7 @@ PORT    STATE SERVICE
 
 <div class="tbl-wrap">
 <table>
-<thead><tr><th>출력 줄</th><th>해당 사례</th><th>판정</th><th>조치(Apache 지시어)</th></tr></thead>
+<thead><tr><th>출력 줄</th><th>해당 사례</th><th>판정</th><th>조치(Apache 지시자)</th></tr></thead>
 <tbody>
 <tr><td><code>SSLv3:</code> 항목 존재</td><td>POODLE</td><td>취약</td><td><code>SSLProtocol -all +TLSv1.2 +TLSv1.3</code></td></tr>
 <tr><td><code>compressors: DEFLATE</code></td><td>CRIME</td><td>취약</td><td><code>SSLCompression off</code></td></tr>
@@ -1040,7 +1040,7 @@ ssl_dhparam /etc/pki/tls/dhparams.pem;     # DHE를 남겨 둘 때만 필요</co
 
 <div class="tip"><strong>답안 쓰는 법 — 점검 결과 표 문제</strong>
 <ul>
-<li>행마다 "출력 줄 인용 → 사례 이름 → 고칠 지시어"를 쓴다. 예: "<code>SSLv3:</code> 항목이 있으므로 SSL 3.0 허용 → POODLE에 취약 → <code>SSLProtocol -all +TLSv1.2 +TLSv1.3</code>."</li>
+<li>행마다 "출력 줄 인용 → 사례 이름 → 고칠 지시자"를 쓴다. 예: "<code>SSLv3:</code> 항목이 있으므로 SSL 3.0 허용 → POODLE에 취약 → <code>SSLProtocol -all +TLSv1.2 +TLSv1.3</code>."</li>
 <li>라이브러리 결함(Heartbleed)과 설정 결함(나머지)을 구분해 "설정 변경 + 라이브러리 업데이트 + 재시작"을 함께 쓴다.</li>
 </ul>
 </div>
@@ -1058,7 +1058,7 @@ ssl_dhparam /etc/pki/tls/dhparams.pem;     # DHE를 남겨 둘 때만 필요</co
 <p><strong>정의.</strong> NTP 증폭 공격은 출발지를 피해자 주소로 위조한 monlist 요청을 인터넷에 열린 ntpd 서버들에 보내, 서버가 최근 접속한 주소 목록(최대 600개)을 여러 응답 패킷에 나눠 피해자에게 보내게 하는 반사·증폭형 DDoS다. monlist는 ntpd의 모드 7(사설 관리 질의) 명령이며, 이 동작이 CVE-2013-5211로 등록되었다. 미국 US-CERT 경보(TA14-017A)는 대역폭 증폭 계수(BAF, Bandwidth Amplification Factor)를 556.9로 제시했다. 반사·증폭 일반과 증폭 배수 계산은 <a href="k07-network-attack-analysis.html#s10">CHAPTER 07의 10절</a>과 <a href="../../pilgi/vol2-concepts/s19-network-attacks-concept.html#s7">필기 SECTION 19의 7절</a>을 본다.</p>
 
 <div class="motive"><strong>monlist는 왜 있었나 — 그리고 왜 무기가 되었나</strong>
-monlist는 운영자가 "최근 이 서버에 시간을 물어본 호스트가 누구인가"를 확인하는 진단 기능이다. 서버는 최근 클라이언트를 최대 600개까지 기억했다가 요청이 오면 목록 전체를 돌려줬다. 문제는 세 가지가 겹친 데 있었다. ① UDP라 출발지를 확인하지 않는다. ② 요청은 짧은데 응답은 목록 전체라 수십~수백 배 크고, 패킷도 여러 개다. ③ 많은 서버가 기본 설정 그대로 이 질의를 인터넷 전체에 허용했다. 시간 동기화 자체는 클라이언트·서버 모드(3·4)만 있으면 되므로, 관리 질의를 막아도 서비스에는 지장이 없다. 대응은 그래서 간단하다. 관리 질의를 닫고(noquery), 목록 수집을 끄고(disable monitor), monlist가 제거된 판으로 올린다. 남는 숙제는 반사기가 될 수 있는 다른 UDP 서비스와, 출발지 위조 자체다(12절).
+monlist는 운영자가 "최근 이 서버에 시간을 물어본 호스트가 누구인가"를 확인하는 진단 기능이다. 서버는 최근 클라이언트를 최대 600개까지 기억했다가 요청이 오면 목록 전체를 돌려줬다. 문제는 세 가지가 겹친 데 있었다. ① UDP라 출발지를 확인하지 않는다. ② 요청은 짧은데 응답은 목록 전체라 수십~수백 배 크고, 패킷도 여러 개다. ③ 많은 서버가 기본 설정 그대로 이 질의를 인터넷 전체에 허용했다. 시간 동기화 자체는 클라이언트·서버 모드(3·4)만 있으면 되므로, 관리 질의를 막아도 서비스에는 지장이 없다. 대응은 그래서 간단하다. 관리 질의를 닫고(noquery), 목록 수집을 끄고(disable monitor), monlist가 제거된 판으로 올린다. 남는 숙제는 반사 서버가 될 수 있는 다른 UDP 서비스와, 출발지 위조 자체다(12절).
 </div>
 
 <figure class="fig">
@@ -1203,7 +1203,7 @@ iptables -A INPUT -p udp --dport 123 -m hashlimit --hashlimit-above 10/sec --has
 <p><strong>정의.</strong> SSDP 증폭 공격은 UPnP(Universal Plug and Play) 기기의 검색 프로토콜인 SSDP(UDP 1900)에 출발지를 위조한 검색 요청(M-SEARCH)을 보내, 인터넷 쪽에서도 검색에 답하는 공유기·IoT 기기들이 장치 정보 응답을 피해자에게 보내게 하는 반사·증폭 공격이다. US-CERT 경보의 BAF는 30.8이다. Memcached 증폭은 인터넷에 열린 캐시 서버(UDP 11211)에 큰 값을 저장해 두고, 위조 출발지로 그 값을 꺼내는 요청을 보내 수백 KB 이상의 응답이 피해자에게 가게 하는 공격이다. 같은 경보의 수치는 10,000~51,000배로, 알려진 벡터 가운데 가장 크다. 2018년에 1Tbps를 넘는 공격이 이 방식으로 일어났다.</p>
 
 <div class="motive"><strong>LAN용 프로토콜이 왜 인터넷에서 답했나</strong>
-SSDP는 같은 LAN(Local Area Network) 안의 기기를 찾으려고 만든 프로토콜이다. 검색은 멀티캐스트(Multicast) 주소 239.255.255.250:1900으로 보내고, 기기는 유니캐스트(Unicast)로 답한다. 설계상 인터넷에서 올 일이 없는 질의라 인증도 빈도 제한도 없다. 그런데 일부 공유기와 IoT 기기는 SSDP 응답 프로그램을 <strong>모든 인터페이스</strong>(WAN 포함)에 묶어 두었고, 인터넷에서 유니캐스트로 온 M-SEARCH에도 답했다. 기기 수가 수백만이라 반사기 목록을 만들기도 쉬웠다. Memcached도 같다. 내부 웹 서버의 캐시용으로 만든 서비스라 인증이 없고, 옛 판은 기본으로 UDP를 열고 모든 주소에 묶었다. 두 사례의 교훈은 같다. <strong>내부용 서비스는 내부 인터페이스에만 묶는다.</strong>
+SSDP는 같은 LAN(Local Area Network) 안의 기기를 찾으려고 만든 프로토콜이다. 검색은 멀티캐스트(Multicast) 주소 239.255.255.250:1900으로 보내고, 기기는 유니캐스트(Unicast)로 답한다. 설계상 인터넷에서 올 일이 없는 질의라 인증도 빈도 제한도 없다. 그런데 일부 공유기와 IoT 기기는 SSDP 응답 프로그램을 <strong>모든 인터페이스</strong>(WAN 포함)에 묶어 두었고, 인터넷에서 유니캐스트로 온 M-SEARCH에도 답했다. 기기 수가 수백만이라 반사 서버 목록을 만들기도 쉬웠다. Memcached도 같다. 내부 웹 서버의 캐시용으로 만든 서비스라 인증이 없고, 옛 판은 기본으로 UDP를 열고 모든 주소에 묶었다. 두 사례의 교훈은 같다. <strong>내부용 서비스는 내부 인터페이스에만 묶는다.</strong>
 </div>
 
 <figure class="fig">
@@ -1252,13 +1252,13 @@ LOCATION: http://192.168.0.1:5000/rootDesc.xml</code></pre>
 <ul>
 <li>피해자(203.0.113.50)에게 출발지 포트 1900으로 <code>HTTP/1.1 200 OK</code> 꼴의 SSDP 응답이 왔다. 피해자는 검색을 보낸 적이 없다.</li>
 <li><code>LOCATION</code>의 사설 IP(Private IP Address) 192.168.0.1는 이 응답을 보낸 것이 가정용 공유기라는 흔적이다. 공유기가 자기 LAN 주소를 그대로 적어 WAN으로 답했다.</li>
-<li><code>SERVER: … MiniUPnPd/1.9</code>: 응답 프로그램 이름과 판. 반사기 운영자(ISP)에게 통보할 때 근거가 된다.</li>
+<li><code>SERVER: … MiniUPnPd/1.9</code>: 응답 프로그램 이름과 판. 반사 서버 운영자(ISP)에게 통보할 때 근거가 된다.</li>
 </ul>
 
 <pre><code># Snort: 요청하지 않은 SSDP 응답 폭주(피해자 쪽)
 alert udp $EXTERNAL_NET 1900 -> $HOME_NET any (msg:"Possible SSDP reflection flood"; content:"HTTP/1.1 200 OK"; depth:15; detection_filter:track by_dst, count 1000, seconds 10; classtype:attempted-dos; sid:1001905; rev:1;)
 
-# 반사기(공유기·서버) 쪽 점검과 조치
+# 반사 서버(공유기·서버) 쪽 점검과 조치
 # ss -ulnp | grep 1900
 UNCONN 0      0            0.0.0.0:1900       0.0.0.0:*    users:(("miniupnpd",pid=812,fd=6))
 # iptables -A INPUT -i eth0 -p udp --dport 1900 -j DROP     (eth0 = WAN 쪽)</code></pre>
@@ -1327,7 +1327,7 @@ OPTIONS=""</code></pre>
 <div class="tip"><strong>답안 쓰는 법 — 포트로 벡터 가리기</strong>
 <ul>
 <li>피해자 쪽 지문에서 <strong>출발지 포트</strong>를 먼저 본다. 53 DNS, 123 NTP, 161 SNMP, 1900 SSDP, 11211 Memcached, 19 CharGen. 그다음 응답 내용(<code>HTTP/1.1 200 OK</code>면 SSDP)과 크기로 확인한다.</li>
-<li>반사기 쪽 조치는 벡터마다 한 줄로 쓴다. NTP: <code>noquery</code>·<code>disable monitor</code>. SSDP: WAN의 UDP 1900 차단·UPnP 끄기. Memcached: <code>-U 0</code>·<code>-l 127.0.0.1</code>.</li>
+<li>반사 서버 쪽 조치는 벡터마다 한 줄로 쓴다. NTP: <code>noquery</code>·<code>disable monitor</code>. SSDP: WAN의 UDP 1900 차단·UPnP 끄기. Memcached: <code>-U 0</code>·<code>-l 127.0.0.1</code>.</li>
 </ul>
 </div>
 
@@ -1353,14 +1353,14 @@ OPTIONS=""</code></pre>
 <rect x="15" y="120" width="160" height="140" rx="6" class="bx-proc"/>
 <text x="95" y="144" class="t-c t-b">출발지 검증</text><text x="95" y="170" class="t-c t-sk">BCP 38(Ingress)</text><text x="95" y="192" class="t-c t-sk">uRPF</text><text x="95" y="214" class="t-c t-sk">봇 감염 치료</text><text x="95" y="244" class="t-c t-s">근본, 모두의 몫</text>
 <rect x="195" y="120" width="160" height="140" rx="6" class="bx-proc"/>
-<text x="275" y="144" class="t-c t-b">서비스 닫기</text><text x="275" y="170" class="t-c t-sk">관리 질의 차단</text><text x="275" y="192" class="t-c t-sk">내부 주소 바인딩</text><text x="275" y="214" class="t-c t-sk">응답 빈도 제한</text><text x="275" y="244" class="t-c t-s">반사기 제거</text>
+<text x="275" y="144" class="t-c t-b">서비스 닫기</text><text x="275" y="170" class="t-c t-sk">관리 질의 차단</text><text x="275" y="192" class="t-c t-sk">내부 주소 바인딩</text><text x="275" y="214" class="t-c t-sk">응답 빈도 제한</text><text x="275" y="244" class="t-c t-s">반사 서버 제거</text>
 <rect x="375" y="120" width="160" height="140" rx="6" class="bx-proc"/>
 <text x="455" y="144" class="t-c t-b">상위 차단</text><text x="455" y="170" class="t-c t-sk">출발지 포트 ACL</text><text x="455" y="192" class="t-c t-sk">스크러빙 센터</text><text x="455" y="214" class="t-c t-sk">RTBH</text><text x="455" y="244" class="t-c t-s">회선 포화 방지</text>
 <rect x="555" y="120" width="150" height="140" rx="6" class="bx-proc"/>
 <text x="630" y="144" class="t-c t-b">탐지·요청</text><text x="630" y="170" class="t-c t-sk">플로·IDS 탐지</text><text x="630" y="192" class="t-c t-sk">상위에 차단 요청</text><text x="630" y="214" class="t-c t-sk">서비스 분산</text><text x="630" y="244" class="t-c t-s">자체 방화벽은 한계</text>
 <text x="360" y="288" class="t-c t-s">피해자 방화벽은 회선이 이미 찬 뒤에 동작하므로 회선 포화를 막지 못한다</text>
 </svg>
-<figcaption><b>그림 K19-26</b> 증폭 DDoS 대응의 네 자리. 피해자 혼자 할 수 있는 것은 탐지와 상위 요청뿐이다. 근본 대책은 출발지 위조 차단과 반사기 제거로, 피해자가 아닌 다른 망 운영자들의 몫이다.</figcaption>
+<figcaption><b>그림 K19-26</b> 증폭 DDoS 대응의 네 자리. 피해자 혼자 할 수 있는 것은 탐지와 상위 요청뿐이다. 근본 대책은 출발지 위조 차단과 반사 서버 제거로, 피해자가 아닌 다른 망 운영자들의 몫이다.</figcaption>
 </figure>
 
 <pre><code>! 상위 라우터: 공격 중 피해자(203.0.113.50) 보호용 임시 ACL
@@ -1442,7 +1442,7 @@ interface GigabitEthernet0/2
 <li>Shellshock: 문자열 <code>() {</code>, CGI 경로, 응답 500도 실행됐을 수 있음, 패치 + 침해 확인.</li>
 <li>Heartbleed: 구현 결함, 로그 흔적 없음, 순서는 패치 → 재시작 → 새 키 → 폐기.</li>
 <li>TLS 설계 결함들: 버전(SSL 3.0, TLS 1.0·1.1)·압축·EXPORT·3DES·RC4·SSLv2를 끄면 대부분 사라진다. 설정은 TLS 1.2·1.3 + ECDHE + AEAD.</li>
-<li>증폭 DDoS: 출발지 포트로 벡터를 가리고, 반사기는 닫고, 피해자는 상위에서 거르고, 모두가 출발지 위조를 막는다.</li>
+<li>증폭 DDoS: 출발지 포트로 벡터를 가리고, 반사 서버는 닫고, 피해자는 상위에서 거르고, 모두가 출발지 위조를 막는다.</li>
 <li>포트: NTP 123, SSDP 1900, Memcached 11211. 배수: NTP 556.9, SSDP 30.8, Memcached 최대 약 51,000(US-CERT).</li>
 </ul>
 </div>

@@ -98,3 +98,5 @@
 검사 결과: 태그·SVG·id 이상 없음, 36문제 ①~④ 각 7, check_terms 남은 항목은 오탐(TCP·사용자 모드·ESP)뿐, parens·splits 0, 그림 15-26·15-30 렌더 확인.
 확인 필요: 2021년판 hosts 600·항목 구성, SYS_UID_MIN/MAX, cron 둘 다 없을 때 동작, protected_symlinks 3.6 등(위 목록, 모두 기억 근거).
 다음 사람에게: 그림 15-38과 다른 표의 "패스워드"를 가이드 원문 "비밀번호"로 바꿀지는 메인 세션이 정한다. GLOSSARY 추가 후보 7건 검토.
+
+추가 정정: 개념편 소제목·문제편 18번 문제와 ③ 해설의 "확장 속성(Extended Attribute)"을 chattr 속성 뜻으로 "파일 속성(File Attribute)"로 바꿨다(정오 판정 불변, 진짜 xattr 문장 없음).

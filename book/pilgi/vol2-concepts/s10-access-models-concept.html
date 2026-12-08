@@ -1,0 +1,1969 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>접근통제 보안 모델 — 정보보안기사 2권 개념+문제집</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+
+<p class="book-head">2권 개념+문제집 · PART 03 접근통제 · SECTION 10</p>
+<h1>접근통제 보안 모델</h1>
+<p class="lead">접근통제(Access Control) 모델은 "누가 무엇에 접근해도 되는가"를 정하는 방식이다. 이 장은 두 층으로 나뉜다. 앞의 절반은 권한을 누가 어떤 근거로 정하느냐에 따른 정책 모델(강제적 접근통제[MAC, Mandatory Access Control]·임의적 접근통제[DAC, Discretionary Access Control]·역할 기반 접근통제[RBAC, Role-Based Access Control])이고, 뒤의 절반은 그 정책이 정말 안전한지를 수학으로 따지는 보안 모델(Security Model: 벨-라파듈라[BLP, Bell-LaPadula]·비바[Biba]·클락-윌슨[Clark-Wilson]·만리장성[Chinese Wall])이다. 모든 모델을 주체·객체·등급을 놓은 구체적인 예로 그려서, 어떤 흐름이 허용되고 어떤 흐름이 막히는지를 눈으로 확인한다. 시험은 모델 이름과 목표의 짝, 그리고 "위로 읽기·아래로 쓰기" 같은 규칙의 방향을 묻는다.</p>
+
+<nav class="toc">
+<strong>이 장의 순서</strong>
+<ol>
+<li><a href="#s1">접근통제 모델의 큰 그림</a></li>
+<li><a href="#s2">강제적 접근통제(MAC)</a></li>
+<li><a href="#s3">임의적 접근통제(DAC)</a></li>
+<li><a href="#s4">역할 기반 접근통제(RBAC)</a></li>
+<li><a href="#s5">그 밖의 접근통제 모델과 종합 비교</a></li>
+<li><a href="#s6">보안 모델의 바탕: 상태 기계·정보 흐름·비간섭</a></li>
+<li><a href="#s7">벨-라파듈라(BLP) 모델</a></li>
+<li><a href="#s8">비바(Biba) 모델</a></li>
+<li><a href="#s9">클락-윌슨 모델</a></li>
+<li><a href="#s10">만리장성(브루어-내시) 모델</a></li>
+<li><a href="#s11">접근통제 행렬 계열: 그레이엄-데닝·HRU·Take-Grant</a></li>
+<li><a href="#s12">은닉 채널</a></li>
+<li><a href="#s13">보안 모델 종합 비교와 암기 요령</a></li>
+<li><a href="#s14">한눈에 정리</a></li>
+</ol>
+</nav>
+
+<!-- ====================================================== 1 -->
+<h2 id="s1">1. 접근통제 모델의 큰 그림</h2>
+
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" aria-labelledby="f1t" xmlns="http://www.w3.org/2000/svg"><title id="f1t">접근통제 정책 모델과 보안 모델의 지도</title><defs><marker id="m1adash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="10" width="320" height="34" rx="6" class="bx"/>
+<text x="180" y="32" class="t-c t-b">접근통제 정책 — 권한을 누가 정하나</text>
+<rect x="20" y="60" width="320" height="56" rx="6" class="bx-key"/>
+<text x="180" y="84" class="t-c t-b">MAC 강제적</text>
+<text x="180" y="102" class="t-c t-s">시스템(관리자)이 보안 레이블로 정한다</text>
+<rect x="20" y="130" width="320" height="56" rx="6" class="bx-plain"/>
+<text x="180" y="154" class="t-c t-b">DAC 임의적</text>
+<text x="180" y="172" class="t-c t-s">객체 소유자가 신원을 보고 정한다</text>
+<rect x="20" y="200" width="320" height="56" rx="6" class="bx-proc"/>
+<text x="180" y="224" class="t-c t-b">RBAC 역할 기반</text>
+<text x="180" y="242" class="t-c t-s">조직의 역할에 권한을 묶어 둔다</text>
+<rect x="380" y="10" width="320" height="34" rx="6" class="bx"/>
+<text x="540" y="32" class="t-c t-b">보안 모델 — 정책을 수학으로 정형화</text>
+<rect x="380" y="60" width="320" height="42" rx="6" class="bx-key"/>
+<text x="540" y="86" class="t-c">BLP — 기밀성 (군사)</text>
+<rect x="380" y="110" width="320" height="42" rx="6" class="bx-proc"/>
+<text x="540" y="136" class="t-c">Biba — 무결성</text>
+<rect x="380" y="160" width="320" height="42" rx="6" class="bx-proc"/>
+<text x="540" y="186" class="t-c">클락-윌슨 — 무결성 (상업)</text>
+<rect x="380" y="210" width="320" height="42" rx="6" class="bx-note"/>
+<text x="540" y="236" class="t-c">만리장성 — 이해 충돌 방지</text>
+<path d="M340 84 L380 81" class="ln-dash" marker-end="url(#m1adash)"/>
+<rect x="20" y="276" width="680" height="40" rx="6" class="bx-note"/>
+<text x="360" y="301" class="t-c">바탕 이론: 상태 기계 · 정보 흐름 · 비간섭 · 접근 행렬(그레이엄-데닝, HRU, Take-Grant)</text>
+</svg>
+<figcaption><b>그림 10-1</b> 이 장의 지도. 왼쪽은 "권한을 누가 정하나"에 따른 정책 모델, 오른쪽은 특정 보안 목표를 수학적 규칙으로 표현한 보안 모델이다. BLP는 MAC를 정형화한 대표 모델이다.</figcaption>
+</figure>
+
+<p>접근통제에서 <strong>주체(subject)</strong>는 접근을 요청하는 능동적인 쪽(사용자, 프로세스)이고, <strong>객체(object)</strong>는 접근 대상이 되는 수동적인 쪽(파일, 테이블, 장치)이다. <strong>접근(access)</strong>은 주체가 객체에 하는 읽기·쓰기·실행 같은 동작이다. 세 가지 층을 구분해 둔다.</p>
+
+<table>
+<thead><tr><th>층</th><th>묻는 것</th><th>예</th></tr></thead>
+<tbody>
+<tr><th>정책(policy)</th><td>무엇을 허용하고 무엇을 막을 것인가. 조직이 정한 요구 사항</td><td>"비밀 자료는 비밀 취급 인가자만 읽는다"</td></tr>
+<tr><th>모델(model)</th><td>그 정책을 모호함 없이 표현한 규칙 체계. 안전함을 증명할 수 있는 형태</td><td>MAC, BLP의 단순 보안 속성(Simple Security Property)</td></tr>
+<tr><th>메커니즘(mechanism)</th><td>모델을 실제로 강제하는 구현 수단</td><td>보안 레이블(Security Label), ACL(Access Control List), 참조 모니터(Reference Monitor), SELinux(Security-Enhanced Linux)</td></tr>
+</tbody>
+</table>
+
+<figure class="fig">
+<svg viewBox="0 0 720 230" role="img" aria-labelledby="f2t" xmlns="http://www.w3.org/2000/svg"><title id="f2t">참조 모니터와 판정 근거</title><defs><marker id="m2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="24" class="t-c t-b">어느 모델이든 판정 지점은 하나다. 바뀌는 것은 '판정 근거'다</text>
+<rect x="20" y="60" width="150" height="56" rx="6" class="bx-plain"/>
+<text x="95" y="84" class="t-c t-b">주체</text>
+<text x="95" y="102" class="t-c t-s">사용자·프로세스</text>
+<rect x="270" y="50" width="180" height="76" rx="6" class="bx-proc"/>
+<text x="360" y="84" class="t-c t-b">참조 모니터</text>
+<text x="360" y="102" class="t-c t-s">요청마다 규칙과 대조</text>
+<rect x="550" y="60" width="150" height="56" rx="6" class="bx-plain"/>
+<text x="625" y="84" class="t-c t-b">객체</text>
+<text x="625" y="102" class="t-c t-s">파일·DB·장치</text>
+<path d="M170 88 L270 88" class="ln" marker-end="url(#m2a)"/>
+<text x="220" y="80" class="t-c t-s">접근 요청</text>
+<path d="M450 88 L550 88" class="ln" marker-end="url(#m2a)"/>
+<text x="500" y="80" class="t-c t-s">허용 시 전달</text>
+<rect x="40" y="164" width="200" height="50" rx="6" class="bx-key"/>
+<text x="140" y="185" class="t-c t-b">MAC</text>
+<text x="140" y="203" class="t-c t-s">주체·객체의 레이블 비교</text>
+<rect x="260" y="164" width="200" height="50" rx="6" class="bx-plain"/>
+<text x="360" y="185" class="t-c t-b">DAC</text>
+<text x="360" y="203" class="t-c t-s">객체의 ACL에서 신원 조회</text>
+<rect x="480" y="164" width="200" height="50" rx="6" class="bx-proc"/>
+<text x="580" y="185" class="t-c t-b">RBAC</text>
+<text x="580" y="203" class="t-c t-s">활성 역할의 권한 조회</text>
+<path d="M140 164 L320 126" class="ln-dash"/>
+<path d="M360 164 L360 126" class="ln-dash"/>
+<path d="M580 164 L400 126" class="ln-dash"/>
+</svg>
+<figcaption><b>그림 10-2</b> 주체의 모든 접근 요청은 참조 모니터를 거친다. MAC·DAC·RBAC은 참조 모니터가 무엇을 근거로 허용·거부를 정하는지가 다르다.</figcaption>
+</figure>
+
+<div class="motive"><strong>왜 모델이 여러 개인가</strong>
+조직마다 지키려는 것이 다르기 때문이다. 군은 비밀이 새는 것(기밀성, Confidentiality)을 가장 두려워하고, 은행은 장부가 잘못 고쳐지는 것(무결성, Integrity)을 가장 두려워하며, 컨설팅 회사는 경쟁 관계인 두 고객의 정보가 한 사람 머리에서 섞이는 것(이해 충돌, Conflict of Interest)을 두려워한다. 하나의 규칙으로 이 모두를 만족시킬 수 없어서, 목표마다 모델이 따로 만들어졌다. 그래서 이 장의 문제는 대부분 "이 모델의 목표는 무엇인가", "이 규칙은 어느 모델의 것인가"로 귀결된다.
+</div>
+
+<!-- ====================================================== 2 -->
+<h2 id="s2">2. 강제적 접근통제(MAC)</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+자료의 주인이 마음대로 권한을 줄 수 있으면, 주인 한 사람의 실수나 악성 프로그램 하나로 비밀이 퍼진다. 군과 정부는 "개인의 판단에 맡기지 않고, 조직이 정한 규칙을 시스템이 예외 없이 강제하는" 방식을 원했다. 그 답이 강제적 접근통제(Mandatory Access Control)다. 모든 주체와 객체에 보안 레이블을 붙이고, 레이블을 비교하는 규칙 하나로 접근을 결정한다. 소유자라도 이 규칙을 바꾸거나 우회할 수 없다. 대신 융통성이 없고 관리 비용이 크다는 문제가 남았고, 일반 조직은 DAC이나 RBAC을 택하게 된다.
+</div>
+
+<h3>보안 레이블: 등급과 범주</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="f3t" xmlns="http://www.w3.org/2000/svg"><title id="f3t">보안 레이블의 구조</title><defs><marker id="m3adash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="260" y="24" class="t-c t-b">보안 레이블 = 등급(계층) + 범주 집합(비계층)</text>
+<rect x="30" y="44" width="140" height="44" rx="6" class="bx-plain"/>
+<text x="100" y="71" class="t-c">주체 김 대리</text>
+<rect x="170" y="44" width="110" height="44" rx="6" class="bx-key"/>
+<text x="225" y="71" class="t-c">비밀</text>
+<rect x="280" y="44" width="170" height="44" rx="6" class="bx-note"/>
+<text x="365" y="71" class="t-c">{인사, 재무}</text>
+<text x="215" y="106" class="t-c t-s">허가 등급(clearance)</text>
+<text x="375" y="106" class="t-c t-s">알 필요가 있는 범주</text>
+<rect x="30" y="124" width="140" height="44" rx="6" class="bx-plain"/>
+<text x="100" y="151" class="t-c">객체 급여 대장</text>
+<rect x="170" y="124" width="110" height="44" rx="6" class="bx-key"/>
+<text x="225" y="151" class="t-c">대외비</text>
+<rect x="280" y="124" width="170" height="44" rx="6" class="bx-note"/>
+<text x="365" y="151" class="t-c">{인사}</text>
+<text x="215" y="186" class="t-c t-s">분류 등급(classification)</text>
+<text x="375" y="186" class="t-c t-s">자료가 속한 범주</text>
+<text x="605" y="24" class="t-c t-s">등급: 위가 높다</text>
+<rect x="520" y="36" width="180" height="34" rx="6" class="bx-key"/>
+<text x="610" y="58" class="t-c">극비 (Top Secret)</text>
+<rect x="520" y="76" width="180" height="34" rx="6" class="bx-key"/>
+<text x="610" y="98" class="t-c">비밀 (Secret)</text>
+<rect x="520" y="116" width="180" height="34" rx="6" class="bx-key"/>
+<text x="610" y="138" class="t-c">대외비 (Confidential)</text>
+<rect x="520" y="156" width="180" height="34" rx="6" class="bx"/>
+<text x="610" y="178" class="t-c">일반 (Unclassified)</text>
+<path d="M500 190 L500 40" class="ln-thin" marker-end="url(#m3adash)"/>
+<text x="360" y="232" class="t-c">주체가 객체를 지배한다 ⇔ 주체 등급 ≥ 객체 등급 이고 주체 범주 ⊇ 객체 범주</text>
+</svg>
+<figcaption><b>그림 10-3</b> 보안 레이블은 위아래가 있는 등급과, 위아래가 없는 범주(Category) 집합의 쌍이다. 등급은 "얼마나 민감한가", 범주는 "어느 업무 영역인가"를 나타낸다.</figcaption>
+</figure>
+
+<p><strong>보안 레이블(security label)</strong>은 두 부분으로 이루어진다. <strong>등급(level)</strong>은 극비 &gt; 비밀 &gt; 대외비 &gt; 일반처럼 순서가 있다. 주체의 등급은 허가 등급(Clearance, 인가 등급), 객체의 등급은 분류 등급(classification)이라고 부른다. <strong>범주(category, compartment)</strong>는 인사·재무·연구처럼 순서가 없는 업무 구획으로, <strong>알 필요성(need-to-know)</strong>을 표현한다. 등급이 높아도 해당 범주가 없으면 읽지 못한다.</p>
+<p>주체의 레이블이 객체의 레이블을 <strong>지배(dominate)</strong>할 때에만 읽기를 허용한다. 지배의 조건은 두 가지를 모두 만족하는 것이다.</p>
+<p class="eq">주체 등급 ≥ 객체 등급 &nbsp;그리고&nbsp; 주체 범주 집합 ⊇ 객체 범주 집합</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f4t" xmlns="http://www.w3.org/2000/svg"><title id="f4t">지배 관계 판정 예</title><defs><marker id="m4a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m4abad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="112" width="200" height="70" rx="6" class="bx-plain"/>
+<text x="120" y="143" class="t-c t-b">주체: 김 대리</text>
+<text x="120" y="161" class="t-c">(비밀, {인사, 재무})</text>
+<rect x="370" y="20" width="330" height="52" rx="6" class="bx-proc"/>
+<text x="535" y="42" class="t-c">급여 대장 (대외비, {인사})</text>
+<text x="535" y="60" class="t-c t-s">허용: 비밀 ≥ 대외비, {인사} ⊆ {인사, 재무}</text>
+<path d="M220 147 L370 46" class="ln" marker-end="url(#m4a)"/>
+<rect x="370" y="90" width="330" height="52" rx="6" class="bx-proc"/>
+<text x="535" y="112" class="t-c">결산서 (비밀, {인사, 재무})</text>
+<text x="535" y="130" class="t-c t-s">허용: 등급이 같고 범주가 일치</text>
+<path d="M220 147 L370 116" class="ln" marker-end="url(#m4a)"/>
+<rect x="370" y="160" width="330" height="52" rx="6" class="bx-cipher"/>
+<text x="535" y="182" class="t-c">합병 계획 (극비, {재무})</text>
+<text x="535" y="200" class="t-c t-sb">거부: 등급 부족 (비밀 &lt; 극비)</text>
+<path d="M220 147 L370 186" class="ln-bad" marker-end="url(#m4abad)"/>
+<path d="M288 159.5 L302 173.5 M288 173.5 L302 159.5" class="ln-bad"/>
+<rect x="370" y="230" width="330" height="52" rx="6" class="bx-cipher"/>
+<text x="535" y="252" class="t-c">신제품 설계 (대외비, {연구})</text>
+<text x="535" y="270" class="t-c t-sb">거부: 범주 부족 ({연구} 없음)</text>
+<path d="M220 147 L370 256" class="ln-bad" marker-end="url(#m4abad)"/>
+<path d="M288 194.5 L302 208.5 M288 208.5 L302 194.5" class="ln-bad"/>
+<text x="120" y="100" class="t-c t-s">읽기 요청</text>
+</svg>
+<figcaption><b>그림 10-4</b> 레이블 (비밀, {인사, 재무})를 가진 주체의 읽기 요청 네 건. 등급과 범주 가운데 하나라도 모자라면 거부된다. 네 번째는 등급이 충분한데도 범주 때문에 막힌다.</figcaption>
+</figure>
+
+<h3>MAC의 특징</h3>
+<table>
+<thead><tr><th>항목</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th>판정 근거</th><td>주체와 객체의 <strong>보안 레이블</strong>. 주체가 누구인지(신원)가 아니라 레이블끼리의 관계로 정한다.</td></tr>
+<tr><th>다른 이름</th><td><strong>규칙 기반(rule-based)</strong> 접근통제. 시스템 전체에 같은 규칙이 일괄 적용된다.</td></tr>
+<tr><th>권한을 정하는 쪽</th><td>시스템과 보안 관리자. 레이블의 부여·변경은 <strong>관리자만</strong> 할 수 있고, 객체 소유자도 바꾸지 못한다.</td></tr>
+<tr><th>통제 방식</th><td>중앙 집중형. 모든 접근을 참조 모니터가 레이블 규칙으로 검사한다.</td></tr>
+<tr><th>장점</th><td>보안성이 높다. 정책이 일관되게 강제되며, 소유자의 실수나 트로이 목마(Trojan Horse)로 정보가 낮은 등급으로 흘러가지 않는다.</td></tr>
+<tr><th>단점</th><td>모든 주체·객체에 레이블을 붙이고 유지해야 해서 구현과 운영 비용이 크다. 융통성이 없어 업무가 자주 바뀌는 조직에는 맞지 않는다. 모든 접근을 검사하므로 성능 부담이 있다.</td></tr>
+<tr><th>사용처</th><td>군, 정부, 정보 기관. 보안 운영체제(Secure Operating System; SELinux 등).</td></tr>
+<tr><th>평가 기준</th><td>TCSEC(Trusted Computer System Evaluation Criteria)의 <strong>B 등급</strong>(강제적 보호)부터 요구된다.</td></tr>
+<tr><th>정형 모델</th><td>기밀성은 벨-라파듈라, 무결성은 비바.</td></tr>
+</tbody>
+</table>
+
+<p>국내 교재는 MAC를 정책 형태에 따라 다음과 같이 세분하기도 한다. 이름과 뜻을 짝지어 둔다.</p>
+<table>
+<thead><tr><th>세부 유형</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th>MLP(Multi-Level Policy)</th><td>다중 등급 정책. 등급의 높낮이로 통제한다. BLP가 대표.</td></tr>
+<tr><th>CBP(Compartment-Based Policy)</th><td>구획 기반 정책. 등급이 같아도 범주(구획)가 다르면 접근을 막는다.</td></tr>
+<tr><th>규칙 기반 MAC</th><td>주체·객체의 특성에 대한 규칙으로 접근을 결정한다.</td></tr>
+<tr><th>관리 기반 MAC</th><td>객체에 접근할 수 있는 주체를 관리자가 직접 지정한다.</td></tr>
+</tbody>
+</table>
+
+<h3>실제 모습: SELinux의 레이블</h3>
+<p>리눅스의 기본 퍼미션은 DAC이다. SELinux는 그 위에 MAC를 한 겹 더 얹는다. 파일과 프로세스에 붙은 레이블(보안 컨텍스트)은 다음과 같이 확인한다.</p>
+<pre><code>$ getenforce
+Enforcing
+$ ls -Z /var/www/html/index.html
+unconfined_u:object_r:httpd_sys_content_t:s0 /var/www/html/index.html
+$ ps -eZ | grep httpd
+system_u:system_r:httpd_t:s0     1234 ?   00:00:01 httpd</code></pre>
+<ul>
+<li><code>getenforce</code>의 <code>Enforcing</code>은 정책을 강제하는 상태다. <code>Permissive</code>는 위반을 기록만 하고 허용하며, <code>Disabled</code>는 꺼진 상태다.</li>
+<li>레이블은 <code>사용자:역할:유형:수준</code>의 네 칸이다. 웹 서버 프로세스의 유형은 <code>httpd_t</code>, 웹 문서의 유형은 <code>httpd_sys_content_t</code>다. 정책이 "<code>httpd_t</code>는 <code>httpd_sys_content_t</code>를 읽을 수 있다"고 정해 두었기 때문에 읽기가 된다.</li>
+<li>마지막 칸 <code>s0</code>가 등급(sensitivity)이고, 뒤에 <code>s0:c1,c5</code>처럼 범주(category)가 붙을 수 있다. 앞에서 본 "등급 + 범주" 구조 그대로다.</li>
+<li>파일 퍼미션이 <code>777</code>이어도 레이블 규칙에 맞지 않으면 거부된다. 루트 권한을 얻은 웹 서버 프로세스도 정책 밖의 파일은 열지 못한다. 이것이 "소유자도 우회하지 못한다"는 말의 실제 모습이다.</li>
+</ul>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>MAC에서 접근을 정하는 것은 <strong>레이블</strong>이다. "주체의 신원에 근거한다"는 DAC의 설명이다.</li>
+<li>MAC에서는 객체 <strong>소유자도</strong> 접근 권한을 바꿀 수 없다. "소유자가 권한을 부여한다"가 나오면 DAC이다.</li>
+<li>등급이 높다고 다 읽는 것이 아니다. <strong>범주</strong>가 포함되지 않으면 거부된다(알 필요성).</li>
+<li>MAC = 규칙 기반 = 중앙 집중 = 군·정부 = TCSEC <strong>B 등급부터</strong> 요구. DAC = 신원 기반 = 분산 = 상용 OS = TCSEC <strong>C 등급부터</strong> 요구. TCSEC 등급은 누적되므로 B·A 등급 시스템에도 DAC가 들어 있다. "B 등급에는 DAC가 없다"는 틀린 해석이다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 3 -->
+<h2 id="s3">3. 임의적 접근통제(DAC)</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+여러 사람이 한 컴퓨터를 나눠 쓰는 시분할 시스템에서는 "내 파일을 누구에게 보여 줄지는 내가 정한다"가 가장 자연스러운 방식이었다. 관리자가 모든 파일의 권한을 일일이 정해 줄 수는 없기 때문이다. 임의적 접근통제(Discretionary Access Control)는 객체의 <strong>소유자</strong>가 자기 재량(discretion)으로 다른 주체에게 권한을 주고 거둔다. 구현이 쉽고 유연해서 유닉스, 윈도우, DBMS 등 대부분의 상용 시스템이 기본으로 채택했다. 그러나 "권한을 가진 프로그램이 읽은 내용을 어디로 보내는지"는 통제하지 못한다. 이 약점이 트로이 목마 문제이고, MAC가 필요한 이유다.
+</div>
+
+<h3>접근통제 행렬, ACL, 자격 목록</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f5t" xmlns="http://www.w3.org/2000/svg"><title id="f5t">접근통제 행렬과 ACL, 자격 목록</title><defs><marker id="m5a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="40" width="80" height="44" rx="0" class="bx"/>
+<rect x="100" y="40" width="110" height="44" rx="0" class="bx-key"/>
+<text x="155" y="67" class="t-c t-b">급여.xls</text>
+<rect x="210" y="40" width="110" height="44" rx="0" class="bx"/>
+<text x="265" y="67" class="t-c t-b">공지.txt</text>
+<rect x="320" y="40" width="110" height="44" rx="0" class="bx"/>
+<text x="375" y="67" class="t-c t-b">프린터</text>
+<rect x="20" y="84" width="80" height="44" rx="0" class="bx"/>
+<text x="60" y="111" class="t-c t-b">영희</text>
+<rect x="100" y="84" width="110" height="44" rx="0" class="bx-key"/>
+<text x="155" y="111" class="t-c">own, r, w</text>
+<rect x="210" y="84" width="110" height="44" rx="0" class="bx-plain"/>
+<text x="265" y="111" class="t-c">r, w</text>
+<rect x="320" y="84" width="110" height="44" rx="0" class="bx-plain"/>
+<text x="375" y="111" class="t-c">print</text>
+<rect x="20" y="128" width="80" height="44" rx="0" class="bx-note"/>
+<text x="60" y="155" class="t-c t-b">철수</text>
+<rect x="100" y="128" width="110" height="44" rx="0" class="bx-key"/>
+<text x="155" y="155" class="t-c">—</text>
+<rect x="210" y="128" width="110" height="44" rx="0" class="bx-note"/>
+<text x="265" y="155" class="t-c">r</text>
+<rect x="320" y="128" width="110" height="44" rx="0" class="bx-note"/>
+<text x="375" y="155" class="t-c">print</text>
+<rect x="20" y="172" width="80" height="44" rx="0" class="bx"/>
+<text x="60" y="199" class="t-c t-b">민수</text>
+<rect x="100" y="172" width="110" height="44" rx="0" class="bx-key"/>
+<text x="155" y="199" class="t-c">r</text>
+<rect x="210" y="172" width="110" height="44" rx="0" class="bx-plain"/>
+<text x="265" y="199" class="t-c">r</text>
+<rect x="320" y="172" width="110" height="44" rx="0" class="bx-plain"/>
+<text x="375" y="199" class="t-c">—</text>
+<text x="225" y="26" class="t-c t-b">접근통제 행렬: 행 = 주체, 열 = 객체, 칸 = 권한</text>
+<path d="M155 216 L155 240" class="ln" marker-end="url(#m5a)"/>
+<rect x="20" y="240" width="410" height="48" rx="6" class="bx-key"/>
+<text x="225" y="260" class="t-c t-b">ACL (열로 자른 것 = 객체 기준)</text>
+<text x="225" y="278" class="t-c">급여.xls → 영희(own, r, w), 민수(r)</text>
+<path d="M430 150 L470 150" class="ln" marker-end="url(#m5a)"/>
+<rect x="470" y="100" width="230" height="100" rx="6" class="bx-note"/>
+<text x="585" y="128" class="t-c t-b">자격 목록</text>
+<text x="585" y="146" class="t-c t-s">(행으로 자른 것 = 주체 기준)</text>
+<text x="585" y="164" class="t-c">철수 →</text>
+<text x="585" y="182" class="t-c">공지.txt(r), 프린터(print)</text>
+</svg>
+<figcaption><b>그림 10-5</b> 접근통제 행렬(ACM, Access Control Matrix, 접근 행렬)을 열 방향으로 자르면 객체마다 붙는 접근통제 목록(ACL)이 되고, 행 방향으로 자르면 주체마다 가지는 자격 목록(Capability List, 권한 목록)이 된다.</figcaption>
+</figure>
+
+<p>DAC의 권한 상태는 <strong>접근통제 행렬(access control matrix)</strong>로 표현한다. 행은 주체, 열은 객체, 칸은 그 주체가 그 객체에 가진 권한이다. 실제 시스템은 대부분의 칸이 비어 있는 이 큰 표를 통째로 저장하지 않고, 잘라서 보관한다.</p>
+<table>
+<thead><tr><th>구현</th><th>자르는 방향</th><th>붙는 곳</th><th>잘하는 질문</th><th>약한 점</th></tr></thead>
+<tbody>
+<tr><th>접근통제 목록(ACL)</th><td>열</td><td>객체</td><td>"이 파일에 누가 접근할 수 있나"</td><td>한 사용자의 권한을 모두 찾으려면 모든 객체의 ACL을 훑어야 한다</td></tr>
+<tr><th>자격 목록(capability list)</th><td>행</td><td>주체</td><td>"이 사용자가 무엇을 할 수 있나"</td><td>한 객체의 권한을 한꺼번에 회수하기 어렵다. 운영체제가 프로세스에 내주는 열린 파일 핸들(파일 디스크립터)이 자격의 예다. 케르베로스 티켓·OAuth 접근 토큰(Access Token)도 자격과 비슷하게 동작하는 예로 꼽히지만, 실제 접근 허용은 서버 쪽 정책이 함께 정하는 경우가 많다</td></tr>
+</tbody>
+</table>
+
+<h3>실제 모습: 유닉스 퍼미션과 ACL</h3>
+<pre><code>$ ls -l salary.xls
+-rw-r----- 1 younghee finance 20480 Mar  3 09:10 salary.xls
+$ setfacl -m u:chulsoo:r-- salary.xls
+$ getfacl salary.xls
+# file: salary.xls
+# owner: younghee
+# group: finance
+user::rw-
+user:chulsoo:r--
+group::r--
+mask::r--
+other::---</code></pre>
+<ul>
+<li>첫 줄의 <code>-rw-r-----</code>는 소유자(<code>younghee</code>) 읽기·쓰기, 그룹(<code>finance</code>) 읽기, 그 밖의 사용자는 권한 없음이다. 소유자·그룹·기타의 세 칸으로 줄인 ACL이다.</li>
+<li><code>setfacl -m u:chulsoo:r--</code>는 소유자 영희가 철수 한 사람에게 읽기를 추가로 준 것이다. <strong>관리자의 허락 없이 소유자가 스스로</strong> 했다는 점이 DAC의 핵심이다.</li>
+<li><code>getfacl</code> 출력의 <code>user:chulsoo:r--</code>가 추가된 항목이다. <code>mask::r--</code>는 지정 사용자와 그룹에 줄 수 있는 권한의 상한이다.</li>
+</ul>
+
+<h3>소유자의 재량이 만드는 구멍</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 220" role="img" aria-labelledby="f6t" xmlns="http://www.w3.org/2000/svg"><title id="f6t">DAC에서 권한이 소유자의 통제를 벗어나는 과정</title><defs><marker id="m6a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m6abad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="60" width="210" height="70" rx="6" class="bx-key"/>
+<text x="125" y="91" class="t-c t-b">급여.xls (소유자 영희)</text>
+<text x="125" y="109" class="t-c t-s">ACL: 영희 rw, 철수 r</text>
+<rect x="270" y="60" width="210" height="70" rx="6" class="bx-cipher"/>
+<text x="375" y="91" class="t-c t-b">사본.xls (소유자 철수)</text>
+<text x="375" y="109" class="t-c t-s">ACL: 철수 rw, 민수 r</text>
+<rect x="520" y="60" width="180" height="70" rx="6" class="bx-plain"/>
+<text x="610" y="91" class="t-c t-b">민수</text>
+<text x="610" y="109" class="t-c t-s">영희가 허락한 적 없음</text>
+<path d="M230 95 L270 95" class="ln" marker-end="url(#m6a)"/>
+<path d="M480 95 L520 95" class="ln-bad" marker-end="url(#m6abad)"/>
+<text x="125" y="26" class="t-c t-s">① 영희가 철수에게 r 부여</text>
+<text x="375" y="26" class="t-c t-s">② 철수가 읽어서 사본 생성</text>
+<text x="610" y="26" class="t-c t-s">③ 민수가 사본을 읽음</text>
+<text x="125" y="46" class="t-c t-s">소유자의 재량</text>
+<text x="375" y="46" class="t-c t-s">사본의 소유자는 철수</text>
+<text x="610" y="46" class="t-c t-s">철수의 재량</text>
+<rect x="20" y="160" width="680" height="40" rx="6" class="bx-note"/>
+<text x="360" y="185" class="t-c">DAC는 '누가 여는가'만 검사한다. 읽은 뒤 그 내용이 어디로 가는지는 통제하지 못한다.</text>
+</svg>
+<figcaption><b>그림 10-6</b> 읽기 권한을 받은 철수가 내용을 자기 파일로 복사하면, 그 사본의 권한은 철수가 정한다. 원래 소유자인 영희는 내용의 확산을 막을 수 없다.</figcaption>
+</figure>
+
+<p>DAC는 객체 단위로 "이 신원이 이 객체를 열 수 있는가"만 확인한다. 한번 읽힌 <strong>내용</strong>이 다른 객체로 복사되는 흐름은 보지 않는다. 그래서 정보 흐름을 통제하지 못한다고 말한다. 이 성질을 악용하는 대표적인 공격이 트로이 목마다.</p>
+
+<h3>트로이 목마에 취약한 이유</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 336" role="img" aria-labelledby="f7t" xmlns="http://www.w3.org/2000/svg"><title id="f7t">DAC 환경의 트로이 목마 공격</title><defs><marker id="m7a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m7abad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="30" width="150" height="50" rx="6" class="bx-plain"/>
+<text x="95" y="60" class="t-c t-b">영희 (피해자)</text>
+<rect x="270" y="30" width="180" height="50" rx="6" class="bx-cipher"/>
+<text x="360" y="51" class="t-c t-b">무료 유틸리티</text>
+<text x="360" y="69" class="t-c t-sb">트로이 목마 숨김</text>
+<rect x="550" y="30" width="150" height="50" rx="6" class="bx-cipher"/>
+<text x="625" y="60" class="t-c t-b">철수 (공격자)</text>
+<path d="M550 55 L450 55" class="ln-bad" marker-end="url(#m7abad)"/>
+<text x="500" y="47" class="t-c t-sb">① 배포</text>
+<path d="M170 55 L270 55" class="ln" marker-end="url(#m7a)"/>
+<text x="220" y="47" class="t-c t-s">② 실행</text>
+<path d="M360 80 L360 130" class="ln" marker-end="url(#m7a)"/>
+<rect x="250" y="130" width="220" height="56" rx="6" class="bx-cipher"/>
+<text x="360" y="154" class="t-c t-b">프로세스 (신원 = 영희)</text>
+<text x="360" y="172" class="t-c t-s">영희의 권한을 그대로 가진다</text>
+<rect x="20" y="236" width="220" height="64" rx="6" class="bx-key"/>
+<text x="130" y="264" class="t-c t-b">급여.xls (소유자 영희)</text>
+<text x="130" y="282" class="t-c t-s">ACL: 영희 rw / 철수 없음</text>
+<rect x="480" y="236" width="220" height="64" rx="6" class="bx-cipher"/>
+<text x="590" y="264" class="t-c t-b">주머니.txt (소유자 철수)</text>
+<text x="590" y="282" class="t-c t-s">ACL: 철수 rw / 영희 w</text>
+<path d="M300 186 L160 236" class="ln" marker-end="url(#m7a)"/>
+<text x="20" y="206" class="t-s">③ 읽기: 영희 r → 허용</text>
+<path d="M420 186 L560 236" class="ln-bad" marker-end="url(#m7abad)"/>
+<text x="360" y="222" class="t-c t-sb">④ 쓰기: 영희 w → 허용</text>
+<path d="M660 80 L660 236" class="ln-bad" marker-end="url(#m7abad)"/>
+<text x="652" y="150" class="t-e t-sb">⑤ 읽기</text>
+<text x="360" y="324" class="t-c t-s">모든 접근이 ACL 검사를 정상 통과한다. 그런데도 급여 정보는 철수에게 넘어갔다.</text>
+</svg>
+<figcaption><b>그림 10-7</b> 철수는 급여.xls에 아무 권한이 없다. 그러나 영희가 실행한 프로그램은 영희의 신원으로 움직이므로, 급여.xls를 읽어 철수가 미리 만들어 둔 파일에 옮겨 적을 수 있다.</figcaption>
+</figure>
+
+<ol class="steps">
+<li>철수는 자기 소유의 <code>주머니.txt</code>를 만들고, ACL에 "영희 쓰기 허용"을 넣어 둔다. 소유자이므로 얼마든지 할 수 있다.</li>
+<li>철수가 트로이 목마를 숨긴 유틸리티를 영희에게 건네고, 영희가 이를 실행한다.</li>
+<li>프로세스는 <strong>실행한 사람의 신원</strong>으로 동작한다. 프로세스가 <code>급여.xls</code>를 읽는다. ACL에 "영희 읽기"가 있으므로 허용된다.</li>
+<li>프로세스가 읽은 내용을 <code>주머니.txt</code>에 쓴다. ACL에 "영희 쓰기"가 있으므로 허용된다.</li>
+<li>철수가 자기 파일 <code>주머니.txt</code>를 읽는다.</li>
+</ol>
+<p>DAC는 접근 판정을 <strong>신원</strong>에만 의존한다. 그 프로세스가 사용자의 의도대로 움직이는지, 읽은 데이터를 어디로 보내는지는 따지지 않는다. 그래서 어느 단계에서도 규칙 위반이 일어나지 않는다. MAC에서는 4번이 막힌다. 비밀 등급의 프로세스가 일반 등급 파일에 쓰는 것을 레이블 규칙이 금지하기 때문이다(<a href="#s7">7절</a>의 그림에서 다시 본다).</p>
+
+<h3>DAC의 특징</h3>
+<table>
+<thead><tr><th>항목</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th>판정 근거</th><td>주체의 <strong>신원</strong>(또는 소속 그룹). 그래서 <strong>신원 기반(identity-based)</strong> 접근통제라고 한다.</td></tr>
+<tr><th>권한을 정하는 쪽</th><td>객체의 <strong>소유자</strong>. 소유자는 권한을 주고, 거두고, 넘길 수 있다.</td></tr>
+<tr><th>통제 방식</th><td>분산형. 객체마다 소유자가 따로 관리한다.</td></tr>
+<tr><th>구현</th><td>접근통제 목록(ACL), 자격 목록, 유닉스 퍼미션 비트, DBMS의 <code>GRANT</code>/<code>REVOKE</code></td></tr>
+<tr><th>장점</th><td>유연하다. 구현이 쉽고 사용자가 스스로 공유를 처리하므로 관리 부담이 작다.</td></tr>
+<tr><th>단점</th><td>정책이 조직 전체에 일관되게 적용되지 않는다. 신원 도용에 약하다. <strong>트로이 목마</strong>에 취약하고 정보 흐름을 통제하지 못한다.</td></tr>
+<tr><th>세부 유형</th><td>IBP(Individual-Based Policy, 개인 단위로 허가)와 GBP(Group-Based Policy, 그룹 단위로 허가)</td></tr>
+<tr><th>사용처</th><td>유닉스·리눅스·윈도우 등 일반 운영체제, 상용 DBMS</td></tr>
+<tr><th>평가 기준</th><td>TCSEC의 <strong>C 등급</strong>(임의적 보호)부터 요구된다. 상위 등급(B·A)에도 그대로 포함된다.</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>ACL은 <strong>객체</strong>에 붙고(열), 자격 목록은 <strong>주체</strong>에 붙는다(행). 반대로 낸다.</li>
+<li>"통제가 느슨해 트로이 목마에 취약하다"는 DAC이다. MAC의 단점으로 바꿔 내면 틀린 선지다.</li>
+<li>DAC의 "임의"는 아무렇게나가 아니라 <strong>소유자의 재량</strong>이라는 뜻이다.</li>
+<li>DAC = 신원 기반. "규칙 기반"이나 "레이블"이 나오면 MAC이다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 4 -->
+<h2 id="s4">4. 역할 기반 접근통제(RBAC)</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+MAC는 기업에는 너무 딱딱하고, DAC는 너무 느슨하다. 기업에서 권한은 사람이 아니라 <strong>직무</strong>에 따라 정해진다. 그런데 DAC로 운영하면 사람이 입사·퇴사·이동할 때마다 그 사람이 걸려 있는 모든 객체의 ACL을 고쳐야 한다. 빠뜨린 항목은 그대로 남아 과도한 권한이 된다. 역할 기반 접근통제(Role-Based Access Control)는 사용자와 권한 사이에 <strong>역할</strong>이라는 중간 단계를 넣는다. 권한은 역할에 묶어 두고, 사람은 역할에만 연결한다. 역할은 사람보다 훨씬 덜 바뀌므로 관리가 쉬워진다. 다만 역할 설계(role engineering)를 잘못하면 역할 폭증(Role Explosion, 역할 폭발)이 일어나고, 시간·장소 같은 조건을 표현하기 어렵다는 한계가 남아 속성 기반 접근통제(ABAC, Attribute-Based Access Control)로 이어진다.
+</div>
+
+<h3>사용자–역할–권한</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 280" role="img" aria-labelledby="f8t" xmlns="http://www.w3.org/2000/svg"><title id="f8t">RBAC의 사용자-역할-권한 연결</title><defs><marker id="m8a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="80" y="24" class="t-c t-b">사용자</text>
+<text x="365" y="24" class="t-c t-b">역할</text>
+<text x="630" y="24" class="t-c t-b">권한 (객체 + 연산)</text>
+<rect x="20" y="40" width="120" height="38" rx="6" class="bx-plain"/>
+<text x="80" y="64" class="t-c">김 주임</text>
+<rect x="20" y="100" width="120" height="38" rx="6" class="bx-plain"/>
+<text x="80" y="124" class="t-c">이 대리</text>
+<rect x="20" y="160" width="120" height="38" rx="6" class="bx-plain"/>
+<text x="80" y="184" class="t-c">박 과장</text>
+<rect x="20" y="220" width="120" height="38" rx="6" class="bx-plain"/>
+<text x="80" y="244" class="t-c">최 지점장</text>
+<rect x="290" y="52" width="150" height="44" rx="6" class="bx-proc"/>
+<text x="365" y="79" class="t-c t-b">창구 직원</text>
+<rect x="290" y="127" width="150" height="44" rx="6" class="bx-proc"/>
+<text x="365" y="154" class="t-c t-b">대출 심사역</text>
+<rect x="290" y="202" width="150" height="44" rx="6" class="bx-proc"/>
+<text x="365" y="229" class="t-c t-b">지점장</text>
+<rect x="560" y="40" width="140" height="38" rx="6" class="bx-key"/>
+<text x="630" y="64" class="t-c">계좌 조회</text>
+<rect x="560" y="100" width="140" height="38" rx="6" class="bx-key"/>
+<text x="630" y="124" class="t-c">입출금 처리</text>
+<rect x="560" y="160" width="140" height="38" rx="6" class="bx-key"/>
+<text x="630" y="184" class="t-c">대출 심사</text>
+<rect x="560" y="220" width="140" height="38" rx="6" class="bx-key"/>
+<text x="630" y="244" class="t-c">대출 승인</text>
+<path d="M140 59 L290 74" class="ln" marker-end="url(#m8a)"/>
+<path d="M140 119 L290 74" class="ln" marker-end="url(#m8a)"/>
+<path d="M140 179 L290 149" class="ln" marker-end="url(#m8a)"/>
+<path d="M140 239 L290 224" class="ln" marker-end="url(#m8a)"/>
+<path d="M440 74 L560 59" class="ln" marker-end="url(#m8a)"/>
+<path d="M440 74 L560 119" class="ln" marker-end="url(#m8a)"/>
+<path d="M440 149 L560 59" class="ln" marker-end="url(#m8a)"/>
+<path d="M440 149 L560 179" class="ln" marker-end="url(#m8a)"/>
+<path d="M440 224 L560 59" class="ln" marker-end="url(#m8a)"/>
+<path d="M440 224 L560 239" class="ln" marker-end="url(#m8a)"/>
+<text x="215" y="270" class="t-c t-s">사용자 할당 (UA)</text>
+<text x="500" y="270" class="t-c t-s">권한 할당 (PA)</text>
+</svg>
+<figcaption><b>그림 10-8</b> 은행 지점의 예. 사용자는 역할에 연결되고, 역할이 권한에 연결된다. 사용자와 권한을 직접 잇는 선은 하나도 없다.</figcaption>
+</figure>
+
+<p>RBAC의 구성 요소는 넷이다. <strong>사용자(user)</strong>, <strong>역할(role)</strong>, <strong>권한(permission)</strong>, 그리고 <strong>세션(session)</strong>이다. 권한은 "어떤 객체에 어떤 연산을 할 수 있다"의 쌍이다. 세션은 사용자가 로그인해서 자기에게 할당된 역할 가운데 일부를 <strong>활성화</strong>한 상태를 가리킨다. 접근 판정은 "지금 활성화된 역할에 이 권한이 있는가"로 내린다.</p>
+<table>
+<thead><tr><th>관계</th><th>뜻</th><th>누가 정하나</th></tr></thead>
+<tbody>
+<tr><th>사용자 할당(UA)</th><td>사용자 ↔ 역할. 다대다(한 사람이 여러 역할, 한 역할에 여러 사람)</td><td rowspan="2">중앙의 보안 관리자. 사용자 본인이나 객체 소유자가 정하지 않는다. 그래서 <strong>비임의적 접근통제(Non-Discretionary Access Control)</strong>라고 한다.</td></tr>
+<tr><th>권한 할당(PA)</th><td>역할 ↔ 권한. 다대다</td></tr>
+</tbody>
+</table>
+<p>DBMS에서는 이 구조가 SQL 문장 그대로 드러난다.</p>
+<pre><code>CREATE ROLE teller;                          -- 역할 생성
+GRANT SELECT, UPDATE ON account TO teller;   -- 권한 할당(PA): 역할에 권한 부여
+GRANT teller TO kim;                         -- 사용자 할당(UA): 사용자에 역할 부여
+REVOKE teller FROM kim;                      -- 인사 이동: 역할만 회수</code></pre>
+
+<h3>인사 이동이 잦은 조직에 맞는 이유</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 290" role="img" aria-labelledby="f9t" xmlns="http://www.w3.org/2000/svg"><title id="f9t">인사 이동 때 DAC와 RBAC의 작업량</title><defs><marker id="m9a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="185" y="22" class="t-c t-b">DAC: ACL 여섯 곳을 고친다</text>
+<rect x="30" y="113" width="90" height="44" rx="6" class="bx-plain"/>
+<text x="75" y="140" class="t-c">이 대리</text>
+<rect x="220" y="44" width="120" height="28" rx="6" class="bx"/>
+<text x="280" y="63" class="t-c t-s">영업 자료 1</text>
+<path d="M120 128 L220 58" class="ln-bad-dash"/>
+<path d="M165 88 L175 98 M165 98 L175 88" class="ln-bad"/>
+<rect x="220" y="160" width="120" height="28" rx="6" class="bx-key"/>
+<text x="280" y="179" class="t-c t-s">재무 자료 1</text>
+<path d="M120 142 L220 174" class="ln" marker-end="url(#m9a)"/>
+<rect x="220" y="78" width="120" height="28" rx="6" class="bx"/>
+<text x="280" y="97" class="t-c t-s">영업 자료 2</text>
+<path d="M120 128 L220 92" class="ln-bad-dash"/>
+<path d="M165 105 L175 115 M165 115 L175 105" class="ln-bad"/>
+<rect x="220" y="194" width="120" height="28" rx="6" class="bx-key"/>
+<text x="280" y="213" class="t-c t-s">재무 자료 2</text>
+<path d="M120 142 L220 208" class="ln" marker-end="url(#m9a)"/>
+<rect x="220" y="112" width="120" height="28" rx="6" class="bx"/>
+<text x="280" y="131" class="t-c t-s">영업 자료 3</text>
+<path d="M120 128 L220 126" class="ln-bad-dash"/>
+<path d="M165 122 L175 132 M165 132 L175 122" class="ln-bad"/>
+<rect x="220" y="228" width="120" height="28" rx="6" class="bx-key"/>
+<text x="280" y="247" class="t-c t-s">재무 자료 3</text>
+<path d="M120 142 L220 242" class="ln" marker-end="url(#m9a)"/>
+<text x="185" y="278" class="t-c t-s">ACL에서 삭제 3번 + 추가 3번</text>
+<path d="M360 10 L360 282" class="ln-thin"/>
+<text x="545" y="22" class="t-c t-b">RBAC: 역할 연결만 바꾼다</text>
+<rect x="380" y="113" width="80" height="44" rx="6" class="bx-plain"/>
+<text x="420" y="140" class="t-c">이 대리</text>
+<rect x="510" y="60" width="90" height="40" rx="6" class="bx"/>
+<text x="555" y="85" class="t-c">영업 담당</text>
+<rect x="510" y="170" width="90" height="40" rx="6" class="bx-proc"/>
+<text x="555" y="195" class="t-c">재무 담당</text>
+<rect x="630" y="44" width="70" height="72" rx="6" class="bx"/>
+<text x="665" y="67" class="t-c t-s">영업</text>
+<text x="665" y="85" class="t-c t-s">자료</text>
+<text x="665" y="103" class="t-c t-s">1~3</text>
+<rect x="630" y="154" width="70" height="72" rx="6" class="bx-key"/>
+<text x="665" y="177" class="t-c t-s">재무</text>
+<text x="665" y="195" class="t-c t-s">자료</text>
+<text x="665" y="213" class="t-c t-s">1~3</text>
+<path d="M460 128 L510 80" class="ln-bad-dash"/>
+<path d="M480 99 L490 109 M480 109 L490 99" class="ln-bad"/>
+<path d="M460 142 L510 190" class="ln" marker-end="url(#m9a)"/>
+<path d="M600 80 L630 80" class="ln" marker-end="url(#m9a)"/>
+<path d="M600 190 L630 190" class="ln" marker-end="url(#m9a)"/>
+<text x="545" y="278" class="t-c t-s">역할 해제 1번 + 할당 1번</text>
+</svg>
+<figcaption><b>그림 10-9</b> 영업팀의 이 대리가 재무팀으로 옮기는 경우. DAC는 관련된 객체 수만큼 ACL을 고쳐야 하지만, RBAC은 사용자와 역할 사이의 연결만 바꾸면 된다. 역할과 권한의 연결은 그대로다.</figcaption>
+</figure>
+
+<p>사용자가 U명, 권한이 P개일 때 사람에게 권한을 직접 주면 관리할 연결이 최대 U × P개다. 역할 하나를 사이에 두면 U + P개로 줄어든다. 직원 100명이 같은 권한 20개를 쓴다면 2,000개의 연결이 120개가 된다. 사람은 자주 바뀌지만 "창구 직원이 하는 일"은 잘 바뀌지 않으므로, 바뀌는 쪽(UA)만 손대면 된다. 퇴사자의 권한이 일부 남는 사고도 역할 하나를 떼는 것으로 막는다.</p>
+
+<h3>역할 계층</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="f10t" xmlns="http://www.w3.org/2000/svg"><title id="f10t">역할 계층과 권한 상속</title><defs><marker id="m10a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m10adash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="285" y="30" width="150" height="50" rx="6" class="bx-proc"/>
+<text x="360" y="51" class="t-c t-b">지점장</text>
+<text x="360" y="69" class="t-c t-s">+ 대출 승인</text>
+<rect x="120" y="120" width="170" height="50" rx="6" class="bx-proc"/>
+<text x="205" y="141" class="t-c t-b">대출 심사역</text>
+<text x="205" y="159" class="t-c t-s">+ 대출 심사</text>
+<rect x="430" y="120" width="170" height="50" rx="6" class="bx-proc"/>
+<text x="515" y="141" class="t-c t-b">창구 팀장</text>
+<text x="515" y="159" class="t-c t-s">+ 거래 취소</text>
+<rect x="260" y="210" width="200" height="50" rx="6" class="bx-plain"/>
+<text x="360" y="231" class="t-c t-b">창구 직원</text>
+<text x="360" y="249" class="t-c t-s">계좌 조회, 입출금 처리</text>
+<path d="M320 210 L220 170" class="ln" marker-end="url(#m10a)"/>
+<path d="M400 210 L500 170" class="ln" marker-end="url(#m10a)"/>
+<path d="M220 120 L330 80" class="ln" marker-end="url(#m10a)"/>
+<path d="M500 120 L390 80" class="ln" marker-end="url(#m10a)"/>
+<path d="M50 255 L50 35" class="ln-thin" marker-end="url(#m10adash)"/>
+<text x="60" y="150" class="t-s">상속</text>
+<text x="700" y="50" class="t-e t-s">지점장의 유효 권한 = 5개</text>
+<text x="700" y="68" class="t-e t-s">(조회, 입출금, 심사, 취소, 승인)</text>
+<text x="700" y="240" class="t-e t-s">창구 직원의 권한 = 2개</text>
+</svg>
+<figcaption><b>그림 10-10</b> 역할 계층(Role Hierarchy). 화살표는 권한이 상속되는 방향이다. 상위 역할은 하위 역할의 권한을 모두 물려받고 자기 권한을 더한다.</figcaption>
+</figure>
+
+<p><strong>역할 계층(role hierarchy)</strong>은 조직의 직급 구조를 역할 사이의 상속 관계로 옮긴 것이다. 상위 역할(senior)은 하위 역할(junior)의 권한을 자동으로 물려받는다. 공통 권한을 아래쪽 역할에 한 번만 정의하면 되므로 중복이 줄어든다.</p>
+
+<h3>제약: 정적·동적 직무 분리</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 280" role="img" aria-labelledby="f11t" xmlns="http://www.w3.org/2000/svg"><title id="f11t">정적 직무 분리와 동적 직무 분리</title><defs><marker id="m11a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m11abad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="m11adash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="22" class="t-c t-b">정적 직무 분리(SSD): 할당할 때 막는다</text>
+<rect x="30" y="110" width="100" height="44" rx="6" class="bx-plain"/>
+<text x="80" y="137" class="t-c">박 과장</text>
+<rect x="210" y="60" width="130" height="44" rx="6" class="bx-proc"/>
+<text x="275" y="87" class="t-c">지급 신청자</text>
+<rect x="210" y="160" width="130" height="44" rx="6" class="bx-cipher"/>
+<text x="275" y="187" class="t-c">지급 승인자</text>
+<path d="M130 125 L210 82" class="ln" marker-end="url(#m11a)"/>
+<path d="M130 139 L210 182" class="ln-bad" marker-end="url(#m11abad)"/>
+<path d="M163 153.5 L177 167.5 M163 167.5 L177 153.5" class="ln-bad"/>
+<text x="170" y="92" class="t-e t-s">할당</text>
+<text x="160" y="180" class="t-e t-sb">할당 거부</text>
+<text x="180" y="240" class="t-c t-s">두 역할을 한 사람에게 함께 부여하는 것</text>
+<text x="180" y="258" class="t-c t-s">자체가 금지된다</text>
+<path d="M360 10 L360 268" class="ln-thin"/>
+<text x="540" y="22" class="t-c t-b">동적 직무 분리(DSD): 세션에서 막는다</text>
+<rect x="390" y="110" width="100" height="44" rx="6" class="bx-plain"/>
+<text x="440" y="137" class="t-c">박 과장</text>
+<rect x="570" y="60" width="130" height="44" rx="6" class="bx-proc"/>
+<text x="635" y="87" class="t-c">지급 신청자</text>
+<rect x="570" y="160" width="130" height="44" rx="6" class="bx-note"/>
+<text x="635" y="187" class="t-c">지급 승인자</text>
+<path d="M490 125 L570 82" class="ln" marker-end="url(#m11a)"/>
+<path d="M490 139 L570 182" class="ln-dash" marker-end="url(#m11adash)"/>
+<text x="530" y="92" class="t-e t-s">활성</text>
+<text x="524" y="180" class="t-e t-s">할당만(비활성)</text>
+<text x="540" y="240" class="t-c t-s">둘 다 부여받을 수는 있지만</text>
+<text x="540" y="258" class="t-c t-s">한 세션에서 동시에 활성화하지 못한다</text>
+</svg>
+<figcaption><b>그림 10-11</b> 직무 분리(SoD, Separation of Duties)의 두 형태. 정적 직무 분리(SSD, Static Separation of Duty)는 역할을 줄 때, 동적 직무 분리(DSD, Dynamic Separation of Duty)는 역할을 켤 때 검사한다.</figcaption>
+</figure>
+
+<p><strong>제약(constraint)</strong>은 사용자 할당이나 역할 활성화에 거는 조건이다. 가장 중요한 제약이 <strong>직무 분리(SoD, Separation of Duty)</strong>다. 한 사람이 신청과 승인을 모두 할 수 있으면 혼자서 부정을 완성할 수 있으므로, 충돌하는 역할을 한 사람에게 몰아주지 않는다.</p>
+<table>
+<thead><tr><th>구분</th><th>검사 시점</th><th>규칙</th><th>예</th></tr></thead>
+<tbody>
+<tr><th>정적 직무 분리(SSD)</th><td>역할 <strong>할당</strong> 시</td><td>상호 배타적인 역할을 같은 사용자에게 함께 할당할 수 없다</td><td>지급 신청자인 사람은 지급 승인자 역할을 아예 받을 수 없다</td></tr>
+<tr><th>동적 직무 분리(DSD)</th><td>역할 <strong>활성화</strong> 시(세션)</td><td>둘 다 할당받을 수 있으나 한 세션에서 동시에 활성화할 수 없다</td><td>출납원과 출납 감독자 역할을 모두 받은 사람이, 출납원 역할을 켠 세션에서는 감독자 역할을 켜지 못한다(자기 거래를 자기가 승인하지 못한다)</td></tr>
+</tbody>
+</table>
+<p>그 밖의 제약으로는 한 역할에 할당할 수 있는 사용자 수를 제한하는 수적 제약(cardinality, 예: 지점장은 1명), 어떤 역할을 받으려면 다른 역할을 먼저 가지고 있어야 하는 선행 조건 제약이 있다.</p>
+
+<h3>RBAC0~RBAC3</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 235" role="img" aria-labelledby="f12t" xmlns="http://www.w3.org/2000/svg"><title id="f12t">RBAC 참조 모델 RBAC0부터 RBAC3</title><defs><marker id="m12a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="260" y="170" width="200" height="50" rx="6" class="bx-plain"/>
+<text x="360" y="191" class="t-c t-b">RBAC0 기본</text>
+<text x="360" y="209" class="t-c t-s">사용자·역할·권한·세션</text>
+<rect x="60" y="90" width="220" height="50" rx="6" class="bx-proc"/>
+<text x="170" y="111" class="t-c t-b">RBAC1</text>
+<text x="170" y="129" class="t-c t-s">RBAC0 + 역할 계층</text>
+<rect x="440" y="90" width="220" height="50" rx="6" class="bx-key"/>
+<text x="550" y="111" class="t-c t-b">RBAC2</text>
+<text x="550" y="129" class="t-c t-s">RBAC0 + 제약(직무 분리)</text>
+<rect x="260" y="10" width="200" height="50" rx="6" class="bx-note"/>
+<text x="360" y="31" class="t-c t-b">RBAC3 통합</text>
+<text x="360" y="49" class="t-c t-s">RBAC1 + RBAC2</text>
+<path d="M300 170 L200 140" class="ln" marker-end="url(#m12a)"/>
+<path d="M420 170 L520 140" class="ln" marker-end="url(#m12a)"/>
+<path d="M200 90 L300 60" class="ln" marker-end="url(#m12a)"/>
+<path d="M520 90 L420 60" class="ln" marker-end="url(#m12a)"/>
+</svg>
+<figcaption><b>그림 10-12</b> RBAC 참조 모델(RBAC96). RBAC0이 바탕이고, 계층을 더하면 RBAC1, 제약을 더하면 RBAC2, 둘 다 더하면 RBAC3이다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>모델</th><th>내용</th><th>NIST 표준 RBAC의 대응 구성 요소</th></tr></thead>
+<tbody>
+<tr><th>RBAC0</th><td>기본 모델. 사용자, 역할, 권한, 세션과 UA·PA 관계</td><td>Core RBAC(기본, 필수)</td></tr>
+<tr><th>RBAC1</th><td>RBAC0 + <strong>역할 계층</strong></td><td>Hierarchical RBAC(역할 계층)</td></tr>
+<tr><th>RBAC2</th><td>RBAC0 + <strong>제약</strong>(직무 분리 등)</td><td>정적 직무 분리(SSD) 관계, 동적 직무 분리(DSD) 관계</td></tr>
+<tr><th>RBAC3</th><td>RBAC1 + RBAC2. 계층과 제약을 모두 포함</td><td>Hierarchical RBAC + SSD·DSD 관계</td></tr>
+</tbody>
+</table>
+<p>NIST 표준 RBAC(ANSI/INCITS 359)은 Core RBAC, Hierarchical RBAC, 정적 직무 분리(SSD) 관계, 동적 직무 분리(DSD) 관계의 네 구성 요소로 나뉜다. Core는 반드시 구현해야 하고 나머지 셋은 필요에 따라 골라 붙인다. RBAC96의 RBAC0~3과 정확히 일대일로 대응하는 것은 아니므로, 위 표의 오른쪽 열은 대략의 짝으로 본다. 표준 이전의 NIST 제안안에서는 직무 분리를 얹은 단계를 "제약(Constrained) RBAC"이라 부르기도 했다.</p>
+
+<h3>RBAC의 특징</h3>
+<table>
+<thead><tr><th>항목</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th>판정 근거</th><td>사용자가 수행하는 <strong>역할(직무)</strong></td></tr>
+<tr><th>권한을 정하는 쪽</th><td>중앙의 관리자. 조직의 정책에 따라 역할과 권한을 정한다(비임의적).</td></tr>
+<tr><th>지원하는 보안 원칙</th><td><strong>최소 권한(Least Privilege, 직무에 필요한 권한만 역할에 담는다)</strong>, <strong>직무 분리</strong>(상호 배타적 역할), <strong>데이터 추상화</strong>(읽기·쓰기 대신 입금·승인 같은 업무 단위의 연산으로 권한을 정의)</td></tr>
+<tr><th>장점</th><td>권한 관리가 쉽다. 인사 이동이 잦은 조직에 적합하다. 조직 구조를 그대로 반영한다. 감사가 쉽다.</td></tr>
+<tr><th>단점</th><td>역할 설계가 어렵다. 예외를 역할로 풀다 보면 역할 폭증이 일어난다(role explosion). 시간·장소 같은 상황 조건을 표현하기 어렵다.</td></tr>
+<tr><th>사용처</th><td>기업, 은행, 병원, DBMS, 디렉터리 서비스의 그룹, 클라우드 IAM</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>RBAC에서 권한은 <strong>역할</strong>에 준다. "사용자에게 직접 권한을 부여한다"는 틀린 설명이다.</li>
+<li>RBAC0에는 계층도 제약도 <strong>없다</strong>. 계층 = RBAC1, 제약 = RBAC2, 둘 다 = RBAC3. 번호를 섞어 낸다.</li>
+<li>SSD는 <strong>할당</strong> 시점, DSD는 <strong>활성화(세션)</strong> 시점이다. "동시에 활성화할 수 없다"는 DSD다.</li>
+<li>RBAC은 소유자가 정하지 않으므로 DAC가 아니고, 레이블을 쓰지 않으므로 MAC도 아니다. <strong>비임의적 접근통제</strong>로 분류한다.</li>
+<li>엄밀하게는 RBAC은 정책 중립적(policy-neutral)이다. 역할과 제약을 구성하는 방법에 따라 MAC나 DAC의 동작을 흉내 낼 수도 있다. 그래도 시험의 분류는 "비임의적"이다.</li>
+<li>"인사 이동·직무 순환(Job Rotation)이 잦은 조직", "권한 관리 부담 감소"가 나오면 RBAC이다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 5 -->
+<h2 id="s5">5. 그 밖의 접근통제 모델과 종합 비교</h2>
+
+<h3>규칙 기반 접근통제</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 230" role="img" aria-labelledby="f13t" xmlns="http://www.w3.org/2000/svg"><title id="f13t">규칙 기반 접근통제</title><defs><marker id="m13a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m13abad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="260" y="30" width="220" height="184" rx="6" class="bx-proc"/>
+<text x="370" y="82" class="t-c t-b">전역 규칙 목록</text>
+<text x="370" y="100" class="t-c">1. 443/tcp 허용</text>
+<text x="370" y="118" class="t-c">2. 22/tcp 거부</text>
+<text x="370" y="136" class="t-c">3. 그 밖은 모두 거부</text>
+<text x="370" y="154" class="t-c"> </text>
+<text x="370" y="172" class="t-c t-s">누가 요청했는지는 보지 않는다</text>
+<rect x="20" y="40" width="180" height="44" rx="6" class="bx-plain"/>
+<text x="110" y="67" class="t-c">김 주임 → 22번 포트</text>
+<path d="M200 62 L260 62" class="ln" marker-end="url(#m13a)"/>
+<rect x="540" y="40" width="160" height="44" rx="6" class="bx-cipher"/>
+<text x="620" y="67" class="t-c">거부 (규칙 2)</text>
+<path d="M480 62 L540 62" class="ln-bad" marker-end="url(#m13abad)"/>
+<rect x="20" y="100" width="180" height="44" rx="6" class="bx-plain"/>
+<text x="110" y="127" class="t-c">최 지점장 → 22번 포트</text>
+<path d="M200 122 L260 122" class="ln" marker-end="url(#m13a)"/>
+<rect x="540" y="100" width="160" height="44" rx="6" class="bx-cipher"/>
+<text x="620" y="127" class="t-c">거부 (규칙 2)</text>
+<path d="M480 122 L540 122" class="ln-bad" marker-end="url(#m13abad)"/>
+<rect x="20" y="160" width="180" height="44" rx="6" class="bx-plain"/>
+<text x="110" y="187" class="t-c">박 과장 → 443번 포트</text>
+<path d="M200 182 L260 182" class="ln" marker-end="url(#m13a)"/>
+<rect x="540" y="160" width="160" height="44" rx="6" class="bx-proc"/>
+<text x="620" y="187" class="t-c">허용 (규칙 1)</text>
+<path d="M480 182 L540 182" class="ln" marker-end="url(#m13a)"/>
+</svg>
+<figcaption><b>그림 10-13</b> 규칙 기반 접근통제(Rule-Based Access Control). 방화벽(Firewall) 규칙처럼 관리자가 정한 전역 규칙이 모든 주체에게 똑같이 적용된다. 직급이 높아도 규칙이 막으면 막힌다.</figcaption>
+</figure>
+
+<p><strong>규칙 기반 접근통제(rule-based access control)</strong>는 관리자가 미리 정해 둔 규칙 목록에 요청을 대조해 허용·거부를 정한다. 규칙은 특정 사용자가 아니라 <strong>모든 주체에게 동일하게</strong> 적용된다. 방화벽과 라우터(Router)의 접근통제 목록, "근무 시간 외 로그인 금지" 같은 설정이 예다.</p>
+
+<h3>속성 기반 접근통제(ABAC)</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+RBAC은 "누가 어떤 역할인가"만 본다. "담당 과의 환자 기록만", "근무 시간에만", "원내 단말에서만" 같은 조건을 역할로 표현하려면 조건의 조합마다 역할을 새로 만들어야 하고, 역할 폭증이 일어난다. 속성 기반 접근통제(Attribute-Based Access Control)는 권한을 미리 묶어 두지 않고, 요청이 들어온 순간의 속성 값을 정책에 넣어 판정한다. 표현력이 가장 높지만, 정책이 복잡해지면 "이 사람이 지금 무엇을 할 수 있는가"를 한눈에 알기 어렵다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 296" role="img" aria-labelledby="f14t" xmlns="http://www.w3.org/2000/svg"><title id="f14t">속성 기반 접근통제의 판정 과정</title><defs><marker id="m14a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m14abad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="250" height="50" rx="6" class="bx-plain"/>
+<text x="145" y="41" class="t-c t-b">주체 속성</text>
+<text x="145" y="59" class="t-c t-s">부서 = 내과, 직무 = 의사</text>
+<path d="M270 45 L330 105" class="ln" marker-end="url(#m14a)"/>
+<rect x="20" y="80" width="250" height="50" rx="6" class="bx-key"/>
+<text x="145" y="101" class="t-c t-b">객체 속성</text>
+<text x="145" y="119" class="t-c t-s">종류 = 진료 기록, 담당과 = 내과</text>
+<path d="M270 105 L330 125" class="ln" marker-end="url(#m14a)"/>
+<rect x="20" y="140" width="250" height="50" rx="6" class="bx-note"/>
+<text x="145" y="161" class="t-c t-b">환경 속성</text>
+<text x="145" y="179" class="t-c t-s">시각 = 14:00, 위치 = 원내</text>
+<path d="M270 165 L330 145" class="ln" marker-end="url(#m14a)"/>
+<rect x="20" y="200" width="250" height="50" rx="6" class="bx"/>
+<text x="145" y="221" class="t-c t-b">행위</text>
+<text x="145" y="239" class="t-c t-s">읽기</text>
+<path d="M270 225 L330 165" class="ln" marker-end="url(#m14a)"/>
+<rect x="330" y="60" width="190" height="150" rx="6" class="bx-proc"/>
+<text x="425" y="104" class="t-c t-b">정책 판정</text>
+<text x="425" y="122" class="t-c t-s">주체.부서 = 객체.담당과</text>
+<text x="425" y="140" class="t-c t-s">그리고 직무 = 의사</text>
+<text x="425" y="158" class="t-c t-s">그리고 시각 09~18시</text>
+<text x="425" y="176" class="t-c t-s">그리고 위치 = 원내</text>
+<rect x="570" y="60" width="130" height="50" rx="6" class="bx-proc"/>
+<text x="635" y="81" class="t-c t-b">허용</text>
+<text x="635" y="99" class="t-c t-s">14:00의 요청</text>
+<rect x="570" y="160" width="130" height="50" rx="6" class="bx-cipher"/>
+<text x="635" y="181" class="t-c t-b">거부</text>
+<text x="635" y="199" class="t-c t-sb">같은 의사, 23:00</text>
+<path d="M520 110 L570 85" class="ln" marker-end="url(#m14a)"/>
+<path d="M520 160 L570 185" class="ln-bad" marker-end="url(#m14abad)"/>
+<text x="360" y="280" class="t-c t-s">권한을 미리 묶어 두지 않는다. 요청 순간의 속성 값을 정책에 넣어 그때그때 판정한다.</text>
+</svg>
+<figcaption><b>그림 10-14</b> 속성 기반 접근통제. 같은 의사가 같은 기록을 요청해도, 환경 속성(시각)이 달라지면 결과가 달라진다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>속성 종류</th><th>예</th></tr></thead>
+<tbody>
+<tr><th>주체 속성</th><td>부서, 직급, 직무, 보안 허가 등급, 소속 프로젝트</td></tr>
+<tr><th>객체(자원) 속성</th><td>문서 종류, 소유 부서, 민감도, 작성자</td></tr>
+<tr><th>환경(상황) 속성</th><td>시각, 접속 위치·IP, 단말 종류, 위협 수준</td></tr>
+<tr><th>행위 속성</th><td>읽기, 쓰기, 삭제, 승인</td></tr>
+</tbody>
+</table>
+<p>ABAC의 표준 구조(XACML, eXtensible Access Control Markup Language)는 정책 시행 지점(PEP, Policy Enforcement Point)이 요청을 가로채 정책 결정 지점(PDP, Policy Decision Point)에 묻고, PDP가 정책 관리 지점(PAP, Policy Administration Point)의 정책과 정책 정보 지점(PIP, Policy Information Point)의 속성 값을 모아 판정하는 형태다. 역할을 주체 속성의 하나로 보면 RBAC은 ABAC의 특수한 경우다.</p>
+
+<h3>래티스 기반 접근통제</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f15t" xmlns="http://www.w3.org/2000/svg"><title id="f15t">보안 레이블의 래티스</title><defs><marker id="m15a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="270" y="20" width="180" height="40" rx="6" class="bx-key"/>
+<text x="360" y="45" class="t-c">(비밀, {인사, 재무})</text>
+<rect x="90" y="110" width="170" height="40" rx="6" class="bx-plain"/>
+<text x="175" y="135" class="t-c">(비밀, {인사})</text>
+<rect x="460" y="110" width="170" height="40" rx="6" class="bx-plain"/>
+<text x="545" y="135" class="t-c">(비밀, {재무})</text>
+<rect x="280" y="200" width="160" height="40" rx="6" class="bx-plain"/>
+<text x="360" y="225" class="t-c">(비밀, { })</text>
+<rect x="280" y="258" width="160" height="34" rx="6" class="bx"/>
+<text x="360" y="280" class="t-c">(일반, { })</text>
+<path d="M320 200 L200 150" class="ln" marker-end="url(#m15a)"/>
+<path d="M400 200 L520 150" class="ln" marker-end="url(#m15a)"/>
+<path d="M200 110 L320 60" class="ln" marker-end="url(#m15a)"/>
+<path d="M520 110 L400 60" class="ln" marker-end="url(#m15a)"/>
+<path d="M360 258 L360 240" class="ln" marker-end="url(#m15a)"/>
+<path d="M260 130 L460 130" class="ln-bad-dash"/>
+<text x="360" y="122" class="t-c t-sb">서로 비교 불가</text>
+<text x="460" y="45" class="t-s">← 두 레이블의 최소 상한(LUB)</text>
+<text x="450" y="225" class="t-s">← 두 레이블의 최대 하한(GLB)</text>
+<text x="20" y="40" class="t-s">위로 갈수록</text>
+<text x="20" y="58" class="t-s">지배하는 쪽</text>
+</svg>
+<figcaption><b>그림 10-15</b> 레이블의 래티스(Lattice, 일부). 화살표는 "아래 레이블을 위 레이블이 지배한다"를 뜻한다. (비밀, {인사})와 (비밀, {재무})는 어느 쪽도 다른 쪽을 지배하지 못한다.</figcaption>
+</figure>
+
+<p>범주가 들어가면 레이블은 한 줄로 세울 수 없다. (비밀, {인사})와 (비밀, {재무})는 등급이 같지만 범주가 서로 포함 관계가 아니므로 <strong>비교할 수 없다</strong>. 이렇게 일부만 순서가 정해지는 구조(부분 순서) 가운데, 어떤 두 원소를 골라도 <strong>최소 상한(LUB, least upper bound)</strong>과 <strong>최대 하한(GLB, greatest lower bound)</strong>이 하나씩 존재하는 것을 <strong>래티스(lattice, 격자)</strong>라고 한다.</p>
+<p>래티스 기반 접근통제(LBAC, Lattice-Based Access Control)는 보안 레이블 전체가 래티스를 이루게 하고, 주체 레이블과 객체 레이블의 <strong>지배 관계</strong>로 접근을 판정하는 방식이다. 국내 수험서는 이를 "주체·객체 쌍마다 접근 권한의 상한과 하한을 정해 두는 방식"으로 설명하기도 한다. 이때의 상한·하한은 주체가 접근할 수 있는 범위의 경계를 말하며, 바로 위 LUB·GLB(두 레이블의 최소 상한·최대 하한)와는 다른 것을 가리킨다. 기밀성 래티스에서 정보는 위쪽(지배하는 쪽)으로만 흐를 수 있다. 무결성 순서로 놓은 비바의 래티스에서는 반대로 높은 무결성에서 낮은 무결성 쪽으로만 흐른다. MAC와 BLP·비바가 모두 이 구조 위에 서 있으므로, 래티스 기반 접근통제는 MAC의 수학적 바탕으로 보면 된다.</p>
+
+<div class="deep"><strong>심화 — 래티스의 수학적 정의와 레이블 결합</strong>
+<p>집합 위의 관계 ≤가 반사성(a ≤ a), 반대칭성(a ≤ b이고 b ≤ a이면 a = b), 추이성(a ≤ b이고 b ≤ c이면 a ≤ c)을 모두 만족하면 부분 순서(Partial Order)라 한다. 부분 순서 집합에서 어떤 두 원소를 골라도 최소 상한(⊔)과 최대 하한(⊓)이 있으면 래티스다.</p>
+<p>보안 레이블 (등급, 범주 집합)에서 "지배한다"는 "등급이 크거나 같고, 범주 집합을 포함한다"이므로 세 성질을 모두 만족하는 부분 순서다. 두 레이블의 최소 상한은 (더 높은 등급, 범주의 합집합), 최대 하한은 (더 낮은 등급, 범주의 교집합)이다.</p>
+<p class="eq">(비밀, {인사}) ⊔ (대외비, {재무}) = (비밀, {인사, 재무}) &nbsp;&nbsp; (비밀, {인사}) ⊓ (대외비, {재무}) = (대외비, ∅)</p>
+<p>최소 상한은 "두 자료를 합친 결과물에 붙여야 할 가장 낮은 레이블"이다. 인사 비밀 문서와 재무 대외비 문서를 섞어 만든 보고서는 두 자료를 모두 읽을 자격이 있는 사람만 읽어야 하므로 (비밀, {인사, 재무})가 된다. 정보 흐름을 래티스로 정형화한 모델은 이 연산으로 계산 결과의 레이블을 정한다.</p>
+</div>
+
+<h3>정책 모델 종합 비교</h3>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>항목</th><th>MAC (강제적)</th><th>DAC (임의적)</th><th>RBAC (역할 기반)</th></tr></thead>
+<tbody>
+<tr><th>권한을 정하는 쪽</th><td>시스템, 보안 관리자</td><td>객체 소유자</td><td>중앙 관리자</td></tr>
+<tr><th>판정 근거</th><td>보안 레이블(등급 + 범주)</td><td>주체의 신원, 소속 그룹</td><td>주체의 역할(직무)</td></tr>
+<tr><th>다른 이름</th><td>규칙 기반</td><td>신원 기반</td><td>비임의적</td></tr>
+<tr><th>통제 형태</th><td>중앙 집중</td><td>분산</td><td>중앙 집중</td></tr>
+<tr><th>소유자가 권한 변경</th><td>불가</td><td>가능</td><td>불가</td></tr>
+<tr><th>유연성</th><td>낮다</td><td>높다</td><td>중간</td></tr>
+<tr><th>보안성</th><td>높다</td><td>낮다</td><td>중간</td></tr>
+<tr><th>장점</th><td>일관된 정책 강제, 정보 흐름 통제</td><td>구현이 쉽고 유연하다</td><td>관리가 쉽다. 최소 권한·직무 분리 지원</td></tr>
+<tr><th>단점</th><td>비용이 크고 융통성이 없다. 성능 부담</td><td>트로이 목마에 취약, 신원 도용에 약함, 흐름 통제 불가</td><td>역할 설계가 어렵다. 역할 폭증</td></tr>
+<tr><th>구현 수단</th><td>보안 레이블</td><td>ACL, 자격 목록</td><td>역할, 사용자 할당·권한 할당 표</td></tr>
+<tr><th>맞는 조직</th><td>군, 정부</td><td>일반 운영체제, 소규모 환경</td><td>인사 이동이 잦은 기업, 은행, 병원</td></tr>
+<tr><th>관련 모델·기준</th><td>BLP, 비바 / TCSEC B부터</td><td>접근통제 행렬 / TCSEC C부터</td><td>RBAC0~3, NIST RBAC</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="trap"><strong>시험 함정 — 분류가 교재마다 다른 부분</strong>
+<ul>
+<li><strong>규칙 기반</strong>이라는 말은 두 가지로 쓰인다. ① MAC의 다른 이름(레이블 규칙을 시스템이 강제), ② 방화벽 규칙처럼 전역 규칙을 적용하는 별도의 모델. 문제에 "보안 레이블"이 함께 나오면 ①, "방화벽·라우터 규칙"이 나오면 ②다. 영문 약어는 둘 다 RBAC으로 쓸 수 있어, 역할 기반과 구분하려고 규칙 기반을 RuBAC으로 적기도 한다.</li>
+<li><strong>비임의적 접근통제</strong>는 좁게는 RBAC을, 넓게는 "소유자 재량이 아닌 모든 방식"(MAC, RBAC, 래티스 기반 등)을 가리킨다. 선지에서 RBAC과 짝지어 나오는 경우가 가장 많다.</li>
+<li>ABAC은 역할이 아니라 <strong>속성</strong>, 특히 시각·위치 같은 <strong>환경 속성</strong>을 쓴다는 점이 RBAC과의 차이다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 6 -->
+<h2 id="s6">6. 보안 모델의 바탕: 상태 기계·정보 흐름·비간섭</h2>
+
+<p>지금부터 다루는 보안 모델은 "이 규칙을 지키면 시스템이 안전하다"를 수학적으로 보일 수 있게 만든 정형 모델(formal model)이다. 벨-라파듈라와 비바는 아래 세 가지 일반 모델 위에 세워졌다. 세 모델은 이름과 한 줄 정의를 짝지을 수 있으면 된다.</p>
+
+<h3>상태 기계 모델</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 200" role="img" aria-labelledby="f16t" xmlns="http://www.w3.org/2000/svg"><title id="f16t">상태 기계 모델</title><defs><marker id="m16a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m16abad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="24" class="t-c t-b">안전한 초기 상태 + 안전을 보존하는 전이만 허용 ⇒ 도달하는 모든 상태가 안전</text>
+<rect x="20" y="60" width="130" height="56" rx="6" class="bx-proc"/>
+<text x="85" y="84" class="t-c t-b">상태 S0</text>
+<text x="85" y="102" class="t-c t-s">안전</text>
+<rect x="250" y="60" width="130" height="56" rx="6" class="bx-proc"/>
+<text x="315" y="84" class="t-c t-b">상태 S1</text>
+<text x="315" y="102" class="t-c t-s">안전</text>
+<rect x="480" y="60" width="130" height="56" rx="6" class="bx-proc"/>
+<text x="545" y="84" class="t-c t-b">상태 S2</text>
+<text x="545" y="102" class="t-c t-s">안전</text>
+<path d="M150 88 L250 88" class="ln" marker-end="url(#m16a)"/>
+<text x="200" y="80" class="t-c t-s">읽기 요청</text>
+<path d="M380 88 L480 88" class="ln" marker-end="url(#m16a)"/>
+<text x="430" y="80" class="t-c t-s">쓰기 요청</text>
+<path d="M610 88 L690 88" class="ln" marker-end="url(#m16a)"/>
+<text x="650" y="80" class="t-c t-s">…</text>
+<path d="M315 116 L315 150" class="ln-bad" marker-end="url(#m16abad)"/>
+<path d="M310 127 L320 137 M310 137 L320 127" class="ln-bad"/>
+<rect x="250" y="150" width="130" height="40" rx="6" class="bx-cipher"/>
+<text x="315" y="175" class="t-c">불안전 상태</text>
+<text x="392" y="168" class="t-sb">규칙을 어기는 요청 → 거부하고 현재 상태 유지</text>
+</svg>
+<figcaption><b>그림 10-16</b> 상태 기계 모델(State Machine Model). 시스템을 "주체·객체·권한이 어떻게 놓여 있는가"라는 상태의 연속으로 본다. 불안전한 상태로 가는 전이를 모두 막으면 시스템은 언제나 안전하다.</figcaption>
+</figure>
+
+<p><strong>상태 기계 모델(state machine model)</strong>은 시스템을 상태와 상태 전이의 집합으로 본다. <strong>상태</strong>는 어느 순간의 주체, 객체, 권한 배치를 모두 찍은 스냅숏이다. 접근 요청 하나가 처리될 때마다 상태가 다음 상태로 넘어간다. 초기 상태가 안전하고 모든 전이 함수가 안전한 상태만 만들어 낸다면, 시스템은 어떤 입력이 들어와도 안전한 상태에 머문다. BLP와 비바는 이 틀에서 "안전한 상태"의 조건을 각각 기밀성 규칙, 무결성 규칙으로 정의한 것이다. 이 논증을 BLP에서는 <strong>기본 보안 정리(Basic Security Theorem)</strong>라 한다.</p>
+
+<h3>정보 흐름 모델</h3>
+<p><strong>정보 흐름 모델(information flow model)</strong>은 개별 접근이 아니라 <strong>정보가 어느 보안 등급에서 어느 등급으로 흘러가는가</strong>를 통제 대상으로 삼는다. 객체에 보안 등급을 붙이고, 허용된 방향의 흐름만 인정한다. BLP는 "낮은 곳 → 높은 곳"의 흐름만, 비바는 "높은 곳 → 낮은 곳"의 흐름만 허용하는 정보 흐름 모델이다. 접근 규칙으로는 드러나지 않는 흐름, 곧 <a href="#s12">은닉 채널(Covert Channel)</a>을 찾아내는 분석의 틀이기도 하다.</p>
+
+<h3>비간섭 모델</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="f17t" xmlns="http://www.w3.org/2000/svg"><title id="f17t">비간섭 모델</title><defs><marker id="m17a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m17adash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="40" width="200" height="50" rx="6" class="bx-key"/>
+<text x="120" y="61" class="t-c t-b">고등급 사용자</text>
+<text x="120" y="79" class="t-c t-s">명령 h1, h2를 실행</text>
+<rect x="280" y="40" width="160" height="50" rx="6" class="bx-proc"/>
+<text x="360" y="70" class="t-c">시스템</text>
+<rect x="500" y="40" width="200" height="50" rx="6" class="bx-plain"/>
+<text x="600" y="61" class="t-c t-b">저등급 사용자가 본 출력</text>
+<text x="600" y="79" class="t-c t-m">3, 7, 7</text>
+<path d="M220 65 L280 65" class="ln" marker-end="url(#m17a)"/>
+<path d="M440 65 L500 65" class="ln" marker-end="url(#m17a)"/>
+<text x="360" y="118" class="t-c t-s">저등급 사용자의 입력은 두 경우에 똑같다</text>
+<rect x="20" y="140" width="200" height="50" rx="6" class="bx"/>
+<text x="120" y="161" class="t-c t-b">고등급 사용자</text>
+<text x="120" y="179" class="t-c t-s">아무 일도 하지 않음</text>
+<rect x="280" y="140" width="160" height="50" rx="6" class="bx-proc"/>
+<text x="360" y="170" class="t-c">시스템</text>
+<rect x="500" y="140" width="200" height="50" rx="6" class="bx-plain"/>
+<text x="600" y="161" class="t-c t-b">저등급 사용자가 본 출력</text>
+<text x="600" y="179" class="t-c t-m">3, 7, 7</text>
+<path d="M220 165 L280 165" class="ln-dash" marker-end="url(#m17adash)"/>
+<path d="M440 165 L500 165" class="ln" marker-end="url(#m17a)"/>
+<text x="360" y="222" class="t-c">고등급의 행위가 있든 없든 저등급이 관찰하는 결과가 같아야 한다.</text>
+<text x="360" y="240" class="t-c t-s">결과가 달라진다면 그 차이가 곧 정보 누출 통로다.</text>
+</svg>
+<figcaption><b>그림 10-17</b> 비간섭 모델(Non-Interference Model). 높은 등급에서 일어난 일이 낮은 등급 사용자가 보는 화면에 조금의 흔적도 남기지 않아야 한다.</figcaption>
+</figure>
+
+<p><strong>비간섭 모델(non-interference model)</strong>은 한 보안 등급에서 일어난 행위가 다른 등급의 주체가 관찰하는 결과에 <strong>영향(간섭)을 주지 않아야 한다</strong>는 요구다. 정보 흐름 모델이 "데이터가 어디로 옮겨 가는가"를 본다면, 비간섭 모델은 "높은 쪽의 <strong>행위</strong>를 낮은 쪽이 눈치챌 수 있는가"를 본다. 고등급 사용자의 작업 때문에 저등급 사용자의 응답이 느려지는 것만으로도 간섭이다. 그래서 추론(inference) 공격과 은닉 채널(Covert Channel, 비밀 채널)을 다루는 데 쓰인다.</p>
+
+<div class="deep"><strong>심화 — 비간섭의 형식적 의미</strong>
+<p>고건-메세거(Goguen-Meseguer)식 정의는 입력 열을 비교한다. 시스템에 들어온 입력의 순서열을 w라 하고, w에서 고등급 사용자의 입력만 모두 지운(purge) 열을 w′라 하자. 저등급 사용자가 w일 때 관찰하는 출력과 w′일 때 관찰하는 출력이 언제나 같다면, 고등급은 저등급에 <strong>간섭하지 않는다</strong>. 저등급 쪽에서는 고등급 사용자가 무슨 일을 했는지는 물론 있었는지조차 알 수 없다는 뜻이다.</p>
+<p>이 정의는 "어떤 객체를 읽고 썼는가"를 묻지 않고 입력과 관찰 결과만 비교한다. 그래서 접근 규칙을 지키면서 새는 은닉 저장 채널(Covert Storage Channel)도 위반으로 잡힌다. 처리 시간까지 관찰 가능한 출력에 넣어 모델링하면 타이밍 채널도 포괄한다. 다만 결정적(deterministic) 시스템을 전제로 한 원래 정의는 비결정적 시스템에 그대로 쓰기 어려워 여러 변형 정의가 나왔다.</p>
+</div>
+
+<table>
+<thead><tr><th>모델</th><th>한 줄 정의</th><th>열쇠말</th></tr></thead>
+<tbody>
+<tr><th>상태 기계</th><td>안전한 상태에서 시작해 안전한 상태로만 전이한다</td><td>상태, 전이, 안전 상태. BLP·비바의 기반</td></tr>
+<tr><th>정보 흐름</th><td>등급 사이에서 허용된 방향으로만 정보가 흐른다</td><td>흐름 방향, 래티스, 은닉 채널 분석</td></tr>
+<tr><th>비간섭</th><td>고등급의 행위가 저등급의 관찰 결과를 바꾸지 않는다</td><td>행위의 영향, 추론 방지</td></tr>
+</tbody>
+</table>
+
+<!-- ====================================================== 7 -->
+<h2 id="s7">7. 벨-라파듈라(BLP) 모델</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+1970년대 미 국방부는 등급이 다른 사용자들이 한 대의 컴퓨터를 함께 쓰는 다중 등급 보안(MLS, Multi-Level Security) 시스템을 원했다. 비밀 취급자와 일반 사용자가 같은 기계를 쓸 때, 비밀이 일반 사용자에게 흘러가지 않는다는 것을 "믿어 달라"가 아니라 <strong>증명</strong>해야 했다. 벨과 라파듈라가 1973년에 내놓은 벨-라파듈라 모델(Bell-LaPadula model)은 군의 문서 등급 체계를 상태 기계로 옮긴 모델로, <strong>다중 등급 기밀성을 정형화한 최초의 모델</strong>로 꼽힌다. 접근통제 행렬처럼 이보다 앞선 정형 보호 모델도 있으므로 "모든 정형 모델 가운데 최초"라는 뜻은 아니다. 목표는 오직 <strong>기밀성</strong>이다. 그래서 데이터가 엉뚱하게 고쳐지는 문제(무결성)는 전혀 다루지 못했고, 이 빈자리를 비바 모델(Biba Model)이 채운다.
+</div>
+
+<h3>두 가지 핵심 규칙</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" aria-labelledby="f18t" xmlns="http://www.w3.org/2000/svg"><title id="f18t">벨-라파듈라 모델의 읽기와 쓰기 규칙</title><defs><marker id="m18a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m18abad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="175" y="24" class="t-c t-b">읽기: 단순 보안 속성</text>
+<rect x="15" y="130" width="100" height="50" rx="6" class="bx-plain"/>
+<text x="65" y="151" class="t-c t-b">주체</text>
+<text x="65" y="169" class="t-c t-s">(비밀)</text>
+<rect x="180" y="50" width="130" height="50" rx="6" class="bx-cipher"/>
+<text x="245" y="71" class="t-c t-b">작전 계획</text>
+<text x="245" y="89" class="t-c t-s">(극비)</text>
+<path d="M115 155 L180 75" class="ln-bad" marker-end="url(#m18abad)"/>
+<path d="M140.5 108 L154.5 122 M140.5 122 L154.5 108" class="ln-bad"/>
+<text x="315" y="80" class="t-sb">거부</text>
+<rect x="180" y="130" width="130" height="50" rx="6" class="bx-proc"/>
+<text x="245" y="151" class="t-c t-b">부대 현황</text>
+<text x="245" y="169" class="t-c t-s">(비밀)</text>
+<path d="M115 155 L180 155" class="ln" marker-end="url(#m18a)"/>
+<text x="315" y="160" class="t-sk">허용</text>
+<rect x="180" y="210" width="130" height="50" rx="6" class="bx-proc"/>
+<text x="245" y="231" class="t-c t-b">식단표</text>
+<text x="245" y="249" class="t-c t-s">(대외비)</text>
+<path d="M115 155 L180 235" class="ln" marker-end="url(#m18a)"/>
+<text x="315" y="240" class="t-sk">허용</text>
+<text x="175" y="286" class="t-c">위로는 못 읽는다 (No Read Up)</text>
+<text x="175" y="304" class="t-c t-s">주체 등급 ≥ 객체 등급일 때만 읽기</text>
+<path d="M360 10 L360 318" class="ln-thin"/>
+<text x="535" y="24" class="t-c t-b">쓰기: 스타(*) 속성</text>
+<rect x="375" y="130" width="100" height="50" rx="6" class="bx-plain"/>
+<text x="425" y="151" class="t-c t-b">주체</text>
+<text x="425" y="169" class="t-c t-s">(비밀)</text>
+<rect x="540" y="50" width="130" height="50" rx="6" class="bx-proc"/>
+<text x="605" y="71" class="t-c t-b">작전 계획</text>
+<text x="605" y="89" class="t-c t-s">(극비)</text>
+<path d="M475 155 L540 75" class="ln" marker-end="url(#m18a)"/>
+<text x="675" y="80" class="t-sk">허용</text>
+<rect x="540" y="130" width="130" height="50" rx="6" class="bx-proc"/>
+<text x="605" y="151" class="t-c t-b">부대 현황</text>
+<text x="605" y="169" class="t-c t-s">(비밀)</text>
+<path d="M475 155 L540 155" class="ln" marker-end="url(#m18a)"/>
+<text x="675" y="160" class="t-sk">허용</text>
+<rect x="540" y="210" width="130" height="50" rx="6" class="bx-cipher"/>
+<text x="605" y="231" class="t-c t-b">식단표</text>
+<text x="605" y="249" class="t-c t-s">(대외비)</text>
+<path d="M475 155 L540 235" class="ln-bad" marker-end="url(#m18abad)"/>
+<path d="M500.5 188 L514.5 202 M500.5 202 L514.5 188" class="ln-bad"/>
+<text x="675" y="240" class="t-sb">거부</text>
+<text x="535" y="286" class="t-c">아래로는 못 쓴다 (No Write Down)</text>
+<text x="535" y="304" class="t-c t-s">주체 등급 ≤ 객체 등급일 때만 쓰기</text>
+</svg>
+<figcaption><b>그림 10-18</b> 비밀 등급 주체의 접근. 왼쪽은 읽기, 오른쪽은 쓰기다. 두 규칙을 합치면 정보는 낮은 등급에서 높은 등급 쪽으로만 흐른다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>규칙</th><th>다른 이름</th><th>내용</th><th>막으려는 것</th></tr></thead>
+<tbody>
+<tr><th>단순 보안 속성<br>(simple security property)</th><td>ss-속성, <strong>No Read Up</strong>(NRU), 상향 읽기 금지</td><td>주체는 자기보다 <strong>높은</strong> 등급의 객체를 읽을 수 없다. 같거나 낮은 등급은 읽을 수 있다(read down).</td><td>인가받지 않은 사람이 비밀을 직접 읽는 것</td></tr>
+<tr><th>스타 속성<br>(*-property)</th><td>성형 속성, 제한 속성(confinement), <strong>No Write Down</strong>(NWD), 하향 쓰기 금지</td><td>주체는 자기보다 <strong>낮은</strong> 등급의 객체에 쓸 수 없다. 같거나 높은 등급에는 쓸 수 있다(write up).</td><td>비밀을 읽은 주체(또는 그 안의 트로이 목마)가 내용을 낮은 등급으로 옮겨 적는 것</td></tr>
+<tr><th>강한 스타 속성<br>(strong *-property)</th><td>—</td><td>읽기와 쓰기를 <strong>모두</strong> 하려면 주체와 객체의 등급이 <strong>같아야</strong> 한다.</td><td>위로 쓰기로 상위 자료가 훼손되는 것까지 차단</td></tr>
+<tr><th>임의적 보안 속성<br>(discretionary security property)</th><td>ds-속성</td><td>위 규칙을 통과하더라도, 접근통제 행렬에 해당 권한이 있어야 한다.</td><td>알 필요가 없는 접근(등급 규칙 위에 DAC를 한 겹 더 적용)</td></tr>
+</tbody>
+</table>
+<p>범주가 있으면 "높다·낮다"를 "지배한다·지배당한다"로 바꿔 읽는다. 읽기는 주체의 레이블이 객체의 레이블을 지배할 때, 쓰기는 객체의 레이블이 주체의 레이블을 지배할 때 허용된다.</p>
+
+<div class="deep"><strong>심화 — BLP의 형식 규칙: 네 가지 접근 모드와 현재 등급</strong>
+<p>형식 모델로서의 BLP는 흔히 다음처럼 정리된다(문헌마다 기호와 세부 표현이 조금씩 다르다). 접근 모드는 읽기·쓰기 둘이 아니라 넷이다. e(실행, 보지도 고치지도 않음), r(읽기만), a(덧붙이기[append], 보지 않고 쓰기만), w(읽기와 쓰기 모두). 주체에는 등급이 둘 있다. 넘을 수 없는 상한인 <strong>최대 등급</strong> f<sub>S</sub>(s)와 지금 동작하는 <strong>현재 등급</strong> f<sub>C</sub>(s)이며, 현재 등급은 최대 등급에 지배된다. 객체의 등급은 f<sub>O</sub>(o)다.</p>
+<ul>
+<li>ss-속성: 모드가 r이나 w이면 f<sub>S</sub>(s)가 f<sub>O</sub>(o)를 지배해야 한다. 내용을 "보는" 모드에만 걸린다.</li>
+<li>*-속성: a이면 f<sub>O</sub>(o)가 f<sub>C</sub>(s)를 지배, w이면 f<sub>O</sub>(o) = f<sub>C</sub>(s), r이면 f<sub>C</sub>(s)가 f<sub>O</sub>(o)를 지배해야 한다. 기준은 최대 등급이 아니라 현재 등급이다.</li>
+<li>ds-속성: 현재 이루어지는 접근 (s, o, x)마다 접근통제 행렬 M의 칸 M[s, o]에 모드 x가 들어 있어야 한다.</li>
+</ul>
+<p>이렇게 보면 본문의 "위로 쓰기 허용"은 정확히는 보지 않고 덧붙이는 a가 위로 허용된다는 뜻이고, 읽으면서 고치는 w는 같은 등급에서만 허용된다. 또 *-속성이 현재 등급에 걸리므로, 최대 등급이 비밀인 사용자도 대외비 등급으로 세션을 열면 대외비 문서에 쓸 수 있다. 금지되는 것은 "높은 등급으로 동작 중인 주체가 아래로 쓰는 것"이다.</p>
+<p>세 속성을 모두 지키는 상태를 안전한 상태라 한다. "초기 상태가 안전하고 모든 상태 전이가 세 속성을 보존하면, 도달 가능한 모든 상태가 안전하다"가 기본 보안 정리다.</p>
+</div>
+
+<h3>스타 속성이 필요한 이유: 트로이 목마를 다시 본다</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="f19t" xmlns="http://www.w3.org/2000/svg"><title id="f19t">벨-라파듈라 모델이 트로이 목마의 유출을 막는 과정</title><defs><marker id="m19a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m19abad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="m19adash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="30" width="180" height="50" rx="6" class="bx-key"/>
+<text x="110" y="51" class="t-c t-b">급여.xls</text>
+<text x="110" y="69" class="t-c t-s">(비밀)</text>
+<rect x="250" y="30" width="220" height="50" rx="6" class="bx-cipher"/>
+<text x="360" y="51" class="t-c t-b">트로이 목마 프로세스</text>
+<text x="360" y="69" class="t-c t-s">영희의 등급(비밀)으로 실행</text>
+<rect x="250" y="176" width="220" height="50" rx="6" class="bx-cipher"/>
+<text x="360" y="197" class="t-c t-b">주머니.txt</text>
+<text x="360" y="215" class="t-c t-s">(일반)</text>
+<rect x="540" y="176" width="160" height="50" rx="6" class="bx-cipher"/>
+<text x="620" y="197" class="t-c t-b">철수</text>
+<text x="620" y="215" class="t-c t-s">(일반)</text>
+<path d="M250 55 L200 55" class="ln" marker-end="url(#m19a)"/>
+<text x="110" y="100" class="t-c t-s">① 읽기 허용 (같은 등급)</text>
+<path d="M360 80 L360 176" class="ln-bad" marker-end="url(#m19abad)"/>
+<path d="M353 111 L367 125 M353 125 L367 111" class="ln-bad"/>
+<text x="376" y="112" class="t-sb">② 쓰기 거부</text>
+<text x="376" y="130" class="t-sb">비밀 → 일반은 No Write Down 위반</text>
+<path d="M540 201 L470 201" class="ln-dash" marker-end="url(#m19adash)"/>
+<text x="620" y="244" class="t-c t-s">③ 읽어도 얻을 것이 없다</text>
+<path d="M20 152 L340 152" class="ln-thin"/>
+<path d="M380 152 L700 152" class="ln-thin"/>
+<text x="20" y="146" class="t-s">비밀 등급 영역 ▲</text>
+<text x="20" y="168" class="t-s">일반 등급 영역 ▼</text>
+</svg>
+<figcaption><b>그림 10-19</b> 그림 10-7의 공격을 BLP 환경에서 다시 실행한 모습. 프로세스는 급여.xls를 읽을 수는 있지만, 읽은 내용을 낮은 등급의 파일에 쓰는 단계에서 막힌다.</figcaption>
+</figure>
+
+<p>단순 보안 속성만 있으면 "철수가 급여 파일을 직접 여는 것"만 막는다. 비밀을 정당하게 읽을 수 있는 주체가 그 내용을 낮은 등급 파일에 <strong>옮겨 적는 것</strong>은 막지 못한다. 스타 속성(Star Property)은 사람을 의심해서가 아니라, 사람의 권한으로 실행되는 <strong>프로그램</strong>을 믿을 수 없어서 넣은 규칙이다. 신원이 아니라 레이블로 판정하므로, 누구의 권한으로 실행되든 비밀 등급의 프로세스는 일반 등급 객체에 쓰지 못한다.</p>
+
+<h3>강한 스타 속성과 BLP의 한계</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" aria-labelledby="f20t" xmlns="http://www.w3.org/2000/svg"><title id="f20t">강한 스타 속성과 위로 쓰기의 문제</title><defs><marker id="m20a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m20abad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="175" y="24" class="t-c t-b">읽기+쓰기: 강한 스타 속성</text>
+<rect x="15" y="130" width="100" height="50" rx="6" class="bx-plain"/>
+<text x="65" y="151" class="t-c t-b">주체</text>
+<text x="65" y="169" class="t-c t-s">(비밀)</text>
+<rect x="180" y="50" width="130" height="50" rx="6" class="bx-cipher"/>
+<text x="245" y="71" class="t-c t-b">작전 계획</text>
+<text x="245" y="89" class="t-c t-s">(극비)</text>
+<path d="M115 155 L180 75" class="ln-bad" marker-end="url(#m20abad)"/>
+<path d="M140.5 108 L154.5 122 M140.5 122 L154.5 108" class="ln-bad"/>
+<text x="315" y="80" class="t-sb">거부</text>
+<rect x="180" y="130" width="130" height="50" rx="6" class="bx-proc"/>
+<text x="245" y="151" class="t-c t-b">부대 현황</text>
+<text x="245" y="169" class="t-c t-s">(비밀)</text>
+<path d="M115 155 L180 155" class="ln" marker-end="url(#m20a)"/>
+<text x="315" y="160" class="t-sk">허용</text>
+<rect x="180" y="210" width="130" height="50" rx="6" class="bx-cipher"/>
+<text x="245" y="231" class="t-c t-b">식단표</text>
+<text x="245" y="249" class="t-c t-s">(대외비)</text>
+<path d="M115 155 L180 235" class="ln-bad" marker-end="url(#m20abad)"/>
+<path d="M140.5 188 L154.5 202 M140.5 202 L154.5 188" class="ln-bad"/>
+<text x="315" y="240" class="t-sb">거부</text>
+<text x="175" y="286" class="t-c">같은 등급에서만 읽고 쓴다</text>
+<text x="175" y="304" class="t-c t-s">위로 쓰기도 금지된다</text>
+<path d="M360 10 L360 318" class="ln-thin"/>
+<text x="535" y="24" class="t-c t-b">한계: 스타 속성은 위로 쓰기를 허용</text>
+<rect x="375" y="210" width="100" height="50" rx="6" class="bx-plain"/>
+<text x="425" y="231" class="t-c t-b">주체</text>
+<text x="425" y="249" class="t-c t-s">(대외비)</text>
+<rect x="540" y="50" width="130" height="50" rx="6" class="bx-cipher"/>
+<text x="605" y="71" class="t-c t-b">작전 계획</text>
+<text x="605" y="89" class="t-c t-s">(극비)</text>
+<path d="M475 235 L540 75" class="ln-bad-dash" marker-end="url(#m20abad)"/>
+<text x="675" y="80" class="t-sk">허용</text>
+<rect x="540" y="130" width="130" height="50" rx="6" class="bx"/>
+<text x="605" y="151" class="t-c t-b">부대 현황</text>
+<text x="605" y="169" class="t-c t-s">(비밀)</text>
+<rect x="540" y="210" width="130" height="50" rx="6" class="bx"/>
+<text x="605" y="231" class="t-c t-b">식단표</text>
+<text x="605" y="249" class="t-c t-s">(대외비)</text>
+<text x="535" y="286" class="t-c">내용을 볼 수 없는 채로 덮어쓴다</text>
+<text x="535" y="304" class="t-c t-s">기밀성은 지켜지지만 무결성이 깨진다</text>
+</svg>
+<figcaption><b>그림 10-20</b> 왼쪽: 강한 스타 속성(Strong Star Property)은 읽기·쓰기를 같은 등급으로 한정한다. 오른쪽: 기본 스타 속성에서는 대외비 등급의 주체가 극비 문서에 쓸 수 있다. 읽지 못하는 문서를 고치는 것이므로 "맹목적 쓰기(blind write)"라고 한다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>한계</th><th>설명</th></tr></thead>
+<tbody>
+<tr><th>무결성을 보장하지 않는다</th><td>낮은 등급의 주체가 높은 등급의 객체에 쓰는 것을 허용한다. 신뢰도가 낮은 주체가 중요한 자료를 훼손할 수 있다. → 비바 모델</td></tr>
+<tr><th>은닉 채널을 막지 못한다</th><td>읽기·쓰기라는 정상 접근만 규칙으로 다룬다. 파일 잠금 상태나 처리 시간처럼 통신 용도가 아닌 통로로 새는 정보는 모델 밖에 있다. → <a href="#s12">12절</a></td></tr>
+<tr><th>가용성을 다루지 않는다</th><td>기밀성 하나만을 목표로 한다.</td></tr>
+<tr><th>등급 변경을 다루기 어렵다</th><td>운영 중 레이블이 바뀌지 않는다고 가정한다(<strong>평온 원칙</strong>[Tranquility Principle]). 이렇게 전혀 바뀌지 않는다고 보는 것을 강한 평온이라 하고, 정책을 어기지 않는 범위에서만 바뀔 수 있다고 보는 약한 평온도 있다. 실제로는 문서의 등급을 낮추는 일이 필요하므로, 스타 속성의 예외를 인정받는 <strong>신뢰 주체</strong>(trusted subject)를 따로 둔다.</td></tr>
+<tr><th>현실 업무와 맞지 않는 점</th><td>높은 등급으로 동작 중인 주체는 아래로 쓸 수 없다. 상급자가 하급자에게 지시를 내리려면 낮은 등급으로 세션을 다시 열거나 신뢰 주체를 거쳐야 하므로 실무에서 번거롭다. 파일 공유, 네트워크 환경을 고려하지 않았다.</td></tr>
+</tbody>
+</table>
+
+<div class="deep"><strong>심화 — 평온 원칙과 기본 보안 정리의 한계</strong>
+<p>평온 원칙(Tranquility Principle)은 레이블 변경에 관한 가정이다. <strong>강한 평온(Strong Tranquility)</strong>은 시스템이 동작하는 동안 주체와 객체의 레이블이 전혀 바뀌지 않는다고 본다. <strong>약한 평온(Weak Tranquility)</strong>은 정해진 보안 정책(Security Policy)을 어기지 않는 범위에서만 레이블이 바뀔 수 있다고 본다. 세션 도중 현재 등급을 올리는 것처럼 실무에 필요한 변경은 약한 평온으로 설명한다.</p>
+<p>기본 보안 정리는 "세 속성을 지키는 전이만 있으면 안전하다"는 귀납 논증이다. 세 속성이 직관적인 의미의 안전을 충분히 담는지는 이 정리가 보장하지 않는다. 대표적인 반례로 System Z가 꼽힌다. 접근 요청이 올 때마다 모든 주체와 객체의 등급을 최하위로 내린 뒤 요청을 허용하는 시스템을 생각하면, 매 상태가 세 속성을 만족하므로 정리의 조건을 통과한다. 그러나 실제로는 모든 비밀이 공개된다. 빈틈은 레이블을 바꾸는 전이를 제한하지 않은 데 있고, 평온 원칙과 신뢰 주체 관리는 바로 이 빈틈을 메우려는 장치다.</p>
+</div>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>BLP = <strong>기밀성</strong>. "무결성을 위한 최초의 모델"은 비바다. 시험에서는 "BLP = 최초의 수학적 (기밀성) 모델"로 묻는다. 엄밀하게는 다중 등급 기밀성을 정형화한 최초의 모델이다.</li>
+<li><strong>단순(simple) = 읽기</strong> 규칙, <strong>스타(*) = 쓰기</strong> 규칙. BLP와 비바 모두 같다.</li>
+<li>BLP에서 <strong>위로 쓰기(write up)는 허용</strong>된다. "상위 등급에 쓸 수 없다"는 BLP가 아니라 비바의 규칙이다.</li>
+<li>강한 스타 속성은 "같은 등급에서만 읽기·쓰기"다. "위로만 쓴다"와 구별한다.</li>
+<li>BLP는 은닉 채널을 다루지 못한다. "은닉 채널을 방지한다"는 틀린 선지다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 8 -->
+<h2 id="s8">8. 비바(Biba) 모델</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+BLP는 낮은 등급의 주체가 높은 등급의 자료에 쓰는 것을 허용했다. 비밀이 새지는 않지만, 믿을 수 없는 출처의 데이터가 중요한 자료에 섞여 들어가는 것은 막지 못한다. 1977년 비바가 제안한 비바 모델(Biba integrity model)은 등급의 의미를 "얼마나 비밀인가"에서 <strong>"얼마나 믿을 수 있는가"(무결성 등급)</strong>로 바꾸고, BLP의 규칙을 <strong>거꾸로 뒤집었다</strong>. <strong>무결성을 다룬 최초의 수학적 모델</strong>이다. 다만 비바는 "권한 없는 주체의 변경"만 막는다. 권한 있는 사용자가 절차를 어기고 잘못 고치는 문제는 남았고, 이를 클락-윌슨 모델(Clark-Wilson Model)이 다룬다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" aria-labelledby="f21t" xmlns="http://www.w3.org/2000/svg"><title id="f21t">비바 모델의 읽기와 쓰기 규칙</title><defs><marker id="m21a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m21abad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="175" y="24" class="t-c t-b">읽기: 단순 무결성 속성</text>
+<rect x="15" y="130" width="100" height="50" rx="6" class="bx-plain"/>
+<text x="65" y="151" class="t-c t-b">주체</text>
+<text x="65" y="169" class="t-c t-s">(중간)</text>
+<rect x="180" y="50" width="130" height="50" rx="6" class="bx-proc"/>
+<text x="245" y="71" class="t-c t-b">시스템 파일</text>
+<text x="245" y="89" class="t-c t-s">(높음)</text>
+<path d="M115 155 L180 75" class="ln" marker-end="url(#m21a)"/>
+<text x="315" y="80" class="t-sk">허용</text>
+<rect x="180" y="130" width="130" height="50" rx="6" class="bx-proc"/>
+<text x="245" y="151" class="t-c t-b">업무 문서</text>
+<text x="245" y="169" class="t-c t-s">(중간)</text>
+<path d="M115 155 L180 155" class="ln" marker-end="url(#m21a)"/>
+<text x="315" y="160" class="t-sk">허용</text>
+<rect x="180" y="210" width="130" height="50" rx="6" class="bx-cipher"/>
+<text x="245" y="231" class="t-c t-b">내려받은 파일</text>
+<text x="245" y="249" class="t-c t-s">(낮음)</text>
+<path d="M115 155 L180 235" class="ln-bad" marker-end="url(#m21abad)"/>
+<path d="M140.5 188 L154.5 202 M140.5 202 L154.5 188" class="ln-bad"/>
+<text x="315" y="240" class="t-sb">거부</text>
+<text x="175" y="286" class="t-c">아래는 못 읽는다 (No Read Down)</text>
+<text x="175" y="304" class="t-c t-s">주체 등급 ≤ 객체 등급일 때만 읽기</text>
+<path d="M360 10 L360 318" class="ln-thin"/>
+<text x="535" y="24" class="t-c t-b">쓰기: 무결성 스타(*) 속성</text>
+<rect x="375" y="130" width="100" height="50" rx="6" class="bx-plain"/>
+<text x="425" y="151" class="t-c t-b">주체</text>
+<text x="425" y="169" class="t-c t-s">(중간)</text>
+<rect x="540" y="50" width="130" height="50" rx="6" class="bx-cipher"/>
+<text x="605" y="71" class="t-c t-b">시스템 파일</text>
+<text x="605" y="89" class="t-c t-s">(높음)</text>
+<path d="M475 155 L540 75" class="ln-bad" marker-end="url(#m21abad)"/>
+<path d="M500.5 108 L514.5 122 M500.5 122 L514.5 108" class="ln-bad"/>
+<text x="675" y="80" class="t-sb">거부</text>
+<rect x="540" y="130" width="130" height="50" rx="6" class="bx-proc"/>
+<text x="605" y="151" class="t-c t-b">업무 문서</text>
+<text x="605" y="169" class="t-c t-s">(중간)</text>
+<path d="M475 155 L540 155" class="ln" marker-end="url(#m21a)"/>
+<text x="675" y="160" class="t-sk">허용</text>
+<rect x="540" y="210" width="130" height="50" rx="6" class="bx-proc"/>
+<text x="605" y="231" class="t-c t-b">내려받은 파일</text>
+<text x="605" y="249" class="t-c t-s">(낮음)</text>
+<path d="M475 155 L540 235" class="ln" marker-end="url(#m21a)"/>
+<text x="675" y="240" class="t-sk">허용</text>
+<text x="535" y="286" class="t-c">위로는 못 쓴다 (No Write Up)</text>
+<text x="535" y="304" class="t-c t-s">주체 등급 ≥ 객체 등급일 때만 쓰기</text>
+</svg>
+<figcaption><b>그림 10-21</b> 무결성 등급이 "중간"인 주체의 접근. 그림 10-18과 견주면 허용과 거부가 정확히 뒤바뀌어 있다. 정보는 높은 무결성에서 낮은 무결성 쪽으로만 흐른다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>규칙</th><th>다른 이름</th><th>내용</th><th>막으려는 것</th></tr></thead>
+<tbody>
+<tr><th>단순 무결성 속성<br>(simple integrity axiom)</th><td><strong>No Read Down</strong>(NRD), 하향 읽기 금지</td><td>주체는 자기보다 <strong>낮은</strong> 무결성 등급의 객체를 읽을 수 없다.</td><td>믿을 수 없는 데이터를 받아들여 주체 자신이 오염되는 것</td></tr>
+<tr><th>무결성 스타 속성<br>(*-integrity axiom)</th><td><strong>No Write Up</strong>(NWU), 상향 쓰기 금지</td><td>주체는 자기보다 <strong>높은</strong> 무결성 등급의 객체에 쓸 수 없다.</td><td>신뢰도가 낮은 주체가 중요한 데이터를 고치는 것</td></tr>
+<tr><th>호출 속성<br>(invocation property)</th><td>—</td><td>주체는 자기보다 <strong>높은</strong> 무결성 등급의 주체를 호출(서비스 요청)할 수 없다.</td><td>높은 등급 주체를 대리인으로 시켜 높은 등급 객체를 간접적으로 고치는 것</td></tr>
+</tbody>
+</table>
+
+<h3>방향이 BLP와 반대인 이유</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 220" role="img" aria-labelledby="f22t" xmlns="http://www.w3.org/2000/svg"><title id="f22t">비바 모델이 오염 경로를 막는 예</title><defs><marker id="m22a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m22abad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="40" width="170" height="50" rx="6" class="bx-cipher"/>
+<text x="105" y="61" class="t-c t-b">내려받은 파일</text>
+<text x="105" y="79" class="t-c t-sb">(낮음) 악성 코드 포함</text>
+<rect x="275" y="40" width="170" height="50" rx="6" class="bx-plain"/>
+<text x="360" y="61" class="t-c t-b">업무 프로세스</text>
+<text x="360" y="79" class="t-c t-s">(중간)</text>
+<rect x="530" y="40" width="170" height="50" rx="6" class="bx-key"/>
+<text x="615" y="61" class="t-c t-b">시스템 파일</text>
+<text x="615" y="79" class="t-c t-s">(높음)</text>
+<path d="M275 65 L190 65" class="ln-bad" marker-end="url(#m22abad)"/>
+<path d="M226 59 L238 71 M226 71 L238 59" class="ln-bad"/>
+<text x="232" y="34" class="t-c t-sb">읽기 거부</text>
+<path d="M445 65 L530 65" class="ln-bad" marker-end="url(#m22abad)"/>
+<path d="M481 59 L493 71 M481 71 L493 59" class="ln-bad"/>
+<text x="487" y="34" class="t-c t-sb">쓰기 거부</text>
+<rect x="20" y="130" width="170" height="50" rx="6" class="bx-proc"/>
+<text x="105" y="151" class="t-c t-b">임시 파일</text>
+<text x="105" y="169" class="t-c t-s">(낮음)</text>
+<rect x="275" y="130" width="170" height="50" rx="6" class="bx-plain"/>
+<text x="360" y="151" class="t-c t-b">업무 프로세스</text>
+<text x="360" y="169" class="t-c t-s">(중간)</text>
+<rect x="530" y="130" width="170" height="50" rx="6" class="bx-proc"/>
+<text x="615" y="151" class="t-c t-b">시스템 설정</text>
+<text x="615" y="169" class="t-c t-s">(높음)</text>
+<path d="M275 155 L190 155" class="ln" marker-end="url(#m22a)"/>
+<text x="232" y="124" class="t-c t-s">쓰기 허용</text>
+<path d="M445 155 L530 155" class="ln" marker-end="url(#m22a)"/>
+<text x="487" y="124" class="t-c t-s">읽기 허용</text>
+<text x="360" y="208" class="t-c t-s">낮은 무결성의 데이터가 높은 쪽으로 올라가는 길(오염 경로)만 골라서 막는다.</text>
+</svg>
+<figcaption><b>그림 10-22</b> 위: 금지되는 접근. 낮은 등급의 파일을 읽거나 높은 등급의 파일에 쓰면 오염이 위로 번진다. 아래: 허용되는 접근. 믿을 만한 것을 읽고, 덜 중요한 곳에 쓰는 것은 무결성을 해치지 않는다.</figcaption>
+</figure>
+
+<p>기밀성과 무결성은 지키려는 방향이 서로 반대다.</p>
+<ul>
+<li><strong>기밀성(BLP)</strong>이 걱정하는 것은 높은 곳의 <strong>비밀이 아래로 새는 것</strong>이다. 그래서 정보가 위에서 아래로 내려가는 두 길, 곧 "아래에서 위를 읽기"와 "위에서 아래로 쓰기"를 막는다.</li>
+<li><strong>무결성(비바)</strong>이 걱정하는 것은 낮은 곳의 <strong>오염이 위로 올라오는 것</strong>이다. 그래서 정보가 아래에서 위로 올라가는 두 길, 곧 "위에서 아래를 읽기"와 "아래에서 위로 쓰기"를 막는다.</li>
+</ul>
+<p>일상의 예로 바꾸면 이렇다. 신문사의 편집장(높은 무결성)은 출처가 불분명한 소문(낮은 무결성)을 그대로 받아 기사에 싣지 않는다(No Read Down). 독자(낮은 무결성)는 신문의 본문을 직접 고칠 수 없다(No Write Up).</p>
+
+<h3>호출 속성</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 170" role="img" aria-labelledby="f23t" xmlns="http://www.w3.org/2000/svg"><title id="f23t">비바 모델의 호출 속성</title><defs><marker id="m23a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m23abad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="60" y="54" width="200" height="56" rx="6" class="bx-plain"/>
+<text x="160" y="78" class="t-c t-b">주체 A (중간)</text>
+<text x="160" y="96" class="t-c t-s">일반 응용 프로그램</text>
+<rect x="460" y="20" width="200" height="50" rx="6" class="bx-key"/>
+<text x="560" y="41" class="t-c t-b">주체 B (높음)</text>
+<text x="560" y="59" class="t-c t-s">시스템 설정 서비스</text>
+<rect x="460" y="104" width="200" height="50" rx="6" class="bx-proc"/>
+<text x="560" y="125" class="t-c t-b">주체 C (낮음)</text>
+<text x="560" y="143" class="t-c t-s">임시 변환 도구</text>
+<path d="M260 74 L460 45" class="ln-bad" marker-end="url(#m23abad)"/>
+<path d="M353 52.5 L367 66.5 M353 66.5 L367 52.5" class="ln-bad"/>
+<text x="360" y="36" class="t-c t-sb">호출 거부</text>
+<path d="M260 90 L460 129" class="ln" marker-end="url(#m23a)"/>
+<text x="360" y="134" class="t-c t-s">호출 허용</text>
+</svg>
+<figcaption><b>그림 10-23</b> 호출 속성. 중간 등급의 주체가 높은 등급의 주체에게 일을 시킬 수 있다면, 쓰기 규칙을 우회해 높은 등급 객체를 대신 고치게 할 수 있다. 그래서 위쪽 주체의 호출을 금지한다.</figcaption>
+</figure>
+
+<p>위 세 규칙이 가장 엄격한 형태(엄격 무결성 정책)다. 비바에는 규칙을 느슨하게 한 변형도 있다. <strong>최저 수위(low-water mark) 정책</strong>은 낮은 등급 객체의 읽기를 허용하되, 읽고 나면 주체의 무결성 등급을 그 객체의 수준으로 <strong>내린다</strong>. <strong>링(ring) 정책</strong>은 읽기는 자유롭게 두고 쓰기만 제한한다.</p>
+<p>윈도우의 강제 무결성 통제(MIC, Mandatory Integrity Control)가 비바의 쓰기 규칙을 실제로 구현한 예다. 프로세스와 객체에 신뢰할 수 없음·낮음·중간·높음·시스템 등의 무결성 수준을 붙이고, 낮은 수준의 프로세스가 높은 수준의 객체를 수정하지 못하게 한다. 기본 정책이 No Write Up이고, 읽기·실행까지 막는 정책은 객체에 따라 선택적으로 건다. 낮은 수준으로 실행되는 웹 브라우저의 샌드박스(Sandbox) 프로세스가 침해되어도 사용자 문서나 시스템 파일을 고치기 어려운 까닭이다.</p>
+
+<table>
+<thead><tr><th>비교</th><th>BLP</th><th>비바</th></tr></thead>
+<tbody>
+<tr><th>목표</th><td>기밀성</td><td>무결성</td></tr>
+<tr><th>등급의 의미</th><td>얼마나 민감한가(비밀 등급)</td><td>얼마나 믿을 수 있는가(무결성 등급)</td></tr>
+<tr><th>단순 속성(읽기)</th><td>No Read Up</td><td>No Read Down</td></tr>
+<tr><th>스타 속성(쓰기)</th><td>No Write Down</td><td>No Write Up</td></tr>
+<tr><th>허용되는 접근</th><td>Read Down, Write Up</td><td>Read Up, Write Down</td></tr>
+<tr><th>정보 흐름</th><td>낮은 등급 → 높은 등급</td><td>높은 등급 → 낮은 등급</td></tr>
+<tr><th>추가 규칙</th><td>강한 스타 속성, 임의적 보안 속성</td><td>호출 속성</td></tr>
+<tr><th>기반</th><td colspan="2" class="c">상태 기계 모델 + 정보 흐름 모델, 래티스 구조의 등급</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>비바의 규칙은 <strong>No Read Down, No Write Up</strong>이다. BLP의 No Read Up, No Write Down과 한 글자씩 바꿔 낸다.</li>
+<li>"호출 속성"이 있는 모델은 <strong>비바</strong>뿐이다.</li>
+<li>국내 교재는 무결성의 목표를 세 가지로 정리한다. ① 비인가자의 변경 방지, ② 인가자의 부적절한 변경 방지, ③ 내부·외부 일관성 유지. 비바는 <strong>①만</strong> 다룬다. 셋을 모두 다루는 것은 클락-윌슨이다.</li>
+<li>비바는 기밀성을 보장하지 않는다. 높은 무결성의 주체가 낮은 무결성의 객체에 쓰는 것이 허용되므로 정보가 아래로 내려간다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 9 -->
+<h2 id="s9">9. 클락-윌슨 모델</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+은행이나 회계 시스템에서 무결성이 깨지는 원인은 대개 외부인이 아니라 <strong>권한이 있는 내부 직원</strong>이다. 직원이 잔액 칸에 숫자를 직접 써넣을 수 있다면 등급을 아무리 나눠도 소용이 없다. 비바의 등급 규칙은 이런 문제를 표현하지 못한다. 1987년 클락과 윌슨은 상업 환경에서 오래전부터 써 온 두 가지 관행, 곧 "장부는 정해진 절차로만 고친다"와 "한 사람이 처음부터 끝까지 처리하지 못하게 한다"를 모델로 만들었다. 클락-윌슨 모델(Clark-Wilson model)은 등급을 쓰지 않고, <strong>프로그램을 사이에 끼워</strong> 무결성을 지킨다.
+</div>
+
+<h3>구성 요소</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 292" role="img" aria-labelledby="f24t" xmlns="http://www.w3.org/2000/svg"><title id="f24t">클락-윌슨 모델의 구성 요소</title><defs><marker id="m24a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m24abad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="m24adash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="44" width="130" height="50" rx="6" class="bx-plain"/>
+<text x="85" y="65" class="t-c t-b">사용자</text>
+<text x="85" y="83" class="t-c t-s">창구 직원</text>
+<rect x="210" y="34" width="180" height="70" rx="6" class="bx-proc"/>
+<text x="300" y="65" class="t-c t-b">TP: 입금 처리</text>
+<text x="300" y="83" class="t-c t-s">인증된 프로그램</text>
+<rect x="470" y="34" width="230" height="70" rx="6" class="bx-key"/>
+<text x="585" y="65" class="t-c t-b">CDI: 계좌 잔액</text>
+<text x="585" y="83" class="t-c t-m">1,000,000 → 1,300,000</text>
+<rect x="210" y="150" width="180" height="50" rx="6" class="bx-plain"/>
+<text x="300" y="171" class="t-c t-b">UDI: 입금 전표</text>
+<text x="300" y="189" class="t-c t-s">300,000원 (미검증 입력)</text>
+<rect x="470" y="150" width="230" height="56" rx="6" class="bx-note"/>
+<text x="585" y="174" class="t-c t-b">IVP: 무결성 검증 절차</text>
+<text x="585" y="192" class="t-c t-s">전일 잔액 + 입금 − 출금 = 현재 잔액</text>
+<rect x="20" y="150" width="130" height="50" rx="6" class="bx"/>
+<text x="85" y="171" class="t-c t-b">로그 (CDI)</text>
+<text x="85" y="189" class="t-c t-s">누가·언제·무엇을</text>
+<path d="M150 69 L210 69" class="ln" marker-end="url(#m24a)"/>
+<path d="M390 69 L470 69" class="ln" marker-end="url(#m24a)"/>
+<path d="M300 150 L300 104" class="ln" marker-end="url(#m24a)"/>
+<path d="M585 150 L585 104" class="ln-dash" marker-end="url(#m24adash)"/>
+<path d="M230 104 L120 150" class="ln-dash" marker-end="url(#m24adash)"/>
+<path d="M85 44 L85 22 L600 22 L600 34" class="ln-bad" marker-end="url(#m24abad)"/>
+<path d="M195 17 L205 27 M195 27 L205 17" class="ln-bad"/>
+<text x="360" y="14" class="t-c t-sb">직접 수정 금지</text>
+<text x="360" y="240" class="t-c t-m">1,000,000 + 300,000 − 0 = 1,300,000 → IVP 통과 (유효한 상태 유지)</text>
+<text x="360" y="270" class="t-c t-s">사용자는 TP를 통해서만 CDI에 닿는다: 접근 삼중항 (사용자, TP, CDI)</text>
+</svg>
+<figcaption><b>그림 10-24</b> 은행 입금 처리의 예. 창구 직원은 잔액(CDI, Constrained Data Item)을 직접 고칠 수 없고, 입금 처리 프로그램(TP, Transformation Procedure)을 실행할 수 있을 뿐이다. TP는 미검증 입력(UDI, Unconstrained Data Item)을 검증해 받아들이고, 처리 내용을 로그에 남긴다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>요소</th><th>뜻</th><th>은행 예</th></tr></thead>
+<tbody>
+<tr><th>CDI<br>(Constrained Data Item)</th><td><strong>제약 데이터 항목</strong>. 무결성을 지켜야 하는 데이터. TP를 통해서만 바꿀 수 있다.</td><td>계좌 잔액, 거래 원장</td></tr>
+<tr><th>UDI<br>(Unconstrained Data Item)</th><td><strong>비제약 데이터 항목</strong>. 모델의 통제를 받지 않는 데이터. 주로 외부에서 들어오는 입력.</td><td>고객이 쓴 입금 전표, 화면에 입력한 금액</td></tr>
+<tr><th>TP<br>(Transformation Procedure)</th><td><strong>변환 절차</strong>. CDI를 한 유효 상태에서 다른 유효 상태로 바꾸는, 검증된 프로그램. <strong>잘 구성된 트랜잭션</strong>(well-formed transaction)을 구현한다.</td><td>입금 처리, 이체 처리 프로그램</td></tr>
+<tr><th>IVP<br>(Integrity Verification Procedure)</th><td><strong>무결성 검증 절차</strong>. CDI가 유효한 상태인지 확인한다.</td><td>일 마감 때 잔액 합계 대사</td></tr>
+</tbody>
+</table>
+
+<h3>두 가지 원칙과 접근 삼중항</h3>
+<table>
+<thead><tr><th>원칙</th><th>내용</th><th>지키는 무결성 목표</th></tr></thead>
+<tbody>
+<tr><th>잘 구성된 트랜잭션</th><td>사용자가 데이터를 임의로 조작하지 못하고, 무결성을 보존하도록 만들어진 절차(TP)로만 조작한다. 모든 변경은 기록된다.</td><td>인가자의 부적절한 변경 방지, 내부 일관성</td></tr>
+<tr><th>직무 분리</th><td>하나의 업무를 여러 단계로 나누어 서로 다른 사람이 수행하게 한다. TP를 인증한 사람은 그 TP를 실행할 수 없다.</td><td>공모(Collusion) 없이는 부정이 불가능. 외부 일관성(장부와 현실의 일치)</td></tr>
+</tbody>
+</table>
+<p>BLP와 비바의 접근 규칙은 <strong>주체–객체</strong>의 두 항이다. 클락-윌슨은 그 사이에 프로그램을 넣어 <strong>주체–프로그램–객체</strong>의 세 항으로 만든다. 이것이 <strong>접근 삼중항(access triple)</strong>이다. 시스템은 "어느 사용자가, 어느 TP를, 어느 CDI에 대해 실행할 수 있는가"의 목록을 유지하고, 목록에 있는 조합만 허용한다. 주체가 객체에 직접 접근하는 길은 없다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 200" role="img" aria-labelledby="f25t" xmlns="http://www.w3.org/2000/svg"><title id="f25t">클락-윌슨 모델의 직무 분리</title><defs><marker id="m25a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="24" class="t-c t-b">하나의 업무를 여러 TP로 쪼개어 서로 다른 사람에게 맡긴다</text>
+<rect x="20" y="50" width="180" height="60" rx="6" class="bx-plain"/>
+<text x="110" y="76" class="t-c t-b">구매 담당 김</text>
+<text x="110" y="94" class="t-c t-s">TP1: 구매 요청 작성</text>
+<rect x="270" y="50" width="180" height="60" rx="6" class="bx-plain"/>
+<text x="360" y="76" class="t-c t-b">팀장 이</text>
+<text x="360" y="94" class="t-c t-s">TP2: 요청 승인</text>
+<rect x="520" y="50" width="180" height="60" rx="6" class="bx-plain"/>
+<text x="610" y="76" class="t-c t-b">회계 담당 박</text>
+<text x="610" y="94" class="t-c t-s">TP3: 대금 지급</text>
+<path d="M200 80 L270 80" class="ln" marker-end="url(#m25a)"/>
+<path d="M450 80 L520 80" class="ln" marker-end="url(#m25a)"/>
+<rect x="110" y="140" width="500" height="44" rx="6" class="bx-cipher"/>
+<text x="360" y="167" class="t-c">한 사람이 TP1·TP2·TP3을 모두 실행 → 허용 목록에 등록할 수 없다</text>
+</svg>
+<figcaption><b>그림 10-25</b> 직무 분리. 요청·승인·지급을 한 사람이 모두 할 수 있으면 가짜 거래를 혼자 완성할 수 있다. 삼중항 목록을 만들 때부터 이런 조합을 넣지 않는다.</figcaption>
+</figure>
+
+<p>모델은 아홉 개의 규칙, 곧 인증 규칙(Certification Rule) C1~C5와 시행 규칙(Enforcement Rule) E1~E4로 정리된다. 인증 규칙(C)은 관리자가 보증해야 하는 것이고, 시행 규칙(E)은 시스템이 강제하는 것이다. 번호를 외울 필요는 없고, 각 규칙이 위의 구성 요소 가운데 무엇을 말하는지만 알아 둔다. 규칙 전체는 아래 심화 상자에 둔다.</p>
+
+<div class="deep"><strong>심화 — 클락-윌슨의 인증·시행 규칙</strong>
+<table>
+<thead><tr><th>규칙</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th>C1</th><td>IVP는 실행 시점에 모든 CDI가 유효한 상태임을 보장해야 한다.</td></tr>
+<tr><th>C2</th><td>TP는 CDI를 유효한 상태에서 유효한 상태로 바꾸는 것으로 인증되어야 한다.</td></tr>
+<tr><th>C3</th><td>허용 관계(삼중항 목록)는 직무 분리 요구를 만족해야 한다.</td></tr>
+<tr><th>C4</th><td>모든 TP는 수행 내용을 재구성할 수 있을 만큼의 정보를 추가 전용 CDI(로그)에 남겨야 한다.</td></tr>
+<tr><th>C5</th><td>UDI를 입력으로 받는 TP는 그것을 유효한 CDI로 바꾸거나, 아니면 거부해야 한다.</td></tr>
+<tr><th>E1</th><td>인증된 TP만 CDI를 조작할 수 있다.</td></tr>
+<tr><th>E2</th><td>사용자는 자신과 연결된 (TP, CDI) 조합으로만 TP를 실행할 수 있다(접근 삼중항).</td></tr>
+<tr><th>E3</th><td>시스템은 TP를 실행하려는 사용자를 인증해야 한다.</td></tr>
+<tr><th>E4</th><td>TP와 허용 관계를 인증·변경할 수 있는 사람만 목록을 바꿀 수 있고, 그 사람은 해당 TP를 실행할 수 없다.</td></tr>
+</tbody>
+</table>
+<p>짝을 지어 읽으면 구조가 보인다. C1·C2가 "IVP와 TP가 올바르다"고 사람이 보증하면, E1·E2가 "그 TP로만, 허락된 사용자만" 고치도록 시스템이 강제한다. C3·E4는 직무 분리, E3은 사용자 인증(User Authentication), C4는 감사 기록을 맡는다. C5는 외부 입력(UDI)을 받아들이는 문을 규정한다. 무결성 등급만으로 주체와 객체를 나누는 비바 모델에는 낮은 무결성 입력을 검증해 높은 무결성 데이터로 올리는 장치가 따로 없다. 클락-윌슨은 검증하는 TP를 거치면 이를 허용한다는 점에서 상업 환경에 더 맞는다.</p>
+</div>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>클락-윌슨은 <strong>무결성</strong> 모델이고 <strong>상업용</strong>이다. 등급(레이블)을 쓰지 않는다.</li>
+<li>"잘 구성된 트랜잭션", "직무 분리", "접근 삼중항", "CDI·TP·IVP" 가운데 하나라도 보이면 클락-윌슨이다.</li>
+<li>CDI는 무결성 보호 <strong>대상</strong>, UDI는 보호 대상이 <strong>아닌</strong> 입력이다. CDI를 검증하는 것은 IVP, 변경하는 것은 TP다. 약어의 뜻을 바꿔 낸다.</li>
+<li>무결성의 세 목표를 <strong>모두</strong> 다루는 모델은 클락-윌슨이다(비바는 첫째만).</li>
+</ul>
+</div>
+
+<!-- ====================================================== 10 -->
+<h2 id="s10">10. 만리장성(브루어-내시) 모델</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+컨설팅 회사, 회계 법인, 법무 법인, 투자 은행은 서로 경쟁하는 회사들을 동시에 고객으로 둔다. A은행의 내부 자료를 본 컨설턴트가 경쟁사인 B은행의 자문까지 맡으면, 의도하지 않아도 한쪽의 정보가 다른 쪽에 이익이 되도록 쓰일 수 있다. 이것이 <strong>이해 충돌(conflict of interest)</strong>이다. 이 문제는 등급으로 풀 수 없다. 두 은행의 자료는 등급이 같고, 컨설턴트는 어느 쪽이든 볼 자격이 있기 때문이다. 문제는 "둘 다" 보는 것이다. 1989년 브루어와 내시가 제안한 만리장성 모델(Chinese Wall model)은 접근 권한을 고정해 두지 않고, <strong>그 사람이 지금까지 무엇을 보았는가</strong>에 따라 바꾼다.
+</div>
+
+<h3>자료의 세 단계 구조</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 278" role="img" aria-labelledby="f26t" xmlns="http://www.w3.org/2000/svg"><title id="f26t">만리장성 모델의 자료 구조</title><defs></defs>
+<text x="360" y="20" class="t-c t-b">객체 → 회사 데이터 집합 → 이해 충돌 클래스</text>
+<rect x="20" y="36" width="400" height="204" rx="6" class="bx"/>
+<text x="220" y="58" class="t-c t-b">이해 충돌 클래스: 은행</text>
+<rect x="35" y="72" width="115" height="154" rx="6" class="bx-plain"/>
+<text x="92.5" y="94" class="t-c t-b">A은행</text>
+<rect x="47" y="106" width="91" height="34" rx="6" class="bx-note"/>
+<text x="92.5" y="128" class="t-c t-s">여신 자료</text>
+<rect x="47" y="148" width="91" height="34" rx="6" class="bx-note"/>
+<text x="92.5" y="170" class="t-c t-s">감사 보고</text>
+<rect x="47" y="190" width="91" height="26" rx="6" class="bx-proc"/>
+<text x="92.5" y="208" class="t-c t-s">공시 자료</text>
+<rect x="162.5" y="72" width="115" height="154" rx="6" class="bx-plain"/>
+<text x="220" y="94" class="t-c t-b">B은행</text>
+<rect x="174.5" y="106" width="91" height="34" rx="6" class="bx-note"/>
+<text x="220" y="128" class="t-c t-s">여신 자료</text>
+<rect x="174.5" y="148" width="91" height="34" rx="6" class="bx-note"/>
+<text x="220" y="170" class="t-c t-s">감사 보고</text>
+<rect x="174.5" y="190" width="91" height="26" rx="6" class="bx-proc"/>
+<text x="220" y="208" class="t-c t-s">공시 자료</text>
+<rect x="290" y="72" width="115" height="154" rx="6" class="bx-plain"/>
+<text x="347.5" y="94" class="t-c t-b">C은행</text>
+<rect x="302" y="106" width="91" height="34" rx="6" class="bx-note"/>
+<text x="347.5" y="128" class="t-c t-s">여신 자료</text>
+<rect x="302" y="148" width="91" height="34" rx="6" class="bx-note"/>
+<text x="347.5" y="170" class="t-c t-s">감사 보고</text>
+<rect x="302" y="190" width="91" height="26" rx="6" class="bx-proc"/>
+<text x="347.5" y="208" class="t-c t-s">공시 자료</text>
+<rect x="450" y="36" width="250" height="204" rx="6" class="bx"/>
+<text x="575" y="58" class="t-c t-b">이해 충돌 클래스: 정유</text>
+<rect x="463" y="72" width="107" height="154" rx="6" class="bx-plain"/>
+<text x="516.5" y="94" class="t-c t-b">X정유</text>
+<rect x="471" y="106" width="91" height="34" rx="6" class="bx-note"/>
+<text x="516.5" y="128" class="t-c t-s">원가 자료</text>
+<rect x="471" y="148" width="91" height="34" rx="6" class="bx-note"/>
+<text x="516.5" y="170" class="t-c t-s">투자 계획</text>
+<rect x="471" y="190" width="91" height="26" rx="6" class="bx-proc"/>
+<text x="516.5" y="208" class="t-c t-s">공시 자료</text>
+<rect x="580" y="72" width="107" height="154" rx="6" class="bx-plain"/>
+<text x="633.5" y="94" class="t-c t-b">Y정유</text>
+<rect x="588" y="106" width="91" height="34" rx="6" class="bx-note"/>
+<text x="633.5" y="128" class="t-c t-s">원가 자료</text>
+<rect x="588" y="148" width="91" height="34" rx="6" class="bx-note"/>
+<text x="633.5" y="170" class="t-c t-s">투자 계획</text>
+<rect x="588" y="190" width="91" height="26" rx="6" class="bx-proc"/>
+<text x="633.5" y="208" class="t-c t-s">공시 자료</text>
+<text x="360" y="264" class="t-c t-s">같은 클래스 안의 회사는 서로 경쟁자다. 공시 자료처럼 정제된 정보는 누구나 볼 수 있다.</text>
+</svg>
+<figcaption><b>그림 10-26</b> 만리장성 모델의 세 단계. 개별 문서(객체)는 회사 데이터 집합에 속하고, 경쟁 관계인 회사들의 데이터 집합이 하나의 이해 충돌 클래스(COI class, Conflict of Interest Class)를 이룬다.</figcaption>
+</figure>
+
+<h3>접근 이력에 따라 벽이 세워지는 과정</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 322" role="img" aria-labelledby="f27t" xmlns="http://www.w3.org/2000/svg"><title id="f27t">만리장성 모델의 접근 판정 과정</title><defs><marker id="m27a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m27abad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="115" y="26" class="t-c t-b">컨설턴트 김의 읽기 요청</text>
+<text x="345" y="26" class="t-c t-b">그 시점의 접근 이력</text>
+<text x="590" y="26" class="t-c t-b">판정</text>
+<rect x="20" y="40" width="190" height="44" rx="6" class="bx-plain"/>
+<text x="115" y="67" class="t-c">① A은행 여신 자료</text>
+<rect x="250" y="40" width="190" height="44" rx="6" class="bx"/>
+<text x="345" y="67" class="t-c">없음</text>
+<rect x="480" y="40" width="220" height="44" rx="6" class="bx-proc"/>
+<text x="590" y="67" class="t-c">허용 — 첫 접근은 자유</text>
+<path d="M210 62 L250 62" class="ln" marker-end="url(#m27a)"/>
+<path d="M440 62 L480 62" class="ln" marker-end="url(#m27a)"/>
+<rect x="20" y="96" width="190" height="44" rx="6" class="bx-plain"/>
+<text x="115" y="123" class="t-c">② X정유 원가 자료</text>
+<rect x="250" y="96" width="190" height="44" rx="6" class="bx"/>
+<text x="345" y="123" class="t-c">A은행</text>
+<rect x="480" y="96" width="220" height="44" rx="6" class="bx-proc"/>
+<text x="590" y="123" class="t-c">허용 — 다른 클래스</text>
+<path d="M210 118 L250 118" class="ln" marker-end="url(#m27a)"/>
+<path d="M440 118 L480 118" class="ln" marker-end="url(#m27a)"/>
+<rect x="20" y="152" width="190" height="44" rx="6" class="bx-plain"/>
+<text x="115" y="179" class="t-c">③ B은행 여신 자료</text>
+<rect x="250" y="152" width="190" height="44" rx="6" class="bx"/>
+<text x="345" y="179" class="t-c">A은행, X정유</text>
+<rect x="480" y="152" width="220" height="44" rx="6" class="bx-cipher"/>
+<text x="590" y="179" class="t-c">거부 — A은행과 같은 클래스</text>
+<path d="M210 174 L250 174" class="ln" marker-end="url(#m27a)"/>
+<path d="M440 174 L480 174" class="ln-bad" marker-end="url(#m27abad)"/>
+<rect x="20" y="208" width="190" height="44" rx="6" class="bx-plain"/>
+<text x="115" y="235" class="t-c">④ A은행 감사 보고</text>
+<rect x="250" y="208" width="190" height="44" rx="6" class="bx"/>
+<text x="345" y="235" class="t-c">A은행, X정유</text>
+<rect x="480" y="208" width="220" height="44" rx="6" class="bx-proc"/>
+<text x="590" y="235" class="t-c">허용 — 이미 본 회사</text>
+<path d="M210 230 L250 230" class="ln" marker-end="url(#m27a)"/>
+<path d="M440 230 L480 230" class="ln" marker-end="url(#m27a)"/>
+<rect x="20" y="264" width="190" height="44" rx="6" class="bx-plain"/>
+<text x="115" y="291" class="t-c">⑤ Y정유 원가 자료</text>
+<rect x="250" y="264" width="190" height="44" rx="6" class="bx"/>
+<text x="345" y="291" class="t-c">A은행, X정유</text>
+<rect x="480" y="264" width="220" height="44" rx="6" class="bx-cipher"/>
+<text x="590" y="291" class="t-c">거부 — X정유와 같은 클래스</text>
+<path d="M210 286 L250 286" class="ln" marker-end="url(#m27a)"/>
+<path d="M440 286 L480 286" class="ln-bad" marker-end="url(#m27abad)"/>
+</svg>
+<figcaption><b>그림 10-27</b> 컨설턴트 한 사람의 요청을 시간 순서로 따라간 것. A은행 자료를 보는 순간 B은행·C은행 앞에, X정유 자료를 보는 순간 Y정유 앞에 벽이 생긴다. 같은 요청이라도 이력에 따라 결과가 달라진다.</figcaption>
+</figure>
+
+<ol class="steps">
+<li>처음에는 어떤 회사의 자료든 자유롭게 고를 수 있다. 이력이 비어 있기 때문이다.</li>
+<li>A은행 자료를 본 뒤에도 정유 클래스의 자료는 볼 수 있다. 은행과 정유사는 경쟁 관계가 아니다.</li>
+<li>B은행은 A은행과 <strong>같은 이해 충돌 클래스</strong>의 <strong>다른 회사</strong>다. 접근이 거부된다.</li>
+<li>A은행의 다른 문서는 계속 볼 수 있다. 이미 벽 안쪽에 있는 회사다.</li>
+<li>X정유를 이미 보았으므로 같은 클래스의 Y정유는 거부된다.</li>
+</ol>
+<p>읽기 규칙을 한 줄로 쓰면 다음과 같다. 주체가 객체를 읽을 수 있는 경우는 ① 그 객체가 주체가 이미 접근한 회사의 데이터 집합에 속하거나, ② 주체가 아직 한 번도 접근하지 않은 이해 충돌 클래스에 속하거나, ③ 정제된(sanitized) 공개 정보일 때다.</p>
+
+<h3>쓰기 규칙: 간접 유출을 막는다</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 256" role="img" aria-labelledby="f28t" xmlns="http://www.w3.org/2000/svg"><title id="f28t">만리장성 모델의 쓰기 규칙</title><defs><marker id="m28a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m28abad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="30" width="150" height="50" rx="6" class="bx-key"/>
+<text x="95" y="60" class="t-c">A은행 자료</text>
+<rect x="230" y="27" width="170" height="56" rx="6" class="bx-plain"/>
+<text x="315" y="51" class="t-c t-b">컨설턴트 김</text>
+<text x="315" y="69" class="t-c t-s">이력: A은행, X정유</text>
+<rect x="470" y="30" width="150" height="50" rx="6" class="bx-plain"/>
+<text x="545" y="60" class="t-c">X정유 자료</text>
+<rect x="230" y="164" width="170" height="56" rx="6" class="bx-plain"/>
+<text x="315" y="188" class="t-c t-b">컨설턴트 이</text>
+<text x="315" y="206" class="t-c t-s">이력: B은행, X정유</text>
+<rect x="20" y="167" width="150" height="50" rx="6" class="bx-cipher"/>
+<text x="95" y="188" class="t-c t-b">B은행</text>
+<text x="95" y="206" class="t-c t-s">A은행의 경쟁사</text>
+<path d="M170 55 L230 55" class="ln" marker-end="url(#m28a)"/>
+<text x="200" y="47" class="t-c t-s">읽기</text>
+<path d="M400 55 L470 55" class="ln-bad" marker-end="url(#m28abad)"/>
+<path d="M429 49 L441 61 M429 61 L441 49" class="ln-bad"/>
+<text x="435" y="40" class="t-c t-sb">쓰기 거부</text>
+<path d="M545 80 L545 192 L400 192" class="ln-bad-dash" marker-end="url(#m28abad)"/>
+<path d="M230 192 L170 192" class="ln-bad-dash" marker-end="url(#m28abad)"/>
+<text x="535" y="120" class="t-e t-sb">쓰기를 막지 않으면</text>
+<text x="535" y="138" class="t-e t-sb">A은행 정보가 X정유 자료를 거쳐</text>
+<text x="535" y="156" class="t-e t-sb">B은행 담당자에게 간다</text>
+<text x="360" y="246" class="t-c t-s">쓰기 허용 조건: 주체가 읽을 수 있는 미정제 자료가 모두 쓰려는 회사의 것일 때</text>
+</svg>
+<figcaption><b>그림 10-28</b> 읽기 규칙만으로는 두 사람을 거치는 간접 유출을 막지 못한다. 김이 A은행에서 읽은 내용을 X정유 자료에 적으면, X정유와 B은행을 함께 담당하는 이가 그것을 읽을 수 있다. 그래서 다른 회사의 미정제 정보를 읽은 적이 있는 주체는 쓰지 못한다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>항목</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th>다른 이름</th><td>브루어-내시(Brewer-Nash) 모델, 중국인 벽 모델</td></tr>
+<tr><th>목표</th><td><strong>이해 충돌 방지</strong>. 경쟁 관계에 있는 회사 사이의 정보 흐름 차단.</td></tr>
+<tr><th>핵심 특징</th><td>접근 권한이 주체의 <strong>과거 접근 이력에 따라 동적으로</strong> 바뀐다. 처음에는 자유롭게 선택하지만, 선택한 뒤에는 벽이 생긴다.</td></tr>
+<tr><th>기반</th><td>정보 흐름 모델</td></tr>
+<tr><th>사용처</th><td>컨설팅, 회계 감사, 법률 자문, 투자 은행의 자문 부서와 매매 부서 사이</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>"이해 충돌", "경쟁 회사", "컨설턴트·감사인", "과거 접근 이력에 따라 동적으로 변하는 접근통제"가 나오면 만리장성이다.</li>
+<li>같은 이해 충돌 클래스의 <strong>다른 회사</strong>만 막힌다. <strong>다른 클래스</strong>의 회사와, <strong>이미 접근한 회사</strong>의 다른 자료는 허용된다.</li>
+<li>직무 분리(한 업무를 여러 사람에게 쪼갬)는 클락-윌슨, 이해 충돌(한 사람이 경쟁자 정보를 함께 가짐)은 만리장성이다. 둘을 바꿔 낸다.</li>
+<li>만리장성 모델을 기밀성 모델로 분류하는 교재와, 클락-윌슨과 함께 상업용 무결성 모델 쪽에 묶는 교재가 있다. 원 논문은 상업 정책을 위한 강제적 통제로 제시했다고 소개된다. 어느 쪽이든 시험에서 정답을 가르는 열쇠말은 <strong>이해 충돌</strong>이다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 11 -->
+<h2 id="s11">11. 접근통제 행렬 계열: 그레이엄-데닝·HRU·Take-Grant</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+접근통제 행렬은 "지금 누가 무엇을 할 수 있는가"라는 한 순간의 상태만 보여 준다. 그런데 권한은 계속 바뀐다. 소유자가 권한을 주고, 받은 사람이 또 넘겨주고, 새 파일이 생기고 지워진다. 그렇다면 "지금은 안전하지만, 이런 변경을 거듭한 끝에 철수가 급여 파일을 읽게 되는 일이 생길 수 있는가"를 물어야 한다. 접근통제 행렬 계열의 모델은 <strong>권한이 어떻게 생성·전달·삭제되는가</strong>를 규칙으로 정하고, 그 규칙 아래에서 권한 누출이 일어날 수 있는지를 따진다. BLP와 비바가 등급 사이의 정보 흐름을 다룬다면, 이 모델들은 <strong>권한 자체의 흐름</strong>을 다룬다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 215" role="img" aria-labelledby="f29t" xmlns="http://www.w3.org/2000/svg"><title id="f29t">접근통제 행렬의 상태 전이</title><defs><marker id="m29a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="145" y="36" class="t-c t-b">명령 전 상태</text>
+<rect x="20" y="50" width="60" height="40" rx="0" class="bx"/>
+<rect x="80" y="50" width="95" height="40" rx="0" class="bx"/>
+<text x="127.5" y="75" class="t-c t-b">급여.xls</text>
+<rect x="175" y="50" width="95" height="40" rx="0" class="bx"/>
+<text x="222.5" y="75" class="t-c t-b">공지.txt</text>
+<rect x="20" y="90" width="60" height="40" rx="0" class="bx"/>
+<text x="50" y="115" class="t-c t-b">영희</text>
+<rect x="80" y="90" width="95" height="40" rx="0" class="bx-plain"/>
+<text x="127.5" y="115" class="t-c">own, r, w</text>
+<rect x="175" y="90" width="95" height="40" rx="0" class="bx-plain"/>
+<text x="222.5" y="115" class="t-c">r</text>
+<rect x="20" y="130" width="60" height="40" rx="0" class="bx"/>
+<text x="50" y="155" class="t-c t-b">철수</text>
+<rect x="80" y="130" width="95" height="40" rx="0" class="bx-plain"/>
+<text x="127.5" y="155" class="t-c">—</text>
+<rect x="175" y="130" width="95" height="40" rx="0" class="bx-plain"/>
+<text x="222.5" y="155" class="t-c">r, w</text>
+<text x="575" y="36" class="t-c t-b">명령 후 상태</text>
+<rect x="450" y="50" width="60" height="40" rx="0" class="bx"/>
+<rect x="510" y="50" width="95" height="40" rx="0" class="bx"/>
+<text x="557.5" y="75" class="t-c t-b">급여.xls</text>
+<rect x="605" y="50" width="95" height="40" rx="0" class="bx"/>
+<text x="652.5" y="75" class="t-c t-b">공지.txt</text>
+<rect x="450" y="90" width="60" height="40" rx="0" class="bx"/>
+<text x="480" y="115" class="t-c t-b">영희</text>
+<rect x="510" y="90" width="95" height="40" rx="0" class="bx-plain"/>
+<text x="557.5" y="115" class="t-c">own, r, w</text>
+<rect x="605" y="90" width="95" height="40" rx="0" class="bx-plain"/>
+<text x="652.5" y="115" class="t-c">r</text>
+<rect x="450" y="130" width="60" height="40" rx="0" class="bx"/>
+<text x="480" y="155" class="t-c t-b">철수</text>
+<rect x="510" y="130" width="95" height="40" rx="0" class="bx-key"/>
+<text x="557.5" y="155" class="t-c">r</text>
+<rect x="605" y="130" width="95" height="40" rx="0" class="bx-plain"/>
+<text x="652.5" y="155" class="t-c">r, w</text>
+<rect x="300" y="80" width="120" height="60" rx="6" class="bx-proc"/>
+<text x="360" y="106" class="t-c t-b">읽기 권한 부여</text>
+<text x="360" y="124" class="t-c t-s">영희 → 철수</text>
+<path d="M270 110 L300 110" class="ln" marker-end="url(#m29a)"/>
+<path d="M420 110 L450 110" class="ln" marker-end="url(#m29a)"/>
+<text x="360" y="196" class="t-c t-s">조건: 요청자 영희가 급여.xls의 소유자(own)인가? → 참이면 A[철수, 급여.xls]에 r을 넣는다</text>
+</svg>
+<figcaption><b>그림 10-29</b> 보호 명령 하나가 접근통제 행렬을 한 상태에서 다음 상태로 바꾼다. 명령은 "조건 검사 + 행렬의 칸을 고치는 기본 연산"으로 이루어진다.</figcaption>
+</figure>
+
+<h3>그레이엄-데닝 모델</h3>
+<p><strong>그레이엄-데닝 모델(Graham-Denning model)</strong>은 주체, 객체, 권한의 집합과 접근통제 행렬을 놓고, 주체와 객체를 안전하게 만들고 지우는 방법, 권한을 안전하게 주고 거두는 방법을 <strong>여덟 가지 보호 규칙(명령)</strong>으로 정의했다. 각 객체에는 소유자(owner), 각 주체에는 통제자(controller)가 있으며, 규칙마다 "누가 이 명령을 실행할 수 있는가"의 조건이 붙는다.</p>
+<table>
+<thead><tr><th>분류</th><th>여덟 가지 규칙</th></tr></thead>
+<tbody>
+<tr><th>객체</th><td>객체 생성, 객체 삭제</td></tr>
+<tr><th>주체</th><td>주체 생성, 주체 삭제</td></tr>
+<tr><th>권한</th><td>접근 권한 읽기(조회), 접근 권한 부여(grant), 접근 권한 삭제(delete), 접근 권한 전달(transfer)</td></tr>
+</tbody>
+</table>
+
+<h3>HRU 모델</h3>
+<p><strong>HRU 모델(Harrison-Ruzzo-Ullman model)</strong>은 그레이엄-데닝 모델을 일반화했다. 접근통제 행렬을 바꾸는 <strong>여섯 가지 기본 연산</strong>을 정하고, 이 연산들을 조건문과 묶은 <strong>명령(command)</strong>으로 시스템의 모든 권한 변경을 표현한다.</p>
+<table>
+<thead><tr><th>기본 연산</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><td><code>enter r into A[s, o]</code></td><td>행렬의 (s, o) 칸에 권한 r을 넣는다</td></tr>
+<tr><td><code>delete r from A[s, o]</code></td><td>(s, o) 칸에서 권한 r을 뺀다</td></tr>
+<tr><td><code>create subject s</code> / <code>destroy subject s</code></td><td>주체(행과 열)를 만든다 / 없앤다</td></tr>
+<tr><td><code>create object o</code> / <code>destroy object o</code></td><td>객체(열)를 만든다 / 없앤다</td></tr>
+</tbody>
+</table>
+<pre><code>command CONFER_read(owner, friend, file)
+    if own in A[owner, file]
+    then enter r into A[friend, file]
+end</code></pre>
+<ul>
+<li>첫 줄은 명령의 이름과 매개변수다. 소유자, 권한을 받을 사람, 대상 파일을 받는다.</li>
+<li><code>if own in A[owner, file]</code>은 조건이다. 요청자가 그 파일의 소유 권한을 가지고 있어야 한다.</li>
+<li><code>enter r into A[friend, file]</code>이 기본 연산이다. 그림 10-29에서 철수의 칸에 r이 생긴 것이 이 한 줄의 결과다.</li>
+</ul>
+<p>HRU가 던진 질문은 <strong>안전성 문제(safety problem)</strong>다. "어떤 초기 상태에서 출발해 명령을 거듭 실행했을 때, 특정 권한이 원래 없던 칸에 새어 들어갈 수 있는가." HRU는 일반적인 경우 이 문제가 <strong>결정 불가능(undecidable)</strong>하다는 것을 보였다. 명령 하나가 기본 연산 하나만 가지도록 제한한 경우처럼 조건을 좁혀야 답을 구할 수 있다. 그 경우에도 결정은 가능하지만 NP-완전이라 효율적으로 풀리지는 않는다.</p>
+
+<div class="deep"><strong>심화 — HRU 안전성 문제가 결정 불가능한 이유</strong>
+<p>증명의 뼈대는 환원이다. 임의의 튜링 기계(Turing Machine)를 접근통제 행렬로 부호화한다. 테이프 칸 하나를 주체 하나로, 칸에 적힌 기호와 헤드 위치·기계 상태를 그 칸의 권한으로, 칸 사이의 순서를 "다음 칸"을 뜻하는 권한으로 나타내고, 기계의 전이 규칙 하나하나를 HRU 명령으로 옮긴다. 그러면 "기계가 정지 상태에 도달한다"가 "정지 상태를 뜻하는 권한이 어느 칸에 새어 들어간다"와 같아진다. 정지 문제(Halting Problem)는 결정 불가능하므로, 이를 품을 수 있는 안전성 문제도 일반적으로는 결정 불가능하다.</p>
+<p>명령마다 기본 연산이 하나뿐인 단일 연산(Mono-operational) 시스템에서는 안전성 문제가 결정 가능하지만 NP-완전이다. 반면 Take-Grant는 규칙 네 개가 고정되어 있고 권한 전파를 그래프의 경로로 바꿔 볼 수 있어, 그래프 크기에 비례하는 시간에 판정된다. 규칙을 마음대로 정의할 수 있는 표현력과 분석 가능성이 서로 맞바뀐다는 것이 이 절의 요점이다.</p>
+</div>
+
+<h3>Take-Grant 모델</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 240" role="img" aria-labelledby="f30t" xmlns="http://www.w3.org/2000/svg"><title id="f30t">Take-Grant 모델의 take 규칙과 grant 규칙</title><defs><marker id="m30a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m30abad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="24" class="t-c t-b">take: 남이 가진 권한을 가져온다</text>
+<circle cx="60" cy="90" r="18" class="bx-plain"/>
+<text x="60" y="95" class="t-c t-b">S</text>
+<circle cx="180" cy="90" r="18" class="bx-plain"/>
+<text x="180" y="95" class="t-c t-b">Y</text>
+<circle cx="300" cy="90" r="18" class="bx-key"/>
+<text x="300" y="95" class="t-c t-b">Z</text>
+<path d="M78 90 L162 90" class="ln" marker-end="url(#m30a)"/>
+<text x="120" y="82" class="t-c t-b">t</text>
+<path d="M198 90 L282 90" class="ln" marker-end="url(#m30a)"/>
+<text x="240" y="82" class="t-c t-b">r</text>
+<path d="M60 108 L60 150 L300 150 L300 108" class="ln-bad-dash" marker-end="url(#m30abad)"/>
+<text x="180" y="168" class="t-c t-sb">새로 생기는 간선: S → Z (r)</text>
+<text x="180" y="204" class="t-c t-s">S가 Y에 대해 t 권한을 가지면</text>
+<text x="180" y="222" class="t-c t-s">Y가 Z에 대해 가진 r을 자기 것으로 만든다</text>
+<path d="M360 10 L360 230" class="ln-thin"/>
+<text x="540" y="24" class="t-c t-b">grant: 내가 가진 권한을 남에게 준다</text>
+<circle cx="420" cy="90" r="18" class="bx-plain"/>
+<text x="420" y="95" class="t-c t-b">Y</text>
+<circle cx="540" cy="90" r="18" class="bx-plain"/>
+<text x="540" y="95" class="t-c t-b">S</text>
+<circle cx="660" cy="90" r="18" class="bx-key"/>
+<text x="660" y="95" class="t-c t-b">Z</text>
+<path d="M522 90 L438 90" class="ln" marker-end="url(#m30a)"/>
+<text x="480" y="82" class="t-c t-b">g</text>
+<path d="M558 90 L642 90" class="ln" marker-end="url(#m30a)"/>
+<text x="600" y="82" class="t-c t-b">r</text>
+<path d="M420 108 L420 150 L660 150 L660 108" class="ln-bad-dash" marker-end="url(#m30abad)"/>
+<text x="540" y="168" class="t-c t-sb">새로 생기는 간선: Y → Z (r)</text>
+<text x="540" y="204" class="t-c t-s">S가 Y에 대해 g 권한을 가지면</text>
+<text x="540" y="222" class="t-c t-s">자기가 Z에 대해 가진 r을 Y에게 나눠 준다</text>
+</svg>
+<figcaption><b>그림 10-30</b> Take-Grant 모델(Take-Grant Model)은 주체와 객체를 점으로, 권한을 방향 있는 간선으로 그린다. 실선은 규칙 적용 전부터 있던 권한이고, 점선은 규칙을 적용해 새로 생긴 권한이다.</figcaption>
+</figure>
+
+<p><strong>Take-Grant 모델</strong>은 접근통제 행렬을 <strong>방향 그래프</strong>로 바꿔 그린다. 주체와 객체가 점, 권한이 화살표다. 그래프를 고쳐 쓰는 규칙은 넷뿐이다.</p>
+<table>
+<thead><tr><th>규칙</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th>take</th><td>다른 점에 대해 t 권한을 가진 주체는, 그 점이 가진 권한을 가져올 수 있다.</td></tr>
+<tr><th>grant</th><td>다른 점에 대해 g 권한을 가진 주체는, 자기가 가진 권한을 그 점에 줄 수 있다.</td></tr>
+<tr><th>create</th><td>주체는 새 점을 만들고 그 점에 대한 권한을 가질 수 있다.</td></tr>
+<tr><th>remove</th><td>주체는 자기가 다른 점에 대해 가진 권한을 없앨 수 있다.</td></tr>
+</tbody>
+</table>
+<p>규칙이 단순한 덕분에, HRU와 달리 "이 주체가 저 객체의 권한을 얻을 수 있는가"를 <strong>효율적으로 판정할 수 있다</strong>(그래프 크기에 비례하는 시간). 권한이 어떤 경로로 퍼질 수 있는지를 분석하는 도구로 쓰인다.</p>
+
+<table>
+<thead><tr><th>모델</th><th>표현</th><th>핵심</th><th>숫자</th></tr></thead>
+<tbody>
+<tr><th>접근통제 행렬</th><td>주체 × 객체의 표</td><td>한 시점의 권한 상태. DAC의 기본 표현</td><td>—</td></tr>
+<tr><th>그레이엄-데닝</th><td>접근통제 행렬 + 보호 규칙</td><td>주체·객체의 안전한 생성·삭제, 권한의 부여·전달·삭제</td><td>규칙 8개</td></tr>
+<tr><th>HRU</th><td>접근통제 행렬 + 명령</td><td>안전성 문제. 일반적으로 결정 불가능</td><td>기본 연산 6개</td></tr>
+<tr><th>Take-Grant</th><td>방향 그래프</td><td>권한의 전파 경로 분석. 안전성 판정 가능</td><td>규칙 4개</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>이 계열은 기밀성·무결성 등급 모델이 아니다. <strong>권한의 생성·전달·삭제</strong>를 다룬다.</li>
+<li>그레이엄-데닝 = 8개 규칙, HRU = 6개 기본 연산, Take-Grant = 4개 규칙(take, grant, create, remove).</li>
+<li>Take-Grant는 <strong>방향 그래프</strong>를 쓴다는 점이 식별 단서다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 12 -->
+<h2 id="s12">12. 은닉 채널</h2>
+
+<div class="motive"><strong>왜 문제가 되나</strong>
+BLP는 "높은 등급의 주체가 낮은 등급의 객체에 쓰지 못한다"고 정했다. 그런데 이 규칙이 보는 것은 파일 쓰기 같은 <strong>정상적인 통신 수단</strong>뿐이다. 시스템에는 원래 통신하라고 만든 것이 아닌데도 양쪽이 함께 관찰할 수 있는 것들이 있다. 파일이 잠겨 있는지, 디스크가 가득 찼는지, 응답이 얼마나 걸렸는지 같은 것이다. 높은 등급에 심어진 트로이 목마가 이런 것을 조작하고, 낮은 등급의 공범이 그것을 관찰하면, 접근통제 규칙을 하나도 어기지 않고 정보를 내려보낼 수 있다. 이것이 <strong>은닉 채널(covert channel)</strong>이다. 램슨이 1973년 "가둠 문제(confinement problem)"로 처음 제기했다.
+</div>
+
+<p>은닉 채널은 <strong>보안 정책(Security Policy)을 위반하는 방향으로 정보를 전달하는, 설계 의도에 없던 통신 경로</strong>다. 성립하려면 ① 보내는 쪽과 받는 쪽이 함께 접근하거나 관찰할 수 있는 공유 자원이 있고, ② 보내는 쪽이 그 자원의 상태를 바꿀 수 있으며, ③ 받는 쪽이 그 변화를 알아챌 수 있어야 한다.</p>
+
+<h3>은닉 저장 채널</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="f31t" xmlns="http://www.w3.org/2000/svg"><title id="f31t">은닉 저장 채널의 예</title><defs><marker id="m31a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m31abad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="m31adash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="400" y="22" class="t-c t-sb">파일 쓰기로 직접 보내는 길은 No Write Down으로 차단</text>
+<path d="M120 50 L120 30 L600 30 L600 50" class="ln-bad" marker-end="url(#m31abad)"/>
+<path d="M193 23 L207 37 M193 37 L207 23" class="ln-bad"/>
+<rect x="20" y="50" width="200" height="50" rx="6" class="bx-key"/>
+<text x="120" y="71" class="t-c t-b">고등급 프로세스</text>
+<text x="120" y="89" class="t-c t-s">비밀 값 1011 보유</text>
+<rect x="270" y="50" width="180" height="50" rx="6" class="bx"/>
+<text x="360" y="71" class="t-c t-b">공유 파일의 잠금</text>
+<text x="360" y="89" class="t-c t-s">양쪽이 다 볼 수 있는 상태</text>
+<rect x="500" y="50" width="200" height="50" rx="6" class="bx-plain"/>
+<text x="600" y="71" class="t-c t-b">저등급 프로세스</text>
+<text x="600" y="89" class="t-c t-s">잠금 시도의 성패만 관찰</text>
+<path d="M220 75 L270 75" class="ln" marker-end="url(#m31a)"/>
+<path d="M500 75 L450 75" class="ln-dash" marker-end="url(#m31adash)"/>
+<text x="20" y="148" class="t-sk">고등급이 한 일</text>
+<rect x="150" y="126" width="120" height="34" rx="6" class="bx-key"/>
+<text x="210" y="148" class="t-c">잠금</text>
+<rect x="290" y="126" width="120" height="34" rx="6" class="bx-key"/>
+<text x="350" y="148" class="t-c">해제</text>
+<rect x="430" y="126" width="120" height="34" rx="6" class="bx-key"/>
+<text x="490" y="148" class="t-c">잠금</text>
+<rect x="570" y="126" width="120" height="34" rx="6" class="bx-key"/>
+<text x="630" y="148" class="t-c">잠금</text>
+<text x="20" y="192" class="t-sk">저등급이 본 것</text>
+<rect x="150" y="170" width="120" height="34" rx="6" class="bx-plain"/>
+<text x="210" y="192" class="t-c">실패</text>
+<rect x="290" y="170" width="120" height="34" rx="6" class="bx-plain"/>
+<text x="350" y="192" class="t-c">성공</text>
+<rect x="430" y="170" width="120" height="34" rx="6" class="bx-plain"/>
+<text x="490" y="192" class="t-c">실패</text>
+<rect x="570" y="170" width="120" height="34" rx="6" class="bx-plain"/>
+<text x="630" y="192" class="t-c">실패</text>
+<text x="20" y="236" class="t-sk">읽어 낸 비트</text>
+<rect x="150" y="214" width="120" height="34" rx="6" class="bx-cipher"/>
+<text x="210" y="236" class="t-c t-b">1</text>
+<rect x="290" y="214" width="120" height="34" rx="6" class="bx-cipher"/>
+<text x="350" y="236" class="t-c t-b">0</text>
+<rect x="430" y="214" width="120" height="34" rx="6" class="bx-cipher"/>
+<text x="490" y="236" class="t-c t-b">1</text>
+<rect x="570" y="214" width="120" height="34" rx="6" class="bx-cipher"/>
+<text x="630" y="236" class="t-c t-b">1</text>
+<text x="210" y="120" class="t-c t-s">시각 t1</text>
+<text x="350" y="120" class="t-c t-s">시각 t2</text>
+<text x="490" y="120" class="t-c t-s">시각 t3</text>
+<text x="630" y="120" class="t-c t-s">시각 t4</text>
+</svg>
+<figcaption><b>그림 10-31</b> 저장 채널. 고등급 프로세스가 공유 파일을 잠그면 1, 풀면 0이다. 저등급 프로세스는 같은 파일의 잠금을 시도해 보고 성공·실패로 비트를 읽는다. 파일의 내용은 한 글자도 쓰이지 않았다.</figcaption>
+</figure>
+
+<p><strong>은닉 저장 채널(covert storage channel)</strong>은 한 프로세스가 <strong>저장 위치(공유 자원의 속성)</strong>에 값을 남기고, 다른 프로세스가 그 값을 읽어 내는 방식이다. 그림의 파일 잠금 말고도 다음과 같은 것들이 쓰인다.</p>
+<ul>
+<li>디스크 여유 공간: 고등급이 디스크를 가득 채우면 1, 비우면 0. 저등급은 파일 생성의 성공 여부로 읽는다.</li>
+<li>파일의 존재 여부나 이름, 크기, 수정 시각 같은 메타데이터</li>
+<li>프로세스 번호, 공유 메모리 세그먼트(Segment) 번호처럼 순서대로 할당되는 식별자</li>
+<li>네트워크 패킷(Packet) 머리의 쓰이지 않는 칸(예: IP 머리의 식별자 칸, TCP[Transmission Control Protocol]의 예약 비트)에 데이터를 실어 보내기</li>
+</ul>
+
+<h3>은닉 타이밍 채널</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 246" role="img" aria-labelledby="f32t" xmlns="http://www.w3.org/2000/svg"><title id="f32t">은닉 타이밍 채널의 예</title><defs></defs>
+<text x="360" y="22" class="t-c t-b">공유 자원은 CPU 시간이다. 고등급이 '얼마나 오래 쓰느냐'로 신호를 보낸다</text>
+<text x="20" y="62" class="t-sk">고등급의 CPU 사용</text>
+<text x="20" y="104" class="t-sk">저등급의 응답 시간</text>
+<text x="20" y="166" class="t-sk">읽어 낸 비트</text>
+<rect x="150" y="40" width="120" height="34" rx="6" class="bx-key"/>
+<text x="210" y="62" class="t-c">오래 점유</text>
+<path d="M150 82 L150 116" class="ln-thin"/>
+<rect x="150" y="88" width="108" height="22" rx="2" class="bx-cipher"/>
+<text x="210" y="134" class="t-c t-s">90 ms</text>
+<rect x="150" y="144" width="120" height="34" rx="6" class="bx-cipher"/>
+<text x="210" y="166" class="t-c t-b">1</text>
+<rect x="290" y="40" width="120" height="34" rx="6" class="bx-key"/>
+<text x="350" y="62" class="t-c">바로 양보</text>
+<path d="M290 82 L290 116" class="ln-thin"/>
+<rect x="290" y="88" width="12" height="22" rx="2" class="bx-plain"/>
+<text x="350" y="134" class="t-c t-s">10 ms</text>
+<rect x="290" y="144" width="120" height="34" rx="6" class="bx-cipher"/>
+<text x="350" y="166" class="t-c t-b">0</text>
+<rect x="430" y="40" width="120" height="34" rx="6" class="bx-key"/>
+<text x="490" y="62" class="t-c">오래 점유</text>
+<path d="M430 82 L430 116" class="ln-thin"/>
+<rect x="430" y="88" width="108" height="22" rx="2" class="bx-cipher"/>
+<text x="490" y="134" class="t-c t-s">90 ms</text>
+<rect x="430" y="144" width="120" height="34" rx="6" class="bx-cipher"/>
+<text x="490" y="166" class="t-c t-b">1</text>
+<rect x="570" y="40" width="120" height="34" rx="6" class="bx-key"/>
+<text x="630" y="62" class="t-c">오래 점유</text>
+<path d="M570 82 L570 116" class="ln-thin"/>
+<rect x="570" y="88" width="108" height="22" rx="2" class="bx-cipher"/>
+<text x="630" y="134" class="t-c t-s">90 ms</text>
+<rect x="570" y="144" width="120" height="34" rx="6" class="bx-cipher"/>
+<text x="630" y="166" class="t-c t-b">1</text>
+<text x="360" y="210" class="t-c">임계값 50 ms보다 길면 1, 짧으면 0으로 해석한다 → 1011</text>
+<text x="360" y="232" class="t-c t-s">저장 채널은 '값이 남는 곳'을, 타이밍 채널은 '걸린 시간'을 이용한다.</text>
+</svg>
+<figcaption><b>그림 10-32</b> 타이밍 채널. 고등급 프로세스가 CPU를 오래 붙들면 저등급 프로세스의 작업이 늦게 끝난다. 저등급 프로세스는 자기 작업에 걸린 시간을 재서 비트를 읽는다(수치는 설명용).</figcaption>
+</figure>
+
+<p><strong>은닉 타이밍 채널(covert timing channel)</strong>은 시스템 자원의 사용 <strong>시간</strong>을 조절해 정보를 전달한다. 어디에도 값이 저장되지 않고, 사건이 일어나는 시점이나 간격, 응답 시간이 신호가 된다. CPU 점유 시간 말고도 디스크 헤드 위치에 따른 접근 시간, 패킷을 보내는 간격을 조절하는 방식이 있다.</p>
+
+<table>
+<thead><tr><th>구분</th><th>저장 채널</th><th>타이밍 채널</th></tr></thead>
+<tbody>
+<tr><th>신호를 싣는 곳</th><td>공유 자원의 <strong>상태·속성</strong>(값이 남는다)</td><td>사건의 <strong>시점·간격·소요 시간</strong>(값이 남지 않는다)</td></tr>
+<tr><th>보내는 쪽의 행위</th><td>저장 위치에 쓴다(직접 또는 간접)</td><td>자원 사용 시간을 변조한다</td></tr>
+<tr><th>받는 쪽의 행위</th><td>그 위치의 상태를 읽는다</td><td>자기 응답 시간을 측정한다</td></tr>
+<tr><th>예</th><td>파일 잠금, 디스크 사용량, 파일 존재 여부, 패킷 머리의 미사용 칸</td><td>CPU 점유 시간, 패킷 전송 간격</td></tr>
+<tr><th>탐지 난이도</th><td>상대적으로 찾기 쉽다</td><td>잡음과 구별하기 어려워 더 까다롭다</td></tr>
+</tbody>
+</table>
+
+<h3>대응</h3>
+<table>
+<thead><tr><th>방법</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th>은닉 채널 분석</th><td>설계 단계에서 등급이 다른 주체가 함께 관찰할 수 있는 공유 자원을 모두 찾아낸다(공유 자원 행렬 기법, 정보 흐름 분석). TCSEC은 B2에서 저장 채널 분석을, B3 이상에서 타이밍 채널까지 요구한다.</td></tr>
+<tr><th>자원 격리</th><td>등급별로 자원을 나누어 공유 자체를 없앤다.</td></tr>
+<tr><th>대역폭 축소</th><td>완전히 없앨 수 없으면 초당 보낼 수 있는 비트 수를 줄인다. 응답 시간에 무작위 지연(잡음)을 넣거나, 시간 측정의 정밀도를 낮춘다.</td></tr>
+<tr><th>감사와 감시</th><td>공유 자원의 비정상적인 사용 패턴(잠금·해제의 빠른 반복 등)을 기록하고 탐지한다. 네트워크에서는 패킷 머리의 비정상 값을 정규화한다.</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>은닉 채널은 접근통제 규칙을 <strong>어기지 않고</strong> 정책을 위반한다. 암호화(Encryption)로 막을 수 있는 것도 아니다.</li>
+<li>"자원의 사용 시간을 조절해 전달"은 <strong>타이밍</strong> 채널, "공유 자원의 속성·저장 위치를 이용"은 <strong>저장</strong> 채널이다.</li>
+<li>은닉 채널은 BLP의 <strong>한계</strong>로 나온다. 비간섭 모델과 정보 흐름 모델이 이 문제를 분석하는 틀이다.</li>
+<li>부채널 공격(Side-Channel Attack)과 구별한다. 은닉 채널은 <strong>보내는 쪽이 의도적으로</strong> 신호를 만들고, 부채널은 구현이 의도하지 않게 흘리는 정보(전력, 전자파, 처리 시간, 캐시 상태)를 공격자가 일방적으로 관찰한다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 13 -->
+<h2 id="s13">13. 보안 모델 종합 비교와 암기 요령</h2>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>모델</th><th>목표</th><th>핵심 규칙</th><th>특징·식별 단서</th></tr></thead>
+<tbody>
+<tr><th>벨-라파듈라<br>(BLP)</th><td><strong>기밀성</strong></td><td>단순 보안 속성: No Read Up<br>스타 속성: No Write Down<br>강한 스타 속성: 같은 등급에서만 읽기·쓰기</td><td>다중 등급 기밀성을 정형화한 최초의 모델. 군사용, MAC. 상태 기계·정보 흐름 기반. 무결성 미보장, 은닉 채널 미해결</td></tr>
+<tr><th>비바<br>(Biba)</th><td><strong>무결성</strong></td><td>단순 무결성: No Read Down<br>무결성 스타: No Write Up<br>호출 속성: 상위 주체 호출 금지</td><td>최초의 수학적 무결성 모델. BLP와 방향이 반대. 무결성의 첫째 목표(비인가자의 변경 방지)만 다룸</td></tr>
+<tr><th>클락-윌슨</th><td><strong>무결성</strong>(상업용)</td><td>잘 구성된 트랜잭션, 직무 분리<br>접근 삼중항: 주체–프로그램(TP)–객체(CDI)</td><td>CDI, UDI, TP, IVP. 등급을 쓰지 않음. 무결성의 세 목표를 모두 다룸. 감사 기록</td></tr>
+<tr><th>만리장성<br>(브루어-내시)</th><td><strong>이해 충돌 방지</strong></td><td>같은 이해 충돌 클래스의 다른 회사 자료에는 접근 금지</td><td>접근 이력에 따라 권한이 동적으로 변함. 컨설팅·감사·금융</td></tr>
+<tr><th>상태 기계</th><td>안전 상태 유지</td><td>안전한 상태에서 안전한 상태로만 전이</td><td>BLP·비바의 기반</td></tr>
+<tr><th>정보 흐름</th><td>흐름 방향 통제</td><td>허용된 방향의 등급 간 흐름만 인정</td><td>래티스. 은닉 채널 분석</td></tr>
+<tr><th>비간섭</th><td>행위의 영향 차단</td><td>고등급의 행위가 저등급의 관찰 결과를 바꾸지 않음</td><td>추론·은닉 채널 방지</td></tr>
+<tr><th>그레이엄-데닝</th><td>권한의 안전한 관리</td><td>주체·객체 생성·삭제, 권한 부여·전달·삭제의 8개 규칙</td><td>접근통제 행렬 기반</td></tr>
+<tr><th>HRU</th><td>권한 누출 여부 분석</td><td>6개 기본 연산으로 이루어진 명령</td><td>안전성 문제는 일반적으로 결정 불가능</td></tr>
+<tr><th>Take-Grant</th><td>권한 전파 분석</td><td>take, grant, create, remove</td><td>방향 그래프</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>BLP와 비바의 방향을 헷갈리지 않는 방법</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="f33t" xmlns="http://www.w3.org/2000/svg"><title id="f33t">벨-라파듈라와 비바의 정보 흐름 방향</title><defs><marker id="m33a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m33abad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="22" class="t-c t-b">BLP — 기밀성</text>
+<rect x="80" y="40" width="160" height="40" rx="6" class="bx-key"/>
+<text x="160" y="65" class="t-c">높음</text>
+<rect x="80" y="100" width="160" height="40" rx="6" class="bx"/>
+<text x="160" y="125" class="t-c">중간</text>
+<rect x="80" y="160" width="160" height="40" rx="6" class="bx-plain"/>
+<text x="160" y="185" class="t-c">낮음</text>
+<path d="M270 196 L270 44" class="ln" marker-end="url(#m33a)"/>
+<text x="282" y="115" class="t-s">정보가</text>
+<text x="282" y="131" class="t-s">흐르는 방향</text>
+<text x="180" y="226" class="t-c">비밀이 아래로 새면 안 된다</text>
+<text x="180" y="248" class="t-c t-b">금지: Read Up · Write Down</text>
+<text x="540" y="22" class="t-c t-b">Biba — 무결성</text>
+<rect x="440" y="40" width="160" height="40" rx="6" class="bx-key"/>
+<text x="520" y="65" class="t-c">높음</text>
+<rect x="440" y="100" width="160" height="40" rx="6" class="bx"/>
+<text x="520" y="125" class="t-c">중간</text>
+<rect x="440" y="160" width="160" height="40" rx="6" class="bx-plain"/>
+<text x="520" y="185" class="t-c">낮음</text>
+<path d="M630 44 L630 196" class="ln-bad" marker-end="url(#m33abad)"/>
+<text x="642" y="115" class="t-s">정보가</text>
+<text x="642" y="131" class="t-s">흐르는 방향</text>
+<text x="540" y="226" class="t-c">오염이 위로 올라오면 안 된다</text>
+<text x="540" y="248" class="t-c t-b">금지: Read Down · Write Up</text>
+<path d="M360 10 L360 252" class="ln-thin"/>
+</svg>
+<figcaption><b>그림 10-33</b> 기억할 것은 화살표 하나씩이다. BLP에서 정보는 위로만, 비바에서는 아래로만 흐른다. 그 방향을 거스르는 읽기와 쓰기가 금지된다.</figcaption>
+</figure>
+
+<div class="tip"><strong>암기 요령 — 규칙을 외우지 말고 "무엇이 새면 안 되는가"에서 끌어낸다</strong>
+<ul>
+<li><strong>1단계: 목표를 떠올린다.</strong> BLP는 기밀성이다. 걱정거리는 "위의 비밀이 아래로 샌다"이다. 비바는 무결성이다. 걱정거리는 "아래의 오염이 위로 올라온다"이다.</li>
+<li><strong>2단계: 정보가 흐르는 길 두 가지를 생각한다.</strong> 정보가 아래로 내려가는 길은 "아래에 있는 주체가 위를 읽는 것(Read Up)"과 "위에 있는 주체가 아래에 쓰는 것(Write Down)"이다. 정보가 위로 올라가는 길은 "위의 주체가 아래를 읽는 것(Read Down)"과 "아래의 주체가 위에 쓰는 것(Write Up)"이다.</li>
+<li><strong>3단계: 걱정거리 쪽의 두 길을 막는다.</strong> BLP는 내려가는 길을 막으니 No Read Up, No Write Down. 비바는 올라가는 길을 막으니 No Read Down, No Write Up.</li>
+<li><strong>이름 짝:</strong> 두 모델 모두 <strong>단순(simple) = 읽기</strong>, <strong>스타(*) = 쓰기</strong>다. "별표는 펜으로 쓴다"로 기억한다.</li>
+<li><strong>철자 요령:</strong> BLP의 금지는 U-D 순(Read <strong>U</strong>p, Write <strong>D</strong>own), 비바는 그 반대인 D-U 순(Read <strong>D</strong>own, Write <strong>U</strong>p)이다. 하나만 외우고 다른 하나는 뒤집는다.</li>
+<li><strong>검산:</strong> 금지 두 개에서 Read와 Write의 방향은 항상 서로 반대다. "No Read Up, No Write Up"처럼 방향이 같은 선지는 어느 모델의 것도 아니다.</li>
+</ul>
+</div>
+
+<div class="tip"><strong>암기 요령 — 열쇠말로 모델 고르기</strong>
+<ul>
+<li>군사, 기밀성, 최초의 수학적 (기밀성) 모델 → <strong>BLP</strong></li>
+<li>무결성 + 등급, 호출 속성 → <strong>비바</strong></li>
+<li>무결성 + 상업, 트랜잭션, 직무 분리, 삼중항, CDI → <strong>클락-윌슨</strong></li>
+<li>이해 충돌, 경쟁사, 접근 이력, 동적 → <strong>만리장성(브루어-내시)</strong></li>
+<li>보안 레이블, 관리자만 → <strong>MAC</strong> / 소유자, 신원, ACL → <strong>DAC</strong> / 직무, 인사 이동 → <strong>RBAC</strong> / 시각·위치 조건 → <strong>ABAC</strong></li>
+</ul>
+</div>
+
+<!-- ====================================================== 14 -->
+<h2 id="s14">14. 한눈에 정리</h2>
+
+<div class="key"><strong>접근통제 보안 모델 핵심</strong>
+<ul>
+<li><strong>MAC</strong>: 보안 레이블(등급 + 범주)을 비교. 규칙 기반, 중앙 집중, 관리자만 변경, 소유자도 우회 불가. 보안성 높고 융통성 낮음. 군·정부. TCSEC B부터. 지배 = 등급 ≥ 이고 범주 ⊇.</li>
+<li><strong>DAC</strong>: 소유자의 재량. 신원 기반, 분산. ACL(객체 기준, 행렬의 열)과 자격 목록(주체 기준, 행렬의 행). 유연하지만 트로이 목마에 취약하고 정보 흐름을 통제하지 못함. TCSEC C부터(상위 등급에도 포함).</li>
+<li><strong>DAC가 트로이 목마에 약한 이유</strong>: 프로세스가 실행한 사용자의 신원으로 동작하고, DAC는 신원만 검사하기 때문.</li>
+<li><strong>RBAC</strong>: 사용자–역할–권한. 권한은 역할에, 사람은 역할에. 비임의적, 중앙 관리. 최소 권한·직무 분리·데이터 추상화. 인사 이동이 잦은 조직에 적합.</li>
+<li><strong>RBAC0~3</strong>: 0 기본, 1 = 0 + 역할 계층, 2 = 0 + 제약, 3 = 1 + 2. SSD는 할당 시점, DSD는 세션의 활성화 시점.</li>
+<li><strong>ABAC</strong>: 주체·객체·환경 속성으로 요청 시점에 판정. <strong>래티스</strong>: 어떤 두 레이블에도 최소 상한과 최대 하한이 존재하는 부분 순서 구조.</li>
+<li><strong>BLP</strong>: 기밀성. 단순 보안 속성 = No Read Up, 스타 속성 = No Write Down, 강한 스타 = 같은 등급만. 정보는 위로만. 한계는 무결성 미보장과 은닉 채널.</li>
+<li><strong>비바</strong>: 무결성. 단순 무결성 = No Read Down, 무결성 스타 = No Write Up, 호출 속성 = 상위 주체 호출 금지. 정보는 아래로만.</li>
+<li><strong>클락-윌슨</strong>: 상업용 무결성. 잘 구성된 트랜잭션 + 직무 분리. CDI(보호 대상)·UDI(미검증 입력)·TP(변환 절차)·IVP(검증 절차). 접근 삼중항 = 주체–프로그램–객체.</li>
+<li><strong>만리장성</strong>: 이해 충돌 방지. 같은 이해 충돌 클래스의 다른 회사 자료 접근 금지. 접근 이력에 따라 권한이 동적으로 변함.</li>
+<li><strong>바탕 모델</strong>: 상태 기계(안전 상태 → 안전 상태), 정보 흐름(허용된 방향만), 비간섭(고등급의 행위가 저등급의 관찰에 영향 없음).</li>
+<li><strong>접근통제 행렬 계열</strong>: 그레이엄-데닝(규칙 8개), HRU(기본 연산 6개, 안전성 문제 결정 불가능), Take-Grant(방향 그래프, 규칙 4개).</li>
+<li><strong>은닉 채널</strong>: 설계 의도에 없는 통신 경로로 정책을 위반해 정보 전달. 저장 채널(공유 자원의 상태)과 타이밍 채널(자원 사용 시간). 대응은 분석·자원 격리·대역폭 축소·감사.</li>
+</ul>
+</div>
+
+</body>
+</html>

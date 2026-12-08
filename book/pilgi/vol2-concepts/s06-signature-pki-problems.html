@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>전자서명과 PKI — 문제편 | 정보보안기사 2권 개념+문제집</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+
+<p class="book-head">2권 개념+문제집 · PART 02 암호학 · SECTION 06</p>
+<h1>전자서명과 PKI — 문제편</h1>
+<p class="lead">전자서명(Digital Signature)과 공개키 기반 구조(PKI, Public Key Infrastructure)에서 되풀이해 출제되는 유형을 36문제로 묶었다. 1~28번은 필기형 4지선다, 29~36번은 실기형(단답형 4문제, 서술형 3문제, 실무형 1문제)이다. 전자서명의 서비스와 요건, 생성·검증 흐름, 서명 알고리즘, 특수 서명, PKI 구성 요소와 신뢰 모델, X.509 인증서(X.509 Certificate), 인증서 폐지, PKCS(Public-Key Cryptography Standards) 순서로 배열했고 난이도는 섞여 있다. 문제를 먼저 풀고 나서 「정답과 해설」을 펼쳐, 정답이 아닌 선지가 왜 틀렸는지까지 확인한다.</p>
+
+<div class="tip"><strong>푸는 요령</strong>
+<ul>
+<li>키 문제는 "누구의 키인가, 개인키(Private Key)인가 공개키(Public Key)인가" 두 가지를 따로 판정한다. 서명은 서명자의 개인키로 만들고 서명자의 공개키로 검증한다. 인증서(Public-key Certificate)의 서명은 인증서 주인이 아니라 발급한 CA(Certification Authority, 인증기관)의 개인키로 만든다.</li>
+<li>CA·RA(Registration Authority)·VA, CRL(Certificate Revocation List)·OCSP(Online Certificate Status Protocol)·SCVP(Server-based Certificate Validation Protocol)처럼 이름이 비슷한 항목은 "누가 무엇을 하는가"를 한 줄로 말해 본 뒤 선지를 읽는다.</li>
+<li>인증서 출력을 보여 주는 문제는 Issuer, Subject, Basic Constraints, Key Usage 네 군데를 먼저 본다. 이 네 줄로 말단 인증서인지 CA 인증서인지, 루트인지가 갈린다.</li>
+<li><span class="tag hot">빈출</span> 표시가 붙은 문제는 표현만 바뀌어 거듭 나오는 유형이다. 틀렸다면 개념편의 해당 절로 돌아간다.</li>
+</ul>
+</div>
+
+<h2>필기형 (01~28)</h2>
+
+<section class="q" id="q01">
+  <div class="q-head"><span class="q-no">01</span><span class="tag pilgi">필기</span><span class="tag">전자서명 서비스</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">A 회사는 거래처에 보내는 발주서에 전자서명만 붙여서 전송하고 있다. 이때 전자서명 자체가 제공하지 못하는 보안 서비스는?</p>
+  <ol class="choices">
+    <li>발주서가 전송 도중 바뀌지 않았음을 확인하는 무결성</li>
+    <li>발주서를 A 회사가 작성했음을 확인하는 서명자 인증</li>
+    <li>발주서 내용을 제3자가 읽지 못하게 하는 기밀성</li>
+    <li>A 회사가 나중에 발주 사실을 부인하지 못하게 하는 부인방지</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 전자서명은 메시지에 서명값을 덧붙일 뿐 메시지를 숨기지 않는다. 기밀성(Confidentiality)은 별도의 암호화(Encryption)로 얻는다.</p>
+    <ul>
+      <li>① 제공한다. 메시지가 한 비트라도 바뀌면 해시값이 달라져 검증이 실패한다.</li>
+      <li>② 제공한다. A 회사의 공개키로 검증이 성공했다면 대응하는 개인키를 가진 A 회사가 서명한 것이다.</li>
+      <li>③ 제공하지 못한다. 서명된 발주서는 평문(Plaintext) 그대로 전송된다. 내용을 숨기려면 수신자의 공개키나 대칭키(Symmetric Key, 비밀키[Secret Key])로 따로 암호화해야 한다.</li>
+      <li>④ 제공한다. 개인키는 서명자만 갖고 있으므로 서명자는 "내가 서명하지 않았다"고 주장할 수 없다.</li>
+    </ul>
+    <p>관련 개념: 전자서명의 세 가지 서비스는 무결성(Integrity), 인증, 부인방지(Non-repudiation)이다. 대칭키 기반의 MAC(Message Authentication Code)도 무결성과 인증은 주지만 키를 양쪽이 함께 가지므로 부인방지를 주지 못한다. 이 차이 때문에 전자서명이 필요하다.</p>
+  </details>
+</section>
+
+<section class="q" id="q02">
+  <div class="q-head"><span class="q-no">02</span><span class="tag pilgi">필기</span><span class="tag">전자서명 요건</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">전자서명이 갖추어야 할 요건과 그 설명이 잘못 짝지어진 것은?</p>
+  <ol class="choices">
+    <li>위조 불가(Unforgeable) – 서명이 끝난 문서의 내용을 나중에 고칠 수 없어야 한다.</li>
+    <li>서명자 인증(Authentic) – 서명을 보고 누가 서명했는지 누구나 확인할 수 있어야 한다.</li>
+    <li>부인방지(Non-repudiation) – 서명자가 서명한 사실을 나중에 부인할 수 없어야 한다.</li>
+    <li>재사용 불가(Not reusable) – 한 문서의 서명을 떼어 다른 문서의 서명으로 쓸 수 없어야 한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> ①의 설명은 변경 불가(Unalterable)이다. 위조 불가는 "정당한 서명자만 서명을 만들 수 있다"는 요건이다.</p>
+    <ul>
+      <li>① 잘못 짝지어졌다. 위조 불가는 개인키를 가진 서명자 말고는 유효한 서명을 만들 수 없어야 한다는 뜻이다. 서명한 문서의 내용을 바꿀 수 없어야 한다는 것은 변경 불가이다.</li>
+      <li>② 옳다. 서명자의 공개키로 검증하면 서명자가 누구인지 확인된다.</li>
+      <li>③ 옳다. 서명에 쓴 개인키는 서명자만 갖고 있기 때문에 성립한다.</li>
+      <li>④ 옳다. 서명은 그 문서의 해시값에 묶여 있으므로 다른 문서에 붙이면 검증이 실패한다.</li>
+    </ul>
+    <p>관련 개념: 요건 다섯 가지는 위조 불가, 서명자 인증, 부인방지, 변경 불가, 재사용 불가이다. 위조 불가는 "누가 만들 수 있는가", 변경 불가는 "서명 뒤 문서를 고칠 수 있는가"를 묻는다. 두 설명을 맞바꾼 선지가 가장 흔한 함정이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q03">
+  <div class="q-head"><span class="q-no">03</span><span class="tag pilgi">필기</span><span class="tag">서명 키와 검증 키</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">송신자 A가 수신자 B에게 전자서명을 붙인 메시지를 보낸다. A가 서명을 만들 때 쓰는 키와 B가 서명을 검증할 때 쓰는 키를 순서대로 나열한 것은?</p>
+  <ol class="choices">
+    <li>A의 공개키, A의 개인키</li>
+    <li>A의 개인키, A의 공개키</li>
+    <li>B의 공개키, B의 개인키</li>
+    <li>B의 개인키, B의 공개키</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 서명은 서명자만 할 수 있어야 하므로 서명자 A의 개인키로 만들고, 누구나 확인할 수 있어야 하므로 A의 공개키로 검증한다.</p>
+    <ul>
+      <li>① 틀리다. 공개키는 누구나 알고 있으므로 공개키로 만든 값은 서명이 될 수 없다.</li>
+      <li>② 옳다. 서명 생성은 A의 개인키, 검증은 A의 공개키이다.</li>
+      <li>③ 틀리다. B의 공개키로 연산하고 B의 개인키로 푸는 것은 A가 B에게 기밀 메시지를 보내는 공개키 암호화(Public-key Cryptography)의 키 사용법이다.</li>
+      <li>④ 틀리다. A는 B의 개인키를 알 수 없다.</li>
+    </ul>
+    <p>관련 개념: 공개키 암호화와 전자서명은 키를 쓰는 방향이 반대이다. 암호화는 "수신자의 공개키로 잠그고 수신자의 개인키로 연다", 서명은 "송신자의 개인키로 만들고 송신자의 공개키로 확인한다". 서명에는 수신자의 키가 전혀 쓰이지 않는다.</p>
+  </details>
+</section>
+
+<section class="q" id="q04">
+  <div class="q-head"><span class="q-no">04</span><span class="tag pilgi">필기</span><span class="tag">해시값에 서명하는 이유</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">전자서명에서 메시지 전체가 아니라 메시지의 해시값에 서명하는 이유로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>공개키 연산은 느리므로, 긴 메시지 대신 짧은 고정 길이의 해시값에만 연산하여 서명 속도를 높인다.</li>
+    <li>메시지 길이가 달라져도 서명값의 길이가 일정하게 유지된다.</li>
+    <li>해시를 거치지 않고 메시지에 직접 RSA 연산을 하면 이미 있는 서명들을 곱해 새 메시지의 서명을 만들어 내는 위조가 가능한데, 해시가 이를 어렵게 한다.</li>
+    <li>해시함수가 메시지 내용을 가려 주므로, 서명된 메시지를 받은 제3자가 내용을 읽을 수 없게 된다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 해시값에 서명해도 메시지 원문은 서명과 함께 그대로 전송된다. 기밀성과는 관계가 없다.</p>
+    <ul>
+      <li>① 옳다. 큰 수의 거듭제곱 연산을 메시지 전체에 블록마다 반복하는 대신 해시값 하나에 한 번만 하면 된다.</li>
+      <li>② 옳다. 해시값의 길이가 고정이므로 메시지가 1KB이든 1GB이든 서명 길이는 같다.</li>
+      <li>③ 옳다. RSA는 곱셈 구조가 보존되어 m₁의 서명과 m₂의 서명을 곱하면 m₁·m₂의 서명이 된다. 해시값에 서명하면 원하는 해시값을 갖는 메시지를 찾아야 하므로 이런 위조가 통하지 않는다.</li>
+      <li>④ 틀리다. 검증자는 받은 메시지를 직접 해시해서 비교해야 하므로 메시지 원문이 필요하다. 원문은 평문으로 함께 전달된다.</li>
+    </ul>
+    <p>관련 개념: 해시값에 서명하는 방식은 속도, 일정한 서명 길이, 위조 저항 세 가지를 얻는다. 대신 해시함수(Hash Function)의 충돌 저항성(Collision Resistance)이 깨지면 같은 해시값을 갖는 다른 문서에 서명이 그대로 통하므로, 전자서명의 안전성은 해시함수의 안전성에도 의존한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q05">
+  <div class="q-head"><span class="q-no">05</span><span class="tag pilgi">필기</span><span class="tag">복원형과 부가형</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">전자서명의 메시지 복원형과 메시지 부가형에 대한 설명으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>메시지 복원형은 검증할 때 서명값과 별도로 원본 메시지를 반드시 입력해야 한다.</li>
+    <li>메시지 부가형은 메시지의 해시값에 서명한 값을 메시지에 덧붙여 보내는 방식으로, 검증할 때 원본 메시지가 필요하다.</li>
+    <li>메시지 부가형은 메시지를 블록으로 나누어 블록마다 서명하므로 복원형보다 서명이 길고 느리다.</li>
+    <li>DSA는 서명값에서 메시지가 되살아나는 대표적인 메시지 복원형 서명이다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 부가형은 "메시지 + 해시값에 대한 서명"을 함께 보내고, 검증자는 받은 메시지를 다시 해시하여 대조한다.</p>
+    <ul>
+      <li>① 틀리다. 복원형은 서명값을 공개키로 연산하면 메시지가 되살아나므로 원본 메시지를 따로 보낼 필요가 없다. 원본 메시지가 필요한 쪽은 부가형이다.</li>
+      <li>② 옳다. 해시함수를 쓰고 서명을 메시지에 부가하므로 부가형이라고 부른다.</li>
+      <li>③ 틀리다. 블록마다 서명해 길고 느려지는 것은 메시지 자체에 서명하는 복원형의 단점이다. 부가형은 해시값 하나에만 서명하므로 짧고 빠르다.</li>
+      <li>④ 틀리다. DSA(Digital Signature Algorithm), ElGamal, Schnorr 서명(Schnorr Signature)은 부가형이다. 서명값에서 메시지를 되살리는 복원형의 대표는 서명과 검증이 서로 역연산인 RSA 계열이다.</li>
+    </ul>
+    <p>관련 개념: 복원형은 RSA처럼 서명 연산과 검증 연산이 역관계인 알고리즘에서 자연스럽게 얻어지고(이산대수 기반의 Nyberg–Rueppel 서명 같은 예외도 있다), 긴 메시지에 비효율적이다. 그래서 실제 시스템은 RSA를 쓰더라도 해시값에 서명하는 부가형으로 운용한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q06">
+  <div class="q-head"><span class="q-no">06</span><span class="tag pilgi">필기</span><span class="tag">서명 생성·검증 흐름</span><span class="tag">도해</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">다음 그림은 송신자 A가 메시지에 전자서명을 붙여 보내고 수신자 B가 이를 검증하는 과정이다. (가)~(다)에 들어갈 내용을 순서대로 나열한 것은?</p>
+  <figure class="fig">
+    <svg viewBox="0 0 720 262" role="img" xmlns="http://www.w3.org/2000/svg">
+      <title>전자서명 생성과 검증 흐름. 송신자는 해시값에 키 (가)로 서명하고, 수신자는 서명을 키 (나)로 연산한 값과 직접 계산한 해시값을 (다)에서 처리한다</title>
+      <defs>
+        <marker id="ah-q06" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+        <marker id="ahd-q06" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <text class="t-b" x="20" y="18">송신자 A</text>
+      <text class="t-b" x="400" y="18">수신자 B</text>
+
+      <rect class="bx-plain" x="20" y="30" width="100" height="36" rx="5"/>
+      <text class="t-c" x="70" y="53">메시지 M</text>
+      <path class="ln" d="M70,66 V94" marker-end="url(#ah-q06)"/>
+      <rect class="bx-proc" x="20" y="96" width="100" height="36" rx="5"/>
+      <text class="t-c" x="70" y="119">해시함수</text>
+      <path class="ln" d="M120,114 H148" marker-end="url(#ah-q06)"/>
+      <rect class="bx-plain" x="150" y="96" width="80" height="36" rx="5"/>
+      <text class="t-c" x="190" y="119">해시값 h</text>
+      <path class="ln" d="M190,132 V164" marker-end="url(#ah-q06)"/>
+      <rect class="bx-key" x="20" y="166" width="90" height="36" rx="5"/>
+      <text class="t-c t-b" x="65" y="189">키 ( 가 )</text>
+      <path class="ln" d="M110,184 H138" marker-end="url(#ah-q06)"/>
+      <rect class="bx-proc" x="140" y="166" width="100" height="36" rx="5"/>
+      <text class="t-c" x="190" y="189">서명 연산</text>
+      <path class="ln" d="M240,184 H268" marker-end="url(#ah-q06)"/>
+      <rect class="bx-cipher" x="270" y="166" width="70" height="36" rx="5"/>
+      <text class="t-c" x="305" y="189">서명 S</text>
+
+      <path class="ln-dash" d="M120,48 H418" marker-end="url(#ahd-q06)"/>
+      <text class="t-c t-s" x="300" y="42">M 전송</text>
+      <path class="ln-dash" d="M340,184 H398" marker-end="url(#ahd-q06)"/>
+      <text class="t-c t-s" x="369" y="178">S 전송</text>
+
+      <rect class="bx-plain" x="420" y="30" width="100" height="36" rx="5"/>
+      <text class="t-c" x="470" y="53">메시지 M</text>
+      <path class="ln" d="M520,48 H598" marker-end="url(#ah-q06)"/>
+      <rect class="bx-proc" x="600" y="30" width="110" height="36" rx="5"/>
+      <text class="t-c" x="655" y="53">해시함수</text>
+      <path class="ln" d="M655,66 V94" marker-end="url(#ah-q06)"/>
+      <rect class="bx-plain" x="610" y="96" width="100" height="36" rx="5"/>
+      <text class="t-c" x="660" y="119">해시값 h′</text>
+      <path class="ln" d="M670,132 V164" marker-end="url(#ah-q06)"/>
+
+      <rect class="bx-cipher" x="400" y="166" width="70" height="36" rx="5"/>
+      <text class="t-c" x="435" y="189">서명 S</text>
+      <path class="ln" d="M470,184 H493" marker-end="url(#ah-q06)"/>
+      <rect class="bx-proc" x="495" y="166" width="105" height="36" rx="5"/>
+      <text class="t-c" x="547" y="189">검증 연산</text>
+      <rect class="bx-key" x="500" y="224" width="95" height="32" rx="5"/>
+      <text class="t-c t-b" x="547" y="245">키 ( 나 )</text>
+      <path class="ln" d="M547,224 V204" marker-end="url(#ah-q06)"/>
+      <path class="ln" d="M600,184 H628" marker-end="url(#ah-q06)"/>
+      <text class="t-c t-s" x="614" y="176">h</text>
+      <rect class="bx-note" x="630" y="166" width="80" height="36" rx="5"/>
+      <text class="t-c t-b" x="670" y="189">( 다 )</text>
+    </svg>
+    <figcaption><b>그림 6-P1</b> 전자서명의 생성과 검증(RSA 기준)</figcaption>
+  </figure>
+  <ol class="choices">
+    <li>A의 공개키 – A의 개인키 – 두 값이 같으면 서명이 유효하다고 판정</li>
+    <li>B의 공개키 – B의 개인키 – 두 값이 같으면 서명이 유효하다고 판정</li>
+    <li>A의 개인키 – A의 공개키 – 두 값이 같으면 서명이 유효하다고 판정</li>
+    <li>A의 개인키 – A의 공개키 – 두 값을 XOR하여 원래 메시지를 복원</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 서명은 A의 개인키, 검증은 A의 공개키, 마지막 단계는 두 해시값의 비교이다.</p>
+    <ul>
+      <li>① 틀리다. 서명 키와 검증 키가 뒤바뀌었다. 공개키로는 서명을 만들 수 없다.</li>
+      <li>② 틀리다. 수신자 B의 키는 서명에 쓰이지 않는다. B의 키 쌍(Key Pair)은 A가 B에게 기밀 메시지를 보낼 때 쓴다.</li>
+      <li>③ 옳다. B는 서명 S를 A의 공개키로 연산해 h를 얻고, 받은 M을 직접 해시한 h′와 비교한다. 같으면 메시지가 바뀌지 않았고 A가 서명한 것이다(RSA 기준. DSA 계열은 h를 되살리지 않고 검증식으로 판정한다. 31번 해설 참조).</li>
+      <li>④ 틀리다. 키는 맞지만 마지막 단계가 틀리다. 검증의 출력은 메시지가 아니라 "유효/무효" 판정이다.</li>
+    </ul>
+    <p>관련 개념: 그림에서 M이 평문 그대로 전송된다는 점도 함께 본다. 전자서명만으로는 기밀성이 없다. 또 B가 쓰는 A의 공개키가 진짜 A의 것인지는 이 그림만으로 보장되지 않으며, 그 문제를 푸는 것이 인증서와 PKI이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q07">
+  <div class="q-head"><span class="q-no">07</span><span class="tag pilgi">필기</span><span class="tag">RSA 서명 계산</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">RSA 전자서명에서 p = 3, q = 11, n = 33, 공개 지수 e = 3, 개인 지수 d = 7이다. 메시지의 해시값이 h = 5일 때 서명값 s와 검증 식을 옳게 나타낸 것은?</p>
+  <ol class="choices">
+    <li>s = 5<sup>7</sup> mod 33 = 14, 검증: 14<sup>3</sup> mod 33 = 5</li>
+    <li>s = 5<sup>3</sup> mod 33 = 26, 검증: 26<sup>7</sup> mod 33 = 5</li>
+    <li>s = 5<sup>7</sup> mod 33 = 14, 검증: 14<sup>7</sup> mod 33 = 5</li>
+    <li>s = 5<sup>3</sup> mod 33 = 26, 검증: 26<sup>3</sup> mod 33 = 5</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 서명은 개인 지수 d로 s = h<sup>d</sup> mod n, 검증은 공개 지수(Public Exponent) e로 s<sup>e</sup> mod n = h인지 확인한다.</p>
+    <ul>
+      <li>① 옳다. 5² = 25, 5³ = 125 mod 33 = 26, 5⁴ = 26×5 = 130 mod 33 = 31, 5⁷ = 5⁴×5³ = 31×26 = 806 mod 33 = 14이다. 검증은 14² = 196 mod 33 = 31, 14³ = 31×14 = 434 mod 33 = 5로 h와 같다.</li>
+      <li>② 틀리다. 계산값은 맞지만 공개 지수 e로 서명하고 개인 지수 d로 검증했다. 공개키는 누구나 알기 때문에 이렇게 만든 값은 누구나 만들 수 있어 서명이 되지 못한다.</li>
+      <li>③ 틀리다. 서명값은 맞지만 검증에 개인 지수를 썼다. 14⁷ mod 33은 20이므로 식 자체도 성립하지 않는다. 검증자는 d를 알지 못한다.</li>
+      <li>④ 틀리다. 서명과 검증에 모두 공개 지수를 썼다. 26³ mod 33은 20이다.</li>
+    </ul>
+    <p>관련 개념: e·d = 21이고 φ(n) = (3−1)(11−1) = 20이므로 e·d mod φ(n) = 1이 성립한다. RSA 서명은 RSA 암호화의 키 사용 순서를 뒤집은 것이며, 안전성은 n의 소인수분해가 어렵다는 데 근거한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q08">
+  <div class="q-head"><span class="q-no">08</span><span class="tag pilgi">필기</span><span class="tag">서명 알고리즘의 기반 문제</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">전자서명 알고리즘과 그 안전성의 근거가 되는 수학 문제를 옳게 짝지은 것은?</p>
+  <ol class="choices">
+    <li>RSA 서명 – 이산대수 문제 / DSA – 소인수분해 문제 / ECDSA – 타원곡선 이산대수 문제</li>
+    <li>RSA 서명 – 소인수분해 문제 / DSA – 타원곡선 이산대수 문제 / ECDSA – 이산대수 문제</li>
+    <li>RSA 서명 – 소인수분해 문제 / Schnorr – 소인수분해 문제 / KCDSA – 이산대수 문제</li>
+    <li>RSA 서명 – 소인수분해 문제 / ElGamal·Schnorr·DSA·KCDSA – 이산대수 문제 / ECDSA – 타원곡선 이산대수 문제</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> RSA만 소인수분해, 이름에 EC가 붙으면 타원곡선 이산대수, 나머지는 유한체 위의 이산대수이다.</p>
+    <ul>
+      <li>① 틀리다. RSA와 DSA의 기반 문제가 서로 바뀌었다.</li>
+      <li>② 틀리다. DSA는 유한체 위의 이산대수, ECDSA(Elliptic Curve Digital Signature Algorithm)가 타원곡선 이산대수이다. 둘이 바뀌었다.</li>
+      <li>③ 틀리다. Schnorr 서명은 이산대수 문제(Discrete Logarithm Problem)에 기반한다.</li>
+      <li>④ 옳다. ElGamal 서명에서 Schnorr와 DSA가 나왔고, KCDSA(Korean Certificate-based Digital Signature Algorithm)도 같은 이산대수 계열이다. ECDSA는 DSA를 타원곡선 군으로 옮긴 것이다.</li>
+    </ul>
+    <p>관련 개념: 이산대수 계열 서명은 서명마다 난수를 하나씩 쓰고 서명값이 두 수의 쌍으로 나온다는 공통점이 있다. RSA 서명은 기본형에서는 난수를 쓰지 않아 같은 입력에 같은 서명이 나온다.</p>
+  </details>
+</section>
+
+<section class="q" id="q09">
+  <div class="q-head"><span class="q-no">09</span><span class="tag pilgi">필기</span><span class="tag">DSS와 DSA</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">DSA(Digital Signature Algorithm)에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>미국 NIST가 전자서명 표준(DSS)에 채택한 알고리즘으로, 이산대수 문제의 어려움에 기반한다.</li>
+    <li>서명뿐 아니라 메시지 암호화와 키 교환에도 그대로 쓸 수 있도록 설계된 범용 공개키 알고리즘이다.</li>
+    <li>ElGamal 서명과 Schnorr 서명을 바탕으로 만들어졌으며, 서명은 (r, s) 두 값의 쌍으로 이루어진다.</li>
+    <li>서명할 때마다 난수 k를 새로 뽑으며, k가 노출되거나 다른 메시지에 재사용되면 개인키가 계산될 수 있다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> DSA는 서명 전용 알고리즘이다. 암호화나 키 교환에는 쓰지 못한다.</p>
+    <ul>
+      <li>① 옳다. DSS(Digital Signature Standard)는 표준의 이름이고 DSA는 그 안에 규정된 알고리즘의 이름이다.</li>
+      <li>② 틀리다. 암호화, 서명, 키 교환에 모두 쓸 수 있는 것은 RSA이다. DSA는 전자서명만 하도록 설계되었다.</li>
+      <li>③ 옳다. Schnorr처럼 큰 소수 p 안에서 위수가 q인 작은 부분군을 써서 서명 길이를 줄였다.</li>
+      <li>④ 옳다. 같은 k로 서로 다른 두 메시지에 서명하면 두 서명 식을 연립해 k와 개인키를 구할 수 있다. 이산대수 계열 서명의 공통 약점이다.</li>
+    </ul>
+    <p>관련 개념: RSA 서명은 공개 지수가 작아 검증이 빠르고, DSA는 서명 생성이 빠른 대신 검증이 상대적으로 느리다. DSS와 DSA, 표준과 알고리즘의 이름을 섞어 놓은 선지도 자주 나온다. 현행판 FIPS 186-5(2023)는 DSA를 신규 서명용으로 승인하지 않고(기존 서명 검증만 허용) RSA·ECDSA·EdDSA만 규정한다. NIST가 DSS에 DSA를 채택했다는 사실은 그대로이므로 ①은 여전히 옳다.</p>
+  </details>
+</section>
+
+<section class="q" id="q10">
+  <div class="q-head"><span class="q-no">10</span><span class="tag pilgi">필기</span><span class="tag">ElGamal과 Schnorr</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">ElGamal 서명과 Schnorr 서명에 대한 설명으로 옳은 것만을 &lt;보기&gt;에서 모두 고른 것은?</p>
+  <div class="q-box">
+    <p>ㄱ. ElGamal 서명은 서명할 때마다 새로운 난수 k를 뽑으며, 같은 k를 두 메시지에 쓰면 개인키가 계산될 수 있다.</p>
+    <p>ㄴ. Schnorr 서명은 큰 소수 p로 만든 곱셈군 안에서 위수가 q인 작은 부분군을 사용하여 ElGamal 서명보다 서명 길이와 계산량을 줄였다.</p>
+    <p>ㄷ. ElGamal 서명은 같은 개인키로 같은 메시지에 서명하면 언제나 같은 서명값이 나온다.</p>
+    <p>ㄹ. Schnorr 서명의 안전성은 큰 합성수를 소인수분해하기 어렵다는 데 근거한다.</p>
+  </div>
+  <ol class="choices">
+    <li>ㄱ, ㄴ</li>
+    <li>ㄱ, ㄷ</li>
+    <li>ㄴ, ㄹ</li>
+    <li>ㄷ, ㄹ</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> ㄱ과 ㄴ이 옳다.</p>
+    <ul>
+      <li>① 옳다. ㄱ은 이산대수 계열 서명의 공통 성질이고, ㄴ은 Schnorr 서명이 등장한 이유이다.</li>
+      <li>② 틀리다. ㄷ이 틀리다. 서명마다 난수 k가 달라지므로 같은 메시지에 서명해도 서명값이 매번 달라진다.</li>
+      <li>③ 틀리다. ㄹ이 틀리다. Schnorr 서명은 이산대수 문제에 기반한다. 소인수분해에 기반한 것은 RSA이다.</li>
+      <li>④ 틀리다. ㄷ과 ㄹ 모두 틀린 설명이다.</li>
+    </ul>
+    <p>관련 개념: ElGamal 서명은 서명 (r, s)의 두 값이 모두 p 크기여서 서명이 길다. Schnorr는 연산을 위수 q인 부분군으로 옮겨 서명을 q 크기 두 개로 줄였고, DSA가 이 구조를 이어받았다. "ElGamal → Schnorr → DSA" 흐름으로 기억한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q11">
+  <div class="q-head"><span class="q-no">11</span><span class="tag pilgi">필기</span><span class="tag">ECDSA</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">ECDSA에 대한 설명으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>큰 합성수의 소인수분해가 어렵다는 점에 안전성의 근거를 둔다.</li>
+    <li>같은 수준의 안전성을 얻으려면 RSA 서명보다 더 긴 키가 필요하다.</li>
+    <li>타원곡선 이산대수 문제에 기반하며, RSA보다 훨씬 짧은 키로 비슷한 안전성을 얻을 수 있어 스마트카드나 모바일 기기처럼 자원이 제한된 환경에 유리하다.</li>
+    <li>DSA와는 관계없이 RSA 서명의 구조를 타원곡선 위로 옮겨 만든 알고리즘이다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> ECDSA는 DSA를 타원곡선 군 위에서 수행하는 서명으로, 짧은 키가 가장 큰 장점이다.</p>
+    <ul>
+      <li>① 틀리다. 소인수분해는 RSA의 기반 문제이다. ECDSA는 타원곡선 이산대수 문제(ECDLP, Elliptic Curve Discrete Logarithm Problem)에 기반한다.</li>
+      <li>② 틀리다. 반대이다. 타원곡선 암호(Elliptic Curve Cryptography)는 RSA보다 훨씬 짧은 키로 같은 수준의 안전성을 낸다. 예를 들어 256비트 타원곡선 키는 3072비트 RSA 키와 비슷한 수준으로 본다.</li>
+      <li>③ 옳다. 키와 서명이 짧아 저장 공간, 전송량, 연산 부담이 줄어든다.</li>
+      <li>④ 틀리다. 이름 그대로 EC + DSA이다. DSA의 유한체 연산을 타원곡선 위의 점 연산으로 바꾼 것이다.</li>
+    </ul>
+    <p>관련 개념: ECDSA도 DSA와 마찬가지로 서명마다 난수 k가 필요하고, k가 재사용되거나 예측되면 개인키가 드러난다. 타원곡선으로 옮겼다고 이 약점이 사라지지 않는다.</p>
+  </details>
+</section>
+
+<section class="q" id="q12">
+  <div class="q-head"><span class="q-no">12</span><span class="tag pilgi">필기</span><span class="tag">KCDSA</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">KCDSA에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>국내에서 개발되어 국내 표준으로 제정된 전자서명 알고리즘이다.</li>
+    <li>이산대수 문제의 어려움에 기반하는 ElGamal 계열의 서명 방식이다.</li>
+    <li>타원곡선 위에서 동작하도록 만든 변형으로 EC-KCDSA가 있다.</li>
+    <li>서명과 함께 대용량 데이터의 암호화를 제공하기 위해 SPN 구조의 블록 암호로 설계되었다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> KCDSA는 공개키 기반의 전자서명 알고리즘이다. 블록 암호(Block Cipher)가 아니며 암호화 기능이 없다.</p>
+    <ul>
+      <li>① 옳다. Korean Certificate-based Digital Signature Algorithm의 약자이며 국내 표준 전자서명 알고리즘이다.</li>
+      <li>② 옳다. DSA와 같은 이산대수 계열이다.</li>
+      <li>③ 옳다. DSA에 ECDSA가 있듯이 KCDSA에는 EC-KCDSA(Elliptic Curve KCDSA)가 있다.</li>
+      <li>④ 틀리다. SPN(Substitution-Permutation Network) 구조의 국산 블록 암호는 ARIA이다. 국산 블록 암호 SEED, ARIA, HIGHT, LEA(Lightweight Encryption Algorithm)와 국산 서명(KCDSA)을 섞어 놓은 선지이다.</li>
+    </ul>
+    <p>관련 개념: 국산 알고리즘은 용도별로 구분해 둔다. 블록 암호는 SEED·ARIA·HIGHT·LEA, 전자서명은 KCDSA·EC-KCDSA이다. 문제에서 "국내 표준 전자서명"이라고 하면 KCDSA를 고른다.</p>
+  </details>
+</section>
+
+<section class="q" id="q13">
+  <div class="q-head"><span class="q-no">13</span><span class="tag pilgi">필기</span><span class="tag">은닉 서명</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">다음 설명에 해당하는 전자서명 방식은?</p>
+  <div class="q-box">
+    <p>전자투표 시스템에서 투표자는 자신의 투표 내용을 가린 채로 선거 관리 기관에 보내 서명을 받는다. 관리 기관은 내용을 보지 못하고 서명하며, 투표자는 가림을 벗겨 내어 원래 투표 내용에 대한 유효한 서명을 얻는다. 나중에 서명된 투표지가 제출되어도 관리 기관은 그것이 누구에게 해 준 서명인지 연결하지 못한다.</p>
+  </div>
+  <ol class="choices">
+    <li>은닉 서명(Blind Signature)</li>
+    <li>이중 서명(Dual Signature)</li>
+    <li>위임 서명(Proxy Signature)</li>
+    <li>그룹 서명(Group Signature)</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 서명자가 메시지 내용을 모른 채 서명하게 하여 서명 요청자의 익명성을 보호하는 방식이 은닉 서명(Blind Signature)이다.</p>
+    <ul>
+      <li>① 옳다. 봉투 안에 먹지를 대고 봉투 겉에 서명받는 것에 비유된다. 전자화폐(Electronic Cash)와 전자투표(Electronic Voting)에서 사용자의 익명성을 지키는 데 쓰인다.</li>
+      <li>② 틀리다. 이중 서명(Dual Signature)은 SET(Secure Electronic Transaction)에서 주문 정보(Order Information)와 지불 정보(Payment Information)를 묶어 서명하는 방식이다.</li>
+      <li>③ 틀리다. 위임 서명(Proxy Signature)은 원래 서명자가 다른 사람에게 서명 권한을 넘겨 대신 서명하게 하는 방식이다.</li>
+      <li>④ 틀리다. 그룹 서명(Group Signature)은 서명자가 그룹의 구성원임만 드러내고 누구인지는 숨긴다. 숨기는 대상이 메시지가 아니라 서명자이다.</li>
+    </ul>
+    <p>관련 개념: 은닉 서명은 "서명자가 내용을 보지 못한다"와 "서명 결과를 요청자와 연결하지 못한다"가 핵심이다. 익명성이 보장되는 만큼 범죄에 악용될 수 있다는 점이 단점으로 함께 출제된다.</p>
+  </details>
+</section>
+
+<section class="q" id="q14">
+  <div class="q-head"><span class="q-no">14</span><span class="tag pilgi">필기</span><span class="tag">이중 서명</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">SET(Secure Electronic Transaction)에서 사용하는 이중 서명에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>주문 정보와 지불 정보를 하나의 서명으로 묶으면서도, 수신자마다 자신에게 필요한 정보만 볼 수 있게 하려는 방식이다.</li>
+    <li>상점은 고객의 카드 번호 같은 지불 정보를 볼 수 없고, 지불 게이트웨이는 고객이 무엇을 주문했는지 볼 수 없다.</li>
+    <li>지불 정보의 해시값과 주문 정보의 해시값을 이어 붙인 뒤 다시 해시한 값에 고객의 개인키로 서명한다.</li>
+    <li>하나의 주문서에 고객과 상점이 각자의 개인키로 한 번씩 서명하여 서명이 두 개 붙기 때문에 이중 서명이라고 부른다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 이중 서명에서 서명하는 사람은 고객 한 명이고 서명도 하나이다. 서로 다른 두 메시지를 하나의 서명으로 연결하기 때문에 이중 서명이라고 한다.</p>
+    <ul>
+      <li>① 옳다. 이중 서명이 등장한 동기이다.</li>
+      <li>② 옳다. 상점은 주문 정보와 지불 정보의 해시값만, 지불 게이트웨이(Payment Gateway)는 지불 정보와 주문 정보의 해시값만 받는다.</li>
+      <li>③ 옳다. 지불 정보 PI와 주문 정보 OI를 각각 해시해 이어 붙이고 다시 해시한 값, 곧 H(H(PI) ∥ H(OI))에 고객의 개인키로 서명한다.</li>
+      <li>④ 틀리다. 두 사람이 서명하는 것이 아니다. 서명자는 고객 한 명이다.</li>
+    </ul>
+    <p>관련 개념: 두 정보를 따로 서명하면 "이 지불이 이 주문에 대한 것"이라는 연결을 증명할 수 없고, 합쳐서 서명하면 양쪽이 서로의 정보를 다 보게 된다. 이중 서명은 상대방 몫의 정보를 해시값으로만 넘겨주어 두 문제를 함께 푼다.</p>
+  </details>
+</section>
+
+<section class="q" id="q15">
+  <div class="q-head"><span class="q-no">15</span><span class="tag pilgi">필기</span><span class="tag">이중 서명 구조</span><span class="tag">도해</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">다음 그림은 SET에서 고객이 이중 서명 DS를 만드는 과정이다. 상점이 이 이중 서명을 검증하려면 고객의 인증서 외에 고객에게서 어떤 값들을 받아야 하는가?</p>
+  <figure class="fig">
+    <svg viewBox="0 0 720 222" role="img" xmlns="http://www.w3.org/2000/svg">
+      <title>이중 서명 생성. 지불 정보 PI의 해시 PIMD와 주문 정보 OI의 해시 OIMD를 이어 붙여 다시 해시한 POMD에 고객의 개인키로 서명하여 DS를 만든다</title>
+      <defs>
+        <marker id="ah-q15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <rect class="bx-plain" x="20" y="20" width="120" height="36" rx="5"/>
+      <text class="t-c" x="80" y="43">주문 정보 OI</text>
+      <path class="ln" d="M140,38 H168" marker-end="url(#ah-q15)"/>
+      <rect class="bx-proc" x="170" y="20" width="50" height="36" rx="5"/>
+      <text class="t-c t-b" x="195" y="43">H</text>
+      <path class="ln" d="M220,38 H248" marker-end="url(#ah-q15)"/>
+      <rect class="bx-plain" x="250" y="20" width="90" height="36" rx="5"/>
+      <text class="t-c" x="295" y="43">OIMD</text>
+
+      <rect class="bx-plain" x="20" y="150" width="120" height="36" rx="5"/>
+      <text class="t-c" x="80" y="173">지불 정보 PI</text>
+      <path class="ln" d="M140,168 H168" marker-end="url(#ah-q15)"/>
+      <rect class="bx-proc" x="170" y="150" width="50" height="36" rx="5"/>
+      <text class="t-c t-b" x="195" y="173">H</text>
+      <path class="ln" d="M220,168 H248" marker-end="url(#ah-q15)"/>
+      <rect class="bx-plain" x="250" y="150" width="90" height="36" rx="5"/>
+      <text class="t-c" x="295" y="173">PIMD</text>
+
+      <path class="ln" d="M295,56 V83" marker-end="url(#ah-q15)"/>
+      <path class="ln" d="M295,150 V123" marker-end="url(#ah-q15)"/>
+      <rect class="bx" x="250" y="85" width="90" height="36" rx="5"/>
+      <text class="t-c" x="295" y="108">이어 붙임</text>
+      <path class="ln" d="M340,103 H368" marker-end="url(#ah-q15)"/>
+      <rect class="bx-proc" x="370" y="85" width="50" height="36" rx="5"/>
+      <text class="t-c t-b" x="395" y="108">H</text>
+      <path class="ln" d="M420,103 H448" marker-end="url(#ah-q15)"/>
+      <rect class="bx-plain" x="450" y="85" width="90" height="36" rx="5"/>
+      <text class="t-c" x="495" y="108">POMD</text>
+      <path class="ln" d="M540,103 H563" marker-end="url(#ah-q15)"/>
+      <rect class="bx-proc" x="565" y="85" width="70" height="36" rx="5"/>
+      <text class="t-c" x="600" y="108">서명</text>
+      <rect class="bx-key" x="545" y="20" width="110" height="36" rx="5"/>
+      <text class="t-c" x="600" y="43">고객의 개인키</text>
+      <path class="ln" d="M600,56 V83" marker-end="url(#ah-q15)"/>
+      <path class="ln" d="M635,103 H658" marker-end="url(#ah-q15)"/>
+      <rect class="bx-cipher" x="660" y="85" width="50" height="36" rx="5"/>
+      <text class="t-c t-b" x="685" y="108">DS</text>
+      <text class="t-s" x="370" y="176">H: 해시함수 · MD: 메시지 다이제스트(해시값)</text>
+      <text class="t-s" x="370" y="196">POMD: 지불·주문 정보를 묶은 다이제스트</text>
+    </svg>
+    <figcaption><b>그림 6-P2</b> 이중 서명의 생성</figcaption>
+  </figure>
+  <ol class="choices">
+    <li>OI, PI, DS</li>
+    <li>PI, OIMD, DS</li>
+    <li>OI, PIMD, DS</li>
+    <li>OIMD, PIMD, POMD</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 상점은 자기 몫인 주문 정보 OI는 원문으로, 상대 몫인 지불 정보는 해시값 PIMD로만 받는다.</p>
+    <ul>
+      <li>① 틀리다. 상점이 PI 원문을 받으면 카드 번호를 보게 되어 이중 서명을 쓰는 의미가 없어진다.</li>
+      <li>② 틀리다. PI, OIMD, DS는 지불 게이트웨이가 받는 조합이다.</li>
+      <li>③ 옳다. 상점은 OI를 해시해 OIMD를 직접 만들고, 받은 PIMD와 이어 붙여 해시한 값을 구한다. 이 값이 DS를 고객의 공개키로 검증 연산한 결과와 같으면 서명이 유효하다.</li>
+      <li>④ 틀리다. 서명 DS가 없으면 검증할 대상이 없다. 해시값만으로는 고객이 서명했다는 것을 확인할 수 없다.</li>
+    </ul>
+    <p>관련 개념: "자기 것은 원문, 남의 것은 해시값, 그리고 DS"로 기억한다. 상점과 지불 게이트웨이가 각자 계산한 POMD가 같은 DS로 검증되므로, 서로 상대의 정보를 보지 않고도 같은 거래에 묶여 있음을 확인한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q16">
+  <div class="q-head"><span class="q-no">16</span><span class="tag pilgi">필기</span><span class="tag">특수 서명</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">(가)~(다)의 설명에 해당하는 서명 방식을 순서대로 나열한 것은?</p>
+  <div class="q-box">
+    <p>(가) 검증자가 혼자서는 서명을 검증할 수 없고, 서명자가 참여하는 확인 절차를 거쳐야만 서명의 유효성을 확인할 수 있다.</p>
+    <p>(나) 원래 서명자가 부재중일 때를 대비해 지정된 대리인에게 서명 권한을 넘겨, 대리인이 원래 서명자를 대신해 서명한다.</p>
+    <p>(다) 조직의 구성원이라면 누구나 조직을 대표해 서명할 수 있다. 검증자는 조직의 구성원이 서명했다는 것만 알 수 있고, 분쟁이 생기면 관리자가 실제 서명자를 밝혀낼 수 있다.</p>
+  </div>
+  <ol class="choices">
+    <li>그룹 서명 – 위임 서명 – 부인방지 서명</li>
+    <li>부인방지 서명 – 위임 서명 – 그룹 서명</li>
+    <li>부인방지 서명 – 그룹 서명 – 위임 서명</li>
+    <li>위임 서명 – 부인방지 서명 – 그룹 서명</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> (가) 부인방지 서명(Undeniable Signature), (나) 위임 서명(Proxy Signature), (다) 그룹 서명(Group Signature)이다.</p>
+    <ul>
+      <li>① 틀리다. (가)와 (다)가 서로 바뀌었다.</li>
+      <li>② 옳다. 서명자의 협조가 있어야 검증되는 것이 부인방지 서명, 권한을 넘겨받은 대리인이 서명하는 것이 위임 서명, 구성원이 익명으로 서명하고 관리자만 추적할 수 있는 것이 그룹 서명이다.</li>
+      <li>③ 틀리다. (나)와 (다)가 서로 바뀌었다.</li>
+      <li>④ 틀리다. (가)와 (나)가 서로 바뀌었다.</li>
+    </ul>
+    <p>관련 개념: 일반 전자서명은 공개키만 있으면 누구나 검증할 수 있어서, 서명된 문서가 서명자의 뜻과 무관하게 복제·유포되어도 계속 검증된다. 부인방지 서명은 검증에 서명자의 참여를 요구해 이를 통제한다. 이름과 달리 "부인방지 서비스"를 가리키는 말이 아니라는 점에 주의한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q17">
+  <div class="q-head"><span class="q-no">17</span><span class="tag pilgi">필기</span><span class="tag">PKI 구성 요소</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">PKI 구성 요소의 역할에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>인증기관(CA)은 인증서를 발급·폐지하고 인증서 폐지 목록(CRL)을 발행한다.</li>
+    <li>등록기관(RA)은 CA를 대신해 신청자의 신원을 확인하고 발급 요청을 CA에 전달한다.</li>
+    <li>등록기관(RA)은 신원 확인을 마친 신청자의 인증서에 자신의 개인키로 서명하여 직접 발급한다.</li>
+    <li>저장소(Repository)는 인증서와 CRL을 보관·게시하며, 사용자는 LDAP 등으로 이를 조회한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 인증서에 서명하여 발급하는 것은 CA만 할 수 있다. RA는 신원 확인과 등록 업무만 대행한다.</p>
+    <ul>
+      <li>① 옳다. 발급, 갱신, 폐지, CRL 발행이 모두 CA의 일이다.</li>
+      <li>② 옳다. CA가 모든 신청자를 직접 대면 확인하기 어려우므로 RA가 창구 역할을 한다.</li>
+      <li>③ 틀리다. RA에는 인증서 발급 권한이 없다. 인증서에 들어가는 서명은 CA의 개인키로 만든다.</li>
+      <li>④ 옳다. 저장소는 디렉터리라고도 하며 X.500 디렉터리나 LDAP(Lightweight Directory Access Protocol) 서버로 구현한다.</li>
+    </ul>
+    <p>관련 개념: "RA는 확인, CA는 서명, 저장소는 게시, VA는 검증"으로 구분한다. 검증기관(VA)은 인증서가 지금 유효한지를 대신 확인해 주는 기관으로, OCSP 서버가 대표적인 구현이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q18">
+  <div class="q-head"><span class="q-no">18</span><span class="tag pilgi">필기</span><span class="tag">인증서 발급 절차</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">&lt;보기&gt;는 PKI에서 인증서가 발급되는 과정의 단계들이다. 순서대로 옳게 나열한 것은?</p>
+  <div class="q-box">
+    <p>ㄱ. CA가 신청자의 공개키와 신원 정보를 묶고 자신의 개인키로 서명하여 인증서를 만든다.</p>
+    <p>ㄴ. 신청자가 키 쌍을 생성하고, 공개키와 신원 정보를 담은 인증서 서명 요청(CSR)을 작성하여 제출한다.</p>
+    <p>ㄷ. RA가 제출된 요청서의 신청자 신원을 확인하고 요청을 CA에 전달한다.</p>
+    <p>ㄹ. 발급된 인증서를 신청자에게 전달하고 저장소에 게시한다.</p>
+  </div>
+  <ol class="choices">
+    <li>ㄴ → ㄱ → ㄷ → ㄹ</li>
+    <li>ㄴ → ㄷ → ㄱ → ㄹ</li>
+    <li>ㄷ → ㄴ → ㄱ → ㄹ</li>
+    <li>ㄷ → ㄴ → ㄹ → ㄱ</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 요청서 작성(ㄴ) → RA의 신원 확인(ㄷ) → CA의 서명·발급(ㄱ) → 전달과 게시(ㄹ) 순서이다.</p>
+    <ul>
+      <li>① 틀리다. 신원 확인(ㄷ)이 끝나기 전에 CA가 서명(ㄱ)하면 남의 이름으로 인증서를 받을 수 있게 된다.</li>
+      <li>② 옳다. CA는 RA의 확인이 끝난 요청에만 서명한다.</li>
+      <li>③ 틀리다. ㄷ은 "제출된 요청서"의 신원을 확인하는 단계이므로 요청서를 만드는 ㄴ보다 앞설 수 없다.</li>
+      <li>④ 틀리다. 인증서를 만들기(ㄱ)도 전에 전달·게시(ㄹ)할 수 없다.</li>
+    </ul>
+    <p>관련 개념: 신청자의 개인키는 CA에 보내지 않는다. CSR(Certificate Signing Request)에는 공개키와 신원 정보가 들어가고, 신청자가 자신의 개인키로 CSR에 서명하여 그 공개키에 대응하는 개인키를 실제로 갖고 있음을 증명한다. CSR의 형식을 정한 표준이 PKCS #10이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q19">
+  <div class="q-head"><span class="q-no">19</span><span class="tag pilgi">필기</span><span class="tag">PKI 신뢰 모델</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">PKI의 신뢰 모델에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>계층형 모델에서는 모든 CA가 대등한 관계에서 서로 상호 인증서를 발급하므로 최상위 루트 CA를 둘 필요가 없다.</li>
+    <li>계층형 모델은 인증 경로가 루트 CA에서 아래로 한 방향으로만 이어지므로 경로 탐색과 검증이 단순하다.</li>
+    <li>계층형 모델에서 루트 CA의 개인키가 유출되면 그 아래의 모든 인증서를 신뢰할 수 없게 된다.</li>
+    <li>네트워크형 모델은 독립된 CA들을 유연하게 연결할 수 있지만, 인증 경로가 여러 개 생길 수 있어 경로 탐색과 검증이 복잡하다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> ①은 네트워크형 모델의 설명이다. 계층형 모델은 루트 CA를 정점으로 하는 트리 구조이다.</p>
+    <ul>
+      <li>① 틀리다. 대등한 CA끼리 상호 인증(Cross-certification, 교차 인증)으로 연결되는 것은 네트워크형이다. 계층형에서는 루트 CA가 하위 CA에, 하위 CA가 사용자에게 인증서를 발급한다.</li>
+      <li>② 옳다. 어떤 인증서든 루트까지 올라가는 경로가 하나뿐이다.</li>
+      <li>③ 옳다. 루트 CA는 모든 신뢰의 출발점이면서 단일 실패 지점이다.</li>
+      <li>④ 옳다. CA 수가 늘수록 상호 인증 관계가 빠르게 늘고 경로가 그물처럼 얽힌다.</li>
+    </ul>
+    <p>관련 개념: 계층형은 단순하지만 루트에 위험이 집중되고, 네트워크형은 유연하지만 복잡하다. 혼합형은 내부는 계층형으로 운영하면서 조직·국가 사이를 상호 인증으로 잇는 방식이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q20">
+  <div class="q-head"><span class="q-no">20</span><span class="tag pilgi">필기</span><span class="tag">상호 인증 관계 계산</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">서로 독립적으로 운영되던 CA 6개를 연결하려고 한다. (가) 모든 CA가 다른 모든 CA와 직접 상호 인증을 맺는 경우와, (나) 중계 역할을 하는 브리지 CA를 하나 새로 두고 6개의 CA가 각각 브리지 CA와만 상호 인증을 맺는 경우에 필요한 상호 인증 관계(쌍)의 수를 순서대로 나열한 것은?</p>
+  <ol class="choices">
+    <li>6쌍, 15쌍</li>
+    <li>12쌍, 6쌍</li>
+    <li>15쌍, 5쌍</li>
+    <li>15쌍, 6쌍</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> (가)는 6×5÷2 = 15쌍, (나)는 CA마다 브리지와 한 쌍씩이므로 6쌍이다.</p>
+    <ul>
+      <li>① 틀리다. 두 값의 순서가 뒤바뀌었다.</li>
+      <li>② 틀리다. 12는 근거가 없는 값이다. 6개 가운데 2개를 고르는 경우의 수는 15이다.</li>
+      <li>③ 틀리다. 브리지 CA(Bridge CA)는 기존 6개와 별도로 새로 두는 것이므로 6개 모두가 브리지와 관계를 맺어 6쌍이다. 5쌍은 기존 CA 하나를 중심으로 삼았을 때의 값이다.</li>
+      <li>④ 옳다. n개를 그물처럼 모두 잇는 데는 n(n−1)/2쌍, 브리지 하나를 거치게 하면 n쌍이면 된다.</li>
+    </ul>
+    <p>관련 개념: 상호 인증은 두 CA가 서로에게 인증서를 발급하는 것이므로 한 쌍마다 인증서는 두 장이 오간다. 네트워크형의 관계 수가 CA 수의 제곱에 비례해 늘어난다는 점이 이 모델의 확장성 문제이고, 브리지 CA는 이를 줄이기 위한 절충이다. 대칭키의 키 개수 n(n−1)/2와 같은 꼴의 계산이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q21">
+  <div class="q-head"><span class="q-no">21</span><span class="tag pilgi">필기</span><span class="tag">X.509 인증서</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">X.509 인증서에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>일련번호는 발급 CA 안에서 인증서를 유일하게 식별하며, CRL에서 폐지된 인증서를 가리킬 때도 쓰인다.</li>
+    <li>주체(소유자)의 공개키와 함께, 그에 대응하는 개인키가 암호화된 형태로 들어 있다.</li>
+    <li>서명 알고리즘 식별자와 발급 CA의 서명값이 들어 있어 인증서가 위·변조되지 않았는지 확인할 수 있다.</li>
+    <li>유효기간은 시작 시각(notBefore)과 종료 시각(notAfter) 두 값으로 표시한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 인증서에는 개인키가 어떤 형태로도 들어가지 않는다. 인증서는 공개 문서이다.</p>
+    <ul>
+      <li>① 옳다. 인증서는 "발급자 이름 + 일련번호"로 유일하게 식별된다.</li>
+      <li>② 틀리다. 인증서는 "이 공개키는 이 주체의 것"임을 CA가 보증하는 문서이다. 개인키는 소유자만 따로 보관한다. 개인키와 인증서를 한 파일에 묶어 옮기는 형식은 PKCS #12이며 인증서 자체와는 다르다.</li>
+      <li>③ 옳다. CA의 공개키로 이 서명을 검증한다.</li>
+      <li>④ 옳다. 두 시각 사이에서만 인증서가 유효하다.</li>
+    </ul>
+    <p>관련 개념: X.509 인증서의 기본 필드는 버전, 일련번호, 서명 알고리즘, 발급자, 유효기간, 주체, 주체 공개키 정보이고, v2에서 발급자·주체 고유 식별자, v3에서 확장이 추가되었다. 여기에 CA의 서명 알고리즘과 서명값이 붙는다.</p>
+  </details>
+</section>
+
+<section class="q" id="q22">
+  <div class="q-head"><span class="q-no">22</span><span class="tag pilgi">필기</span><span class="tag">X.509 v3 확장</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">X.509 v3 인증서의 확장 필드에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>기본 제약(Basic Constraints)은 인증서의 공개키를 전자서명, 키 암호화 등 어떤 용도에 쓸 수 있는지를 비트 단위로 지정한다.</li>
+    <li>주체 대체 이름(Subject Alternative Name)에는 DNS 이름, IP 주소, 전자우편 주소 같은 주체의 추가 이름을 넣는다.</li>
+    <li>CRL 배포 지점(CRL Distribution Points)은 이 인증서의 폐지 여부를 확인할 CRL을 받을 수 있는 위치를 알려 준다.</li>
+    <li>확장에 critical 표시가 있는데 검증자가 그 확장을 해석하지 못하면 인증서를 거부해야 한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> ①은 키 용도(Key Usage)의 설명이다. 기본 제약(Basic Constraints)은 주체가 CA인지 여부와 그 아래에 허용되는 CA 단계 수를 나타낸다.</p>
+    <ul>
+      <li>① 틀리다. 기본 제약에는 CA 여부(cA)와 경로 길이 제한(pathLenConstraint)이 들어간다. 공개키의 용도를 비트로 지정하는 확장은 키 용도이다.</li>
+      <li>② 옳다. 웹 서버 인증서에서 브라우저가 접속한 도메인과 대조하는 값이 이 확장에 있다.</li>
+      <li>③ 옳다. 보통 CRL 파일의 URL이 들어간다.</li>
+      <li>④ 옳다. critical이 아닌 확장은 해석하지 못해도 무시하고 진행할 수 있다.</li>
+    </ul>
+    <p>관련 개념: v1 인증서에는 "이 인증서로 다른 인증서를 발급해도 되는가"를 표시할 방법이 없었다. v3 확장의 기본 제약이 없다면 일반 사용자가 자기 인증서로 남의 인증서를 발급해도 구별할 수 없다. 기본 제약과 키 용도는 이름이 비슷해 서로 바꿔 놓은 선지가 자주 나온다.</p>
+  </details>
+</section>
+
+<section class="q" id="q23">
+  <div class="q-head"><span class="q-no">23</span><span class="tag pilgi">필기</span><span class="tag">인증서 필드 해석</span><span class="tag">출력 해석</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">다음은 어떤 인증서의 내용을 <code>openssl x509 -text</code>로 출력한 것의 일부이다. 이에 대한 해석으로 옳지 않은 것은?</p>
+<pre><code>Certificate:
+    Data:
+        Version: 3 (0x2)
+        Serial Number: 4a:1f:9c:02:7b:e3
+        Signature Algorithm: sha256WithRSAEncryption
+        Issuer: C=KR, O=Saebyeok Trust, CN=Saebyeok Issuing CA 2
+        Validity
+            Not Before: Mar  1 00:00:00 2026 GMT
+            Not After : Mar  1 23:59:59 2027 GMT
+        Subject: C=KR, O=Example Shop, CN=www.shop.example
+        Subject Public Key Info:
+            Public Key Algorithm: rsaEncryption
+                Public-Key: (2048 bit)
+        X509v3 extensions:
+            X509v3 Basic Constraints: critical
+                CA:FALSE
+            X509v3 Key Usage: critical
+                Digital Signature, Key Encipherment
+            X509v3 Subject Alternative Name:
+                DNS:www.shop.example, DNS:shop.example
+            X509v3 CRL Distribution Points:
+                Full Name:
+                  URI:http://crl.saebyeok.example/ica2.crl
+            Authority Information Access:
+                OCSP - URI:http://ocsp.saebyeok.example
+    Signature Algorithm: sha256WithRSAEncryption</code></pre>
+  <ol class="choices">
+    <li>발급자와 주체가 다르고 CA:FALSE이므로, 자체 서명 인증서가 아니며 다른 인증서를 발급하는 데 쓸 수 없는 말단(최종 개체) 인증서이다.</li>
+    <li>Version 줄의 0x2는 인증서에 실제로 기록된 값이며, 이 값이 2이면 X.509 버전 3 인증서이다.</li>
+    <li>이 인증서의 폐지 여부는 CRL 배포 지점의 주소에서 CRL을 내려받아 일련번호를 찾거나, OCSP 주소로 질의하여 확인할 수 있다.</li>
+    <li>맨 아래 Signature Algorithm은 www.shop.example의 개인키로 SHA-256 해시값에 RSA 서명을 했다는 뜻이므로, Subject Public Key Info의 공개키로 이 인증서의 서명을 검증한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 인증서의 서명은 발급자(Issuer)인 CA의 개인키로 만든다. 검증에는 발급 CA 인증서에 들어 있는 CA의 공개키를 쓴다.</p>
+    <ul>
+      <li>① 옳다. 자체 서명 인증서(Self-signed Certificate)는 Issuer와 Subject가 같다. CA:FALSE인 인증서로 서명한 인증서는 체인 검증에서 받아들여지지 않는다.</li>
+      <li>② 옳다. 버전 필드는 0부터 세므로 v1 = 0, v2 = 1, v3 = 2로 기록된다. 확장(X509v3 extensions)이 있다는 것도 v3라는 증거이다.</li>
+      <li>③ 옳다. CRL Distribution Points와 Authority Information Access의 OCSP 주소가 각각 두 방법의 접속 위치이다.</li>
+      <li>④ 틀리다. 이 서명은 Saebyeok Issuing CA 2의 개인키로 만든 것이다. Subject Public Key Info에 있는 것은 www.shop.example의 공개키로, 이 서버가 한 서명을 검증하거나 키 교환에 쓰이는 키이다. 주체의 키로 자기 인증서를 검증하는 것은 자체 서명 인증서에서만 성립한다.</li>
+    </ul>
+    <p>관련 개념: 인증서에는 Signature Algorithm이 두 번 나온다. 서명 대상 본문 안에 한 번, 서명값 앞에 한 번이며 두 값은 같아야 한다. 인증서를 읽을 때는 "Subject의 공개키를 Issuer가 자신의 개인키로 보증한 문서"라는 구조를 먼저 떠올린다.</p>
+  </details>
+</section>
+
+<section class="q" id="q24">
+  <div class="q-head"><span class="q-no">24</span><span class="tag pilgi">필기</span><span class="tag">인증서 체인 검증</span><span class="tag">도해</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">브라우저가 웹 서버에 접속하여 다음 그림과 같은 인증서 체인을 검증한다. 이에 대한 설명으로 옳지 않은 것은?</p>
+  <figure class="fig">
+    <svg viewBox="0 0 720 140" role="img" xmlns="http://www.w3.org/2000/svg">
+      <title>인증서 체인. 루트 CA 인증서가 중간 CA 인증서에 서명하고 중간 CA 인증서가 서버 인증서에 서명한다</title>
+      <defs>
+        <marker id="ah-q24" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <rect class="bx-key" x="10" y="24" width="200" height="96" rx="6"/>
+      <text class="t-c t-b" x="110" y="48">루트 CA 인증서</text>
+      <text class="t-c t-s" x="110" y="72">발급자: Root CA</text>
+      <text class="t-c t-s" x="110" y="92">주체: Root CA</text>
+      <text class="t-c t-s" x="110" y="112">CA:TRUE</text>
+      <path class="ln" d="M210,72 H258" marker-end="url(#ah-q24)"/>
+      <text class="t-c t-s" x="234" y="64">서명</text>
+      <rect class="bx-proc" x="260" y="24" width="200" height="96" rx="6"/>
+      <text class="t-c t-b" x="360" y="48">중간 CA 인증서</text>
+      <text class="t-c t-s" x="360" y="72">발급자: Root CA</text>
+      <text class="t-c t-s" x="360" y="92">주체: Issuing CA</text>
+      <text class="t-c t-s" x="360" y="112">CA:TRUE</text>
+      <path class="ln" d="M460,72 H508" marker-end="url(#ah-q24)"/>
+      <text class="t-c t-s" x="484" y="64">서명</text>
+      <rect class="bx-plain" x="510" y="24" width="200" height="96" rx="6"/>
+      <text class="t-c t-b" x="610" y="48">서버 인증서</text>
+      <text class="t-c t-s" x="610" y="72">발급자: Issuing CA</text>
+      <text class="t-c t-s" x="610" y="92">주체: www.shop.example</text>
+      <text class="t-c t-s" x="610" y="112">CA:FALSE</text>
+    </svg>
+    <figcaption><b>그림 6-P3</b> 3단계 인증서 체인</figcaption>
+  </figure>
+  <ol class="choices">
+    <li>서버 인증서의 서명은 중간 CA 인증서에 들어 있는 공개키로 검증한다.</li>
+    <li>중간 CA 인증서가 CA:FALSE였다면, 서명 자체가 수학적으로 맞더라도 그것이 발급한 서버 인증서는 받아들이지 않는다.</li>
+    <li>루트 CA 인증서는 자체 서명 인증서이므로, 서버가 체인에 넣어 보내 준 루트 인증서의 서명을 그 안의 공개키로 검증하여 성공하면 신뢰할 수 있다.</li>
+    <li>세 인증서의 서명이 모두 맞더라도 그 가운데 하나라도 유효기간이 지났거나 폐지되었다면 체인 검증은 실패한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 자체 서명은 누구나 만들 수 있다. 루트 CA 인증서는 서명이 맞아서가 아니라 검증자의 신뢰 저장소에 미리 들어 있기 때문에 신뢰한다.</p>
+    <ul>
+      <li>① 옳다. 각 인증서의 서명은 바로 위 인증서의 공개키로 검증한다.</li>
+      <li>② 옳다. 체인의 중간에 있는 인증서는 기본 제약이 CA:TRUE이고 키 용도에 인증서 서명이 허용되어 있어야 한다. 이 확인이 없으면 일반 사용자가 자기 인증서로 남의 인증서를 발급할 수 있게 된다.</li>
+      <li>③ 틀리다. 공격자도 "발급자 = 주체 = Root CA"인 자체 서명 인증서를 만들 수 있고 그 서명은 수학적으로 맞다. 상대가 보내 준 루트 인증서를 그대로 믿으면 안 되고, 운영체제나 브라우저에 미리 설치된 신뢰 앵커(Trust Anchor)와 일치하는지 확인해야 한다.</li>
+      <li>④ 옳다. 체인 검증은 서명, 유효기간, 폐지 여부, 용도 제한을 모든 단계에서 확인한다.</li>
+    </ul>
+    <p>관련 개념: 체인 검증은 "아래에서 위로 서명을 따라 올라가다가 이미 신뢰하는 인증서를 만나면 끝난다". 신뢰의 출발점인 루트만은 PKI 바깥의 방법(사전 설치)으로 전달된다. 말단 인증서에서는 여기에 더해 접속한 도메인 이름이 인증서의 이름과 일치하는지도 확인한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q25">
+  <div class="q-head"><span class="q-no">25</span><span class="tag pilgi">필기</span><span class="tag">CRL</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">인증서 폐지 목록(CRL)에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>CA가 지금까지 발급한 모든 인증서의 일련번호가 실리며, 유효기간이 지나 자연히 만료된 인증서도 계속 추가된다.</li>
+    <li>CRL은 그것을 발행한 CA의 개인키로 서명되어 있어 위·변조 여부를 확인할 수 있다.</li>
+    <li>이번 발행 시각(thisUpdate)과 다음 발행 예정 시각(nextUpdate)이 들어 있으며, 그 사이에 폐지된 인증서는 다음 CRL이 나올 때까지 목록에 반영되지 않을 수 있다.</li>
+    <li>개인키 유출이나 소속 변경처럼 유효기간이 끝나기 전에 인증서를 더 쓰면 안 되는 사유가 생겼을 때 그 인증서를 CRL에 올린다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> CRL에는 유효기간이 남았는데 폐지된 인증서만 실린다. 만료된 인증서는 유효기간만 봐도 걸러지므로 CRL에 올릴 필요가 없다(이미 실려 있던 폐지 인증서는 만료 직후 정기 CRL에 한 번 더 실린 뒤 빠질 수 있다).</p>
+    <ul>
+      <li>① 틀리다. 발급된 모든 인증서가 아니라 폐지된 인증서의 일련번호와 폐지 일시(및 사유)가 실린다.</li>
+      <li>② 옳다. 서명이 없다면 공격자가 폐지 항목을 지운 CRL을 내놓을 수 있다.</li>
+      <li>③ 옳다. CRL은 주기적으로 발행되므로 폐지와 반영 사이에 시간 차가 생긴다. 이것이 CRL의 가장 큰 약점이다.</li>
+      <li>④ 옳다. 폐지 사유에는 키 손상, CA 손상, 소속 변경, 인증서 대체, 운영 중단 등이 있다.</li>
+    </ul>
+    <p>관련 개념: CRL은 "유효기간은 남았지만 무효가 된 인증서의 명단"이다. 목록 전체를 내려받아야 하므로 폐지 건수가 늘면 파일이 커지고, 주기 발행이라 실시간성이 떨어진다. 델타 CRL(Delta CRL)과 OCSP는 이 두 약점을 각각 겨냥해 나왔다.</p>
+  </details>
+</section>
+
+<section class="q" id="q26">
+  <div class="q-head"><span class="q-no">26</span><span class="tag pilgi">필기</span><span class="tag">OCSP</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">OCSP(Online Certificate Status Protocol)에 대한 설명으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>클라이언트가 폐지 목록 전체를 주기적으로 내려받아 두고, 검증할 때 로컬에서 일련번호를 검색하는 방식이다.</li>
+    <li>인증서의 상태뿐 아니라 인증 경로를 구성하고 경로 전체를 검증하는 일까지 서버가 대신해 주는 프로토콜이다.</li>
+    <li>클라이언트가 특정 인증서의 상태를 서버에 질의하면, 서버가 good, revoked, unknown 가운데 하나를 서명된 응답으로 돌려준다.</li>
+    <li>응답에는 서명이 붙지 않으므로, 응답의 위조를 막으려면 반드시 CRL을 함께 내려받아 대조해야 한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> OCSP는 인증서 한 장의 현재 상태를 온라인으로 묻고 답하는 프로토콜이다.</p>
+    <ul>
+      <li>① 틀리다. 목록 전체를 내려받아 로컬에서 찾는 것은 CRL 방식이다.</li>
+      <li>② 틀리다. 경로 구축과 검증까지 서버에 위임하는 것은 SCVP이다. OCSP는 상태(폐지 여부)만 알려 준다.</li>
+      <li>③ 옳다. 요청에는 대상 인증서를 식별하는 정보(발급자 정보의 해시와 일련번호)가 들어가고, 응답에는 OCSP 서버의 서명이 붙는다.</li>
+      <li>④ 틀리다. OCSP 응답은 서명되어 있다. 서명이 없다면 공격자가 "good" 응답을 꾸며 낼 수 있다.</li>
+    </ul>
+    <p>관련 개념: OCSP는 CRL의 "큰 파일"과 "늦은 반영" 문제를 줄이지만, 검증할 때마다 서버에 접속해야 하므로 서버 부하와 가용성(Availability) 문제가 생기고, 어떤 인증서를 조회했는지가 서버에 드러난다는 한계가 있다.</p>
+  </details>
+</section>
+
+<section class="q" id="q27">
+  <div class="q-head"><span class="q-no">27</span><span class="tag pilgi">필기</span><span class="tag">폐지 확인 방식 비교</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">(가)~(다)의 설명에 해당하는 것을 순서대로 나열한 것은?</p>
+  <div class="q-box">
+    <p>(가) 마지막으로 발행된 전체 폐지 목록 이후에 새로 바뀐 항목만 담아 발행함으로써, 내려받는 양을 줄이고 더 자주 갱신할 수 있게 한다.</p>
+    <p>(나) 검증자가 인증서 한 장의 식별 정보를 서버에 보내면 서버가 그 인증서의 현재 상태만 응답한다.</p>
+    <p>(다) 검증자가 인증서를 서버에 넘기면, 서버가 신뢰 앵커까지의 인증 경로를 찾아내고 그 경로의 유효성까지 검증하여 결과를 알려 준다.</p>
+  </div>
+  <ol class="choices">
+    <li>델타 CRL – SCVP – OCSP</li>
+    <li>델타 CRL – OCSP – SCVP</li>
+    <li>OCSP – 델타 CRL – SCVP</li>
+    <li>SCVP – OCSP – 델타 CRL</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> (가) 델타 CRL, (나) OCSP, (다) SCVP이다.</p>
+    <ul>
+      <li>① 틀리다. (나)와 (다)가 바뀌었다. 상태만 알려 주는 것이 OCSP, 경로 구축과 검증까지 하는 것이 SCVP이다.</li>
+      <li>② 옳다. 변경분만 담는 목록이 델타 CRL, 한 장의 상태 조회가 OCSP, 경로 검증의 위임이 SCVP이다.</li>
+      <li>③ 틀리다. (가)는 목록을 발행하는 방식이므로 OCSP가 될 수 없다.</li>
+      <li>④ 틀리다. (가)와 (다)가 바뀌었다.</li>
+    </ul>
+    <p>관련 개념: 네 가지는 "검증자가 얼마나 일을 덜 하는가" 순서로 놓으면 정리된다. CRL은 전체 목록을 받아 직접 찾고, 델타 CRL은 받는 양을 줄이고, OCSP는 폐지 여부 판단을 서버에 묻고, SCVP(Server-based Certificate Validation Protocol)는 체인 검증 전체를 서버에 맡긴다. 델타 CRL은 기준이 되는 전체 CRL과 함께 써야 한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q28">
+  <div class="q-head"><span class="q-no">28</span><span class="tag pilgi">필기</span><span class="tag">PKCS</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">(가)~(다)의 용도에 해당하는 PKCS 표준을 순서대로 나열한 것은?</p>
+  <div class="q-box">
+    <p>(가) 인증서 발급을 신청할 때 CA에 제출하는 인증서 서명 요청(CSR)의 형식</p>
+    <p>(나) 개인키와 인증서를 패스워드로 보호하여 한 파일로 묶어 다른 시스템으로 옮길 때 쓰는 형식</p>
+    <p>(다) 서명되거나 암호화된 데이터를 담는 암호 메시지의 구문</p>
+  </div>
+  <ol class="choices">
+    <li>PKCS #7 – PKCS #10 – PKCS #12</li>
+    <li>PKCS #10 – PKCS #7 – PKCS #12</li>
+    <li>PKCS #12 – PKCS #10 – PKCS #7</li>
+    <li>PKCS #10 – PKCS #12 – PKCS #7</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> CSR은 #10, 개인키와 인증서의 묶음은 #12, 암호 메시지 구문은 #7이다.</p>
+    <ul>
+      <li>① 틀리다. 세 항목이 한 칸씩 밀려 있다.</li>
+      <li>② 틀리다. (나)와 (다)가 바뀌었다. #7은 개인키를 담아 옮기는 형식이 아니다.</li>
+      <li>③ 틀리다. (가)와 (나)가 바뀌었다.</li>
+      <li>④ 옳다. PKCS #10은 인증서 요청 구문, PKCS #12는 개인 정보 교환 구문(.p12, .pfx 파일), PKCS #7은 암호 메시지 구문이다.</li>
+    </ul>
+    <p>관련 개념: 범위에 드는 나머지 두 개는 PKCS #1(RSA 암호화·서명 방식과 키 형식)과 PKCS #5(패스워드 기반 암호[PBE, Password-Based Encryption])이다. 번호와 용도를 짝짓는 문제는 인증서 생애에 맞춰 "#10으로 신청하고, #7로 주고받고, #12로 옮긴다"로 묶어 두면 덜 헷갈린다.</p>
+  </details>
+</section>
+
+<h2>실기형 (29~36)</h2>
+
+<section class="q" id="q29">
+  <div class="q-head"><span class="q-no">29</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">전자서명 서비스</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">전자서명에 대한 다음 물음에 답하시오.</p>
+  <div class="q-box">
+    <p>(1) 전자서명이 제공하는 보안 서비스 세 가지를 쓰시오.</p>
+    <p>(2) 전자서명만으로는 제공되지 않는 보안 서비스 한 가지와, 이를 제공하려면 송신자가 추가로 해야 하는 일을 쓰시오.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) 무결성, 인증(메시지 인증[Message Authentication]·서명자 인증), 부인방지</li>
+      <li>(2) 기밀성. 메시지를 수신자의 공개키로 암호화하거나, 대칭키로 암호화한 뒤 그 대칭키를 수신자의 공개키로 암호화해(전자봉투, Digital Envelope) 함께 보낸다.</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1) 세 가지를 모두 써야 만점. 한 개당 부분점수. "인증"은 메시지 인증, 사용자 인증(User Authentication), 서명자 인증 어느 표현이든 인정.</li>
+      <li>(2) "기밀성"과 "수신자의 공개키(또는 대칭키)로 암호화"가 각각 절반. 암호화에 쓰는 키를 "송신자의 개인키"라고 쓰면 감점. 송신자의 개인키로 연산한 것은 누구나 공개키로 풀 수 있어 기밀성이 없다.</li>
+    </ul>
+    <p>관련 개념: 서명과 암호화를 함께 쓰면 무결성·인증·부인방지·기밀성 네 가지를 모두 얻는다. 이때 서명에는 송신자의 개인키, 암호화에는 수신자의 공개키가 쓰인다.</p>
+  </details>
+</section>
+
+<section class="q" id="q30">
+  <div class="q-head"><span class="q-no">30</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">서명 생성과 요건</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">다음 글의 (가)~(라)에 들어갈 알맞은 말을 쓰시오.</p>
+  <div class="q-box">
+    <p>전자서명은 서명자의 ( 가 )(으)로 생성하고 서명자의 ( 나 )(으)로 검증한다. 공개키 연산은 느리기 때문에 메시지 전체가 아니라 메시지의 ( 다 )에 서명한다. 전자서명의 요건 가운데, 어떤 문서의 서명을 떼어 다른 문서의 서명으로 쓸 수 없어야 한다는 것을 ( 라 )(이)라고 한다.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (가) 개인키 (나) 공개키 (다) 해시값(메시지 다이제스트[Message Digest]) (라) 재사용 불가</p>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>빈칸 하나당 같은 배점. (가)와 (나)를 바꿔 쓰면 둘 다 오답.</li>
+      <li>(가)는 "비밀키"라고 써도 문맥상 인정되는 경우가 많지만, 대칭키와 혼동되지 않도록 "개인키"로 쓰는 것이 안전하다.</li>
+      <li>(다)는 "해시값", "메시지 다이제스트", "해시 코드" 모두 인정.</li>
+    </ul>
+    <p>관련 개념: 서명이 문서의 해시값에 묶여 있기 때문에 재사용 불가와 변경 불가가 함께 성립한다. 문서가 달라지면 해시값이 달라지고, 그러면 같은 서명이 검증되지 않는다.</p>
+  </details>
+</section>
+
+<section class="q" id="q31">
+  <div class="q-head"><span class="q-no">31</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">서명 검증 절차</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">수신자 B가 송신자 A로부터 ① 계약서 M, ② M에 대한 A의 전자서명 S, ③ A의 인증서를 받았다. 서명은 메시지 부가형이다. B가 "이 계약서는 A가 서명한 것이고 변조되지 않았다"고 판단하기까지 수행해야 하는 검증 절차를 단계별로 서술하시오. 각 단계에서 어떤 키를 쓰는지 밝히시오.</p>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>1단계(인증서 검증): A의 인증서가 믿을 수 있는지 확인한다. 인증서에 붙은 서명을 발급 CA의 공개키로 검증하고, 같은 방식으로 상위 CA 인증서를 따라 올라가 B가 이미 신뢰하는 루트 CA(신뢰 앵커)에 이르는지 확인한다. 각 인증서의 유효기간이 지나지 않았는지, CRL이나 OCSP로 폐지되지 않았는지, 용도(키 용도)가 서명에 맞는지도 확인한다.</li>
+      <li>2단계(공개키 추출): 검증된 인증서에서 A의 공개키를 꺼낸다.</li>
+      <li>3단계(해시 계산): 받은 계약서 M을 A가 쓴 것과 같은 해시함수로 해시하여 h′를 구한다.</li>
+      <li>4단계(서명 연산): 서명 S를 A의 공개키로 검증 연산하여 A가 서명할 때의 해시값 h를 얻는다.</li>
+      <li>5단계(비교): h와 h′가 같으면 서명이 유효하다. 계약서가 변조되지 않았고(무결성), A의 개인키로 서명되었으며(인증), A는 서명 사실을 부인할 수 없다(부인방지). 다르면 계약서가 바뀌었거나 A의 서명이 아니다.</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>"M을 해시한 값"과 "S를 A의 공개키로 연산한 값"을 "비교"한다는 세 요소가 모두 있으면 기본 점수.</li>
+      <li>인증서 검증(CA의 공개키로 서명 확인, 유효기간, 폐지 여부) 언급이 있으면 추가 점수. 이 단계가 빠지면 공격자가 자기 공개키를 A의 것이라고 속여도 막지 못한다.</li>
+      <li>검증에 "A의 개인키"나 "B의 개인키"를 쓴다고 쓰면 해당 단계 0점. 검증 과정 전체에서 개인키는 한 번도 쓰이지 않는다.</li>
+      <li>"S를 복호화(Decryption)하여 M을 얻는다"처럼 복원형으로 서술하면 감점. 문제에서 부가형이라고 했다.</li>
+    </ul>
+    <p>관련 개념: 서명 검증은 두 층으로 이루어진다. 아래층은 "이 공개키가 정말 A의 것인가"(인증서 검증, CA의 공개키 사용), 위층은 "이 메시지에 그 키의 주인이 서명했는가"(서명 검증, A의 공개키 사용)이다. DSA 계열은 4~5단계가 "해시값을 되살려 비교"가 아니라 검증 식에 h′, 서명 (r, s), 공개키를 넣어 계산한 값이 r과 같은지 보는 형태이지만, 쓰는 키와 판정의 의미는 같다.</p>
+  </details>
+</section>
+
+<section class="q" id="q32">
+  <div class="q-head"><span class="q-no">32</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">인증서 필드 해석</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">보안 담당자가 서버에 설치된 인증서 파일 하나를 <code>openssl x509 -in ca2.pem -noout -text</code>로 확인하여 다음 출력을 얻었다(일부 생략). 물음에 답하시오.</p>
+<pre><code>Certificate:
+    Data:
+        Version: 3 (0x2)
+        Serial Number: 1f:6b:20:9d:44:0a
+        Signature Algorithm: sha256WithRSAEncryption
+        Issuer: C=KR, O=Saebyeok Trust, CN=Saebyeok Root CA
+        Validity
+            Not Before: Jan 10 00:00:00 2024 GMT
+            Not After : Jan  9 23:59:59 2034 GMT
+        Subject: C=KR, O=Saebyeok Trust, CN=Saebyeok Issuing CA 2
+        Subject Public Key Info:
+            Public Key Algorithm: rsaEncryption
+                Public-Key: (4096 bit)
+        X509v3 extensions:
+            X509v3 Basic Constraints: critical
+                CA:TRUE, pathlen:0
+            X509v3 Key Usage: critical
+                Certificate Sign, CRL Sign
+            X509v3 Subject Key Identifier:
+                8C:3A:51:...:D2
+            X509v3 Authority Key Identifier:
+                keyid:47:E0:9B:...:1F
+    Signature Algorithm: sha256WithRSAEncryption</code></pre>
+  <div class="q-box">
+    <p>(1) 이 인증서는 루트 CA 인증서, 중간 CA 인증서, 말단(최종 개체) 인증서 가운데 무엇인가? 출력에서 근거를 찾아 쓰시오.</p>
+    <p>(2) <code>pathlen:0</code>의 의미를 쓰시오.</p>
+    <p>(3) 이 인증서에 붙은 서명을 검증하려면 누구의 어떤 키가 필요한가?</p>
+    <p>(4) Subject Key Identifier와 Authority Key Identifier는 체인을 구성할 때 어떻게 쓰이는가?</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) 중간 CA 인증서이다. Basic Constraints가 CA:TRUE이고 Key Usage가 Certificate Sign, CRL Sign이므로 인증서와 CRL에 서명할 수 있는 CA의 인증서이다. Issuer(Saebyeok Root CA)와 Subject(Saebyeok Issuing CA 2)가 다르므로 자체 서명한 루트가 아니라 루트 CA에게서 발급받은 하위 CA이다.</li>
+      <li>(2) 이 CA 아래에 CA 인증서를 더 둘 수 없다는 뜻이다. 이 CA는 말단 인증서만 발급할 수 있고, 이 CA가 또 다른 하위 CA 인증서를 발급하면 그 아래의 체인은 검증에서 거부된다.</li>
+      <li>(3) 발급자인 Saebyeok Root CA의 공개키. 루트 CA 인증서의 Subject Public Key Info에 들어 있다.</li>
+      <li>(4) Subject Key Identifier는 이 인증서에 든 공개키의 식별자이고, Authority Key Identifier는 이 인증서에 서명한 발급자 키의 식별자이다. 어떤 인증서의 Authority Key Identifier와 값이 같은 Subject Key Identifier를 가진 인증서가 그 상위 인증서이므로, 같은 이름의 CA가 키를 여러 개 갖고 있어도 올바른 상위 인증서를 찾아 체인을 이을 수 있다.</li>
+    </ul>
+    <p>줄별 해석</p>
+    <ul>
+      <li><code>Version: 3 (0x2)</code> – X.509 v3. 버전 필드는 0부터 세어 2로 기록된다.</li>
+      <li><code>Issuer</code> ≠ <code>Subject</code> – 자체 서명이 아니다. 루트 CA 인증서라면 두 값이 같다.</li>
+      <li><code>Validity</code> – 유효기간 10년. CA 인증서는 자신이 발급하는 말단 인증서보다 유효기간이 길다.</li>
+      <li><code>Basic Constraints: critical / CA:TRUE, pathlen:0</code> – CA이지만 그 아래로 CA 단계를 더 늘릴 수 없다. critical이므로 이 확장을 해석하지 못하는 검증자는 인증서를 거부해야 한다.</li>
+      <li><code>Key Usage: Certificate Sign, CRL Sign</code> – 이 키는 인증서와 CRL에 서명하는 데만 쓴다.</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1) "중간 CA"가 절반, 근거(CA:TRUE 또는 Certificate Sign, 그리고 Issuer ≠ Subject)가 절반. "CA 인증서"라고만 쓰고 루트와 구분하지 않으면 부분점수.</li>
+      <li>(2) "하위 CA를 둘 수 없다" 또는 "말단 인증서만 발급 가능"이 들어가면 득점. "인증서를 발급할 수 없다"고 쓰면 오답이다. CA:TRUE이므로 발급은 할 수 있다.</li>
+      <li>(3) "루트 CA"와 "공개키"가 모두 있어야 만점. "Issuing CA 2의 공개키"는 오답.</li>
+      <li>(4) "AKI = 발급자 키 식별", "상위 인증서의 SKI와 대조"가 핵심어.</li>
+    </ul>
+    <p>관련 개념: 말단 인증서를 읽을 때와 같은 네 줄(Issuer, Subject, Basic Constraints, Key Usage)로 인증서의 위치가 결정된다. Authority Key Identifier의 출력 모양은 OpenSSL 버전에 따라 <code>keyid:</code> 표시가 붙거나 붙지 않는다.</p>
+  </details>
+</section>
+
+<section class="q" id="q33">
+  <div class="q-head"><span class="q-no">33</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">PKI 구성 요소</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음은 PKI 구성 요소에 대한 설명이다. (가)~(라)에 해당하는 구성 요소의 이름을 쓰시오.</p>
+  <div class="q-box">
+    <p>(가) 인증 정책을 세우고 인증서를 발급·갱신·폐지하며 폐지 목록을 발행한다.</p>
+    <p>(나) (가)와 사용자 사이에서 신청자의 신원을 확인하고 인증서 발급 요청을 등록·전달한다.</p>
+    <p>(다) 발급된 인증서와 폐지 목록을 보관하고 사용자가 조회할 수 있게 공개한다.</p>
+    <p>(라) 인증서가 현재 유효한지를 사용자를 대신해 확인하여 그 결과를 알려 준다.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (가) 인증기관(CA, Certification Authority) (나) 등록기관(RA, Registration Authority) (다) 저장소(Repository, 디렉터리) (라) 검증기관(VA, Validation Authority)</p>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>항목 하나당 같은 배점. 한글 이름과 영문 약어 가운데 하나만 정확히 써도 인정.</li>
+      <li>(다)는 "저장소", "디렉터리", "디렉터리 서버" 모두 인정. "LDAP"은 저장소를 조회하는 프로토콜 이름이므로 단독으로 쓰면 감점될 수 있다.</li>
+      <li>(가)와 (나)를 바꿔 쓰는 실수가 가장 많다. 서명해서 발급하는 쪽이 CA이다.</li>
+    </ul>
+    <p>관련 개념: CA 하나가 신원 확인, 발급, 게시, 유효성 응답을 모두 하면 부하와 위험이 한곳에 몰린다. 그래서 대면 확인은 RA로, 게시는 저장소로, 실시간 유효성 확인은 VA로 나누었다. CA의 개인키를 쓰는 일(서명)만은 나누지 않는다.</p>
+  </details>
+</section>
+
+<section class="q" id="q34">
+  <div class="q-head"><span class="q-no">34</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">CRL과 OCSP</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">인증서의 폐지 여부를 확인하는 방법인 CRL과 OCSP에 대하여 다음 물음에 답하시오.</p>
+  <div class="q-box">
+    <p>(1) 두 방식에서 검증자가 폐지 여부를 알아내는 방법을 각각 설명하시오.</p>
+    <p>(2) CRL 방식의 단점 두 가지를 쓰시오.</p>
+    <p>(3) OCSP 응답에 담기는 인증서 상태 세 가지를 쓰시오.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) CRL: CA가 폐지된 인증서의 일련번호를 모아 서명하여 주기적으로 발행한 목록을 검증자가 내려받고, 그 안에 대상 인증서의 일련번호가 있는지 직접 찾는다. OCSP: 검증자가 대상 인증서의 식별 정보를 OCSP 서버에 보내면 서버가 그 인증서 한 장의 현재 상태를 서명하여 응답한다.</li>
+      <li>(2) ① 주기적으로 발행되므로 폐지된 뒤 다음 CRL이 나올 때까지는 폐지 사실이 반영되지 않는다(실시간성 부족). ② 폐지된 인증서가 많아질수록 목록이 커져 내려받고 처리하는 부담이 늘어난다.</li>
+      <li>(3) good(유효, 폐지되지 않음), revoked(폐지됨), unknown(알 수 없음)</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1) CRL은 "목록을 내려받아 검색", OCSP는 "서버에 질의하여 응답"이라는 대비가 드러나면 득점. 한쪽만 쓰면 절반.</li>
+      <li>(2) "실시간성 부족(갱신 주기 사이의 공백)"과 "목록 크기 증가" 각각 절반.</li>
+      <li>(3) 세 가지 모두 써야 만점. 영문·한글 어느 쪽이든 인정.</li>
+      <li>OCSP의 한계(서버 부하와 가용성, 조회 대상이 서버에 노출됨)나 델타 CRL을 덧붙이면 가점 요소.</li>
+    </ul>
+    <p>관련 개념: good은 "폐지 기록이 없다"는 뜻이지 인증서의 유효기간이나 체인까지 확인해 주었다는 뜻이 아니다. 유효기간과 체인 검증은 여전히 검증자의 몫이며, 그것까지 서버에 맡기는 프로토콜이 SCVP이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q35">
+  <div class="q-head"><span class="q-no">35</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">PKCS</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음 (1)~(5)의 용도에 해당하는 PKCS 표준의 번호를 쓰시오.</p>
+  <div class="q-box">
+    <p>(1) RSA 알고리즘으로 암호화하고 서명하는 방식과 RSA 키의 표현 형식</p>
+    <p>(2) 패스워드에서 키를 유도하여 데이터를 암호화하는 패스워드 기반 암호화</p>
+    <p>(3) 서명·암호화된 데이터를 담는 암호 메시지 구문</p>
+    <p>(4) CA에 제출하는 인증서 서명 요청(CSR)의 구문</p>
+    <p>(5) 개인키와 인증서를 함께 담아 옮기는 개인 정보 교환 구문</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) PKCS #1 (2) PKCS #5 (3) PKCS #7 (4) PKCS #10 (5) PKCS #12</p>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>항목 하나당 같은 배점. 번호만 정확하면 된다.</li>
+      <li>(3)과 (5)를 바꿔 쓰는 경우가 많다. #7에는 개인키가 들어가지 않고, 인증서 체인을 담아 전달하는 용도(.p7b)로도 쓰인다. 개인키까지 담는 것은 #12(.p12, .pfx)이다.</li>
+    </ul>
+    <p>관련 개념: PKCS(Public-Key Cryptography Standards)는 RSA사가 공개키 암호를 실제 제품에서 서로 호환되게 쓰려고 만든 표준 묶음이다. 알고리즘 자체가 아니라 키, 요청서, 메시지의 "형식"을 정한 것이 많다. 번호가 작은 순서로 답이 1, 5, 7, 10, 12가 되도록 용도를 외워 둔다.</p>
+  </details>
+</section>
+
+<section class="q" id="q36">
+  <div class="q-head"><span class="q-no">36</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">이중 서명</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">SET에서 고객은 상점에는 주문 정보(OI)를, 지불 게이트웨이에는 지불 정보(PI)를 전달해야 한다. 다음 물음에 답하시오.</p>
+  <div class="q-box">
+    <p>(1) OI와 PI에 각각 따로 서명하는 방식과, 둘을 합쳐 한 번에 서명하는 방식이 각각 어떤 문제를 일으키는지 쓰시오.</p>
+    <p>(2) 고객이 이중 서명을 만드는 절차를 쓰시오.</p>
+    <p>(3) 지불 게이트웨이가 고객에게서 전달받는 값들과, 그것으로 이중 서명을 검증하는 방법을 쓰시오.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) 따로 서명하면 두 서명 사이에 연결 고리가 없어, 이 지불이 바로 이 주문에 대한 것임을 증명할 수 없다. 상점이 지불 정보를 다른 주문에 붙여도 가려낼 수 없다. 합쳐서 한 번에 서명하면 검증하려는 쪽이 OI와 PI를 모두 가져야 하므로, 상점이 카드 정보를 보고 지불 게이트웨이가 주문 내용을 보게 된다.</li>
+      <li>(2) ① OI를 해시하여 OIMD를, PI를 해시하여 PIMD를 구한다. ② 두 해시값을 이어 붙이고(PIMD ∥ OIMD) 다시 해시하여 POMD를 구한다. ③ POMD에 고객의 개인키로 서명한 값이 이중 서명 DS이다.</li>
+      <li>(3) 지불 게이트웨이는 PI, OIMD, DS(와 고객의 인증서)를 받는다. PI를 해시하여 PIMD를 구하고, 받은 OIMD와 이어 붙여 해시한 값을 계산한다. DS를 고객의 공개키로 검증 연산한 값과 이 값이 같으면 유효하다.</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1) "연결(연관성)을 증명하지 못함"과 "상대에게 불필요한 정보가 노출됨" 각각 절반.</li>
+      <li>(2) "각각 해시 → 이어 붙여 다시 해시 → 고객의 개인키로 서명" 세 단계가 순서대로 있어야 만점. 서명 키를 상점이나 지불 게이트웨이의 키로 쓰면 오답.</li>
+      <li>(3) "PI는 원문, OI는 해시값(OIMD)으로 받는다"가 핵심. 받는 값을 OI, PIMD, DS로 쓰면 상점의 경우이므로 오답. 검증 키가 "고객의 공개키"임을 밝혀야 한다.</li>
+    </ul>
+    <p>관련 개념: 실제 SET에서는 PI가 전송 도중과 상점에서 보이지 않도록, 고객이 PI 쪽 묶음을 대칭키로 암호화하고 그 대칭키를 지불 게이트웨이의 공개키로 암호화한 전자봉투에 넣어 상점을 거쳐 전달한다. 이중 서명은 "연결의 증명"을, 전자봉투는 "기밀성"을 맡는다.</p>
+  </details>
+</section>
+
+<h2>빠른 정답표</h2>
+
+<h3>필기형</h3>
+<table>
+  <thead>
+    <tr><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="c">01</td><td class="c">③</td><td class="c">08</td><td class="c">④</td><td class="c">15</td><td class="c">③</td><td class="c">22</td><td class="c">①</td></tr>
+    <tr><td class="c">02</td><td class="c">①</td><td class="c">09</td><td class="c">②</td><td class="c">16</td><td class="c">②</td><td class="c">23</td><td class="c">④</td></tr>
+    <tr><td class="c">03</td><td class="c">②</td><td class="c">10</td><td class="c">①</td><td class="c">17</td><td class="c">③</td><td class="c">24</td><td class="c">③</td></tr>
+    <tr><td class="c">04</td><td class="c">④</td><td class="c">11</td><td class="c">③</td><td class="c">18</td><td class="c">②</td><td class="c">25</td><td class="c">①</td></tr>
+    <tr><td class="c">05</td><td class="c">②</td><td class="c">12</td><td class="c">④</td><td class="c">19</td><td class="c">①</td><td class="c">26</td><td class="c">③</td></tr>
+    <tr><td class="c">06</td><td class="c">③</td><td class="c">13</td><td class="c">①</td><td class="c">20</td><td class="c">④</td><td class="c">27</td><td class="c">②</td></tr>
+    <tr><td class="c">07</td><td class="c">①</td><td class="c">14</td><td class="c">④</td><td class="c">21</td><td class="c">②</td><td class="c">28</td><td class="c">④</td></tr>
+  </tbody>
+</table>
+
+<h3>실기형</h3>
+<table>
+  <thead>
+    <tr><th class="c">번호</th><th class="c">유형</th><th>핵심 답</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="c">29</td><td class="c">단답</td><td>(1) 무결성, 인증, 부인방지 (2) 기밀성 – 수신자의 공개키(또는 대칭키 + 전자봉투)로 암호화</td></tr>
+    <tr><td class="c">30</td><td class="c">단답</td><td>(가) 개인키 (나) 공개키 (다) 해시값 (라) 재사용 불가</td></tr>
+    <tr><td class="c">31</td><td class="c">서술</td><td>인증서 검증(CA 공개키, 유효기간, 폐지 여부) → A의 공개키 추출 → M을 해시 → S를 A의 공개키로 연산 → 두 값 비교</td></tr>
+    <tr><td class="c">32</td><td class="c">실무</td><td>(1) 중간 CA: CA:TRUE, Certificate Sign, Issuer ≠ Subject (2) 하위 CA 불가, 말단 인증서만 발급 (3) 루트 CA의 공개키 (4) AKI를 상위 인증서의 SKI와 대조해 체인 연결</td></tr>
+    <tr><td class="c">33</td><td class="c">단답</td><td>(가) CA (나) RA (다) 저장소(디렉터리) (라) VA</td></tr>
+    <tr><td class="c">34</td><td class="c">서술</td><td>CRL: 목록을 내려받아 검색, 주기 발행이라 늦고 목록이 커짐 / OCSP: 한 장씩 질의·응답 / good, revoked, unknown</td></tr>
+    <tr><td class="c">35</td><td class="c">단답</td><td>(1) #1 (2) #5 (3) #7 (4) #10 (5) #12</td></tr>
+    <tr><td class="c">36</td><td class="c">서술</td><td>따로 서명하면 연결 증명 불가, 합치면 정보 노출 / H(H(PI)∥H(OI))에 고객 개인키로 서명 / PG는 PI, OIMD, DS를 받아 고객 공개키로 검증</td></tr>
+  </tbody>
+</table>
+
+</body>
+</html>

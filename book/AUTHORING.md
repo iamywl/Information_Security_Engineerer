@@ -3,9 +3,9 @@
 정보보안기사 필기·실기 수험서. 1권 요약본, 2권 개념+문제집, 3권 기출문제집.
 완성된 견본은 SECTION 03 대칭키 암호다. 쓰기 전에 견본의 앞부분과 한두 절을 읽어 밀도와 양식을 맞춘다.
 
-- 2권 개념편 견본: `vol2-concepts/s03-symmetric-concept.html`
-- 2권 문제편 견본: `vol2-concepts/s03-symmetric-problems.html`
-- 1권 요약 견본: `vol1-summary/s03-symmetric.html`
+- 2권 개념편 견본: `pilgi/vol2-concepts/s03-symmetric-concept.html`
+- 2권 문제편 견본: `pilgi/vol2-concepts/s03-symmetric-problems.html`
+- 1권 요약 견본: `pilgi/vol1-summary/s03-symmetric.html`
 
 ## 독자가 요구한 세 가지
 
@@ -17,8 +17,8 @@
 
 ## 파일과 공통 형식
 
-- 2권 개념편 `vol2-concepts/sNN-슬러그-concept.html`, 문제편 `vol2-concepts/sNN-슬러그-problems.html`, 1권 요약 `vol1-summary/sNN-슬러그.html`.
-- 완결된 HTML5. `<html lang="ko">`, `<meta charset="utf-8">`, viewport 메타, `<link rel="stylesheet" href="../assets/style.css">`.
+- 2권 개념편 `pilgi/vol2-concepts/sNN-슬러그-concept.html`, 문제편 `pilgi/vol2-concepts/sNN-슬러그-problems.html`, 1권 요약 `pilgi/vol1-summary/sNN-슬러그.html`.
+- 완결된 HTML5. `<html lang="ko">`, `<meta charset="utf-8">`, viewport 메타, `<link rel="stylesheet" href="../../assets/style.css">`.
 - 인라인 `<style>`, style 속성, 스크립트, 외부 리소스를 쓰지 않는다.
 - `assets/style.css`를 먼저 읽고 거기 있는 클래스만 쓴다. **style.css는 수정하지 않는다.** 부족한 점은 최종 보고에 적는다.
 - 자기 담당 파일만 만든다. 다른 파일은 건드리지 않는다.

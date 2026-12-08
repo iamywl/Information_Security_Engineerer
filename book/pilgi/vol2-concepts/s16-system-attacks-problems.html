@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시스템 공격 기법 — 문제편 | 정보보안기사 2권 개념+문제집</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+
+<p class="book-head">2권 개념+문제집 · PART 04 시스템 보안 · SECTION 16</p>
+<h1>시스템 공격 기법 — 문제편</h1>
+<p class="lead">시스템 공격 기법에서 되풀이해 출제되는 유형을 36문제로 묶었다. 1~28번은 필기형 4지선다, 29~36번은 실기형(단답형 3문제, 서술형 2문제, 실무형 3문제)이다. 메모리 구조와 스택 프레임(Stack Frame), 스택·힙 버퍼 오버플로(Stack/Heap Buffer Overflow), 포맷 스트링(Format String), 레이스 컨디션(Race Condition), 루트킷(Rootkit)과 백도어(Backdoor), 메모리 보호 기법, 취약한 함수 순서로 배열했다. 로그·코드·명령 출력을 읽고 판단하는 문제가 많으니 개념편의 그림과 줄별 해설을 함께 펼쳐 놓고 풀면 좋다.</p>
+
+<div class="tip"><strong>푸는 요령</strong>
+<ul>
+<li>스택 문제는 머릿속에 <strong>높은 주소부터 인자 → RET(반환 주소[Return Address], 리턴 주소라고도 한다) → SFP(Saved Frame Pointer) → (카나리[Stack Canary]) → 버퍼</strong>를 그려 놓고 시작한다. 오프셋·덮이는 순서·카나리 위치가 모두 이 그림에서 나온다.</li>
+<li>보호 기법 문제는 "탐지하는가, 막는가, 어렵게만 하는가"를 구분한다. 카나리 = 리턴 직전 탐지, DEP(Data Execution Prevention) = 실행 차단, ASLR(Address Space Layout Randomization) = 주소 예측 방해.</li>
+<li>레이스 컨디션과 포맷 스트링은 버퍼 크기·메모리 보호 기법과 무관하다. "카나리로 막힌다", "버퍼를 늘리면 해결된다"는 선지는 먼저 의심한다.</li>
+<li><span class="tag hot">빈출</span> 표시가 붙은 문제는 표현만 바뀌어 거듭 나오는 유형이다.</li>
+</ul>
+</div>
+
+<h2>필기형 (01~28)</h2>
+
+<section class="q" id="q01">
+  <div class="q-head"><span class="q-no">01</span><span class="tag pilgi">필기</span><span class="tag">메모리 구조</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">리눅스 프로세스의 메모리 영역에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>함수의 지역 변수와 반환 주소는 스택 영역에 저장된다.</li>
+    <li>malloc()으로 실행 중에 할당받은 메모리는 힙 영역에 놓인다.</li>
+    <li>초기값 없이 선언된 전역 변수는 데이터 영역에, 초기값을 준 전역 변수는 BSS 영역에 놓인다.</li>
+    <li>코드(Text) 영역은 보통 읽기와 실행만 허용되고 쓰기는 금지된다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 두 영역이 뒤바뀌었다. 초기값이 있는 전역·static 변수가 데이터 영역, 초기값이 없는 것이 BSS(Block Started by Symbol) 영역이다.</p>
+    <ul>
+      <li>① 옳다. 함수를 호출할 때마다 스택에 프레임이 쌓이고 그 안에 인자, 반환 주소, 저장된 EBP(Base Pointer), 지역 변수가 들어간다.</li>
+      <li>② 옳다. 힙은 실행 중 동적으로 요청한 메모리를 내주는 영역이며, 낮은 주소에서 높은 주소 쪽으로 자란다.</li>
+      <li>③ 틀리다. BSS는 실행 파일에 값을 저장할 필요가 없는 "0으로 채울 변수"의 자리이다. 초기값이 있는 변수는 그 값을 담아야 하므로 데이터 영역에 둔다.</li>
+      <li>④ 옳다. 코드 영역은 r-x 권한으로 적재된다. 그래서 공격자는 코드를 직접 고치지 않고 "다른 곳에 놓은 코드로 점프"시키는 방법을 택한다.</li>
+    </ul>
+    <p>관련 개념: 공격 기법마다 노리는 영역이 다르다. 스택 오버플로는 스택의 반환 주소, 힙 오버플로는 힙의 함수 포인터와 청크 헤더, RTL(Return-to-libc)은 공유 라이브러리 영역의 함수를 이용한다. 영역의 위치와 권한을 알아야 보호 기법(ASLR, DEP)이 무엇을 바꾸는지도 이해된다.</p>
+  </details>
+</section>
+
+<section class="q" id="q02">
+  <div class="q-head"><span class="q-no">02</span><span class="tag pilgi">필기</span><span class="tag">스택 프레임</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">32비트 x86 리눅스에서 다음 함수 f가 호출되어 프롤로그까지 실행된 직후의 스택이다. 보호 기법은 적용되지 않았다. (가)~(라)에 들어갈 내용을 순서대로 나열한 것은?</p>
+  <pre><code>void f(char *s) {
+    char buf[32];
+    strcpy(buf, s);
+}</code></pre>
+  <figure class="fig">
+  <svg viewBox="0 0 720 230" role="img" aria-labelledby="f16-p1t" xmlns="http://www.w3.org/2000/svg"><title id="f16-p1t">함수 f의 스택 프레임 빈칸</title><defs><marker id="a16-p1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+  <text x="360" y="18" class="t-c t-s">높은 주소</text>
+  <rect x="240" y="28" width="240" height="36" class="bx"/><text x="360" y="51" class="t-c t-b">(가)</text>
+  <rect x="240" y="64" width="240" height="36" class="bx"/><text x="360" y="87" class="t-c t-b">(나)</text>
+  <rect x="240" y="100" width="240" height="36" class="bx"/><text x="360" y="123" class="t-c t-b">(다)</text>
+  <rect x="240" y="136" width="240" height="56" class="bx"/><text x="360" y="169" class="t-c t-b">(라)</text>
+  <text x="360" y="214" class="t-c t-s">낮은 주소</text>
+  <path d="M500 190 V40" class="ln" marker-end="url(#a16-p1)"/>
+  <text x="512" y="120" class="t-s">strcpy가 쓰는 방향</text>
+  <text x="228" y="190" class="t-e t-sb">ESP</text>
+  </svg>
+  <figcaption><b>그림 16-P1</b> 프롤로그 직후 함수 f의 스택(단순화: 정렬·패딩 없음)</figcaption>
+  </figure>
+  <ol class="choices">
+    <li>(가) 인자 s – (나) 반환 주소 – (다) 저장된 EBP – (라) buf[32]</li>
+    <li>(가) 반환 주소 – (나) 인자 s – (다) buf[32] – (라) 저장된 EBP</li>
+    <li>(가) 인자 s – (나) 저장된 EBP – (다) 반환 주소 – (라) buf[32]</li>
+    <li>(가) buf[32] – (나) 저장된 EBP – (다) 반환 주소 – (라) 인자 s</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 호출자가 인자를 넣고, call이 반환 주소를 넣고, 프롤로그가 EBP를 저장한 뒤 지역 변수 공간을 확보한다. 먼저 넣은 것이 높은 주소에 있다.</p>
+    <ul>
+      <li>① 옳다. 쌓인 순서(인자 → RET → SFP → 지역 변수)가 그대로 높은 주소에서 낮은 주소 순서가 된다.</li>
+      <li>② 틀리다. 인자는 call 이전에 들어가므로 반환 주소보다 높은 주소에 있다. 또 지역 변수는 저장된 EBP보다 아래에 확보된다.</li>
+      <li>③ 틀리다. 반환 주소와 저장된 EBP의 순서가 바뀌었다. call이 반환 주소를 먼저 넣고, 함수에 들어간 뒤 push ebp가 실행된다.</li>
+      <li>④ 틀리다. 주소의 높낮이를 통째로 뒤집었다. 버퍼가 가장 낮은 주소에 있기 때문에 넘친 데이터가 위쪽의 EBP와 반환 주소를 덮는다.</li>
+    </ul>
+    <p>관련 개념: 스택은 낮은 주소 쪽으로 자라지만 배열은 낮은 주소에서 높은 주소로 채워진다. 이 방향의 엇갈림 때문에 버퍼 다음에 쓰인 데이터가 "먼저 저장된" 제어 정보(SFP, RET)를 덮게 된다.</p>
+  </details>
+</section>
+
+<section class="q" id="q03">
+  <div class="q-head"><span class="q-no">03</span><span class="tag pilgi">필기</span><span class="tag">레지스터·호출 규약</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">32비트 x86의 함수 호출 과정에 대한 설명으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>EIP 레지스터는 현재 스택의 꼭대기(가장 낮은 주소)를 가리킨다.</li>
+    <li>함수 프롤로그는 sub esp, N → push ebp → mov ebp, esp 순서로 실행된다.</li>
+    <li>ret 명령은 스택에 저장된 EBP 값을 꺼내 EIP에 넣는다.</li>
+    <li>leave 명령은 ESP를 EBP 위치로 되돌린 뒤 저장된 EBP를 꺼내 복원하여 현재 함수의 프레임을 정리한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> leave는 mov esp, ebp와 pop ebp를 합친 명령이다.</p>
+    <ul>
+      <li>① 틀리다. 스택 꼭대기는 ESP(Stack Pointer)가 가리킨다. EIP(Instruction Pointer)는 다음에 실행할 명령의 주소이다.</li>
+      <li>② 틀리다. 올바른 순서는 push ebp → mov ebp, esp → sub esp, N이다. EBP를 먼저 저장하고 기준점을 잡은 뒤 지역 변수 공간을 연다.</li>
+      <li>③ 틀리다. ret은 스택 꼭대기의 <strong>반환 주소</strong>를 꺼내 EIP에 넣는다. 저장된 EBP는 leave(pop ebp)가 복원한다.</li>
+      <li>④ 옳다. leave 직후 스택 꼭대기에는 반환 주소가 남고, 이어지는 ret이 그것을 EIP로 가져간다.</li>
+    </ul>
+    <p>관련 개념: ret은 꺼낸 값이 진짜 호출자가 넣은 값인지 확인하지 않는다. 스택 버퍼 오버플로(Stack Buffer Overflow)가 반환 주소를 노리는 이유, 그리고 카나리·StackShield가 "ret 직전"에 개입하는 이유가 여기 있다.</p>
+  </details>
+</section>
+
+<section class="q" id="q04">
+  <div class="q-head"><span class="q-no">04</span><span class="tag pilgi">필기</span><span class="tag">스택 버퍼 오버플로</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">스택 버퍼 오버플로에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>C 언어는 배열에 접근할 때 경계를 자동으로 검사하지 않으므로, 프로그래머가 길이를 확인하지 않으면 오버플로가 생길 수 있다.</li>
+    <li>버퍼에 넣은 공격 코드는 strcpy 같은 복사 함수가 실행되는 순간 곧바로 실행된다.</li>
+    <li>반환 주소가 덮어써지면 그 함수가 끝나고 돌아갈 때 실행 흐름이 공격자가 지정한 주소로 바뀐다.</li>
+    <li>입력 길이 검증 누락뿐 아니라 정수 오버플로(Integer Overflow)로 인한 길이 계산 오류도 원인이 될 수 있다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 복사 시점에는 메모리가 덮일 뿐이다. 흐름이 바뀌는 것은 함수가 ret할 때이다.</p>
+    <ul>
+      <li>① 옳다. 경계 검사를 하지 않는 대신 빠르다는 것이 C의 설계 선택이며, 그 책임은 프로그래머에게 있다.</li>
+      <li>② 틀리다. strcpy가 끝나도 함수는 남은 문장을 정상적으로 실행한다. 덮인 반환 주소가 쓰이는 것은 에필로그의 ret 명령이다.</li>
+      <li>③ 옳다. ret은 스택의 값을 그대로 EIP에 넣으므로 그 값을 바꾸면 흐름이 바뀐다.</li>
+      <li>④ 옳다. 예를 들어 길이 계산이 정수 범위를 넘어 작은 값이 되면, 작은 버퍼를 할당한 뒤 큰 데이터를 복사하게 된다.</li>
+    </ul>
+    <p>관련 개념: "덮어쓰기 시점"과 "흐름 변경 시점"이 다르다는 사실은 방어에도 쓰인다. 스택 카나리(Stack Canary)는 그 사이, 곧 ret 직전에 값을 검사해 흐름이 바뀌기 전에 프로세스를 멈춘다.</p>
+  </details>
+</section>
+
+<section class="q" id="q05">
+  <div class="q-head"><span class="q-no">05</span><span class="tag pilgi">필기</span><span class="tag">오프셋 계산</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">32비트 리눅스에서 지역 변수로 char buf[128] 하나만 가진 함수가 있다. 스택 카나리와 컴파일러의 정렬·패딩이 없다고 할 때, 버퍼 시작에서부터 입력을 채워 나간다면 (A) 반환 주소를 덮기 시작하는 바이트의 오프셋과 (B) 반환 주소 4바이트를 모두 덮기 위해 필요한 최소 입력 길이를 순서대로 나열한 것은? (오프셋은 0부터 센다.)</p>
+  <ol class="choices">
+    <li>(A) 128, (B) 132</li>
+    <li>(A) 132, (B) 134</li>
+    <li>(A) 132, (B) 136</li>
+    <li>(A) 136, (B) 140</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 버퍼 128바이트 다음에 저장된 EBP 4바이트가 있으므로 반환 주소는 오프셋 132에서 시작하고, 4바이트를 다 덮으려면 136바이트가 필요하다.</p>
+    <ul>
+      <li>① 틀리다. 128은 저장된 EBP(SFP)가 시작하는 위치이다. 버퍼와 반환 주소 사이의 SFP를 빠뜨린 계산이다.</li>
+      <li>② 틀리다. 32비트의 반환 주소는 4바이트이다. 2바이트만 더한 값은 근거가 없다.</li>
+      <li>③ 옳다. 128 + 4 = 132(시작 위치), 132 + 4 = 136(필요한 길이).</li>
+      <li>④ 틀리다. 저장된 EBP를 8바이트로 본 64비트식 계산이다. 32비트에서는 4바이트이다.</li>
+    </ul>
+    <p>관련 개념: 오프셋 = 버퍼 크기 + SFP 크기(32비트 4, 64비트 8). 실제 바이너리는 정렬 패딩이나 카나리가 끼어 이 값이 달라지므로, 공격자와 분석가 모두 크래시 때의 EIP 값으로 실제 오프셋을 확인한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q06">
+  <div class="q-head"><span class="q-no">06</span><span class="tag pilgi">필기</span><span class="tag">로그 분석</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">보호 기법 없이 빌드된 32비트 프로그램 vuln에 'A' 76개 뒤에 'B' 4개를 이어 붙인 문자열을 인자로 주었더니 프로그램이 종료되고 다음 커널 로그가 남았다. 이에 대한 해석으로 옳은 것은? ('A' = 0x41, 'B' = 0x42)</p>
+  <pre><code>vuln[3120]: segfault at 42424242 ip 42424242 sp bfffe8d0 error 14</code></pre>
+  <ol class="choices">
+    <li>strcpy가 복사하는 도중 0x42424242 주소에 데이터를 쓰려다 실패하여 종료되었다.</li>
+    <li>입력의 77~80번째 바이트가 반환 주소 자리에 놓였고, 함수가 리턴하면서 그 값으로 점프하려다 종료되었다.</li>
+    <li>0x42424242는 덮어써진 저장된 EBP 값이며, 반환 주소는 바뀌지 않았다.</li>
+    <li>스택 카나리가 반환 주소 변조를 탐지하여 프로그램을 강제로 종료했다는 기록이다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> ip(명령 포인터)가 0x42424242, 곧 "BBBB"이다. 반환 주소가 입력의 'B' 네 개로 바뀌었고 ret이 그 주소로 점프했다.</p>
+    <ul>
+      <li>① 틀리다. ip 값이 0x42424242라는 것은 그 주소에서 <strong>명령을 가져오려다</strong> 실패했다는 뜻이다. 쓰기 실패라면 ip는 정상 코드 영역의 주소였을 것이다.</li>
+      <li>② 옳다. 처음 76바이트가 버퍼와 SFP를 채웠고(예: 버퍼 72 + SFP 4), 77~80번째 바이트 'BBBB'가 반환 주소가 되었다.</li>
+      <li>③ 틀리다. 저장된 EBP가 바뀌어도 그 자체로 ip가 바로 그 값이 되지는 않는다. ip에 들어간 값은 ret이 꺼낸 반환 주소이다.</li>
+      <li>④ 틀리다. 보호 기법이 없다고 했고, 카나리가 탐지했다면 "stack smashing detected" 메시지와 함께 abort로 끝나며 ip는 정상 코드 주소에 있다.</li>
+    </ul>
+    <p>관련 개념: 오프셋을 찾을 때 서로 다른 문자로 구간을 나눠 넣으면 크래시 때의 EIP 값만 보고 어느 구간이 반환 주소에 닿았는지 알 수 있다. 관리자 입장에서는 ip가 0x41414141, 0x42424242처럼 문자 코드로 채워진 segfault 기록이 오버플로 시도의 강한 증거이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q07">
+  <div class="q-head"><span class="q-no">07</span><span class="tag pilgi">필기</span><span class="tag">SetUID와 권한 상승</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">일반 사용자 eve가 다음 프로그램의 스택 버퍼 오버플로 취약점을 이용해 셸을 실행했다. 이 셸이 갖게 되는 권한으로 가장 적절한 것은?</p>
+  <pre><code>-rwsr-xr-x 1 root root 18432 Mar  3 10:20 /usr/local/bin/report</code></pre>
+  <ol class="choices">
+    <li>eve의 권한. SetUID 비트는 실행 파일 자체에만 효력이 있고 실행 중 생긴 프로세스에는 영향이 없다.</li>
+    <li>root 그룹의 권한. 소유 그룹이 root이기 때문이다.</li>
+    <li>nobody 권한. 오버플로로 실행된 코드는 운영체제가 자동으로 최소 권한으로 낮춘다.</li>
+    <li>root의 유효 권한. SetUID root 프로그램은 실행 중 유효 사용자 ID가 0이고, 그 프로세스에서 실행된 공격 코드도 같은 권한을 갖는다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 소유자 실행 자리의 s가 SetUID 비트이다. 실행하면 유효 UID(EUID, Effective UID)가 파일 소유자(root)가 되고, 탈취된 실행 흐름도 그 권한을 이어받는다.</p>
+    <ul>
+      <li>① 틀리다. SetUID의 효과는 그 파일이 실행된 <strong>프로세스</strong>의 유효 UID를 바꾸는 것이다. 공격 코드는 바로 그 프로세스 안에서 실행된다.</li>
+      <li>② 틀리다. 그룹 권한이 바뀌는 것은 SetGID 비트(그룹 실행 자리의 s)가 있을 때이다. 여기서는 그룹 자리가 r-x이다.</li>
+      <li>③ 틀리다. 운영체제가 공격 코드를 따로 구분해 권한을 낮추는 장치는 없다.</li>
+      <li>④ 옳다. 이것이 SetUID root 프로그램이 오버플로 공격의 최우선 표적인 이유이다. 일부 셸은 실제 UID, 곧 RUID(Real UID)와 유효 UID가 다르면 권한을 스스로 내려놓으므로 공격 코드가 이를 고려하기도 하지만, 프로세스가 가진 권한이 root라는 사실은 같다.</li>
+    </ul>
+    <p>관련 개념: 오버플로로 얻는 권한은 "공격자의 권한"이 아니라 "취약한 프로세스의 권한"이다. 그래서 불필요한 SetUID 비트 제거가 메모리 보호 기법과 별도로 중요한 대책이 된다. SetUID 설정과 점검은 SECTION 15에서 다룬다.</p>
+  </details>
+</section>
+
+<section class="q" id="q08">
+  <div class="q-head"><span class="q-no">08</span><span class="tag pilgi">필기</span><span class="tag">NOP 썰매</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">고전적인 스택 버퍼 오버플로 공격에서 공격 코드 앞에 NOP 명령(0x90)을 길게 채워 두는 주된 이유는?</p>
+  <ol class="choices">
+    <li>버퍼의 정확한 주소를 몰라도, 변조한 반환 주소가 NOP 구간 어디에 떨어지기만 하면 공격 코드까지 미끄러져 실행되게 하려고</li>
+    <li>스택 카나리 값을 NOP로 덮어 검사를 통과하려고</li>
+    <li>DEP/NX가 NOP 명령은 실행을 허용하는 점을 이용하려고</li>
+    <li>침입 탐지 시스템이 NOP 명령을 정상 데이터로 인식하게 해 탐지를 피하려고</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> NOP 썰매(NOP Sled)는 주소 추측의 오차를 흡수하는 장치이다.</p>
+    <ul>
+      <li>① 옳다. 스택 주소는 환경 변수 크기 등에 따라 조금씩 달라진다. 착지 범위를 넓혀 성공 확률을 높인다.</li>
+      <li>② 틀리다. 카나리는 원래 값과 같아야 통과한다. NOP로 덮으면 값이 달라져 탐지된다.</li>
+      <li>③ 틀리다. NX는 페이지 단위로 실행을 막는다. 명령의 종류와 상관없이 스택 페이지의 어떤 명령도 실행되지 않는다.</li>
+      <li>④ 틀리다. 오히려 0x90이 길게 이어지는 패턴은 탐지 시그니처(Signature)로 흔히 쓰인다.</li>
+    </ul>
+    <p>관련 개념: NOP 썰매는 "주소가 대략 고정"이고 "스택이 실행 가능"할 때만 의미가 있다. ASLR은 주소 범위 자체를 크게 흔들어, DEP/NX는 실행을 막아 이 기법을 무력화한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q09">
+  <div class="q-head"><span class="q-no">09</span><span class="tag pilgi">필기</span><span class="tag">힙 버퍼 오버플로</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">힙 버퍼 오버플로에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>malloc()으로 연달아 할당한 블록은 인접해 놓이는 경우가 많아, 앞 블록이 넘치면 뒤 블록의 헤더와 데이터가 덮일 수 있다.</li>
+    <li>힙에 있는 구조체의 함수 포인터를 덮어쓰면, 그 포인터를 호출하는 시점에 실행 흐름이 바뀐다.</li>
+    <li>청크 헤더의 연결 정보를 조작해 메모리 해제 과정에서 임의 주소에 값을 쓰게 하는 기법이 알려져 있다.</li>
+    <li>힙 오버플로는 결국 스택의 반환 주소를 덮어쓰므로 스택 카나리로 탐지할 수 있다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 힙은 스택과 떨어진 영역이며 반환 주소가 없다. 카나리를 지나가지 않으므로 탐지되지 않는다.</p>
+    <ul>
+      <li>① 옳다. 할당기는 블록(청크)을 연속된 공간에 배치하며 사이사이에 크기 정보 같은 헤더를 둔다.</li>
+      <li>② 옳다. 함수 포인터나 C++ 객체의 가상 함수 테이블 포인터는 "호출될 주소"이므로 덮이면 반환 주소와 같은 효과를 낸다.</li>
+      <li>③ 옳다. 고전적 unlink 공격이다. 현재 glibc는 연결 포인터의 일관성을 먼저 확인하는 검사(safe unlinking)를 넣어 고전형을 막는다.</li>
+      <li>④ 틀리다. 카나리는 스택의 버퍼와 반환 주소 사이에만 있다. 힙 오버플로, 함수 포인터 변조는 카나리와 무관하다.</li>
+    </ul>
+    <p>관련 개념: 스택 보호 기법이 먼저 보급되자 공격자는 반환 주소 대신 힙의 함수 포인터·관리 정보로 옮겨 갔다. 힙에는 DEP/NX, ASLR, 할당기 자체의 무결성(Integrity) 검사가 대책이 된다.</p>
+  </details>
+</section>
+
+<section class="q" id="q10">
+  <div class="q-head"><span class="q-no">10</span><span class="tag pilgi">필기</span><span class="tag">힙 관련 취약점</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음 (가)~(다)에 해당하는 용어를 순서대로 나열한 것은?</p>
+  <div class="q-box">
+    <p>(가) 이미 해제한 메모리를 가리키는 포인터를 계속 사용하여, 그 자리에 새로 할당된 다른 객체의 내용이 엉뚱하게 해석되게 한다.</p>
+    <p>(나) 같은 메모리 블록을 두 번 해제하여 할당기의 해제 목록에 같은 블록이 중복으로 들어가게 한다.</p>
+    <p>(다) 주소를 정확히 몰라도 점프가 성공하도록, 같은 내용의 데이터를 힙 곳곳에 대량으로 채워 둔다.</p>
+  </div>
+  <ol class="choices">
+    <li>Use-After-Free – Heap Spray – Double Free</li>
+    <li>Double Free – Use-After-Free – Heap Spray</li>
+    <li>Use-After-Free – Double Free – Heap Spray</li>
+    <li>Heap Spray – Double Free – Use-After-Free</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> (가) 해제 후 사용(UAF, Use-After-Free), (나) 이중 해제(Double Free), (다) 힙 스프레이(Heap Spray)이다.</p>
+    <ul>
+      <li>① 틀리다. (나)와 (다)가 뒤바뀌었다. 같은 블록을 두 번 해제하는 것이 Double Free이다.</li>
+      <li>② 틀리다. (가)와 (나)가 뒤바뀌었다. "해제한 뒤 계속 사용"이 Use-After-Free이다.</li>
+      <li>③ 옳다. 이름이 곧 정의이다. UAF는 사용 시점, Double Free는 해제 횟수, Heap Spray는 채우는 기법을 가리킨다.</li>
+      <li>④ 틀리다. 순서가 완전히 반대이다.</li>
+    </ul>
+    <p>관련 개념: UAF와 Double Free는 메모리 관리 오류(취약점[Vulnerability])이고, 힙 스프레이는 그런 취약점을 이용할 때 성공률을 높이는 기법이다. 성격이 다르다는 점을 함께 묻기도 한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q11">
+  <div class="q-head"><span class="q-no">11</span><span class="tag pilgi">필기</span><span class="tag">포맷 스트링</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">변수 in에 사용자가 입력한 문자열이 들어 있다. 다음 중 포맷 스트링 취약점이 있는 코드는?</p>
+  <ol class="choices">
+    <li><code>printf("%s\n", in);</code></li>
+    <li><code>fprintf(stderr, in);</code></li>
+    <li><code>snprintf(out, sizeof(out), "%s", in);</code></li>
+    <li><code>puts(in);</code></li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 서식 문자열 자리에 입력이 그대로 들어갔다. in에 %x나 %n이 있으면 fprintf가 이를 지정자로 해석한다.</p>
+    <ul>
+      <li>① 안전하다. 서식은 상수 "%s\n"이고 입력은 데이터 인자로만 쓰인다.</li>
+      <li>② 취약하다. printf만이 아니라 fprintf, sprintf, syslog 등 서식 문자열을 받는 모든 함수가 같은 문제를 가진다.</li>
+      <li>③ 안전하다. 크기 제한도 있고 서식도 상수이다.</li>
+      <li>④ 안전하다. puts는 서식 문자열을 해석하지 않고 문자열을 그대로 출력한다.</li>
+    </ul>
+    <p>관련 개념: 판별 기준은 하나, "서식 문자열 자리에 외부 입력이 오는가"이다. 출력 함수의 이름이나 길이 제한 여부와는 상관이 없다.</p>
+  </details>
+</section>
+
+<section class="q" id="q12">
+  <div class="q-head"><span class="q-no">12</span><span class="tag pilgi">필기</span><span class="tag">포맷 스트링</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">포맷 스트링 공격에서 메모리에 값을 <strong>쓰는</strong> 데 이용되는 서식 지정자는?</p>
+  <ol class="choices">
+    <li>%n</li>
+    <li>%x</li>
+    <li>%s</li>
+    <li>%p</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> %n은 지금까지 출력한 문자 수를 인자가 가리키는 주소에 저장한다.</p>
+    <ul>
+      <li>① 옳다. 서식 문자열을 공격자가 정하면 %n이 쓰는 주소와 값(출력 문자 수)을 조절할 수 있다. 2바이트 단위로 쓰는 %hn도 같은 부류이다.</li>
+      <li>② 틀리다. %x는 스택 값을 16진수로 <strong>읽어</strong> 출력한다. 정보 유출에 쓰인다.</li>
+      <li>③ 틀리다. %s는 스택 값을 주소로 보고 그곳의 문자열을 읽는다. 잘못된 주소면 크래시가 난다.</li>
+      <li>④ 틀리다. %p는 포인터 값을 출력한다. 주소 유출(ASLR 우회의 단서)에 쓰이지만 쓰기는 하지 않는다.</li>
+    </ul>
+    <p>관련 개념: printf 계열에서 메모리를 쓰는 지정자는 %n 계열뿐이다. 그래서 일부 환경은 %n을 쓰기 가능 메모리에 있는 서식 문자열에서 쓰지 못하게 막거나 아예 지원하지 않는다.</p>
+  </details>
+</section>
+
+<section class="q" id="q13">
+  <div class="q-head"><span class="q-no">13</span><span class="tag pilgi">필기</span><span class="tag">포맷 스트링 분석</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">printf(buf) 형태로 입력을 출력하는 32비트 프로그램에 다음 입력을 주었더니 아래와 같이 출력되었다. 이에 대한 해석으로 옳은 것은? ('Z' = 0x5a, '|' = 0x7c, '%' = 0x25, '0' = 0x30, '8' = 0x38)</p>
+  <pre><code>입력: ZZZZ|%08x|%08x|%08x|%08x|%08x
+출력: ZZZZ|00000200|f7f1c5c0|0804857b|5a5a5a5a|3830257c</code></pre>
+  <ol class="choices">
+    <li>첫 번째 값 00000200은 입력 문자열의 길이를 나타낸다.</li>
+    <li>출력에 5a5a5a5a가 나타났으므로 이 시점에 이미 메모리 내용이 변조되었다.</li>
+    <li>buf의 크기를 충분히 크게 늘려 다시 컴파일하면 이 취약점은 사라진다.</li>
+    <li>입력 문자열 자체가 printf가 읽는 네 번째 인자 자리에 놓여 있어, 입력 앞부분에 둔 값을 지정자의 인자로 쓰이게 할 수 있다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 네 번째 값 0x5a5a5a5a가 입력 "ZZZZ"이고, 다섯 번째 값 0x3830257c는 그 뒤의 "|%08"을 리틀 엔디언으로 읽은 것이다. 입력 버퍼가 printf의 인자 자리에서 읽히고 있다.</p>
+    <ul>
+      <li>① 틀리다. 각 %08x는 인자가 있어야 할 스택 자리의 값을 꺼낼 뿐이다. 그 값이 무엇인지는 호출자의 스택 상태에 달려 있으며 입력 길이라는 근거가 없다.</li>
+      <li>② 틀리다. %x는 읽기만 한다. 변조는 %n 같은 쓰기 지정자를 써야 일어난다.</li>
+      <li>③ 틀리다. 포맷 스트링 취약점은 버퍼 크기와 무관하다. printf("%s", buf)로 서식을 고정해야 사라진다.</li>
+      <li>④ 옳다. 공격자가 입력 앞 4바이트에 주소를 넣고 네 번째 지정자를 %s로 바꾸면 그 주소를 읽고, %n으로 바꾸면 그 주소에 쓸 수 있다. 이것이 포맷 스트링 공격(Format String Attack)의 출발점이다.</li>
+    </ul>
+    <p>관련 개념: 7c 25 30 38을 리틀 엔디언 정수로 읽으면 0x3830257c가 된다. 문자열 바이트가 정수 출력에서 뒤집혀 보이는 현상을 알아보면, 출력 어디부터가 입력 버퍼인지 찾을 수 있다. 출력의 f7f1c5c0(라이브러리 영역), 0804857b(코드 영역) 같은 주소 유출은 ASLR을 우회하는 단서가 된다.</p>
+  </details>
+</section>
+
+<section class="q" id="q14">
+  <div class="q-head"><span class="q-no">14</span><span class="tag pilgi">필기</span><span class="tag">포맷 스트링 대응</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">포맷 스트링 취약점에 대한 대응으로 적절하지 않은 것은?</p>
+  <ol class="choices">
+    <li>서식 문자열은 상수로 고정하고, 사용자 입력은 printf("%s", input)처럼 인자로만 넘긴다.</li>
+    <li>컴파일할 때 -Wformat-security 경고를 켜서 상수가 아닌 서식 문자열 사용을 찾아낸다.</li>
+    <li>printf(buf)를 snprintf(tmp, sizeof(tmp), buf)로 바꿔 출력 길이를 제한한다.</li>
+    <li>printf뿐 아니라 syslog, fprintf 등 서식 문자열을 받는 다른 함수도 같은 기준으로 점검한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 길이를 제한해도 서식 자리에 입력(buf)이 그대로 있으므로 %x, %n이 해석된다.</p>
+    <ul>
+      <li>① 적절하다. 근본 대책이다. 입력은 데이터로만 다뤄지고 지정자로 해석되지 않는다.</li>
+      <li>② 적절하다. GCC는 서식 인자 없이 상수가 아닌 서식 문자열을 넘기면 경고한다. 빌드 단계에서 찾는 보조 수단이다.</li>
+      <li>③ 적절하지 않다. snprintf는 오버플로를 줄여 주지만, 서식 문자열을 공격자가 정하는 문제는 그대로 남는다.</li>
+      <li>④ 적절하다. 서식 문자열을 해석하는 모든 함수가 같은 취약점을 가진다.</li>
+    </ul>
+    <p>관련 개념: 버퍼 오버플로(Buffer Overflow)의 대책(길이 제한)과 포맷 스트링의 대책(서식 고정)은 다르다. "안전한 함수로 바꿨으니 해결"이라는 판단이 이 문제의 함정이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q15">
+  <div class="q-head"><span class="q-no">15</span><span class="tag pilgi">필기</span><span class="tag">레이스 컨디션</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">임시 파일을 이용한 레이스 컨디션 공격이 성립하기 위한 조건으로 옳은 것만을 모두 고른 것은?</p>
+  <div class="q-box">
+    <p>ㄱ. 대상 프로그램이 root 소유의 SetUID 프로그램처럼 높은 권한으로 실행된다.</p>
+    <p>ㄴ. 대상 프로그램이 /tmp처럼 누구나 파일을 만들 수 있는 디렉터리에 임시 파일을 만든다.</p>
+    <p>ㄷ. 공격자가 임시 파일의 이름을 미리 알거나 예측할 수 있다.</p>
+    <p>ㄹ. 대상 프로그램이 스택 카나리 없이 컴파일되어 있다.</p>
+  </div>
+  <ol class="choices">
+    <li>ㄱ, ㄴ, ㄷ</li>
+    <li>ㄱ, ㄷ, ㄹ</li>
+    <li>ㄴ, ㄷ, ㄹ</li>
+    <li>ㄱ, ㄴ, ㄷ, ㄹ</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 높은 권한, 공용 디렉터리, 예측 가능한 이름이 고전적인 세 조건이다. 스택 카나리는 무관하다.</p>
+    <ul>
+      <li>① 옳다. 세 조건이 갖춰지면 공격자가 그 이름으로 심볼릭 링크(Symbolic Link)를 먼저 만들어 두고, 프로그램이 root 권한으로 링크 대상 파일을 쓰게 만들 수 있다.</li>
+      <li>② 틀리다. ㄴ이 빠지면 공격자가 그 디렉터리에 링크를 만들 수 없다. ㄹ은 조건이 아니다.</li>
+      <li>③ 틀리다. ㄱ이 빠지면 프로그램이 공격자 자신의 권한으로 동작하므로 얻을 것이 없다. ㄹ도 조건이 아니다.</li>
+      <li>④ 틀리다. 레이스 컨디션은 메모리를 오염시키지 않으므로 스택 카나리 유무와 관계가 없다.</li>
+    </ul>
+    <p>관련 개념: 조건 하나만 깨면 공격이 성립하지 않는다. 최소 권한(Least Privilege, ㄱ), 전용 디렉터리(ㄴ), mkstemp 같은 무작위 이름과 O_EXCL 원자적 생성(ㄷ)이 각각의 대응이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q16">
+  <div class="q-head"><span class="q-no">16</span><span class="tag pilgi">필기</span><span class="tag">TOCTOU</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">root 소유 SetUID 프로그램에 다음 코드가 있다. 링크 추적 제한 설정(fs.protected_symlinks)은 꺼져 있다. 이에 대한 설명으로 옳은 것은?</p>
+  <pre><code>if (access("/tmp/out", W_OK) == 0) {
+    fd = open("/tmp/out", O_WRONLY);
+    write(fd, data, len);
+}</code></pre>
+  <ol class="choices">
+    <li>access()는 유효 사용자 ID(EUID)로 권한을 검사하므로, 이 코드로는 호출한 사용자의 권한을 확인할 수 없다.</li>
+    <li>access()와 open() 사이에 /tmp/out을 다른 파일을 가리키는 심볼릭 링크로 바꾸면, open()은 root 권한으로 링크 대상 파일을 연다.</li>
+    <li>/tmp에 스티키 비트가 설정되어 있으면 일반 사용자가 /tmp 안에 심볼릭 링크를 만들 수 없으므로 안전하다.</li>
+    <li>이 문제는 스택 카나리와 ASLR을 적용해 다시 컴파일하면 해결된다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 검사(access)와 사용(open)이 서로 다른 시점에 이름으로 파일을 찾는 TOCTOU(Time-Of-Check to Time-Of-Use) 구조이다.</p>
+    <ul>
+      <li>① 틀리다. access()는 <strong>실제 사용자 ID(RUID)</strong>로 검사한다. 바로 그 성질 때문에 SetUID 프로그램이 "호출자가 쓸 수 있는 파일인가"를 확인하려고 쓴다. 문제는 검사 방식이 아니라 검사와 사용 사이의 틈이다.</li>
+      <li>② 옳다. 검사 때는 공격자 자신의 파일이었다가 사용 때는 /etc/passwd 같은 파일을 가리키는 링크가 되면, open()은 EUID(root)로 그 파일을 연다.</li>
+      <li>③ 틀리다. 스티키 비트(Sticky Bit)는 남의 파일을 지우거나 이름을 바꾸지 못하게 할 뿐이다. 자기 파일을 지우고 자기 소유의 링크를 만드는 것은 막지 않는다.</li>
+      <li>④ 틀리다. 메모리 오염이 없으므로 메모리 보호 기법과 무관하다.</li>
+    </ul>
+    <p>관련 개념: 대책은 검사와 사용을 하나로 합치는 것이다. 권한을 실제 사용자로 낮춘 상태(seteuid)에서 open()하거나, 연 뒤에 fstat()으로 연 파일 자체를 확인한다. 파일 이름으로 두 번 찾는 구조가 남아 있으면 틈도 남는다. 현행 주요 배포판처럼 fs.protected_symlinks = 1이면 스티키 공용 디렉터리(/tmp) 안의 남의 링크는 root도 따라가지 못해 ②의 결과가 막히지만, 이는 커널의 완화책일 뿐 코드의 TOCTOU 구조는 그대로다.</p>
+  </details>
+</section>
+
+<section class="q" id="q17">
+  <div class="q-head"><span class="q-no">17</span><span class="tag pilgi">필기</span><span class="tag">심볼릭 링크 공격</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">root 권한으로 매일 밤 실행되는 백업 스크립트가 <code>date &gt; /tmp/backup.lock</code> 명령으로 잠금 파일을 만든다. 어느 날 스크립트 실행 전에 다음과 같은 상태가 확인되었다. 링크 추적 제한 설정(fs.protected_symlinks)은 꺼져 있다. 옳은 것은?</p>
+  <pre><code>$ ls -l /tmp/backup.lock
+lrwxrwxrwx 1 mallory mallory 11 Dec  7 09:41 /tmp/backup.lock -&gt; /etc/passwd</code></pre>
+  <ol class="choices">
+    <li>링크의 권한이 rwxrwxrwx이므로 이 순간부터 모든 사용자가 /etc/passwd를 수정할 수 있다.</li>
+    <li>링크 소유자가 mallory이므로 root 스크립트가 써도 mallory의 권한으로 기록되어 /etc/passwd는 바뀌지 않는다.</li>
+    <li>크기 11은 /tmp/backup.lock에 기록된 데이터의 바이트 수이다.</li>
+    <li>스크립트가 실행되면 리다이렉션이 링크를 따라가 /etc/passwd의 내용이 날짜 한 줄로 덮어써질 수 있다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 셸의 &gt; 리다이렉션은 파일을 쓰기·비우기(O_TRUNC)로 열며 심볼릭 링크를 따라간다. root가 열면 /etc/passwd가 비워지고 날짜가 기록된다.</p>
+    <ul>
+      <li>① 틀리다. 심볼릭 링크 자체의 권한은 항상 rwxrwxrwx로 표시되며 의미가 없다. 접근 권한은 대상 파일(/etc/passwd)의 권한으로 판단한다.</li>
+      <li>② 틀리다. 쓰기 권한은 링크 소유자가 아니라 파일을 여는 프로세스의 권한(root)으로 판단한다.</li>
+      <li>③ 틀리다. 심볼릭 링크의 크기는 대상 경로 문자열의 길이이다. "/etc/passwd"는 11글자이다.</li>
+      <li>④ 옳다. 계정 정보 파일이 파괴되어 로그인이 불가능해지는 서비스 거부가 일어난다. 기록 내용을 공격자가 일부 정할 수 있는 프로그램이라면 계정 추가 같은 권한 상승(Privilege Escalation)으로도 이어진다.</li>
+    </ul>
+    <p>관련 개념: root 작업이 공용 디렉터리에 고정 이름의 파일을 쓰는 것 자체가 취약점이다. mktemp 명령이나 mkstemp()로 무작위 이름을 쓰거나 root만 쓸 수 있는 디렉터리를 쓰고, 리눅스에서는 fs.protected_symlinks = 1로 스티키 디렉터리 안의 남의 링크 추적을 막는다.</p>
+  </details>
+</section>
+
+<section class="q" id="q18">
+  <div class="q-head"><span class="q-no">18</span><span class="tag pilgi">필기</span><span class="tag">임시 파일</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">C 프로그램에서 레이스 컨디션을 피하면서 임시 파일을 만들 때 사용하기에 가장 적절한 함수는?</p>
+  <ol class="choices">
+    <li>tmpnam()</li>
+    <li>mktemp()</li>
+    <li>mkstemp()</li>
+    <li>tempnam()</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> mkstemp()는 무작위 이름을 정하고 O_CREAT|O_EXCL로 파일을 한 번에 만들어 열린 파일 기술자를 돌려준다.</p>
+    <ul>
+      <li>① 부적절하다. tmpnam()은 이름만 만들어 준다. 이름을 받은 뒤 open()하기 전에 공격자가 그 이름을 차지할 틈이 있다.</li>
+      <li>② 부적절하다. mktemp()도 템플릿의 XXXXXX를 채운 이름만 돌려준다. 생성은 따로 해야 하므로 같은 틈이 남는다.</li>
+      <li>③ 적절하다. 이미 같은 이름이 있으면(링크 포함) 따라가지 않고 실패한다. 파일 권한도 0600으로 만든다.</li>
+      <li>④ 부적절하다. tempnam()도 이름 생성 함수이다.</li>
+    </ul>
+    <p>관련 개념: "이름 생성"과 "파일 생성"이 분리된 함수는 모두 TOCTOU 틈을 가진다. 표준 I/O를 쓴다면 tmpfile()도 안전한 대안이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q19">
+  <div class="q-head"><span class="q-no">19</span><span class="tag pilgi">필기</span><span class="tag">루트킷</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">루트킷(Rootkit)에 대한 설명으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>스스로 복제하여 네트워크를 통해 다른 시스템으로 퍼지는 것이 주된 목적이다.</li>
+    <li>침입자의 프로세스·파일·네트워크 연결 등을 숨겨, 획득한 관리자 권한을 들키지 않고 유지하도록 돕는 도구 모음이다.</li>
+    <li>root 계정의 패스워드를 알아야만 설치할 수 있으므로 패스워드 정책만 강화하면 막을 수 있다.</li>
+    <li>루트킷이 설치되면 ps 명령의 결과에 의심스러운 프로세스가 반드시 나타나므로 탐지가 쉽다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 루트킷의 목적은 은닉과 권한 유지이다.</p>
+    <ul>
+      <li>① 틀리다. 스스로 퍼지는 것은 웜(Worm)의 특징이다. 루트킷은 이미 장악한 시스템 안에서 흔적을 숨긴다.</li>
+      <li>② 옳다. 명령어 바꿔치기, 라이브러리 후킹, 커널(Kernel) 조작 등으로 관리자가 보는 결과에서 침입 흔적을 걸러 낸다.</li>
+      <li>③ 틀리다. 설치에는 관리자 <strong>권한</strong>이 필요할 뿐 패스워드가 필요한 것은 아니다. 버퍼 오버플로나 레이스 컨디션으로 얻은 root 권한으로도 설치한다.</li>
+      <li>④ 틀리다. ps 자체가 바꿔치기되거나 커널이 조작되면 ps 결과에서 해당 프로세스가 빠진다.</li>
+    </ul>
+    <p>관련 개념: 공격 흐름으로 보면 앞 단계(오버플로·레이스 컨디션)는 권한 <strong>획득</strong>, 루트킷과 백도어는 권한 <strong>유지</strong>이다. 악성코드(Malware) 전반의 분류는 SECTION 13을 본다.</p>
+  </details>
+</section>
+
+<section class="q" id="q20">
+  <div class="q-head"><span class="q-no">20</span><span class="tag pilgi">필기</span><span class="tag">루트킷 유형</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">사용자 모드 루트킷과 커널 모드 루트킷에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>사용자 모드 루트킷이 커널 모드 루트킷보다 탐지와 제거가 더 어렵다.</li>
+    <li>커널 모드 루트킷은 적재 가능한 커널 모듈(LKM) 등으로 커널에 들어가 시스템 호출의 결과를 조작할 수 있다.</li>
+    <li>사용자 모드 루트킷은 ps, ls, netstat 같은 명령어를 변조된 것으로 바꿔치기하는 방식이 대표적이다.</li>
+    <li>커널 모드 루트킷이 의심되면 감염된 시스템의 도구보다 신뢰할 수 있는 외부 매체로 부팅해 점검하는 것이 바람직하다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 반대이다. 커널 모드(Kernel Mode) 루트킷이 더 낮은 층에서 동작하므로 탐지와 제거가 더 어렵다.</p>
+    <ul>
+      <li>① 틀리다. 사용자 모드(User Mode) 루트킷은 바뀐 파일의 해시를 비교하거나 패키지를 검증하면 드러난다. 커널 모드 루트킷은 그 검사 도구가 읽는 결과까지 조작할 수 있다.</li>
+      <li>② 옳다. 시스템 호출(System Call) 테이블 후킹이나 커널 자료구조 직접 조작(DKOM[Direct Kernel Object Manipulation])으로 모든 프로그램에 거짓 결과를 준다.</li>
+      <li>③ 옳다. 고전적인 루트킷 묶음은 관리 명령어들을 침입 흔적을 숨기는 판으로 바꿔 놓았다.</li>
+      <li>④ 옳다. 감염된 커널 위에서 돌린 도구는 결과를 신뢰할 수 없다. 외부 매체 부팅이나 메모리 분석으로 "시스템 밖에서" 본다.</li>
+    </ul>
+    <p>관련 개념: 루트킷은 탐지를 피해 점점 아래층(명령어 → 라이브러리 → 커널 → 부트로더[Bootloader]·펌웨어)으로 내려갔다. 아래층일수록 위층의 모든 도구를 속일 수 있다.</p>
+  </details>
+</section>
+
+<section class="q" id="q21">
+  <div class="q-head"><span class="q-no">21</span><span class="tag pilgi">필기</span><span class="tag">백도어 점검</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">침해사고가 의심되는 리눅스 서버에서 다음 명령을 실행하는 목적으로 가장 적절한 것은?</p>
+  <pre><code># find / -type f -perm -4000 -user root -exec ls -l {} \; 2&gt;/dev/null</code></pre>
+  <ol class="choices">
+    <li>최근 24시간 안에 내용이 바뀐 root 소유 파일을 찾는다.</li>
+    <li>root가 쓰기 권한을 가진 모든 파일을 찾는다.</li>
+    <li>누구나 쓸 수 있는(world-writable) 파일을 찾는다.</li>
+    <li>root 소유이면서 SetUID 비트가 설정된 일반 파일을 찾아 상세 정보를 출력한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> -perm -4000은 SetUID 비트, -user root는 소유자, -type f는 일반 파일이다.</p>
+    <ul>
+      <li>① 틀리다. 수정 시각으로 찾으려면 -mtime 0 같은 조건이 필요하다.</li>
+      <li>② 틀리다. root는 원칙적으로 모든 파일에 접근할 수 있으므로 의미 있는 검색이 아니며, 명령에 그런 조건도 없다.</li>
+      <li>③ 틀리다. 다른 사용자 쓰기 권한은 -perm -0002(또는 -o+w)로 찾는다.</li>
+      <li>④ 옳다. 결과를 평소 기준 목록과 비교해 /tmp, /dev/shm, 숨김 디렉터리에 있는 낯선 SetUID root 파일을 찾는다. 셸 복사본에 SetUID를 붙인 백도어가 전형적인 발견 대상이다.</li>
+    </ul>
+    <p>관련 개념: SetUID root 파일은 백도어로도, 오버플로 공격의 표적으로도 쓰인다. 정기적으로 목록을 만들어 두고 비교하는 것이 기본 점검이다. 권한 비트 자체는 SECTION 15에서 다룬다.</p>
+  </details>
+</section>
+
+<section class="q" id="q22">
+  <div class="q-head"><span class="q-no">22</span><span class="tag pilgi">필기</span><span class="tag">백도어</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">리버스 셸(reverse shell) 방식의 백도어가 일반적인 기업 방화벽 정책을 통과하기 쉬운 이유로 가장 적절한 것은?</p>
+  <ol class="choices">
+    <li>공격자가 피해 서버에서 대기 중인 포트로 직접 접속하기 때문이다.</li>
+    <li>ICMP 패킷만 사용하므로 TCP 포트 정책의 영향을 받지 않기 때문이다.</li>
+    <li>내부의 피해 서버가 외부 공격자 서버로 먼저 연결을 맺으므로, 인바운드는 막고 아웃바운드는 허용하는 정책을 통과하기 때문이다.</li>
+    <li>리버스 셸은 항상 암호화되어 있어 방화벽이 연결 자체를 인식하지 못하기 때문이다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 연결 방향을 뒤집어 "내부에서 외부로 나가는 연결"으로 보이게 하는 것이 핵심이다.</p>
+    <ul>
+      <li>① 틀리다. 서버가 포트를 열고 기다리는 것은 바인드 셸이다. 이 방식은 인바운드 차단 정책에 막히기 쉽다.</li>
+      <li>② 틀리다. ICMP(Internet Control Message Protocol) 터널링(Tunneling)은 별개의 은닉 기법이며 리버스 셸의 정의와 관계없다.</li>
+      <li>③ 옳다. 외부 웹 포트(80, 443) 같은 아웃바운드는 대개 허용되므로 그 포트로 나가면 통과한다.</li>
+      <li>④ 틀리다. 암호화(Encryption) 여부는 구현에 따라 다르며, 암호화되어도 연결 자체(주소·포트)는 방화벽(Firewall)이 본다.</li>
+    </ul>
+    <p>관련 개념: 대응은 아웃바운드 필터링(서버가 밖으로 나갈 수 있는 목적지·포트 제한)과 서버의 비정상 외부 연결 감시이다. netstat·ss로 ESTABLISHED 상태의 낯선 외부 연결을 확인한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q23">
+  <div class="q-head"><span class="q-no">23</span><span class="tag pilgi">필기</span><span class="tag">스택 카나리</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">스택 카나리(StackGuard 계열)에 대한 설명으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>카나리 값은 지역 버퍼와 저장된 프레임 포인터·반환 주소 사이에 놓이며, 함수가 리턴하기 직전에 원본 값과 비교된다.</li>
+    <li>버퍼에 데이터를 쓸 때마다 카나리를 검사하여 덮어쓰기 자체를 원천적으로 막는다.</li>
+    <li>카나리는 힙 청크 헤더 사이에 삽입되어 힙 오버플로를 탐지한다.</li>
+    <li>모든 프로그램이 같은 고정 값을 카나리로 쓰므로 공격자가 그 값을 알아도 우회할 수 없다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 버퍼에서 반환 주소까지 연속으로 덮으려면 카나리를 먼저 지나야 한다는 점을 이용한다. 검사는 에필로그에서 한다.</p>
+    <ul>
+      <li>① 옳다. 값이 다르면 __stack_chk_fail이 호출되어 "stack smashing detected"를 남기고 프로세스가 중단된다.</li>
+      <li>② 틀리다. 카나리는 덮어쓰기를 막지 않는다. 이미 덮인 사실을 ret 전에 <strong>탐지</strong>할 뿐이다.</li>
+      <li>③ 틀리다. 카나리는 스택 프레임 안에 놓인다. 힙 보호는 할당기의 무결성 검사 등 별도 장치가 맡는다.</li>
+      <li>④ 틀리다. 랜덤 카나리는 실행마다 바뀌는 비밀 값이며, 값이 유출되면 공격자가 같은 값을 다시 써 넣어 우회할 수 있다. 종료 문자 카나리는 값이 공개되어 있지만 문자열 함수가 그 바이트에서 멈춘다는 원리로 버틴다.</li>
+    </ul>
+    <p>관련 개념: 카나리가 생기면 반환 주소까지의 오프셋이 카나리 크기만큼 늘어난다. 또 포맷 스트링으로 카나리 값이 새면 무력화되므로 다른 기법과 함께 써야 한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q24">
+  <div class="q-head"><span class="q-no">24</span><span class="tag pilgi">필기</span><span class="tag">카나리 종류</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음 설명에 해당하는 카나리의 종류는?</p>
+  <div class="q-box">카나리 값에 NULL(0x00), LF(0x0a), CR(0x0d), 0xff 같은 바이트를 넣는다. 공격자는 이 값을 알 수 있지만, strcpy나 gets 같은 함수는 이런 바이트를 만나면 복사를 멈추므로 카나리를 원래 값으로 다시 써 넣으면서 그 너머의 반환 주소까지 이어서 덮기 어렵다.</div>
+  <ol class="choices">
+    <li>랜덤(Random) 카나리</li>
+    <li>랜덤 XOR 카나리</li>
+    <li>섀도 스택(Shadow Stack)</li>
+    <li>종료 문자(Terminator) 카나리</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 문자열 종료·줄바꿈 바이트를 카나리로 쓰는 방식이다. StackGuard는 0x000aff0d를 썼다.</p>
+    <ul>
+      <li>① 틀리다. 랜덤 카나리는 값이 비밀이라는 점에 기대며, 값의 구성 바이트가 특별한 의미를 갖지 않는다.</li>
+      <li>② 틀리다. 랜덤 XOR 카나리는 무작위 값을 반환 주소 등 제어 데이터와 XOR해 저장하는 방식이다.</li>
+      <li>③ 틀리다. 섀도 스택은 카나리가 아니라 call할 때 반환 주소의 사본을 보호된 별도 스택에 두고 ret할 때 비교하는 방식이다. 제어 흐름 무결성(CFI, Control-Flow Integrity) 기법의 하나이며, StackShield의 Global Ret Stack과 같은 생각이다.</li>
+      <li>④ 옳다. 값이 공개되어도 버틸 수 있다는 것이 장점이지만, 문자열 함수가 아닌 memcpy·read 같은 길이 기반 복사에는 효과가 약하다.</li>
+    </ul>
+    <p>관련 개념: 리눅스 glibc는 무작위 값을 쓰되 최하위 바이트를 0x00으로 두어 종료 문자 방식의 장점을 섞었다. 이 0x00은 문자열 출력으로 카나리가 새어 나가는 것도 어렵게 한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q25">
+  <div class="q-head"><span class="q-no">25</span><span class="tag pilgi">필기</span><span class="tag">ASLR</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">리눅스 커널 매개변수 kernel.randomize_va_space에 대한 설명으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>값이 0이면 스택 주소만 무작위화한다.</li>
+    <li>값이 2이면 1일 때의 대상(스택, 공유 라이브러리 등)에 더해 힙 영역까지 무작위화하며, 일반적인 기본값이다.</li>
+    <li>값이 1이면 힙 영역만 무작위화하고 스택은 고정한다.</li>
+    <li>값을 바꾸려면 커널을 다시 컴파일하거나 반드시 재부팅해야 한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 0은 끔, 1은 스택·공유 라이브러리(mmap)·VDSO, 2는 여기에 힙(brk)까지이다.</p>
+    <ul>
+      <li>① 틀리다. 0은 ASLR을 완전히 끈 상태이다. 보안 점검에서 취약으로 판단한다.</li>
+      <li>② 옳다. 2가 권장값이자 대부분 배포판의 기본값이다.</li>
+      <li>③ 틀리다. 1은 힙을 제외한 부분 무작위화이다. 1과 2의 차이가 힙이다.</li>
+      <li>④ 틀리다. <code>sysctl -w kernel.randomize_va_space=2</code>나 /proc/sys/kernel/randomize_va_space에 값을 쓰면 즉시 적용된다. 영구 적용은 /etc/sysctl.conf에 적는다.</li>
+    </ul>
+    <p>관련 개념: ASLR은 주소를 예측하기 어렵게 할 뿐 오버플로를 막지는 않는다. 실행 파일의 코드 영역까지 무작위화하려면 PIE(Position Independent Executable)로 빌드해야 한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q26">
+  <div class="q-head"><span class="q-no">26</span><span class="tag pilgi">필기</span><span class="tag">DEP/NX</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">DEP(Data Execution Prevention)와 NX 비트에 대한 설명으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>DEP는 프로세스를 실행할 때마다 스택과 힙의 주소를 무작위로 바꾸는 기술이다.</li>
+    <li>NX 비트는 순수한 소프트웨어 기능으로 CPU의 지원과는 무관하다.</li>
+    <li>스택에 주입한 코드의 실행은 막지만, 이미 메모리에 있는 라이브러리 함수로 흐름을 돌리는 Return-to-libc 공격은 막지 못한다.</li>
+    <li>DEP가 적용되면 버퍼 오버플로 자체가 일어나지 않는다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> DEP/NX는 "데이터 영역의 실행"을 막는다. 라이브러리 코드는 원래 실행 가능 영역이므로 RTL은 통과한다.</p>
+    <ul>
+      <li>① 틀리다. ASLR에 대한 설명이다.</li>
+      <li>② 틀리다. NX(AMD)·XD(인텔)는 CPU가 페이지 테이블에서 지원하는 하드웨어 비트이고, 운영체제가 이를 사용한다.</li>
+      <li>③ 옳다. 그래서 DEP는 라이브러리 주소를 흔드는 ASLR과 함께 써야 한다. 기존 코드 조각을 이어 쓰는 ROP(Return-Oriented Programming)도 같은 원리로 DEP를 우회한다.</li>
+      <li>④ 틀리다. 덮어쓰기는 그대로 일어난다. 그 뒤 데이터 영역의 코드를 실행하려는 단계만 막는다.</li>
+    </ul>
+    <p>관련 개념: 쓰기 가능한 페이지는 실행 불가, 실행 가능한 페이지는 쓰기 불가로 두는 원칙을 W^X(Write XOR Execute)라 한다. 윈도우는 DEP, 리눅스는 NX 지원(실행 불가 스택)이라는 이름으로 같은 하드웨어 기능을 쓴다.</p>
+  </details>
+</section>
+
+<section class="q" id="q27">
+  <div class="q-head"><span class="q-no">27</span><span class="tag pilgi">필기</span><span class="tag">취약한 함수</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">버퍼 오버플로를 일으키기 쉬운 함수와 그 대체 함수를 짝지은 것으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>strcpy() → strncpy() 또는 strlcpy()</li>
+    <li>gets() → scanf("%s")</li>
+    <li>sprintf() → snprintf()</li>
+    <li>strcat() → strncat()</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 폭을 지정하지 않은 scanf("%s")는 gets()와 똑같이 입력 길이를 제한하지 못한다. gets()의 대체는 fgets()이다.</p>
+    <ul>
+      <li>① 옳다. 복사할 최대 길이를 지정할 수 있다. 단, strncpy는 널 종료를 보장하지 않으므로 마지막 바이트를 직접 0으로 둔다.</li>
+      <li>② 틀리다. scanf("%s") 자체가 취약 함수 목록에 오른다. 쓰려면 "%63s"처럼 폭을 지정해야 한다.</li>
+      <li>③ 옳다. snprintf는 버퍼 크기를 받아 그 이상 쓰지 않는다.</li>
+      <li>④ 옳다. 다만 strncat의 길이 인자는 "남은 공간 − 1"이어야 한다는 함정이 있다.</li>
+    </ul>
+    <p>관련 개념: 취약 함수의 공통점은 "목적지 버퍼의 크기를 인자로 받지 않는다"는 것이다. gets()는 이 문제가 고칠 수 없을 만큼 심해 C11 표준에서 삭제되었다.</p>
+  </details>
+</section>
+
+<section class="q" id="q28">
+  <div class="q-head"><span class="q-no">28</span><span class="tag pilgi">필기</span><span class="tag">안전한 함수의 함정</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음 코드에서 src는 사용자 입력이며 길이 제한이 없다. 이 코드에 대한 설명으로 옳은 것은?</p>
+  <pre><code>char dst[16];
+strncpy(dst, src, sizeof(dst));
+printf("%s\n", dst);</code></pre>
+  <ol class="choices">
+    <li>src가 16바이트 이상이면 dst가 널 문자로 끝나지 않아, printf가 dst 뒤의 메모리까지 읽어 출력할 수 있다.</li>
+    <li>strncpy는 src가 dst보다 길면 dst를 자동으로 늘려 다시 할당하므로 문제가 없다.</li>
+    <li>printf("%s\n", dst)는 서식 문자열에 사용자 입력이 들어간 포맷 스트링 취약점이다.</li>
+    <li>strncpy는 항상 결과를 널 문자로 끝내므로 이 코드에는 문제가 없다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> strncpy는 n바이트를 다 채우면 널 문자를 붙이지 않는다. 그 뒤 %s 출력은 널을 찾을 때까지 dst 밖을 읽는다.</p>
+    <ul>
+      <li>① 옳다. 인접 변수나 스택 값이 출력되는 정보 노출, 이후 strlen·strcpy에 쓰일 때의 추가 오버플로로 이어진다.</li>
+      <li>② 틀리다. strncpy는 메모리를 할당하지 않는다. 배열 dst의 크기는 컴파일 때 고정이다.</li>
+      <li>③ 틀리다. 서식은 상수 "%s\n"이고 dst는 인자로 넘어가므로 포맷 스트링 취약점이 아니다.</li>
+      <li>④ 틀리다. 원본이 짧을 때만 남은 칸을 널로 채운다. 길 때는 널이 없다.</li>
+    </ul>
+    <p>관련 개념: 올바른 사용은 <code>strncpy(dst, src, sizeof(dst) - 1); dst[sizeof(dst) - 1] = '\0';</code>이다. strlcpy나 snprintf(dst, sizeof dst, "%s", src)는 항상 널로 끝내 준다.</p>
+  </details>
+</section>
+
+<h2>실기형 (29~36)</h2>
+
+<section class="q" id="q29">
+  <div class="q-head"><span class="q-no">29</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">스택 카나리</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음은 32비트 리눅스에서 -fstack-protector 옵션으로 컴파일한 함수의 스택 프레임이다(정렬·패딩은 없다고 가정). 물음에 답하시오.</p>
+  <figure class="fig">
+  <svg viewBox="0 0 720 250" role="img" aria-labelledby="f16-p2t" xmlns="http://www.w3.org/2000/svg"><title id="f16-p2t">카나리가 적용된 스택 프레임 빈칸</title>
+  <text x="300" y="18" class="t-c t-s">높은 주소</text>
+  <rect x="180" y="28" width="240" height="34" class="bx-plain"/><text x="300" y="50" class="t-c">인자</text>
+  <rect x="180" y="62" width="240" height="34" class="bx"/><text x="300" y="84" class="t-c t-b">(가)</text>
+  <rect x="180" y="96" width="240" height="34" class="bx"/><text x="300" y="118" class="t-c t-b">(나)</text>
+  <rect x="180" y="130" width="240" height="34" class="bx-proc"/><text x="300" y="152" class="t-c t-b">(다)</text>
+  <rect x="180" y="164" width="240" height="56" class="bx"/><text x="300" y="197" class="t-c">char buf[32]</text>
+  <text x="300" y="240" class="t-c t-s">낮은 주소</text>
+  <text x="440" y="84" class="t-s">call 명령이 넣은 값</text>
+  <text x="440" y="118" class="t-s">push ebp가 넣은 값</text>
+  <text x="440" y="152" class="t-s">프롤로그가 TLS에서 복사한 무작위 값</text>
+  </svg>
+  <figcaption><b>그림 16-P2</b> 보호 기법이 적용된 스택 프레임</figcaption>
+  </figure>
+  <div class="q-box">
+    <p>(1) (가), (나), (다)의 이름</p>
+    <p>(2) (다)의 값이 원본과 같은지 검사하는 시점</p>
+    <p>(3) buf의 시작에서 (가)가 시작하는 위치까지의 오프셋(바이트)</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) (가) 반환 주소(RET), (나) 저장된 프레임 포인터(SFP, Saved EBP), (다) 스택 카나리(보안 쿠키)　(2) 함수 에필로그에서 리턴(ret)하기 직전　(3) 40바이트</p>
+    <ul>
+      <li>(1) call이 반환 주소를, 프롤로그의 push ebp가 호출자의 EBP를 넣고, 그 아래 버퍼와의 사이에 카나리가 놓인다.</li>
+      <li>(2) 덮어쓰는 순간이 아니라 리턴 직전에 비교한다. 다르면 __stack_chk_fail이 호출되어 프로세스가 중단된다.</li>
+      <li>(3) buf 32 + 카나리 4 + SFP 4 = 40. 카나리가 없을 때(36)보다 4바이트 늘었다.</li>
+      <li>채점 포인트: (1)은 세 항목 각각 채점, (가)와 (나)가 뒤바뀌면 둘 다 0점. (2)는 "리턴 직전" 또는 "에필로그"가 드러나면 정답. (3)은 계산식 없이 40만 써도 정답, 36이면 카나리를 빠뜨린 것으로 0점.</li>
+    </ul>
+    <p>관련 개념: 카나리는 "버퍼에서 반환 주소까지 연속으로 덮어야 한다"는 스택 오버플로의 성질을 이용한다. 그래서 연속 덮어쓰기가 아닌 공격(함수 포인터, %n 직접 쓰기)에는 효과가 없다.</p>
+  </details>
+</section>
+
+<section class="q" id="q30">
+  <div class="q-head"><span class="q-no">30</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">크래시 분석</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">보호 기법 없이 빌드된 32비트 프로그램이 있다. 지역 변수는 char buf[40] 하나이며 정렬·패딩은 없다. 'X'(0x58) 44개 뒤에 "ABCD"를 붙인 48바이트를 입력했더니 다음 로그가 남았다. 물음에 답하시오.</p>
+  <pre><code>app[2290]: segfault at 44434241 ip 44434241 sp bffff6a0 error 14</code></pre>
+  <div class="q-box">
+    <p>(1) 입력한 순서는 "ABCD"인데 ip 값이 0x44434241로 기록된 이유를 x86의 바이트 저장 방식과 관련지어 쓰시오.</p>
+    <p>(2) 버퍼 시작에서 반환 주소까지의 오프셋과, 그 값이 어떻게 구성되는지 쓰시오.</p>
+    <p>(3) 이 입력으로 저장된 EBP(SFP) 자리에 들어간 값을 16진수로 쓰시오.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) 리틀 엔디언이기 때문이다. 가장 낮은 주소에 들어간 'A'(0x41)가 정수의 가장 낮은 자리 바이트가 되므로 4바이트를 정수로 읽으면 0x44434241이 된다.　(2) 44바이트 = buf 40 + SFP 4　(3) 0x58585858</p>
+    <ul>
+      <li>(1) 메모리에는 41 42 43 44 순서로 저장되어 있지만, 리틀 엔디언에서 정수 값은 높은 주소의 바이트가 높은 자리이므로 0x44434241로 표기된다.</li>
+      <li>(2) 'X' 44개가 buf(40)와 SFP(4)를 채우고 45~48번째 바이트 "ABCD"가 반환 주소에 들어갔다. ip가 정확히 "ABCD"이므로 오프셋 44가 확인된다.</li>
+      <li>(3) 41~44번째 바이트 'XXXX'가 SFP 자리에 들어갔다.</li>
+      <li>채점 포인트: (1)은 "리틀 엔디언"이라는 용어와 바이트 순서 설명이 함께 있어야 만점, 용어만 쓰면 절반. (2)는 44와 구성(40 + 4)을 모두 써야 만점. (3)은 0x58585858 또는 'XXXX'를 인정.</li>
+    </ul>
+    <p>관련 개념: 공격자는 이렇게 알아낸 오프셋 자리에 원하는 주소를 리틀 엔디언 순서로 놓는다. 방어자는 같은 로그를 오버플로 시도의 증거로 쓰며, 이런 기록이 반복되면 해당 프로그램의 패치나 SetUID 제거를 서둘러야 한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q31">
+  <div class="q-head"><span class="q-no">31</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">시큐어 코딩</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">다음 C 함수의 (가)~(라) 각 줄에 있는 보안 문제를 쓰고, 같은 기능을 하는 안전한 코드로 고쳐 쓰시오.</p>
+  <pre><code>void handle(void) {
+    char line[128], name[32], msg[64];
+    gets(line);                          /* (가) */
+    strcpy(name, line);                  /* (나) */
+    sprintf(msg, "user=%s", name);       /* (다) */
+    printf(msg);                         /* (라) */
+}</code></pre>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(가) gets는 입력 길이를 제한할 수 없어 line(128)을 넘치게 할 수 있다. → <code>fgets(line, sizeof(line), stdin);</code> (필요하면 끝의 줄바꿈 문자를 제거)</li>
+      <li>(나) line은 최대 127글자인데 name은 32바이트이므로 strcpy가 name을 넘친다. → <code>snprintf(name, sizeof(name), "%s", line);</code> 또는 <code>strncpy(name, line, sizeof(name) - 1); name[sizeof(name) - 1] = '\0';</code></li>
+      <li>(다) sprintf는 결과 길이를 제한하지 않는다. (나)가 넘치면 name이 길어져 msg(64)도 넘칠 수 있다. → <code>snprintf(msg, sizeof(msg), "user=%s", name);</code></li>
+      <li>(라) msg에는 사용자 입력이 들어 있는데 그것을 서식 문자열로 썼다. 입력에 %x, %n이 있으면 메모리 유출·변조가 일어나는 포맷 스트링 취약점이다. → <code>printf("%s", msg);</code></li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>네 줄 각각 "문제"와 "수정 코드"를 따로 채점한다(줄당 문제 절반, 수정 절반).</li>
+      <li>(나)를 strncpy로 고치면서 널 종료 처리를 빼면 수정 부분 절반만 인정.</li>
+      <li>(라)를 "버퍼 오버플로"로 쓰면 문제 부분 0점. 포맷 스트링이라는 용어가 있어야 한다. snprintf로 길이만 제한한 수정도 0점.</li>
+    </ul>
+    <p>관련 개념: 한 함수에 오버플로(가·나·다)와 포맷 스트링(라)이 함께 있는 경우가 흔하다. 길이 제한 함수는 오버플로만 막고, 서식 고정은 포맷 스트링만 막는다. 두 대책을 함께 적용해야 한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q32">
+  <div class="q-head"><span class="q-no">32</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">포맷 스트링</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">포맷 스트링 공격에 대하여 다음을 서술하시오.</p>
+  <div class="q-box">
+    <p>(1) printf(input)처럼 사용자 입력을 서식 문자열로 쓰면 스택의 값이 노출되는 이유를 printf의 인자 처리 방식과 관련지어</p>
+    <p>(2) %x와 %n 지정자가 공격에서 각각 어떤 용도로 쓰이는지</p>
+    <p>(3) 대응 방법 두 가지</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) printf는 가변 인자 함수라서 실제로 몇 개의 인자가 넘어왔는지 알지 못하고, 서식 문자열에 있는 지정자의 개수만큼 인자 자리(스택)에서 값을 꺼낸다. 입력에 지정자를 넣으면 넘기지 않은 인자 자리, 곧 스택에 있던 다른 데이터를 차례로 읽어 출력한다.</li>
+      <li>(2) %x(또는 %p)는 스택의 값을 16진수로 출력해 메모리 내용·주소·카나리 값 같은 정보를 유출하는 데 쓰인다. %n은 지금까지 출력한 문자 수를 인자 자리의 주소에 기록하므로, 주소와 출력 폭을 조절해 반환 주소나 GOT(Global Offset Table) 같은 임의 메모리를 변조하는 데 쓰인다.</li>
+      <li>(3) ① 서식 문자열을 상수로 고정하고 입력은 인자로 넘긴다: printf("%s", input). ② 컴파일러 경고(-Wformat -Wformat-security)를 켜고 오류로 처리해 빌드 단계에서 찾는다. 그 밖에 syslog 등 서식을 받는 모든 함수의 점검, FORTIFY_SOURCE 적용도 인정.</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1) "인자 개수를 모른다"와 "지정자 수만큼 스택에서 꺼낸다"가 모두 있어야 만점. 하나만 있으면 절반.</li>
+      <li>(2) %x = 읽기(유출), %n = 쓰기(변조)의 구분이 핵심. 둘을 바꿔 쓰면 0점.</li>
+      <li>(3) 서식 고정이 빠지면 최대 절반. "입력 길이 제한"만 쓴 답은 인정하지 않는다.</li>
+    </ul>
+    <p>관련 개념: 포맷 스트링은 버퍼 크기를 지켜도 생기는 취약점이라 길이 제한으로는 막히지 않는다. 또 %x로 카나리나 라이브러리 주소가 새면 스택 카나리·ASLR까지 약해지므로 다른 공격의 발판이 된다.</p>
+  </details>
+</section>
+
+<section class="q" id="q33">
+  <div class="q-head"><span class="q-no">33</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">레이스 컨디션</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">root 소유 SetUID 프로그램에서 다음 코드가 발견되었다. 링크 추적 제한 설정(fs.protected_symlinks)은 꺼져 있다. 물음에 답하시오.</p>
+  <pre><code>char path[64];
+struct stat st;
+snprintf(path, sizeof(path), "/tmp/.spool_%d", getpid());
+if (stat(path, &amp;st) == -1) {                    /* 파일이 없으면 */
+    int fd = open(path, O_WRONLY | O_CREAT, 0644);
+    write(fd, buf, n);
+}</code></pre>
+  <div class="q-box">
+    <p>(1) 이 코드를 노리는 공격 기법의 이름과, 공격자가 하는 행동</p>
+    <p>(2) 코드의 취약점 두 가지</p>
+    <p>(3) 개선 방법(코드 또는 함수·플래그 이름)</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) 레이스 컨디션(TOCTOU) 공격, 심볼릭 링크 공격(Symbolic Link Attack). 공격자는 PID로 파일 이름을 예측해, stat 검사와 open 사이에 /tmp/.spool_PID라는 이름으로 /etc/shadow 같은 중요 파일을 가리키는 심볼릭 링크를 만든다(미리 만들어 두는 경우는 아래 관련 개념처럼 아직 없는 경로를 가리켜야 stat 검사를 통과한다). 그러면 open이 링크를 따라가 root 권한으로 대상 파일에 쓴다.</li>
+      <li>(2) ① 파일 이름이 PID로 정해져 예측 가능하다. ② 존재 검사(stat)와 생성(open)이 분리되어 있고, open에 O_EXCL이 없어 이미 있는 링크를 그대로 따라간다. (공용 디렉터리 /tmp 사용, root 권한 유지도 인정)</li>
+      <li>(3) <code>char tmpl[] = "/tmp/.spoolXXXXXX"; int fd = mkstemp(tmpl);</code>처럼 mkstemp()로 무작위 이름과 배타적 생성을 한 번에 한다. 직접 open한다면 <code>O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW</code>로 열어 이미 있거나 링크이면 실패하게 하고, 가능하면 root만 쓰는 전용 디렉터리를 쓰거나 파일 작업 전에 권한을 낮춘다.</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1) 기법 이름(레이스 컨디션 또는 심볼릭 링크 공격)과 행동(링크 생성) 각각 절반.</li>
+      <li>(2) 두 가지 중 하나만 쓰면 절반.</li>
+      <li>(3) mkstemp 또는 O_EXCL 중 하나가 있으면 득점. "stat 대신 lstat으로 확인"만 쓴 답은 검사와 사용 사이의 틈이 남으므로 절반만 인정.</li>
+    </ul>
+    <p>관련 개념: stat은 링크를 따라가므로, 대상이 없는 링크(존재하지 않는 경로를 가리키는 링크)는 "파일 없음"으로 판단된다. 그러면 open(O_CREAT)이 링크 대상 경로에 새 파일을 root 소유로 만들어 버린다. 검사 방식을 바꾸는 것만으로는 부족하고, 커널이 한 번에 처리하는 원자적 생성을 써야 한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q34">
+  <div class="q-head"><span class="q-no">34</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">백도어 점검</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">침해가 의심되는 리눅스 서버에서 다음 결과를 얻었다. 물음에 답하시오. (출력은 일부이며 수치는 예시이다.)</p>
+  <pre><code># find / -xdev -type f -perm -4000 -user root -exec ls -l {} \; 2&gt;/dev/null
+-rwsr-xr-x 1 root root   59976 Feb  6  2024 /usr/bin/passwd
+-rwsr-xr-x 1 root root   55680 Feb  6  2024 /usr/bin/su
+-rwsr-xr-x 1 root root 1396520 Dec  7 03:12 /dev/shm/.k/.sh
+# awk -F: '$3 == 0' /etc/passwd
+root:x:0:0:root:/root:/bin/bash
+games2:x:0:0::/usr/games:/bin/bash
+# ss -lntp
+LISTEN 0 128  0.0.0.0:22     0.0.0.0:*  users:(("sshd",pid=801,fd=3))
+LISTEN 0 1    0.0.0.0:47001  0.0.0.0:*  users:((".k",pid=3170,fd=3))</code></pre>
+  <div class="q-box">
+    <p>(1) 의심 항목 세 가지를 찾아 각각 어떤 백도어로 추정되는지 쓰시오.</p>
+    <p>(2) 이 출력 결과 자체를 신뢰할 수 없는 상황 한 가지와, 그때의 확인 방법을 쓰시오.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) ① /dev/shm/.k/.sh: 메모리 기반 임시 디렉터리의 숨김 경로에 있는 셸 크기의 SetUID root 파일 → SetUID 셸 백도어(실행하면 일반 사용자가 root 셸을 얻음). ② games2 계정: UID가 0인 두 번째 계정 → 계정 백도어(root와 같은 권한의 숨은 계정). ③ 47001 포트에서 대기하는 ".k" 프로세스(PID 3170) → 바인드 셸 등 원격 접속용 백도어. ①과 같은 디렉터리 이름(.k)을 써서 같은 침입자의 도구로 추정된다.</li>
+      <li>(2) 커널 모드 루트킷이 설치되어 있으면 find, ss, ps가 읽는 시스템 호출 결과 자체가 조작되어 일부 항목이 숨겨질 수 있다. 신뢰할 수 있는 외부 매체로 부팅해 디스크를 점검하거나, 메모리 덤프를 떠서 외부에서 분석하고(교차 뷰), 패키지 데이터베이스·기준 해시와 비교하는 무결성 점검을 한다.</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1) 세 항목 각각 "찾기"와 "유형 추정"을 절반씩 채점. su와 passwd를 의심 항목으로 쓰면 그 항목은 0점(정상 SetUID 프로그램).</li>
+      <li>(2) 상황(루트킷, 특히 커널 모드)과 방법(외부 매체 부팅·메모리 분석·무결성 비교 중 하나)을 각각 절반.</li>
+    </ul>
+    <p>관련 개념: 조치는 무작정 지우는 것이 아니라 네트워크 격리 → 메모리·디스크 증거 보존 → 원인 분석 → 재설치 또는 정리 → 패스워드·키 교체 순서로 진행한다. 루트 권한을 빼앗긴 시스템은 정리보다 재설치가 원칙이다. 침해사고(Security Incident) 대응 절차는 SECTION 28에서 다룬다.</p>
+  </details>
+</section>
+
+<section class="q" id="q35">
+  <div class="q-head"><span class="q-no">35</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">ASLR 설정</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">리눅스 서버의 ASLR 설정을 점검·조치하려 한다. 다음 물음에 답하시오.</p>
+  <div class="q-box">
+    <p>(1) 현재 설정값을 확인할 수 있는 /proc 아래 파일의 전체 경로</p>
+    <p>(2) 설정값 2가 의미하는 무작위화 범위</p>
+    <p>(3) 재부팅 없이 즉시 값을 2로 바꾸는 sysctl 명령</p>
+    <p>(4) 재부팅 후에도 설정이 유지되도록 값을 적어 두는 대표적인 설정 파일</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) /proc/sys/kernel/randomize_va_space　(2) 스택, 공유 라이브러리(mmap), VDSO에 더해 힙(brk 영역)까지 무작위화하는 전체 무작위화　(3) sysctl -w kernel.randomize_va_space=2　(4) /etc/sysctl.conf</p>
+    <ul>
+      <li>(1) cat으로 읽으면 0, 1, 2 중 하나가 나온다.</li>
+      <li>(2) 1과의 차이가 힙이라는 점이 드러나야 한다.</li>
+      <li>(3) <code>echo 2 &gt; /proc/sys/kernel/randomize_va_space</code>도 같은 효과이나 문제에서 sysctl 명령을 요구했다.</li>
+      <li>(4) /etc/sysctl.d/ 아래의 .conf 파일도 인정. 적은 뒤 sysctl -p(또는 sysctl --system)로 다시 읽는다.</li>
+      <li>채점 포인트: 네 항목 각각 4분의 1. (3)에서 -w를 빠뜨리면 값을 읽기만 하는 명령이 되므로 0점.</li>
+    </ul>
+    <p>관련 개념: ASLR은 커널 설정, 카나리와 PIE는 컴파일 옵션, NX는 CPU와 실행 파일 헤더의 문제이다. 점검할 때도 각각 확인하는 위치가 다르다.</p>
+  </details>
+</section>
+
+<section class="q" id="q36">
+  <div class="q-head"><span class="q-no">36</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">메모리 보호 기법</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">스택 카나리, ASLR, DEP/NX에 대하여 다음을 서술하시오.</p>
+  <div class="q-box">
+    <p>(1) 세 기법이 스택 버퍼 오버플로 공격의 어느 단계를 각각 막는지</p>
+    <p>(2) DEP/NX만 적용된 시스템에서 Return-to-libc 공격이 성공할 수 있는 이유</p>
+    <p>(3) 세 기법을 함께 적용해야 하는 이유</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) 스택 카나리: 버퍼와 반환 주소 사이에 둔 값을 리턴 직전에 검사해 <strong>반환 주소 변조</strong>를 탐지하고 흐름이 바뀌기 전에 프로세스를 멈춘다. ASLR: 스택·힙·라이브러리의 시작 주소를 실행마다 무작위로 바꿔 공격자가 <strong>점프할 주소를 예측</strong>하지 못하게 한다. DEP/NX: 스택·힙 같은 데이터 페이지에 실행 금지를 걸어 <strong>주입한 코드의 실행</strong>을 막는다.</li>
+      <li>(2) RTL은 스택에 코드를 넣지 않고 반환 주소를 라이브러리(libc)의 system() 같은 함수 주소로, 그 인자를 원하는 명령 문자열의 주소로 바꾼다. 실행되는 코드는 원래 실행 가능 영역에 있는 라이브러리 코드이므로 NX 검사에 걸리지 않는다.</li>
+      <li>(3) 각 기법은 공격 사슬의 한 고리만 끊고 각자 우회 방법이 있다. 카나리는 힙·함수 포인터 변조와 카나리 유출에, ASLR은 주소 유출과 무차별 대입에, DEP는 RTL·ROP에 약하다. RTL은 라이브러리 주소를 알아야 하므로 ASLR이 막고, 주소 유출이 있어도 반환 주소 변조는 카나리가 탐지하는 식으로 서로의 약점을 덮어 준다(심층 방어, Defense in Depth).</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1) 세 기법 각각 3분의 1. "카나리가 오버플로를 막는다"처럼 탐지와 차단을 혼동하면 해당 항목 절반.</li>
+      <li>(2) "기존 실행 가능 코드(라이브러리 함수)를 재사용하므로 데이터 영역 실행이 없다"가 핵심. 이 내용이 없으면 0점.</li>
+      <li>(3) 우회 사례를 하나 이상 들어 상호 보완을 설명해야 만점. "많을수록 좋다" 수준이면 절반.</li>
+    </ul>
+    <p>관련 개념: 보호 기법은 모두 "넘친 뒤"의 피해를 줄이는 장치이다. 근본 대책은 경계 검사와 안전한 함수로 넘치지 않게 쓰는 것이고, 보호 기법은 그 실수가 남았을 때를 대비한 겹겹의 그물이다.</p>
+  </details>
+</section>
+
+<h2>빠른 정답표</h2>
+
+<h3>필기형</h3>
+<table>
+  <thead>
+    <tr><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="c">01</td><td class="c">③</td><td class="c">08</td><td class="c">①</td><td class="c">15</td><td class="c">①</td><td class="c">22</td><td class="c">③</td></tr>
+    <tr><td class="c">02</td><td class="c">①</td><td class="c">09</td><td class="c">④</td><td class="c">16</td><td class="c">②</td><td class="c">23</td><td class="c">①</td></tr>
+    <tr><td class="c">03</td><td class="c">④</td><td class="c">10</td><td class="c">③</td><td class="c">17</td><td class="c">④</td><td class="c">24</td><td class="c">④</td></tr>
+    <tr><td class="c">04</td><td class="c">②</td><td class="c">11</td><td class="c">②</td><td class="c">18</td><td class="c">③</td><td class="c">25</td><td class="c">②</td></tr>
+    <tr><td class="c">05</td><td class="c">③</td><td class="c">12</td><td class="c">①</td><td class="c">19</td><td class="c">②</td><td class="c">26</td><td class="c">③</td></tr>
+    <tr><td class="c">06</td><td class="c">②</td><td class="c">13</td><td class="c">④</td><td class="c">20</td><td class="c">①</td><td class="c">27</td><td class="c">②</td></tr>
+    <tr><td class="c">07</td><td class="c">④</td><td class="c">14</td><td class="c">③</td><td class="c">21</td><td class="c">④</td><td class="c">28</td><td class="c">①</td></tr>
+  </tbody>
+</table>
+
+<h3>실기형</h3>
+<table>
+  <thead>
+    <tr><th class="c">번호</th><th class="c">유형</th><th>핵심 답</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="c">29</td><td class="c">단답</td><td>(1) 반환 주소, SFP, 카나리 (2) 리턴 직전(에필로그) (3) 40바이트</td></tr>
+    <tr><td class="c">30</td><td class="c">단답</td><td>(1) 리틀 엔디언 (2) 44 = buf 40 + SFP 4 (3) 0x58585858</td></tr>
+    <tr><td class="c">31</td><td class="c">실무</td><td>gets → fgets / strcpy → snprintf(널 종료) / sprintf → snprintf / printf(msg) → printf("%s", msg)</td></tr>
+    <tr><td class="c">32</td><td class="c">서술</td><td>가변 인자: 지정자 수만큼 스택에서 꺼냄 / %x 읽기·유출, %n 쓰기·변조 / 서식 고정, -Wformat-security</td></tr>
+    <tr><td class="c">33</td><td class="c">실무</td><td>레이스 컨디션(심볼릭 링크) / 예측 가능한 이름, 검사·생성 분리(O_EXCL 없음) / mkstemp, O_CREAT|O_EXCL|O_NOFOLLOW</td></tr>
+    <tr><td class="c">34</td><td class="c">실무</td><td>SetUID 셸, UID 0 계정, 대기 포트 47001 / 커널 모드 루트킷 → 외부 매체 부팅·메모리 분석·무결성 비교</td></tr>
+    <tr><td class="c">35</td><td class="c">단답</td><td>/proc/sys/kernel/randomize_va_space, 힙까지 전체 무작위화, sysctl -w kernel.randomize_va_space=2, /etc/sysctl.conf</td></tr>
+    <tr><td class="c">36</td><td class="c">서술</td><td>카나리 = RET 변조 탐지, ASLR = 주소 예측 방해, DEP = 주입 코드 실행 차단 / RTL은 기존 실행 코드 재사용 / 상호 보완(심층 방어)</td></tr>
+  </tbody>
+</table>
+
+</body>
+</html>

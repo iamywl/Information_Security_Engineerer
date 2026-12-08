@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>네트워크 보안 장비 — 문제편 | 정보보안기사 2권 개념+문제집</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+
+<p class="book-head">2권 개념+문제집 · PART 05 네트워크 보안 · SECTION 20</p>
+<h1>네트워크 보안 장비 — 문제편</h1>
+<p class="lead">네트워크 보안 장비에서 되풀이해 출제되는 유형을 36문제로 묶었다. 1~28번은 필기형 4지선다, 29~36번은 실기형(단답형 2문제, 실무형 4문제, 서술형 2문제)이다. 방화벽(Firewall) 방식과 구축 형태, NAT(Network Address Translation)와 iptables, IDS(Intrusion Detection System)의 탐지 원리와 오탐(False Positive)·미탐(False Negative), Snort 룰, IPS(Intrusion Prevention System)·WAF(Web Application Firewall)·NAC(Network Access Control)·UTM(Unified Threat Management)·ESM(Enterprise Security Management)·SIEM(Security Information and Event Management)·허니팟(Honeypot) 순서로 배열했다. 규칙·룰·로그를 직접 읽고 판정하는 문제가 여러 개 있으니, 해설을 보기 전에 한 줄씩 손으로 따라가 본다.</p>
+
+<div class="tip"><strong>푸는 요령</strong>
+<ul>
+<li>방화벽 규칙과 iptables 문제는 "위에서부터 첫 일치"로 패킷(Packet) 하나씩 끝까지 따라간다. 맞는 규칙이 없으면 기본 정책을 적용한다.</li>
+<li>Snort 룰은 헤더(동작·프로토콜·IP·포트·방향)를 먼저 확인하고, 옵션은 content의 위치 조건(offset·depth, distance·within)을 바이트 번호로 세어 본다.</li>
+<li><span class="tag hot">빈출</span> 표시가 붙은 문제는 표현만 바뀌어 거듭 나오는 유형이다. 틀렸다면 개념편의 해당 절로 돌아간다.</li>
+</ul>
+</div>
+
+<h2>필기형 (01~28)</h2>
+
+<section class="q" id="q01">
+  <div class="q-head"><span class="q-no">01</span><span class="tag pilgi">필기</span><span class="tag">방화벽 기능</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">경계에 설치한 방화벽의 기능과 한계에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>미리 정한 정책에 따라 내부망과 외부망 사이를 오가는 트래픽을 허용하거나 차단한다.</li>
+    <li>허용·차단 내역과 관리자 접속 기록을 남겨 감사 추적(Audit Trail)에 활용할 수 있다.</li>
+    <li>내부망 사용자가 같은 내부망의 서버를 공격하는 행위도 경계 방화벽에서 차단할 수 있다.</li>
+    <li>NAT 기능을 이용해 내부망의 사설 IP 주소(Private IP Address) 체계를 외부에 드러내지 않을 수 있다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 내부 사용자와 내부 서버 사이의 트래픽은 경계 방화벽을 지나지 않으므로 통제할 수 없다.</p>
+    <ul>
+      <li>① 옳다. 접근통제(Access Control)는 방화벽의 핵심 기능이다.</li>
+      <li>② 옳다. 감사·로그 기능은 사고 조사와 정책 점검의 근거가 된다.</li>
+      <li>③ 틀리다. 방화벽은 자신을 지나는 트래픽만 본다. 내부자 공격, 무단 무선 AP(Access Point)처럼 경계를 우회하는 경로는 방화벽의 대표적인 한계이다.</li>
+      <li>④ 옳다. NAT는 주소 절약이 본래 목적이지만 내부 주소를 숨기는 부수 효과가 있어 방화벽 기능으로 꼽힌다.</li>
+    </ul>
+    <p>관련 개념: 방화벽은 "경계 한 곳에서 통제한다"는 발상이므로 경계를 지나지 않는 위협에는 무력하다. 이 빈틈을 내부망 분리, NAC, 호스트 기반 보안이 메운다.</p>
+  </details>
+</section>
+
+<section class="q" id="q02">
+  <div class="q-head"><span class="q-no">02</span><span class="tag pilgi">필기</span><span class="tag">규칙 순서</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">방화벽에 다음 규칙이 위에서부터 순서대로 적용된다. 보기의 패킷 가운데 방화벽을 통과하는 것은?</p>
+  <div class="q-box">
+    <table>
+      <thead><tr><th class="c">번호</th><th>출발지</th><th>목적지</th><th>서비스</th><th class="c">동작</th></tr></thead>
+      <tbody>
+        <tr><td class="c">1</td><td>any</td><td>10.1.1.10</td><td>TCP 443</td><td class="c">허용</td></tr>
+        <tr><td class="c">2</td><td>198.51.100.0/24</td><td>any</td><td>any</td><td class="c">거부</td></tr>
+        <tr><td class="c">3</td><td>any</td><td>10.1.1.20</td><td>TCP 25</td><td class="c">허용</td></tr>
+        <tr><td class="c">4</td><td>10.1.2.0/24</td><td>any</td><td>TCP 22</td><td class="c">허용</td></tr>
+        <tr><td class="c">5</td><td>any</td><td>any</td><td>any</td><td class="c">거부</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ol class="choices">
+    <li>198.51.100.7 → 10.1.1.10, TCP 443</li>
+    <li>198.51.100.7 → 10.1.1.20, TCP 25</li>
+    <li>203.0.113.5 → 10.1.1.10, TCP 80</li>
+    <li>203.0.113.5 → 10.1.1.30, TCP 22</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 1번 규칙에 먼저 일치하므로 차단 대역(2번)에서 온 패킷이라도 허용된다.</p>
+    <ul>
+      <li>① 통과. 목적지 10.1.1.10, TCP(Transmission Control Protocol) 443이 1번과 맞는다. 비교는 거기서 끝나므로 2번은 보지 않는다.</li>
+      <li>② 차단. 1번(목적지 불일치)을 지나 2번에서 출발지 198.51.100.0/24가 맞아 거부된다. 3번은 비교하지 않는다.</li>
+      <li>③ 차단. 목적지는 같지만 포트 80은 1번과 맞지 않고, 2~4번에도 맞지 않아 5번에서 거부된다.</li>
+      <li>④ 차단. 4번은 출발지가 10.1.2.0/24여야 하는데 203.0.113.5는 해당하지 않으므로 5번에서 거부된다.</li>
+    </ul>
+    <p>관련 개념: 첫 일치(first match) 원칙 때문에 특정 대역 차단처럼 좁은 규칙은 넓은 허용 규칙보다 위에 두어야 한다. 이 표에서 2번 규칙의 의도(198.51.100.0/24 전면 차단)를 살리려면 2번을 1번 위로 옮겨야 한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q03">
+  <div class="q-head"><span class="q-no">03</span><span class="tag pilgi">필기</span><span class="tag">패킷 필터링</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">패킷 필터링 방식 방화벽에 대한 설명으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>응용 계층의 명령 단위로 접근을 통제할 수 있어 FTP의 업로드 명령만 골라 차단할 수 있다.</li>
+    <li>연결 상태를 테이블로 관리하므로 응답 패킷을 받기 위해 높은 포트 대역을 열어 둘 필요가 없다.</li>
+    <li>클라이언트와 서버 사이의 연결을 두 개로 나누어 중계하므로 내부 호스트의 주소가 외부에 드러나지 않는다.</li>
+    <li>IP 주소, 포트, 프로토콜 같은 헤더 정보로 판단하므로 처리가 빠르지만, 페이로드에 담긴 공격 문자열은 탐지하지 못한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 패킷 필터링(Packet Filtering)은 3·4계층 헤더만 비교하므로 빠르고, 그 대가로 데이터 내용은 보지 못한다.</p>
+    <ul>
+      <li>① 틀리다. 명령 단위 통제는 프로토콜을 이해하는 애플리케이션 게이트웨이(Application Gateway, 프록시[Proxy])의 특징이다.</li>
+      <li>② 틀리다. 상태 검사(Stateful Inspection) 방화벽의 설명이다. 상태가 없는 패킷 필터는 클라이언트의 임시 포트(Ephemeral Port)가 어디일지 모르므로, 응답을 받으려고 높은 포트 대역(관행상 1024 이상)을 넓게 열어야 하는 약점이 있다.</li>
+      <li>③ 틀리다. 연결을 둘로 나누는 것은 프록시 방식이다. 패킷 필터는 패킷을 그대로 통과시킨다.</li>
+      <li>④ 옳다. 헤더 몇 바이트만 비교하므로 빠르고 사용자에게 투명하지만 응용 계층 공격, IP 스푸핑(IP Spoofing)에 약하다.</li>
+    </ul>
+    <p>관련 개념: 패킷 필터링은 라우터(Router) ACL(Access Control List)로 구현할 수 있을 만큼 단순하다. 단순함이 장점(속도·비용)이자 약점(상태·내용을 모름)이며, 이 약점이 상태 검사와 애플리케이션 게이트웨이를 낳았다.</p>
+  </details>
+</section>
+
+<section class="q" id="q04">
+  <div class="q-head"><span class="q-no">04</span><span class="tag pilgi">필기</span><span class="tag">상태 검사</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">상태 검사(Stateful Inspection) 방화벽에 대한 설명으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>모든 패킷을 응용 계층까지 해석해 프로토콜 명령을 검사하므로 애플리케이션 게이트웨이보다 느리다.</li>
+    <li>연결의 첫 패킷을 규칙으로 판단해 허용하면 그 연결을 상태 테이블에 등록하고, 이후 패킷은 테이블과 대조해 처리한다.</li>
+    <li>상태 테이블의 크기에 제한이 없으므로 대량의 연결 시도가 들어와도 처리 능력에 영향을 받지 않는다.</li>
+    <li>패킷마다 이전 패킷과 관계없이 독립적으로 판단하므로 연결 없이 도착한 ACK 패킷도 응답으로 보고 통과시킨다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 첫 패킷은 규칙으로, 이후 패킷은 상태 테이블(State Table)로 판단하는 것이 상태 검사의 핵심이다.</p>
+    <ul>
+      <li>① 틀리다. 상태 검사는 기본적으로 헤더와 연결 상태를 보는 방식이라 패킷 필터에 가까운 속도를 낸다. 응용 계층 명령 검사는 애플리케이션 게이트웨이의 몫이다.</li>
+      <li>② 옳다. 테이블에는 양쪽 IP·포트, TCP 상태, 만료 시간이 기록되고, 응답 패킷은 이 기록과 맞으면 통과한다.</li>
+      <li>③ 틀리다. 테이블은 메모리에 있어 크기가 유한하다. SYN Flood처럼 미완성 연결을 대량으로 만들면 테이블이 가득 차는 문제가 생긴다.</li>
+      <li>④ 틀리다. 상태가 없는 패킷 필터의 약점이다. 상태 검사 방화벽은 테이블에 없는 ACK(Acknowledgment) 패킷을 버린다.</li>
+    </ul>
+    <p>관련 개념: 상태 검사는 "응답을 받으려면 높은 포트를 열어야 한다"는 패킷 필터의 문제를 해결했다. 리눅스에서는 iptables의 <code>-m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT</code> 규칙이 같은 역할을 한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q05">
+  <div class="q-head"><span class="q-no">05</span><span class="tag pilgi">필기</span><span class="tag">서킷 게이트웨이</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">서킷 레벨 게이트웨이(Circuit-level Gateway)에 대한 설명으로 옳은 것만을 모두 고른 것은?</p>
+  <div class="q-box">
+    <p>ㄱ. 대표적인 구현으로 SOCKS가 있다.</p>
+    <p>ㄴ. 연결을 수립하는 단계에서 정책을 확인한 뒤에는 데이터를 해석하지 않고 그대로 중계한다.</p>
+    <p>ㄷ. 지원할 서비스마다 그 프로토콜 전용의 프록시 프로그램을 따로 두어야 한다.</p>
+    <p>ㄹ. 클라이언트 쪽에 SOCKS를 지원하는 프로그램이나 설정이 필요할 수 있다.</p>
+  </div>
+  <ol class="choices">
+    <li>ㄱ, ㄴ</li>
+    <li>ㄱ, ㄴ, ㄹ</li>
+    <li>ㄴ, ㄷ</li>
+    <li>ㄱ, ㄷ, ㄹ</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> ㄱ, ㄴ, ㄹ이 서킷 게이트웨이(Circuit-level Gateway)의 특징이고, ㄷ은 애플리케이션 게이트웨이의 특징이다.</p>
+    <ul>
+      <li>① 틀리다. ㄹ도 옳은 설명이므로 빠져서는 안 된다.</li>
+      <li>② 옳다. SOCKS 서버는 회로(연결)를 세울 때만 목적지와 사용자를 확인하고, 이후에는 바이트를 해석하지 않고 넘긴다. 그래서 클라이언트가 SOCKS 프로토콜을 써야 한다.</li>
+      <li>③ 틀리다. ㄷ은 서비스별 프록시가 필요한 애플리케이션 게이트웨이의 설명이고, ㄱ과 ㄹ이 빠졌다.</li>
+      <li>④ 틀리다. ㄴ이 빠지고 틀린 ㄷ이 들어갔다.</li>
+    </ul>
+    <p>관련 개념: 서킷 게이트웨이는 "범용 프록시"다. 하나의 프록시로 여러 서비스를 다룰 수 있어 애플리케이션 게이트웨이의 번거로움을 줄였지만, 내용을 보지 않으므로 응용 계층 공격은 걸러 내지 못한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q06">
+  <div class="q-head"><span class="q-no">06</span><span class="tag pilgi">필기</span><span class="tag">방화벽 방식</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">다음 (가)~(다)에 해당하는 방화벽 방식을 순서대로 나열한 것은?</p>
+  <div class="q-box">
+    <p>(가) 패킷의 IP 주소와 포트 정보만 규칙과 비교해 통과 여부를 정하며, 라우터의 ACL로도 구현된다.</p>
+    <p>(나) 사용자와 서버 사이에서 프록시가 연결을 대신 맺고, 프로토콜의 명령 단위로 허용·차단하며 사용자 인증도 수행한다.</p>
+    <p>(다) 허용된 연결의 정보를 테이블에 기억해 두고, 그 연결에 속하는 패킷만 통과시킨다.</p>
+  </div>
+  <ol class="choices">
+    <li>패킷 필터링 – 서킷 게이트웨이 – 하이브리드</li>
+    <li>상태 검사 – 애플리케이션 게이트웨이 – 패킷 필터링</li>
+    <li>패킷 필터링 – 하이브리드 – 상태 검사</li>
+    <li>패킷 필터링 – 애플리케이션 게이트웨이 – 상태 검사</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 헤더만 비교(패킷 필터링), 명령 단위 통제와 인증(애플리케이션 게이트웨이), 연결 테이블(상태 검사)이다.</p>
+    <ul>
+      <li>① 틀리다. 서킷 게이트웨이는 명령을 해석하지 않으므로 (나)가 아니다. (다)도 하이브리드의 설명이 아니다.</li>
+      <li>② 틀리다. (가)와 (다)가 뒤바뀌었다.</li>
+      <li>③ 틀리다. 하이브리드는 여러 방식을 서비스별로 섞어 쓰는 구성이지 (나)의 동작 방식이 아니다.</li>
+      <li>④ 옳다. 세 설명의 핵심어(ACL, 명령 단위·인증, 테이블)가 각 방식과 정확히 대응한다.</li>
+    </ul>
+    <p>관련 개념: 방식 구분은 "무엇을 근거로 판단하는가"로 외운다. 헤더 → 패킷 필터링, 헤더+연결 상태 → 상태 검사, 연결 수립 요청 → 서킷 게이트웨이, 응용 명령·데이터 → 애플리케이션 게이트웨이.</p>
+  </details>
+</section>
+
+<section class="q" id="q07">
+  <div class="q-head"><span class="q-no">07</span><span class="tag pilgi">필기</span><span class="tag">구축 형태</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">다음 설명에 해당하는 방화벽 구축 형태는?</p>
+  <div class="q-box">스크리닝 라우터는 외부에서 들어오는 트래픽을 내부망 안에 있는 배스천 호스트로만 보내도록 설정되어 있다. 내부 호스트는 배스천 호스트를 거쳐서만 외부와 통신한다. 라우터가 1차로 패킷을 거르고 배스천 호스트가 2차로 응용 계층을 통제하지만, 라우터의 규칙이 변조되면 배스천 호스트를 거치지 않고 내부 호스트에 직접 접근할 수 있다.</div>
+  <ol class="choices">
+    <li>스크린드 호스트 게이트웨이</li>
+    <li>스크린드 서브넷 게이트웨이</li>
+    <li>듀얼홈드 게이트웨이</li>
+    <li>스크리닝 라우터</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 스크리닝 라우터(Screening Router) + 내부망의 배스천 호스트(Bastion Host)로 이루어진 두 겹 구성이 스크린드 호스트 게이트웨이(Screened Host Gateway)다.</p>
+    <ul>
+      <li>① 옳다. 라우터 규칙이 뚫리면 배스천 호스트를 우회할 수 있다는 약점까지 지문과 일치한다.</li>
+      <li>② 틀리다. 스크린드 서브넷은 외부 라우터와 내부 라우터 두 대 사이에 DMZ(DeMilitarized Zone, 비무장지대)를 둔다. 지문에는 라우터가 하나뿐이다.</li>
+      <li>③ 틀리다. 듀얼홈드 게이트웨이(Dual-homed Gateway)는 NIC(Network Interface Card) 두 개를 가진 호스트 하나가 두 망 사이에 서는 형태로, 스크리닝 라우터가 필수 요소가 아니다.</li>
+      <li>④ 틀리다. 스크리닝 라우터만 쓰는 형태에는 배스천 호스트가 없다.</li>
+    </ul>
+    <p>관련 개념: 구축 형태는 구성 요소 수로 구분한다. 라우터 1대(스크리닝 라우터) → 호스트 1대(듀얼홈드) → 라우터 1 + 배스천(스크린드 호스트) → 라우터 2 + DMZ(스크린드 서브넷).</p>
+  </details>
+</section>
+
+<section class="q" id="q08">
+  <div class="q-head"><span class="q-no">08</span><span class="tag pilgi">필기</span><span class="tag">구축 형태</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">듀얼홈드 게이트웨이(Dual-homed Gateway)에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>외부망과 내부망에 각각 연결되는 네트워크 인터페이스를 두 개 가진 배스천 호스트이다.</li>
+    <li>두 인터페이스 사이의 IP 포워딩을 꺼서 패킷이 직접 라우팅되지 않게 한다.</li>
+    <li>패킷을 커널(Kernel)에서 직접 라우팅하므로 서비스마다 프록시를 둘 필요가 없고 성능 부담이 작다.</li>
+    <li>이 호스트가 침해되면 내부망이 그대로 노출될 수 있으므로 철저한 강화와 감시가 필요하다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 듀얼홈드 게이트웨이는 직접 라우팅을 막고 모든 서비스를 프록시로 중계하므로 성능 부담이 크다.</p>
+    <ul>
+      <li>① 옳다. "dual-homed"는 두 망에 동시에 연결되었다는 뜻이다.</li>
+      <li>② 옳다. IP 포워딩을 끄는 것이 이 구성의 핵심이다. 켜 두면 일반 라우터와 다를 것이 없다.</li>
+      <li>③ 틀리다. 직접 라우팅은 오히려 금지된다. 외부와 통신하려면 응용 계층의 프록시를 거쳐야 하므로 서비스별 프록시가 필요하고 처리 부담도 크다.</li>
+      <li>④ 옳다. 하나의 호스트가 유일한 관문이라 단일 장애점(SPOF, Single Point of Failure)이자 최우선 공격 대상이다.</li>
+    </ul>
+    <p>관련 개념: 두 망을 "연결하되 라우팅은 하지 않는" 구조라서 정보 흐름을 완전히 통제할 수 있다. 같은 이유로 iptables NAT 설정에서는 반대로 <code>ip_forward</code>를 1로 켠다.</p>
+  </details>
+</section>
+
+<section class="q" id="q09">
+  <div class="q-head"><span class="q-no">09</span><span class="tag pilgi">필기</span><span class="tag">DMZ</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">스크린드 서브넷 게이트웨이와 DMZ에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>외부 라우터와 내부 라우터(또는 방화벽) 사이에 경계망(DMZ)을 둔다.</li>
+    <li>외부에 공개해야 하는 웹 서버, 메일 서버, 외부용 DNS(Domain Name System) 서버를 DMZ에 둔다.</li>
+    <li>DMZ의 서버가 침해되어도 공격자는 내부 라우터를 한 번 더 넘어야 내부망에 닿는다.</li>
+    <li>구성 요소가 적어 구축 비용이 가장 낮고 관리가 단순한 형태이다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 스크린드 서브넷은 가장 안전하지만 장비가 많아 비용과 관리 복잡도가 가장 크다.</p>
+    <ul>
+      <li>① 옳다. 두 라우터 사이에 별도 서브넷을 만드는 것이 이 형태의 정의이다.</li>
+      <li>② 옳다. 외부에서 접근해야 하는 서버만 DMZ에 두고 내부 DB나 업무 서버는 내부망에 둔다.</li>
+      <li>③ 옳다. 공개 서버가 뚫려도 한 겹이 더 남는다는 것이 DMZ의 존재 이유이다.</li>
+      <li>④ 틀리다. 비용이 가장 낮고 단순한 것은 스크리닝 라우터 형태이다.</li>
+    </ul>
+    <p>관련 개념: 실무에서는 라우터 두 대 대신 인터페이스 세 개(외부·DMZ·내부)를 가진 방화벽 한 대로 DMZ를 만들기도 한다. 구성 장비가 달라도 "공개 서버를 내부망과 분리한 완충 지대"라는 개념은 같다.</p>
+  </details>
+</section>
+
+<section class="q" id="q10">
+  <div class="q-head"><span class="q-no">10</span><span class="tag pilgi">필기</span><span class="tag">NAT · iptables</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">리눅스 방화벽에서, 외부 사용자가 공인 IP(Public IP Address) 203.0.113.1의 TCP 80번 포트로 접속하면 내부 웹 서버 192.168.20.10의 80번 포트로 전달되도록 하려고 한다. 알맞은 규칙은? (FORWARD 허용 규칙과 IP 포워딩 설정은 되어 있다고 가정한다.)</p>
+  <ol class="choices">
+    <li><code>iptables -t nat -A POSTROUTING -p tcp -d 203.0.113.1 --dport 80 -j SNAT --to-source 192.168.20.10:80</code></li>
+    <li><code>iptables -t nat -A PREROUTING -p tcp -d 203.0.113.1 --dport 80 -j DNAT --to-destination 192.168.20.10:80</code></li>
+    <li><code>iptables -t filter -A INPUT -p tcp -d 203.0.113.1 --dport 80 -j DNAT --to-destination 192.168.20.10:80</code></li>
+    <li><code>iptables -t nat -A POSTROUTING -s 192.168.20.10 -o eth0 -j MASQUERADE</code></li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 들어오는 패킷의 목적지를 바꾸는 것은 nat 테이블 PREROUTING 체인의 DNAT(Destination NAT)이다.</p>
+    <ul>
+      <li>① 틀리다. SNAT(Source NAT)는 출발지를 바꾸는 것이며 POSTROUTING에서 쓴다. 목적지를 바꾸는 포트 포워딩이 되지 않는다.</li>
+      <li>② 옳다. 라우팅 결정 전에 목적지를 내부 주소로 바꿔야 패킷이 내부 웹 서버 쪽으로 FORWARD된다.</li>
+      <li>③ 틀리다. DNAT 타깃은 nat 테이블(PREROUTING·OUTPUT 체인)에서만 쓸 수 있다. 또 INPUT은 방화벽 자신이 목적지인 패킷의 체인이다.</li>
+      <li>④ 틀리다. 내부 서버가 외부로 나갈 때 출발지를 바꾸는 규칙이다. 외부에서 들어오는 접속을 전달하지 못한다.</li>
+    </ul>
+    <p>관련 개념: DNAT는 PREROUTING에서 일어나 filter 테이블의 FORWARD보다 앞선다. 그래서 FORWARD 허용 규칙에는 바뀐 뒤의 내부 주소(192.168.20.10)를 적는다.</p>
+  </details>
+</section>
+
+<section class="q" id="q11">
+  <div class="q-head"><span class="q-no">11</span><span class="tag pilgi">필기</span><span class="tag">iptables 체인</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">리눅스 서버가 두 네트워크 사이에서 라우터 겸 방화벽으로 동작한다. 외부에서 들어와 이 서버를 거쳐 내부 호스트로 전달되는 패킷을 필터링하려면 filter 테이블의 어느 체인에 규칙을 넣어야 하는가?</p>
+  <ol class="choices">
+    <li>FORWARD</li>
+    <li>INPUT</li>
+    <li>OUTPUT</li>
+    <li>POSTROUTING</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 다른 호스트로 가는 길에 이 서버를 거쳐 가는 패킷은 FORWARD 체인을 지난다.</p>
+    <ul>
+      <li>① 옳다. 라우팅 결정에서 "자기 앞이 아니다"로 판정된 패킷이 FORWARD를 지난다.</li>
+      <li>② 틀리다. INPUT은 이 서버 자신이 목적지인 패킷(예: 서버의 SSH[Secure Shell] 데몬으로 가는 패킷)만 지난다.</li>
+      <li>③ 틀리다. OUTPUT은 이 서버의 프로세스가 직접 만들어 내보내는 패킷이 지난다.</li>
+      <li>④ 틀리다. POSTROUTING은 nat·mangle 테이블에 있는 체인으로, 주로 SNAT에 쓰인다. filter 테이블에는 없다.</li>
+    </ul>
+    <p>관련 개념: filter 테이블의 체인은 INPUT, FORWARD, OUTPUT 세 개다. "누구 앞으로 온 패킷인가"를 기준으로 자기 앞(INPUT), 거쳐 감(FORWARD), 자기가 보냄(OUTPUT)으로 나눈다.</p>
+  </details>
+</section>
+
+<section class="q" id="q12">
+  <div class="q-head"><span class="q-no">12</span><span class="tag pilgi">필기</span><span class="tag">iptables 옵션</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">iptables 명령 옵션에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li><code>-A INPUT</code>은 INPUT 체인의 맨 끝에 규칙을 추가한다.</li>
+    <li><code>-I INPUT 1</code>은 INPUT 체인의 첫 번째 자리에 규칙을 삽입하고 기존 규칙을 한 칸씩 뒤로 민다.</li>
+    <li><code>-F</code>는 체인의 모든 규칙을 지우고 각 체인의 기본 정책도 ACCEPT로 되돌린다.</li>
+    <li><code>-P INPUT DROP</code>은 INPUT 체인의 어떤 규칙에도 맞지 않은 패킷을 버리도록 기본 정책을 정한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> <code>-F</code>(flush)는 규칙만 지우고 기본 정책은 그대로 둔다.</p>
+    <ul>
+      <li>① 옳다. append. 기존 규칙 뒤에 붙으므로 위쪽 규칙에 가려질 수 있다.</li>
+      <li>② 옳다. insert. 번호를 생략해도 맨 앞(1번)에 들어간다.</li>
+      <li>③ 틀리다. 정책이 DROP인 상태에서 <code>-F</code>만 실행하면 허용 규칙까지 모두 사라져 원격 접속이 끊긴다. 정책을 바꾸려면 <code>-P</code>를 따로 써야 한다.</li>
+      <li>④ 옳다. 기본 정책은 내장 체인에만 설정할 수 있고, 값은 ACCEPT 또는 DROP이다.</li>
+    </ul>
+    <p>관련 개념: 규칙과 정책은 별개다. 원격으로 방화벽을 다시 짤 때는 "기존 연결 허용 규칙 먼저, 정책 DROP은 나중에" 순서로 해야 자기 세션이 끊기지 않는다.</p>
+  </details>
+</section>
+
+<section class="q" id="q13">
+  <div class="q-head"><span class="q-no">13</span><span class="tag pilgi">필기</span><span class="tag">iptables 해석</span><span class="tag">난이도 상</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">웹 서버에 다음 규칙이 적용되어 있다. OUTPUT 체인의 기본 정책은 ACCEPT이고 다른 규칙은 없다. 이에 대한 설명으로 옳은 것은?</p>
+<pre><code>iptables -P INPUT DROP
+iptables -A INPUT -i lo -j ACCEPT
+iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+iptables -A INPUT -p tcp --dport 22 -j ACCEPT
+iptables -A INPUT -p tcp -s 10.10.0.0/16 --dport 22 -j DROP
+iptables -A INPUT -p tcp -m multiport --dports 80,443 -j ACCEPT
+iptables -A INPUT -p icmp -j REJECT</code></pre>
+  <ol class="choices">
+    <li>10.10.0.0/16 대역에서 오는 SSH 새 연결은 차단된다.</li>
+    <li>외부에서 보낸 ping 요청은 아무 응답 없이 조용히 버려진다.</li>
+    <li>외부에서 TCP 3306번 포트로 새 연결을 시도하면 응답 없이 버려진다.</li>
+    <li>이 서버가 외부 DNS 서버에 질의하면 응답 패킷이 기본 정책에 걸려 이름 해석이 되지 않는다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 3306번에 맞는 허용 규칙이 없으므로 체인 끝에서 기본 정책 DROP이 적용된다.</p>
+    <ul>
+      <li>① 틀리다. 바로 위의 <code>--dport 22 -j ACCEPT</code>가 출발지 제한 없이 먼저 일치한다. 차단 규칙은 가려져 영원히 적용되지 않는다.</li>
+      <li>② 틀리다. ICMP(Internet Control Message Protocol)는 마지막 규칙에서 REJECT된다. REJECT는 기본으로 ICMP port unreachable 오류를 돌려주므로 "응답 없이"가 아니다.</li>
+      <li>③ 옳다. NEW 상태라 2번째 규칙(ESTABLISHED,RELATED)에도 맞지 않고, 포트 22·80·443도 아니며 ICMP도 아니다. 정책 DROP은 아무 응답도 보내지 않는다.</li>
+      <li>④ 틀리다. 서버가 보낸 질의는 OUTPUT에서 허용되고, 그에 대한 UDP(User Datagram Protocol) 응답은 연결 추적(Connection Tracking)에서 ESTABLISHED로 분류되어 2번째 규칙에서 허용된다.</li>
+    </ul>
+    <p>관련 개념: iptables 해석 문제는 패킷마다 "상태(NEW인가 ESTABLISHED인가) → 위에서부터 첫 일치 → 없으면 정책" 순서로 판정한다. 같은 포트에 대해 허용과 차단이 함께 있으면 순서부터 의심한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q14">
+  <div class="q-head"><span class="q-no">14</span><span class="tag pilgi">필기</span><span class="tag">iptables 타깃</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">iptables의 타깃(-j)에 대한 설명으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>LOG는 패킷 정보를 커널 로그에 기록한 뒤 같은 체인의 다음 규칙으로 비교를 계속한다.</li>
+    <li>DROP은 패킷을 버리면서 송신자에게 ICMP 오류 메시지를 돌려준다.</li>
+    <li>REJECT는 패킷을 버리고 아무 응답도 보내지 않으므로 포트 스캔에 정보를 주지 않는다.</li>
+    <li>ACCEPT로 허용된 패킷도 같은 체인의 아래쪽 규칙에서 DROP에 일치하면 버려진다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> LOG는 비종료(non-terminating) 타깃이라 기록 후에도 비교가 이어진다.</p>
+    <ul>
+      <li>① 옳다. 그래서 "기록하고 버리기"를 하려면 LOG 규칙 다음에 DROP 규칙(또는 DROP 정책)이 있어야 한다.</li>
+      <li>② 틀리다. DROP은 아무 응답 없이 버린다. 송신자는 재전송을 반복하다 응답 대기 시간이 다 지나서야 실패로 끝난다.</li>
+      <li>③ 틀리다. REJECT는 오류 응답(기본 ICMP port unreachable, 옵션으로 TCP RST[Reset])을 보낸다. ②와 ③의 설명이 서로 바뀌어 있다.</li>
+      <li>④ 틀리다. ACCEPT는 종료 타깃이다. 일치하는 순간 그 체인의 비교가 끝나므로 아래 규칙은 적용되지 않는다.</li>
+    </ul>
+    <p>관련 개념: 외부를 향해서는 DROP으로 정보 노출을 줄이고, 내부 사용자를 향해서는 REJECT로 빨리 실패를 알려 주는 경우가 많다.</p>
+  </details>
+</section>
+
+<section class="q" id="q15">
+  <div class="q-head"><span class="q-no">15</span><span class="tag pilgi">필기</span><span class="tag">IDS 처리 단계</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">침입 탐지 시스템(IDS)의 일반적인 처리 과정을 순서대로 나열한 것은?</p>
+  <div class="q-box">ㄱ. 분석 및 탐지　　ㄴ. 정보 수집　　ㄷ. 보고 및 대응　　ㄹ. 정보 가공 및 축약</div>
+  <ol class="choices">
+    <li>ㄱ → ㄴ → ㄹ → ㄷ</li>
+    <li>ㄴ → ㄱ → ㄹ → ㄷ</li>
+    <li>ㄹ → ㄴ → ㄱ → ㄷ</li>
+    <li>ㄴ → ㄹ → ㄱ → ㄷ</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 수집 → 가공·축약 → 분석·탐지 → 보고·대응 순서다.</p>
+    <ul>
+      <li>① 틀리다. 분석할 자료를 모으기 전에 분석할 수는 없다.</li>
+      <li>② 틀리다. 가공·축약은 분석 앞에 와야 한다. 쓸모없는 데이터를 걸러 내고 형식을 맞춘 뒤에 분석한다.</li>
+      <li>③ 틀리다. 가공할 정보는 먼저 수집되어야 한다.</li>
+      <li>④ 옳다. 패킷·로그 수집 → 필터링·정규화·재조립 → 시그니처(Signature)나 프로파일과 비교 → 경보와 대응.</li>
+    </ul>
+    <p>관련 개념: 가공·축약 단계가 필요한 이유는 양과 형식이다. 원시 데이터는 너무 많고 출처마다 형식이 다르다. Snort의 전처리기가 이 단계에 해당한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q16">
+  <div class="q-head"><span class="q-no">16</span><span class="tag pilgi">필기</span><span class="tag">오용·이상 탐지</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">오용 탐지와 비교한 이상 탐지(Anomaly Detection)의 특징으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>알려진 공격 패턴의 데이터베이스와 일치하는지 비교하므로 오탐률이 낮다.</li>
+    <li>정상 행위의 기준에서 벗어난 행위를 탐지하므로 알려지지 않은 공격도 탐지할 가능성이 있지만 오탐이 많다.</li>
+    <li>새로운 공격이 나타날 때마다 그 공격의 시그니처를 추가해야만 탐지할 수 있다.</li>
+    <li>전문가 시스템, 상태 전이 분석, 패턴 매칭이 대표적인 탐지 기법이다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 이상 탐지(Anomaly Detection)는 "평소와 다름"을 찾으므로 신종 공격에 강하고 오탐에 약하다.</p>
+    <ul>
+      <li>① 틀리다. 시그니처 데이터베이스와 비교하는 것은 오용 탐지(Misuse Detection)이다.</li>
+      <li>② 옳다. 통계·머신러닝으로 만든 정상 프로파일에서 벗어나면 경보를 내므로 제로데이(Zero-day) 공격도 잡을 수 있으나, 정상 업무의 변화(월말 백업, 이벤트 트래픽)도 경보로 이어진다.</li>
+      <li>③ 틀리다. 시그니처 갱신에 의존하는 것은 오용 탐지의 약점이다.</li>
+      <li>④ 틀리다. 모두 오용 탐지 기법이다. 이상 탐지 기법은 통계적 분석, 신경망, 데이터 마이닝 등이다. 전문가 시스템(Expert System)은 교재에 따라 이상 탐지 쪽에도 넣지만, 상태 전이 분석과 패턴 매칭은 분명히 오용 탐지이므로 ④는 어느 분류로 보아도 틀리다.</li>
+    </ul>
+    <p>관련 개념: 오용 탐지 = 오탐↓ 미탐↑(신종), 이상 탐지 = 오탐↑ 미탐↓. 실제 제품은 둘을 함께 써서 서로의 약점을 보완한다. 이상 탐지의 오탐이 많은 근본 이유는 정상과 공격의 분포가 겹치기 때문이고, 공격이 드문 실제 망에서는 오탐률이 조금만 높아도 경보 대부분이 헛경보가 된다(기저율 오류, 개념편 7.4절 심화).</p>
+  </details>
+</section>
+
+<section class="q" id="q17">
+  <div class="q-head"><span class="q-no">17</span><span class="tag pilgi">필기</span><span class="tag">HIDS · NIDS</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">NIDS와 비교한 HIDS의 특징으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>호스트의 로그와 파일 변경 내역을 분석하므로 공격이 실제로 성공했는지 확인하기 쉽다.</li>
+    <li>센서 하나로 네트워크 구간 전체를 감시할 수 있어 설치와 관리 비용이 적다.</li>
+    <li>감시 대상 호스트의 자원을 전혀 쓰지 않으므로 서버 성능에 영향을 주지 않는다.</li>
+    <li>네트워크 스캔이나 DoS(Denial of Service)처럼 여러 호스트를 겨냥한 네트워크 공격을 탐지하는 데 더 유리하다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> HIDS(Host-based IDS)는 공격의 "결과"가 남는 호스트 안을 보므로 성공 여부 판단에 유리하다.</p>
+    <ul>
+      <li>① 옳다. 계정 생성, 시스템 파일 변경, 권한 상승(Privilege Escalation) 같은 흔적은 호스트에만 남는다. 암호화(Encryption) 통신도 호스트에서 복호화(Decryption)된 뒤의 행위로 확인할 수 있다.</li>
+      <li>② 틀리다. NIDS(Network-based IDS)의 장점이다. HIDS는 호스트마다 에이전트(Agent)를 설치해야 한다.</li>
+      <li>③ 틀리다. HIDS 에이전트는 감시 대상 호스트에서 실행되므로 CPU·메모리·디스크를 사용한다.</li>
+      <li>④ 틀리다. 여러 호스트에 걸친 네트워크 공격은 구간 전체 패킷을 보는 NIDS가 잘 잡는다.</li>
+    </ul>
+    <p>관련 개념: HIDS와 NIDS는 보는 곳이 달라 서로 대체하지 못한다. NIDS는 "무엇이 오갔나", HIDS는 "호스트에서 무슨 일이 일어났나"를 본다.</p>
+  </details>
+</section>
+
+<section class="q" id="q18">
+  <div class="q-head"><span class="q-no">18</span><span class="tag pilgi">필기</span><span class="tag">오탐 · 미탐</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">다음 (가), (나)의 상황을 가리키는 용어를 바르게 짝지은 것은?</p>
+  <div class="q-box">
+    <p>(가) 정상 사용자의 대용량 백업 트래픽을 IDS가 DoS 공격으로 판단해 경보를 발생시켰다.</p>
+    <p>(나) 공격자가 URL 인코딩(URL Encoding)으로 문자열을 바꿔 보낸 SQL 인젝션(SQL Injection) 요청을 IDS가 정상 요청으로 판단해 경보를 내지 않았다.</p>
+  </div>
+  <ol class="choices">
+    <li>(가) False Negative(미탐)　(나) False Positive(오탐)</li>
+    <li>(가) True Positive(정탐)　(나) True Negative</li>
+    <li>(가) False Positive(오탐)　(나) True Negative</li>
+    <li>(가) False Positive(오탐)　(나) False Negative(미탐)</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 정상인데 경보 = False Positive, 공격인데 경보 없음 = False Negative.</p>
+    <ul>
+      <li>① 틀리다. 두 용어가 뒤바뀌었다.</li>
+      <li>② 틀리다. (가)는 판정이 틀렸으므로 True가 아니다. (나)도 공격을 놓친 것이라 True Negative가 아니다.</li>
+      <li>③ 틀리다. (나)를 True Negative로 본 것이 잘못이다. True Negative는 정상을 정상으로 맞게 판정한 경우이다.</li>
+      <li>④ 옳다. Positive·Negative는 IDS의 판정(경보 여부), True·False는 그 판정이 맞았는지를 나타낸다.</li>
+    </ul>
+    <p>관련 개념: 용어를 "판정 + 정오"로 쪼개 읽으면 헷갈리지 않는다. (나)처럼 인코딩·분할로 시그니처를 피하는 수법을 막으려고 IDS는 전처리(정규화) 단계를 둔다. 전처리기는 IP 단편과 TCP 세그먼트(Segment)를 보호 대상 호스트와 같은 방식으로 재조립하고, URL의 % 인코딩을 표준 형태로 되돌린 뒤 룰과 비교한다(개념편 7.2절).</p>
+  </details>
+</section>
+
+<section class="q" id="q19">
+  <div class="q-head"><span class="q-no">19</span><span class="tag pilgi">필기</span><span class="tag">탐지율 계산</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">IDS가 하루 동안 이벤트 2,000건을 판정했다. 이 가운데 실제 공격은 40건이었다. IDS는 모두 100건의 경보를 냈고, 경보 가운데 실제 공격은 32건이었다. 탐지율(TP ÷ (TP + FN))과 오탐률(FP ÷ (FP + TN))을 순서대로 바르게 나타낸 것은?</p>
+  <ol class="choices">
+    <li>32%, 68%</li>
+    <li>80%, 약 3.5%</li>
+    <li>80%, 68%</li>
+    <li>20%, 약 3.4%</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> TP 32, FN 8, FP 68, TN 1,892이므로 탐지율 32/40 = 80%, 오탐률 68/1,960 ≈ 3.5%이다.</p>
+    <ul>
+      <li>① 틀리다. 경보 100건을 분모로 삼아 32%와 68%를 낸 값이다. 탐지율의 분모는 실제 공격 수(40)이고, 68%는 "경보 중 헛경보의 비율"이다.</li>
+      <li>② 옳다. FN = 40 − 32 = 8, FP = 100 − 32 = 68, TN = 2,000 − 40 − 68 = 1,892. 오탐률 = 68 ÷ (68 + 1,892) = 68 ÷ 1,960 ≈ 0.0347.</li>
+      <li>③ 틀리다. 탐지율은 맞지만 오탐률 자리에 경보 중 헛경보 비율(68/100)을 넣었다.</li>
+      <li>④ 틀리다. 20%는 미탐률(8/40)이고, 3.4%는 FP를 전체 이벤트 2,000으로 나눈 값이다. 오탐률의 분모는 실제 정상 이벤트 수(1,960)이다.</li>
+    </ul>
+    <p>관련 개념: 오탐률이 3.5%로 낮아도 경보의 68%가 헛경보일 수 있다. 정상 이벤트가 공격보다 압도적으로 많기 때문이다(기저율 오류[Base-rate Fallacy], 개념편 7.4절 심화). 관제 인력이 경보 홍수에 시달리는 이유이며, 상관분석(SIEM)이 필요한 배경이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q20">
+  <div class="q-head"><span class="q-no">20</span><span class="tag pilgi">필기</span><span class="tag">Snort 룰 헤더</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">다음 Snort 룰 가운데 문법적으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li><code>alert tcp $EXTERNAL_NET any -&gt; $HOME_NET 1:1024 (msg:"low port access"; sid:1000101; rev:1;)</code></li>
+    <li><code>log udp any any &lt;&gt; 192.168.10.0/24 53 (msg:"DNS traffic"; sid:1000102; rev:1;)</code></li>
+    <li><code>alert tcp $HOME_NET 80 &lt;- $EXTERNAL_NET any (msg:"web reverse"; sid:1000103; rev:1;)</code></li>
+    <li><code>alert icmp !$HOME_NET any -&gt; $HOME_NET any (msg:"external ICMP"; itype:8; sid:1000104; rev:1;)</code></li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> Snort의 방향 연산자는 <code>-&gt;</code>와 <code>&lt;&gt;</code> 두 가지뿐이며 <code>&lt;-</code>는 없다.</p>
+    <ul>
+      <li>① 옳다. 포트 범위는 콜론으로 쓴다. <code>1:1024</code>는 1번부터 1024번까지이다.</li>
+      <li>② 옳다. log 동작과 양방향 연산자 <code>&lt;&gt;</code>는 모두 유효하다. 192.168.10.0/24의 53번 포트와 주고받는 UDP 패킷을 기록한다.</li>
+      <li>③ 틀리다. 반대 방향을 표현하려면 출발지와 목적지의 자리를 바꾸어 <code>-&gt;</code>로 써야 한다.</li>
+      <li>④ 옳다. 변수 앞에 <code>!</code>를 붙여 부정할 수 있고, ICMP 룰에도 포트 칸은 형식상 <code>any</code>로 채운다.</li>
+    </ul>
+    <p>관련 개념: 룰 헤더는 "동작 프로토콜 출발지IP 출발지포트 방향 목적지IP 목적지포트"의 일곱 칸이다. 왼쪽이 항상 출발지가 되도록 방향을 한 가지로 고정해 룰 해석을 단순하게 만든 설계이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q21">
+  <div class="q-head"><span class="q-no">21</span><span class="tag pilgi">필기</span><span class="tag">Snort 룰 옵션</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">Snort 룰 옵션에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li><code>msg</code>는 경보와 로그에 함께 기록될 메시지를 지정한다.</li>
+    <li><code>rev</code>는 룰을 수정할 때마다 올리는 개정 번호이다.</li>
+    <li><code>nocase</code>는 바로 앞의 <code>content</code>를 대소문자 구분 없이 비교하게 한다.</li>
+    <li>관리자가 직접 작성한 로컬 룰에는 100 미만의 <code>sid</code>를 부여하는 것이 원칙이다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 사용자 정의 룰의 sid는 1,000,000 이상을 쓴다. 100 미만은 예약 범위이다.</p>
+    <ul>
+      <li>① 옳다. 경보 한 줄에서 사람이 가장 먼저 읽는 부분이다.</li>
+      <li>② 옳다. sid가 룰을 식별하고 rev가 그 룰의 판(版)을 나타낸다. 경보의 [gid:sid:rev]에 함께 찍힌다.</li>
+      <li>③ 옳다. 적용 범위는 바로 앞 content 하나이다. content가 여러 개면 각각 nocase를 붙여야 한다.</li>
+      <li>④ 틀리다. 100 미만은 예약, 100~999,999는 Snort 배포 룰, 1,000,000 이상이 로컬(사용자) 룰이다.</li>
+    </ul>
+    <p>관련 개념: sid 범위를 나눈 이유는 배포 룰을 갱신할 때 관리자가 만든 룰과 번호가 겹쳐 덮어쓰이는 일을 막기 위해서다.</p>
+  </details>
+</section>
+
+<section class="q" id="q22">
+  <div class="q-head"><span class="q-no">22</span><span class="tag pilgi">필기</span><span class="tag">content 위치</span><span class="tag">난이도 상</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">그림과 같은 TCP 페이로드가 도착했다. 다른 조건은 모두 만족한다고 할 때, 이 페이로드에 일치하는 Snort 룰 옵션은? (위치는 0부터 센다.)</p>
+  <figure class="fig">
+  <svg viewBox="0 0 720 96" role="img" aria-labelledby="fp20-1t" xmlns="http://www.w3.org/2000/svg"><title id="fp20-1t">문제 22의 페이로드 바이트 배치</title><defs></defs>
+  <text x="38" y="22" class="t-c t-s">0</text><text x="66" y="22" class="t-c t-s">1</text><text x="94" y="22" class="t-c t-s">2</text><text x="122" y="22" class="t-c t-s">3</text><text x="150" y="22" class="t-c t-s">4</text><text x="178" y="22" class="t-c t-s">5</text><text x="206" y="22" class="t-c t-s">6</text><text x="234" y="22" class="t-c t-s">7</text><text x="262" y="22" class="t-c t-s">8</text><text x="290" y="22" class="t-c t-s">9</text><text x="318" y="22" class="t-c t-s">10</text><text x="346" y="22" class="t-c t-s">11</text><text x="374" y="22" class="t-c t-s">12</text><text x="402" y="22" class="t-c t-s">13</text><text x="430" y="22" class="t-c t-s">14</text><text x="458" y="22" class="t-c t-s">15</text><text x="486" y="22" class="t-c t-s">16</text><text x="514" y="22" class="t-c t-s">17</text><text x="542" y="22" class="t-c t-s">18</text><text x="570" y="22" class="t-c t-s">19</text><text x="598" y="22" class="t-c t-s">20</text><text x="626" y="22" class="t-c t-s">21</text><text x="654" y="22" class="t-c t-s">22</text><text x="682" y="22" class="t-c t-s">23</text>
+  <rect x="24" y="30" width="672" height="32" class="bx"/>
+  <path d="M52 30 L52 62 M80 30 L80 62 M108 30 L108 62 M136 30 L136 62 M164 30 L164 62 M192 30 L192 62 M220 30 L220 62 M248 30 L248 62 M276 30 L276 62 M304 30 L304 62 M332 30 L332 62 M360 30 L360 62 M388 30 L388 62 M416 30 L416 62 M444 30 L444 62 M472 30 L472 62 M500 30 L500 62 M528 30 L528 62 M556 30 L556 62 M584 30 L584 62 M612 30 L612 62 M640 30 L640 62 M668 30 L668 62" class="ln-thin"/>
+  <text x="38" y="51" class="t-c t-m">G</text><text x="66" y="51" class="t-c t-m">E</text><text x="94" y="51" class="t-c t-m">T</text><text x="122" y="51" class="t-c t-s">·</text><text x="150" y="51" class="t-c t-m">/</text><text x="178" y="51" class="t-c t-m">b</text><text x="206" y="51" class="t-c t-m">o</text><text x="234" y="51" class="t-c t-m">a</text><text x="262" y="51" class="t-c t-m">r</text><text x="290" y="51" class="t-c t-m">d</text><text x="318" y="51" class="t-c t-m">/</text><text x="346" y="51" class="t-c t-m">v</text><text x="374" y="51" class="t-c t-m">i</text><text x="402" y="51" class="t-c t-m">e</text><text x="430" y="51" class="t-c t-m">w</text><text x="458" y="51" class="t-c t-m">.</text><text x="486" y="51" class="t-c t-m">p</text><text x="514" y="51" class="t-c t-m">h</text><text x="542" y="51" class="t-c t-m">p</text><text x="570" y="51" class="t-c t-m">?</text><text x="598" y="51" class="t-c t-m">i</text><text x="626" y="51" class="t-c t-m">d</text><text x="654" y="51" class="t-c t-m">=</text><text x="682" y="51" class="t-c t-m">7</text>
+  <text x="360" y="86" class="t-c t-s">페이로드 앞 24바이트 "GET /board/view.php?id=7" (· 은 공백)</text>
+  </svg>
+  <figcaption><b>그림 20-P1</b> 문제 22의 페이로드</figcaption>
+  </figure>
+  <ol class="choices">
+    <li><code>content:"board"; offset:4; depth:6;</code></li>
+    <li><code>content:"GET"; offset:1; depth:3;</code></li>
+    <li><code>content:"view"; offset:5; depth:5;</code></li>
+    <li><code>content:"php"; depth:10;</code></li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 탐색 창 4~9 안에 "board"(5~9)가 통째로 들어 있다.</p>
+    <ul>
+      <li>① 일치. offset 4부터 depth 6바이트, 곧 위치 4~9를 찾는다. b(5)부터 d(9)까지가 창 안에 있다.</li>
+      <li>② 불일치. 창은 1~3("ET·")이다. "GET"은 0~2에 있으므로 시작 위치가 창 밖이다.</li>
+      <li>③ 불일치. 창은 5~9("board")이다. "view"는 11~14에 있다.</li>
+      <li>④ 불일치. offset을 생략하면 0이므로 창은 0~9이다. "php"는 16~18에 있다.</li>
+    </ul>
+    <p>관련 개념: offset은 "몇 바이트 건너뛰고 시작하나", depth는 "그 지점부터 몇 바이트 안에서 찾나"이다. 찾는 문자열 전체가 창 안에 들어와야 일치한다. 위치를 한정하면 오탐이 줄고 검사 속도가 빨라진다.</p>
+  </details>
+</section>
+
+<section class="q" id="q23">
+  <div class="q-head"><span class="q-no">23</span><span class="tag pilgi">필기</span><span class="tag">Snort flags</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음 Snort 룰이 탐지하려는 패킷으로 옳은 것은?</p>
+<pre><code>alert tcp $EXTERNAL_NET any -&gt; $HOME_NET any (msg:"SCAN probe"; flags:FPU; sid:1000201; rev:1;)</code></pre>
+  <ol class="choices">
+    <li>TCP 플래그가 하나도 설정되지 않은 NULL 스캔 패킷</li>
+    <li>FIN, PSH, URG 플래그만 설정된 XMAS 스캔 패킷</li>
+    <li>SYN과 FIN 플래그가 함께 설정된 비정상 패킷</li>
+    <li>FIN, PSH, URG 가운데 하나라도 설정된 모든 TCP 패킷</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 수식어 없는 <code>flags:FPU</code>는 F·P·U만 켜지고 나머지는 꺼진 패킷과 일치한다.</p>
+    <ul>
+      <li>① 틀리다. NULL 스캔(NULL Scan)은 <code>flags:0</code>으로 탐지한다.</li>
+      <li>② 옳다. 플래그 바이트 값은 URG(Urgent, 0x20) + PSH(Push, 0x08) + FIN(Finish, 0x01) = 0x29이다. 크리스마스트리처럼 여러 불이 켜져 있다고 해서 XMAS 스캔(Xmas Scan)이라 부른다.</li>
+      <li>③ 틀리다. SYN(Synchronize)+FIN 조합은 <code>flags:SF</code>로 쓴다.</li>
+      <li>④ 틀리다. "하나라도"는 <code>*</code> 수식어를 붙인 <code>flags:*FPU</code>의 뜻이다. 이렇게 쓰면 정상 데이터 패킷(PSH)까지 걸려 오탐이 폭증한다.</li>
+    </ul>
+    <p>관련 개념: 정상 TCP 통신에서는 FIN·PSH·URG만 켜진 패킷이 나올 일이 없다. 이런 비정상 플래그에 대한 응답 차이로 포트 상태를 알아내는 것이 스텔스 스캔(Stealth Scan)이다(SECTION 19).</p>
+  </details>
+</section>
+
+<section class="q" id="q24">
+  <div class="q-head"><span class="q-no">24</span><span class="tag pilgi">필기</span><span class="tag">Snort threshold</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">어떤 Snort 룰에 다음 옵션이 들어 있다. 같은 출발지 IP가 60초 동안 이 룰에 맞는 패킷 25개를 보냈을 때 발생하는 경보의 수는? (25개는 모두 같은 60초 구간 안에 있다.)</p>
+<pre><code>threshold:type threshold, track by_src, count 10, seconds 60;</code></pre>
+  <ol class="choices">
+    <li>1개</li>
+    <li>10개</li>
+    <li>2개</li>
+    <li>25개</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> type threshold는 구간 안에서 count번째마다 경보하므로 10번째와 20번째, 두 번이다.</p>
+    <ul>
+      <li>① 틀리다. type both일 때의 결과다. 10번이 쌓이면 한 번 경보하고 구간의 나머지는 무시한다.</li>
+      <li>② 틀리다. type limit일 때의 결과다. 처음 10번까지만 경보한다.</li>
+      <li>③ 옳다. 25번째는 30번째에 이르지 못했으므로 세 번째 경보는 없다.</li>
+      <li>④ 틀리다. threshold 옵션이 없을 때처럼 패킷마다 경보하는 경우다.</li>
+    </ul>
+    <p>관련 개념: limit는 "앞에서 N번만", threshold는 "N번마다", both는 "N번 채우면 한 번". 경보 홍수를 줄이려면 limit, 횟수 자체가 공격의 증거인 무차별 대입 탐지에는 both가 알맞다. Snort 2.9에서는 같은 목적에 detection_filter와 event_filter를 권장한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q25">
+  <div class="q-head"><span class="q-no">25</span><span class="tag pilgi">필기</span><span class="tag">IPS</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">침입 방지 시스템(IPS)에 대한 설명으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>트래픽 경로에 인라인으로 설치되어, 공격으로 판단한 패킷을 목적지에 도달하기 전에 폐기할 수 있다.</li>
+    <li>미러 포트로 복사된 트래픽만 받으므로 장비에 장애가 나도 서비스 트래픽에는 영향이 없다.</li>
+    <li>오탐이 발생해도 경보만 남기므로 정상 서비스에는 영향을 주지 않는다.</li>
+    <li>시그니처 기반 탐지만 사용하므로 프로토콜 이상이나 트래픽 급증은 탐지할 수 없다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 인라인(In-line) 배치와 실시간 차단이 IPS를 IDS와 구별하는 핵심이다.</p>
+    <ul>
+      <li>① 옳다. 모든 패킷이 IPS를 지나가므로 그 자리에서 버리거나 세션을 끊을 수 있다.</li>
+      <li>② 틀리다. 미러 포트로 복사본을 받는 것은 IDS(수동 배치)이다. IPS가 멈추면 경로가 끊기므로 fail-open(바이패스)이나 이중화로 대비한다.</li>
+      <li>③ 틀리다. IPS의 오탐은 곧 정상 트래픽 차단이다. IDS보다 오탐의 피해가 크다.</li>
+      <li>④ 틀리다. IPS는 시그니처뿐 아니라 프로토콜 이상 분석과 이상 탐지(트래픽 급증 등)도 함께 쓴다.</li>
+    </ul>
+    <p>관련 개념: IPS는 "탐지 즉시 차단"을 얻는 대신 "오탐 = 장애", "장비 장애 = 네트워크 장애"라는 부담을 진다. 그래서 도입 초기에는 탐지 모드로 운영하며 오탐을 걸러 낸다.</p>
+  </details>
+</section>
+
+<section class="q" id="q26">
+  <div class="q-head"><span class="q-no">26</span><span class="tag pilgi">필기</span><span class="tag">WAF</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">웹 방화벽(WAF)에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>HTTP 요청의 URL, 파라미터, 쿠키(Cookie), 본문을 해석해 SQL 인젝션과 XSS(Cross-Site Scripting) 같은 공격을 차단한다.</li>
+    <li>응답에 포함된 주민등록번호 같은 개인정보를 가려 정보 유출을 막을 수 있다.</li>
+    <li>리버스 프록시 형태로 웹 서버 앞에 두거나, 웹 서버의 모듈로 설치할 수 있다.</li>
+    <li>TLS로 암호화된 요청도 복호화 과정 없이 내용을 검사할 수 있으므로 인증서를 연동할 필요가 없다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 암호화된 HTTP(HyperText Transfer Protocol) 요청, 곧 HTTPS(HTTP over TLS) 요청의 내용을 보려면 WAF가 TLS(Transport Layer Security)를 종료(복호화)해야 하므로 서버 인증서와 개인키(Private Key)가 필요하다.</p>
+    <ul>
+      <li>① 옳다. 7계층 HTTP를 전문으로 해석하는 것이 WAF의 존재 이유이다.</li>
+      <li>② 옳다. 요청뿐 아니라 응답도 검사해 정보 유출 방지(Data Loss Prevention) 기능을 제공한다.</li>
+      <li>③ 옳다. 네트워크형(인라인·리버스 프록시[Reverse Proxy]), 호스트형(ModSecurity 같은 웹 서버 모듈), 클라우드형이 있다.</li>
+      <li>④ 틀리다. 암호문(Ciphertext)만 보고는 공격 문자열을 찾을 수 없다. 이는 TLS 복호화 기능이 없는 NIDS·IPS도 마찬가지다.</li>
+    </ul>
+    <p>관련 개념: 네트워크 방화벽은 80·443을 열어 둘 수밖에 없고, 범용 IPS는 HTTP를 깊게 보기 어렵다. 그 틈을 WAF가 메우지만 업무 로직의 결함까지 막지는 못하므로 시큐어 코딩(Secure Coding)이 근본 대책이다. WAF가 TLS를 "종단"해야 하는 이유는 키 교환 방식에 있다. 옛 RSA 키 교환은 서버 개인키만 있으면 옆에서 미러링(Mirroring)한 트래픽도 풀 수 있었지만, ECDHE(Elliptic Curve Diffie-Hellman Ephemeral)는 연결마다 버리는 임시 키로 세션 키를 합의해 전방향 안전성(PFS, Perfect Forward Secrecy)을 주고 TLS 1.3은 RSA 키 교환을 없앴으므로, 오늘날에는 WAF가 리버스 프록시로 직접 TLS 세션을 맺어야 내용을 볼 수 있다.</p>
+  </details>
+</section>
+
+<section class="q" id="q27">
+  <div class="q-head"><span class="q-no">27</span><span class="tag pilgi">필기</span><span class="tag">보안 장비 비교</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">보안 장비·기술과 설명의 연결로 옳은 것만을 모두 고른 것은?</p>
+  <div class="q-box">
+    <p>ㄱ. NAC – 단말이 내부망에 접속할 때 인증과 백신·패치 상태를 검사하고, 정책에 맞지 않는 단말은 격리망으로 보낸다.</p>
+    <p>ㄴ. UTM – 방화벽, VPN(Virtual Private Network), IPS, 안티바이러스 등을 하나의 장비에 통합하므로 단일 장애점이 생기지 않는다.</p>
+    <p>ㄷ. 허니팟 – 정상 사용자가 접근할 이유가 없는 시스템이므로 이곳에 대한 접근 자체를 공격이나 탐색 시도로 볼 수 있다.</p>
+    <p>ㄹ. 논리적 망분리 – 업무용 PC와 인터넷용 PC, 네트워크 회선을 물리적으로 따로 구성한다.</p>
+  </div>
+  <ol class="choices">
+    <li>ㄱ</li>
+    <li>ㄱ, ㄴ</li>
+    <li>ㄱ, ㄷ</li>
+    <li>ㄱ, ㄷ, ㄹ</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> ㄱ과 ㄷ이 옳다. UTM은 오히려 단일 장애점이 되고, ㄹ은 물리적 망분리(Network Separation)의 설명이다.</p>
+    <ul>
+      <li>① 틀리다. ㄷ도 옳은 설명이다.</li>
+      <li>② 틀리다. ㄴ이 틀렸다. 모든 기능이 한 장비에 모이므로 그 장비가 멈추면 모든 보안 기능이 함께 멈춘다.</li>
+      <li>③ 옳다. NAC는 단말 단위 접속 통제, 허니팟은 "정상 접근이 없다"는 성질 덕분에 오탐이 거의 없는 탐지 수단이다.</li>
+      <li>④ 틀리다. ㄹ은 물리적 망분리이다. 논리적 망분리는 PC 한 대에서 가상화(SBC[Server Based Computing]·CBC[Client Based Computing])로 영역을 나눈다.</li>
+    </ul>
+    <p>관련 개념: 장비 비교 문제는 "무엇을 통제하나"(트래픽·단말·HTTP·로그)와 "통합의 대가"(SPOF, 성능)를 함께 기억하면 풀린다.</p>
+  </details>
+</section>
+
+<section class="q" id="q28">
+  <div class="q-head"><span class="q-no">28</span><span class="tag pilgi">필기</span><span class="tag">ESM · SIEM</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음 설명에 가장 알맞은 것은?</p>
+  <div class="q-box">보안 장비뿐 아니라 서버, 네트워크 장비, 애플리케이션의 로그까지 대량으로 수집하고 공통 형식으로 정규화해 장기간 보관한다. 서로 다른 출처의 이벤트를 시간과 주소 기준으로 상관분석해 위협을 찾아내며, 컴플라이언스 보고와 침해사고 조사에도 활용한다.</div>
+  <ol class="choices">
+    <li>ESM</li>
+    <li>SIEM</li>
+    <li>SOAR</li>
+    <li>UTM</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 모든 로그의 대량 수집·정규화·장기 보관·상관분석은 SIEM의 정의이다.</p>
+    <ul>
+      <li>① 틀리다. ESM은 방화벽·IDS 같은 이기종 보안 장비를 에이전트–매니저–콘솔 구조로 통합 관리하는 데서 출발했다. 수집 범위가 보안 장비 중심이고 장기 빅데이터 분석은 SIEM의 특징이다.</li>
+      <li>② 옳다. 지문의 "서버·애플리케이션 로그까지", "장기간 보관", "포렌식·컴플라이언스"가 SIEM을 가리킨다.</li>
+      <li>③ 틀리다. SOAR(Security Orchestration, Automation and Response)는 SIEM 등의 경보를 받아 차단·격리 같은 대응 절차를 자동화(플레이북)하는 것이 핵심이다.</li>
+      <li>④ 틀리다. UTM은 여러 보안 기능을 한 장비에 통합한 경계 장비이지 로그 분석 플랫폼이 아니다.</li>
+    </ul>
+    <p>관련 개념: ESM → SIEM → SOAR는 "관리 → 분석 → 자동 대응"으로 범위가 넓어진 흐름이다. 상관분석이 제대로 되려면 장비 간 시각 동기화(NTP[Network Time Protocol])와 로그 정규화가 먼저 갖춰져야 한다.</p>
+  </details>
+</section>
+
+<h2>실기형 (29~36)</h2>
+
+<section class="q" id="q29">
+  <div class="q-head"><span class="q-no">29</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">구축 형태</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음 그림은 어느 기관의 방화벽 구축 형태이다. 물음에 답하시오.</p>
+  <figure class="fig">
+  <svg viewBox="0 0 720 200" role="img" aria-labelledby="fp20-2t" xmlns="http://www.w3.org/2000/svg"><title id="fp20-2t">문제 29의 방화벽 구축 형태</title><defs><marker id="ahp20-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+  <rect x="10" y="80" width="80" height="44" rx="6" class="bx-cipher"/><text x="50" y="107" class="t-c t-b">인터넷</text>
+  <rect x="115" y="72" width="105" height="60" rx="20" class="bx-proc"/><text x="167" y="99" class="t-c t-b">라우터 A</text><text x="167" y="118" class="t-c t-s">패킷 필터</text>
+  <rect x="250" y="12" width="220" height="176" rx="8" class="bx-note"/><text x="360" y="34" class="t-c t-b">( 나 )</text>
+  <rect x="270" y="48" width="180" height="38" rx="5" class="bx-key"/><text x="360" y="72" class="t-c">배스천 호스트</text>
+  <rect x="270" y="98" width="85" height="38" rx="5" class="bx-plain"/><text x="312" y="122" class="t-c">웹 서버</text>
+  <rect x="365" y="98" width="85" height="38" rx="5" class="bx-plain"/><text x="407" y="122" class="t-c">메일 서버</text>
+  <rect x="270" y="146" width="180" height="32" rx="5" class="bx-plain"/><text x="360" y="167" class="t-c">외부용 DNS</text>
+  <rect x="500" y="72" width="105" height="60" rx="20" class="bx-proc"/><text x="552" y="99" class="t-c t-b">라우터 B</text><text x="552" y="118" class="t-c t-s">패킷 필터</text>
+  <rect x="630" y="70" width="80" height="64" rx="6" class="bx-plain"/><text x="670" y="107" class="t-c t-b">내부망</text>
+  <path d="M90 102 L113 102" class="ln" marker-end="url(#ahp20-2)"/><path d="M220 102 L248 102" class="ln" marker-end="url(#ahp20-2)"/><path d="M470 102 L498 102" class="ln" marker-end="url(#ahp20-2)"/><path d="M605 102 L628 102" class="ln" marker-end="url(#ahp20-2)"/>
+  </svg>
+  <figcaption><b>그림 20-P2</b> 문제 29의 구성도</figcaption>
+  </figure>
+  <div class="q-box">
+    <p>(1) 그림과 같은 방화벽 구축 형태의 이름을 쓰시오.</p>
+    <p>(2) 두 라우터 사이에서 외부 공개 서버를 모아 둔 구간 ( 나 )를 무엇이라 하는지 쓰시오.</p>
+    <p>(3) 라우터 B를 없애고 배스천 호스트를 내부망 안으로 옮겨, 라우터 A와 배스천 호스트만으로 두 겹 방어를 하는 형태의 이름을 쓰시오.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) 스크린드 서브넷 게이트웨이(Screened Subnet Gateway)　(2) DMZ(DeMilitarized Zone, 비무장지대·경계망)　(3) 스크린드 호스트 게이트웨이(Screened Host Gateway)</p>
+    <ul>
+      <li>(1) 외부 라우터와 내부 라우터 사이에 별도 서브넷을 두는 것이 스크린드 서브넷의 정의이다. 인터넷에서 내부망으로 곧장 가는 경로가 없다.</li>
+      <li>(2) 외부 공개 서버가 침해되어도 내부망과 한 겹 떨어져 있도록 만든 완충 구역이다.</li>
+      <li>(3) 스크리닝 라우터 + 내부망의 배스천 호스트 구성이다. 라우터 규칙이 변조되면 배스천 호스트를 우회할 수 있다는 약점이 있다.</li>
+      <li>채점 포인트: 각 항목 3분의 1씩. (1)을 "DMZ 방식"이라고만 쓰면 절반, "스크린드 호스트"로 쓰면 0점. (2)는 "경계망", "비무장지대"도 인정. (3)을 "듀얼홈드 게이트웨이"로 쓰면 0점.</li>
+    </ul>
+    <p>관련 개념: 구축 형태는 라우터 수와 배스천 호스트 위치로 구별한다. 이 그림은 가장 안전하지만 가장 비싼 형태로, 실무에서는 인터페이스 세 개짜리 방화벽 한 대로 같은 구조를 만드는 경우가 많다.</p>
+  </details>
+</section>
+
+<section class="q" id="q30">
+  <div class="q-head"><span class="q-no">30</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">iptables 작성</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">리눅스 웹 서버에 다음 요구 사항을 만족하는 iptables 명령을 순서대로 작성하시오. (filter 테이블, INPUT 체인만 다룬다. 기존 규칙은 모두 지워진 상태이다.)</p>
+  <div class="q-box">
+    <p>(1) INPUT 체인의 기본 정책을 차단(DROP)으로 한다.</p>
+    <p>(2) 이미 성립된 연결과 그에 딸린 연결의 패킷은 허용한다. (conntrack 모듈 사용)</p>
+    <p>(3) 관리망 172.16.5.0/24에서 오는 SSH(TCP 22) 접속만 허용한다.</p>
+    <p>(4) 웹 서비스(TCP 80, 443)는 출발지와 관계없이 허용한다. (multiport 모듈 사용)</p>
+    <p>(5) (1)~(4)를 적용한 뒤, 공격이 확인된 203.0.113.77에서 오는 모든 패킷을 다른 어떤 규칙보다 먼저 차단하도록 규칙 하나를 추가한다.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+<pre><code>(1) iptables -P INPUT DROP
+(2) iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+(3) iptables -A INPUT -p tcp -s 172.16.5.0/24 --dport 22 -j ACCEPT
+(4) iptables -A INPUT -p tcp -m multiport --dports 80,443 -j ACCEPT
+(5) iptables -I INPUT 1 -s 203.0.113.77 -j DROP</code></pre>
+    <ul>
+      <li>(1) 기본 정책은 <code>-P</code>로 정한다. 규칙에 하나도 맞지 않은 패킷이 버려진다.</li>
+      <li>(2) <code>-m state --state ESTABLISHED,RELATED</code>로 써도 인정한다. 이 규칙이 없으면 서버가 보낸 요청의 응답도 버려진다.</li>
+      <li>(3) <code>--dport</code>를 쓰려면 <code>-p tcp</code>가 있어야 한다. 출발지 조건(<code>-s</code>)이 빠지면 모든 곳에서 SSH가 열리므로 0점.</li>
+      <li>(4) <code>--dports</code>(복수형)이다. 두 줄로 나눠 <code>--dport 80</code>, <code>--dport 443</code>을 각각 써도 기능상 인정하되 모듈 사용 조건 위반으로 1점 감점.</li>
+      <li>(5) <code>-A</code>로 붙이면 위쪽 허용 규칙, 특히 (2)와 (4)에 먼저 걸려 웹 접속이 차단되지 않는다. <code>-I INPUT</code>(번호 생략 시 1번)으로 맨 앞에 넣어야 한다.</li>
+      <li>채점 포인트: 다섯 줄 각 2점. 옵션 철자 오류(<code>--dport</code>/<code>--dports</code> 혼동, <code>-j accept</code> 소문자 등)는 줄마다 1점 감점. 원격 작업 시 (2)를 (1)보다 먼저 넣는 순서도 정답으로 인정한다.</li>
+    </ul>
+    <p>관련 개념: 차단 목록(Denylist)은 위로, 허용은 그 아래로, 마지막은 기본 정책이 받는다. 실무에서는 차단 IP가 늘어나면 별도 사용자 체인(<code>-N BLACKLIST</code>)이나 ipset을 만들어 맨 앞에서 한 번에 검사한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q31">
+  <div class="q-head"><span class="q-no">31</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">iptables 출력 분석</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">관리자는 "198.51.100.0/24 대역의 SSH 접속을 막고, 허용하지 않은 나머지 접속은 기록한 뒤 차단한다"는 의도로 방화벽을 설정했다. 다음 출력을 보고 물음에 답하시오.</p>
+<pre><code># iptables -L INPUT -n -v --line-numbers
+Chain INPUT (policy ACCEPT 97 packets, 5820 bytes)
+num   pkts bytes target     prot opt in     out     source               destination
+1     5120  410K ACCEPT     all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate RELATED,ESTABLISHED
+2      812 48720 ACCEPT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:22
+3        0     0 DROP       tcp  --  *      *       198.51.100.0/24      0.0.0.0/0            tcp dpt:22
+4      230 13800 ACCEPT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:80
+5       97  5820 LOG        all  --  *      *       0.0.0.0/0            0.0.0.0/0            LOG flags 0 level 4 prefix "IN-DROP: "</code></pre>
+  <div class="q-box">
+    <p>(1) 3번 규칙의 카운터가 0인 이유를 쓰시오.</p>
+    <p>(2) 5번 규칙에 기록된 97개 패킷이 실제로는 차단되지 않은 이유를 출력의 근거와 함께 쓰시오.</p>
+    <p>(3) 두 문제를 바로잡는 명령을 쓰시오. (기존 규칙 번호를 이용해도 된다.)</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) 2번 규칙이 출발지와 관계없이 TCP 22번을 먼저 허용하기 때문이다. 방화벽은 위에서부터 첫 일치 규칙을 적용하므로 198.51.100.0/24의 SSH 패킷도 2번에서 허용되고 3번까지 내려오지 않는다.</li>
+      <li>(2) LOG는 기록만 하고 다음 규칙으로 넘어가는 비종료 타깃인데, 5번 뒤에 규칙이 없고 기본 정책이 ACCEPT(<code>policy ACCEPT 97 packets</code>)이다. LOG 카운터 97과 정책 카운터 97이 같으므로, 기록된 패킷이 모두 정책에 의해 허용되었다.</li>
+      <li>(3) 예시:
+<pre><code>iptables -D INPUT 3
+iptables -I INPUT 2 -p tcp -s 198.51.100.0/24 --dport 22 -j DROP
+iptables -P INPUT DROP</code></pre>
+      3번을 지우고 2번 자리에 다시 넣으면 차단 규칙이 SSH 허용보다 앞선다. 정책을 DROP으로 바꾸는 대신 <code>iptables -A INPUT -j DROP</code>을 LOG 뒤에 추가해도 된다.</li>
+      <li>채점 포인트: (1) "규칙 순서(첫 일치)" 언급 필수. (2) "LOG는 비종료"와 "정책 ACCEPT" 두 요소 중 하나만 쓰면 절반. (3) 차단 규칙을 허용 규칙 앞에 두는 명령과 기본 차단 명령이 각각 절반. <code>-A</code>로 차단 규칙을 추가만 하면 (3)의 앞부분 0점.</li>
+    </ul>
+    <p>관련 개념: 카운터가 0인 규칙은 가려졌거나 쓸모없는 규칙일 가능성이 크다. 규칙 점검 때 <code>-v</code>로 카운터를 보는 습관이 실무에서 가장 값싼 감사 수단이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q32">
+  <div class="q-head"><span class="q-no">32</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">Snort 빈칸</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">다음 요구 사항을 만족하도록 Snort 룰의 ( 가 )~( 마 )에 알맞은 값을 쓰시오.</p>
+  <div class="q-box">
+    <p>요구 사항: 외부에서 내부망의 TCP 21번 포트로 가는 패킷 가운데, 연결이 성립된 세션에서 클라이언트가 보낸 것으로서 "USER anonymous"를 대소문자 구분 없이 포함하면 경보를 발생시킨다. sid는 관리자가 직접 작성하는 룰에 쓸 수 있는 가장 작은 번호로 한다.</p>
+  </div>
+<pre><code>( 가 ) tcp $EXTERNAL_NET any ( 나 ) $HOME_NET 21 (msg:"FTP anonymous login"; flow:( 다 ),established; content:"USER anonymous"; ( 라 ); sid:( 마 ); rev:1;)</code></pre>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (가) alert　(나) -&gt;　(다) to_server(또는 from_client)　(라) nocase　(마) 1000000</p>
+    <ul>
+      <li>(가) 경보를 발생시키는 동작은 alert이다. log는 기록만 한다.</li>
+      <li>(나) 왼쪽이 출발지인 단방향 연산자 <code>-&gt;</code>. <code>&lt;&gt;</code>를 쓰면 서버 응답까지 대상이 되어 요구 사항과 다르다.</li>
+      <li>(다) 클라이언트가 서버로 보낸 패킷은 to_server이며, 같은 뜻의 from_client도 인정한다.</li>
+      <li>(라) nocase는 바로 앞 content에 적용되어 "user ANONYMOUS"도 잡는다.</li>
+      <li>(마) 1,000,000 이상이 로컬 룰 범위이므로 가장 작은 값은 1000000이다(룰에는 쉼표 없이 쓴다).</li>
+      <li>채점 포인트: 다섯 칸 각 1점. (나)를 <code>&lt;-</code>로 쓰면 문법 오류로 0점.</li>
+    </ul>
+    <p>관련 개념: flow의 established 조건은 세션 없이 문자열만 담아 던지는 위조 패킷에 반응하지 않게 해, IDS를 경보로 마비시키려는 공격을 무력화한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q33">
+  <div class="q-head"><span class="q-no">33</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">Snort 룰 작성</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">다음 요구 사항을 모두 만족하는 Snort 룰을 한 줄로 작성하시오.</p>
+  <div class="q-box">
+    <p>① 출발지: 외부($EXTERNAL_NET)의 모든 포트, 목적지: 웹 서버 그룹($HTTP_SERVERS)의 TCP 80번 포트</p>
+    <p>② 연결이 성립된 세션에서 클라이언트가 서버로 보낸 요청만 검사한다.</p>
+    <p>③ HTTP 요청 URI에 "cmd.exe"가 대소문자 구분 없이 들어 있으면 탐지한다.</p>
+    <p>④ 같은 출발지 IP에서 30초 동안 여러 번 탐지되어도 처음 1번만 경보한다. (threshold 옵션 사용)</p>
+    <p>⑤ msg는 "WEB-ATTACK cmd.exe access", sid는 1000401, rev는 1로 한다.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+<pre><code>alert tcp $EXTERNAL_NET any -&gt; $HTTP_SERVERS 80 (msg:"WEB-ATTACK cmd.exe access"; flow:to_server,established; content:"cmd.exe"; nocase; http_uri; threshold:type limit, track by_src, count 1, seconds 30; sid:1000401; rev:1;)</code></pre>
+    <ul>
+      <li>헤더: 동작 alert, 프로토콜 tcp, 방향 <code>-&gt;</code>, 목적지 포트 80.</li>
+      <li><code>flow:to_server,established</code>: 요구 ②.</li>
+      <li><code>content:"cmd.exe"; nocase; http_uri;</code>: 요구 ③. http_uri가 있어야 URI 버퍼로 검사 범위가 한정된다(옛 문법 <code>uricontent:"cmd.exe"; nocase;</code>도 인정).</li>
+      <li><code>threshold:type limit, track by_src, count 1, seconds 30;</code>: 요구 ④. 30초 동안 출발지별로 처음 1번만 경보한다. type both, count 1도 결과가 같아 인정한다.</li>
+      <li>채점 포인트: 헤더 2점, flow 2점, content·nocase·http_uri 3점, threshold 2점, msg·sid·rev 1점. 옵션을 세미콜론으로 끝내지 않거나 괄호를 빠뜨리면 문법 오류로 해당 부분 감점. track by_dst로 쓰면 threshold 0점.</li>
+    </ul>
+    <p>관련 개념: 같은 스캐너가 수천 번 같은 요청을 보낼 때 패킷마다 경보하면 관제가 마비된다. limit는 "알려 주되 한 번만"이라는 경보 억제 수단이다. Snort 2.9 환경이라면 같은 목적을 설정 파일의 event_filter로도 구현할 수 있다.</p>
+  </details>
+</section>
+
+<section class="q" id="q34">
+  <div class="q-head"><span class="q-no">34</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">Snort 경보 분석</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">관제 담당자가 다음 룰과 경보를 확인했다. 물음에 답하시오.</p>
+<pre><code>[룰]
+alert tcp $EXTERNAL_NET any -&gt; $HOME_NET any (msg:"SCAN XMAS"; flags:FPU; classtype:attempted-recon; sid:1000006; rev:1;)
+alert tcp $EXTERNAL_NET any -&gt; $HOME_NET 21 (msg:"FTP root login attempt"; flow:to_server,established; content:"USER"; nocase; content:"root"; nocase; distance:1; within:6; classtype:suspicious-login; sid:1000003; rev:2;)
+
+[경보]
+12/07-02:14:05.112233  [**] [1:1000006:1] SCAN XMAS [**] [Classification: Attempted Information Leak] [Priority: 2] {TCP} 198.51.100.23:40112 -&gt; 192.168.10.20:21
+12/07-02:14:05.112901  [**] [1:1000006:1] SCAN XMAS [**] [Classification: Attempted Information Leak] [Priority: 2] {TCP} 198.51.100.23:40112 -&gt; 192.168.10.20:22
+12/07-02:16:41.508812  [**] [1:1000003:2] FTP root login attempt [**] [Classification: An attempted login using a suspicious username was detected] [Priority: 2] {TCP} 198.51.100.23:51820 -&gt; 192.168.10.20:21</code></pre>
+  <div class="q-box">
+    <p>(1) 02:14 경보 두 건이 탐지한 행위의 이름과, 해당 패킷에 설정된 TCP 플래그를 모두 쓰시오.</p>
+    <p>(2) 세 번째 경보의 [1:1000003:2]에서 세 숫자가 각각 무엇을 뜻하는지 쓰시오.</p>
+    <p>(3) 세 경보로 추정할 수 있는 공격 흐름을 한 문장으로 쓰고, 이 경보들만으로는 알 수 없는 사실 한 가지와 그것을 확인하는 방법을 쓰시오.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) XMAS 스캔(크리스마스 트리 스캔, 스텔스 포트 스캔[Port Scan]의 일종). 플래그는 FIN, PSH, URG.</li>
+      <li>(2) 1 = gid(생성기 번호, 일반 텍스트 룰 엔진), 1000003 = sid(룰 번호, 로컬 룰), 2 = rev(룰의 개정 번호, 두 번째 판).</li>
+      <li>(3) 공격 흐름: 외부 IP 198.51.100.23이 192.168.10.20의 21·22번 포트를 스캔해 열린 서비스를 확인한 뒤, 약 2분 반 뒤 FTP(File Transfer Protocol, 21)에 root 계정으로 로그인을 시도했다. 알 수 없는 것: 로그인의 성공 여부(이 룰은 요청의 USER 명령만 본다). 확인 방법: 서버의 FTP 로그·인증 로그(예: vsftpd[Very Secure FTP Daemon] 로그, /var/log/secure)를 확인하거나, 서버 응답에서 로그인 성공 코드(230)를 탐지하는 to_client 룰을 추가해 같은 세션을 대조한다.</li>
+      <li>채점 포인트: (1) 이름과 세 플래그 각 절반. (2) 세 숫자 각 3분의 1. (3) 흐름(스캔 → 로그인 시도, 같은 출발지) 절반, 미확인 사실과 확인 방법 절반. "공격이 성공했다"고 단정하면 (3)의 앞부분 감점.</li>
+    </ul>
+    <p>관련 개념: IDS 경보는 "시도"의 증거이지 "성공"의 증거가 아니다. 경보를 받으면 대상 호스트의 로그로 결과를 확인하고, 같은 출발지의 다른 이벤트와 엮는 것이 상관분석의 출발점이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q35">
+  <div class="q-head"><span class="q-no">35</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">탐지 방식</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">침입 탐지 기법에 대한 다음 물음에 답하시오.</p>
+  <div class="q-box">
+    <p>(1) 오용 탐지와 이상 탐지의 탐지 원리를 각각 한 문장으로 쓰시오.</p>
+    <p>(2) 오탐(False Positive)과 미탐(False Negative)의 뜻을 쓰고, 두 탐지 기법 가운데 신종(제로데이) 공격에 대해 미탐이 많은 쪽과 일반적으로 오탐이 많은 쪽을 각각 쓰시오.</p>
+    <p>(3) 같은 탐지 엔진을 IDS가 아니라 IPS로 운영할 때 오탐이 더 심각한 문제가 되는 이유를 쓰시오.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) 오용 탐지는 알려진 공격의 패턴(시그니처)을 데이터베이스로 갖고 있다가 트래픽·로그가 그 패턴과 일치하면 탐지한다. 이상 탐지는 정상 행위의 기준(프로파일)을 통계·학습으로 만들어 두고 그 기준에서 크게 벗어난 행위를 탐지한다.</li>
+      <li>(2) 오탐은 정상 행위를 공격으로 잘못 판단해 경보를 내는 것, 미탐은 실제 공격을 정상으로 판단해 놓치는 것이다. 신종 공격의 미탐이 많은 쪽은 오용 탐지(시그니처가 없으므로), 오탐이 많은 쪽은 이상 탐지(정상 업무의 변화도 이상으로 보므로)이다.</li>
+      <li>(3) IPS는 인라인에서 탐지 즉시 차단하므로 오탐이 곧 정상 트래픽의 차단, 곧 서비스 장애로 이어진다. IDS의 오탐은 분석 업무 부담에 그친다.</li>
+      <li>채점 포인트: (1) 두 원리 각 절반. "시그니처"와 "정상 프로파일·기준"이라는 핵심어가 있어야 한다. (2) 정의 2개와 기법 짝 2개 각 4분의 1. (3) "인라인·실시간 차단"과 "정상 서비스 차단"이 함께 있어야 만점.</li>
+    </ul>
+    <p>관련 개념: 탐지 임계값을 낮추면 미탐이 줄고 오탐이 늘며, 높이면 반대가 된다. 두 오류를 동시에 없앨 수 없으므로 운영 환경(IDS인가 IPS인가, 무엇을 지키는가)에 맞춰 임계값과 룰을 조정한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q36">
+  <div class="q-head"><span class="q-no">36</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">허니팟</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">허니팟과 허니넷(Honeynet)에 대한 다음 물음에 답하시오.</p>
+  <div class="q-box">
+    <p>(1) 허니팟이 갖추어야 할 조건을 세 가지 쓰시오.</p>
+    <p>(2) 허니팟에서 발생한 경보가 일반 IDS의 경보보다 오탐이 적은 이유를 쓰시오.</p>
+    <p>(3) 허니넷에서 허니월(Honeywall)이 맡는 두 가지 기능을 쓰고, 각 기능이 필요한 이유를 쓰시오.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) 다음 가운데 세 가지: 공격자에게 쉽게 노출되어야 한다 / 취약하고 가치 있어 보여 공격자를 끌어들여야 한다 / 시스템에 대한 모든 접근과 행위가 기록되어야 한다 / 공격자가 허니팟임을 눈치채지 못해야 한다 / 정상 사용자가 접근할 이유가 없어야 한다.</li>
+      <li>(2) 허니팟은 실제 업무에 쓰이지 않아 정상 트래픽이 거의 없으므로, 허니팟에 대한 접근 자체가 공격이나 탐색 시도일 가능성이 매우 높다. 정상과 공격이 섞인 트래픽에서 골라내는 일반 IDS와 달리 구분할 필요가 거의 없다.</li>
+      <li>(3) 데이터 통제: 허니팟에서 밖으로 나가는 연결의 수와 속도를 제한한다. 장악된 허니팟이 다른 시스템을 공격하는 발판이 되는 것을 막기 위해서다. 데이터 수집: 패킷, 키 입력, 세션을 공격자 모르게 허니팟 바깥에서 기록한다. 공격자가 허니팟 내부의 로그를 지울 수 있으므로 외부에서 수집해야 한다.</li>
+      <li>채점 포인트: (1) 세 가지 각 1점. (2) "정상 접근이 없다"는 취지가 있으면 만점. (3) 기능 이름과 이유 각 짝으로 절반씩. "데이터 분석"만 쓰고 통제를 빠뜨리면 절반.</li>
+    </ul>
+    <p>관련 개념: 고상호작용 허니팟일수록 공격자에게 실제 시스템을 내주므로 많이 배우지만, 그만큼 데이터 통제가 중요해진다. 수집한 데이터의 개인정보 처리와 함정 유도 논란 같은 법적 측면도 운영 전에 검토한다.</p>
+  </details>
+</section>
+
+<h2>빠른 정답표</h2>
+
+<h3>필기형</h3>
+<table>
+  <thead>
+    <tr><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="c">01</td><td class="c">③</td><td class="c">08</td><td class="c">③</td><td class="c">15</td><td class="c">④</td><td class="c">22</td><td class="c">①</td></tr>
+    <tr><td class="c">02</td><td class="c">①</td><td class="c">09</td><td class="c">④</td><td class="c">16</td><td class="c">②</td><td class="c">23</td><td class="c">②</td></tr>
+    <tr><td class="c">03</td><td class="c">④</td><td class="c">10</td><td class="c">②</td><td class="c">17</td><td class="c">①</td><td class="c">24</td><td class="c">③</td></tr>
+    <tr><td class="c">04</td><td class="c">②</td><td class="c">11</td><td class="c">①</td><td class="c">18</td><td class="c">④</td><td class="c">25</td><td class="c">①</td></tr>
+    <tr><td class="c">05</td><td class="c">②</td><td class="c">12</td><td class="c">③</td><td class="c">19</td><td class="c">②</td><td class="c">26</td><td class="c">④</td></tr>
+    <tr><td class="c">06</td><td class="c">④</td><td class="c">13</td><td class="c">③</td><td class="c">20</td><td class="c">③</td><td class="c">27</td><td class="c">③</td></tr>
+    <tr><td class="c">07</td><td class="c">①</td><td class="c">14</td><td class="c">①</td><td class="c">21</td><td class="c">④</td><td class="c">28</td><td class="c">②</td></tr>
+  </tbody>
+</table>
+
+<h3>실기형</h3>
+<table>
+  <thead>
+    <tr><th class="c">번호</th><th class="c">유형</th><th>핵심 답</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="c">29</td><td class="c">단답</td><td>(1) 스크린드 서브넷 게이트웨이 (2) DMZ(경계망) (3) 스크린드 호스트 게이트웨이</td></tr>
+    <tr><td class="c">30</td><td class="c">실무</td><td><code>-P INPUT DROP</code> / ctstate ESTABLISHED,RELATED 허용 / <code>-s 172.16.5.0/24 --dport 22</code> 허용 / <code>-m multiport --dports 80,443</code> 허용 / <code>-I INPUT 1 -s 203.0.113.77 -j DROP</code></td></tr>
+    <tr><td class="c">31</td><td class="c">실무</td><td>(1) 2번이 먼저 일치(첫 일치) (2) LOG는 비종료 + 정책 ACCEPT (3) 차단 규칙을 2번 앞으로 <code>-I</code>, <code>-P INPUT DROP</code></td></tr>
+    <tr><td class="c">32</td><td class="c">단답</td><td>(가) alert (나) -&gt; (다) to_server (라) nocase (마) 1000000</td></tr>
+    <tr><td class="c">33</td><td class="c">실무</td><td>alert tcp … -&gt; $HTTP_SERVERS 80 (flow:to_server,established; content:"cmd.exe"; nocase; http_uri; threshold:type limit, track by_src, count 1, seconds 30; …)</td></tr>
+    <tr><td class="c">34</td><td class="c">실무</td><td>(1) XMAS 스캔, FIN·PSH·URG (2) gid·sid·rev (3) 스캔 후 FTP root 로그인 시도, 성공 여부는 서버 로그·응답 코드 230으로 확인</td></tr>
+    <tr><td class="c">35</td><td class="c">서술</td><td>시그니처 일치 대 정상 프로파일 이탈 / 오탐·미탐 정의, 미탐↑ 오용·오탐↑ 이상 / IPS는 오탐이 곧 서비스 차단</td></tr>
+    <tr><td class="c">36</td><td class="c">서술</td><td>노출·유인·전수 기록·은닉·정상 접근 없음 / 정상 트래픽이 없음 / 데이터 통제(2차 공격 방지)·데이터 수집(외부 기록)</td></tr>
+  </tbody>
+</table>
+
+</body>
+</html>

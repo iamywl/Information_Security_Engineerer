@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>네트워크 기초 — 1권 요약본</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body class="summary">
+<p class="book-head">1권 요약본 · PART 05 네트워크 보안 · SECTION 18</p>
+<h1>네트워크 기초</h1>
+<p class="lead">공격(19)과 장비(20)를 이해하는 바탕. 시험은 계층·장비 짝, 헤더 필드와 단위, 서브넷·단편화(Fragmentation)·순서 번호(Sequence Number) 계산, ICMP(Internet Control Message Protocol) 타입, 포트 번호, 출력 해석에서 나온다.</p>
+
+<h2>1. 한 장 지도</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img">
+<title>TCP/IP 계층별 프로토콜, PDU, 주소, 장비 지도</title>
+<text class="t-c t-b" x="110" y="22">계층 (OSI 번호)</text><text class="t-c t-b" x="370" y="22">프로토콜 · 헤더 크기 · PDU</text><text class="t-c t-b" x="620" y="22">주소 · 장비</text>
+<rect class="bx-plain" x="10" y="34" width="200" height="56" rx="6"/><text class="t-c t-b" x="110" y="58">응용</text><text class="t-c t-s" x="110" y="78">OSI 7 · 6 · 5</text>
+<rect class="bx-plain" x="220" y="34" width="300" height="56" rx="6"/><text class="t-c t-s" x="370" y="56">HTTP 80 · DNS 53 · SSH 22 · SMTP 25 …</text><text class="t-c t-s" x="370" y="76">메시지</text>
+<rect class="bx-plain" x="530" y="34" width="180" height="56" rx="6"/><text class="t-c t-s" x="620" y="56">—</text><text class="t-c t-s" x="620" y="76">게이트웨이 · L7 스위치</text>
+<rect class="bx-key" x="10" y="98" width="200" height="56" rx="6"/><text class="t-c t-b" x="110" y="122">전송</text><text class="t-c t-s" x="110" y="142">OSI 4</text>
+<rect class="bx-key" x="220" y="98" width="300" height="56" rx="6"/><text class="t-c t-s" x="370" y="120">TCP 20~60B · UDP 8B</text><text class="t-c t-s" x="370" y="140">세그먼트 · (UDP) 데이터그램</text>
+<rect class="bx-key" x="530" y="98" width="180" height="56" rx="6"/><text class="t-c t-s" x="620" y="120">포트 번호 16비트</text><text class="t-c t-s" x="620" y="140">L4 스위치</text>
+<rect class="bx-proc" x="10" y="162" width="200" height="56" rx="6"/><text class="t-c t-b" x="110" y="186">인터넷</text><text class="t-c t-s" x="110" y="206">OSI 3</text>
+<rect class="bx-proc" x="220" y="162" width="300" height="56" rx="6"/><text class="t-c t-s" x="370" y="184">IPv4 20~60B · IPv6 40B · ICMP(1) · ARP(2.5)</text><text class="t-c t-s" x="370" y="204">패킷</text>
+<rect class="bx-proc" x="530" y="162" width="180" height="56" rx="6"/><text class="t-c t-s" x="620" y="184">IP 주소 32 · 128비트</text><text class="t-c t-s" x="620" y="204">라우터 (브로드캐스트 분리)</text>
+<rect class="bx-note" x="10" y="226" width="200" height="56" rx="6"/><text class="t-c t-b" x="110" y="250">네트워크 접근</text><text class="t-c t-s" x="110" y="270">OSI 2 · 1</text>
+<rect class="bx-note" x="220" y="226" width="300" height="56" rx="6"/><text class="t-c t-s" x="370" y="248">Ethernet 헤더 14 + FCS 4 · MTU 1500</text><text class="t-c t-s" x="370" y="268">프레임 · 비트</text>
+<rect class="bx-note" x="530" y="226" width="180" height="56" rx="6"/><text class="t-c t-s" x="620" y="248">MAC 48비트 (OUI 24)</text><text class="t-c t-s" x="620" y="268">스위치(충돌 분리) · 허브</text>
+</svg>
+<figcaption><b>그림 1</b> 위에서 아래로 헤더가 붙는다(캡슐화[Encapsulation]). 장비는 자기 계층의 헤더까지만 연다.</figcaption>
+</figure>
+
+<div class="key"><strong>계층 세 줄</strong>
+<ul>
+<li>표현 = 변환(암호화[Encryption]·압축·코드), 세션 = 대화(동기점·세션 관리). 전송 = 종단 간(End-to-End)·포트, 네트워크 = 라우팅·IP, 데이터 링크 = MAC·FCS(Frame Check Sequence).</li>
+<li>허브(Hub) 1계층(도메인 분리 없음), 스위치(Switch)·브리지(Bridge) 2계층(충돌 도메인[Collision Domain] 분리), 라우터(Router) 3계층(브로드캐스트 도메인[Broadcast Domain] 분리).</li>
+<li>MSS(Maximum Segment Size) = 1500 − 20 − 20 = <b>1460</b>. 프레임(Frame) 64~1518바이트(802.1Q 태그가 붙으면 1522). EtherType 0x0800 IPv4, 0x0806 ARP(Address Resolution Protocol), 0x86DD IPv6(Internet Protocol version 6).</li>
+</ul></div>
+
+<h2>2. 헤더 핵심 필드</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 196" role="img">
+<title>IPv4, TCP, UDP, IPv6 헤더의 핵심 필드 순서</title>
+<text class="t-b t-s" x="10" y="33">IPv4 20~60B</text>
+<rect class="bx-plain" x="100.0" y="12" width="37.4" height="32" rx="0"/>
+<text class="t-c t-s" x="118.7" y="33">버전</text>
+<rect class="bx-plain" x="137.4" y="12" width="44.9" height="32" rx="0"/>
+<text class="t-c t-s" x="159.9" y="33">IHL×4</text>
+<rect class="bx-plain" x="182.3" y="12" width="37.4" height="32" rx="0"/>
+<text class="t-c t-s" x="201" y="33">TOS</text>
+<rect class="bx-plain" x="219.8" y="12" width="59.9" height="32" rx="0"/>
+<text class="t-c t-s" x="249.7" y="33">전체 길이</text>
+<rect class="bx-plain" x="279.6" y="12" width="48.7" height="32" rx="0"/>
+<text class="t-c t-s" x="304" y="33">식별자</text>
+<rect class="bx-plain" x="328.3" y="12" width="56.1" height="32" rx="0"/>
+<text class="t-c t-s" x="356.3" y="33">0·DF·MF</text>
+<rect class="bx-plain" x="384.4" y="12" width="56.1" height="32" rx="0"/>
+<text class="t-c t-s" x="412.5" y="33">오프셋×8</text>
+<rect class="bx-plain" x="440.6" y="12" width="37.4" height="32" rx="0"/>
+<text class="t-c t-s" x="459.3" y="33">TTL</text>
+<rect class="bx-plain" x="478.0" y="12" width="52.4" height="32" rx="0"/>
+<text class="t-c t-s" x="504.2" y="33">프로토콜</text>
+<rect class="bx-plain" x="530.4" y="12" width="74.8" height="32" rx="0"/>
+<text class="t-c t-s" x="567.8" y="33">체크섬(헤더)</text>
+<rect class="bx-plain" x="605.2" y="12" width="52.4" height="32" rx="0"/>
+<text class="t-c t-s" x="631.4" y="33">출발지</text>
+<rect class="bx-plain" x="657.6" y="12" width="52.4" height="32" rx="0"/>
+<text class="t-c t-s" x="683.8" y="33">목적지</text>
+<text class="t-b t-s" x="10" y="77">TCP 20~60B</text>
+<rect class="bx-key" x="100.0" y="56" width="69.8" height="32" rx="0"/>
+<text class="t-c t-s" x="134.9" y="77">출발 포트</text>
+<rect class="bx-key" x="169.8" y="56" width="69.8" height="32" rx="0"/>
+<text class="t-c t-s" x="204.8" y="77">목적 포트</text>
+<rect class="bx-key" x="239.7" y="56" width="74.5" height="32" rx="0"/>
+<text class="t-c t-s" x="276.9" y="77">순서 번호</text>
+<rect class="bx-key" x="314.2" y="56" width="74.5" height="32" rx="0"/>
+<text class="t-c t-s" x="351.5" y="77">확인 응답</text>
+<rect class="bx-key" x="388.7" y="56" width="65.2" height="32" rx="0"/>
+<text class="t-c t-s" x="421.3" y="77">오프셋×4</text>
+<rect class="bx-key" x="453.9" y="56" width="97.8" height="32" rx="0"/>
+<text class="t-c t-s" x="502.8" y="77">U A P R S F</text>
+<rect class="bx-key" x="551.7" y="56" width="55.9" height="32" rx="0"/>
+<text class="t-c t-s" x="579.6" y="77">윈도우</text>
+<rect class="bx-key" x="607.6" y="56" width="55.9" height="32" rx="0"/>
+<text class="t-c t-s" x="635.5" y="77">체크섬</text>
+<rect class="bx-key" x="663.4" y="56" width="46.6" height="32" rx="0"/>
+<text class="t-c t-s" x="686.7" y="77">긴급</text>
+<text class="t-b t-s" x="10" y="121">UDP 8B</text>
+<rect class="bx-proc" x="100.0" y="100" width="127.1" height="32" rx="0"/>
+<text class="t-c t-s" x="163.5" y="121">출발 포트</text>
+<rect class="bx-proc" x="227.1" y="100" width="127.1" height="32" rx="0"/>
+<text class="t-c t-s" x="290.6" y="121">목적 포트</text>
+<rect class="bx-proc" x="354.2" y="100" width="177.9" height="32" rx="0"/>
+<text class="t-c t-s" x="443.1" y="121">길이(헤더 포함)</text>
+<rect class="bx-proc" x="532.1" y="100" width="177.9" height="32" rx="0"/>
+<text class="t-c t-s" x="621" y="121">체크섬(v4 선택)</text>
+<text class="t-b t-s" x="10" y="165">IPv6 40B</text>
+<rect class="bx-note" x="100.0" y="144" width="53.5" height="32" rx="0"/>
+<text class="t-c t-s" x="126.8" y="165">버전</text>
+<rect class="bx-note" x="153.5" y="144" width="85.6" height="32" rx="0"/>
+<text class="t-c t-s" x="196.3" y="165">트래픽 클래스</text>
+<rect class="bx-note" x="239.1" y="144" width="80.3" height="32" rx="0"/>
+<text class="t-c t-s" x="279.3" y="165">흐름 레이블</text>
+<rect class="bx-note" x="319.4" y="144" width="91.0" height="32" rx="0"/>
+<text class="t-c t-s" x="364.9" y="165">페이로드 길이</text>
+<rect class="bx-note" x="410.4" y="144" width="69.6" height="32" rx="0"/>
+<text class="t-c t-s" x="445.1" y="165">다음 헤더</text>
+<rect class="bx-note" x="479.9" y="144" width="58.9" height="32" rx="0"/>
+<text class="t-c t-s" x="509.3" y="165">홉 제한</text>
+<rect class="bx-note" x="538.8" y="144" width="85.6" height="32" rx="0"/>
+<text class="t-c t-s" x="581.6" y="165">출발지 128</text>
+<rect class="bx-note" x="624.4" y="144" width="85.6" height="32" rx="0"/>
+<text class="t-c t-s" x="667.2" y="165">목적지 128</text>
+</svg>
+<figcaption><b>그림 2</b> 필드 순서와 단위. ×4·×8은 값에 곱해 바이트로 바꾸는 단위다. TCP(Transmission Control Protocol) 플래그는 헤더 바이트 13의 8비트로, 그림의 U A P R S F 앞에 CWR·ECE가 더 있다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>항목</th><th>IPv4</th><th>IPv6</th></tr></thead>
+<tbody>
+<tr><th>주소 · 헤더</th><td>32비트 · 20~60B 가변</td><td>128비트 · 40B 고정 + 확장 헤더(Extension Header)</td></tr>
+<tr><th>체크섬</th><td>헤더만, 라우터마다 재계산</td><td>없음</td></tr>
+<tr><th>단편화</th><td>출발지 + 라우터, 재조립은 목적지</td><td>출발지만(단편 확장 헤더), 최소 MTU(Maximum Transmission Unit) 1280</td></tr>
+<tr><th>브로드캐스트 · 주소 해석</th><td>있음 · ARP</td><td>없음(멀티·애니캐스트[Anycast]) · NDP(Neighbor Discovery Protocol, ICMPv6)</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>3. 주소와 서브넷</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 128" role="img">
+<title>192.168.10.77/26 서브넷 계산 네 단계</title>
+<defs><marker id="s18m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<rect class="bx-plain" x="10" y="14" width="160" height="62" rx="6"/><text class="t-c t-b" x="90" y="38">① /26</text><text class="t-c t-s" x="90" y="60">마스크 255.255.255.192</text>
+<rect class="bx-key" x="190" y="14" width="160" height="62" rx="6"/><text class="t-c t-b" x="270" y="38">② 블록 크기</text><text class="t-c t-s" x="270" y="60">256 − 192 = 64</text>
+<rect class="bx-proc" x="370" y="14" width="160" height="62" rx="6"/><text class="t-c t-b" x="450" y="38">③ 77의 블록</text><text class="t-c t-s" x="450" y="60">64 ≤ 77 &lt; 128</text>
+<rect class="bx-cipher" x="550" y="14" width="160" height="62" rx="6"/><text class="t-c t-b" x="630" y="38">④ 결과</text><text class="t-c t-s" x="630" y="60">.64 / .127 / 62대</text>
+<path class="ln" d="M170,45H188" marker-end="url(#s18m3)"/><path class="ln" d="M350,45H368" marker-end="url(#s18m3)"/><path class="ln" d="M530,45H548" marker-end="url(#s18m3)"/>
+<text class="t-c t-s" x="360" y="100">네트워크 = IP AND 마스크 · 브로드캐스트 = 호스트 비트 전부 1 · 호스트 수 = 2ʰ − 2</text>
+<text class="t-c t-s" x="360" y="120">CIDR 요약: 공통 앞 비트 수 = 프리픽스 (32~39.0/24 여덟 개 → 192.168.32.0/21)</text>
+</svg>
+<figcaption><b>그림 3</b> 블록 크기 방식. 마지막 옥텟만 2진수로 바꾸면 AND 계산으로 검산된다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th class="c">/25</th><th class="c">/26</th><th class="c">/27</th><th class="c">/28</th><th class="c">/29</th><th class="c">/30</th></tr></thead>
+<tbody>
+<tr><td class="c">.128 · 126대</td><td class="c">.192 · 62대</td><td class="c">.224 · 30대</td><td class="c">.240 · 14대</td><td class="c">.248 · 6대</td><td class="c">.252 · 2대</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="cards">
+<div class="card"><h4>클래스</h4><ul>
+<li>A 0~127 (0…) /8 · B 128~191 (10…) /16</li>
+<li>C 192~223 (110…) /24 · D 224~239 멀티캐스트(Multicast)</li>
+<li>E 240~255 예약</li>
+</ul></div>
+<div class="card"><h4>사설 · 특수 주소</h4><ul>
+<li>10/8 · <b>172.16~31</b>/12 · 192.168/16</li>
+<li>127/8 루프백(Loopback) · 169.254/16 링크 로컬</li>
+<li>255.255.255.255 제한 브로드캐스트(Broadcast)</li>
+</ul></div>
+<div class="card"><h4>NAT</h4><ul>
+<li>정적 1:1 · 동적 풀 · PAT(Port Address Translation, NAPT[Network Address Port Translation]) 포트까지 변환</li>
+<li>목적 = 주소 절약. 암호화 아님</li>
+<li>IPsec(Internet Protocol Security) AH(Authentication Header)와 충돌</li>
+</ul></div>
+<div class="card"><h4>IPv6 표기</h4><ul>
+<li>16비트 × 8그룹, 앞 0 생략</li>
+<li>연속 0 그룹은 <b>::</b>로 한 번만</li>
+<li>fe80::/10 링크 로컬 · ff00::/8 멀티캐스트 · ::1 루프백</li>
+</ul></div>
+</div>
+
+<h2>4. 단편화</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 118" role="img">
+<title>4000바이트 패킷의 MTU 1500 단편화 결과</title>
+<rect class="bx-proc" x="10" y="10" width="30" height="34" rx="0"/><rect class="bx-plain" x="40" y="10" width="670" height="34" rx="0"/><text class="t-c t-s" x="375" y="32">원래: 전체 4,000 = 헤더 20 + 데이터 3,980 · 식별자 같음 · DF=0</text>
+<rect class="bx-key" x="10" y="56" width="230" height="40" rx="4"/><text class="t-c t-s" x="125" y="72">데이터 0~1479 (1480)</text><text class="t-c t-s t-b" x="125" y="89">길이 1500 · MF 1 · 오프셋 0</text>
+<rect class="bx-key" x="245" y="56" width="230" height="40" rx="4"/><text class="t-c t-s" x="360" y="72">데이터 1480~2959 (1480)</text><text class="t-c t-s t-b" x="360" y="89">길이 1500 · MF 1 · 오프셋 185</text>
+<rect class="bx-key" x="480" y="56" width="230" height="40" rx="4"/><text class="t-c t-s" x="595" y="72">데이터 2960~3979 (1020)</text><text class="t-c t-s t-b" x="595" y="89">길이 1040 · MF 0 · 오프셋 370</text>
+<text class="t-c t-s" x="360" y="112">단편당 데이터 = MTU − 20을 8의 배수로 내림 · 오프셋 = 시작 바이트 ÷ 8 · 마지막만 MF=0</text>
+</svg>
+<figcaption><b>그림 4</b> MTU 1000이면 1000 − 20 = 980 → 8의 배수 976으로 내려야 한다. 이 내림이 단골 함정이다.</figcaption>
+</figure>
+
+<h2>5. TCP 연결과 순서 번호</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 248" role="img">
+<title>3-way handshake와 4-way handshake의 순서 번호와 상태</title>
+<defs><marker id="s18m5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<text class="t-c t-b" x="194" y="16">3-way (연결)</text>
+<text class="t-c t-s" x="84" y="34">클라이언트</text><text class="t-c t-s" x="304" y="34">서버 LISTEN</text>
+<path class="ln-thin" d="M84,40V200M304,40V200"/>
+<path class="ln" d="M84,56L302,80" marker-end="url(#s18m5)"/><text class="t-c t-s t-m" x="194" y="58">SYN seq=1000</text>
+<path class="ln" d="M304,100L86,124" marker-end="url(#s18m5)"/><text class="t-c t-s t-m" x="194" y="102">SYN+ACK seq=5000 ack=1001</text>
+<path class="ln" d="M84,144L302,168" marker-end="url(#s18m5)"/><text class="t-c t-s t-m" x="194" y="146">ACK seq=1001 ack=5001</text>
+<text class="t-e t-s" x="78" y="80">SYN_SENT</text><text class="t-s" x="310" y="100">SYN_RCVD</text>
+<text class="t-e t-s" x="78" y="140">ESTAB.</text><text class="t-s" x="310" y="184">ESTAB.</text>
+<text class="t-c t-b" x="540" y="16">4-way (종료)</text>
+<text class="t-c t-s" x="440" y="34">먼저 닫는 쪽</text><text class="t-c t-s" x="640" y="34">나중에 닫는 쪽</text>
+<path class="ln-thin" d="M440,40V200M640,40V200"/>
+<path class="ln" d="M440,56L638,76" marker-end="url(#s18m5)"/><text class="t-c t-s t-m" x="540" y="56">FIN seq=1401</text>
+<path class="ln" d="M640,90L442,110" marker-end="url(#s18m5)"/><text class="t-c t-s t-m" x="540" y="92">ACK ack=1402</text>
+<path class="ln" d="M640,126L442,146" marker-end="url(#s18m5)"/><text class="t-c t-s t-m" x="540" y="128">FIN seq=5201</text>
+<path class="ln" d="M440,160L638,180" marker-end="url(#s18m5)"/><text class="t-c t-s t-m" x="540" y="162">ACK ack=5202</text>
+<text class="t-e t-s" x="434" y="74">FIN_WAIT_1</text><text class="t-e t-s" x="434" y="114">FIN_WAIT_2</text><text class="t-e t-sb" x="434" y="164">TIME_WAIT</text>
+<text class="t-s" x="646" y="90">CLOSE_WAIT</text><text class="t-s" x="646" y="128">LAST_ACK</text>
+<rect class="bx-key" x="10" y="210" width="700" height="30" rx="6"/><text class="t-c t-s" x="360" y="230">ack = 받은 seq + 데이터 길이 (SYN · FIN은 +1) · TIME_WAIT = 먼저 닫은 쪽, 2MSL 대기</text>
+</svg>
+<figcaption><b>그림 5</b> SYN(Synchronize)과 FIN(Finish)은 데이터가 없어도 번호 1개를 쓴다. 순수 ACK(Acknowledgment)는 번호를 쓰지 않는다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>플래그 값</th><th>tcpdump</th><th>의미</th><th>플래그 값</th><th>tcpdump</th><th>의미</th></tr></thead>
+<tbody>
+<tr><td>0x02 SYN</td><td><code>[S]</code></td><td>연결 요청</td><td>0x11 FIN+ACK</td><td><code>[F.]</code></td><td>종료 요청</td></tr>
+<tr><td>0x12 SYN+ACK</td><td><code>[S.]</code></td><td>수락(열린 포트)</td><td>0x04 / 0x14</td><td><code>[R]</code> <code>[R.]</code></td><td>강제 종료(닫힌 포트)</td></tr>
+<tr><td>0x10 ACK</td><td><code>[.]</code></td><td>확인 응답</td><td>0x18 PSH(Push)+ACK</td><td><code>[P.]</code></td><td>데이터 전달</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>구분</th><th>TCP</th><th>UDP</th></tr></thead>
+<tbody>
+<tr><td>연결 · 신뢰성</td><td>연결 지향, 재전송·순서 보장</td><td>비연결, 보장 없음(체크섬[Checksum]은 있음)</td></tr>
+<tr><td>제어</td><td>흐름(rwnd, 헤더 윈도우) · 혼잡(cwnd, 느린 시작[Slow Start]·AIMD[Additive Increase Multiplicative Decrease])</td><td>없음</td></tr>
+<tr><td>예</td><td>HTTP(HyperText Transfer Protocol) · SSH(Secure Shell) · FTP · SMTP(Simple Mail Transfer Protocol) · BGP(Border Gateway Protocol)</td><td>DNS(Domain Name System) 질의 · DHCP(Dynamic Host Configuration Protocol) · SNMP(Simple Network Management Protocol) · TFTP(Trivial File Transfer Protocol) · NTP(Network Time Protocol) · syslog · RIP(Routing Information Protocol)</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>6. ICMP · ARP · 라우팅</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 150" role="img">
+<title>상황별 ICMP 타입과 코드</title>
+<rect class="bx-plain" x="10" y="10" width="170" height="56" rx="6"/><text class="t-c t-b" x="95" y="32">ping</text><text class="t-c t-s" x="95" y="54">요청 8 → 응답 0</text>
+<rect class="bx-key" x="190" y="10" width="170" height="56" rx="6"/><text class="t-c t-b" x="275" y="32">traceroute 중간</text><text class="t-c t-s" x="275" y="54">TTL 0 → 11 / 0</text>
+<rect class="bx-cipher" x="370" y="10" width="170" height="56" rx="6"/><text class="t-c t-b" x="455" y="32">닫힌 UDP 포트</text><text class="t-c t-s" x="455" y="54">3 / 3 (리눅스 traceroute 끝)</text>
+<rect class="bx-note" x="550" y="10" width="160" height="56" rx="6"/><text class="t-c t-b" x="630" y="32">DF인데 너무 큼</text><text class="t-c t-s" x="630" y="54">3 / 4 → PMTUD</text>
+<rect class="bx" x="10" y="76" width="340" height="56" rx="6"/><text class="t-c t-b" x="180" y="98">3 도달 불가의 코드</text><text class="t-c t-s" x="180" y="120">0 네트워크 · 1 호스트 · 2 프로토콜 · 3 포트 · 4 단편 · 13 금지</text>
+<rect class="bx" x="370" y="76" width="340" height="56" rx="6"/><text class="t-c t-b" x="540" y="98">기타</text><text class="t-c t-s" x="540" y="120">5 리다이렉트 · 11/1 재조립 시간 초과 · 12 매개변수</text>
+</svg>
+<figcaption><b>그림 6</b> ICMP는 IP 프로토콜 1, 3계층, 포트 없음. 오류 메시지에는 원래 IP 헤더 + 8바이트가 담긴다.</figcaption>
+</figure>
+
+<div class="cards">
+<div class="card"><h4>ARP 계열 · DHCP</h4><ul>
+<li>ARP: IP → MAC. 요청 <b>브로드캐스트</b>, 응답 <b>유니캐스트(Unicast)</b></li>
+<li>타입 0x0806, 28바이트, opcode 1·2, 라우터 못 넘음</li>
+<li>RARP(Reverse Address Resolution Protocol): MAC → IP (opcode 3·4) → BOOTP·DHCP로 대체</li>
+<li>GARP(Gratuitous ARP): 자기 주소 알림 · 인증(Authentication) 없음 → 스푸핑(Spoofing)</li>
+<li>DHCP: <b>Discover → Offer → Request → Ack</b>(DORA), 서버 UDP(User Datagram Protocol) 67 · 클라이언트 68, 첫 임대의 Discover·Request는 브로드캐스트 · 갱신: T1(50%) 유니캐스트 → T2(87.5%) 브로드캐스트(재바인딩) · 다른 서브넷의 서버는 릴레이 에이전트(Relay Agent)가 giaddr에 자기 주소를 적어 전달 · 인증 없음 → 가짜 DHCP 서버 · 주소 고갈. 대책은 DHCP 스누핑(Snooping)과 포트 보안</li>
+</ul></div>
+<div class="card"><h4>라우팅 프로토콜</h4><ul>
+<li>RIP: 거리 벡터(Distance Vector), <b>UDP 520</b>, 홉 최대 15(16=무한), 30초</li>
+<li>OSPF(Open Shortest Path First): 링크 상태(Link State), <b>IP 89</b>, 다익스트라, area 0</li>
+<li>EIGRP: 하이브리드, IP 88 · BGP: 경로 벡터, <b>TCP 179</b>, AS 간</li>
+<li>최장 프리픽스 일치 · 0.0.0.0/0 = 기본 경로(Default Route)</li>
+</ul></div>
+</div>
+
+<h2>7. 숫자 암기 카드</h2>
+<div class="cards">
+<div class="card"><h4>헤더 단위</h4><ul>
+<li>IHL · TCP 오프셋: 4바이트 단위 (5 = 20B, 15 = 60B)</li>
+<li>단편 오프셋(Fragment Offset): 8바이트 단위, 13비트</li>
+<li>TTL(Time To Live) 초깃값: 리눅스 64 · 윈도우 128 · 장비 255</li>
+</ul></div>
+<div class="card"><h4>프로토콜 번호</h4><ul>
+<li>1 ICMP · 2 IGMP(Internet Group Management Protocol) · 6 TCP · 17 UDP</li>
+<li>50 ESP(Encapsulating Security Payload) · 51 AH · 89 OSPF</li>
+<li>IPv6 다음 헤더(Next Header): 58 ICMPv6 · 44 단편</li>
+</ul></div>
+<div class="card"><h4>포트 1</h4><ul>
+<li>20/21 FTP · 22 SSH · 23 Telnet · 25 SMTP</li>
+<li>53 DNS · 67/68 DHCP · 69 TFTP · 80 HTTP</li>
+<li>110 POP3(Post Office Protocol version 3) · 123 NTP · 143 IMAP(Internet Message Access Protocol) · 161/162 SNMP</li>
+</ul></div>
+<div class="card"><h4>포트 2</h4><ul>
+<li>137~139 NetBIOS · 389 LDAP(Lightweight Directory Access Protocol) · 443 HTTPS(HTTP over TLS) · 445 SMB(Server Message Block)</li>
+<li>514 syslog(UDP) · 520 RIP · 636 LDAPS · 993/995</li>
+<li>1433 MSSQL · 1521 Oracle · 3306 MySQL · 3389 RDP(Remote Desktop Protocol)</li>
+</ul></div>
+<div class="card"><h4>포트 범위</h4><ul>
+<li>0~1023 잘 알려진 · 1024~49151 등록</li>
+<li>49152~65535 동적 · 리눅스 임시 32768~60999</li>
+</ul></div>
+<div class="card"><h4>명령</h4><ul>
+<li><code>netstat -antp</code> · <code>ss -antp</code> · 윈도우 <code>-ano</code></li>
+<li><code>tcpdump -nn -S</code> · <code>'tcp[13]==2'</code> = SYN만</li>
+<li><code>arp -a</code> · <code>route -n</code> · <code>ifconfig</code>(PROMISC)</li>
+</ul></div>
+</div>
+
+<h2>8. 시험 함정 TOP 10</h2>
+<div class="trap"><strong>1. 표현 계층과 세션 계층</strong>암호화·압축·코드 변환은 표현(6), 동기점·대화 제어는 세션(5).</div>
+<div class="trap"><strong>2. 장비와 도메인</strong>스위치는 브로드캐스트 도메인을 나누지 못한다(LAN[Local Area Network]을 VLAN[Virtual LAN]으로 나눈 경우 제외). 허브는 아무것도 나누지 않는다.</div>
+<div class="trap"><strong>3. 단위 혼동</strong>IHL·데이터 오프셋은 ×4, 단편 오프셋은 ×8, 16진수 00 54는 84바이트.</div>
+<div class="trap"><strong>4. 단편 데이터 8의 배수</strong>MTU 1000이면 980이 아니라 976. 마지막 단편만 MF(More Fragments)=0, 모든 단편의 식별자는 같다.</div>
+<div class="trap"><strong>5. 사설 IP(Private IP Address) 172 범위</strong>172.16~172.31만 사설. 172.32, 192.169, 169.254는 RFC 1918 사설이 아니다.</div>
+<div class="trap"><strong>6. 호스트 수 2ʰ − 2</strong>/27은 32개 주소 중 30대. 네트워크 주소와 브로드캐스트를 뺀다.</div>
+<div class="trap"><strong>7. ack 번호</strong>"마지막으로 받은 번호"가 아니라 "다음에 받을 번호". SYN·FIN은 +1, 순수 ACK는 0.</div>
+<div class="trap"><strong>8. TIME_WAIT과 CLOSE_WAIT</strong>TIME_WAIT은 먼저 닫은 쪽, CLOSE_WAIT은 상대 FIN을 받고 자기 응용이 아직 안 닫은 쪽.</div>
+<div class="trap"><strong>9. ICMP 번호</strong>Echo Request 8, Reply 0. traceroute는 11/0, 포트 도달 불가(Port Unreachable) 3/3, 단편화 필요(Fragmentation Needed) 3/4.</div>
+<div class="trap"><strong>10. 전송 방식</strong>RIP UDP 520, OSPF IP 89(포트 아님), BGP TCP 179. ARP 응답은 유니캐스트, UDP도 체크섬이 있다. 체크섬은 오류 검출용이지 위조를 막는 무결성(Integrity) 장치가 아니다.</div>
+</body>
+</html>

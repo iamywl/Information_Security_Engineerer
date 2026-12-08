@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>대칭키 암호 — 1권 요약본</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body class="summary">
+<p class="book-head">1권 요약본 · PART 02 암호학 · SECTION 03</p>
+<h1>대칭키 암호</h1>
+<p class="lead">같은 키로 잠그고 같은 키로 연다. 시험은 세 군데에서 나온다. Feistel 구조(Feistel Network)와 SPN(Substitution-Permutation Network)이라는 두 구조, 제원 숫자, 운용 모드(Mode of Operation) 비교다.</p>
+
+<h2>1. 한 장 지도</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 396" role="img">
+<title>대칭키 암호 분류 지도</title>
+<defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<rect class="bx-key" x="290" y="8" width="140" height="32" rx="6"/><text class="t-c t-b" x="360" y="29">대칭키 암호</text>
+<path class="ln" d="M360,40V58M195,58H590M195,58V74M590,58V74"/>
+<rect class="bx-plain" x="125" y="74" width="140" height="32" rx="6"/><text class="t-c t-b" x="195" y="95">블록 암호</text>
+<rect class="bx-plain" x="520" y="74" width="140" height="32" rx="6"/><text class="t-c t-b" x="590" y="95">스트림 암호</text>
+<path class="ln" d="M195,106V124M70,124H345M70,124V140M195,124V140M345,124V140"/>
+<rect class="bx" x="10" y="140" width="120" height="30" rx="6"/><text class="t-c t-b" x="70" y="160">Feistel</text>
+<rect class="bx" x="140" y="140" width="110" height="30" rx="6"/><text class="t-c t-b" x="195" y="160">SPN</text>
+<rect class="bx" x="260" y="140" width="170" height="30" rx="6"/><text class="t-c t-b" x="345" y="160">변형 · 기타</text>
+<path class="ln" d="M70,170V186M195,170V186M345,170V186"/>
+<rect class="bx-proc" x="10" y="186" width="120" height="84" rx="6"/>
+<text class="t-c" x="70" y="208">DES · 3DES</text><text class="t-c" x="70" y="230">SEED</text><text class="t-c t-s" x="70" y="252">Blowfish · RC5</text>
+<rect class="bx-proc" x="140" y="186" width="110" height="84" rx="6"/>
+<text class="t-c" x="195" y="216">AES</text><text class="t-c" x="195" y="242">ARIA (ISPN)</text>
+<rect class="bx-proc" x="260" y="186" width="170" height="84" rx="6"/>
+<text class="t-c" x="345" y="208">IDEA</text><text class="t-c t-sk" x="345" y="230">HIGHT (일반화 Feistel)</text><text class="t-c" x="345" y="252">LEA (ARX)</text>
+<path class="ln" d="M590,106V124M530,124H652M530,124V140M652,124V140M530,170V186M652,170V186"/>
+<rect class="bx" x="475" y="140" width="110" height="30" rx="6"/><text class="t-c t-b" x="530" y="160">동기식</text>
+<rect class="bx" x="595" y="140" width="115" height="30" rx="6"/><text class="t-c t-b" x="652" y="160">자기동기식</text>
+<rect class="bx-proc" x="475" y="186" width="235" height="84" rx="6"/>
+<text class="t-c" x="592" y="208">OTP (키 길이 = 평문 길이)</text><text class="t-c" x="592" y="230">LFSR 기반 키스트림</text><text class="t-c" x="592" y="252">RC4</text>
+<path class="ln" d="M70,270V282M345,270V282M70,282H345M195,270V282"/>
+<path class="ln" d="M195,282V296" marker-end="url(#m1)"/>
+<rect class="bx" x="4" y="298" width="436" height="92" rx="8"/>
+<text class="t-s" x="14" y="316">운용 모드 — 블록을 여러 개 이어 쓰는 방법</text>
+<rect class="bx-cipher" x="14" y="324" width="74" height="30" rx="5"/><text class="t-c t-b" x="51" y="344">ECB</text>
+<rect class="bx-plain" x="96" y="324" width="74" height="30" rx="5"/><text class="t-c t-b" x="133" y="344">CBC</text>
+<rect class="bx-note" x="194" y="324" width="74" height="30" rx="5"/><text class="t-c t-b" x="231" y="344">CFB</text>
+<rect class="bx-note" x="276" y="324" width="74" height="30" rx="5"/><text class="t-c t-b" x="313" y="344">OFB</text>
+<rect class="bx-note" x="358" y="324" width="74" height="30" rx="5"/><text class="t-c t-b" x="395" y="344">CTR</text>
+<text class="t-c t-s" x="92" y="378">블록형 · 패딩 필요</text>
+<text class="t-c t-s" x="313" y="378">스트림형 · 패딩 불필요</text>
+<path class="ln-dash" d="M440,339H592V274" marker-end="url(#m1)"/>
+<text class="t-c t-s" x="516" y="358">스트림 암호처럼 동작</text>
+</svg>
+<figcaption><b>그림 1</b> 블록/스트림 → 구조 → 알고리즘 → 운용 모드. 이 그림 하나를 머릿속에 그릴 수 있으면 절반은 끝난다.</figcaption>
+</figure>
+
+<div class="key"><strong>대칭키(Symmetric Key)의 본질 세 줄</strong>
+<ul>
+<li>빠르다. 대신 키를 미리 나눠 가져야 한다(키 배송 문제, Key Distribution Problem). n명이 쌍마다 키를 가지면 <b>n(n−1)/2</b>개.</li>
+<li><b>혼돈(Confusion)</b> = 키와 암호문(Ciphertext)의 관계를 숨김 → 치환(Substitution, 수단은 S-box[Substitution Box]). <b>확산(Diffusion)</b> = 평문(Plaintext)의 통계적 성질을 암호문 전체로 퍼뜨림 → 전치(Permutation, 수단은 P-box[Permutation Box]).</li>
+<li>블록 암호(Block Cipher)는 혼돈과 확산을 여러 라운드(Round) 반복하는 기계다.</li>
+</ul></div>
+
+<h2>2. 왜 이 순서로 등장했나</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 170" role="img">
+<title>알고리즘과 운용 모드의 등장 동기 흐름</title>
+<defs><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<text class="t-s" x="10" y="14">알고리즘</text>
+<rect class="bx-cipher" x="10" y="22" width="200" height="52" rx="6"/><text class="t-c t-b" x="110" y="44">DES</text><text class="t-c t-s" x="110" y="64">키 56비트 → 전수 조사에 뚫림</text>
+<rect class="bx-key" x="260" y="22" width="200" height="52" rx="6"/><text class="t-c t-b" x="360" y="44">3DES</text><text class="t-c t-s" x="360" y="64">DES 세 번 · 느린 임시방편</text>
+<rect class="bx-proc" x="510" y="22" width="200" height="52" rx="6"/><text class="t-c t-b" x="610" y="44">AES</text><text class="t-c t-s" x="610" y="64">블록 128 · 긴 키 · 빠름</text>
+<path class="ln" d="M210,48H258" marker-end="url(#m2)"/><path class="ln" d="M460,48H508" marker-end="url(#m2)"/>
+<text class="t-s" x="10" y="100">운용 모드</text>
+<rect class="bx-cipher" x="10" y="108" width="200" height="52" rx="6"/><text class="t-c t-b" x="110" y="130">ECB</text><text class="t-c t-s" x="110" y="150">같은 평문 → 같은 암호문</text>
+<rect class="bx-key" x="260" y="108" width="200" height="52" rx="6"/><text class="t-c t-b" x="360" y="130">CBC</text><text class="t-c t-s" x="360" y="150">앞 블록과 연쇄 · 병렬 손해</text>
+<rect class="bx-proc" x="510" y="108" width="200" height="52" rx="6"/><text class="t-c t-b" x="610" y="130">CFB · OFB · CTR</text><text class="t-c t-s" x="610" y="150">스트림처럼 · 패딩 없이</text>
+<path class="ln" d="M210,134H258" marker-end="url(#m2)"/><path class="ln" d="M460,134H508" marker-end="url(#m2)"/>
+</svg>
+<figcaption><b>그림 2</b> 앞 것의 약점이 뒤 것을 만들었다. 약점을 외우면 순서는 저절로 따라온다.</figcaption>
+</figure>
+
+<h2>3. 구조: Feistel 대 SPN</h2>
+<table>
+<thead><tr><th>구분</th><th>Feistel</th><th>SPN</th></tr></thead>
+<tbody>
+<tr><th>한 라운드</th><td>블록을 반으로 나눠 <b>절반만</b> 변환 후 좌우 교환</td><td>블록 <b>전체</b>를 치환(S) → 전치(P)</td></tr>
+<tr><th>복호화</th><td>같은 구조, 라운드 키만 역순. <b>F의 역함수 불필요</b></td><td>S·P의 <b>역연산 필요</b> (ARIA는 암·복호가 같은 ISPN[Involutional SPN])</td></tr>
+<tr><th>라운드 수</th><td>많은 편</td><td>적은 편, 병렬 구현 유리</td></tr>
+<tr><th>대표</th><td>DES(Data Encryption Standard), 3DES(Triple DES), SEED, Blowfish, RC5(Rivest Cipher 5)</td><td>AES(Advanced Encryption Standard), ARIA</td></tr>
+</tbody>
+</table>
+
+<figure class="fig">
+<svg viewBox="0 0 720 290" role="img">
+<title>DES 한 라운드와 F 함수 내부</title>
+<defs><marker id="m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<text class="t-c t-b" x="270" y="16">한 라운드 (× 16)</text>
+<rect class="bx-plain" x="60" y="26" width="150" height="32" rx="5"/><text class="t-c" x="135" y="47">L(i-1) 32비트</text>
+<rect class="bx-key" x="230" y="26" width="80" height="32" rx="5"/><text class="t-c" x="270" y="47">K(i)</text>
+<rect class="bx-plain" x="330" y="26" width="150" height="32" rx="5"/><text class="t-c" x="405" y="47">R(i-1) 32비트</text>
+<rect class="bx-proc" x="220" y="100" width="100" height="34" rx="5"/><text class="t-c t-b" x="270" y="122">F 함수</text>
+<path class="ln" d="M270,58V98" marker-end="url(#m3)"/>
+<path class="ln" d="M405,58V170"/>
+<path class="ln" d="M405,117H322" marker-end="url(#m3)"/>
+<path class="ln" d="M220,117H149" marker-end="url(#m3)"/>
+<path class="ln" d="M135,58V103" marker-end="url(#m3)"/>
+<circle class="bx-note" cx="135" cy="117" r="12"/><path class="ln" d="M127,117H143M135,109V125"/>
+<path class="ln" d="M135,129V170"/>
+<path class="ln" d="M135,170L405,214" marker-end="url(#m3)"/>
+<path class="ln" d="M405,170L135,214" marker-end="url(#m3)"/>
+<rect class="bx-plain" x="60" y="216" width="150" height="32" rx="5"/><text class="t-c" x="135" y="237">L(i) = R(i-1)</text>
+<rect class="bx-plain" x="330" y="216" width="150" height="32" rx="5"/><text class="t-c t-s" x="405" y="237">R(i) = L(i-1) ⊕ F</text>
+<text class="t-c t-s" x="270" y="274">복호화 = 같은 구조 + 라운드 키 역순 (K16 → K1) · F의 역함수 불필요</text>
+<path class="ln-dash" d="M492,8V252"/>
+<text class="t-c t-b" x="605" y="16">F 함수 내부</text>
+<rect class="bx" x="505" y="26" width="200" height="30" rx="5"/><text class="t-c" x="605" y="46">확장 E: 32 → 48비트</text>
+<rect class="bx-key" x="505" y="74" width="200" height="30" rx="5"/><text class="t-c" x="605" y="94">⊕ 라운드 키 48비트</text>
+<rect class="bx-cipher" x="505" y="122" width="200" height="30" rx="5"/><text class="t-c" x="605" y="142">S-box 8개: 48 → 32비트</text>
+<rect class="bx" x="505" y="170" width="200" height="30" rx="5"/><text class="t-c" x="605" y="190">P-box 전치: 32비트</text>
+<path class="ln" d="M605,56V72" marker-end="url(#m3)"/><path class="ln" d="M605,104V120" marker-end="url(#m3)"/><path class="ln" d="M605,152V168" marker-end="url(#m3)"/>
+<text class="t-c t-bad" x="605" y="224">S-box = 유일한 비선형</text>
+<text class="t-c t-s" x="605" y="244">S-box 하나: 6비트 입력 → 4비트 출력</text>
+</svg>
+<figcaption><b>그림 3</b> DES(Feistel). 오른쪽 절반만 F를 통과하고 좌우를 바꾼다. 블록 64, 유효 키 56, 16라운드.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 256" role="img">
+<title>AES 라운드 구조</title>
+<defs><marker id="m4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<rect class="bx-plain" x="10" y="40" width="80" height="34" rx="5"/><text class="t-c" x="50" y="62">평문 128</text>
+<text class="t-c t-s" x="170" y="30">초기 (라운드 0)</text>
+<rect class="bx-key" x="110" y="40" width="120" height="34" rx="5"/><text class="t-c" x="170" y="62">AddRoundKey</text>
+<rect class="bx" x="250" y="8" width="460" height="104" rx="8"/>
+<text class="t-s" x="260" y="27">라운드 1 ~ Nr−1 반복 (9 / 11 / 13회)</text>
+<rect class="bx-cipher" x="258" y="40" width="98" height="34" rx="5"/><text class="t-c" x="307" y="62">SubBytes</text>
+<rect class="bx-plain" x="372" y="40" width="98" height="34" rx="5"/><text class="t-c" x="421" y="62">ShiftRows</text>
+<rect class="bx-plain" x="486" y="40" width="98" height="34" rx="5"/><text class="t-c" x="535" y="62">MixColumns</text>
+<rect class="bx-key" x="600" y="40" width="98" height="34" rx="5"/><text class="t-c" x="649" y="62">AddRoundKey</text>
+<text class="t-c t-s" x="307" y="96">바이트 치환 · 혼돈</text><text class="t-c t-s" x="421" y="96">행 이동 · 확산</text><text class="t-c t-s" x="535" y="96">열 혼합 · 확산</text><text class="t-c t-s" x="649" y="96">라운드 키 XOR</text>
+<path class="ln" d="M90,57H108" marker-end="url(#m4)"/><path class="ln" d="M230,57H256" marker-end="url(#m4)"/>
+<path class="ln" d="M356,57H370" marker-end="url(#m4)"/><path class="ln" d="M470,57H484" marker-end="url(#m4)"/><path class="ln" d="M584,57H598" marker-end="url(#m4)"/>
+<path class="ln" d="M480,112V123H240V134" marker-end="url(#m4)"/>
+<rect class="bx" x="10" y="136" width="460" height="84" rx="8"/>
+<text class="t-bad" x="20" y="155">마지막 라운드 Nr — MixColumns 없음</text>
+<rect class="bx-cipher" x="18" y="164" width="98" height="34" rx="5"/><text class="t-c" x="67" y="186">SubBytes</text>
+<rect class="bx-plain" x="132" y="164" width="98" height="34" rx="5"/><text class="t-c" x="181" y="186">ShiftRows</text>
+<rect class="ln-dash" x="246" y="164" width="98" height="34" rx="5"/><text class="t-c t-s" x="295" y="185">MixColumns</text>
+<path class="ln-bad" d="M252,194L338,168"/>
+<rect class="bx-key" x="360" y="164" width="98" height="34" rx="5"/><text class="t-c" x="409" y="186">AddRoundKey</text>
+<path class="ln" d="M116,181H130" marker-end="url(#m4)"/>
+<path class="ln" d="M230,181H238V208H352V181H358" marker-end="url(#m4)"/>
+<path class="ln" d="M470,181H598" marker-end="url(#m4)"/>
+<rect class="bx-cipher" x="600" y="164" width="110" height="34" rx="5"/><text class="t-c" x="655" y="186">암호문 128</text>
+<text class="t-c t-b" x="360" y="244">키 128 / 192 / 256비트 → Nr = 10 / 12 / 14 · 블록은 항상 128비트 (4×4 바이트)</text>
+</svg>
+<figcaption><b>그림 4</b> AES(SPN). 네 연산의 순서와 "마지막 라운드에는 MixColumns(열 혼합)가 없다"가 단골 선지다.</figcaption>
+</figure>
+
+<h2>4. 알고리즘 제원 비교표</h2>
+<table>
+<thead><tr><th>알고리즘</th><th>구조</th><th class="c">블록</th><th class="c">키</th><th class="c">라운드</th><th>한 줄 메모</th></tr></thead>
+<tbody>
+<tr><th>DES</th><td>Feistel</td><td class="c">64</td><td class="c">56 (+패리티[Parity] 8)</td><td class="c">16</td><td>S-box 8개(6→4비트)가 유일한 비선형</td></tr>
+<tr><th>3DES</th><td>Feistel (DES×3)</td><td class="c">64</td><td class="c">112 / 168</td><td class="c">48 (16×3)</td><td>EDE 순서, 실효 안전성 112비트 수준(2키는 NIST 평가 80비트 이하)</td></tr>
+<tr><th>AES</th><td>SPN</td><td class="c">128</td><td class="c">128 / 192 / 256</td><td class="c">10 / 12 / 14</td><td>Rijndael, 현재 표준</td></tr>
+<tr><th>SEED</th><td>Feistel</td><td class="c">128</td><td class="c">128</td><td class="c">16</td><td>국산</td></tr>
+<tr><th>ARIA</th><td>ISPN</td><td class="c">128</td><td class="c">128 / 192 / 256</td><td class="c">12 / 14 / 16</td><td>국산, AES 라운드 수 + 2</td></tr>
+<tr><th>HIGHT</th><td>일반화 Feistel(Generalized Feistel Network)</td><td class="c">64</td><td class="c">128</td><td class="c">32</td><td>국산 경량. 이름은 HIGh security and light weigHT의 머리글자</td></tr>
+<tr><th>LEA</th><td>ARX(Addition-Rotation-XOR)</td><td class="c">128</td><td class="c">128 / 192 / 256</td><td class="c">24 / 28 / 32</td><td>국산 경량·고속, 덧셈·회전·XOR만 사용</td></tr>
+<tr><th>IDEA</th><td>Lai–Massey<br>(수험서에 따라 SPN 계열)</td><td class="c">64</td><td class="c">128</td><td class="c">8.5</td><td>서로 다른 세 연산 혼합, PGP(Pretty Good Privacy)에 사용</td></tr>
+</tbody>
+</table>
+<div class="tip"><strong>숫자 외우는 요령</strong>
+<ul>
+<li>AES 라운드 = 키 길이 ÷ 32 + 6 → 10 / 12 / 14. ARIA는 여기에 +2, LEA(Lightweight Encryption Algorithm)는 24에서 4씩 증가.</li>
+<li>블록 64비트는 <b>DES · 3DES · IDEA(International Data Encryption Algorithm) · HIGHT</b>뿐, 나머지는 128.</li>
+<li>국산 넷: SEED(Feistel) · ARIA(ISPN) · HIGHT(경량 64) · LEA(ARX).</li>
+</ul></div>
+
+<h2>5. 운용 모드</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 328" role="img">
+<title>운용 모드 다섯 가지의 암호화 한 블록 축약도</title>
+<defs><marker id="m5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<!-- ECB -->
+<rect class="bx" x="6" y="4" width="136" height="318" rx="8"/>
+<text class="t-c t-b" x="74" y="24">ECB</text>
+<rect class="bx-plain" x="16" y="34" width="116" height="28" rx="5"/><text class="t-c" x="74" y="53">P</text>
+<rect class="bx-proc" x="34" y="118" width="80" height="30" rx="5"/><text class="t-c" x="74" y="138">E(K)</text>
+<rect class="bx-cipher" x="34" y="204" width="80" height="28" rx="5"/><text class="t-c" x="74" y="223">C</text>
+<path class="ln" d="M74,62V116" marker-end="url(#m5)"/><path class="ln" d="M74,148V202" marker-end="url(#m5)"/>
+<text class="t-c t-s" x="74" y="254">패딩 O · IV X</text><text class="t-c t-s" x="74" y="272">암·복 모두 병렬</text><text class="t-c t-s" x="74" y="290">복호에 D 사용</text><text class="t-c t-s" x="74" y="308">오류: 그 블록 전체</text>
+<!-- CBC -->
+<rect class="bx" x="148" y="4" width="136" height="318" rx="8"/>
+<text class="t-c t-b" x="216" y="24">CBC</text>
+<rect class="bx-plain" x="158" y="34" width="116" height="28" rx="5"/><text class="t-c" x="216" y="53">P</text>
+<circle class="bx-note" cx="216" cy="90" r="11"/><path class="ln" d="M209,90H223M216,83V97"/>
+<rect class="bx-proc" x="176" y="118" width="80" height="30" rx="5"/><text class="t-c" x="216" y="138">E(K)</text>
+<rect class="bx-cipher" x="176" y="204" width="80" height="28" rx="5"/><text class="t-c" x="216" y="223">C</text>
+<path class="ln" d="M216,62V77" marker-end="url(#m5)"/><path class="ln" d="M216,101V116" marker-end="url(#m5)"/><path class="ln" d="M216,148V202" marker-end="url(#m5)"/>
+<path class="ln" d="M278,90H229" marker-end="url(#m5)"/><text class="t-c t-s" x="253" y="82">앞 C / IV</text>
+<text class="t-c t-s" x="216" y="254">패딩 O · IV O</text><text class="t-c t-s" x="216" y="272">복호만 병렬</text><text class="t-c t-s" x="216" y="290">복호에 D 사용</text><text class="t-c t-s" x="216" y="308">오류: 블록 + 1비트</text>
+<!-- CFB -->
+<rect class="bx" x="290" y="4" width="136" height="318" rx="8"/>
+<text class="t-c t-b" x="358" y="24">CFB</text>
+<rect class="bx-cipher" x="300" y="34" width="116" height="28" rx="5"/><text class="t-c t-s" x="358" y="53">앞 C (첫 블록 IV)</text>
+<rect class="bx-proc" x="318" y="118" width="80" height="30" rx="5"/><text class="t-c" x="358" y="138">E(K)</text>
+<circle class="bx-note" cx="358" cy="176" r="11"/><path class="ln" d="M351,176H365M358,169V183"/>
+<rect class="bx-cipher" x="318" y="204" width="80" height="28" rx="5"/><text class="t-c" x="358" y="223">C</text>
+<path class="ln" d="M358,62V116" marker-end="url(#m5)"/><path class="ln" d="M358,148V163" marker-end="url(#m5)"/><path class="ln" d="M358,187V202" marker-end="url(#m5)"/>
+<path class="ln" d="M420,176H371" marker-end="url(#m5)"/><text class="t-c t-s" x="398" y="168">P</text>
+<text class="t-c t-s" x="358" y="254">패딩 X · IV O</text><text class="t-c t-s" x="358" y="272">복호만 병렬</text><text class="t-c t-s" x="358" y="290">복호도 E만</text><text class="t-c t-s" x="358" y="308">오류: 1비트 + 블록</text>
+<!-- OFB -->
+<rect class="bx" x="432" y="4" width="136" height="318" rx="8"/>
+<text class="t-c t-b" x="500" y="24">OFB</text>
+<rect class="bx-note" x="442" y="34" width="116" height="28" rx="5"/><text class="t-c t-s" x="500" y="53">앞 E 출력 (첫 IV)</text>
+<rect class="bx-proc" x="460" y="118" width="80" height="30" rx="5"/><text class="t-c" x="500" y="138">E(K)</text>
+<circle class="bx-note" cx="500" cy="176" r="11"/><path class="ln" d="M493,176H507M500,169V183"/>
+<rect class="bx-cipher" x="460" y="204" width="80" height="28" rx="5"/><text class="t-c" x="500" y="223">C</text>
+<path class="ln" d="M500,62V116" marker-end="url(#m5)"/><path class="ln" d="M500,148V163" marker-end="url(#m5)"/><path class="ln" d="M500,187V202" marker-end="url(#m5)"/>
+<path class="ln" d="M562,176H513" marker-end="url(#m5)"/><text class="t-c t-s" x="540" y="168">P</text>
+<text class="t-c t-s" x="500" y="254">패딩 X · IV O</text><text class="t-c t-s" x="500" y="272">병렬 불가</text><text class="t-c t-s" x="500" y="290">복호도 E만</text><text class="t-c t-s" x="500" y="308">오류: 1비트만</text>
+<!-- CTR -->
+<rect class="bx" x="574" y="4" width="136" height="318" rx="8"/>
+<text class="t-c t-b" x="642" y="24">CTR</text>
+<rect class="bx-note" x="584" y="34" width="116" height="28" rx="5"/><text class="t-c t-s" x="642" y="53">논스 ‖ 카운터</text>
+<rect class="bx-proc" x="602" y="118" width="80" height="30" rx="5"/><text class="t-c" x="642" y="138">E(K)</text>
+<circle class="bx-note" cx="642" cy="176" r="11"/><path class="ln" d="M635,176H649M642,169V183"/>
+<rect class="bx-cipher" x="602" y="204" width="80" height="28" rx="5"/><text class="t-c" x="642" y="223">C</text>
+<path class="ln" d="M642,62V116" marker-end="url(#m5)"/><path class="ln" d="M642,148V163" marker-end="url(#m5)"/><path class="ln" d="M642,187V202" marker-end="url(#m5)"/>
+<path class="ln" d="M704,176H655" marker-end="url(#m5)"/><text class="t-c t-s" x="682" y="168">P</text>
+<text class="t-c t-s" x="642" y="254">패딩 X · 논스</text><text class="t-c t-s" x="642" y="272">암·복 모두 병렬</text><text class="t-c t-s" x="642" y="290">복호도 E만</text><text class="t-c t-s" x="642" y="308">오류: 1비트만</text>
+</svg>
+<figcaption><b>그림 5</b> 평문이 E 안으로 들어가면 블록형(ECB[Electronic Codebook]·CBC[Cipher Block Chaining]), E 밖에서 XOR만 되면 스트림형(CFB[Cipher Feedback]·OFB[Output Feedback]·CTR[Counter Mode])이다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>모드</th><th class="c">패딩</th><th class="c">IV</th><th class="c">암호화 병렬</th><th class="c">복호화 병렬</th><th class="c">복호 때 쓰는 함수</th><th>암호문 1비트 오류의 영향</th></tr></thead>
+<tbody>
+<tr><th>ECB</th><td class="c">필요</td><td class="c">×</td><td class="c">○</td><td class="c">○</td><td class="c">D</td><td>해당 블록 전체</td></tr>
+<tr><th>CBC</th><td class="c">필요</td><td class="c">○</td><td class="c">×</td><td class="c">○</td><td class="c">D</td><td>해당 블록 전체 + 다음 블록 대응 1비트</td></tr>
+<tr><th>CFB</th><td class="c">불필요</td><td class="c">○</td><td class="c">×</td><td class="c">○</td><td class="c">E</td><td>해당 블록 대응 1비트 + 다음 블록 전체</td></tr>
+<tr><th>OFB</th><td class="c">불필요</td><td class="c">○</td><td class="c">×</td><td class="c">×</td><td class="c">E</td><td>대응 1비트만</td></tr>
+<tr><th>CTR</th><td class="c">불필요</td><td class="c">논스(Nonce)+카운터</td><td class="c">○</td><td class="c">○</td><td class="c">E</td><td>대응 1비트만</td></tr>
+</tbody>
+</table>
+
+<figure class="fig">
+<svg viewBox="0 0 720 190" role="img">
+<title>암호문 1비트 오류가 복호 결과에 미치는 범위</title>
+<text class="t-b" x="10" y="20">C(i)에 1비트 오류 →</text>
+<text class="t-c t-b" x="255" y="20">P(i)</text><text class="t-c t-b" x="425" y="20">P(i+1)</text><text class="t-c t-b" x="595" y="20">P(i+2)</text>
+<text class="t-c t-b" x="90" y="49">ECB</text>
+<rect class="bx-cipher" x="180" y="32" width="150" height="24" rx="4"/><text class="t-c t-bad" x="255" y="49">전체 깨짐</text>
+<rect class="bx-proc" x="350" y="32" width="150" height="24" rx="4"/><text class="t-c t-s" x="425" y="49">정상</text>
+<rect class="bx-proc" x="520" y="32" width="150" height="24" rx="4"/><text class="t-c t-s" x="595" y="49">정상</text>
+<text class="t-c t-b" x="90" y="79">CBC</text>
+<rect class="bx-cipher" x="180" y="62" width="150" height="24" rx="4"/><text class="t-c t-bad" x="255" y="79">전체 깨짐</text>
+<rect class="bx-key" x="350" y="62" width="150" height="24" rx="4"/><text class="t-c" x="425" y="79">1비트 반전</text>
+<rect class="bx-proc" x="520" y="62" width="150" height="24" rx="4"/><text class="t-c t-s" x="595" y="79">정상</text>
+<text class="t-c t-b" x="90" y="109">CFB</text>
+<rect class="bx-key" x="180" y="92" width="150" height="24" rx="4"/><text class="t-c" x="255" y="109">1비트 반전</text>
+<rect class="bx-cipher" x="350" y="92" width="150" height="24" rx="4"/><text class="t-c t-bad" x="425" y="109">전체 깨짐</text>
+<rect class="bx-proc" x="520" y="92" width="150" height="24" rx="4"/><text class="t-c t-s" x="595" y="109">정상</text>
+<text class="t-c t-b" x="90" y="139">OFB</text>
+<rect class="bx-key" x="180" y="122" width="150" height="24" rx="4"/><text class="t-c" x="255" y="139">1비트 반전</text>
+<rect class="bx-proc" x="350" y="122" width="150" height="24" rx="4"/><text class="t-c t-s" x="425" y="139">정상</text>
+<rect class="bx-proc" x="520" y="122" width="150" height="24" rx="4"/><text class="t-c t-s" x="595" y="139">정상</text>
+<text class="t-c t-b" x="90" y="169">CTR</text>
+<rect class="bx-key" x="180" y="152" width="150" height="24" rx="4"/><text class="t-c" x="255" y="169">1비트 반전</text>
+<rect class="bx-proc" x="350" y="152" width="150" height="24" rx="4"/><text class="t-c t-s" x="425" y="169">정상</text>
+<rect class="bx-proc" x="520" y="152" width="150" height="24" rx="4"/><text class="t-c t-s" x="595" y="169">정상</text>
+</svg>
+<figcaption><b>그림 6</b> CBC와 CFB는 모양이 서로 뒤집혀 있다. OFB·CTR은 퍼지지 않는다.</figcaption>
+</figure>
+
+<h2>6. 숫자 암기 카드</h2>
+<div class="cards">
+<div class="card"><h4>DES</h4><ul>
+<li>블록 64 · 유효 키 56 · 16라운드</li>
+<li>라운드 키 48비트, S-box 8개(6→4)</li>
+<li>F: 확장 → 키 XOR → S-box → P-box</li>
+</ul></div>
+<div class="card"><h4>2DES · 3DES</h4><ul>
+<li>2DES: 중간 일치 공격(Meet-in-the-Middle Attack) → 약 2<sup>57</sup></li>
+<li>3DES: E → D → E (EDE)</li>
+<li>키 길이: 2키 112비트, 3키 168비트</li>
+<li>강도: 3키 112. 2키는 수험서 112, NIST 80 이하</li>
+</ul></div>
+<div class="card"><h4>AES</h4><ul>
+<li>블록 128 고정</li>
+<li>키 128/192/256 → 10/12/14라운드</li>
+<li>SubBytes → ShiftRows → MixColumns → AddRoundKey</li>
+</ul></div>
+<div class="card"><h4>국산 암호</h4><ul>
+<li>SEED: 128 / 128 / 16</li>
+<li>ARIA: 128 / 128·192·256 / 12·14·16</li>
+<li>HIGHT: 64 / 128 / 32</li>
+<li>LEA: 128 / 128·192·256 / 24·28·32</li>
+</ul></div>
+<div class="card"><h4>키 개수</h4><ul>
+<li>대칭키 n명: n(n−1)/2</li>
+<li>10명 45개, 100명 4,950개</li>
+<li>한 명이 늘면 기존 인원수만큼 추가</li>
+</ul></div>
+<div class="card"><h4>스트림 암호</h4><ul>
+<li>OTP(One-Time Pad, 일회용 패드): 키 길이 = 평문 길이, 재사용 금지</li>
+<li>동기식(Synchronous): 키스트림(Keystream)이 평문·암호문과 독립, 오류 비전파</li>
+<li>자기 동기식(Self-synchronizing): 앞 암호문에 의존, 오류가 잠시 퍼진 뒤 스스로 회복</li>
+<li>LFSR(Linear Feedback Shift Register): 선형이라 단독 사용 금지 · RC4(Rivest Cipher 4): 바이트 단위</li>
+</ul></div>
+</div>
+
+<h2>7. 시험 함정 TOP 10</h2>
+<div class="trap"><strong>1. 혼돈과 확산 바꿔치기</strong>혼돈 = 키와 암호문의 관계(치환·S-box), 확산 = 평문 통계의 분산(전치·P-box). 설명과 수단을 엇갈리게 짝지은 선지가 나온다.</div>
+<div class="trap"><strong>2. DES 키는 64비트?</strong>입력은 64비트지만 8비트는 패리티, 유효 키는 56비트. 라운드 키는 48비트.</div>
+<div class="trap"><strong>3. 2DES는 2<sup>112</sup>?</strong>중간 일치 공격 때문에 약 2<sup>57</sup>. 3키 3DES도 키는 168비트지만 안전성은 112비트 수준. 2키 3DES의 강도는 수험서가 112비트, NIST가 80비트 이하로 평가한다.</div>
+<div class="trap"><strong>4. 3DES는 EEE?</strong>EDE다. 세 키를 같게 두면 단일 DES와 같아져 기존 장비와 호환된다.</div>
+<div class="trap"><strong>5. AES는 Feistel? 블록이 키 따라 변한다?</strong>SPN이고, 블록은 키 길이와 무관하게 128비트. 블록은 그대로이고 라운드 수(따라서 라운드 키 개수)가 달라진다.</div>
+<div class="trap"><strong>6. AES 마지막 라운드에 빠지는 연산</strong>MixColumns다. ShiftRows나 SubBytes로 바꿔 놓은 선지에 주의.</div>
+<div class="trap"><strong>7. SEED와 ARIA 뒤바꾸기</strong>SEED = Feistel·키 128 고정·16라운드, ARIA = ISPN·키 세 종류·12/14/16라운드.</div>
+<div class="trap"><strong>8. CBC는 병렬 처리 가능?</strong>복호화(Decryption)만 가능하다. 암호화(Encryption)는 앞 암호문이 나와야 다음 블록을 시작할 수 있다. CFB도 같다.</div>
+<div class="trap"><strong>9. 스트림형 모드도 복호 함수 D가 필요?</strong>CFB·OFB·CTR은 복호화에도 E만 쓴다. D가 필요한 것은 ECB와 CBC뿐이고, 패딩(Padding)이 필요한 것도 이 둘뿐이다.</div>
+<div class="trap"><strong>10. 오류 전파 모양</strong>CBC = 블록 전체 + 다음 1비트, CFB = 1비트 + 다음 블록 전체, OFB·CTR = 1비트만. 대신 OFB·CTR은 같은 IV(Initialization Vector)·논스(Nonce, number used once)를 다시 쓰면 키스트림이 반복되어 치명적이다.</div>
+</body>
+</html>

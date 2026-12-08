@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>보안 운영체제 — 문제편 | 정보보안기사 2권 개념+문제집</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+
+<p class="book-head">2권 개념+문제집 · PART 04 시스템 보안 · SECTION 12</p>
+<h1>보안 운영체제 — 문제편</h1>
+<p class="lead">보안 운영체제(Secure Operating System)에서 되풀이해 출제되는 유형을 34문제로 묶었다. 1~27번은 필기형 4지선다, 28~34번은 실기형(단답형 3문제, 서술형 3문제, 실무형 1문제)이다. 운영체제 기초(모드·프로세스·교착 상태[Deadlock]·메모리), 보안 운영체제의 보호 방법과 주요 기능, 참조 모니터(Reference Monitor)와 TCB(Trusted Computing Base), TPM(Trusted Platform Module)과 보안 부팅(Secure Boot), 가상화 보안 순서로 배열했고 난이도는 섞여 있다. 문제를 먼저 풀고 나서 「정답과 해설」을 펼쳐, 정답이 아닌 선지가 왜 틀렸는지까지 확인한다.</p>
+
+<div class="tip"><strong>푸는 요령</strong>
+<ul>
+<li>이 섹션은 "이름과 설명 짝짓기"가 대부분이다. 네 가지 분리, 참조 모니터의 세 조건, 교착 상태의 네 조건은 이름만 외우지 말고 한 줄 정의를 함께 말할 수 있어야 한다.</li>
+<li>참조 모니터(개념) → 보안 커널(Security Kernel, 구현) → TCB(보안을 책임지는 전체)의 포함 관계를 그림으로 그려 두면 선지의 주어가 바뀌어도 속지 않는다.</li>
+<li><span class="tag hot">빈출</span> 표시가 붙은 문제는 표현만 바뀌어 거듭 나오는 유형이다. 틀렸다면 개념편의 해당 절로 돌아간다.</li>
+</ul>
+</div>
+
+<h2>필기형 (01~27)</h2>
+
+<section class="q" id="q01">
+  <div class="q-head"><span class="q-no">01</span><span class="tag pilgi">필기</span><span class="tag">커널·셸·시스템 호출</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">운영체제의 구성 요소에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>커널(Kernel)은 프로세스, 메모리, 파일 시스템, 입출력 장치를 관리하는 운영체제의 핵심 부분이다.</li>
+    <li>셸(Shell)은 사용자가 입력한 명령을 해석해 해당 프로그램을 실행시키는 명령어 해석기이다.</li>
+    <li>셸은 커널 모드에서 실행되므로 시스템 호출을 거치지 않고 하드웨어를 직접 제어한다.</li>
+    <li>시스템 호출(System Call)은 사용자 프로그램이 커널의 서비스를 요청할 때 쓰는 정해진 인터페이스이다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 셸도 사용자 모드(User Mode)에서 도는 보통의 프로그램이며, 커널의 기능이 필요하면 시스템 호출(System Call)을 쓴다.</p>
+    <ul>
+      <li>① 옳다. 커널은 부팅 뒤 메모리에 상주하면서 자원 관리(Resource Management)와 보호를 맡는다.</li>
+      <li>② 옳다. 셸은 사용자와 커널 사이에서 명령을 받아 해석하는 창구이다. bash, sh, csh 등이 있다.</li>
+      <li>③ 틀리다. 셸은 사용자 모드 프로세스이다. 파일을 열거나 프로세스를 만들 때 <code>open</code>, <code>fork</code>, <code>exec</code> 같은 시스템 호출로 커널에 요청한다.</li>
+      <li>④ 옳다. 사용자 프로그램은 하드웨어나 커널 자료 구조에 직접 손댈 수 없고, 시스템 호출이라는 관문만 쓸 수 있다.</li>
+    </ul>
+    <p>관련 개념: 사용자 → 셸·응용 프로그램 → 시스템 호출 → 커널 → 하드웨어의 계층 구조이다. 관문을 하나로 좁혀 두어야 커널이 모든 요청을 검사할 수 있고, 이것이 뒤에 나오는 "완전한 중재(Complete Mediation)"의 바탕이 된다.</p>
+  </details>
+</section>
+
+<section class="q" id="q02">
+  <div class="q-head"><span class="q-no">02</span><span class="tag pilgi">필기</span><span class="tag">사용자 모드와 커널 모드</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">CPU의 실행 모드에 대한 설명으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>사용자 모드에서도 입출력 장치 제어나 인터럽트 금지 같은 특권 명령을 직접 실행할 수 있다.</li>
+    <li>사용자 모드의 프로세스가 파일을 읽으려면 시스템 호출로 커널 모드에 진입하고, 처리가 끝나면 사용자 모드로 돌아온다.</li>
+    <li>커널 모드로 전환하려면 사용자 프로그램이 CPU의 모드 비트를 직접 바꾸는 명령을 실행하면 된다.</li>
+    <li>하드웨어 인터럽트가 발생하면 모드 전환 없이 사용자 모드에서 인터럽트 처리 루틴이 실행된다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 사용자 모드 → (시스템 호출·트랩[Trap]) → 커널 모드(Kernel Mode) → (복귀) → 사용자 모드가 기본 흐름이다.</p>
+    <ul>
+      <li>① 틀리다. 특권 명령(Privileged Instruction)은 커널 모드에서만 실행된다. 사용자 모드에서 시도하면 예외(트랩)가 발생해 커널이 처리한다.</li>
+      <li>② 옳다. <code>read()</code>를 부르면 트랩으로 커널 모드에 들어가 커널이 대신 장치를 읽고, 결과를 돌려주면서 사용자 모드로 복귀한다.</li>
+      <li>③ 틀리다. 모드 비트를 사용자 프로그램이 마음대로 바꿀 수 있다면 보호의 의미가 없다. 전환은 시스템 호출, 예외, 인터럽트가 발생할 때 하드웨어가 수행하며, 진입 지점도 커널이 정해 둔 곳으로 고정된다.</li>
+      <li>④ 틀리다. 인터럽트가 발생하면 CPU는 커널 모드로 바뀌어 커널의 인터럽트 처리 루틴을 실행한다.</li>
+    </ul>
+    <p>관련 개념: 이중 모드(dual mode)는 "신뢰할 수 없는 코드는 위험한 명령을 직접 실행하지 못하게 한다"는 보호의 출발점이다. 커널 모드로 들어가는 길은 시스템 호출, 예외, 인터럽트 세 가지뿐이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q03">
+  <div class="q-head"><span class="q-no">03</span><span class="tag pilgi">필기</span><span class="tag">프로세스 상태 전이</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">다음은 프로세스 상태 전이도이다. (가)~(라)에 대한 설명으로 옳지 않은 것은?</p>
+  <figure class="fig">
+    <svg viewBox="0 0 720 250" role="img" xmlns="http://www.w3.org/2000/svg">
+      <title>프로세스 상태 전이도: 생성, 준비, 실행, 대기, 종료 다섯 상태와 전이 (가)~(라)</title>
+      <defs>
+        <marker id="ah-p1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <rect class="bx" x="20" y="95" width="90" height="40" rx="6"/>
+      <text class="t-c" x="65" y="120">생성</text>
+      <rect class="bx-plain" x="180" y="95" width="120" height="40" rx="6"/>
+      <text class="t-c t-b" x="240" y="120">준비(Ready)</text>
+      <rect class="bx-proc" x="430" y="95" width="120" height="40" rx="6"/>
+      <text class="t-c t-b" x="490" y="120">실행(Running)</text>
+      <rect class="bx" x="620" y="95" width="80" height="40" rx="6"/>
+      <text class="t-c" x="660" y="120">종료</text>
+      <rect class="bx-note" x="305" y="190" width="120" height="40" rx="6"/>
+      <text class="t-c t-b" x="365" y="215">대기(Blocked)</text>
+      <path class="ln" d="M110,115 H178" marker-end="url(#ah-p1)"/>
+      <text class="t-c t-s" x="144" y="107">승인</text>
+      <path class="ln" d="M300,105 H428" marker-end="url(#ah-p1)"/>
+      <text class="t-c t-b" x="365" y="96">(가)</text>
+      <path class="ln" d="M430,125 H302" marker-end="url(#ah-p1)"/>
+      <text class="t-c t-b" x="365" y="146">(나)</text>
+      <path class="ln" d="M550,115 H618" marker-end="url(#ah-p1)"/>
+      <text class="t-c t-s" x="584" y="107">종료</text>
+      <path class="ln" d="M490,135 V210 H427" marker-end="url(#ah-p1)"/>
+      <text class="t-b" x="500" y="180">(다)</text>
+      <path class="ln" d="M305,210 H240 V137" marker-end="url(#ah-p1)"/>
+      <text class="t-e t-b" x="230" y="180">(라)</text>
+    </svg>
+    <figcaption><b>그림 12-P1</b> 다섯 상태 프로세스 모델의 전이도</figcaption>
+  </figure>
+  <ol class="choices">
+    <li>(가)는 스케줄러가 준비 큐에서 프로세스 하나를 골라 CPU를 할당하는 디스패치(dispatch)이다.</li>
+    <li>(나)는 할당받은 시간(time quantum)을 다 썼거나 우선순위가 더 높은 프로세스에 CPU를 빼앗길 때 일어난다.</li>
+    <li>(다)는 입출력 요청처럼 어떤 사건을 기다려야 할 때 프로세스가 CPU를 내놓는 전이이다.</li>
+    <li>(라)는 기다리던 입출력이 끝났을 때 일어나며, 프로세스는 준비 큐를 거치지 않고 곧바로 CPU를 다시 차지한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 대기에서 깨어난(wake-up) 프로세스는 실행이 아니라 준비 상태로 간다.</p>
+    <ul>
+      <li>① 옳다. 준비 → 실행은 디스패치(Dispatch)이다. 준비 상태의 프로세스는 CPU만 받으면 바로 실행할 수 있다.</li>
+      <li>② 옳다. 실행 → 준비는 시간 할당량(Time Quantum) 만료(timeout)나 선점(Preemption)으로 일어난다. 프로세스의 뜻과 상관없이 CPU를 빼앗기는 전이이다.</li>
+      <li>③ 옳다. 실행 → 대기는 블록(block)이다. 입출력이 끝날 때까지 CPU를 줘도 할 일이 없으므로 대기 큐로 옮긴다.</li>
+      <li>④ 틀리다. 그림에서도 (라)의 화살표는 준비 상태로 향한다. 사건이 끝났다고 CPU를 곧바로 주지 않으며, 준비 큐에서 다시 차례를 기다린다.</li>
+    </ul>
+    <p>관련 개념: "대기 → 실행"과 "준비 → 대기" 전이는 없다. 대기는 CPU 말고 다른 것(사건)을 기다리는 상태이고, 준비는 CPU만 기다리는 상태라는 차이를 기억하면 전이 방향이 헷갈리지 않는다.</p>
+  </details>
+</section>
+
+<section class="q" id="q04">
+  <div class="q-head"><span class="q-no">04</span><span class="tag pilgi">필기</span><span class="tag">문맥 교환</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">문맥 교환(Context Switch)에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>실행 중인 프로세스의 코드와 데이터 전체를 디스크로 내보내고, 다음 프로세스를 디스크에서 메모리로 읽어들이는 작업을 말한다.</li>
+    <li>실행 중이던 프로세스의 프로그램 카운터와 레지스터 값 등을 PCB(Process Control Block)에 저장하고, 다음 프로세스의 PCB에서 값을 복원한다.</li>
+    <li>문맥 교환을 하는 동안에는 사용자 작업이 진행되지 않으므로, 시간 할당량을 지나치게 짧게 잡으면 오버헤드의 비중이 커진다.</li>
+    <li>같은 프로세스에 속한 스레드 사이의 전환은 주소 공간을 공유하므로 프로세스 사이의 전환보다 부담이 작다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 메모리 내용을 통째로 디스크와 맞바꾸는 것은 스와핑(swapping)이다. 문맥 교환(Context Switch)은 CPU의 상태를 바꿔 끼우는 일이다.</p>
+    <ul>
+      <li>① 틀리다. 문맥 교환에서 저장·복원하는 것은 CPU 레지스터 같은 실행 상태이다. 프로세스의 메모리는 그대로 메모리에 남아 있다.</li>
+      <li>② 옳다. PCB(Process Control Block)에는 프로세스 식별자, 상태, 프로그램 카운터, 레지스터, 메모리 관리 정보 등이 들어 있다.</li>
+      <li>③ 옳다. 문맥 교환 시간은 순수한 비용이다. 시간 할당량이 문맥 교환 시간에 가까워질수록 CPU가 교환만 하다가 끝난다.</li>
+      <li>④ 옳다. 스레드는 코드, 데이터, 힙(Heap)을 공유하고 스택(Stack)과 레지스터만 따로 가지므로 주소 공간을 바꿀 필요가 없다.</li>
+    </ul>
+    <p>관련 개념: CPU 하나로 여러 프로세스를 번갈아 실행하려면 "멈춘 자리에서 그대로 이어서" 실행할 수 있어야 한다. 그 자리를 기록해 두는 곳이 PCB이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q05">
+  <div class="q-head"><span class="q-no">05</span><span class="tag pilgi">필기</span><span class="tag">스케줄링</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음 CPU 스케줄링 기법 가운데 선점형(Preemptive)만을 모두 고른 것은?</p>
+  <div class="q-box">
+    <p>ㄱ. FCFS(First Come First Served)</p>
+    <p>ㄴ. RR(Round Robin)</p>
+    <p>ㄷ. SJF(Shortest Job First)</p>
+    <p>ㄹ. SRT(Shortest Remaining Time)</p>
+    <p>ㅁ. HRN(Highest Response-ratio Next)</p>
+    <p>ㅂ. 다단계 피드백 큐(Multi-Level Feedback Queue)</p>
+  </div>
+  <ol class="choices">
+    <li>ㄱ, ㄷ, ㅁ</li>
+    <li>ㄴ, ㄹ, ㅂ</li>
+    <li>ㄴ, ㄷ, ㄹ</li>
+    <li>ㄷ, ㄹ, ㅂ</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> RR, SRT(Shortest Remaining Time), 다단계 피드백 큐가 선점형(Preemptive)이고 FCFS(First-Come First-Served), SJF(Shortest Job First), HRN(Highest Response-ratio Next)은 비선점형(Non-preemptive)이다.</p>
+    <ul>
+      <li>① 틀리다. FCFS, SJF, HRN은 모두 비선점형이다. 선점형과 정반대로 고른 조합이다.</li>
+      <li>② 옳다. RR은 시간 할당량이 끝나면, SRT는 남은 시간이 더 짧은 프로세스가 도착하면, 다단계 피드백 큐는 할당량 만료나 상위 큐의 프로세스 도착으로 CPU를 빼앗는다.</li>
+      <li>③ 틀리다. SJF는 한번 CPU를 잡으면 끝날 때까지 실행하는 비선점형이다. SJF에 선점을 더한 것이 SRT이다.</li>
+      <li>④ 틀리다. SJF가 들어 있고 RR이 빠졌다.</li>
+    </ul>
+    <p>관련 개념: FCFS는 긴 작업 뒤에 짧은 작업이 밀리는 문제(호위 효과[Convoy Effect])가 있고, SJF는 긴 작업이 계속 밀리는 기아 문제가 있다. HRN은 응답률 = (대기 시간 + 서비스 시간) ÷ 서비스 시간이 큰 순서로 골라, 오래 기다릴수록 우선순위가 올라가게 해 기아를 줄인 비선점형(Non-preemptive) 기법이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q06">
+  <div class="q-head"><span class="q-no">06</span><span class="tag pilgi">필기</span><span class="tag">교착 상태</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">교착 상태(Deadlock)가 발생하려면 동시에 성립해야 하는 네 가지 필요조건에 해당하지 않는 것은?</p>
+  <ol class="choices">
+    <li>선점(Preemption): 다른 프로세스가 점유한 자원을 운영체제가 강제로 회수해 넘겨줄 수 있다.</li>
+    <li>상호 배제(Mutual Exclusion): 한 자원은 한 번에 한 프로세스만 사용할 수 있다.</li>
+    <li>점유와 대기(Hold and Wait): 자원을 가진 채로 다른 자원을 추가로 기다린다.</li>
+    <li>환형 대기(Circular Wait): 프로세스들이 원형으로 서로 앞 프로세스가 가진 자원을 기다린다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 필요조건은 "비선점(No Preemption)"이다. 자원을 강제로 빼앗을 수 있다면 교착 상태는 풀린다.</p>
+    <ul>
+      <li>① 해당하지 않는다. 네 조건 가운데 하나는 비선점, 곧 점유한 자원을 강제로 빼앗을 수 없다는 것이다.</li>
+      <li>② 해당한다. 여러 프로세스가 동시에 쓸 수 있는 자원이라면 기다릴 일이 없다.</li>
+      <li>③ 해당한다. 가진 것을 놓지 않고 더 달라고 기다리는 상태이다.</li>
+      <li>④ 해당한다. 대기 관계가 고리를 이루어야 누구도 먼저 풀어 줄 수 없게 된다.</li>
+    </ul>
+    <p>관련 개념: 네 조건은 모두 성립해야 교착 상태가 생기는 필요조건이다. 그래서 예방 기법은 넷 가운데 하나만 깨뜨리면 된다.</p>
+  </details>
+</section>
+
+<section class="q" id="q07">
+  <div class="q-head"><span class="q-no">07</span><span class="tag pilgi">필기</span><span class="tag">교착 상태 처리</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">교착 상태를 다루는 기법에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>예방(Prevention)은 네 가지 필요조건 가운데 하나 이상이 성립하지 않도록 미리 막는 방식으로, 자원 이용률이 낮아지는 단점이 있다.</li>
+    <li>모든 자원에 번호를 매기고 번호가 커지는 순서로만 자원을 요청하게 하면 환형 대기 조건이 성립하지 않는다.</li>
+    <li>은행원 알고리즘(Banker's Algorithm)은 교착 상태가 이미 발생했는지를 주기적으로 찾아내는 탐지 기법이다.</li>
+    <li>복구(Recovery)는 교착 상태에 빠진 프로세스를 종료시키거나 자원을 선점해 다른 프로세스에 넘겨주는 방식이다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 은행원 알고리즘(Banker's Algorithm)은 회피(Avoidance) 기법이다.</p>
+    <ul>
+      <li>① 옳다. 예방은 조건 자체를 없애므로 확실하지만, 자원을 미리 한꺼번에 받게 하는 식의 제약 때문에 자원이 놀게 된다.</li>
+      <li>② 옳다. 번호가 커지는 방향으로만 기다리면 대기 관계가 고리를 이룰 수 없다. 환형 대기(Circular Wait)를 부정하는 대표적 예방 기법이다.</li>
+      <li>③ 틀리다. 은행원 알고리즘은 자원을 내주기 전에 "내준 뒤에도 모든 프로세스가 끝날 수 있는 순서가 남는가(안전 상태)"를 따져, 안전할 때만 할당하는 회피 기법이다. 탐지는 자원 할당 그래프에서 사이클을 찾는 방식 등으로 한다.</li>
+      <li>④ 옳다. 복구에서는 어느 프로세스를 희생시킬지(희생자 선정)와 같은 프로세스만 계속 희생되는 기아를 고려해야 한다.</li>
+    </ul>
+    <p>관련 개념: 예방은 조건 제거, 회피는 안전 상태 유지, 탐지와 복구는 발생을 허용한 뒤 사후 처리이다. 범용 운영체제 다수는 비용 때문에 교착 상태를 따로 처리하지 않고 넘어가는 방식(무시)을 택한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q08">
+  <div class="q-head"><span class="q-no">08</span><span class="tag pilgi">필기</span><span class="tag">가상 메모리·페이징</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">가상 메모리와 페이징에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>프로세스가 쓰는 가상 주소는 MMU(Memory Management Unit)가 페이지 테이블을 참조해 물리 주소로 변환한다.</li>
+    <li>페이징은 메모리를 크기가 서로 다른 가변 단위로 나누므로 내부 단편화는 없고 외부 단편화가 생긴다.</li>
+    <li>참조한 페이지가 물리 메모리에 없으면 페이지 부재(Page Fault)가 발생하고, 커널이 해당 페이지를 디스크에서 읽어들인다.</li>
+    <li>TLB(Translation Lookaside Buffer)는 최근에 쓴 주소 변환 결과를 보관해 페이지 테이블 참조 횟수를 줄이는 캐시이다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 페이징(Paging)은 고정 크기로 나누며, 생기는 것은 내부 단편화(Internal Fragmentation)이다. 선지는 세그먼테이션(Segmentation)의 설명이다.</p>
+    <ul>
+      <li>① 옳다. 프로세스마다 페이지 테이블이 따로 있어서, 같은 가상 주소라도 프로세스에 따라 다른 물리 주소로 이어진다.</li>
+      <li>② 틀리다. 페이징은 가상 공간을 같은 크기의 페이지로, 물리 메모리를 같은 크기의 프레임(Frame)으로 나눈다. 마지막 페이지를 다 채우지 못해 남는 내부 단편화가 생긴다. 가변 크기로 나누어 외부 단편화가 생기는 쪽은 세그먼테이션이다.</li>
+      <li>③ 옳다. 페이지 부재는 오류가 아니라 정상적인 동작이다. 필요한 페이지만 그때그때 올리는 요구 페이징(Demand Paging)의 핵심이다.</li>
+      <li>④ 옳다. 주소 변환은 메모리 접근마다 일어나므로 TLB(Translation Lookaside Buffer)가 없으면 성능이 크게 떨어진다.</li>
+    </ul>
+    <p>관련 개념: 가상 메모리는 물리 메모리보다 큰 프로그램을 돌리게 해 줄 뿐 아니라, 프로세스마다 주소 공간을 따로 주어 서로의 메모리를 볼 수 없게 한다. 이 격리가 보안 운영체제에서 말하는 논리적 분리의 대표적 구현이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q09">
+  <div class="q-head"><span class="q-no">09</span><span class="tag pilgi">필기</span><span class="tag">주소 변환 계산</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">페이지 크기가 4KB(4,096바이트)인 시스템에서 어떤 프로세스의 페이지 테이블이 다음과 같다. 가상 주소 0x3A7C가 변환되는 물리 주소는?</p>
+  <div class="q-box">
+    <table>
+      <thead><tr><th class="c">페이지 번호</th><th class="c">프레임 번호</th></tr></thead>
+      <tbody>
+        <tr><td class="c">0</td><td class="c">5</td></tr>
+        <tr><td class="c">1</td><td class="c">2</td></tr>
+        <tr><td class="c">2</td><td class="c">6</td></tr>
+        <tr><td class="c">3</td><td class="c">9</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ol class="choices">
+    <li>0x3A7C</li>
+    <li>0x6A7C</li>
+    <li>0xCA7C</li>
+    <li>0x9A7C</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 페이지 번호 3 → 프레임 9, 오프셋 0xA7C는 그대로이므로 0x9A7C이다.</p>
+    <ul>
+      <li>① 틀리다. 가상 주소를 변환하지 않고 그대로 쓴 값이다.</li>
+      <li>② 틀리다. 페이지 2의 행(프레임 6)을 잘못 읽은 값이다.</li>
+      <li>③ 틀리다. 페이지 번호 3과 프레임 번호 9를 더한 값(12 = 0xC)을 쓴 것이다. 페이지 번호는 프레임 번호로 "바꿔 끼우는" 것이지 더하는 것이 아니다.</li>
+      <li>④ 옳다. 4KB = 2<sup>12</sup>이므로 하위 12비트(16진수 세 자리) 0xA7C가 오프셋, 그 위의 0x3이 페이지 번호이다. 페이지 3은 프레임 9이므로 9 × 0x1000 + 0xA7C = 0x9A7C.</li>
+    </ul>
+    <p>관련 개념: 페이지 크기가 2<sup>n</sup>바이트이면 가상 주소의 하위 n비트가 오프셋이다. 오프셋은 변환 뒤에도 바뀌지 않는다. 16진수 한 자리가 4비트이므로 4KB 페이지에서는 아래 세 자리를 그대로 두고 윗자리만 바꾸면 된다.</p>
+  </details>
+</section>
+
+<section class="q" id="q10">
+  <div class="q-head"><span class="q-no">10</span><span class="tag pilgi">필기</span><span class="tag">프로세스 메모리 배치</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">다음 C 프로그램이 실행될 때 (가), (나), (다)가 놓이는 메모리 영역을 순서대로 나열한 것은?</p>
+  <pre><code>#include &lt;stdlib.h&gt;
+
+int total = 100;                 /* (가) 변수 total            */
+
+int main(void)
+{
+    int count = 0;               /* (나) 변수 count            */
+    char *buf = malloc(64);      /* (다) buf가 가리키는 64바이트 */
+    /* ... */
+    free(buf);
+    return 0;
+}</code></pre>
+  <ol class="choices">
+    <li>데이터 영역 – 스택 영역 – 힙 영역</li>
+    <li>스택 영역 – 데이터 영역 – 힙 영역</li>
+    <li>데이터 영역 – 힙 영역 – 스택 영역</li>
+    <li>텍스트 영역 – 스택 영역 – 데이터 영역</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 초기화된 전역 변수는 데이터, 지역 변수는 스택, <code>malloc</code>으로 받은 공간은 힙이다.</p>
+    <ul>
+      <li>① 옳다. <code>total</code>은 초깃값이 있는 전역 변수이므로 데이터 영역, <code>count</code>는 함수 안의 지역 변수이므로 스택, <code>malloc(64)</code>가 돌려준 64바이트는 힙에 있다.</li>
+      <li>② 틀리다. 전역 변수와 지역 변수의 위치를 서로 바꾼 것이다.</li>
+      <li>③ 틀리다. 지역 변수를 힙에, 동적 할당 공간을 스택에 둔 것으로 반대이다.</li>
+      <li>④ 틀리다. 텍스트 영역에는 변수가 아니라 실행할 기계어 코드가 들어간다.</li>
+    </ul>
+    <p>관련 개념: 포인터 변수 <code>buf</code> 자체는 지역 변수이므로 스택에 있고, 그것이 가리키는 64바이트가 힙에 있다. 문제에서 "buf"를 물었는지 "buf가 가리키는 공간"을 물었는지 구분해야 한다. 초깃값이 없는 전역 변수는 BSS(Block Started by Symbol) 영역에 놓인다.</p>
+  </details>
+</section>
+
+<section class="q" id="q11">
+  <div class="q-head"><span class="q-no">11</span><span class="tag pilgi">필기</span><span class="tag">프로세스 메모리 배치</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">일반적인 x86 리눅스 환경에서 프로세스의 메모리 영역에 대한 설명으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>텍스트 영역은 실행 중에 프로그램이 자유롭게 고쳐 쓸 수 있도록 쓰기 권한이 부여된다.</li>
+    <li>스택은 낮은 주소에서 높은 주소 쪽으로 자라며, <code>malloc</code>으로 요청한 동적 메모리가 여기에 할당된다.</li>
+    <li>스택에는 함수의 지역 변수, 매개변수, 복귀 주소가 저장되며, 높은 주소에서 낮은 주소 쪽으로 자란다.</li>
+    <li>초깃값이 없는 전역 변수는 실행 중에 크기가 정해지므로 힙 영역에 놓인다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 스택은 함수 호출 정보를 담고 높은 주소에서 낮은 주소로 자란다.</p>
+    <ul>
+      <li>① 틀리다. 텍스트(코드) 영역은 읽기와 실행만 허용하고 쓰기는 막는다. 코드가 실행 중에 바뀌는 것을 막기 위해서이다.</li>
+      <li>② 틀리다. 낮은 주소에서 높은 주소로 자라고 동적 메모리가 할당되는 곳은 힙이다.</li>
+      <li>③ 옳다. 함수를 호출할 때마다 스택 프레임이 쌓이고, 그 안에 복귀 주소가 들어 있다. 지역 버퍼를 넘치게 써서 이 복귀 주소를 덮어쓰는 것이 스택 버퍼 오버플로(Stack Buffer Overflow) 공격이다.</li>
+      <li>④ 틀리다. 초깃값이 없는 전역 변수와 정적 변수는 BSS 영역에 놓인다. 크기는 컴파일할 때 이미 정해진다.</li>
+    </ul>
+    <p>관련 개념: 낮은 주소부터 텍스트 → 데이터 → BSS → 힙(위로 자람) … 스택(아래로 자람) 순서이다. 힙과 스택이 가운데 빈 공간을 향해 마주 보고 자라도록 배치해, 어느 쪽이 더 많이 쓰일지 몰라도 공간을 나눠 쓸 수 있게 했다.</p>
+  </details>
+</section>
+
+<section class="q" id="q12">
+  <div class="q-head"><span class="q-no">12</span><span class="tag pilgi">필기</span><span class="tag">보안 운영체제 개요</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">보안 운영체제(Secure OS)에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>운영체제 자체의 결함이나 권한 탈취로 생기는 침해에서 시스템을 보호하려고, 운영체제의 커널에 보안 기능을 통합한 것이다.</li>
+    <li>응용 프로그램 수준의 보안 제품은 관리자 권한이나 커널이 장악되면 우회될 수 있다는 한계가 등장 배경이다.</li>
+    <li>강제적 접근통제 같은 정책을 커널이 집행하므로, 관리자(root) 계정이라도 정책이 허용하지 않는 행위는 제한할 수 있다.</li>
+    <li>방화벽과 침입탐지시스템을 대체하는 네트워크 보안 제품이며, 커널은 고치지 않고 응용 계층에 보안 모듈을 얹어 구현한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 보안 운영체제의 핵심은 "커널 수준"에서 보안 기능을 제공한다는 점이다.</p>
+    <ul>
+      <li>① 옳다. 보안 커널을 운영체제 안에 넣어 식별(Identification)·인증(Authentication), 접근통제(Access Control), 감사(Audit) 등을 커널이 직접 수행한다.</li>
+      <li>② 옳다. 응용 계층의 방어는 그 아래 계층이 뚫리면 무력해진다. 그래서 가장 아래 소프트웨어 계층인 커널에 보안을 넣는다.</li>
+      <li>③ 옳다. 일반 운영체제에서 root는 모든 통제를 건너뛰지만, 보안 운영체제에서는 root의 요청도 참조 모니터의 검사를 받는다.</li>
+      <li>④ 틀리다. 보안 운영체제는 네트워크 장비를 대체하는 것이 아니라 서버 자체를 지키는 최종 방어선이며, 응용 계층이 아닌 커널에 구현한다.</li>
+    </ul>
+    <p>관련 개념: 네트워크 경계 장비를 통과한 공격이 서버의 관리자 권한을 얻더라도, 커널이 정책에 따라 행위를 제한하면 피해를 줄일 수 있다. 이것이 보안 운영체제를 따로 두는 이유이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q13">
+  <div class="q-head"><span class="q-no">13</span><span class="tag pilgi">필기</span><span class="tag">보호 방법(분리)</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">다음은 운영체제가 주체와 객체를 서로 떼어 놓아 보호하는 네 가지 방법이다. (가)~(라)에 해당하는 것을 순서대로 나열한 것은?</p>
+  <div class="q-box">
+    <p>(가) 보안 요구 수준이 다른 작업을 서로 다른 시간대에 실행한다.</p>
+    <p>(나) 사용자 또는 보안 수준별로 전용 프린터, 전용 저장 장치 같은 별도의 장비를 쓴다.</p>
+    <p>(다) 운영체제가 각 프로세스에 허용된 영역 밖으로의 접근을 통제해, 프로세스가 다른 프로세스의 존재를 의식하지 못하게 한다.</p>
+    <p>(라) 프로세스의 데이터와 연산 내용을 다른 프로세스가 알아볼 수 없는 형태로 감춘다.</p>
+  </div>
+  <ol class="choices">
+    <li>물리적 분리 – 시간적 분리 – 암호적 분리 – 논리적 분리</li>
+    <li>시간적 분리 – 물리적 분리 – 논리적 분리 – 암호적 분리</li>
+    <li>시간적 분리 – 논리적 분리 – 물리적 분리 – 암호적 분리</li>
+    <li>논리적 분리 – 물리적 분리 – 시간적 분리 – 암호적 분리</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 시간대를 달리하면 시간적, 장비를 달리하면 물리적, 운영체제가 영역을 나누면 논리적, 알아볼 수 없게 하면 암호적 분리이다.</p>
+    <ul>
+      <li>① 틀리다. (가)와 (나), (다)와 (라)를 각각 맞바꾼 것이다.</li>
+      <li>② 옳다. (가) 시간적 분리(Temporal), (나) 물리적 분리(Physical), (다) 논리적 분리(Logical), (라) 암호적 분리(Cryptographic)이다.</li>
+      <li>③ 틀리다. (나)의 "별도 장비"는 물리적 분리, (다)의 "운영체제가 영역을 통제"는 논리적 분리이다.</li>
+      <li>④ 틀리다. (가)의 핵심어는 "서로 다른 시간대"이므로 시간적 분리이다.</li>
+    </ul>
+    <p>관련 개념: 여러 사용자가 한 시스템을 함께 쓰게 되면서 "서로의 것을 건드리지 못하게 떼어 놓는 방법"이 필요해졌다. 가상 메모리로 프로세스마다 주소 공간을 따로 주는 것이 논리적 분리의 대표 사례이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q14">
+  <div class="q-head"><span class="q-no">14</span><span class="tag pilgi">필기</span><span class="tag">보호 방법(분리)</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">보안 운영체제의 네 가지 분리 방법을 구현 복잡도가 낮은 것부터 높은 것 순서로 바르게 나열한 것은?</p>
+  <ol class="choices">
+    <li>물리적 분리 → 시간적 분리 → 논리적 분리 → 암호적 분리</li>
+    <li>암호적 분리 → 논리적 분리 → 시간적 분리 → 물리적 분리</li>
+    <li>논리적 분리 → 물리적 분리 → 시간적 분리 → 암호적 분리</li>
+    <li>시간적 분리 → 물리적 분리 → 암호적 분리 → 논리적 분리</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 물리적 → 시간적 → 논리적 → 암호적 순서로 구현이 복잡해진다.</p>
+    <ul>
+      <li>① 옳다. 장비를 따로 두는 것이 가장 단순하고, 시간표를 나누는 것, 운영체제가 영역을 통제하는 것, 암호 기술(Cryptography)과 키 관리까지 필요한 것 순서로 어려워진다.</li>
+      <li>② 틀리다. 복잡도가 높은 것부터 나열한 역순이다.</li>
+      <li>③ 틀리다. 논리적 분리는 운영체제가 모든 접근을 통제해야 하므로 물리적·시간적 분리보다 구현이 복잡하다.</li>
+      <li>④ 틀리다. 물리적 분리가 가장 단순하고 암호적 분리가 가장 복잡하다.</li>
+    </ul>
+    <p>관련 개념: 앞의 세 가지(물리적, 시간적, 논리적)는 뒤로 갈수록 자원을 더 많이 공유하므로 효율은 좋아지지만, 제공하는 보안 수준은 낮아진다고 설명한다. "구현 복잡도 순서"와 "보안 수준 순서"를 묻는 방향이 다르니 문제의 기준을 먼저 확인한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q15">
+  <div class="q-head"><span class="q-no">15</span><span class="tag pilgi">필기</span><span class="tag">보호 링</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">다음 보호 링(Protection Ring) 구조에 대한 설명으로 옳지 않은 것은?</p>
+  <figure class="fig">
+    <svg viewBox="0 0 720 300" role="img" xmlns="http://www.w3.org/2000/svg">
+      <title>보호 링 구조: 가장 안쪽 링 0부터 가장 바깥 링 3까지 네 겹의 동심원</title>
+      <circle class="bx-plain" cx="190" cy="150" r="135"/>
+      <circle class="bx-note" cx="190" cy="150" r="103"/>
+      <circle class="bx-key" cx="190" cy="150" r="71"/>
+      <circle class="bx-proc" cx="190" cy="150" r="39"/>
+      <text class="t-c t-b" x="190" y="155">링 0</text>
+      <text class="t-c" x="190" y="100">링 1</text>
+      <text class="t-c" x="190" y="68">링 2</text>
+      <text class="t-c" x="190" y="36">링 3</text>
+      <rect class="bx-plain" x="400" y="36" width="300" height="40" rx="6"/>
+      <text class="t-c" x="550" y="61">링 3 · 사용자 응용 프로그램</text>
+      <rect class="bx-note" x="400" y="98" width="300" height="40" rx="6"/>
+      <text class="t-c" x="550" y="123">링 2 · 입출력 드라이버, 유틸리티</text>
+      <rect class="bx-key" x="400" y="160" width="300" height="40" rx="6"/>
+      <text class="t-c" x="550" y="185">링 1 · 운영체제의 커널 외 부분</text>
+      <rect class="bx-proc" x="400" y="222" width="300" height="40" rx="6"/>
+      <text class="t-c t-b" x="550" y="247">링 0 · 운영체제 커널</text>
+    </svg>
+    <figcaption><b>그림 12-P2</b> 네 단계 보호 링(Protection Ring)의 전형적인 배치</figcaption>
+  </figure>
+  <ol class="choices">
+    <li>링 0에서 실행되는 코드는 특권 명령을 포함한 모든 명령을 실행할 수 있다.</li>
+    <li>링 3의 프로세스가 링 0의 기능을 쓰려면 시스템 호출처럼 미리 정해진 관문을 거쳐야 한다.</li>
+    <li>바깥쪽 링의 프로세스는 안쪽 링의 자원에 자유롭게 접근할 수 있지만, 안쪽 링의 프로세스가 바깥쪽 링에 접근하려면 통제된 절차가 필요하다.</li>
+    <li>리눅스나 윈도우 같은 범용 운영체제는 대개 네 개의 링 가운데 링 0과 링 3만 사용한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 방향이 반대이다. 통제를 받는 쪽은 바깥에서 안으로 들어가는 접근이다.</p>
+    <ul>
+      <li>① 옳다. 링 번호가 작을수록 권한이 높고, 링 0은 커널 모드에 해당한다.</li>
+      <li>② 옳다. 바깥 링에서 안쪽 링으로 들어가는 길은 시스템 호출 같은 정해진 진입점뿐이다. 그 진입점에서 커널이 요청을 검사한다.</li>
+      <li>③ 틀리다. 안쪽(권한 높음) 링은 바깥쪽 링의 자원에 접근할 수 있고, 바깥쪽(권한 낮음) 링이 안쪽 링에 직접 접근하는 것이 금지된다.</li>
+      <li>④ 옳다. x86 CPU는 링 0~3을 제공하지만 범용 운영체제는 커널 모드(링 0)와 사용자 모드(링 3) 두 단계로 단순화해 쓴다.</li>
+    </ul>
+    <p>관련 개념: 보호 링은 "신뢰도가 낮은 코드일수록 바깥에 두고, 안으로 들어오는 문을 좁힌다"는 설계이다. 사용자 모드와 커널 모드의 구분은 링이 두 개뿐인 경우로 볼 수 있다.</p>
+  </details>
+</section>
+
+<section class="q" id="q16">
+  <div class="q-head"><span class="q-no">16</span><span class="tag pilgi">필기</span><span class="tag">보안 운영체제의 기능</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">보안 운영체제의 기능에 대한 다음 설명에서 (가), (나)에 들어갈 말을 순서대로 나열한 것은?</p>
+  <div class="q-box">
+    <p>( 가 ): 주체가 객체에 접근하려는 모든 요청을 하나도 빠뜨리지 않고 검사한다. 일부 경로만 검사하면 공격자는 검사하지 않는 경로로 돌아간다.</p>
+    <p>( 나 ): 프로세스가 반납한 메모리나 삭제된 파일이 차지하던 디스크 블록을 다른 주체에 다시 할당하기 전에, 남아 있는 내용을 지운다.</p>
+  </div>
+  <ol class="choices">
+    <li>신뢰 경로 – 객체 재사용 방지</li>
+    <li>완전한 중재 – 객체 재사용 방지</li>
+    <li>완전한 중재 – 감사 기록 축소</li>
+    <li>객체 재사용 방지 – 완전한 중재</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 모든 접근을 검사하는 것이 완전한 중재(Complete Mediation, 완전한 조정), 잔류 정보(Data Remanence, 잔여 정보)를 지우고 재할당하는 것이 객체 재사용(Object Reuse) 방지이다.</p>
+    <ul>
+      <li>① 틀리다. 신뢰 경로(Trusted Path)는 사용자와 시스템의 신뢰할 수 있는 부분이 직접 통신하는 통로를 보장하는 기능이다.</li>
+      <li>② 옳다. (가)는 완전한 중재(Complete Mediation), (나)는 객체 재사용 방지(Object Reuse Protection)이다.</li>
+      <li>③ 틀리다. 감사 기록 축소(Audit Reduction)는 방대한 감사 로그(Audit Log)에서 의미 있는 사건만 추려 분석하기 쉽게 하는 기능이다.</li>
+      <li>④ 틀리다. 두 용어의 순서가 바뀌었다.</li>
+    </ul>
+    <p>관련 개념: 메모리나 디스크 블록은 "해제"되어도 내용이 그대로 남는다. 지우지 않고 다른 사용자에게 넘기면 앞 사용자의 비밀번호나 키가 새어 나갈 수 있다. 그래서 운영체제는 새로 할당하는 메모리 페이지를 0으로 채워서 준다.</p>
+  </details>
+</section>
+
+<section class="q" id="q17">
+  <div class="q-head"><span class="q-no">17</span><span class="tag pilgi">필기</span><span class="tag">신뢰 경로</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음 사례에서 운영체제가 제공하려는 보안 기능으로 가장 알맞은 것은?</p>
+  <div class="q-box">악성 프로그램이 진짜와 똑같이 생긴 가짜 로그온 화면을 띄워 비밀번호를 가로채는 일을 막으려고, 어떤 운영체제는 로그온하기 전에 사용자가 Ctrl+Alt+Del 키 조합을 누르게 한다. 이 키 조합은 응용 프로그램이 가로챌 수 없고 운영체제만 받아 처리하므로, 그 뒤에 나타나는 화면은 운영체제가 띄운 진짜 로그온 화면임을 믿을 수 있다.</div>
+  <ol class="choices">
+    <li>객체 재사용 방지</li>
+    <li>감사 및 감사 기록 축소</li>
+    <li>임의적 접근통제</li>
+    <li>신뢰 경로</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 사용자와 운영체제의 신뢰할 수 있는 부분(TCB)이 중간에 끼어든 프로그램 없이 직접 통신하도록 보장하는 것이 신뢰 경로(Trusted Path)이다.</p>
+    <ul>
+      <li>① 틀리다. 객체 재사용 방지는 재할당되는 자원에 남은 정보를 지우는 기능이다.</li>
+      <li>② 틀리다. 감사는 보안 관련 사건을 기록하고 추적하는 기능이다. 사례는 기록이 아니라 입력 통로의 진짜 여부를 다룬다.</li>
+      <li>③ 틀리다. 임의적 접근통제(DAC, Discretionary Access Control)는 객체의 소유자가 다른 주체의 접근 권한을 정하는 방식이다.</li>
+      <li>④ 옳다. 비밀번호 입력이나 권한 변경처럼 민감한 작업에서, 사용자가 지금 상대하는 것이 진짜 시스템임을 보장한다. 사례의 키 조합을 보안 주의 순서(SAS, Secure Attention Sequence)라고 부른다.</li>
+    </ul>
+    <p>관련 개념: 아무리 강한 인증 수단을 써도 입력을 받는 화면이 가짜라면 소용이 없다. 신뢰 경로는 인증 정보가 지나가는 길 자체를 보호한다. 이런 가짜 로그온 화면 공격을 스푸핑(Spoofing, 트로이 목마[Trojan Horse]형 로그인) 공격이라고 한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q18">
+  <div class="q-head"><span class="q-no">18</span><span class="tag pilgi">필기</span><span class="tag">보안 운영체제의 기능</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">보안 운영체제의 기능에 대한 설명으로 옳은 것만을 모두 고른 것은?</p>
+  <div class="q-box">
+    <p>ㄱ. 식별은 주체가 자신이 누구인지 밝히는 것이고, 인증은 그 주장이 맞는지 시스템이 확인하는 것이다.</p>
+    <p>ㄴ. 보안 운영체제의 커널은 임의적 접근통제만 제공하며, 강제적 접근통제는 각 응용 프로그램이 스스로 구현해야 한다.</p>
+    <p>ㄷ. 감사 기록은 보안 관련 사건의 책임을 추적할 수 있게 하며, 감사 기록 자체도 무단 수정과 삭제로부터 보호되어야 한다.</p>
+    <p>ㄹ. 완전한 중재는 한 번 허가한 접근에 대해서는 이후의 검사를 생략해 성능을 높이는 원칙이다.</p>
+  </div>
+  <ol class="choices">
+    <li>ㄱ, ㄴ</li>
+    <li>ㄴ, ㄹ</li>
+    <li>ㄱ, ㄷ</li>
+    <li>ㄱ, ㄷ, ㄹ</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> ㄱ과 ㄷ만 옳다.</p>
+    <ul>
+      <li>① 틀리다. ㄴ이 틀렸다. 보안 운영체제는 임의적 접근통제(DAC)와 함께 강제적 접근통제(MAC, Mandatory Access Control), 역할 기반 접근통제(RBAC, Role-Based Access Control) 등을 커널에서 집행한다. 커널이 집행하지 않으면 응용 프로그램을 우회해 정책을 피할 수 있다.</li>
+      <li>② 틀리다. ㄴ과 ㄹ 모두 틀린 설명이다.</li>
+      <li>③ 옳다. ㄱ은 식별과 인증의 정의이고, ㄷ은 감사의 목적(책임추적성[Accountability])과 감사 기록 보호의 필요성이다.</li>
+      <li>④ 틀리다. ㄹ이 틀렸다. 완전한 중재는 모든 접근을 매번 검사한다는 원칙이다. 검사를 건너뛰면 권한이 회수된 뒤에도 접근이 계속될 수 있다.</li>
+    </ul>
+    <p>관련 개념: 식별·인증으로 "누구인지"를 확정하고, 접근통제로 "무엇을 할 수 있는지"를 정하고, 감사로 "무엇을 했는지"를 남긴다. 세 기능은 이 순서로 맞물려 있어서 앞 단계가 무너지면 뒤 단계도 의미를 잃는다.</p>
+  </details>
+</section>
+
+<section class="q" id="q19">
+  <div class="q-head"><span class="q-no">19</span><span class="tag pilgi">필기</span><span class="tag">참조 모니터</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">참조 모니터(Reference Monitor)가 갖추어야 할 세 가지 조건에 해당하지 않는 것은?</p>
+  <ol class="choices">
+    <li>기밀성(Confidentiality): 참조 모니터가 쓰는 접근 판단 규칙은 외부에 공개되지 않아야 한다.</li>
+    <li>격리성(Isolation): 참조 모니터는 부정한 조작으로부터 보호되어야 한다.</li>
+    <li>완전성(Completeness): 참조 모니터는 우회할 수 없어야 하며 모든 접근에서 반드시 호출되어야 한다.</li>
+    <li>검증 가능성(Verifiability): 참조 모니터는 분석하고 시험할 수 있을 만큼 작고 단순해야 한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 세 조건은 격리성(Isolation), 완전성(Completeness), 검증 가능성(Verifiability)이다. 규칙을 비밀로 해야 한다는 조건은 없다.</p>
+    <ul>
+      <li>① 해당하지 않는다. 참조 모니터의 안전성은 규칙을 숨기는 데서 나오지 않는다. 설계가 공개되어도 안전해야 한다는 것이 보안 설계의 일반 원칙이다.</li>
+      <li>② 해당한다. 참조 모니터 자체가 변조되면 모든 판단을 믿을 수 없다. "부정 조작 불가(tamperproof)"라고도 한다.</li>
+      <li>③ 해당한다. 한 군데라도 거치지 않는 경로가 있으면 그곳이 구멍이 된다. "우회 불가", "항상 호출(Always Invoked)"이라고도 한다.</li>
+      <li>④ 해당한다. 너무 크고 복잡하면 올바르게 동작하는지 확인할 수 없다.</li>
+    </ul>
+    <p>관련 개념: 세 조건은 각각 "문지기를 매수할 수 없다, 문지기를 피해 갈 길이 없다, 문지기가 제대로 일하는지 확인할 수 있다"로 바꿔 읽으면 쉽게 기억된다.</p>
+  </details>
+</section>
+
+<section class="q" id="q20">
+  <div class="q-head"><span class="q-no">20</span><span class="tag pilgi">필기</span><span class="tag">보안 커널·TCB·보안 경계</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">참조 모니터, 보안 커널, TCB에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>참조 모니터는 주체가 객체에 접근할 때마다 그 접근을 중재하는 추상적인 개념이다.</li>
+    <li>보안 커널은 참조 모니터 개념을 실제로 구현한 하드웨어, 펌웨어, 소프트웨어 요소로서 TCB의 핵심을 이룬다.</li>
+    <li>TCB는 보안 정책의 집행을 책임지는 시스템 내 보호 메커니즘 전체이며, TCB와 그 밖의 부분을 나누는 가상의 선을 보안 경계라고 한다.</li>
+    <li>TCB는 클수록 검증하기 쉬우므로, 될 수 있는 한 많은 응용 프로그램을 TCB에 포함시키는 것이 바람직하다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> TCB는 작을수록 검증하기 쉽다. 꼭 필요한 요소만 넣어 최소화한다.</p>
+    <ul>
+      <li>① 옳다. 참조 모니터는 구현물이 아니라 "모든 접근을 중재하는 감시자"라는 설계 개념(추상 기계)이다.</li>
+      <li>② 옳다. 개념(참조 모니터)을 구현한 것이 보안 커널이다. 소프트웨어만이 아니라 하드웨어와 펌웨어까지 포함한다.</li>
+      <li>③ 옳다. TCB(Trusted Computing Base)에 속한 요소는 신뢰해야 하는 요소이고, 보안 경계(Security Perimeter) 밖의 요소는 신뢰하지 않는다. 경계를 넘는 통신은 통제된 인터페이스를 거쳐야 한다.</li>
+      <li>④ 틀리다. TCB에 결함이 하나라도 있으면 시스템 전체의 보안이 무너진다. 크기가 커질수록 결함이 숨을 곳이 늘고 검증이 어려워진다.</li>
+    </ul>
+    <p>관련 개념: 포함 관계는 참조 모니터(개념) ⊂ 보안 커널(구현) ⊂ TCB(보안을 책임지는 전체)로 정리한다. "신뢰한다"는 말은 "안전하다"가 아니라 "여기가 잘못되면 보안이 깨진다"는 뜻이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q21">
+  <div class="q-head"><span class="q-no">21</span><span class="tag pilgi">필기</span><span class="tag">참조 모니터</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음 그림은 보안 운영체제에서 주체의 접근 요청이 처리되는 구조이다. (가)~(다)에 들어갈 말을 순서대로 나열한 것은?</p>
+  <figure class="fig">
+    <svg viewBox="0 0 720 230" role="img" xmlns="http://www.w3.org/2000/svg">
+      <title>주체의 접근 요청이 (가)를 거쳐 객체에 이르고, (가)는 (나)를 조회하고 (다)에 기록한다</title>
+      <defs>
+        <marker id="ah-p3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <rect class="bx-plain" x="30" y="35" width="140" height="60" rx="6"/>
+      <text class="t-c t-b" x="100" y="61">주체</text>
+      <text class="t-c t-s" x="100" y="81">사용자, 프로세스</text>
+      <rect class="bx-proc" x="290" y="30" width="140" height="70" rx="6"/>
+      <text class="t-c t-b" x="360" y="70">( 가 )</text>
+      <rect class="bx-plain" x="550" y="35" width="140" height="60" rx="6"/>
+      <text class="t-c t-b" x="620" y="61">객체</text>
+      <text class="t-c t-s" x="620" y="81">파일, 장치, 메모리</text>
+      <path class="ln" d="M170,65 H288" marker-end="url(#ah-p3)"/>
+      <text class="t-c t-s" x="229" y="57">접근 요청</text>
+      <path class="ln" d="M430,65 H548" marker-end="url(#ah-p3)"/>
+      <text class="t-c t-s" x="489" y="57">허용된 접근만</text>
+      <rect class="bx-key" x="120" y="160" width="230" height="56" rx="6"/>
+      <text class="t-c t-b" x="235" y="184">( 나 )</text>
+      <text class="t-c t-s" x="235" y="204">주체·객체의 보안 속성, 접근 규칙</text>
+      <rect class="bx-note" x="370" y="160" width="230" height="56" rx="6"/>
+      <text class="t-c t-b" x="485" y="184">( 다 )</text>
+      <text class="t-c t-s" x="485" y="204">중요한 보안 사건의 기록</text>
+      <path class="ln" d="M330,100 V130 H235 V158" marker-end="url(#ah-p3)"/>
+      <text class="t-c t-s" x="282" y="124">규칙 조회</text>
+      <path class="ln" d="M390,100 V130 H485 V158" marker-end="url(#ah-p3)"/>
+      <text class="t-c t-s" x="438" y="124">사건 기록</text>
+    </svg>
+    <figcaption><b>그림 12-P3</b> 접근 요청의 중재 구조(단순화)</figcaption>
+  </figure>
+  <ol class="choices">
+    <li>참조 모니터 – 보안 커널 데이터베이스 – 감사 기록</li>
+    <li>신뢰 경로 – 보안 커널 데이터베이스 – 감사 기록</li>
+    <li>참조 모니터 – 감사 기록 – 보안 커널 데이터베이스</li>
+    <li>보안 경계 – 감사 기록 – 보안 커널 데이터베이스</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 가운데서 접근을 중재하는 것이 참조 모니터, 판단의 근거를 담은 것이 보안 커널 데이터베이스, 결과를 남기는 곳이 감사 기록이다.</p>
+    <ul>
+      <li>① 옳다. 참조 모니터는 요청이 올 때마다 보안 커널 데이터베이스에서 주체와 객체의 보안 속성과 규칙을 찾아 허용 여부를 정하고, 중요한 사건을 감사 기록으로 남긴다.</li>
+      <li>② 틀리다. 신뢰 경로는 사용자와 TCB 사이의 통신 통로이지 접근을 중재하는 요소가 아니다.</li>
+      <li>③ 틀리다. (나)는 규칙을 조회하는 대상이고 (다)는 사건을 기록하는 대상이므로 순서가 반대이다.</li>
+      <li>④ 틀리다. 보안 경계는 TCB의 안과 밖을 나누는 가상의 선이지 접근 요청을 판정하는 주체가 아니다.</li>
+    </ul>
+    <p>관련 개념: 주체는 객체에 직접 닿지 못하고 반드시 참조 모니터를 지난다. 이 구조에서 참조 모니터의 세 조건(격리성, 완전성, 검증 가능성)이 왜 필요한지가 드러난다.</p>
+  </details>
+</section>
+
+<section class="q" id="q22">
+  <div class="q-head"><span class="q-no">22</span><span class="tag pilgi">필기</span><span class="tag">TPM</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">TPM(Trusted Platform Module)에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>TCG(Trusted Computing Group)가 표준화한 하드웨어 기반 보안 모듈로, 플랫폼에서 신뢰의 기반(Root of Trust) 구실을 한다.</li>
+    <li>암호 키의 생성과 보관, 난수 생성, 해시와 전자서명 같은 암호 연산을 모듈 내부에서 수행한다.</li>
+    <li>모듈에 들어 있는 EK(Endorsement Key)의 개인키는 운영체제 관리자가 파일로 내보내 백업할 수 있도록 설계되어 있다.</li>
+    <li>PCR(Platform Configuration Register)에 부팅 구성 요소의 측정값을 누적해 기록함으로써 플랫폼의 무결성 상태를 나타낸다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> EK의 개인키(Private Key)는 TPM 밖으로 나오지 않는다. 이것이 TPM을 신뢰의 기반(RoT, Root of Trust)으로 삼을 수 있는 이유이다.</p>
+    <ul>
+      <li>① 옳다. 소프트웨어만으로는 "그 소프트웨어가 변조되지 않았음"을 스스로 증명할 수 없다. 그래서 변조하기 어려운 하드웨어를 출발점으로 삼는다.</li>
+      <li>② 옳다. 키를 쓰는 연산이 모듈 안에서 이루어지므로 운영체제가 침해되어도 키 값 자체는 노출되지 않는다.</li>
+      <li>③ 틀리다. EK는 TPM마다 고유한 키 쌍(Key Pair)으로, 개인키는 모듈 밖으로 내보낼 수 없다. 내보낼 수 있다면 다른 기기가 그 TPM인 척할 수 있다.</li>
+      <li>④ 옳다. PCR(Platform Configuration Register)은 임의로 덮어쓸 수 없고 확장(extend) 연산으로만 갱신된다.</li>
+    </ul>
+    <p>관련 개념: TPM의 주요 키는 모듈의 신원을 나타내는 EK, 다른 키들을 보호하는 저장 루트 키 SRK(Storage Root Key), 원격 증명(Remote Attestation)에서 서명에 쓰는 AIK(Attestation Identity Key)이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q23">
+  <div class="q-head"><span class="q-no">23</span><span class="tag pilgi">필기</span><span class="tag">신뢰 사슬·PCR</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">다음은 TPM을 이용한 부팅 과정의 신뢰 사슬(Chain of Trust)이다. 이에 대한 설명으로 옳은 것은?</p>
+  <figure class="fig">
+    <svg viewBox="0 0 720 220" role="img" xmlns="http://www.w3.org/2000/svg">
+      <title>신뢰 사슬: CRTM, 펌웨어, 부트로더, 운영체제 커널 순서로 다음 단계를 측정해 TPM의 PCR에 기록한 뒤 실행한다</title>
+      <defs>
+        <marker id="ah-p4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+        <marker id="ahd-p4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <rect class="bx-key" x="20" y="20" width="140" height="56" rx="6"/>
+      <text class="t-c t-b" x="90" y="44">CRTM</text>
+      <text class="t-c t-s" x="90" y="64">가장 먼저 실행</text>
+      <rect class="bx" x="200" y="20" width="140" height="56" rx="6"/>
+      <text class="t-c t-b" x="270" y="53">UEFI 펌웨어</text>
+      <rect class="bx" x="380" y="20" width="140" height="56" rx="6"/>
+      <text class="t-c t-b" x="450" y="53">부트로더</text>
+      <rect class="bx" x="560" y="20" width="140" height="56" rx="6"/>
+      <text class="t-c t-b" x="630" y="53">운영체제 커널</text>
+      <path class="ln" d="M160,48 H198" marker-end="url(#ah-p4)"/>
+      <path class="ln" d="M340,48 H378" marker-end="url(#ah-p4)"/>
+      <path class="ln" d="M520,48 H558" marker-end="url(#ah-p4)"/>
+      <rect class="bx-proc" x="200" y="146" width="320" height="60" rx="6"/>
+      <text class="t-c t-b" x="360" y="170">TPM의 PCR</text>
+      <text class="t-c t-s" x="360" y="192">새 PCR = Hash( 기존 PCR ‖ 측정값 )</text>
+      <path class="ln-dash" d="M90,76 V176 H198" marker-end="url(#ahd-p4)"/>
+      <text class="t-s" x="97" y="112">① 펌웨어 측정값</text>
+      <path class="ln-dash" d="M270,76 V144" marker-end="url(#ahd-p4)"/>
+      <text class="t-s" x="277" y="112">② 부트로더 측정값</text>
+      <path class="ln-dash" d="M450,76 V144" marker-end="url(#ahd-p4)"/>
+      <text class="t-s" x="457" y="112">③ 커널 측정값</text>
+    </svg>
+    <figcaption><b>그림 12-P4</b> 측정 후 실행으로 이어지는 신뢰 사슬(Chain of Trust, 단순화). 실선은 제어의 이동, 점선은 측정값의 기록이다.</figcaption>
+  </figure>
+  <ol class="choices">
+    <li>각 단계는 먼저 다음 단계에 제어를 넘기고, 제어를 받은 쪽이 자기 자신을 측정해 PCR에 기록한다.</li>
+    <li>PCR은 기존 값과 새 측정값을 이어 붙여 해시한 결과로만 갱신되므로, 중간 단계가 하나라도 변조되면 최종 PCR 값이 정상일 때와 달라진다.</li>
+    <li>CRTM은 운영체제가 올라온 뒤에 실행되어 앞 단계들을 한꺼번에 검증하는 소프트웨어이다.</li>
+    <li>PCR은 운영체제 관리자가 원하는 값을 직접 써넣을 수 있으므로, 변조 뒤에도 정상 부팅 때의 값으로 쉽게 되돌릴 수 있다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 확장(extend) 연산은 이전 값에 의존하는 해시 연쇄이므로, 한 단계의 변화가 최종 값에 반드시 남는다.</p>
+    <ul>
+      <li>① 틀리다. 순서가 반대이다. 앞 단계가 다음 단계를 "측정한 뒤에" 실행한다. 변조된 코드가 자기 자신을 측정하게 두면 거짓 값을 기록할 수 있기 때문이다.</li>
+      <li>② 옳다. 해시함수(Hash Function)의 성질 때문에, 변조된 구성 요소의 측정값이 한 번 섞이면 원하는 최종 값이 나오도록 뒤에서 맞추는 것이 사실상 불가능하다. 정해진 출력에 맞는 입력을 찾는 일이므로 역상 저항성(Preimage Resistance)이 이를 막는다.</li>
+      <li>③ 틀리다. CRTM(Core Root of Trust for Measurement)은 전원이 들어온 직후 가장 먼저 실행되는 코드이며 신뢰 사슬의 출발점이다. 이 코드는 측정해 줄 앞 단계가 없으므로 무조건 신뢰한다.</li>
+      <li>④ 틀리다. 부팅 측정에 쓰는 PCR에는 값을 직접 써넣는 명령이 없고 확장만 가능하다. 초기화는 플랫폼을 다시 시작할 때 이루어진다.</li>
+    </ul>
+    <p>관련 개념: 신뢰 사슬은 "믿는 것이 다음 것을 확인한 뒤 넘겨준다"를 반복해 신뢰를 한 단계씩 넓혀 간다. 사슬의 첫 고리(CRTM과 TPM)만은 확인할 방법이 없어 신뢰의 기반이라고 부른다.</p>
+  </details>
+</section>
+
+<section class="q" id="q24">
+  <div class="q-head"><span class="q-no">24</span><span class="tag pilgi">필기</span><span class="tag">BitLocker와 TPM</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">다음 사례의 (가), (나) 현상이 나타나는 까닭으로 가장 알맞은 것은?</p>
+  <div class="q-box">
+    <p>A사는 업무용 노트북의 시스템 드라이브를 BitLocker로 암호화하고 TPM만으로 잠금을 푸는 방식을 쓴다.</p>
+    <p>(가) 도난당한 노트북에서 디스크를 떼어 다른 PC에 연결했더니 내용을 읽을 수 없었다.</p>
+    <p>(나) 원래 노트북에서 부팅 구성 요소가 변조된 뒤로는 자동으로 잠금이 풀리지 않고 복구 키를 요구했다.</p>
+  </div>
+  <ol class="choices">
+    <li>드라이브 암호화 키를 보호하는 키가 TPM에 PCR 값과 묶여 봉인되어 있어, 그 TPM에서 측정값이 봉인할 때와 같을 때만 풀리기 때문이다.</li>
+    <li>TPM이 디스크의 모든 섹터를 직접 암호화·복호화하며, 디스크에는 TPM의 일련번호가 평문으로 기록되어 있기 때문이다.</li>
+    <li>부팅할 때마다 TPM이 원격 증명으로 제조사 서버의 승인을 받아야 암호화 키를 내려받을 수 있기 때문이다.</li>
+    <li>TPM이 사용자 계정 비밀번호의 해시를 보관하고 있다가 입력한 비밀번호와 일치할 때만 디스크를 열어 주기 때문이다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 봉인(Sealing)은 "이 TPM에서, 이 PCR 상태일 때만" 풀리도록 데이터를 암호화(Encryption)하는 기능이다.</p>
+    <ul>
+      <li>① 옳다. (가) 디스크만 옮기면 키를 풀어 줄 TPM이 없고, (나) 부팅 구성 요소가 바뀌면 PCR 값이 달라져 TPM이 봉인을 풀어 주지 않는다.</li>
+      <li>② 틀리다. 섹터의 암호화(Encryption)와 복호화(Decryption)는 운영체제의 드라이버가 대칭키(Symmetric Key)로 수행한다. TPM은 그 키를 보호하는 역할을 하며, 대량의 데이터를 직접 암호화하지 않는다.</li>
+      <li>③ 틀리다. 원격 증명은 플랫폼의 상태를 외부 검증자에게 증명하는 기능이다. 사례의 잠금 해제는 로컬에서 봉인을 푸는 과정이며 네트워크 연결이 필요 없다.</li>
+      <li>④ 틀리다. TPM 전용 방식에서는 부팅 단계에서 사용자 입력을 받지 않는다. 계정 비밀번호는 운영체제가 올라온 뒤의 로그온에서 확인한다.</li>
+    </ul>
+    <p>관련 개념: BitLocker는 볼륨을 FVEK(Full Volume Encryption Key)로 암호화하고, FVEK를 VMK(Volume Master Key)로 암호화하며, VMK를 TPM으로 보호하는 계층 구조를 쓴다. TPM 전용 방식은 노트북을 통째로 훔친 뒤 정상 부팅시키는 공격에는 약하므로, 부팅 때 PIN을 함께 요구하는 방식이 더 안전하다.</p>
+  </details>
+</section>
+
+<section class="q" id="q25">
+  <div class="q-head"><span class="q-no">25</span><span class="tag pilgi">필기</span><span class="tag">보안 부팅</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">보안 부팅(Secure Boot)과 측정 부팅(Measured Boot)에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>보안 부팅은 UEFI 펌웨어가 부트로더 등 부팅 구성 요소의 전자서명을 검증해, 신뢰할 수 없는 코드가 실행되지 못하게 한다.</li>
+    <li>측정 부팅은 각 구성 요소의 해시값을 TPM의 PCR에 기록해 두어 나중에 플랫폼 상태를 확인할 수 있게 하며, 그 자체로 실행을 막지는 않는다.</li>
+    <li>보안 부팅은 운영체제보다 먼저 실행되어 보안 제품을 피해 가는 부트킷 같은 악성코드를 막는 데 목적이 있다.</li>
+    <li>보안 부팅은 TPM의 PCR 값을 기준값과 비교해 부팅을 중단하는 기능이므로, 전자서명 검증은 하지 않으며 TPM이 없으면 동작하지 않는다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 보안 부팅의 수단은 전자서명(Digital Signature) 검증이며, TPM 없이도 동작한다.</p>
+    <ul>
+      <li>① 옳다. 펌웨어에 등록된 허용 목록(Allowlist, 서명 키와 인증서)에 맞는 서명이 있는 코드만 실행한다.</li>
+      <li>② 옳다. 측정 부팅은 "무엇이 실행되었는지"를 기록하는 방식이다. 판단은 봉인 해제나 원격 증명 단계에서 이루어진다.</li>
+      <li>③ 옳다. 운영체제가 올라오기 전에 실행되는 악성코드(Malware)는 운영체제 안의 백신으로 잡기 어렵다. 그래서 부팅 단계부터 검증한다.</li>
+      <li>④ 틀리다. PCR에 기록하는 쪽은 측정 부팅이다. 보안 부팅은 서명을 검증해 맞지 않으면 실행을 거부하는 방식이며 UEFI(Unified Extensible Firmware Interface) 펌웨어의 기능이므로 TPM이 필수는 아니다.</li>
+    </ul>
+    <p>관련 개념: 보안 부팅은 "검증하고 차단", 측정 부팅은 "측정하고 기록"이다. 두 방식은 서로를 대신하지 않고 함께 쓰인다. 보안 부팅에서 펌웨어는 허용 서명 목록(db)과 금지 서명 목록(dbx)을 보관한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q26">
+  <div class="q-head"><span class="q-no">26</span><span class="tag pilgi">필기</span><span class="tag">하이퍼바이저</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">다음은 하이퍼바이저의 두 가지 유형이다. 이에 대한 설명으로 옳은 것은?</p>
+  <figure class="fig">
+    <svg viewBox="0 0 720 240" role="img" xmlns="http://www.w3.org/2000/svg">
+      <title>하이퍼바이저 유형 (A)와 (B): (A)는 하드웨어 바로 위에, (B)는 호스트 운영체제 위에 하이퍼바이저가 있다</title>
+      <rect class="bx-plain" x="40" y="63" width="135" height="45" rx="6"/>
+      <text class="t-c" x="107" y="90">게스트 OS 1</text>
+      <rect class="bx-plain" x="195" y="63" width="135" height="45" rx="6"/>
+      <text class="t-c" x="262" y="90">게스트 OS 2</text>
+      <rect class="bx-proc" x="40" y="116" width="290" height="35" rx="6"/>
+      <text class="t-c t-b" x="185" y="139">하이퍼바이저</text>
+      <rect class="bx" x="40" y="159" width="290" height="35" rx="6"/>
+      <text class="t-c" x="185" y="182">하드웨어</text>
+      <text class="t-c t-b" x="185" y="224">(A)</text>
+      <rect class="bx-plain" x="390" y="20" width="135" height="45" rx="6"/>
+      <text class="t-c" x="457" y="47">게스트 OS 1</text>
+      <rect class="bx-plain" x="545" y="20" width="135" height="45" rx="6"/>
+      <text class="t-c" x="612" y="47">게스트 OS 2</text>
+      <rect class="bx-proc" x="390" y="73" width="290" height="35" rx="6"/>
+      <text class="t-c t-b" x="535" y="96">하이퍼바이저</text>
+      <rect class="bx-note" x="390" y="116" width="290" height="35" rx="6"/>
+      <text class="t-c" x="535" y="139">호스트 OS</text>
+      <rect class="bx" x="390" y="159" width="290" height="35" rx="6"/>
+      <text class="t-c" x="535" y="182">하드웨어</text>
+      <text class="t-c t-b" x="535" y="224">(B)</text>
+    </svg>
+    <figcaption><b>그림 12-P5</b> 하이퍼바이저(Hypervisor)가 놓이는 위치에 따른 두 유형</figcaption>
+  </figure>
+  <ol class="choices">
+    <li>(A)는 Type 2(호스트형), (B)는 Type 1(베어메탈형) 하이퍼바이저이다.</li>
+    <li>(A)는 하드웨어 위에서 직접 동작하는 Type 1 하이퍼바이저이며, VMware ESXi와 Xen이 여기에 해당한다.</li>
+    <li>(B)는 호스트 OS를 거치지 않으므로 (A)보다 오버헤드가 작아 대규모 서버 가상화에 주로 쓰인다.</li>
+    <li>(B)에서는 호스트 OS가 침해되더라도 하이퍼바이저가 격리해 주므로 게스트 OS는 영향을 받지 않는다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 하드웨어 바로 위에 있으면 Type 1(네이티브, 베어메탈), 호스트 OS 위에 있으면 Type 2(호스트형)이다.</p>
+    <ul>
+      <li>① 틀리다. 두 유형의 이름을 서로 바꾼 것이다.</li>
+      <li>② 옳다. (A)는 호스트 OS 없이 하이퍼바이저(Hypervisor)가 하드웨어를 직접 관리한다.</li>
+      <li>③ 틀리다. (B)는 호스트 OS를 거치므로 오버헤드가 더 크다. VirtualBox, VMware Workstation처럼 개인용 PC에서 쓰는 제품이 여기에 해당하고, 서버 가상화에는 주로 (A)를 쓴다.</li>
+      <li>④ 틀리다. (B)에서 하이퍼바이저는 호스트 OS 위의 프로그램이다. 호스트 OS가 침해되면 그 위의 하이퍼바이저와 모든 게스트가 위험해진다.</li>
+    </ul>
+    <p>관련 개념: 하이퍼바이저는 게스트들 사이의 격리를 책임지므로 가상화 환경의 TCB에 해당한다. Type 2는 호스트 OS 전체가 그 아래에 깔리므로 믿어야 하는 코드의 양이 더 많다.</p>
+  </details>
+</section>
+
+<section class="q" id="q27">
+  <div class="q-head"><span class="q-no">27</span><span class="tag pilgi">필기</span><span class="tag">가상화 보안</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음 사례에 해당하는 가상화 환경의 보안 위협은?</p>
+  <div class="q-box">클라우드 서버의 한 게스트 가상 머신 안에서 실행된 악성코드가, 하이퍼바이저가 제공하는 가상 장치 처리 코드의 취약점을 이용해 게스트의 경계를 벗어났다. 공격자는 하이퍼바이저 권한으로 코드를 실행했고, 같은 물리 서버에서 돌고 있던 다른 고객의 가상 머신에까지 접근했다.</div>
+  <ol class="choices">
+    <li>가상 머신 스프롤(VM Sprawl)</li>
+    <li>라이브 마이그레이션 구간의 도청</li>
+    <li>가상 머신 탈출(VM Escape)</li>
+    <li>자원 고갈에 의한 서비스 거부</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 게스트 안의 코드가 격리를 깨고 하이퍼바이저나 호스트로 빠져나가는 공격이 가상 머신 탈출(VM Escape)이다.</p>
+    <ul>
+      <li>① 틀리다. 스프롤은 관리되지 않는 가상 머신이 무분별하게 늘어나 패치와 통제에서 벗어나는 관리상의 문제이다.</li>
+      <li>② 틀리다. 가상 머신을 다른 호스트로 옮기는 동안 네트워크로 전송되는 메모리 내용을 엿보는 위협으로, 사례와는 경로가 다르다.</li>
+      <li>③ 옳다. 사례의 핵심은 "게스트의 경계를 벗어나 하이퍼바이저 권한을 얻었다"는 점이다. 하이퍼바이저를 장악하면 그 위의 모든 가상 머신이 노출된다.</li>
+      <li>④ 틀리다. 한 가상 머신이 CPU나 메모리를 독점해 다른 가상 머신의 가용성(Availability)을 해치는 위협이다. 사례는 가용성이 아니라 격리의 붕괴이다.</li>
+    </ul>
+    <p>관련 개념: 가상화의 보안은 하이퍼바이저가 게스트를 서로 완전히 떼어 놓는다는 전제 위에 서 있다. 대응은 하이퍼바이저와 가상화 소프트웨어의 신속한 패치, 쓰지 않는 가상 장치와 호스트·게스트 공유 기능의 제거, 중요도가 다른 가상 머신을 서로 다른 물리 호스트에 두는 것이다.</p>
+  </details>
+</section>
+
+<h2>실기형 (28~34)</h2>
+
+<section class="q" id="q28">
+  <div class="q-head"><span class="q-no">28</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">참조 모니터·TCB</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">다음 글의 (A), (B), (C)에 알맞은 용어를 쓰시오.</p>
+  <div class="q-box">
+    <p>주체가 객체에 접근할 때마다 보안 정책에 따라 그 접근을 중재하는 추상적인 개념을 ( A )(이)라고 한다.</p>
+    <p>( A )을(를) 실제로 구현한 하드웨어, 펌웨어, 소프트웨어 요소를 ( B )(이)라고 한다.</p>
+    <p>( B )을(를) 포함해, 시스템 안에서 보안 정책의 집행을 책임지는 하드웨어, 펌웨어, 소프트웨어 보호 메커니즘 전체를 ( C )(이)라고 한다.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (A) 참조 모니터(Reference Monitor)　(B) 보안 커널(Security Kernel)　(C) TCB(Trusted Computing Base, 신뢰 컴퓨팅 기반)</p>
+    <ul>
+      <li>(A) "추상적인 개념", "접근을 중재"가 핵심어이다.</li>
+      <li>(B) "참조 모니터를 구현한 것"이 핵심어이다.</li>
+      <li>(C) "보호 메커니즘 전체(총체)"가 핵심어이다.</li>
+      <li>채점 포인트: 세 항목을 각각 채점한다. (A)와 (B)를 서로 바꿔 쓰면 두 항목 모두 점수가 없다. (C)는 영문 약어나 우리말 가운데 하나만 써도 인정한다.</li>
+    </ul>
+    <p>관련 개념: 개념 → 구현 → 전체의 순서로 범위가 넓어진다. TCB와 그 밖을 나누는 가상의 선은 보안 경계(Security Perimeter)이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q29">
+  <div class="q-head"><span class="q-no">29</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">참조 모니터의 조건</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">참조 모니터가 만족해야 하는 세 가지 조건을 설명한 것이다. (1)~(3)에 해당하는 조건의 이름을 각각 쓰시오.</p>
+  <div class="q-box">
+    <p>(1) 참조 모니터는 부정한 변경이나 조작으로부터 보호되어야 한다.</p>
+    <p>(2) 주체가 객체에 접근할 때 참조 모니터를 우회할 수 없어야 하며, 참조 모니터는 모든 접근에서 반드시 호출되어야 한다.</p>
+    <p>(3) 참조 모니터는 올바르게 동작하는지 분석하고 시험할 수 있을 만큼 충분히 작고 단순해야 한다.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) 격리성(Isolation)　(2) 완전성(Completeness)　(3) 검증 가능성(Verifiability)</p>
+    <ul>
+      <li>(1) 격리성. "부정 조작 불가(Tamperproof)", "변조 불가"로 써도 인정한다. 변조 방지(Tamper Resistance)라고 쓴 답도 우리말 답으로는 인정하지만, 이 원어는 "변조를 어렵게 한다"는 더 약한 성질을 가리키므로 원어로 쓸 때는 Tamperproof가 맞다.</li>
+      <li>(2) 완전성. "우회 불가", "항상 호출"로 써도 같은 뜻이다.</li>
+      <li>(3) 검증 가능성. "분석과 시험이 가능할 만큼 작아야 함"이 핵심이다.</li>
+      <li>채점 포인트: 항목마다 3분의 1씩 채점한다. (2)를 "무결성"으로 쓰면 인정하지 않는다. 완전성은 데이터가 변조되지 않았다는 뜻의 무결성(Integrity)과 다른 말이다.</li>
+    </ul>
+    <p>관련 개념: 세 조건 가운데 (2)는 보안 운영체제의 기능인 "완전한 중재"와 같은 요구이고, (3)은 TCB를 최소화해야 하는 이유이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q30">
+  <div class="q-head"><span class="q-no">30</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">교착 상태</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">교착 상태에 대한 다음 물음에 답하시오.</p>
+  <div class="q-box">
+    <p>교착 상태가 발생하려면 다음 네 조건이 동시에 성립해야 한다.</p>
+    <p>• ( 가 ): 한 자원은 한 번에 한 프로세스만 사용할 수 있다.</p>
+    <p>• 점유와 대기: 자원을 가진 채로 다른 자원을 기다린다.</p>
+    <p>• ( 나 ): 다른 프로세스가 점유한 자원을 강제로 빼앗을 수 없다.</p>
+    <p>• 환형 대기: 프로세스들이 고리 모양으로 서로의 자원을 기다린다.</p>
+    <p>(1) (가), (나)에 알맞은 조건의 이름을 쓰시오.</p>
+    <p>(2) 모든 자원에 고유 번호를 붙이고 번호가 커지는 순서로만 자원을 요청하게 하면 위 네 조건 가운데 어느 것이 성립하지 않게 되는지 쓰시오.</p>
+    <p>(3) (2)와 같이 필요조건을 미리 깨뜨리는 교착 상태 처리 방식의 이름을 쓰시오.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) (가) 상호 배제(Mutual Exclusion)　(나) 비선점(No Preemption)　(2) 환형 대기　(3) 예방(Prevention)</p>
+    <ul>
+      <li>(1) 네 조건은 상호 배제, 점유와 대기(Hold and Wait), 비선점, 환형 대기이다. 넷 모두 필요조건이며, 넷이 모두 성립해도 교착 상태가 반드시 생기는 것은 아니다.</li>
+      <li>(2) 번호가 커지는 쪽으로만 기다리면 대기 관계가 처음 자리로 돌아오는 고리를 만들 수 없다.</li>
+      <li>(3) 조건 자체를 없애는 방식은 예방이다. 안전 상태를 유지하도록 할당을 조절하는 회피(은행원 알고리즘)와 구분한다.</li>
+      <li>채점 포인트: (1)은 두 칸을 각각 채점한다. (나)를 "선점"으로 쓰면 틀린다. "비선점형"으로 쓴 답은 같은 낱말로 보아 인정하지만, 비선점형(Non-preemptive)은 CPU 스케줄링 방식의 분류이고 여기의 비선점(No Preemption)은 할당된 자원을 강제로 회수할 수 없다는 성질이라 원어가 다르다. (3)을 "회피"로 쓰면 점수가 없다.</li>
+    </ul>
+    <p>관련 개념: 상호 배제는 자원의 성질상 없애기 어려운 경우가 많아서, 실제 예방 기법은 주로 점유와 대기, 환형 대기를 깨는 쪽으로 설계한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q31">
+  <div class="q-head"><span class="q-no">31</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">보호 방법(분리)</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">보안 운영체제가 주체와 객체를 보호하려고 쓰는 네 가지 분리 방법의 이름을 쓰고, 각각을 한 문장으로 설명하시오.</p>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>물리적 분리: 사용자나 보안 수준별로 별도의 장비(전용 프린터, 전용 저장 장치 등)를 써서 떼어 놓는다.</li>
+      <li>시간적 분리: 보안 요구 수준이 다른 프로세스를 서로 다른 시간대에 실행한다.</li>
+      <li>논리적 분리: 운영체제가 각 프로세스에 허용된 영역 밖으로의 접근을 통제해, 프로세스가 자기 영역만 쓸 수 있게 한다.</li>
+      <li>암호적 분리: 프로세스의 데이터와 연산을 암호화 등으로 감춰, 다른 프로세스가 내용을 알아볼 수 없게 한다.</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>네 가지를 각각 4분의 1씩 채점한다. 이름만 맞고 설명이 없거나 틀리면 그 항목은 절반 점수.</li>
+      <li>물리적 분리는 "별도 장비", 시간적 분리는 "다른 시간대", 논리적 분리는 "운영체제의 접근통제(영역 제한)", 암호적 분리는 "알아볼 수 없는 형태"가 들어가야 한다.</li>
+      <li>구현 복잡도가 물리적 → 시간적 → 논리적 → 암호적 순서로 높아진다는 점을 덧붙이면 가점 요소이다.</li>
+    </ul>
+    <p>관련 개념: 분리는 공유의 반대편에 있다. 완전히 떼어 놓으면 안전하지만 자원을 함께 쓸 수 없으므로, 실제 운영체제는 논리적 분리를 기본으로 하고 필요한 곳에 다른 방법을 더한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q32">
+  <div class="q-head"><span class="q-no">32</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">TPM</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">TPM(Trusted Platform Module)에 대한 다음 물음에 답하시오.</p>
+  <div class="q-box">
+    <p>(1) TPM의 봉인(Sealing) 기능과 원격 증명(Remote Attestation) 기능을 각각 설명하시오.</p>
+    <p>(2) 두 기능이 공통으로 근거로 삼는, TPM 안의 무결성 측정값 저장소의 이름을 쓰시오.</p>
+    <p>(3) 디스크 암호화 키를 TPM에 봉인해 두면, 공격자가 디스크만 떼어 가도 데이터를 읽을 수 없는 까닭을 설명하시오.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) 봉인은 데이터(주로 키)를 특정 TPM과 특정 PCR 값에 묶어 암호화해 두고, 플랫폼의 측정값이 봉인할 때와 같을 때만 그 TPM이 풀어 주는 기능이다. 원격 증명은 TPM이 현재 PCR 값에 자신의 증명용 키(AIK)로 서명해 보내, 외부의 검증자가 그 플랫폼의 소프트웨어 상태가 변조되지 않았음을 확인할 수 있게 하는 기능이다.</li>
+      <li>(2) PCR(Platform Configuration Register)</li>
+      <li>(3) 봉인된 키는 그 TPM 안에서만 풀 수 있고 TPM의 키는 밖으로 나오지 않는다. 디스크만 옮기면 봉인을 풀어 줄 TPM이 없으므로 암호화 키를 얻지 못하고, 암호문(Ciphertext)만 손에 남는다.</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1) 봉인은 "PCR 값(플랫폼 상태)이 일치할 때만 복호화", 원격 증명은 "PCR 값에 서명해 외부 검증자에게 증명"이 들어가야 한다. 둘 가운데 하나만 맞으면 절반 점수.</li>
+      <li>(2) PCR 또는 플랫폼 구성 레지스터.</li>
+      <li>(3) "키가 TPM에 묶여 있어 다른 기기에서는 풀 수 없다"는 취지가 있으면 득점. 부팅 구성 요소가 변조된 경우에도 PCR 값이 달라져 풀리지 않는다는 점을 덧붙이면 가점 요소이다.</li>
+    </ul>
+    <p>관련 개념: 봉인은 "내 플랫폼이 정상일 때만 내 비밀을 꺼낸다"는 로컬 판단이고, 원격 증명은 "내 플랫폼이 정상임을 남에게 보여 준다"는 외부 판단이다. 판단의 근거가 측정 부팅으로 쌓인 PCR 값이라는 점은 같다.</p>
+  </details>
+</section>
+
+<section class="q" id="q33">
+  <div class="q-head"><span class="q-no">33</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">PCR 값 해석</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">보안 담당자가 TPM 2.0이 장착된 서버에서 정상 상태일 때와 침해 의심 신고를 받은 뒤에 각각 PCR 값을 읽었다. 출력과 참고 표를 보고 물음에 답하시오. (해시값은 가운데를 줄여 적었다.)</p>
+  <pre><code>[정상 상태에서 기록해 둔 값]
+$ tpm2_pcrread sha256:0,4,7
+  sha256:
+    0 : 0x3D45...A1F0
+    4 : 0x7B06...C2D9
+    7 : 0xE58E...91B4
+
+[신고 접수 후 재부팅하여 읽은 값]
+$ tpm2_pcrread sha256:0,4,7
+  sha256:
+    0 : 0x3D45...A1F0
+    4 : 0x19AF...5E63
+    7 : 0xE58E...91B4</code></pre>
+  <div class="q-box">
+    <table>
+      <thead><tr><th class="c">PCR 번호</th><th>측정 대상</th></tr></thead>
+      <tbody>
+        <tr><td class="c">0</td><td>펌웨어 코드</td></tr>
+        <tr><td class="c">4</td><td>부트 매니저(부트로더) 코드</td></tr>
+        <tr><td class="c">7</td><td>보안 부팅 정책(상태)</td></tr>
+      </tbody>
+    </table>
+    <p>(1) 두 출력을 비교할 때, 정상 상태와 달라졌다고 판단할 수 있는 부팅 구성 요소는 무엇인가?</p>
+    <p>(2) 공격자가 운영체제의 관리자 권한을 얻었더라도, 달라진 PCR 값을 정상 값으로 되돌려 놓기 어려운 까닭을 PCR의 갱신 방식과 관련지어 설명하시오.</p>
+    <p>(3) 이 서버의 디스크 암호화 키가 PCR 0, 4, 7에 묶여 TPM에 봉인되어 있었다면, 재부팅할 때 어떤 일이 일어나는가?</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) 부트 매니저(부트로더[Bootloader]). PCR 0과 7은 그대로이고 PCR 4만 달라졌으므로, 펌웨어와 보안 부팅 정책은 그대로이고 부트 매니저 코드가 정상 때와 다른 것으로 판단한다.</li>
+      <li>(2) PCR은 값을 직접 써넣을 수 없고 "새 값 = Hash(기존 값 ‖ 측정값)"인 확장(extend) 연산으로만 갱신된다. 변조된 코드의 측정값이 한 번 반영되면, 해시함수의 일방향성 때문에 그 뒤에 어떤 값을 더 확장해도 원하는 정상 값이 나오게 만들 수 없다. PCR은 재부팅해야 초기화되는데, 재부팅하면 변조된 부트 매니저가 다시 측정된다.</li>
+      <li>(3) PCR 값이 봉인할 때와 다르므로 TPM이 봉인을 풀어 주지 않는다. 디스크 암호화 키를 얻지 못해 자동 잠금 해제가 실패하고, 복구 키(복구 암호) 입력을 요구하거나 부팅이 중단된다.</li>
+    </ul>
+    <p>줄별 해석</p>
+    <ul>
+      <li><code>tpm2_pcrread sha256:0,4,7</code>: SHA-256 뱅크의 PCR 0, 4, 7번을 읽는다.</li>
+      <li><code>0 : 0x3D45...A1F0</code>: 두 출력에서 같다. 펌웨어 코드의 측정 결과가 같다는 뜻이다.</li>
+      <li><code>4 : 0x7B06...C2D9</code> → <code>0x19AF...5E63</code>: 값이 달라졌다. 부트 매니저 코드가 바뀌었다는 뜻이다.</li>
+      <li><code>7 : 0xE58E...91B4</code>: 두 출력에서 같다. 보안 부팅 정책은 바뀌지 않았다.</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1) "부트 매니저" 또는 "부트로더". PCR 4를 근거로 들지 않아도 구성 요소가 맞으면 득점.</li>
+      <li>(2) "확장 연산으로만 갱신(직접 쓰기 불가)"과 "해시의 일방향성" 두 가지가 모두 있으면 만점, 하나만 있으면 절반 점수.</li>
+      <li>(3) "봉인 해제 실패"와 그 결과(복구 키 요구 또는 부팅 중단)를 쓰면 득점.</li>
+    </ul>
+    <p>관련 개념: PCR 값이 달라졌다는 사실만으로 악성 변조라고 단정할 수는 없다. 정상적인 부트로더 업데이트로도 값이 바뀐다. 그래서 운영 절차에서는 업데이트 전후의 기준값을 관리하고, 예정에 없던 변화만 사고로 다룬다.</p>
+  </details>
+</section>
+
+<section class="q" id="q34">
+  <div class="q-head"><span class="q-no">34</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">가상화 보안</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">가상화 보안에 대한 다음 물음에 답하시오.</p>
+  <div class="q-box">
+    <p>(1) Type 1 하이퍼바이저와 Type 2 하이퍼바이저의 차이를 하이퍼바이저가 설치되는 위치를 기준으로 설명하시오.</p>
+    <p>(2) 가상 머신 탈출(VM Escape)이 무엇인지 설명하시오.</p>
+    <p>(3) 가상 머신 탈출에 대한 대응 방안을 두 가지 쓰시오.</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) Type 1(네이티브, 베어메탈)은 호스트 운영체제 없이 하드웨어 위에 하이퍼바이저가 직접 설치되어 동작한다. Type 2(호스트형)는 일반 운영체제(호스트 OS) 위에 하이퍼바이저가 응용 프로그램처럼 설치되어 동작한다.</li>
+      <li>(2) 게스트 가상 머신 안에서 실행되는 코드가 하이퍼바이저나 가상 장치의 취약점(Vulnerability)을 이용해 가상 머신의 격리를 벗어나, 하이퍼바이저·호스트 또는 다른 가상 머신에 접근하는 공격이다.</li>
+      <li>(3) 다음 가운데 두 가지: 하이퍼바이저와 가상화 소프트웨어에 보안 패치를 신속히 적용한다. 쓰지 않는 가상 장치와 호스트·게스트 사이의 공유 기능(공유 폴더, 클립보드 공유 등)을 끈다. 보안 수준이 다른 가상 머신을 서로 다른 물리 호스트에 배치한다. 하이퍼바이저 관리 인터페이스를 별도 관리망으로 분리하고 접근을 통제한다.</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1) "하드웨어 위에 직접"과 "호스트 OS 위에"의 대비가 있으면 득점. 유형 번호를 서로 바꿔 쓰면 0점.</li>
+      <li>(2) "게스트에서 격리를 벗어남"과 "하이퍼바이저·호스트·다른 가상 머신에 접근"이 모두 있어야 만점.</li>
+      <li>(3) 한 가지당 절반 점수. "백신 설치"처럼 게스트 내부의 일반 대책만 쓰면 인정하지 않는다.</li>
+    </ul>
+    <p>관련 개념: 가상화 환경에서는 하이퍼바이저가 참조 모니터와 같은 자리에 선다. 게스트의 모든 자원 접근을 중재하고, 스스로는 변조되지 않아야 하며, 검증할 수 있도록 작아야 한다. 가상 머신 탈출은 이 가운데 격리가 깨진 경우이다.</p>
+  </details>
+</section>
+
+<h2>빠른 정답표</h2>
+
+<h3>필기형</h3>
+<table>
+  <thead>
+    <tr><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="c">01</td><td class="c">③</td><td class="c">08</td><td class="c">②</td><td class="c">15</td><td class="c">③</td><td class="c">22</td><td class="c">③</td></tr>
+    <tr><td class="c">02</td><td class="c">②</td><td class="c">09</td><td class="c">④</td><td class="c">16</td><td class="c">②</td><td class="c">23</td><td class="c">②</td></tr>
+    <tr><td class="c">03</td><td class="c">④</td><td class="c">10</td><td class="c">①</td><td class="c">17</td><td class="c">④</td><td class="c">24</td><td class="c">①</td></tr>
+    <tr><td class="c">04</td><td class="c">①</td><td class="c">11</td><td class="c">③</td><td class="c">18</td><td class="c">③</td><td class="c">25</td><td class="c">④</td></tr>
+    <tr><td class="c">05</td><td class="c">②</td><td class="c">12</td><td class="c">④</td><td class="c">19</td><td class="c">①</td><td class="c">26</td><td class="c">②</td></tr>
+    <tr><td class="c">06</td><td class="c">①</td><td class="c">13</td><td class="c">②</td><td class="c">20</td><td class="c">④</td><td class="c">27</td><td class="c">③</td></tr>
+    <tr><td class="c">07</td><td class="c">③</td><td class="c">14</td><td class="c">①</td><td class="c">21</td><td class="c">①</td><td class="c"></td><td class="c"></td></tr>
+  </tbody>
+</table>
+
+<h3>실기형</h3>
+<table>
+  <thead>
+    <tr><th class="c">번호</th><th class="c">유형</th><th>핵심 답</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="c">28</td><td class="c">단답</td><td>(A) 참조 모니터 (B) 보안 커널 (C) TCB</td></tr>
+    <tr><td class="c">29</td><td class="c">단답</td><td>(1) 격리성 (2) 완전성 (3) 검증 가능성</td></tr>
+    <tr><td class="c">30</td><td class="c">단답</td><td>(1) 상호 배제, 비선점 (2) 환형 대기 (3) 예방</td></tr>
+    <tr><td class="c">31</td><td class="c">서술</td><td>물리적(별도 장비) / 시간적(다른 시간대) / 논리적(운영체제의 영역 통제) / 암호적(알아볼 수 없게)</td></tr>
+    <tr><td class="c">32</td><td class="c">서술</td><td>봉인: PCR 값이 같을 때만 그 TPM이 복호화 / 원격 증명: PCR 값에 서명해 외부에 증명 / PCR / 키가 TPM에 묶여 다른 기기에서 못 품</td></tr>
+    <tr><td class="c">33</td><td class="c">실무</td><td>(1) 부트 매니저 (2) 확장 연산만 가능, 해시의 일방향성 (3) 봉인 해제 실패 → 복구 키 요구</td></tr>
+    <tr><td class="c">34</td><td class="c">서술</td><td>Type 1: 하드웨어 위 직접, Type 2: 호스트 OS 위 / 게스트가 격리를 벗어나 하이퍼바이저·호스트·다른 VM 접근 / 패치, 공유 기능 제거, 호스트 분리 등</td></tr>
+  </tbody>
+</table>
+
+</body>
+</html>

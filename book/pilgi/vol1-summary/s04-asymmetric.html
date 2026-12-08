@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>비대칭키 암호 — 1권 요약본</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body class="summary">
+<p class="book-head">1권 요약본 · PART 02 암호학 · SECTION 04</p>
+<h1>비대칭키 암호</h1>
+<p class="lead">공개키(Public Key)로 잠그고 개인키(Private Key)로 연다. 시험은 누구의 어떤 키를 쓰는가, DH(Diffie-Hellman Key Exchange)·RSA(Rivest-Shamir-Adleman) 작은 수 계산, 수학적 기반 분류, 하이브리드 순서 네 군데에서 나온다.</p>
+
+<h2>1. 한 장 지도</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 334" role="img">
+<title>비대칭키 암호 지도: 키 배송 문제의 네 가지 해결책과 수학적 기반 분류, 남은 문제의 해결책</title>
+<defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<rect class="bx-cipher" x="250" y="8" width="220" height="32" rx="6"/><text class="t-c t-b" x="360" y="29">키 배송 문제 (대칭키의 약점)</text>
+<path class="ln" d="M360,40V56M90,56H630M90,56V72M270,56V72M450,56V72M630,56V72"/>
+<rect class="bx" x="10" y="74" width="160" height="64" rx="6"/>
+<text class="t-c t-b" x="90" y="94">사전 공유</text><text class="t-c t-s" x="90" y="114">키 n(n−1)/2개</text><text class="t-c t-s" x="90" y="130">인원 늘면 한계</text>
+<rect class="bx" x="190" y="74" width="160" height="64" rx="6"/>
+<text class="t-c t-b" x="270" y="94">KDC</text><text class="t-c t-s" x="270" y="114">중앙이 세션키 배포</text><text class="t-c t-s" x="270" y="130">단일 장애점</text>
+<rect class="bx-key" x="370" y="74" width="160" height="64" rx="6"/>
+<text class="t-c t-b" x="450" y="94">Diffie-Hellman</text><text class="t-c t-s" x="450" y="114">공개값만 교환</text><text class="t-c t-s" x="450" y="130">중간자 공격에 취약</text>
+<rect class="bx-key" x="550" y="74" width="160" height="64" rx="6"/>
+<text class="t-c t-b" x="630" y="94">공개키 암호</text><text class="t-c t-s" x="630" y="114">키 2n개 · 느림</text><text class="t-c t-s" x="630" y="130">공개키 진위 문제</text>
+<path class="ln" d="M450,138V160M630,138V160M120,160H630M120,160V172M360,160V172M600,160V172"/>
+<text class="t-s" x="130" y="155">수학적 기반으로 분류</text>
+<rect class="bx-plain" x="10" y="174" width="220" height="58" rx="6"/>
+<text class="t-c t-b" x="120" y="197">소인수분해</text><text class="t-c" x="120" y="220">RSA · Rabin</text>
+<rect class="bx-plain" x="250" y="174" width="220" height="58" rx="6"/>
+<text class="t-c t-b" x="360" y="197">이산대수</text><text class="t-c" x="360" y="220">DH · ElGamal · DSA</text>
+<rect class="bx-plain" x="490" y="174" width="220" height="58" rx="6"/>
+<text class="t-c t-b" x="600" y="197">타원곡선 이산대수</text><text class="t-c" x="600" y="220">ECC · ECDH · ECDSA</text>
+<path class="ln" d="M360,232V250M200,250H520"/>
+<path class="ln" d="M200,250V266" marker-end="url(#m1)"/><path class="ln" d="M520,250V266" marker-end="url(#m1)"/>
+<rect class="bx-proc" x="50" y="268" width="300" height="58" rx="6"/>
+<text class="t-c t-b" x="200" y="291">하이브리드 암호</text><text class="t-c t-s" x="200" y="312">속도 해결: 본문 대칭키 + 세션키 공개키</text>
+<rect class="bx-proc" x="370" y="268" width="300" height="58" rx="6"/>
+<text class="t-c t-b" x="520" y="291">PKI (인증서)</text><text class="t-c t-s" x="520" y="312">진위 해결: CA가 공개키 주인을 보증</text>
+</svg>
+<figcaption><b>그림 1</b> 키 배송 문제(Key Distribution Problem) → 네 해결책 → 공개키 알고리즘의 세 계열 → 남은 두 문제(속도·진위)의 해결책.</figcaption>
+</figure>
+
+<div class="key"><strong>공개키 암호(Public-key Cryptography)의 본질 세 줄</strong>
+<ul>
+<li>공개키는 누구에게나 주고, 개인키는 주인만 갖는다. 공개키에서 개인키를 계산하기는 어렵다(일방향 함수[One-way Function]. RSA·Rabin은 트랩도어 일방향 함수[Trapdoor One-way Function]). 안전성은 증명이 아니라 계산적 가정이다.</li>
+<li>키를 미리 나눌 필요가 없다. n명에 키 <b>2n</b>개. 대칭키(Symmetric Key)는 n(n−1)/2개.</li>
+<li>느리고, 공개키가 진짜인지 따로 확인해야 한다. → 하이브리드 암호(Hybrid Cryptosystem)와 PKI(Public Key Infrastructure)가 필요하다.</li>
+</ul></div>
+
+<h2>2. 누구의 어떤 키를 쓰나</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 246" role="img">
+<title>암호화와 전자서명에서 쓰는 키의 방향</title>
+<defs><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<text class="t-b" x="20" y="18">암호화 (기밀성) — 받는 사람의 키 쌍</text>
+<rect class="bx-plain" x="20" y="28" width="80" height="34" rx="5"/><text class="t-c" x="60" y="50">평문</text>
+<rect class="bx-proc" x="140" y="28" width="110" height="34" rx="5"/><text class="t-c t-b" x="195" y="50">암호화</text>
+<rect class="bx-cipher" x="290" y="28" width="100" height="34" rx="5"/><text class="t-c" x="340" y="50">암호문</text>
+<rect class="bx-proc" x="430" y="28" width="110" height="34" rx="5"/><text class="t-c t-b" x="485" y="50">복호화</text>
+<rect class="bx-plain" x="580" y="28" width="80" height="34" rx="5"/><text class="t-c" x="620" y="50">평문</text>
+<path class="ln" d="M100,45H138" marker-end="url(#m2)"/><path class="ln" d="M250,45H288" marker-end="url(#m2)"/><path class="ln" d="M390,45H428" marker-end="url(#m2)"/><path class="ln" d="M540,45H578" marker-end="url(#m2)"/>
+<rect class="bx-key" x="135" y="84" width="120" height="28" rx="5"/><text class="t-c" x="195" y="103">수신자 공개키</text>
+<rect class="bx-key" x="425" y="84" width="120" height="28" rx="5"/><text class="t-c" x="485" y="103">수신자 개인키</text>
+<path class="ln" d="M195,84V64" marker-end="url(#m2)"/><path class="ln" d="M485,84V64" marker-end="url(#m2)"/>
+<path class="ln-dash" d="M10,128H710"/>
+<text class="t-b" x="20" y="148">전자서명 (인증 · 무결성 · 부인방지) — 보내는 사람의 키 쌍</text>
+<rect class="bx-plain" x="20" y="158" width="80" height="34" rx="5"/><text class="t-c" x="60" y="180">메시지</text>
+<rect class="bx-proc" x="140" y="158" width="110" height="34" rx="5"/><text class="t-c t-b" x="195" y="180">서명 생성</text>
+<rect class="bx-note" x="290" y="158" width="100" height="34" rx="5"/><text class="t-c t-s" x="340" y="179">메시지 + 서명</text>
+<rect class="bx-proc" x="430" y="158" width="110" height="34" rx="5"/><text class="t-c t-b" x="485" y="180">서명 검증</text>
+<rect class="bx-plain" x="580" y="158" width="80" height="34" rx="5"/><text class="t-c" x="620" y="180">유효 / 무효</text>
+<path class="ln" d="M100,175H138" marker-end="url(#m2)"/><path class="ln" d="M250,175H288" marker-end="url(#m2)"/><path class="ln" d="M390,175H428" marker-end="url(#m2)"/><path class="ln" d="M540,175H578" marker-end="url(#m2)"/>
+<rect class="bx-key" x="135" y="214" width="120" height="28" rx="5"/><text class="t-c" x="195" y="233">송신자 개인키</text>
+<rect class="bx-key" x="425" y="214" width="120" height="28" rx="5"/><text class="t-c" x="485" y="233">송신자 공개키</text>
+<path class="ln" d="M195,214V194" marker-end="url(#m2)"/><path class="ln" d="M485,214V194" marker-end="url(#m2)"/>
+</svg>
+<figcaption><b>그림 2</b> "주인만 열 수 있다"가 암호화(Encryption), "주인만 만들 수 있다"가 서명. 누구도 남의 개인키는 쓰지 않는다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>해결책</th><th>방법</th><th>남는 문제</th></tr></thead>
+<tbody>
+<tr><th>사전 공유</th><td>안전한 경로로 미리 전달</td><td>n(n−1)/2개, 규모가 커지면 불가능</td></tr>
+<tr><th>KDC</th><td>각자 KDC(Key Distribution Center)와 키 1개 공유(KDC는 n개 보관), 통신 때 KDC가 세션키(Session Key) 생성·배포</td><td>KDC가 모든 키를 앎, 병목·단일 장애점(SPOF, Single Point of Failure)</td></tr>
+<tr><th>Diffie-Hellman</th><td>공개값만 교환하고 각자 같은 비밀값 계산</td><td>상대 인증 없음 → 중간자 공격(MITM, Man-in-the-Middle Attack)</td></tr>
+<tr><th>공개키 암호</th><td>수신자 공개키로 세션키를 암호화해 전달</td><td>느림, 공개키 진위 확인 필요</td></tr>
+</tbody>
+</table>
+
+<h2>3. Diffie-Hellman 키 교환</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img">
+<title>Diffie-Hellman 키 교환 예: p 23, g 5, a 6, b 15일 때 공유 비밀은 2</title>
+<defs><marker id="m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<text class="t-c t-b" x="360" y="18">공개: p = 23, g = 5</text>
+<rect class="bx-plain" x="20" y="28" width="220" height="50" rx="6"/>
+<text class="t-c t-b" x="130" y="48">Alice 비밀 a = 6</text><text class="t-c" x="130" y="68">A = 5^6 mod 23 = 8</text>
+<rect class="bx-plain" x="480" y="28" width="220" height="50" rx="6"/>
+<text class="t-c t-b" x="590" y="48">Bob 비밀 b = 15</text><text class="t-c" x="590" y="68">B = 5^15 mod 23 = 19</text>
+<text class="t-c" x="360" y="38">A = 8</text><path class="ln" d="M240,44H478" marker-end="url(#m3)"/>
+<path class="ln" d="M480,66H242" marker-end="url(#m3)"/><text class="t-c" x="360" y="84">B = 19</text>
+<path class="ln" d="M130,78V102" marker-end="url(#m3)"/><path class="ln" d="M590,78V102" marker-end="url(#m3)"/>
+<rect class="bx-key" x="20" y="104" width="220" height="50" rx="6"/>
+<text class="t-c t-b" x="130" y="124">K = B^a mod p</text><text class="t-c" x="130" y="144">19^6 mod 23 = 2</text>
+<rect class="bx-key" x="480" y="104" width="220" height="50" rx="6"/>
+<text class="t-c t-b" x="590" y="124">K = A^b mod p</text><text class="t-c" x="590" y="144">8^15 mod 23 = 2</text>
+<rect class="bx-note" x="255" y="104" width="210" height="50" rx="6"/>
+<text class="t-c t-s" x="360" y="124">도청자가 아는 것: p, g, A, B</text><text class="t-c t-s" x="360" y="142">a, b를 구하려면 이산대수</text>
+<rect class="bx-cipher" x="20" y="174" width="680" height="68" rx="6"/>
+<text class="t-c t-bad" x="360" y="195">중간자 공격 — 상대 인증이 없다</text>
+<text class="t-c t-s" x="360" y="215">공격자가 A와 B를 자기 값으로 바꿔치기 → 양쪽과 서로 다른 키를 따로 공유</text>
+<text class="t-c t-s" x="360" y="232">대책: 교환하는 공개값에 전자서명 · 인증서를 붙여 상대를 인증</text>
+</svg>
+<figcaption><b>그림 3</b> 키를 보내지 않고 키를 만든다. (g^a)^b = (g^b)^a. 수동적 도청(Eavesdropping)에는 안전, 능동적 바꿔치기에는 취약.</figcaption>
+</figure>
+
+<h2>4. RSA</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 230" role="img">
+<title>RSA 예: p 3, q 11, e 3, d 7에서 평문 4는 암호문 31이 되고 다시 4로 복호화된다</title>
+<defs><marker id="m4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<rect class="bx" x="10" y="8" width="250" height="214" rx="8"/>
+<text class="t-b" x="24" y="30">① 키 생성</text>
+<text x="24" y="54">p = 3, q = 11 (비밀)</text>
+<text x="24" y="76">n = p × q = 33</text>
+<text x="24" y="98">φ(n) = 2 × 10 = 20</text>
+<text x="24" y="120">e = 3 (20과 서로소)</text>
+<text x="24" y="142">d = 7 (e·d mod 20 = 1)</text>
+<rect class="bx-plain" x="22" y="154" width="226" height="26" rx="5"/><text class="t-c" x="135" y="172">공개키 (n, e) = (33, 3)</text>
+<rect class="bx-key" x="22" y="188" width="226" height="26" rx="5"/><text class="t-c" x="135" y="206">개인키 d = 7</text>
+<rect class="bx" x="280" y="8" width="205" height="214" rx="8"/>
+<text class="t-b" x="294" y="30">② 암호화 (공개키)</text>
+<rect class="bx-plain" x="300" y="44" width="165" height="30" rx="5"/><text class="t-c" x="382" y="64">M = 4</text>
+<path class="ln" d="M382,74V90" marker-end="url(#m4)"/>
+<rect class="bx-proc" x="300" y="92" width="165" height="46" rx="5"/><text class="t-c t-b" x="382" y="111">C = M^e mod n</text><text class="t-c t-s" x="382" y="129">4^3 = 64, 64 mod 33</text>
+<path class="ln" d="M382,138V158" marker-end="url(#m4)"/>
+<rect class="bx-cipher" x="300" y="160" width="165" height="30" rx="5"/><text class="t-c" x="382" y="180">C = 31</text>
+<rect class="bx" x="505" y="8" width="205" height="214" rx="8"/>
+<text class="t-b" x="519" y="30">③ 복호화 (개인키)</text>
+<rect class="bx-cipher" x="525" y="44" width="165" height="30" rx="5"/><text class="t-c" x="607" y="64">C = 31</text>
+<path class="ln" d="M607,74V90" marker-end="url(#m4)"/>
+<rect class="bx-proc" x="525" y="92" width="165" height="46" rx="5"/><text class="t-c t-b" x="607" y="111">M = C^d mod n</text><text class="t-c t-s" x="607" y="129">31^7 mod 33</text>
+<path class="ln" d="M607,138V158" marker-end="url(#m4)"/>
+<rect class="bx-plain" x="525" y="160" width="165" height="30" rx="5"/><text class="t-c" x="607" y="180">M = 4</text>
+<text class="t-c t-s" x="382" y="210">법은 n</text><text class="t-c t-s" x="607" y="210">법은 n · d 구할 때만 φ(n)</text>
+</svg>
+<figcaption><b>그림 4</b> p, q → n → φ(n) → e → d. 31 ≡ −2 (mod 33)이므로 (−2)^7 = −128 ≡ 4.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>RSA 공격</th><th>내용</th><th>대책</th></tr></thead>
+<tbody>
+<tr><th>소인수분해</th><td><b>n</b>을 p, q로 분해 → φ(n) → d</td><td>n을 2048비트 이상으로</td></tr>
+<tr><th>공통 법(Common Modulus, 공통 모듈러스)</th><td>여러 사용자가 같은 n, 다른 e 사용</td><td>사용자마다 n을 따로 생성</td></tr>
+<tr><th>작은 지수</th><td>패딩(Padding) 없이 M<sup>e</sup> &lt; n이면 e제곱근으로 평문(Plaintext) 복구</td><td>e = 65537, 패딩 적용</td></tr>
+<tr><th>선택 암호문</th><td>E(M<sub>1</sub>)·E(M<sub>2</sub>) = E(M<sub>1</sub>·M<sub>2</sub>) 곱셈 성질 악용</td><td><b>OAEP(Optimal Asymmetric Encryption Padding)</b></td></tr>
+<tr><th>부채널(타이밍)</th><td>연산 시간·전력으로 d 추정</td><td>블라인딩(Blinding), 상수 시간 구현(Constant-time Implementation)</td></tr>
+</tbody>
+</table>
+<div class="tip"><strong>OAEP 한 줄</strong>암호화 전에 난수 + 해시 기반 마스크로 평문을 섞는 패딩. 같은 평문도 매번 다른 암호문(Ciphertext)이 되고, 변형된 암호문은 복호화(Decryption) 때 걸러진다. 암호화용 = OAEP, 서명용 = PSS.</div>
+
+<h2>5. 알고리즘 한 줄 비교</h2>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>알고리즘</th><th>수학적 기반</th><th>용도</th><th>기억할 특징</th></tr></thead>
+<tbody>
+<tr><th>RSA</th><td>소인수분해</td><td>암호화 · 서명 · 키 전송(Key Transport)</td><td>C = M<sup>e</sup> mod n, 사실상 표준, e = 65537</td></tr>
+<tr><th>Rabin</th><td>소인수분해</td><td>암호화</td><td>C = M<sup>2</sup> mod n, 암호화 빠름, 복호화 후보 <b>4개</b>, 소인수분해와 동등함이 증명</td></tr>
+<tr><th>Diffie-Hellman</th><td>이산대수</td><td><b>키 합의(Key Agreement) 전용</b></td><td>최초의 공개키 방식, 인증 없음 → 중간자 공격</td></tr>
+<tr><th>ElGamal</th><td>이산대수</td><td>암호화 · 서명</td><td>매번 난수 사용, 암호문이 평문의 <b>약 2배</b></td></tr>
+<tr><th>DSA</th><td>이산대수</td><td><b>서명 전용</b></td><td>ElGamal 서명 계열을 개량</td></tr>
+<tr><th>ECC</th><td>타원곡선 이산대수</td><td>키 합의(ECDH[Elliptic Curve Diffie-Hellman]) · 서명(ECDSA[Elliptic Curve Digital Signature Algorithm]) · 암호화</td><td><b>짧은 키</b>, 모바일 · IoT · 스마트카드(Smart Card)에 유리</td></tr>
+<tr><th>배낭 암호</th><td>부분집합 합</td><td>암호화</td><td>초증가 수열(Superincreasing Sequence)이 개인키, <b>해독되어 사용 안 함</b></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>6. 대칭키 대 공개키</h2>
+<table>
+<thead><tr><th>구분</th><th>대칭키 암호</th><th>공개키 암호</th></tr></thead>
+<tbody>
+<tr><th>키</th><td>암호화 키 = 복호화 키</td><td>공개키 ≠ 개인키 (한 쌍)</td></tr>
+<tr><th>n명일 때 키 수</th><td>n(n−1)/2</td><td>2n</td></tr>
+<tr><th>속도</th><td>빠름</td><td>느림 (수백 배 이상)</td></tr>
+<tr><th>같은 강도의 키 길이</th><td>짧음 (128비트)</td><td>김 (RSA 3072비트)</td></tr>
+<tr><th>약점</th><td>키 배송 문제</td><td>공개키 진위 문제</td></tr>
+<tr><th>부인방지</th><td>어려움</td><td>전자서명(Digital Signature)으로 가능</td></tr>
+<tr><th>주 용도</th><td>본문(대용량) 암호화</td><td>키 전송 · 전자서명</td></tr>
+</tbody>
+</table>
+
+<table>
+<thead><tr><th class="c">보안 강도</th><th class="c">대칭키</th><th class="c">RSA · DH</th><th class="c">ECC</th></tr></thead>
+<tbody>
+<tr><td class="c">80비트</td><td class="c">2키 3DES(Triple DES[Data Encryption Standard])</td><td class="c">1024</td><td class="c">160</td></tr>
+<tr><td class="c"><b>112비트</b></td><td class="c">3키 3DES(신규 암호화는 2023년 이후 금지)</td><td class="c"><b>2048</b></td><td class="c"><b>224</b></td></tr>
+<tr><td class="c"><b>128비트</b></td><td class="c">AES(Advanced Encryption Standard)-128</td><td class="c"><b>3072</b></td><td class="c"><b>256</b></td></tr>
+<tr><td class="c">192비트</td><td class="c">AES-192</td><td class="c">7680</td><td class="c">384</td></tr>
+<tr><td class="c">256비트</td><td class="c">AES-256</td><td class="c">15360</td><td class="c">512</td></tr>
+</tbody>
+</table>
+<div class="trap"><strong>키 길이 표는 고전 컴퓨터 기준</strong>시험은 이 표로 답한다(2048 = 2030년까지, 3072 = 그 이후). 양자 컴퓨터 대비로 NIST는 RSA·DH·ECC를 키 길이와 상관없이 2030년 이후 사용 자제, 2035년 이후 사용 금지하고 양자 내성 암호(PQC, Post-Quantum Cryptography. 2024년 ML-KEM·ML-DSA·SLH-DSA 표준 확정)로 옮길 계획이다. ECC 512는 "512 이상", 실제 곡선은 P-521.</div>
+
+<h2>7. 하이브리드 암호</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 240" role="img">
+<title>하이브리드 암호의 송신과 수신 순서</title>
+<defs><marker id="m5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<text class="t-c t-b" x="220" y="18">송신자</text><text class="t-c t-b" x="590" y="18">수신자</text>
+<path class="ln-dash" d="M450,6V234"/>
+<rect class="bx-plain" x="20" y="30" width="90" height="34" rx="5"/><text class="t-c" x="65" y="52">메시지</text>
+<path class="ln" d="M110,47H148" marker-end="url(#m5)"/>
+<rect class="bx-proc" x="150" y="30" width="110" height="34" rx="5"/><text class="t-c t-b" x="205" y="52">② 대칭 암호화</text>
+<path class="ln" d="M260,47H298" marker-end="url(#m5)"/>
+<rect class="bx-cipher" x="300" y="30" width="120" height="34" rx="5"/><text class="t-c" x="360" y="52">암호화된 메시지</text>
+<rect class="bx-key" x="150" y="110" width="110" height="34" rx="5"/><text class="t-c t-b" x="205" y="132">① 세션키</text>
+<text class="t-s" x="20" y="124">난수로 생성</text><text class="t-s" x="20" y="140">한 번만 사용</text>
+<path class="ln" d="M205,110V66" marker-end="url(#m5)"/><path class="ln" d="M205,144V188" marker-end="url(#m5)"/>
+<rect class="bx-key" x="10" y="190" width="104" height="34" rx="5"/><text class="t-c t-s" x="62" y="211">수신자 공개키</text>
+<path class="ln" d="M114,207H148" marker-end="url(#m5)"/>
+<rect class="bx-proc" x="150" y="190" width="110" height="34" rx="5"/><text class="t-c t-b" x="205" y="212">③ 공개키 암호화</text>
+<path class="ln" d="M260,207H298" marker-end="url(#m5)"/>
+<rect class="bx-cipher" x="300" y="190" width="120" height="34" rx="5"/><text class="t-c" x="360" y="212">암호화된 세션키</text>
+<path class="ln" d="M420,47H478" marker-end="url(#m5)"/><path class="ln" d="M420,207H478" marker-end="url(#m5)"/>
+<text class="t-c t-s" x="360" y="124">④ 두 값을</text><text class="t-c t-s" x="360" y="140">함께 전송</text>
+<rect class="bx-proc" x="480" y="190" width="110" height="34" rx="5"/><text class="t-c t-b" x="535" y="212">⑤ 공개키 복호화</text>
+<rect class="bx-key" x="610" y="190" width="104" height="34" rx="5"/><text class="t-c t-s" x="662" y="211">수신자 개인키</text>
+<path class="ln" d="M610,207H592" marker-end="url(#m5)"/>
+<path class="ln" d="M535,190V146" marker-end="url(#m5)"/>
+<rect class="bx-key" x="495" y="110" width="80" height="34" rx="5"/><text class="t-c t-b" x="535" y="132">세션키</text>
+<path class="ln" d="M535,110V66" marker-end="url(#m5)"/>
+<rect class="bx-proc" x="480" y="30" width="110" height="34" rx="5"/><text class="t-c t-b" x="535" y="52">⑥ 대칭 복호화</text>
+<path class="ln" d="M590,47H628" marker-end="url(#m5)"/>
+<rect class="bx-plain" x="630" y="30" width="80" height="34" rx="5"/><text class="t-c" x="670" y="52">메시지</text>
+</svg>
+<figcaption><b>그림 5</b> 본문은 빠른 대칭키로, 짧은 세션키만 공개키로. 강도는 대칭키 · 공개키 · 난수 생성기 중 가장 약한 것이 정한다.</figcaption>
+</figure>
+
+<h2>8. 공개키의 진위와 중간자 공격</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 212" role="img">
+<title>공개키 바꿔치기 중간자 공격과 인증서를 이용한 대책</title>
+<defs>
+<marker id="m6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ah"/></marker>
+<marker id="m6b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ah-bad"/></marker>
+</defs>
+<rect class="bx-plain" x="20" y="8" width="140" height="32" rx="5"/><text class="t-c t-b" x="90" y="29">Alice (송신)</text>
+<rect class="bx-cipher" x="290" y="8" width="140" height="32" rx="5"/><text class="t-c t-b" x="360" y="29">Mallory</text>
+<rect class="bx-plain" x="560" y="8" width="140" height="32" rx="5"/><text class="t-c t-b" x="630" y="29">Bob (수신)</text>
+<path class="ln-dash" d="M90,40V140M360,40V140M630,40V140"/>
+<text class="t-c t-s" x="495" y="64">① Bob의 공개키</text>
+<path class="ln" d="M630,72H362" marker-end="url(#m6)"/>
+<text class="t-c t-bad" x="225" y="64">② 공격자 공개키로 교체</text>
+<path class="ln-bad" d="M360,72H92" marker-end="url(#m6b)"/>
+<text class="t-c t-s" x="225" y="110">③ 받은 공개키로 암호화한 문서</text>
+<path class="ln" d="M90,118H358" marker-end="url(#m6)"/>
+<text class="t-c t-bad" x="495" y="110">④ 읽고 Bob 공개키로 재암호화</text>
+<path class="ln-bad" d="M360,118H628" marker-end="url(#m6b)"/>
+<rect class="bx-proc" x="20" y="150" width="680" height="54" rx="6"/>
+<text class="t-c t-b" x="360" y="171">대책: 공개키 인증서 (PKI)</text>
+<text class="t-c t-s" x="360" y="192">CA가 신원 + 공개키에 자기 개인키로 서명 → 받는 쪽은 CA의 공개키로 검증해 주인을 확인</text>
+</svg>
+<figcaption><b>그림 6</b> 알고리즘은 깨지지 않았다. 공개키가 누구 것인지 확인하지 못한 것이 원인이며 키 길이와 무관하다.</figcaption>
+</figure>
+
+<h2>9. 숫자 암기 카드</h2>
+<div class="cards">
+<div class="card"><h4>키 개수</h4><ul>
+<li>대칭키 n(n−1)/2, 공개키 2n</li>
+<li>10명: 45 대 20 · 50명: 1,225 대 100</li>
+<li>100명: 4,950 대 200</li>
+<li>한 명 추가: 대칭키 +n개, 공개키 +2개</li>
+</ul></div>
+<div class="card"><h4>Diffie-Hellman 계산</h4><ul>
+<li>A = g<sup>a</sup> mod p, B = g<sup>b</sup> mod p</li>
+<li>K = B<sup>a</sup> mod p = A<sup>b</sup> mod p</li>
+<li>p=23, g=5, a=6, b=15 → A=8, B=19, K=2</li>
+<li>g<sup>a+b</sup>가 아니라 g<sup>ab</sup></li>
+</ul></div>
+<div class="card"><h4>RSA 계산</h4><ul>
+<li>φ(n) = (p−1)(q−1)</li>
+<li>e·d ≡ 1 (mod <b>φ(n)</b>)</li>
+<li>C = M<sup>e</sup> mod n, M = C<sup>d</sup> mod n</li>
+<li>p=3, q=11, e=3 → d=7, M=4 → C=31</li>
+</ul></div>
+<div class="card"><h4>동등 보안 강도</h4><ul>
+<li>112비트: RSA 2048 · ECC(Elliptic Curve Cryptography) 224</li>
+<li>128비트: RSA 3072 · ECC 256</li>
+<li>256비트: RSA 15360 · ECC 512</li>
+<li>ECC 키 ≈ 보안 강도(Security Strength) × 2</li>
+</ul></div>
+<div class="card"><h4>수학적 기반</h4><ul>
+<li>소인수분해: RSA · Rabin</li>
+<li>이산대수: DH · ElGamal · DSA(Digital Signature Algorithm)</li>
+<li>타원곡선: ECC · ECDH · ECDSA</li>
+<li>부분집합 합: 배낭 암호(Knapsack Cryptosystem, 해독됨)</li>
+</ul></div>
+<div class="card"><h4>특징 숫자</h4><ul>
+<li>Rabin 복호화 후보 4개</li>
+<li>ElGamal 암호(ElGamal Cryptosystem): 암호문 약 2배</li>
+<li>RSA 공개 지수(Public Exponent) 65537 = 2<sup>16</sup> + 1</li>
+<li>RSA 최소 권고 2048비트</li>
+</ul></div>
+</div>
+
+<h2>10. 시험 함정 TOP 10</h2>
+<div class="trap"><strong>1. 암호화에 송신자 개인키?</strong>기밀성(Confidentiality)은 수신자 공개키로 암호화 → 수신자 개인키로 복호화. 송신자 개인키를 쓰는 것은 서명이다.</div>
+<div class="trap"><strong>2. 공개키 방식의 키 개수는 n개?</strong>키 쌍(Key Pair)은 n쌍, 키는 2n개. 대칭키 n(n−1)/2에서 2로 나누는 것을 빼먹은 n(n−1)도 단골 오답.</div>
+<div class="trap"><strong>3. DH는 인증도 해 준다?</strong>인증이 없어서 중간자 공격에 취약하다. 암호화 알고리즘도 아니다. 키 합의 전용이다.</div>
+<div class="trap"><strong>4. DH 공유 비밀(Shared Secret)은 g<sup>a+b</sup>?</strong>g<sup>ab</sup> mod p이다. 선지에는 A, B 값 자체와 g<sup>a+b</sup>가 오답으로 섞여 나온다.</div>
+<div class="trap"><strong>5. 중간자 공격은 이산대수를 풀어서 한다?</strong>수학은 깨지지 않았다. 원인은 인증 부재이고, 키 길이를 늘려도 막지 못한다. 대책은 서명·인증서(Public-key Certificate).</div>
+<div class="trap"><strong>6. e·d ≡ 1 (mod n)?</strong>법은 φ(n)이다. 암호화·복호화의 법만 n이다. 소인수분해 대상도 e가 아니라 n이다.</div>
+<div class="trap"><strong>7. 수학적 기반 바꿔치기</strong>ElGamal·DSA를 소인수분해로, Rabin을 이산대수로 바꿔 놓는다. EC가 붙으면 무조건 타원곡선.</div>
+<div class="trap"><strong>8. 공개키 암호가 키도 짧다?</strong>같은 강도에서 공개키 쪽이 훨씬 길다. 다만 공개키 암호끼리 비교하면 ECC가 RSA보다 훨씬 짧다.</div>
+<div class="trap"><strong>9. 하이브리드에서 본문을 공개키로?</strong>본문은 세션키(대칭키)로, 세션키를 수신자 공개키로 암호화한다. 수신 쪽은 세션키 복호화가 먼저다.</div>
+<div class="trap"><strong>10. OAEP와 PSS, Rabin과 ElGamal 뒤섞기</strong>OAEP = 암호화 패딩, PSS = 서명 패딩. Rabin = 후보 4개, ElGamal = 암호문 2배.</div>
+</body>
+</html>

@@ -2,7 +2,7 @@
 """GLOSSARY.tsv 용어의 첫 등장 원어 병기와 옛 표기를 검사한다. 원고는 고치지 않는다.
 
 사용: python3 -I book/tools/check_terms.py [--summary] [--all] [파일...]
-  인자가 없으면 book/vol1-summary/*.html, book/vol2-concepts/*.html 전부.
+  인자가 없으면 book/pilgi/vol1-summary/*.html, book/pilgi/vol2-concepts/*.html, book/silgi/**/*.html 전부.
   --summary  파일별 표만 출력.
   --all      한 글자·두 글자 표제어/이칭도 검사(일반어 오탐이 늘어난다).
   --max N    상세 줄 번호를 용어마다 N개까지(기본 6). --parens에서는 파일마다 N건(기본 6, 0이면 전부).
@@ -515,8 +515,8 @@ def main(argv):
     if args:
         files = [Path(a) for a in args]
     else:
-        files = [f for d in ("vol1-summary", "vol2-concepts")
-                 for f in sorted((ROOT / d).glob("*.html"))
+        files = [f for d in ("pilgi/vol1-summary", "pilgi/vol2-concepts", "silgi")
+                 for f in sorted((ROOT / d).rglob("*.html"))
                  if not f.name.startswith(".")]   # ._ 파일(AppleDouble) 제외
     if "--splits" in argv:
         return splits_main(files, maxn)

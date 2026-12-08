@@ -1,0 +1,1747 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>네트워크 공격 — 정보보안기사 2권 개념+문제집</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+
+<p class="book-head">2권 개념+문제집 · PART 05 네트워크 보안 · SECTION 19</p>
+<h1>네트워크 공격</h1>
+<p class="lead">네트워크 공격은 대부분 프로토콜이 "상대가 정직하다"고 가정한 자리를 파고든다. TCP(Transmission Control Protocol)는 플래그 조합에 정해진 대로 답하고, ARP(Address Resolution Protocol)는 요청하지 않은 응답도 믿고, IP는 출발지 주소를 검증하지 않으며, UDP(User Datagram Protocol)는 연결 없이 응답을 돌려준다. 이 장은 그 가정 하나하나가 스캐닝, 스니핑(Sniffing), 스푸핑(Spoofing), 세션 하이재킹(Session Hijacking), DoS(Denial of Service)·DDoS(Distributed Denial of Service)로 어떻게 이어지는지를 패킷(Packet) 흐름도로 따라가고, 각 공격을 패킷 덤프와 로그에서 알아보는 방법과 막는 방법을 정리한다. 프로토콜 헤더와 포트 번호는 SECTION 18, 방화벽(Firewall)·IDS(Intrusion Detection System)의 룰은 SECTION 20, 악성코드(Malware)와 봇넷(Botnet)의 분류는 SECTION 13에서 다룬다.</p>
+
+<nav class="toc">
+<strong>이 장의 순서</strong>
+<ol>
+<li><a href="#s1">네트워크 공격의 큰 그림</a></li>
+<li><a href="#s2">스캐닝</a></li>
+<li><a href="#s3">스니핑과 탐지</a></li>
+<li><a href="#s4">스푸핑: ARP · IP · DNS · ICMP 리다이렉트</a></li>
+<li><a href="#s5">세션 하이재킹</a></li>
+<li><a href="#s6">DoS 공격</a></li>
+<li><a href="#s7">반사·증폭 공격</a></li>
+<li><a href="#s8">DDoS와 봇넷 대응</a></li>
+<li><a href="#s9">한눈에 정리</a></li>
+</ol>
+</nav>
+
+<!-- ====================================================== 1 -->
+<h2 id="s1">1. 네트워크 공격의 큰 그림</h2>
+
+<figure class="fig">
+<svg viewBox="0 0 720 232" role="img" aria-labelledby="f1t" xmlns="http://www.w3.org/2000/svg"><title id="f1t">네트워크 공격의 단계와 위협받는 보안 목표</title><defs><marker id="a19-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="22" class="t-c t-b">공격자가 밟는 순서</text>
+<rect x="10" y="40" width="128" height="56" rx="6" class="bx-note"/><text x="74" y="64" class="t-c t-b">정찰</text><text x="74" y="84" class="t-c t-s">풋프린팅</text>
+<rect x="153" y="40" width="128" height="56" rx="6" class="bx-note"/><text x="217" y="64" class="t-c t-b">스캐닝</text><text x="217" y="84" class="t-c t-s">열린 포트·서비스</text>
+<rect x="296" y="40" width="128" height="56" rx="6" class="bx-cipher"/><text x="360" y="64" class="t-c t-b">스니핑</text><text x="360" y="84" class="t-c t-s">트래픽 엿보기</text>
+<rect x="439" y="40" width="128" height="56" rx="6" class="bx-cipher"/><text x="503" y="64" class="t-c t-b">스푸핑·하이재킹</text><text x="503" y="84" class="t-c t-s">신분 위장·가로채기</text>
+<rect x="582" y="40" width="128" height="56" rx="6" class="bx-cipher"/><text x="646" y="64" class="t-c t-b">DoS · DDoS</text><text x="646" y="84" class="t-c t-s">서비스 마비</text>
+<path d="M138 68 L151 68" class="ln" marker-end="url(#a19-1)"/>
+<path d="M281 68 L294 68" class="ln" marker-end="url(#a19-1)"/>
+<path d="M424 68 L437 68" class="ln" marker-end="url(#a19-1)"/>
+<path d="M567 68 L580 68" class="ln" marker-end="url(#a19-1)"/>
+<text x="10" y="122" class="t-s">위협받는 목표</text>
+<rect x="10" y="132" width="271" height="40" rx="6" class="bx"/><text x="145" y="157" class="t-c">공격 준비 (정보 수집)</text>
+<rect x="296" y="132" width="128" height="40" rx="6" class="bx-key"/><text x="360" y="157" class="t-c t-b">기밀성</text>
+<rect x="439" y="132" width="128" height="40" rx="6" class="bx-key"/><text x="503" y="157" class="t-c t-b">무결성·인증</text>
+<rect x="582" y="132" width="128" height="40" rx="6" class="bx-key"/><text x="646" y="157" class="t-c t-b">가용성</text>
+<text x="360" y="198" class="t-c t-s">수동적 공격: 스니핑(도청), 트래픽 분석</text>
+<text x="360" y="218" class="t-c t-s">능동적 공격: 스캐닝, 스푸핑, 세션 하이재킹, DoS·DDoS (패킷을 만들어 보낸다)</text>
+</svg>
+<figcaption><b>그림 19-1</b> 네트워크 공격의 일반적인 순서. 앞 단계에서 모은 정보가 뒤 단계의 공격 대상을 정한다.</figcaption>
+</figure>
+
+<p>네트워크 공격은 따로 노는 기법의 목록처럼 보이지만 실제로는 하나의 흐름 위에 있다. 공격자는 먼저 대상 조직의 도메인, IP 대역, 공개된 서버를 조사하고(정찰, footprinting), 살아 있는 호스트와 열린 포트를 찾는다(스캐닝). 같은 네트워크에 발을 들였다면 오가는 패킷을 엿보고(스니핑), 다른 호스트로 위장해 트래픽을 자기 쪽으로 끌어오거나(스푸핑) 이미 인증을 마친 연결을 가로챈다(세션 하이재킹). 목적이 정보 탈취가 아니라 마비라면 서비스 거부(DoS) 공격을 한다.</p>
+
+<table>
+<thead><tr><th>공격</th><th>악용하는 프로토콜의 가정</th><th>주로 위협받는 목표</th><th>수동/능동</th></tr></thead>
+<tbody>
+<tr><td>스캐닝</td><td>TCP·UDP·ICMP(Internet Control Message Protocol)는 받은 패킷에 표준대로 응답한다</td><td>(정보 노출 → 다음 공격 준비)</td><td>능동</td></tr>
+<tr><td>스니핑</td><td>공유 매체에서는 모든 프레임(Frame)이 모든 NIC(Network Interface Card)에 도착한다. 평문(Plaintext) 프로토콜은 내용을 숨기지 않는다</td><td>기밀성(Confidentiality)</td><td>수동</td></tr>
+<tr><td>스푸핑</td><td>ARP·IP·DNS(Domain Name System)는 응답이나 출발지 주소의 진위를 확인하지 않는다</td><td>무결성(Integrity)·인증(기밀성으로 이어짐)</td><td>능동</td></tr>
+<tr><td>세션 하이재킹</td><td>인증은 연결 시작 때 한 번만 한다. 이후에는 순서 번호(SEQ, Sequence Number)만 맞으면 정상 패킷으로 본다</td><td>인증·무결성</td><td>능동</td></tr>
+<tr><td>DoS·DDoS</td><td>요청이 오면 자원을 먼저 할당하고, 출발지를 확인하지 않고 응답한다</td><td>가용성(Availability)</td><td>능동</td></tr>
+</tbody>
+</table>
+
+<div class="tip"><strong>이 장을 읽는 요령</strong>
+공격마다 세 가지를 짝지어 기억한다. ① 어떤 패킷이 오가는가(흐름도), ② 패킷 덤프·로그에서 무엇이 보이는가(탐지 단서), ③ 무엇으로 막는가(대응). 실기 시험은 덤프나 로그를 보여 주고 공격 이름과 대응을 쓰게 하는 형태가 많다.
+</div>
+
+<!-- ====================================================== 2 -->
+<h2 id="s2">2. 스캐닝</h2>
+
+<p>스캐닝(scanning)은 대상 네트워크에서 <strong>살아 있는 호스트</strong>, <strong>열린 포트</strong>, 그 포트에서 돌아가는 <strong>서비스와 버전</strong>, <strong>운영체제</strong>를 알아내는 활동이다. 관리자가 자기 시스템을 점검할 때 쓰는 기법과 공격자가 쓰는 기법은 같다. 차이는 허가 여부뿐이다.</p>
+
+<div class="motive"><strong>왜 등장했나</strong>
+공격자가 알고 싶은 것은 "어느 문이 열려 있는가"이다. 서버 하나에 포트가 65,535개 있으므로 하나씩 접속해 보는 수밖에 없는데, 정상적으로 접속하면(TCP connect) 대상 서비스의 로그에 흔적이 남는다. 그래서 연결을 끝까지 맺지 않는 SYN(Synchronize) 스캔, 방화벽과 로그를 피하려는 FIN(Finish)·NULL·Xmas 스캔(Xmas Scan), 방화벽 규칙을 알아내는 ACK(Acknowledgment) 스캔, 연결 개념이 없는 UDP를 위한 UDP 스캔(UDP Scan)이 차례로 나왔다. 모든 기법의 원리는 같다. <strong>RFC가 정해 둔 "이런 패킷에는 이렇게 답하라"는 규칙을 거꾸로 읽는 것</strong>이다. 남은 문제는 탐지다. 스캔은 짧은 시간에 한 출발지가 여러 포트를 두드리는 모양을 띠므로 IDS가 잡아낸다. 그래서 공격자는 속도를 늦추거나 출발지를 섞는 회피 기법을 덧붙인다.
+</div>
+
+<h3>2.1 호스트 탐색: 누가 살아 있나</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="f2t" xmlns="http://www.w3.org/2000/svg"><title id="f2t">호스트 탐색에 쓰는 탐침과 응답</title><defs><marker id="a19-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a19-2d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="10" width="100" height="32" rx="6" class="bx-note"/><text x="60" y="31" class="t-c t-b">스캐너</text>
+<rect x="400" y="10" width="100" height="32" rx="6" class="bx"/><text x="450" y="31" class="t-c t-b">대상</text>
+<text x="610" y="31" class="t-c t-b">판정</text>
+<path d="M60 42 V250 M450 42 V250" class="ln-thin"/>
+<text x="255" y="64" class="t-c t-m">ICMP Echo Request (type 8)</text>
+<path d="M60 72 H448" class="ln" marker-end="url(#a19-2)"/>
+<text x="255" y="92" class="t-c t-m">ICMP Echo Reply (type 0)</text>
+<path d="M450 100 H62" class="ln" marker-end="url(#a19-2)"/>
+<rect x="530" y="70" width="160" height="30" rx="6" class="bx-plain"/><text x="610" y="90" class="t-c">살아 있음</text>
+<text x="255" y="128" class="t-c t-m">ICMP Echo Request</text>
+<path d="M60 136 H330" class="ln-dash" marker-end="url(#a19-2d)"/>
+<text x="350" y="141" class="t-bad">×</text>
+<rect x="530" y="122" width="160" height="30" rx="6" class="bx"/><text x="610" y="142" class="t-c t-s">꺼짐 또는 ICMP 차단</text>
+<text x="255" y="176" class="t-c t-m">TCP SYN → 443</text>
+<path d="M60 184 H448" class="ln" marker-end="url(#a19-2)"/>
+<text x="255" y="204" class="t-c t-m">SYN/ACK 또는 RST</text>
+<path d="M450 212 H62" class="ln" marker-end="url(#a19-2)"/>
+<rect x="530" y="182" width="160" height="30" rx="6" class="bx-plain"/><text x="610" y="202" class="t-c t-s">어느 쪽이든 살아 있음</text>
+<text x="255" y="244" class="t-c t-s">같은 LAN이면 ARP 요청을 보내 응답 여부로 판정한다(가장 확실하다)</text>
+</svg>
+<figcaption><b>그림 19-2</b> 호스트 탐색(ping sweep). ICMP가 막혀 있어도 TCP 탐침에 RST(Reset)든 SYN/ACK든 돌아오면 호스트는 살아 있다.</figcaption>
+</figure>
+
+<p>여러 IP에 ICMP Echo Request를 차례로 보내 응답하는 호스트를 찾는 것을 <strong>ping sweep</strong>이라 한다. 방화벽이 ICMP를 막는 경우가 많으므로 스캐너는 TCP SYN(443번), TCP ACK(80번), ICMP Timestamp 같은 탐침을 함께 보낸다. 대상이 같은 LAN(Local Area Network)에 있으면 ARP 요청이 가장 확실하다. ARP에 응답하지 않는 호스트는 IP 통신 자체를 할 수 없기 때문이다. nmap은 관리자 권한으로 <code>-sn</code>(포트 스캔[Port Scan] 없이 호스트 탐색만)을 실행하면 이 탐침들을 기본으로 섞어 쓴다.</p>
+
+<h3>2.2 TCP 플래그와 포트의 반응</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 260" role="img" aria-labelledby="f3t" xmlns="http://www.w3.org/2000/svg"><title id="f3t">TCP 플래그 비트와 열린 포트·닫힌 포트의 표준 반응</title><defs><marker id="a19-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="170" y="20" class="t-c t-b">TCP 헤더의 플래그 6비트</text>
+<rect x="20" y="32" width="50" height="34" class="bx"/><text x="45" y="54" class="t-c t-m">URG</text>
+<rect x="70" y="32" width="50" height="34" class="bx"/><text x="95" y="54" class="t-c t-m">ACK</text>
+<rect x="120" y="32" width="50" height="34" class="bx"/><text x="145" y="54" class="t-c t-m">PSH</text>
+<rect x="170" y="32" width="50" height="34" class="bx"/><text x="195" y="54" class="t-c t-m">RST</text>
+<rect x="220" y="32" width="50" height="34" class="bx"/><text x="245" y="54" class="t-c t-m">SYN</text>
+<rect x="270" y="32" width="50" height="34" class="bx"/><text x="295" y="54" class="t-c t-m">FIN</text>
+<text x="20" y="92" class="t-s">URG 긴급 · ACK 확인응답 · PSH 즉시 전달</text>
+<text x="20" y="112" class="t-s">RST 강제 종료 · SYN 연결 시작 · FIN 정상 종료</text>
+<text x="20" y="140" class="t-s">tcpdump 표기: S, S.(SYN/ACK), R, R.(RST/ACK),</text>
+<text x="20" y="158" class="t-s">F, P, U, .(ACK), none(플래그 없음)</text>
+<path d="M350 10 V250" class="ln-dash"/>
+<text x="540" y="20" class="t-c t-b">RFC 793이 정한 반응</text>
+<rect x="370" y="34" width="340" height="64" rx="6" class="bx-plain"/>
+<text x="384" y="54" class="t-b">열린 포트(LISTEN)</text>
+<text x="384" y="74" class="t-s">SYN → SYN/ACK · SYN 없는 패킷 → 무시(응답 없음)</text>
+<text x="384" y="90" class="t-s">단, ACK만 켜진 패킷 → RST</text>
+<rect x="370" y="110" width="340" height="64" rx="6" class="bx-note"/>
+<text x="384" y="134" class="t-b">닫힌 포트(CLOSED)</text>
+<text x="384" y="160" class="t-s">RST가 없는 모든 패킷 → RST로 응답</text>
+<rect x="370" y="186" width="340" height="64" rx="6" class="bx"/>
+<text x="384" y="210" class="t-b">방화벽이 버림(filtered)</text>
+<text x="384" y="236" class="t-s">응답 없음 또는 ICMP 도달 불가(type 3)</text>
+</svg>
+<figcaption><b>그림 19-3</b> 스캔 기법은 모두 이 반응표를 읽는다. 닫힌 포트는 거의 무엇을 받든 RST로 답하고, 열린 포트는 SYN도 ACK도 아닌 이상한 패킷을 조용히 버린다. ACK만 켜진 패킷에는 열린 포트도 RST로 답한다(ACK 스캔[ACK Scan]의 근거).</figcaption>
+</figure>
+
+<p>세 갈래 핸드셰이크와 플래그의 뜻은 SECTION 18에서 보았다. 스캐닝에 필요한 것은 "포트 상태별로 어떤 패킷에 무엇을 돌려주는가"뿐이다. RFC 793(현행 RFC 9293)은 닫힌 포트(CLOSED 상태)가 RST가 아닌 패킷을 받으면 RST를 돌려주고, 열린 포트(LISTEN 상태)는 SYN이 없는 패킷(ACK 제외)을 받으면 버리도록 정했다. 열린 포트가 ACK만 켜진 패킷을 받으면 "엉뚱한 확인응답"이므로 역시 RST로 답한다. 이 몇 줄이 모든 TCP 스캔 기법의 근거이다.</p>
+
+<p>nmap은 스캔 결과를 여섯 가지 상태로 보고한다. <code>open</code>(응용이 연결을 받는다), <code>closed</code>(도달은 하지만 받는 응용이 없다), <code>filtered</code>(필터가 막아 판단 불가), <code>unfiltered</code>(도달은 하지만 열림·닫힘은 모름, ACK 스캔[ACK Scan]), <code>open|filtered</code>(응답이 없어 열림과 필터링을 구별 못함), <code>closed|filtered</code>(idle 스캔에서만 나타남)이다.</p>
+
+<h3>2.3 TCP connect 스캔</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+가장 단순한 방법은 운영체제의 connect() 함수로 실제로 연결을 맺어 보는 것이다. 원시 소켓(raw socket)을 만들 관리자 권한이 필요 없고 결과가 정확하다. 그러나 세 갈래 핸드셰이크를 끝까지 마치므로 대상 응용 프로그램이 연결을 받아들이고, 접속 로그에 스캐너의 IP가 그대로 남는다. 이 흔적을 줄이려는 시도가 SYN 스캔이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 290" role="img" aria-labelledby="f4t" xmlns="http://www.w3.org/2000/svg"><title id="f4t">TCP connect 스캔의 열린 포트와 닫힌 포트 응답</title><defs><marker id="a19-4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="175" y="20" class="t-c t-b">열린 포트 (22/tcp)</text>
+<text x="545" y="20" class="t-c t-b">닫힌 포트 (23/tcp)</text>
+<path d="M360 8 V282" class="ln-dash"/>
+<rect x="10" y="32" width="80" height="30" rx="6" class="bx-note"/><text x="50" y="52" class="t-c">스캐너</text>
+<rect x="260" y="32" width="80" height="30" rx="6" class="bx"/><text x="300" y="52" class="t-c">대상</text>
+<rect x="380" y="32" width="80" height="30" rx="6" class="bx-note"/><text x="420" y="52" class="t-c">스캐너</text>
+<rect x="630" y="32" width="80" height="30" rx="6" class="bx"/><text x="670" y="52" class="t-c">대상</text>
+<path d="M50 62 V214 M300 62 V214 M420 62 V214 M670 62 V214" class="ln-thin"/>
+<text x="175" y="84" class="t-c t-m">SYN</text><path d="M50 92 H298" class="ln" marker-end="url(#a19-4)"/>
+<text x="175" y="118" class="t-c t-m">SYN/ACK</text><path d="M300 126 H52" class="ln" marker-end="url(#a19-4)"/>
+<text x="175" y="152" class="t-c t-m">ACK (연결 성립)</text><path d="M50 160 H298" class="ln" marker-end="url(#a19-4)"/>
+<text x="175" y="186" class="t-c t-m">RST (곧바로 끊음)</text><path d="M50 194 H298" class="ln" marker-end="url(#a19-4)"/>
+<text x="545" y="84" class="t-c t-m">SYN</text><path d="M420 92 H668" class="ln" marker-end="url(#a19-4)"/>
+<text x="545" y="118" class="t-c t-m">RST/ACK</text><path d="M670 126 H422" class="ln" marker-end="url(#a19-4)"/>
+<rect x="115" y="222" width="120" height="30" rx="6" class="bx-proc"/><text x="175" y="242" class="t-c t-b">open</text>
+<rect x="485" y="222" width="120" height="30" rx="6" class="bx-note"/><text x="545" y="242" class="t-c t-b">closed</text>
+<text x="175" y="274" class="t-c t-s">연결이 완성되어 서비스 로그에 남는다</text>
+<text x="545" y="274" class="t-c t-s">커널이 바로 RST/ACK로 거절</text>
+</svg>
+<figcaption><b>그림 19-4</b> TCP connect 스캔(TCP Connect Scan, <code>nmap -sT</code>). 열린 포트에서는 세 갈래 핸드셰이크가 끝까지 이루어진다.</figcaption>
+</figure>
+
+<ul>
+<li>장점: 일반 사용자 권한으로 실행할 수 있고 결과가 정확하다. nmap을 관리자 권한 없이 실행하면 이 방식이 기본이다.</li>
+<li>단점: 연결이 완성되므로 대상 서버의 응용 로그(예: sshd, 웹 서버 접근 로그[Access Log])와 TCP 래퍼(TCP Wrapper) 로그에 기록이 남는다. 패킷 수도 SYN 스캔보다 많아 느리다.</li>
+</ul>
+
+<h3>2.4 TCP SYN 스캔</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+열림·닫힘은 두 번째 패킷(SYN/ACK냐 RST냐)만 보면 이미 알 수 있다. 그렇다면 세 번째 ACK를 보내지 않고 RST로 끊어 버리면 연결이 완성되지 않아 응용 로그에 남지 않는다. 이것이 TCP SYN 스캔(TCP SYN Scan)이다. "반만 연다"는 뜻으로 반개방(half-open) 스캔이라고도 부르고, 로그를 피한다는 점에서 스텔스 스캔(Stealth Scan)의 시작으로 본다. 다만 연결 미완성 패킷은 방화벽·IDS가 잘 기록하므로 오늘날에는 "흔적이 없는" 스캔이 아니라 "응용 로그를 피하는" 스캔일 뿐이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f5t" xmlns="http://www.w3.org/2000/svg"><title id="f5t">SYN 스캔의 열림·닫힘·필터링 응답</title><defs><marker id="a19-5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a19-5d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="120" y="20" class="t-c t-b">열린 포트</text>
+<text x="360" y="20" class="t-c t-b">닫힌 포트</text>
+<text x="600" y="20" class="t-c t-b">방화벽이 버림</text>
+<path d="M240 8 V292 M480 8 V292" class="ln-dash"/>
+<rect x="6" y="32" width="68" height="28" rx="6" class="bx-note"/><text x="40" y="51" class="t-c t-s">스캐너</text>
+<rect x="166" y="32" width="68" height="28" rx="6" class="bx"/><text x="200" y="51" class="t-c t-s">대상</text>
+<rect x="246" y="32" width="68" height="28" rx="6" class="bx-note"/><text x="280" y="51" class="t-c t-s">스캐너</text>
+<rect x="406" y="32" width="68" height="28" rx="6" class="bx"/><text x="440" y="51" class="t-c t-s">대상</text>
+<rect x="486" y="32" width="68" height="28" rx="6" class="bx-note"/><text x="520" y="51" class="t-c t-s">스캐너</text>
+<rect x="646" y="32" width="68" height="28" rx="6" class="bx"/><text x="680" y="51" class="t-c t-s">대상</text>
+<path d="M40 60 V200 M200 60 V200 M280 60 V200 M440 60 V200 M520 60 V200 M680 60 V200" class="ln-thin"/>
+<text x="120" y="84" class="t-c t-m">SYN</text><path d="M40 92 H198" class="ln" marker-end="url(#a19-5)"/>
+<text x="120" y="118" class="t-c t-m">SYN/ACK</text><path d="M200 126 H42" class="ln" marker-end="url(#a19-5)"/>
+<text x="120" y="152" class="t-c t-m">RST</text><path d="M40 160 H198" class="ln" marker-end="url(#a19-5)"/>
+<text x="120" y="188" class="t-c t-s">ACK를 보내지 않는다</text>
+<text x="360" y="84" class="t-c t-m">SYN</text><path d="M280 92 H438" class="ln" marker-end="url(#a19-5)"/>
+<text x="360" y="118" class="t-c t-m">RST/ACK</text><path d="M440 126 H282" class="ln" marker-end="url(#a19-5)"/>
+<text x="566" y="84" class="t-c t-m">SYN</text><path d="M520 92 H614" class="ln-dash" marker-end="url(#a19-5d)"/>
+<rect x="618" y="74" width="16" height="40" class="bx-proc"/>
+<text x="566" y="152" class="t-c t-m">SYN 재전송</text><path d="M520 160 H614" class="ln-dash" marker-end="url(#a19-5d)"/>
+<rect x="618" y="142" width="16" height="40" class="bx-proc"/>
+<text x="600" y="198" class="t-c t-s">응답 없음</text>
+<rect x="60" y="214" width="120" height="30" rx="6" class="bx-proc"/><text x="120" y="234" class="t-c t-b">open</text>
+<rect x="300" y="214" width="120" height="30" rx="6" class="bx-note"/><text x="360" y="234" class="t-c t-b">closed</text>
+<rect x="540" y="214" width="120" height="30" rx="6" class="bx"/><text x="600" y="234" class="t-c t-b">filtered</text>
+<text x="120" y="270" class="t-c t-s">연결 미완성 → 응용 로그 없음</text>
+<text x="360" y="270" class="t-c t-s">connect 스캔과 같다</text>
+<text x="600" y="270" class="t-c t-s">ICMP type 3이 와도 filtered</text>
+</svg>
+<figcaption><b>그림 19-5</b> SYN 스캔(<code>nmap -sS</code>). 열린 포트에서 SYN/ACK를 받자마자 RST로 끊는다. 초록 막대는 패킷을 버리는 방화벽이다.</figcaption>
+</figure>
+
+<ul>
+<li>원시 소켓으로 패킷을 직접 만들어야 하므로 관리자(root) 권한이 필요하다. nmap을 root로 실행하면 기본 스캔이다.</li>
+<li>열린 포트에서 SYN/ACK를 받으면 스캐너가 RST를 보낸다. 대상 쪽에서는 SYN_RECV 상태가 곧 사라지고 응용 프로그램의 accept()까지 가지 않는다.</li>
+<li>방화벽이 SYN을 버리면 응답이 없다. 스캐너는 한두 번 재전송한 뒤 filtered로 판정한다. ICMP 도달 불가(type 3, code 0·1·2·3·9·10·13)가 돌아와도 filtered이다.</li>
+</ul>
+
+<h4>패킷 덤프로 보는 SYN 스캔</h4>
+
+<pre><code>10:02:11.100201 IP 192.168.10.5.53412 &gt; 192.168.10.20.22: Flags [S], seq 1532007, win 1024, options [mss 1460], length 0
+10:02:11.100388 IP 192.168.10.20.22 &gt; 192.168.10.5.53412: Flags [S.], seq 88123001, ack 1532008, win 64240, options [mss 1460], length 0
+10:02:11.100402 IP 192.168.10.5.53412 &gt; 192.168.10.20.22: Flags [R], seq 1532008, win 0, length 0
+10:02:11.100510 IP 192.168.10.5.53412 &gt; 192.168.10.20.23: Flags [S], seq 1532007, win 1024, options [mss 1460], length 0
+10:02:11.100650 IP 192.168.10.20.23 &gt; 192.168.10.5.53412: Flags [R.], seq 0, ack 1532008, win 0, length 0
+10:02:11.100702 IP 192.168.10.5.53412 &gt; 192.168.10.20.80: Flags [S], seq 1532007, win 1024, options [mss 1460], length 0
+10:02:11.100733 IP 192.168.10.5.53412 &gt; 192.168.10.20.443: Flags [S], seq 1532007, win 1024, options [mss 1460], length 0</code></pre>
+
+<ul>
+<li>1행: 192.168.10.5가 22번 포트에 SYN(<code>[S]</code>)을 보낸다. 데이터는 없다(length 0).</li>
+<li>2행: 대상이 SYN/ACK(<code>[S.]</code>)로 답한다. ack 1532008 = 스캐너의 seq + 1. 22번은 <strong>열려 있다</strong>.</li>
+<li>3행: 스캐너가 ACK 대신 RST(<code>[R]</code>)를 보낸다. 연결을 완성하지 않는 SYN 스캔의 결정적 단서이다.</li>
+<li>4~5행: 23번에는 RST/ACK(<code>[R.]</code>)가 돌아온다. <strong>닫힌 포트</strong>이다.</li>
+<li>6~7행: 이 덤프에서는 출발지 포트와 초기 순서 번호(ISN, Initial Sequence Number, seq)가 모든 탐침에서 같고, 짧은 간격으로 목적지 포트만 바뀐다. 정상 클라이언트는 연결마다 출발지 포트와 seq를 새로 고르므로, 이 모양은 스캔 도구가 만든 패킷이라는 강한 단서이다. 다만 도구와 설정에 따라 출발지 포트나 seq가 탐침마다 바뀔 수도 있으므로, 판정의 핵심은 "짧은 간격에 많은 포트로 SYN만 보내고 연결을 완성하지 않는다"는 점이다.</li>
+</ul>
+
+<div class="deep"><strong>심화 — RST의 순서 번호는 어떻게 정해지나</strong>
+<p>TCP 표준은 상태별로 받은 세그먼트(Segment)를 어떻게 처리할지 정해 두었고, RST를 돌려줄 때 그 순서 번호와 확인 응답 번호(Acknowledgment Number)도 정해져 있다. 여기서 세그먼트 길이(SEG.LEN)는 데이터 바이트 수에 SYN과 FIN을 각각 1로 더한 값이다.</p>
+<ul>
+<li><strong>CLOSED(닫힌 포트)</strong>: 받은 세그먼트가 RST이면 버린다. ACK 비트가 꺼져 있으면 <code>seq = 0</code>, <code>ack = SEG.SEQ + SEG.LEN</code>인 RST/ACK로 답한다. ACK 비트가 켜져 있으면 <code>seq = SEG.ACK</code>인 RST(ACK 플래그 없음)로 답한다.</li>
+<li><strong>LISTEN(열린 포트)</strong>: RST는 무시한다. ACK가 켜진 세그먼트에는 <code>seq = SEG.ACK</code>인 RST로 답한다(아직 아무것도 보내지 않았으니 어떤 확인응답도 틀린 것이다). SYN이면 SYN/ACK로 답한다. SYN도 ACK도 RST도 없는 세그먼트(FIN·NULL·Xmas)는 조용히 버린다.</li>
+</ul>
+<p>위 덤프 5행의 <code>[R.] seq 0, ack 1532008</code>은 첫째 규칙 그대로이다. SYN이 길이 1을 차지하므로 1532007 + 1이다. FIN 스캔(FIN Scan)이나 Xmas 스캔에 닫힌 포트가 답한 RST/ACK도 FIN이 1을 차지하므로 ack가 탐침의 seq + 1이 되고, NULL 스캔(NULL Scan)이면 seq + 0이 된다. ACK 스캔에는 포트가 열려 있든 닫혀 있든 둘째 갈래의 RST(<code>seq = 탐침의 ack</code>)가 돌아오므로 ACK 스캔은 열림과 닫힘을 구별하지 못한다. 문제에 덤프가 나오면 이 규칙으로 각 패킷이 어느 상태에서 나온 응답인지 거꾸로 읽을 수 있다.</p>
+</div>
+
+<h3>2.5 FIN · NULL · Xmas 스캔</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+초기의 패킷 필터와 로그 시스템은 연결 요청인 SYN 패킷만 감시했다. 그렇다면 SYN이 아닌 패킷으로 포트 상태를 알아낼 수 있을까? 그림 19-3의 규칙에 따르면 닫힌 포트는 RST로 답하고, 열린 포트는 SYN이 없는 이상한 패킷을 무시한다. 그래서 FIN만, 플래그를 하나도 켜지 않고(NULL), FIN·PSH(Push)·URG(Urgent)를 모두 켜고(Xmas, 크리스마스 트리처럼 불을 다 켰다는 뜻) 보내 보면 "응답이 없으면 열림, RST면 닫힘"을 알 수 있다. 남은 한계는 두 가지다. 응답이 없는 것이 열려서인지 방화벽이 버려서인지 구별할 수 없고, RFC를 따르지 않는 운영체제(Windows 계열 등)는 포트 상태와 관계없이 RST를 보내므로 모든 포트가 닫힌 것으로 나온다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" aria-labelledby="f6t" xmlns="http://www.w3.org/2000/svg"><title id="f6t">FIN, NULL, Xmas 스캔의 플래그와 응답</title><defs><marker id="a19-6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="120" y="20" class="t-s">켜진 플래그</text>
+<text x="157" y="40" class="t-c t-s">URG</text><text x="207" y="40" class="t-c t-s">ACK</text><text x="257" y="40" class="t-c t-s">PSH</text><text x="307" y="40" class="t-c t-s">RST</text><text x="357" y="40" class="t-c t-s">SYN</text><text x="407" y="40" class="t-c t-s">FIN</text>
+<text x="20" y="69" class="t-b">FIN 스캔</text>
+<rect x="132" y="50" width="50" height="28" class="bx"/><rect x="182" y="50" width="50" height="28" class="bx"/><rect x="232" y="50" width="50" height="28" class="bx"/><rect x="282" y="50" width="50" height="28" class="bx"/><rect x="332" y="50" width="50" height="28" class="bx"/><rect x="382" y="50" width="50" height="28" class="bx-cipher"/>
+<text x="157" y="69" class="t-c t-m">0</text><text x="207" y="69" class="t-c t-m">0</text><text x="257" y="69" class="t-c t-m">0</text><text x="307" y="69" class="t-c t-m">0</text><text x="357" y="69" class="t-c t-m">0</text><text x="407" y="69" class="t-c t-m t-b">1</text>
+<text x="20" y="107" class="t-b">NULL 스캔</text>
+<rect x="132" y="88" width="50" height="28" class="bx"/><rect x="182" y="88" width="50" height="28" class="bx"/><rect x="232" y="88" width="50" height="28" class="bx"/><rect x="282" y="88" width="50" height="28" class="bx"/><rect x="332" y="88" width="50" height="28" class="bx"/><rect x="382" y="88" width="50" height="28" class="bx"/>
+<text x="157" y="107" class="t-c t-m">0</text><text x="207" y="107" class="t-c t-m">0</text><text x="257" y="107" class="t-c t-m">0</text><text x="307" y="107" class="t-c t-m">0</text><text x="357" y="107" class="t-c t-m">0</text><text x="407" y="107" class="t-c t-m">0</text>
+<text x="20" y="145" class="t-b">Xmas 스캔</text>
+<rect x="132" y="126" width="50" height="28" class="bx-cipher"/><rect x="182" y="126" width="50" height="28" class="bx"/><rect x="232" y="126" width="50" height="28" class="bx-cipher"/><rect x="282" y="126" width="50" height="28" class="bx"/><rect x="332" y="126" width="50" height="28" class="bx"/><rect x="382" y="126" width="50" height="28" class="bx-cipher"/>
+<text x="157" y="145" class="t-c t-m t-b">1</text><text x="207" y="145" class="t-c t-m">0</text><text x="257" y="145" class="t-c t-m t-b">1</text><text x="307" y="145" class="t-c t-m">0</text><text x="357" y="145" class="t-c t-m">0</text><text x="407" y="145" class="t-c t-m t-b">1</text>
+<text x="450" y="69" class="t-s">nmap -sF · tcpdump [F]</text>
+<text x="450" y="107" class="t-s">nmap -sN · tcpdump [none]</text>
+<text x="450" y="145" class="t-s">nmap -sX · tcpdump [FPU]</text>
+<path d="M10 170 H710" class="ln-thin"/>
+<text x="175" y="194" class="t-c t-b">열린 포트</text>
+<text x="545" y="194" class="t-c t-b">닫힌 포트</text>
+<path d="M360 180 V322" class="ln-dash"/>
+<rect x="10" y="204" width="80" height="28" rx="6" class="bx-note"/><text x="50" y="223" class="t-c t-s">스캐너</text>
+<rect x="260" y="204" width="80" height="28" rx="6" class="bx"/><text x="300" y="223" class="t-c t-s">대상</text>
+<rect x="380" y="204" width="80" height="28" rx="6" class="bx-note"/><text x="420" y="223" class="t-c t-s">스캐너</text>
+<rect x="630" y="204" width="80" height="28" rx="6" class="bx"/><text x="670" y="223" class="t-c t-s">대상</text>
+<path d="M50 232 V292 M300 232 V292 M420 232 V292 M670 232 V292" class="ln-thin"/>
+<text x="175" y="250" class="t-c t-m">FIN / NULL / Xmas</text><path d="M50 258 H298" class="ln" marker-end="url(#a19-6)"/>
+<text x="175" y="284" class="t-c t-s">무시 → 응답 없음</text>
+<text x="545" y="250" class="t-c t-m">FIN / NULL / Xmas</text><path d="M420 258 H668" class="ln" marker-end="url(#a19-6)"/>
+<text x="545" y="276" class="t-c t-m">RST/ACK</text><path d="M670 284 H422" class="ln" marker-end="url(#a19-6)"/>
+<text x="175" y="316" class="t-c t-b">open|filtered</text>
+<text x="545" y="316" class="t-c t-b">closed</text>
+</svg>
+<figcaption><b>그림 19-6</b> 세 스캔은 켜는 플래그만 다르고 판정 규칙은 같다. 응답이 없으면 열림(또는 필터링), RST가 오면 닫힘이다. SYN 스캔과 판정 방향이 반대라는 점이 핵심이다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>스캔</th><th>보내는 플래그</th><th class="c">열린 포트</th><th class="c">닫힌 포트</th><th>비고</th></tr></thead>
+<tbody>
+<tr><td>FIN 스캔(FIN Scan)</td><td>FIN</td><td class="c">응답 없음</td><td class="c">RST/ACK</td><td rowspan="3">RFC 793 동작을 따르는 유닉스 계열에서만 유효. Windows 계열은 열린 포트도 RST를 보내 모두 closed로 보인다. 응답 없음은 방화벽 차단과 구별되지 않아 nmap은 open|filtered로 표시한다.</td></tr>
+<tr><td>NULL 스캔(NULL Scan)</td><td>없음(모두 0)</td><td class="c">응답 없음</td><td class="c">RST/ACK</td></tr>
+<tr><td>Xmas 스캔</td><td>FIN + PSH + URG</td><td class="c">응답 없음</td><td class="c">RST/ACK</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>Xmas 스캔의 플래그는 <strong>FIN, PSH, URG</strong> 세 개이다. "모든 플래그(SYN·ACK·RST 포함)를 켠다"는 보기는 틀리다.</li>
+<li>FIN·NULL·Xmas 스캔에서 <strong>응답이 없으면 열림</strong>이다. SYN 스캔(응답 SYN/ACK가 열림)과 반대이므로 판정 방향을 바꿔 놓은 보기가 단골이다.</li>
+<li>세 스캔은 RST를 받는 것으로 닫힘을 판정한다. "닫힌 포트는 ICMP 메시지를 보낸다"는 UDP 스캔의 설명이다.</li>
+<li>교재에 따라 SYN 스캔까지 스텔스 스캔에 넣기도 하고, FIN·NULL·Xmas만 스텔스 스캔이라 부르기도 한다. "세션을 완성하지 않아 로그를 남기지 않으려는 스캔"이라는 뜻은 같다.</li>
+</ul>
+</div>
+
+<h3>2.6 ACK 스캔: 방화벽 규칙 알아내기</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+지금까지의 스캔은 "포트가 열렸나"를 묻는다. ACK 스캔은 질문이 다르다. "이 포트로 가는 패킷을 방화벽이 걸러 내는가"이다. 연결 상태를 기억하지 않는 패킷 필터는 "ACK가 켜진 패킷은 이미 맺어진 연결의 일부"라고 보고 통과시키는 경우가 많았다. ACK만 켠 패킷을 보내면 대상 호스트는 포트가 열렸든 닫혔든 RST로 답한다(그림 19-3). 따라서 RST가 돌아오면 그 경로에는 필터가 없다(unfiltered), 아무것도 안 오면 필터가 있다(filtered)고 판단한다. 상태 기반(stateful) 방화벽은 세션 테이블에 없는 ACK를 버리므로 이 차이로 방화벽의 종류까지 짐작할 수 있다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="f7t" xmlns="http://www.w3.org/2000/svg"><title id="f7t">ACK 스캔으로 방화벽 필터링 여부를 판정하는 과정</title><defs><marker id="a19-7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a19-7d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="100" height="32" rx="6" class="bx-note"/><text x="70" y="41" class="t-c t-b">스캐너</text>
+<rect x="300" y="20" width="120" height="32" rx="6" class="bx-proc"/><text x="360" y="41" class="t-c t-b">방화벽</text>
+<rect x="600" y="20" width="100" height="32" rx="6" class="bx"/><text x="650" y="41" class="t-c t-b">대상</text>
+<path d="M70 52 V200 M650 52 V200" class="ln-thin"/>
+<rect x="352" y="52" width="16" height="150" class="bx-proc"/>
+<text x="80" y="80" class="t-s">포트 80 (허용 규칙 있음)</text>
+<text x="210" y="98" class="t-c t-m">ACK</text><path d="M70 106 H648" class="ln" marker-end="url(#a19-7)"/>
+<text x="510" y="128" class="t-c t-m">RST</text><path d="M650 136 H72" class="ln" marker-end="url(#a19-7)"/>
+<text x="80" y="166" class="t-s">포트 25 (차단 규칙)</text>
+<text x="210" y="178" class="t-c t-m">ACK</text><path d="M70 186 H348" class="ln-dash" marker-end="url(#a19-7d)"/>
+<text x="380" y="191" class="t-bad">× 버림</text>
+<rect x="110" y="212" width="200" height="30" rx="6" class="bx-plain"/><text x="210" y="232" class="t-c">80: unfiltered</text>
+<rect x="410" y="212" width="200" height="30" rx="6" class="bx"/><text x="510" y="232" class="t-c">25: filtered</text>
+</svg>
+<figcaption><b>그림 19-7</b> ACK 스캔(<code>nmap -sA</code>). 열림·닫힘이 아니라 필터링 여부를 알려 준다. 대상은 포트가 열려 있든 닫혀 있든 RST로 답하기 때문이다.</figcaption>
+</figure>
+
+<ul>
+<li>ACK 스캔의 결과는 <code>unfiltered</code>와 <code>filtered</code> 두 가지뿐이다. <strong>열린 포트를 찾는 스캔이 아니다.</strong></li>
+<li>응답 RST의 TCP 윈도 크기를 보고 열림·닫힘을 짐작하는 변형이 윈도 스캔(<code>-sW</code>)이다. 일부 운영체제만 해당한다.</li>
+</ul>
+
+<h3>2.7 UDP 스캔</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+DNS(53), SNMP(Simple Network Management Protocol, 161), NTP(Network Time Protocol, 123), TFTP(Trivial File Transfer Protocol, 69)처럼 중요한 서비스가 UDP에서 돈다. UDP는 핸드셰이크가 없으므로 플래그를 이용할 수 없다. 대신 IP 계층의 규칙을 쓴다. 닫힌 UDP 포트로 데이터그램(Datagram)이 오면 호스트는 <strong>ICMP 포트 도달 불가(Port Unreachable, type 3, code 3)</strong>를 돌려준다. 열린 포트는 응용이 응답하면 UDP 응답이 오고, 응용이 엉뚱한 요청을 무시하면 아무것도 오지 않는다. 그래서 "응답 없음"이 열림인지 필터링인지 구별되지 않는다. 게다가 많은 운영체제가 ICMP 오류 메시지 발송 속도를 제한하므로(예: 초당 1개 수준) UDP 스캔은 매우 느리다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f8t" xmlns="http://www.w3.org/2000/svg"><title id="f8t">UDP 스캔의 포트 상태별 응답</title><defs><marker id="a19-8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="120" y="20" class="t-c t-b">열린 포트</text>
+<text x="360" y="20" class="t-c t-b">닫힌 포트</text>
+<text x="600" y="20" class="t-c t-b">필터링</text>
+<path d="M240 8 V250 M480 8 V250" class="ln-dash"/>
+<rect x="6" y="32" width="68" height="28" rx="6" class="bx-note"/><text x="40" y="51" class="t-c t-s">스캐너</text>
+<rect x="166" y="32" width="68" height="28" rx="6" class="bx"/><text x="200" y="51" class="t-c t-s">대상</text>
+<rect x="246" y="32" width="68" height="28" rx="6" class="bx-note"/><text x="280" y="51" class="t-c t-s">스캐너</text>
+<rect x="406" y="32" width="68" height="28" rx="6" class="bx"/><text x="440" y="51" class="t-c t-s">대상</text>
+<rect x="486" y="32" width="68" height="28" rx="6" class="bx-note"/><text x="520" y="51" class="t-c t-s">스캐너</text>
+<rect x="646" y="32" width="68" height="28" rx="6" class="bx"/><text x="680" y="51" class="t-c t-s">대상</text>
+<path d="M40 60 V196 M200 60 V196 M280 60 V196 M440 60 V196 M520 60 V196 M680 60 V196" class="ln-thin"/>
+<text x="120" y="84" class="t-c t-m">UDP 53</text><path d="M40 92 H198" class="ln" marker-end="url(#a19-8)"/>
+<text x="120" y="118" class="t-c t-m">UDP 응답</text><path d="M200 126 H42" class="ln" marker-end="url(#a19-8)"/>
+<text x="120" y="156" class="t-c t-s">또는 응답 없음</text>
+<text x="360" y="84" class="t-c t-m">UDP 54</text><path d="M280 92 H438" class="ln" marker-end="url(#a19-8)"/>
+<text x="360" y="118" class="t-c t-m">ICMP 3/3</text><path d="M440 126 H282" class="ln" marker-end="url(#a19-8)"/>
+<text x="360" y="156" class="t-c t-s">port unreachable</text>
+<text x="600" y="84" class="t-c t-m">UDP 161</text><path d="M520 92 H678" class="ln" marker-end="url(#a19-8)"/>
+<text x="600" y="118" class="t-c t-s">ICMP 3/0·1·2·9·10·13</text><path d="M680 126 H522" class="ln" marker-end="url(#a19-8)"/>
+<text x="600" y="156" class="t-c t-s">또는 응답 없음(재전송 후)</text>
+<rect x="40" y="206" width="160" height="30" rx="6" class="bx-proc"/><text x="120" y="226" class="t-c t-s">open / open|filtered</text>
+<rect x="300" y="206" width="120" height="30" rx="6" class="bx-note"/><text x="360" y="226" class="t-c t-b">closed</text>
+<rect x="520" y="206" width="160" height="30" rx="6" class="bx"/><text x="600" y="226" class="t-c t-s">filtered / open|filtered</text>
+<text x="360" y="268" class="t-c t-s">ICMP 3/3 = Destination Unreachable(type 3) · Port Unreachable(code 3)</text>
+<text x="360" y="288" class="t-c t-s">닫힌 포트만 확실한 응답을 준다 → 응답 없음은 열림과 필터링을 구별 못 한다</text>
+</svg>
+<figcaption><b>그림 19-8</b> UDP 스캔(<code>nmap -sU</code>). 닫힌 포트의 ICMP 포트 도달 불가 메시지가 판정의 기준이다.</figcaption>
+</figure>
+
+<h3>2.8 응답 총정리</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 280" role="img" aria-labelledby="f9t" xmlns="http://www.w3.org/2000/svg"><title id="f9t">스캔 기법별 포트 상태 응답 비교표</title><defs></defs>
+<rect x="10" y="10" width="170" height="36" class="bx"/><text x="95" y="33" class="t-c t-b">스캔 (nmap)</text>
+<rect x="180" y="10" width="180" height="36" class="bx"/><text x="270" y="33" class="t-c t-b">열린 포트</text>
+<rect x="360" y="10" width="180" height="36" class="bx"/><text x="450" y="33" class="t-c t-b">닫힌 포트</text>
+<rect x="540" y="10" width="170" height="36" class="bx"/><text x="625" y="33" class="t-c t-b">필터링</text>
+<rect x="10" y="46" width="170" height="44" class="bx-note"/><text x="95" y="65" class="t-c">TCP connect</text><text x="95" y="82" class="t-c t-s">-sT</text>
+<rect x="180" y="46" width="180" height="44" class="bx-plain"/><text x="270" y="73" class="t-c t-m">SYN/ACK → ACK</text>
+<rect x="360" y="46" width="180" height="44" class="bx-plain"/><text x="450" y="73" class="t-c t-m">RST/ACK</text>
+<rect x="540" y="46" width="170" height="44" class="bx"/><text x="625" y="73" class="t-c">없음 / ICMP</text>
+<rect x="10" y="90" width="170" height="44" class="bx-note"/><text x="95" y="109" class="t-c">SYN (half-open)</text><text x="95" y="126" class="t-c t-s">-sS</text>
+<rect x="180" y="90" width="180" height="44" class="bx-plain"/><text x="270" y="117" class="t-c t-m">SYN/ACK → RST</text>
+<rect x="360" y="90" width="180" height="44" class="bx-plain"/><text x="450" y="117" class="t-c t-m">RST/ACK</text>
+<rect x="540" y="90" width="170" height="44" class="bx"/><text x="625" y="117" class="t-c">없음 / ICMP</text>
+<rect x="10" y="134" width="170" height="44" class="bx-note"/><text x="95" y="153" class="t-c">FIN · NULL · Xmas</text><text x="95" y="170" class="t-c t-s">-sF · -sN · -sX</text>
+<rect x="180" y="134" width="180" height="44" class="bx-cipher"/><text x="270" y="161" class="t-c t-b">응답 없음</text>
+<rect x="360" y="134" width="180" height="44" class="bx-plain"/><text x="450" y="161" class="t-c t-m">RST/ACK</text>
+<rect x="540" y="134" width="170" height="44" class="bx"/><text x="625" y="161" class="t-c">없음 / ICMP</text>
+<rect x="10" y="178" width="170" height="44" class="bx-note"/><text x="95" y="197" class="t-c">ACK</text><text x="95" y="214" class="t-c t-s">-sA</text>
+<rect x="180" y="178" width="360" height="44" class="bx-plain"/><text x="360" y="205" class="t-c">둘 다 RST → unfiltered (열림·닫힘 구별 못 함)</text>
+<rect x="540" y="178" width="170" height="44" class="bx"/><text x="625" y="205" class="t-c">없음 / ICMP</text>
+<rect x="10" y="222" width="170" height="44" class="bx-note"/><text x="95" y="241" class="t-c">UDP</text><text x="95" y="258" class="t-c t-s">-sU</text>
+<rect x="180" y="222" width="180" height="44" class="bx-cipher"/><text x="270" y="241" class="t-c">UDP 응답 또는</text><text x="270" y="258" class="t-c t-b">응답 없음</text>
+<rect x="360" y="222" width="180" height="44" class="bx-plain"/><text x="450" y="249" class="t-c t-m">ICMP type 3 code 3</text>
+<rect x="540" y="222" width="170" height="44" class="bx"/><text x="625" y="241" class="t-c">없음 / ICMP</text><text x="625" y="258" class="t-c t-s">(code 3 이외)</text>
+</svg>
+<figcaption><b>그림 19-9</b> 스캔 응답 총정리. 붉은 칸은 "응답 없음"이 열림을 뜻하는 경우로, 필터링과 구별되지 않아 open|filtered가 된다.</figcaption>
+</figure>
+
+<h3>2.9 스캔 탐지 회피: 디코이와 단편화</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 230" role="img" aria-labelledby="f10t" xmlns="http://www.w3.org/2000/svg"><title id="f10t">디코이 스캔에서 IDS가 보는 출발지</title><defs><marker id="a19-10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a19-10b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="90" width="130" height="44" rx="6" class="bx-cipher"/><text x="85" y="110" class="t-c t-b">실제 스캐너</text><text x="85" y="127" class="t-c t-s t-m">198.51.100.9</text>
+<text x="300" y="30" class="t-c t-s">출발지를 위조한 같은 탐침(디코이)</text>
+<path d="M150 100 L420 52" class="ln-bad-dash" marker-end="url(#a19-10b)"/>
+<path d="M150 112 L420 112" class="ln-bad" marker-end="url(#a19-10b)"/>
+<path d="M150 124 L420 172" class="ln-bad-dash" marker-end="url(#a19-10b)"/>
+<text x="160" y="62" class="t-s t-m">src 192.0.2.44</text>
+<text x="250" y="106" class="t-s t-m">src 198.51.100.9</text>
+<text x="160" y="168" class="t-s t-m">src 203.0.113.71</text>
+<rect x="420" y="30" width="130" height="170" rx="6" class="bx-proc"/><text x="485" y="110" class="t-c t-b">IDS</text><text x="485" y="130" class="t-c t-s">출발지 3개가</text><text x="485" y="146" class="t-c t-s">모두 스캔 중</text>
+<rect x="590" y="90" width="110" height="44" rx="6" class="bx"/><text x="645" y="117" class="t-c t-b">대상</text>
+<path d="M550 112 H588" class="ln" marker-end="url(#a19-10)"/>
+<text x="360" y="222" class="t-c t-s">응답은 각 출발지로 가지만, 실제 스캐너는 자기 주소로 온 응답만 읽으면 된다</text>
+</svg>
+<figcaption><b>그림 19-10</b> 디코이 스캔(Decoy Scan, <code>nmap -D</code>). 진짜 스캐너의 주소를 가짜 주소들 사이에 섞어 누가 스캔했는지 흐린다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>회피 기법</th><th>방법</th><th>대응</th></tr></thead>
+<tbody>
+<tr><td>느린 스캔</td><td>탐침 간격을 수 분 단위로 늘려 IDS의 "짧은 시간 N개 포트" 임계값 아래로 내려간다(<code>-T0</code>, <code>-T1</code>)</td><td>긴 시간 창으로 누적 분석(SIEM[Security Information and Event Management] 상관 분석)</td></tr>
+<tr><td>디코이</td><td>위조한 출발지 주소의 탐침을 섞는다</td><td>TTL(Time To Live) 값 비교, 실제 연결로 이어지는 주소 추적, ingress 필터링(Ingress Filtering)</td></tr>
+<tr><td>단편화(Fragmentation)</td><td>TCP 헤더를 여러 IP 조각으로 쪼개(<code>-f</code>) 조각 단위로 검사하는 필터를 피한다</td><td>IDS·방화벽에서 재조합 후 검사, 지나치게 작은 첫 조각 차단</td></tr>
+<tr><td>idle(좀비) 스캔</td><td>IP ID가 순차 증가하는 제3의 호스트를 이용해 자기 주소를 전혀 드러내지 않고 스캔(<code>-sI</code>)</td><td>IP ID 무작위화, 위조 출발지 차단</td></tr>
+</tbody>
+</table>
+
+<div class="deep"><strong>심화 — idle 스캔은 IP ID 증가량으로 포트를 읽는다</strong>
+<p>많은 옛 운영체제는 IP 헤더의 식별자(IP ID)를 보내는 패킷마다 1씩 늘리는 전역 카운터로 만든다. 그런 호스트(좀비)가 다른 트래픽을 거의 내지 않는다면, 그 카운터가 얼마나 늘었는지가 "좀비가 그동안 패킷을 몇 개 보냈는가"를 알려 준다.</p>
+<ol class="steps">
+<li>스캐너가 좀비에게 SYN/ACK를 보낸다. 좀비는 요청한 적이 없으므로 RST로 답하고, 그 RST의 IP ID를 기록한다(예: N).</li>
+<li>스캐너가 출발지를 좀비로 위조한 SYN을 대상의 포트로 보낸다. 포트가 열려 있으면 대상은 좀비에게 SYN/ACK를 보내고, 좀비는 그에 RST로 답하느라 IP ID를 하나 쓴다. 닫혀 있으면 대상은 좀비에게 RST를 보내고, 좀비는 RST에는 답하지 않으므로 IP ID를 쓰지 않는다. 필터링되어 아무것도 오지 않아도 마찬가지이다.</li>
+<li>스캐너가 다시 좀비에게 SYN/ACK를 보내 RST의 IP ID를 본다. N+2이면 그 사이 좀비가 한 번 더 보냈으므로 <code>open</code>, N+1이면 <code>closed|filtered</code>이다.</li>
+</ol>
+<p>대상이 보는 출발지는 좀비뿐이라 스캐너의 주소가 드러나지 않는다. 대신 좀비에 다른 트래픽이 끼면 증가량이 흐려져 오판이 생기므로, 도구는 같은 탐침을 반복해 확인한다. IP ID를 연결마다 따로 두거나 무작위로 만드는 현대 운영체제는 좀비로 쓸 수 없다. nmap의 여섯 상태 중 <code>closed|filtered</code>가 idle 스캔에서만 나오는 이유가 2단계에서 닫힘과 필터링이 똑같이 "증가 없음"으로 보이기 때문이다.</p>
+</div>
+
+<h3>2.10 nmap 옵션과 출력 읽기</h3>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>옵션</th><th>뜻</th><th>비고</th></tr></thead>
+<tbody>
+<tr><td><code>-sT</code></td><td>TCP connect 스캔</td><td>일반 사용자 권한일 때 기본</td></tr>
+<tr><td><code>-sS</code></td><td>TCP SYN(half-open) 스캔</td><td>root 권한일 때 기본</td></tr>
+<tr><td><code>-sF</code> / <code>-sN</code> / <code>-sX</code></td><td>FIN / NULL / Xmas 스캔</td><td>응답 없음 = open|filtered</td></tr>
+<tr><td><code>-sA</code></td><td>ACK 스캔</td><td>filtered / unfiltered만 판정</td></tr>
+<tr><td><code>-sU</code></td><td>UDP 스캔</td><td>닫힘 = ICMP 3/3</td></tr>
+<tr><td><code>-sn</code></td><td>호스트 탐색만, 포트 스캔 안 함(ping 스캔)</td><td>옛 표기 <code>-sP</code></td></tr>
+<tr><td><code>-Pn</code></td><td>호스트 탐색을 건너뛰고 모두 살아 있다고 보고 스캔</td><td>ICMP를 막은 대상에 쓴다</td></tr>
+<tr><td><code>-p</code></td><td>포트 지정. <code>-p 22,80</code>, <code>-p 1-1024</code>, <code>-p-</code>(1~65535)</td><td>지정이 없으면 자주 쓰는 1,000개 포트</td></tr>
+<tr><td><code>-sV</code></td><td>서비스 버전 탐지</td><td>배너·응답 패턴 비교</td></tr>
+<tr><td><code>-O</code></td><td>운영체제 탐지(TCP/IP 스택 핑거프린팅[Fingerprinting])</td><td>TTL, 윈도 크기, 옵션 순서 등 비교</td></tr>
+<tr><td><code>-A</code></td><td>OS 탐지 + 버전 탐지 + 기본 스크립트 + traceroute</td><td>공격적 스캔</td></tr>
+<tr><td><code>-T0</code>~<code>-T5</code></td><td>속도 템플릿. 0 paranoid, 1 sneaky, 2 polite, 3 normal(기본), 4 aggressive, 5 insane</td><td>숫자가 작을수록 느리고 은밀</td></tr>
+<tr><td><code>-D</code></td><td>디코이 주소 지정</td><td>출발지 흐리기</td></tr>
+<tr><td><code>-f</code></td><td>패킷 단편화</td><td>필터 회피</td></tr>
+<tr><td><code>-oN</code> / <code>-oX</code> / <code>-oG</code></td><td>결과를 일반 / XML / grep용 형식으로 저장</td><td></td></tr>
+</tbody>
+</table>
+</div>
+
+<pre><code># nmap -sS -sV -p 21,22,23,80,443 192.168.10.20
+Starting Nmap 7.94 ( https://nmap.org ) at 2026-12-07 10:02 KST
+Nmap scan report for 192.168.10.20
+Host is up (0.00041s latency).
+
+PORT    STATE    SERVICE VERSION
+21/tcp  closed   ftp
+22/tcp  open     ssh     OpenSSH 8.7 (protocol 2.0)
+23/tcp  filtered telnet
+80/tcp  open     http    Apache httpd 2.4.57
+443/tcp closed   https
+MAC Address: 00:0C:29:3A:5B:7C (VMware)
+
+Nmap done: 1 IP address (1 host up) scanned in 7.31 seconds</code></pre>
+
+<ul>
+<li>1행: root 권한으로 SYN 스캔(<code>-sS</code>)과 버전 탐지(<code>-sV</code>)를 다섯 포트에 대해 수행한다.</li>
+<li>4행: 호스트 탐색 단계에서 응답을 받았다(같은 LAN이므로 ARP 응답).</li>
+<li>21·443번 포트 행 <code>closed</code>: SYN에 RST/ACK가 왔다. 호스트에는 도달했지만 그 포트를 듣는 응용이 없다.</li>
+<li>22·80번 포트 행 <code>open</code>: SYN/ACK가 왔고, <code>-sV</code>가 배너와 응답으로 제품과 버전(22번 OpenSSH 8.7, 80번 HTTP[HyperText Transfer Protocol] 웹 서버 2.4.57)까지 알아냈다. 버전 정보는 취약점(Vulnerability) 검색의 열쇠가 되므로 서버 배너를 숨기는 것이 대응이 된다(예: Apache[Apache HTTP Server] <code>ServerTokens Prod</code>).</li>
+<li>23번 포트 행 <code>filtered</code>: 재전송해도 응답이 없었거나 ICMP 도달 불가가 왔다. 방화벽이 막고 있다.</li>
+<li>12행: 같은 이더넷(Ethernet)에 있을 때만 MAC 주소(Media Access Control Address)와 제조사(OUI[Organizationally Unique Identifier])가 표시된다.</li>
+</ul>
+
+<h3>2.11 스캔 탐지와 대응</h3>
+
+<pre><code>Dec  7 10:02:11 fw01 kernel: [DROP-IN] IN=eth0 SRC=192.168.10.5 DST=192.168.10.20 PROTO=TCP SPT=53412 DPT=23 FLAGS=SYN
+Dec  7 10:02:11 fw01 kernel: [DROP-IN] IN=eth0 SRC=192.168.10.5 DST=192.168.10.20 PROTO=TCP SPT=53412 DPT=3389 FLAGS=SYN
+Dec  7 10:02:11 fw01 kernel: [DROP-IN] IN=eth0 SRC=192.168.10.5 DST=192.168.10.20 PROTO=TCP SPT=53412 DPT=445 FLAGS=SYN
+Dec  7 10:02:12 fw01 kernel: [DROP-IN] IN=eth0 SRC=192.168.10.5 DST=192.168.10.20 PROTO=TCP SPT=53412 DPT=1433 FLAGS=SYN</code></pre>
+
+<p>위는 방화벽이 버린 패킷을 기록한 로그를 읽기 쉽게 줄인 것이다(실제 iptables LOG 형식에는 길이·TTL 등 필드가 더 있다). <strong>같은 출발지(SRC)·같은 출발지 포트(SPT)에서 1초 안에 서로 다른 목적지 포트(DPT)로 SYN이 연속</strong>된다. 정상 사용자는 23, 3389, 445, 1433번을 1초 안에 차례로 두드리지 않는다. 이것이 포트 스캔의 전형적인 모양이다.</p>
+
+<ul>
+<li><strong>탐지</strong>: IDS·IPS(Intrusion Prevention System)의 포트 스캔 탐지 규칙(단위 시간당 접속 시도 포트 수 임계값), 방화벽 로그의 상관 분석, 비정상 플래그 조합(NULL, FIN 단독, FIN+PSH+URG, SYN+FIN) 탐지 규칙. Snort 룰 작성은 SECTION 20에서 다룬다.</li>
+<li><strong>대응</strong>: 쓰지 않는 서비스를 끄고 포트를 닫는다. 방화벽은 기본 거부(default deny)로 두고 필요한 포트만 연다. 상태 기반 방화벽으로 세션에 속하지 않는 ACK·FIN 패킷을 버린다. 배너에서 버전 정보를 지운다. 스캔을 반복하는 출발지는 IPS가 일정 시간 차단한다.</li>
+</ul>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>"SYN 스캔은 열린 포트에 대해 세 갈래 핸드셰이크를 완료한다"는 틀리다. 완료하는 것은 connect 스캔이다.</li>
+<li>ACK 스캔으로는 열린 포트를 찾을 수 없다. 방화벽이 걸러 내는지만 안다.</li>
+<li>UDP 스캔에서 닫힌 포트의 응답은 RST가 아니라 <strong>ICMP type 3 code 3</strong>이다. type 3 code 3 이외의 도달 불가 코드는 filtered로 본다.</li>
+<li><code>-sn</code>(옛 <code>-sP</code>)은 포트를 스캔하지 않는다. <code>-Pn</code>은 반대로 호스트 탐색을 건너뛴다. 둘을 바꾼 보기에 주의한다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 3 -->
+<h2 id="s3">3. 스니핑과 탐지</h2>
+
+<p>스니핑(sniffing)은 네트워크를 지나는 패킷을 엿보는 수동적 공격이다. 텔넷, FTP(File Transfer Protocol), HTTP(HyperText Transfer Protocol), POP3(Post Office Protocol version 3)처럼 내용을 암호화(Encryption)하지 않는 프로토콜이면 계정과 패스워드가 그대로 보인다. 패킷을 만들어 보내지 않으므로 공격 대상 쪽에서는 흔적이 거의 남지 않는다는 점이 스니핑을 막기 어렵게 한다.</p>
+
+<div class="motive"><strong>왜 등장했나</strong>
+초기 이더넷은 케이블 하나(또는 허브[Hub])를 모두가 나눠 쓰는 공유 매체였다. 모든 프레임이 모든 NIC에 전기 신호로 도착하고, NIC가 목적지 MAC 주소를 보고 "내 것이 아니면 버리는" 방식으로 구분했다. 그러니 NIC의 이 필터만 끄면(무차별 모드, promiscuous mode) 남의 프레임을 모두 읽을 수 있었다. 스위치(Switch)가 보급되자 프레임이 목적지 포트로만 가게 되어 단순 스니핑은 막혔다. 그러자 공격자는 스위치를 허브처럼 만들거나(MAC 플러딩[MAC Flooding]), 트래픽이 자기에게 오도록 주소를 속이는(ARP·ICMP 리다이렉트[ICMP Redirect] 스푸핑) 방법으로 옮겨 갔다. 근본 대책은 스니핑 자체를 막는 것이 아니라 <strong>보여도 읽을 수 없게 암호화</strong>하는 것이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 320" role="img" aria-labelledby="f11t" xmlns="http://www.w3.org/2000/svg"><title id="f11t">허브와 스위치 환경의 프레임 전달 및 NIC 무차별 모드</title><defs><marker id="a19-11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a19-11b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="175" y="20" class="t-c t-b">허브(공유 매체)</text>
+<text x="545" y="20" class="t-c t-b">스위치</text>
+<path d="M360 8 V180" class="ln-dash"/>
+<rect x="120" y="34" width="110" height="34" rx="6" class="bx"/><text x="175" y="56" class="t-c t-b">허브</text>
+<rect x="20" y="122" width="90" height="36" rx="6" class="bx-plain"/><text x="65" y="145" class="t-c">A (보냄)</text>
+<rect x="130" y="122" width="90" height="36" rx="6" class="bx-plain"/><text x="175" y="145" class="t-c">B (목적지)</text>
+<rect x="240" y="122" width="90" height="36" rx="6" class="bx-cipher"/><text x="285" y="145" class="t-c">C (스니퍼)</text>
+<path d="M65 122 L140 70" class="ln" marker-end="url(#a19-11)"/>
+<path d="M175 68 L175 120" class="ln" marker-end="url(#a19-11)"/>
+<path d="M210 68 L280 120" class="ln-bad" marker-end="url(#a19-11b)"/>
+<text x="175" y="176" class="t-c t-s">A→B 프레임이 모든 포트로 복제된다</text>
+<rect x="490" y="34" width="110" height="34" rx="6" class="bx-proc"/><text x="545" y="56" class="t-c t-b">스위치</text>
+<rect x="390" y="122" width="90" height="36" rx="6" class="bx-plain"/><text x="435" y="145" class="t-c">A (보냄)</text>
+<rect x="500" y="122" width="90" height="36" rx="6" class="bx-plain"/><text x="545" y="145" class="t-c">B (목적지)</text>
+<rect x="610" y="122" width="90" height="36" rx="6" class="bx-cipher"/><text x="655" y="145" class="t-c">C (스니퍼)</text>
+<path d="M435 122 L510 70" class="ln" marker-end="url(#a19-11)"/>
+<path d="M545 68 L545 120" class="ln" marker-end="url(#a19-11)"/>
+<path d="M580 68 L650 122" class="ln-thin"/>
+<text x="545" y="176" class="t-c t-s">MAC 주소 테이블을 보고 B 포트로만 보낸다</text>
+<path d="M10 192 H710" class="ln-thin"/>
+<text x="360" y="214" class="t-c t-b">NIC의 수신 필터</text>
+<rect x="20" y="226" width="330" height="80" rx="6" class="bx-proc"/>
+<text x="34" y="250" class="t-b">일반 모드</text>
+<text x="34" y="272" class="t-s">목적지 MAC = 내 MAC · 브로드캐스트 ·</text>
+<text x="34" y="290" class="t-s">가입한 멀티캐스트만 올리고 나머지는 버림</text>
+<rect x="370" y="226" width="330" height="80" rx="6" class="bx-cipher"/>
+<text x="384" y="250" class="t-b">무차별 모드 (promiscuous)</text>
+<text x="384" y="272" class="t-s">목적지와 상관없이 받은 프레임을</text>
+<text x="384" y="290" class="t-s">모두 운영체제(스니퍼)로 올린다</text>
+</svg>
+<figcaption><b>그림 19-11</b> 허브 환경에서는 NIC를 무차별 모드로 바꾸는 것만으로 남의 트래픽을 읽는다. 스위치 환경에서는 프레임이 아예 오지 않으므로 다른 방법이 필요하다.</figcaption>
+</figure>
+
+<h3>3.1 스위치 환경의 스니핑</h3>
+
+<table>
+<thead><tr><th>기법</th><th>원리</th><th>대응</th></tr></thead>
+<tbody>
+<tr><td>스위치 재밍(Switch Jamming, MAC 플러딩[MAC Flooding])</td><td>출발지 MAC을 무작위로 바꾼 프레임을 대량으로 보내 스위치의 CAM 테이블(CAM, Content Addressable Memory Table. MAC 주소 테이블이라고도 한다)을 가득 채운다. 학습하지 못한 목적지로 가는 프레임은 모든 포트로 내보내므로(flooding) 스위치가 허브처럼 동작한다</td><td>포트 보안(포트당 MAC 수 제한), 이상 학습량 경보</td></tr>
+<tr><td>ARP 스푸핑(ARP Spoofing, ARP 리다이렉트)</td><td>게이트웨이나 상대 호스트의 IP에 자기 MAC을 대응시킨 위조 ARP 응답을 보내 트래픽을 자기에게 오게 한다(4.1절)</td><td>정적 ARP, DAI(Dynamic ARP Inspection), ARP 감시</td></tr>
+<tr><td>ICMP 리다이렉트</td><td>"더 좋은 경로"라며 자기를 게이트웨이로 쓰라는 위조 ICMP 리다이렉트를 보낸다(4.4절)</td><td>리다이렉트 수신 거부</td></tr>
+<tr><td>DHCP(Dynamic Host Configuration Protocol) 스푸핑·고갈(DHCP Spoofing·DHCP Starvation)</td><td>가짜 MAC으로 DHCP 요청을 대량으로 보내 정상 서버의 주소 풀을 바닥낸 뒤(고갈), 공격자가 세운 위조 DHCP 서버가 새로 접속한 호스트에게 공격자 주소를 기본 게이트웨이·DNS 서버로 내려 준다(스푸핑). 그 호스트의 바깥 트래픽과 이름 질의가 모두 공격자를 거친다</td><td>DHCP 스누핑(DHCP Snooping, 신뢰 포트로 지정한 포트에서 온 DHCP 응답만 허용), 포트 보안(포트당 MAC 수 제한)</td></tr>
+<tr><td>SPAN(Switched Port Analyzer)·포트 미러링(Port Mirroring) 악용</td><td>원래는 관리자가 IDS로 트래픽을 복사하려고 설정하는 기능. 스위치 관리 권한을 빼앗으면 이 설정으로 원하는 포트를 복사해 받을 수 있다</td><td>스위치 관리 계정·접근통제(Access Control)</td></tr>
+</tbody>
+</table>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f12t" xmlns="http://www.w3.org/2000/svg"><title id="f12t">MAC 플러딩 전후의 스위치 CAM 테이블</title><defs><marker id="a19-12b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="130" y="20" class="t-c t-b">공격 전 CAM 테이블</text>
+<rect x="20" y="32" width="150" height="28" class="bx"/><text x="95" y="51" class="t-c t-b">MAC</text>
+<rect x="170" y="32" width="70" height="28" class="bx"/><text x="205" y="51" class="t-c t-b">포트</text>
+<rect x="20" y="60" width="150" height="28" class="bx-plain"/><text x="95" y="79" class="t-c t-m">..:44:0a (A)</text><rect x="170" y="60" width="70" height="28" class="bx-plain"/><text x="205" y="79" class="t-c">1</text>
+<rect x="20" y="88" width="150" height="28" class="bx-plain"/><text x="95" y="107" class="t-c t-m">..:44:0b (B)</text><rect x="170" y="88" width="70" height="28" class="bx-plain"/><text x="205" y="107" class="t-c">2</text>
+<rect x="20" y="116" width="150" height="28" class="bx-plain"/><text x="95" y="135" class="t-c t-m">..:dd:66 (C)</text><rect x="170" y="116" width="70" height="28" class="bx-plain"/><text x="205" y="135" class="t-c">3</text>
+<rect x="20" y="144" width="220" height="28" class="bx"/><text x="130" y="163" class="t-c t-s">빈 칸 많음</text>
+<rect x="270" y="70" width="180" height="70" rx="6" class="bx-cipher"/><text x="360" y="96" class="t-c t-b">C가 보내는 프레임</text><text x="360" y="116" class="t-c t-s">출발지 MAC을 매번 바꿔</text><text x="360" y="132" class="t-c t-s">초당 수천 개</text>
+<path d="M450 105 H478" class="ln-bad" marker-end="url(#a19-12b)"/>
+<text x="590" y="20" class="t-c t-b">공격 후 CAM 테이블</text>
+<rect x="480" y="32" width="150" height="28" class="bx"/><text x="555" y="51" class="t-c t-b">MAC</text>
+<rect x="630" y="32" width="70" height="28" class="bx"/><text x="665" y="51" class="t-c t-b">포트</text>
+<rect x="480" y="60" width="150" height="28" class="bx-cipher"/><text x="555" y="79" class="t-c t-m">3a:91:0e:..</text><rect x="630" y="60" width="70" height="28" class="bx-cipher"/><text x="665" y="79" class="t-c">3</text>
+<rect x="480" y="88" width="150" height="28" class="bx-cipher"/><text x="555" y="107" class="t-c t-m">c7:02:5d:..</text><rect x="630" y="88" width="70" height="28" class="bx-cipher"/><text x="665" y="107" class="t-c">3</text>
+<rect x="480" y="116" width="150" height="28" class="bx-cipher"/><text x="555" y="135" class="t-c t-m">5e:b8:41:..</text><rect x="630" y="116" width="70" height="28" class="bx-cipher"/><text x="665" y="135" class="t-c">3</text>
+<rect x="480" y="144" width="220" height="28" class="bx-cipher"/><text x="590" y="163" class="t-c t-s">… 가득 참 (B 항목은 만료 후 재학습 불가)</text>
+<path d="M10 190 H710" class="ln-thin"/>
+<rect x="40" y="206" width="160" height="40" rx="6" class="bx-plain"/><text x="120" y="231" class="t-c">A → B 프레임</text>
+<rect x="250" y="206" width="220" height="40" rx="6" class="bx"/><text x="360" y="224" class="t-c t-s">목적지 B의 MAC이 테이블에 없음</text><text x="360" y="240" class="t-c t-s">(unknown unicast)</text>
+<rect x="520" y="206" width="180" height="40" rx="6" class="bx-cipher"/><text x="610" y="231" class="t-c">모든 포트로 플러딩</text>
+<path d="M200 226 H248" class="ln-bad" marker-end="url(#a19-12b)"/><path d="M470 226 H518" class="ln-bad" marker-end="url(#a19-12b)"/>
+<text x="360" y="280" class="t-c t-s">→ 포트 3의 스니퍼에게도 A→B 프레임이 복제된다 (스위치가 허브처럼 동작, fail-open)</text>
+</svg>
+<figcaption><b>그림 19-12</b> 스위치 재밍(MAC 플러딩). 테이블 크기가 유한하다는 점을 노린다. 포트 보안으로 한 포트에서 학습할 MAC 수를 제한하면 막힌다.</figcaption>
+</figure>
+
+<h3>3.2 스니퍼 탐지: 무차별 모드 찾기</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+스니퍼(Sniffer)는 패킷을 보내지 않으므로 트래픽만 봐서는 찾기 어렵다. 그러나 무차별 모드인 NIC는 "자기 것이 아닌 프레임도 운영체제까지 올린다"는 흔적을 남긴다. 그 프레임 안에 응답을 유도하는 요청을 넣어 두면, 정상 호스트는 NIC에서 버려 답하지 못하고 스니퍼 호스트만 답한다. 원격 탐지 기법은 모두 이 "엉뚱한 주소로 보낸 미끼에 답하는가"를 본다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 290" role="img" aria-labelledby="f13t" xmlns="http://www.w3.org/2000/svg"><title id="f13t">가짜 MAC 주소로 보낸 ARP 요청으로 무차별 모드를 탐지하는 과정</title><defs><marker id="a19-13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a19-13b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="260" y="10" width="200" height="56" rx="6" class="bx-proc"/><text x="360" y="32" class="t-c t-b">탐지 호스트</text><text x="360" y="52" class="t-c t-s">ARP 요청 "192.168.0.x는 누구?"</text>
+<rect x="100" y="78" width="520" height="30" rx="6" class="bx-key"/><text x="360" y="98" class="t-c t-s t-m">목적지 MAC = ff:ff:ff:ff:ff:fe (브로드캐스트 아님, 아무의 것도 아님)</text>
+<path d="M300 108 L140 150" class="ln" marker-end="url(#a19-13)"/>
+<path d="M420 108 L580 150" class="ln" marker-end="url(#a19-13)"/>
+<rect x="30" y="152" width="260" height="40" rx="6" class="bx-plain"/><text x="160" y="177" class="t-c">일반 호스트 192.168.0.20</text>
+<rect x="430" y="152" width="260" height="40" rx="6" class="bx-cipher"/><text x="560" y="177" class="t-c">스니퍼 호스트 192.168.0.30</text>
+<rect x="30" y="200" width="260" height="36" rx="6" class="bx"/><text x="160" y="223" class="t-c t-s">NIC: 내 MAC 아님 → 버림</text>
+<rect x="430" y="200" width="260" height="36" rx="6" class="bx"/><text x="560" y="223" class="t-c t-s">NIC: 무차별 모드 → 커널로 올림</text>
+<text x="160" y="266" class="t-c t-b">응답 없음 = 정상</text>
+<path d="M560 236 V250 H470" class="ln-bad" marker-end="url(#a19-13b)"/>
+<text x="560" y="276" class="t-c t-bad">ARP 응답 → 무차별 모드 의심</text>
+</svg>
+<figcaption><b>그림 19-13</b> ARP를 이용한 무차별 모드 탐지(단순화). 정상 NIC가 버리는 주소로 보낸 요청에 답이 오면 그 호스트의 NIC는 필터를 끈 상태이다. 운영체제마다 커널(Kernel)의 2차 필터가 달라 미끼 MAC 값을 바꿔 가며 시험한다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>탐지 기법</th><th>방법</th><th>판정</th></tr></thead>
+<tbody>
+<tr><td>ARP 방법</td><td>브로드캐스트(Broadcast)가 아닌 가짜 목적지 MAC으로 ARP 요청을 보낸다</td><td>응답하면 무차별 모드</td></tr>
+<tr><td>Ping(ICMP) 방법</td><td>대상의 IP로, 그러나 존재하지 않는 MAC으로 ICMP Echo Request를 보낸다</td><td>Echo Reply가 오면 무차별 모드</td></tr>
+<tr><td>DNS 방법</td><td>존재하지 않는 IP 주소(Internet Protocol Address)로 미끼 패킷을 흘린다. 많은 스니퍼는 보이는 IP의 이름을 알아내려고 역방향(PTR) 질의를 한다</td><td>그 가짜 IP에 대한 역질의를 보낸 호스트가 스니퍼</td></tr>
+<tr><td>유인(decoy) 방법</td><td>가짜 계정·패스워드를 평문 프로토콜로 일부러 흘린다</td><td>그 계정으로 로그인을 시도하는 출발지가 스니퍼</td></tr>
+<tr><td>지연(latency) 방법</td><td>대량 트래픽을 흘리면서 대상의 응답 시간을 잰다</td><td>모든 패킷을 처리하느라 응답이 눈에 띄게 늦어지면 의심</td></tr>
+<tr><td>호스트 점검</td><td>각 호스트에서 인터페이스 플래그를 확인한다</td><td>PROMISC 플래그</td></tr>
+</tbody>
+</table>
+
+<pre><code>$ ifconfig eth0
+eth0: flags=4419&lt;UP,BROADCAST,RUNNING,PROMISC,MULTICAST&gt;  mtu 1500
+        inet 192.168.0.30  netmask 255.255.255.0  broadcast 192.168.0.255
+        ether 00:0c:29:3a:5b:7c  txqueuelen 1000  (Ethernet)
+
+$ ip link show eth0
+2: eth0: &lt;BROADCAST,MULTICAST,PROMISC,UP,LOWER_UP&gt; mtu 1500 qdisc fq_codel state UP mode DEFAULT group default qlen 1000
+    link/ether 00:0c:29:3a:5b:7c brd ff:ff:ff:ff:ff:ff
+
+$ dmesg | grep -i promisc
+[ 8121.553201] device eth0 entered promiscuous mode</code></pre>
+
+<ul>
+<li>1~2행: <code>ifconfig</code> 플래그에 <code>PROMISC</code>가 있다. 플래그 값 4419는 일반 상태의 4163에 PROMISC 비트(0x100 = 256)를 더한 값이다.</li>
+<li>6~7행: <code>ip link</code>도 같은 정보를 꺾쇠 안 플래그로 보여 준다.</li>
+<li>10~11행: 커널이 인터페이스가 무차별 모드로 바뀐 시점을 기록한다(커널 버전에 따라 <code>eth0: entered promiscuous mode</code>로 표시된다). 패킷 캡처 프로그램을 실행한 시각과 맞춰 보면 누가 언제 스니핑했는지 알 수 있다. 정상적인 IDS 센서나 관리자의 tcpdump도 같은 흔적을 남기므로 승인된 것인지 확인한다.</li>
+</ul>
+
+<div class="tip"><strong>스니핑 대응 정리</strong>
+<ul>
+<li><strong>암호화가 근본 대책이다.</strong> 텔넷 → SSH(Secure Shell), FTP → SFTP(SSH File Transfer Protocol)/FTPS(FTP over SSL/TLS. SSL은 Secure Sockets Layer, TLS는 Transport Layer Security), HTTP → HTTPS(HTTP over TLS), POP3/IMAP(Internet Message Access Protocol) → TLS 적용, 원격 구간은 VPN(Virtual Private Network, IPsec[Internet Protocol Security]·SSL VPN).</li>
+<li>허브를 스위치로 바꾸고, 스위치에는 포트 보안, DAI(Dynamic ARP Inspection), DHCP(Dynamic Host Configuration Protocol) 스누핑(Snooping)을 켠다.</li>
+<li>주기적으로 무차별 모드 호스트를 점검한다. 승인된 IDS 센서는 목록으로 관리한다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 4 -->
+<h2 id="s4">4. 스푸핑: ARP · IP · DNS · ICMP 리다이렉트</h2>
+
+<p>스푸핑(Spoofing)은 주소·이름·응답 같은 식별 정보를 위조해 다른 개체로 가장하는 공격이다. 영어 spoof의 뜻 그대로 "속이기"이다. 무엇을 속이느냐에 따라 ARP 스푸핑(IP–MAC 대응), IP 스푸핑(IP Spoofing, 출발지 IP), DNS 스푸핑(DNS Spoofing, 이름–IP 대응), ICMP 리다이렉트(경로)로 나뉜다. 넷 모두 <strong>프로토콜이 받은 정보의 진위를 확인하지 않는다</strong>는 공통점이 있다.</p>
+
+<h3>4.1 ARP 스푸핑</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+ARP는 같은 LAN 안에서 IP 주소로 MAC 주소를 찾는 프로토콜이다. 설계 당시 LAN 안의 호스트는 서로 믿을 수 있다고 보았으므로 ARP에는 인증이 없다. 게다가 많은 운영체제가 <strong>자기가 요청하지 않은 ARP 응답도 받아들여 캐시를 갱신</strong>한다. 그 대표가 GARP(Gratuitous ARP, gratuitous = 요청받지 않은)이다. GARP는 NIC를 바꾸거나 이중화 장비가 절체되어 같은 IP의 MAC이 바뀐 것을 이웃에게 빨리 알리고, 자기 IP를 이미 다른 호스트가 쓰는지 검사하는 데 쓰는 정상 기능이다. 공격자는 이 수용 규칙을 이용해 "게이트웨이의 MAC은 내 MAC이다"라는 응답을 계속 보내 피해자의 ARP 캐시를 오염시킨다(ARP cache poisoning). 그 결과 스위치 환경에서도 트래픽이 공격자를 거치게 되어 스니핑과 중간자(MITM, Man-in-the-Middle) 공격이 가능해진다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f14t" xmlns="http://www.w3.org/2000/svg"><title id="f14t">정상 ARP 요청과 응답의 흐름과 필드</title><defs><marker id="a19-14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="170" height="44" rx="6" class="bx-plain"/><text x="105" y="40" class="t-c t-b">피해자 A</text><text x="105" y="57" class="t-c t-s t-m">192.168.0.10</text>
+<rect x="530" y="20" width="170" height="44" rx="6" class="bx-plain"/><text x="615" y="40" class="t-c t-b">게이트웨이 G</text><text x="615" y="57" class="t-c t-s t-m">192.168.0.1</text>
+<path d="M105 64 V286 M615 64 V286" class="ln-thin"/>
+<text x="360" y="88" class="t-c t-b">① ARP 요청 (브로드캐스트)</text>
+<path d="M105 98 H613" class="ln" marker-end="url(#a19-14)"/>
+<rect x="150" y="106" width="420" height="66" rx="6" class="bx"/>
+<text x="164" y="124" class="t-s t-m">Ethernet dst ff:ff:ff:ff:ff:ff   opcode 1 (request)</text>
+<text x="164" y="142" class="t-s t-m">sender 192.168.0.10 / 00-11-22-33-44-0a</text>
+<text x="164" y="160" class="t-s t-m">target 192.168.0.1  / 00-00-00-00-00-00 (모름)</text>
+<text x="360" y="198" class="t-c t-b">② ARP 응답 (유니캐스트)</text>
+<path d="M615 208 H107" class="ln" marker-end="url(#a19-14)"/>
+<rect x="150" y="216" width="420" height="66" rx="6" class="bx-proc"/>
+<text x="164" y="234" class="t-s t-m">Ethernet dst 00-11-22-33-44-0a   opcode 2 (reply)</text>
+<text x="164" y="252" class="t-s t-m">sender 192.168.0.1  / 00-11-22-aa-bb-01</text>
+<text x="164" y="270" class="t-s t-m">target 192.168.0.10 / 00-11-22-33-44-0a</text>
+</svg>
+<figcaption><b>그림 19-14</b> 정상 ARP 동작. 요청은 LAN 전체에 브로드캐스트되고, 해당 IP의 주인만 유니캐스트(Unicast)로 답한다. 응답의 sender 필드가 그대로 캐시에 들어간다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" aria-labelledby="f15t" xmlns="http://www.w3.org/2000/svg"><title id="f15t">ARP 캐시 오염 전후의 피해자와 게이트웨이 ARP 테이블</title><defs><marker id="a19-15b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="250" y="10" width="220" height="48" rx="6" class="bx-cipher"/><text x="360" y="30" class="t-c t-b">공격자 X</text><text x="360" y="48" class="t-c t-s t-m">192.168.0.66 / 00-11-22-cc-dd-66</text>
+<path d="M290 58 L170 92" class="ln-bad" marker-end="url(#a19-15b)"/>
+<path d="M430 58 L550 92" class="ln-bad" marker-end="url(#a19-15b)"/>
+<text x="20" y="74" class="t-sb">위조 응답: 192.168.0.1 is-at cc-dd-66</text>
+<text x="700" y="74" class="t-sb t-e">위조 응답: 192.168.0.10 is-at cc-dd-66</text>
+<text x="180" y="112" class="t-c t-b">피해자 A의 ARP 캐시</text>
+<text x="540" y="112" class="t-c t-b">게이트웨이 G의 ARP 캐시</text>
+<text x="20" y="138" class="t-s">공격 전</text>
+<rect x="20" y="146" width="140" height="28" class="bx-plain"/><text x="90" y="165" class="t-c t-m t-s">192.168.0.1</text>
+<rect x="160" y="146" width="180" height="28" class="bx-plain"/><text x="250" y="165" class="t-c t-m t-s">00-11-22-aa-bb-01</text>
+<rect x="20" y="174" width="140" height="28" class="bx"/><text x="90" y="193" class="t-c t-m t-s">192.168.0.66</text>
+<rect x="160" y="174" width="180" height="28" class="bx"/><text x="250" y="193" class="t-c t-m t-s">00-11-22-cc-dd-66</text>
+<text x="20" y="228" class="t-s">공격 후</text>
+<rect x="20" y="236" width="140" height="28" class="bx-cipher"/><text x="90" y="255" class="t-c t-m t-s">192.168.0.1</text>
+<rect x="160" y="236" width="180" height="28" class="bx-cipher"/><text x="250" y="255" class="t-c t-m t-s t-b">00-11-22-cc-dd-66</text>
+<rect x="20" y="264" width="140" height="28" class="bx"/><text x="90" y="283" class="t-c t-m t-s">192.168.0.66</text>
+<rect x="160" y="264" width="180" height="28" class="bx"/><text x="250" y="283" class="t-c t-m t-s">00-11-22-cc-dd-66</text>
+<text x="380" y="138" class="t-s">공격 전</text>
+<rect x="380" y="146" width="140" height="28" class="bx-plain"/><text x="450" y="165" class="t-c t-m t-s">192.168.0.10</text>
+<rect x="520" y="146" width="180" height="28" class="bx-plain"/><text x="610" y="165" class="t-c t-m t-s">00-11-22-33-44-0a</text>
+<text x="380" y="228" class="t-s">공격 후</text>
+<rect x="380" y="236" width="140" height="28" class="bx-cipher"/><text x="450" y="255" class="t-c t-m t-s">192.168.0.10</text>
+<rect x="520" y="236" width="180" height="28" class="bx-cipher"/><text x="610" y="255" class="t-c t-m t-s t-b">00-11-22-cc-dd-66</text>
+<text x="360" y="318" class="t-c t-s">탐지 단서: 서로 다른 IP 두 개(.1과 .66)가 같은 MAC(cc-dd-66)을 가리킨다</text>
+</svg>
+<figcaption><b>그림 19-15</b> ARP 캐시 오염. 공격자는 양쪽 모두에게 위조 응답을 보내야 왕복 트래픽을 모두 가로챌 수 있다. 캐시 항목은 일정 시간 뒤 만료되므로 위조 응답을 주기적으로 다시 보낸다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="f16t" xmlns="http://www.w3.org/2000/svg"><title id="f16t">ARP 스푸핑으로 만든 중간자 경로</title><defs><marker id="a19-16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a19-16b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="20" y="24" class="t-b">공격 전</text>
+<rect x="60" y="36" width="120" height="40" rx="6" class="bx-plain"/><text x="120" y="61" class="t-c">피해자 A</text>
+<rect x="540" y="36" width="120" height="40" rx="6" class="bx-plain"/><text x="600" y="61" class="t-c">게이트웨이 G</text>
+<path d="M180 56 H538" class="ln" marker-end="url(#a19-16)"/>
+<text x="360" y="50" class="t-c t-s">목적지 MAC = aa-bb-01 (G)</text>
+<path d="M10 96 H710" class="ln-thin"/>
+<text x="20" y="122" class="t-b">공격 후</text>
+<rect x="60" y="134" width="120" height="40" rx="6" class="bx-plain"/><text x="120" y="159" class="t-c">피해자 A</text>
+<rect x="540" y="134" width="120" height="40" rx="6" class="bx-plain"/><text x="600" y="159" class="t-c">게이트웨이 G</text>
+<rect x="290" y="176" width="140" height="56" rx="6" class="bx-cipher"/><text x="360" y="198" class="t-c t-b">공격자 X</text><text x="360" y="218" class="t-c t-s">IP 포워딩 켬</text>
+<path d="M180 160 L288 196" class="ln-bad" marker-end="url(#a19-16b)"/>
+<path d="M430 196 L538 160" class="ln-bad" marker-end="url(#a19-16b)"/>
+<text x="60" y="200" class="t-s">dst MAC cc-dd-66</text>
+<text x="440" y="226" class="t-s">엿보고·고치고 전달</text>
+<path d="M180 148 H538" class="ln-dash"/>
+<text x="360" y="142" class="t-c t-s">A는 여전히 G의 IP로 보낸다고 믿는다</text>
+</svg>
+<figcaption><b>그림 19-16</b> ARP 스푸핑 중간자 공격(MITM, Man-in-the-Middle Attack). 공격자가 받은 패킷을 진짜 목적지로 다시 보내 주면(IP 포워딩) 피해자는 통신이 정상이라 느낀다. 공격자가 전달을 멈추면 피해자 통신은 끊긴다(서비스 거부).</figcaption>
+</figure>
+
+<h4>로그와 명령으로 보는 ARP 스푸핑</h4>
+
+<pre><code>C:\&gt; arp -a
+Interface: 192.168.0.10 --- 0xb
+  Internet Address      Physical Address      Type
+  192.168.0.1           00-11-22-cc-dd-66     dynamic
+  192.168.0.66          00-11-22-cc-dd-66     dynamic
+  192.168.0.255         ff-ff-ff-ff-ff-ff     static</code></pre>
+
+<ul>
+<li>피해자 A에서 ARP 캐시를 본 결과이다. 게이트웨이 192.168.0.1과 192.168.0.66의 MAC 주소가 <strong>똑같이 00-11-22-cc-dd-66</strong>이다. 게이트웨이의 MAC이 다른 호스트와 같다는 것은 그 호스트가 게이트웨이로 위장하고 있다는 강한 증거이다(라우터[Router] 이중화 등 정당한 예외는 구성을 확인한다).</li>
+<li>Type이 <code>dynamic</code>인 것은 ARP 응답으로 학습한 항목이라는 뜻이다. 정적으로 넣은 항목은 <code>static</code>이며 ARP 응답으로 바뀌지 않는다.</li>
+</ul>
+
+<pre><code>Dec  7 10:15:02 mon01 arpwatch: changed ethernet address 192.168.0.1 0:11:22:cc:dd:66 (0:11:22:aa:bb:1) eth0
+Dec  7 10:15:32 mon01 arpwatch: flip flop 192.168.0.1 0:11:22:aa:bb:1 (0:11:22:cc:dd:66) eth0
+Dec  7 10:15:34 mon01 arpwatch: flip flop 192.168.0.1 0:11:22:cc:dd:66 (0:11:22:aa:bb:1) eth0</code></pre>
+
+<ul>
+<li>arpwatch는 LAN의 IP–MAC 대응을 기억해 두었다가 바뀌면 syslog로 알린다. 괄호 안이 이전 MAC, 앞이 새 MAC이다.</li>
+<li>1행: 게이트웨이 192.168.0.1의 MAC이 aa:bb:01에서 cc:dd:66으로 <strong>바뀌었다</strong>.</li>
+<li>2~3행: <code>flip flop</code>은 두 MAC 사이를 오락가락한다는 뜻이다. 진짜 게이트웨이의 정상 응답과 공격자의 위조 응답이 번갈아 캐시를 덮어쓰고 있다.</li>
+</ul>
+
+<pre><code># arp -s 192.168.0.1 00-11-22-aa-bb-01      (Windows: 정적 항목 추가)
+# arp -s 192.168.0.1 00:11:22:aa:bb:01      (Linux: 정적 항목 추가)
+# ip neigh replace 192.168.0.1 lladdr 00:11:22:aa:bb:01 dev eth0 nud permanent   (Linux, iproute2)</code></pre>
+
+<ul>
+<li>중요한 대상(게이트웨이, 주요 서버)의 IP–MAC 대응을 정적으로 고정한다. 정적 항목은 ARP 응답으로 바뀌지 않는다. 재부팅하면 사라지는 경우가 많아 시작 스크립트에 넣어야 하고, 호스트가 많으면 관리가 어렵다. Windows 최신 버전은 <code>netsh interface ipv4 add neighbors</code>로도 설정한다.</li>
+</ul>
+
+<table>
+<thead><tr><th>대응</th><th>원리</th><th>한계</th></tr></thead>
+<tbody>
+<tr><td>정적 ARP 항목</td><td>중요 대상의 IP–MAC을 고정</td><td>관리 부담, 재부팅 시 재설정</td></tr>
+<tr><td>DAI(Dynamic ARP Inspection)</td><td>스위치가 DHCP 스누핑으로 만든 IP–MAC–포트 바인딩(Binding) 표와 ARP 패킷을 대조해 맞지 않으면 버린다</td><td>지원 스위치 필요, 고정 IP 호스트는 별도 등록</td></tr>
+<tr><td>ARP 감시(arpwatch 등)</td><td>IP–MAC 대응 변화를 감지해 경보</td><td>탐지만 할 뿐 막지는 못한다</td></tr>
+<tr><td>포트 보안</td><td>포트에 허용된 MAC만 통신</td><td>ARP 메시지의 내용 위조는 막지 못한다</td></tr>
+<tr><td>암호화(SSH, TLS, VPN)</td><td>트래픽을 가로채도 내용을 읽거나 고칠 수 없게 한다</td><td>인증서 경고를 사용자가 무시하면 무력화</td></tr>
+</tbody>
+</table>
+
+<h3>4.2 IP 스푸핑</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+IP 헤더의 출발지 주소는 보내는 쪽이 마음대로 적는 값이고, 라우터는 목적지만 보고 전달한다. 따라서 출발지 주소를 속이는 것 자체는 쉽다. 어려운 점은 응답이 위조한 주소로 간다는 것이다. 응답이 필요 없는 공격(DoS, 반사 공격[Reflection Attack])에는 이것이 오히려 장점이 되어 출발지 위조가 기본이 되었다. 응답이 필요한 공격, 곧 TCP 연결을 맺어야 하는 경우에는 보이지 않는 응답의 순서 번호를 맞혀야 한다(blind spoofing). 1990년대에는 rlogin·rsh처럼 <strong>IP 주소만으로 신뢰하는 서비스</strong>(<code>.rhosts</code>, <code>/etc/hosts.equiv</code>)와 <strong>예측 가능한 초기 순서 번호(ISN)</strong>가 함께 있어 이 공격이 실제로 성공했다. 순서 번호를 무작위로 만드는 것이 표준 권고가 되고 IP 기반 신뢰 서비스가 사라지면서 이 형태는 줄었지만, 출발지 위조는 지금도 DDoS의 기본 재료이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 310" role="img" aria-labelledby="f17t" xmlns="http://www.w3.org/2000/svg"><title id="f17t">신뢰 관계를 악용한 IP 스푸핑과 순서 번호 예측</title><defs><marker id="a19-17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a19-17b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="a19-17d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="140" height="140" rx="6" class="bx-cipher"/><text x="90" y="44" class="t-c t-b">공격자 X</text>
+<rect x="560" y="20" width="140" height="140" rx="6" class="bx-plain"/><text x="630" y="44" class="t-c t-b">서버 S</text><text x="630" y="64" class="t-c t-s">rlogin: T를 신뢰</text>
+<rect x="270" y="226" width="180" height="50" rx="6" class="bx-plain"/><text x="360" y="246" class="t-c t-b">신뢰 호스트 T</text><text x="360" y="266" class="t-c t-s">.rhosts에 등록됨</text>
+<text x="360" y="68" class="t-c t-s">② 정상 연결 몇 번 → S의 ISN 증가 패턴 관찰</text>
+<path d="M160 76 H558" class="ln" marker-end="url(#a19-17)"/>
+<text x="360" y="102" class="t-c t-s">③ SYN (출발지 = T로 위조)</text>
+<path d="M160 110 H558" class="ln-bad" marker-end="url(#a19-17b)"/>
+<text x="360" y="136" class="t-c t-s">⑤ ACK (출발지 = T, ack = 예측한 ISN+1) + 명령</text>
+<path d="M160 144 H558" class="ln-bad" marker-end="url(#a19-17b)"/>
+<path d="M90 160 L300 226" class="ln-bad" marker-end="url(#a19-17b)"/>
+<text x="40" y="200" class="t-sb">① SYN Flood로 T 침묵</text>
+<path d="M630 160 L420 226" class="ln-dash" marker-end="url(#a19-17d)"/>
+<text x="560" y="200" class="t-s">④ SYN/ACK (seq = ISN)</text>
+<text x="560" y="216" class="t-s">T는 RST 못 보냄</text>
+<text x="360" y="300" class="t-c t-s">X는 ④를 볼 수 없다 → ISN을 예측해 ⑤의 확인 응답 번호를 맞힌다 (blind spoofing)</text>
+</svg>
+<figcaption><b>그림 19-17</b> 신뢰 관계를 악용한 IP 스푸핑(단순화). T가 살아 있으면 ④를 받고 "보낸 적 없는 SYN"이라며 RST를 보내 연결을 끊으므로, 공격자는 먼저 T를 마비시킨다.</figcaption>
+</figure>
+
+<ol class="steps">
+<li>신뢰 호스트 T를 SYN Flood 등으로 응답 불능 상태로 만든다.</li>
+<li>서버 S에 정상적으로 몇 번 연결해 ISN이 어떻게 증가하는지 관찰한다.</li>
+<li>출발지를 T로 위조한 SYN을 S에 보낸다.</li>
+<li>S는 SYN/ACK를 T에게 보낸다. 공격자는 이 패킷을 볼 수 없고, T는 마비되어 RST를 보내지 못한다.</li>
+<li>공격자는 예측한 ISN+1을 확인 응답 번호(Acknowledgment Number)로 넣은 ACK를 T의 주소로 보내 연결을 완성하고, 신뢰 관계를 이용해 인증 없이 명령을 실행한다(예: 신뢰 설정 파일을 고쳐 백도어[Backdoor]를 만든다).</li>
+</ol>
+
+<table>
+<thead><tr><th>대응</th><th>내용</th></tr></thead>
+<tbody>
+<tr><td>Ingress 필터링</td><td>외부에서 들어오는 패킷 중 출발지가 내부 대역, 사설 대역(10/8, 172.16/12, 192.168/16), 루프백(Loopback, 127/8) 등인 것을 경계 라우터에서 버린다. BCP 38(RFC 2827, 제목 "Network Ingress Filtering". BCP는 IETF의 Best Current Practice 문서)은 ISP 라우터가 고객망에서 들어오는(ingress) 패킷의 출발지가 그 고객에게 할당된 대역인지 검사해 위조 패킷을 버리라는 권고이다</td></tr>
+<tr><td>Egress 필터링(Egress Filtering)</td><td>내부에서 나가는 패킷 중 출발지가 내부 대역이 아닌 것을 버린다. 자기 망이 위조 패킷의 출발점이 되는 것을 막는다. BCP 38이 ISP에게 요구하는 ingress 필터를 고객망 쪽에서 보면 같은 일을 하는 Egress 필터링이 된다</td></tr>
+<tr><td>uRPF(Unicast Reverse Path Forwarding, 역경로 검사)</td><td>패킷의 출발지로 가는 경로가 그 패킷이 들어온 인터페이스와 맞는지 라우터가 확인한다. 리눅스의 <code>rp_filter</code>가 같은 생각이다</td></tr>
+<tr><td>ISN 무작위화</td><td>초기 순서 번호를 예측할 수 없게 만든다(RFC 1948, 이후 RFC 6528)</td></tr>
+<tr><td>IP 기반 신뢰 제거</td><td>rlogin·rsh·rexec를 쓰지 않고 <code>.rhosts</code>, <code>hosts.equiv</code>를 없앤다. SSH와 암호학(Cryptology)적 인증으로 바꾼다</td></tr>
+</tbody>
+</table>
+
+<div class="deep"><strong>심화 — 예측할 수 없지만 연결마다 늘어나는 ISN</strong>
+<p>ISN을 완전히 무작위로만 뽑으면 같은 주소·포트 쌍으로 연결을 끊었다 다시 맺을 때 새 연결의 번호가 옛 연결의 늦게 도착한 세그먼트 번호와 겹칠 수 있다. 원래 TCP가 ISN을 약 4마이크로초마다 1씩 늘어나는 시계로 정한 이유가 이것이다. 그러나 시계만 쓰면 공격자가 자기 주소로 한 번 연결해 보고 다른 연결의 ISN을 짐작할 수 있다. 4.2절의 신뢰 관계 공격이 바로 이 약점을 썼다.</p>
+<p class="eq">ISN = M + F(localip, localport, remoteip, remoteport, secretkey)</p>
+<p>현행 권고(RFC 6528)는 두 요구를 이렇게 합친다. M은 4마이크로초 시계이고, F는 연결을 구별하는 네 값과 호스트만 아는 비밀키(Secret Key)를 넣은 의사난수 함수(암호학적 해시 등)이다. 같은 주소·포트 쌍에서는 F가 같으므로 ISN이 시계를 따라 늘어나 옛 세그먼트와 겹치지 않는다. 주소나 포트가 하나라도 다르면 F가 전혀 다른 값이 되므로, 공격자가 자기 연결에서 본 ISN으로는 위조하려는 연결(신뢰 호스트 T의 주소)의 ISN을 알아낼 수 없다.</p>
+</div>
+
+<h3>4.3 DNS 스푸핑과 캐시 포이즈닝</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+DNS는 주로 UDP 한 번의 질의와 응답으로 끝난다. 클라이언트는 질의에 넣은 16비트 트랜잭션 ID와 포트가 맞는 <strong>첫 응답</strong>을 받아들이고 나중에 온 응답은 버린다. 응답에 서명이 없으므로 진짜 서버보다 먼저 ID가 맞는 응답을 보내면 이긴다. 같은 LAN에서 질의를 엿볼 수 있으면 ID를 그대로 베끼면 되고(DNS 스푸핑), 엿볼 수 없으면 ID를 추측해야 한다. 추측해서 캐시 DNS 서버(리졸버) 자체를 오염시키면 그 서버를 쓰는 모든 사용자가 한꺼번에 가짜 주소로 간다(DNS 캐시 포이즈닝[DNS Cache Poisoning]). 출발지 포트 무작위화가 추측을 어렵게 만들었고, 근본 대책은 응답에 전자서명(Digital Signature)을 붙이는 DNSSEC(DNS Security Extensions)이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 290" role="img" aria-labelledby="f18t" xmlns="http://www.w3.org/2000/svg"><title id="f18t">같은 LAN에서 DNS 질의를 엿보고 먼저 위조 응답을 보내는 DNS 스푸핑</title><defs><marker id="a19-18" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a19-18b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="a19-18d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="120" height="44" rx="6" class="bx-plain"/><text x="80" y="47" class="t-c t-b">클라이언트</text>
+<rect x="580" y="20" width="120" height="44" rx="6" class="bx-plain"/><text x="640" y="47" class="t-c t-b">DNS 서버</text>
+<path d="M80 64 V250 M640 64 V250" class="ln-thin"/>
+<rect x="300" y="224" width="120" height="44" rx="6" class="bx-cipher"/><text x="360" y="244" class="t-c t-b">공격자</text><text x="360" y="260" class="t-c t-s">질의를 엿봄</text>
+<text x="360" y="86" class="t-c t-s t-m">① A? www.bank.example  ID=0x3a7c</text>
+<path d="M80 94 H638" class="ln" marker-end="url(#a19-18)"/>
+<path d="M360 94 V222" class="ln-dash" marker-end="url(#a19-18d)"/>
+<text x="220" y="128" class="t-c t-sb">② 위조 응답 ID=0x3a7c</text>
+<text x="220" y="144" class="t-c t-sb t-m">A = 203.0.113.66</text>
+<path d="M310 226 L82 154" class="ln-bad" marker-end="url(#a19-18b)"/>
+<text x="500" y="176" class="t-c t-s t-m">③ 진짜 응답 ID=0x3a7c</text>
+<text x="500" y="192" class="t-c t-s t-m">A = 192.0.2.10</text>
+<path d="M638 200 H82" class="ln-dash" marker-end="url(#a19-18d)"/>
+<text x="80" y="282" class="t-s">②를 먼저 받아들이고 ③은 버린다</text>
+</svg>
+<figcaption><b>그림 19-18</b> LAN에서의 DNS 스푸핑. 공격자는 ARP 스푸핑 등으로 질의를 엿본 뒤 같은 ID로 더 빨리 답한다. 클라이언트는 먼저 도착한 응답만 믿는다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 320" role="img" aria-labelledby="f19t" xmlns="http://www.w3.org/2000/svg"><title id="f19t">캐시 DNS 서버를 노리는 DNS 캐시 포이즈닝</title><defs><marker id="a19-19" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a19-19b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="40" width="130" height="50" rx="6" class="bx-cipher"/><text x="85" y="70" class="t-c t-b">공격자</text>
+<rect x="290" y="40" width="140" height="120" rx="6" class="bx-key"/><text x="360" y="64" class="t-c t-b">캐시 DNS 서버</text><text x="360" y="84" class="t-c t-s">(리졸버)</text>
+<rect x="570" y="40" width="130" height="50" rx="6" class="bx-plain"/><text x="635" y="60" class="t-c t-b">권한 서버</text><text x="635" y="78" class="t-c t-s">bank.example</text>
+<text x="220" y="34" class="t-c t-s">① 없는 이름 질의</text>
+<text x="220" y="50" class="t-c t-s t-m">x7q.bank.example?</text>
+<path d="M150 58 H288" class="ln-bad" marker-end="url(#a19-19b)"/>
+<text x="500" y="34" class="t-c t-s">② 재귀 질의</text>
+<text x="500" y="50" class="t-c t-s">ID·포트 = ?</text>
+<path d="M430 58 H568" class="ln" marker-end="url(#a19-19)"/>
+<text x="200" y="146" class="t-c t-sb">③ 위조 응답 폭탄</text>
+<text x="200" y="162" class="t-c t-sb">ID를 바꿔 가며 수천 개</text>
+<path d="M150 80 L288 120" class="ln-bad" marker-end="url(#a19-19b)"/>
+<text x="500" y="118" class="t-c t-s">④ 진짜 응답</text>
+<text x="500" y="134" class="t-c t-s">(늦으면 버려짐)</text>
+<path d="M568 80 L432 120" class="ln-dash"/>
+<rect x="230" y="180" width="260" height="70" rx="6" class="bx-cipher"/>
+<text x="244" y="200" class="t-s">위조 응답의 덧붙인 정보(권한·추가 레코드)</text>
+<text x="244" y="220" class="t-s t-m">bank.example NS ns.evil.example</text>
+<text x="244" y="238" class="t-s t-m">ns.evil.example A 203.0.113.66</text>
+<path d="M360 160 V178" class="ln-thin"/>
+<rect x="560" y="200" width="140" height="50" rx="6" class="bx-plain"/><text x="630" y="222" class="t-c t-b">사용자들</text><text x="630" y="240" class="t-c t-s">www.bank.example?</text>
+<path d="M558 226 H492" class="ln" marker-end="url(#a19-19)"/>
+<text x="360" y="280" class="t-c t-s">⑤ ID가 맞은 위조 응답이 먼저 도착하면 가짜 NS가 캐시에 남는다</text>
+<text x="360" y="300" class="t-c t-s">→ TTL 동안 그 서버를 쓰는 모든 사용자가 공격자의 서버로 안내된다</text>
+</svg>
+<figcaption><b>그림 19-19</b> DNS 캐시 포이즈닝(단순화). 매번 존재하지 않는 새 이름을 물어 캐시에 막히지 않고 몇 번이고 다시 시도한다. 트랜잭션 ID만 16비트(65,536가지)라면 오래 걸리지 않으므로, 출발지 포트까지 무작위로 만들어 경우의 수를 크게 늘렸다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>구분</th><th>DNS 스푸핑(LAN)</th><th>DNS 캐시 포이즈닝</th><th>hosts 파일 변조(파밍)</th></tr></thead>
+<tbody>
+<tr><td>공격 위치</td><td>피해자와 같은 LAN</td><td>원격에서 캐시 DNS 서버를 공격</td><td>피해자 PC(악성코드)</td></tr>
+<tr><td>필요 조건</td><td>질의를 엿볼 수 있어야 함</td><td>ID·포트를 맞혀야 함</td><td>PC의 파일 쓰기 권한</td></tr>
+<tr><td>피해 범위</td><td>엿본 피해자</td><td>그 서버를 쓰는 모든 사용자</td><td>감염된 PC</td></tr>
+<tr><td>대응</td><td>ARP 스푸핑 방지, DNS 암호화(DoT[DNS over TLS]·DoH[DNS over HTTPS])</td><td>출발지 포트 무작위화, DNSSEC, 재귀 질의(Recursive Query) 허용 대상 제한</td><td>hosts 파일 무결성 점검, 백신</td></tr>
+</tbody>
+</table>
+
+<div class="deep"><strong>심화 — 캐시 포이즈닝의 경우의 수와 "없는 이름" 질의</strong>
+<p>리졸버는 질의의 트랜잭션 ID(16비트)와 자기가 쓴 출발지 포트로 응답을 맞춰 본다. 출발지 포트가 고정되어 있으면 공격자가 맞혀야 할 값은 ID 하나, 곧 2<sup>16</sup> = 65,536가지뿐이다. 그래도 예전에는 공격이 쉽지 않았다. 진짜 응답이 한 번 도착해 캐시에 들어가면 TTL이 끝날 때까지 리졸버가 같은 이름을 다시 묻지 않으므로, 경주(race)의 기회가 TTL마다 한 번뿐이었기 때문이다.</p>
+<p>이른바 카민스키(Kaminsky) 공격은 이 제약을 없앴다. 그림 19-19처럼 캐시에 없는 새 이름(x7q.bank.example, x7r.bank.example …)을 계속 물으면 질의마다 새 경주가 열린다. 그리고 위조 응답에 그 이름의 답뿐 아니라 "bank.example의 네임 서버는 ns.evil.example"이라는 권한·추가 레코드를 실어, 이겼을 때 도메인 전체의 위임 정보가 캐시에 들어가게 한다. 대책으로 리졸버가 질의마다 출발지 포트도 무작위로 고르게 하면, 공격자는 ID 2<sup>16</sup>과 포트(실제로 쓰는 범위에 따라 수만 가지)를 함께 맞혀야 하므로 경우의 수가 약 2<sup>32</sup>에 가까워진다. 이것은 확률을 낮출 뿐이고, 응답이 진짜임을 증명하는 근본 대책은 DNSSEC이다.</p>
+</div>
+
+<p>hosts 파일(<code>/etc/hosts</code>, <code>C:\Windows\System32\drivers\etc\hosts</code>)은 DNS보다 먼저 참조되므로, 악성코드가 은행 도메인을 가짜 IP로 적어 넣으면 DNS를 건드리지 않고도 같은 효과를 낸다. 사용자가 주소를 올바르게 입력해도 가짜 사이트로 가게 만드는 공격을 파밍(pharming)이라 하며, DNS 스푸핑·캐시 포이즈닝·hosts 변조가 그 수단이다. DNSSEC과 DNS 서버 설정은 SECTION 22에서 다룬다.</p>
+
+<h3>4.4 ICMP 리다이렉트</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+한 LAN에 라우터가 둘 이상 있을 때, 호스트가 기본 게이트웨이로 보낸 패킷이 사실은 다른 라우터로 가는 편이 나을 수 있다. 그러면 게이트웨이가 패킷을 전달하면서 호스트에게 "다음부터는 저 라우터로 보내라"는 ICMP 리다이렉트(type 5)를 보낸다. 호스트는 이 메시지로 라우팅 테이블(Routing Table)을 고친다. 그런데 이 메시지 역시 인증이 없어, 공격자가 게이트웨이인 척 리다이렉트를 보내면 피해자의 특정 목적지 트래픽이 공격자를 거치게 된다. ARP 스푸핑과 달리 <strong>라우팅 테이블</strong>을 오염시킨다는 점이 다르다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f20t" xmlns="http://www.w3.org/2000/svg"><title id="f20t">위조 ICMP 리다이렉트로 피해자의 경로를 바꾸는 과정</title><defs><marker id="a19-20" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a19-20b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="110" width="130" height="50" rx="6" class="bx-plain"/><text x="85" y="132" class="t-c t-b">피해자 V</text><text x="85" y="150" class="t-c t-s t-m">192.168.0.10</text>
+<rect x="300" y="20" width="140" height="50" rx="6" class="bx-plain"/><text x="370" y="42" class="t-c t-b">게이트웨이 R1</text><text x="370" y="60" class="t-c t-s t-m">192.168.0.1</text>
+<rect x="300" y="200" width="140" height="50" rx="6" class="bx-cipher"/><text x="370" y="222" class="t-c t-b">공격자 A</text><text x="370" y="240" class="t-c t-s t-m">192.168.0.66</text>
+<rect x="580" y="110" width="120" height="50" rx="6" class="bx"/><text x="640" y="132" class="t-c t-b">서버</text><text x="640" y="150" class="t-c t-s t-m">203.0.113.80</text>
+<path d="M150 120 L298 56" class="ln-dash"/>
+<text x="150" y="80" class="t-s">원래 경로</text>
+<path d="M440 45 L578 120" class="ln-dash"/>
+<path d="M300 220 L152 150" class="ln-bad" marker-end="url(#a19-20b)"/>
+<text x="20" y="196" class="t-sb">① ICMP type 5 (src = R1로 위조)</text>
+<text x="20" y="212" class="t-sb">"203.0.113.80은 .66으로 보내라"</text>
+<path d="M150 140 H220 L298 212" class="ln-bad" marker-end="url(#a19-20b)"/>
+<path d="M440 225 L520 225 L520 75 L442 58" class="ln-bad" marker-end="url(#a19-20b)"/>
+<text x="530" y="200" class="t-sb">② 엿본 뒤 R1로 전달</text>
+<rect x="150" y="262" width="420" height="30" rx="6" class="bx-key"/><text x="360" y="282" class="t-c t-s t-m">V 라우팅: 203.0.113.80 via 192.168.0.66 (리다이렉트로 추가)</text>
+</svg>
+<figcaption><b>그림 19-20</b> ICMP 리다이렉트 공격(단순화). 리다이렉트 메시지에는 원래 패킷의 IP 헤더와 앞 8바이트가 들어가야 하므로 공격자는 피해자의 트래픽을 보고 그럴듯한 메시지를 만든다.</figcaption>
+</figure>
+
+<pre><code># sysctl -w net.ipv4.conf.all.accept_redirects=0
+# sysctl -w net.ipv4.conf.default.accept_redirects=0
+# sysctl -w net.ipv4.conf.eth0.accept_redirects=0
+# sysctl -w net.ipv4.conf.all.secure_redirects=0
+# sysctl -w net.ipv4.conf.default.secure_redirects=0
+# sysctl -w net.ipv4.conf.all.send_redirects=0
+# sysctl -w net.ipv4.conf.default.send_redirects=0</code></pre>
+
+<ul>
+<li>1~3행: 받은 ICMP 리다이렉트로 라우팅 테이블을 고치지 않는다. 호스트에서 가장 직접적인 대책이다. 포워딩을 하지 않는 호스트는 <code>all</code>과 인터페이스 값 중 <strong>하나라도 1이면</strong> 리다이렉트를 받고, 호스트의 기본값은 1이다. 그래서 <code>all</code> 하나만 0으로 바꾸면 꺼지지 않는다. <code>default</code>는 앞으로 생길 인터페이스의 초깃값일 뿐 이미 있는 <code>eth0</code>에는 적용되지 않으므로, 쓰는 인터페이스마다 값도 0으로 둔다.</li>
+<li>4~5행: <code>secure_redirects</code>는 리다이렉트가 안내하는 <strong>새 게이트웨이</strong>가 현재 게이트웨이 목록에 있는 경우에만 받게 제한하는 완화 옵션이다. 보낸 쪽이 아니라 가리키는 쪽을 보므로, 목록에 있는 게이트웨이로 안내하는 위조 리다이렉트는 막지 못한다. 1~3행으로 수신을 이미 껐다면 이 값은 효과가 없고, 거꾸로 수신을 켠 채 이 값만 0으로 두면 제한이 풀린다. 점검 항목은 "안전하다는 리다이렉트도 받지 않는다"는 뜻으로 함께 0을 요구한다.</li>
+<li>6~7행: 라우터가 아닌 호스트는 남에게 리다이렉트를 보낼 일도 없으므로 송신도 끈다.</li>
+<li>Windows는 레지스트리(Registry) <code>EnableICMPRedirect</code>를 0으로 둔다. 경계 방화벽에서 외부발 ICMP type 5를 차단한다.</li>
+</ul>
+
+<table>
+<thead><tr><th>ICMP 리다이렉트 코드</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><td class="c">0</td><td>네트워크에 대한 리다이렉트</td></tr>
+<tr><td class="c">1</td><td>호스트에 대한 리다이렉트</td></tr>
+<tr><td class="c">2</td><td>서비스 유형(ToS, Type of Service)과 네트워크에 대한 리다이렉트</td></tr>
+<tr><td class="c">3</td><td>서비스 유형(ToS)과 호스트에 대한 리다이렉트</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>ARP 스푸핑은 <strong>같은 브로드캐스트 도메인(Broadcast Domain, LAN)</strong>에서만 가능하다. ARP는 라우터를 넘지 않는다.</li>
+<li>ARP 스푸핑은 ARP <strong>캐시</strong>를, ICMP 리다이렉트는 <strong>라우팅 테이블</strong>을, DNS 캐시 포이즈닝은 <strong>DNS 서버 캐시</strong>를 오염시킨다. 무엇이 바뀌는지로 구별한다.</li>
+<li>ICMP 리다이렉트는 type <strong>5</strong>이다. type 3(도달 불가), type 11(시간 초과[Time Exceeded])과 헷갈리게 낸다.</li>
+<li>Ingress 필터링은 "들어오는 패킷의 출발지가 내부 주소"인 것을, Egress 필터링은 "나가는 패킷의 출발지가 내부 주소가 아닌" 것을 버린다.</li>
+<li>BCP 38(RFC 2827)은 제목대로 <strong>ingress 필터링</strong>으로 묻는다. ISP가 고객망에서 "들어오는" 패킷을 검사하기 때문이다. 같은 필터를 고객망 쪽에서 보면 egress이므로 "BCP 38 = egress 필터링"이라고 쓴 자료도 있다.</li>
+<li>정적 ARP 항목은 ARP 스푸핑을 막는 수단이지만 재부팅 후 유지 여부와 관리 부담 때문에 대규모 망에는 DAI를 쓴다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 5 -->
+<h2 id="s5">5. 세션 하이재킹</h2>
+
+<p>세션 하이재킹(Session Hijacking)은 인증이 끝나 이미 맺어진 세션의 식별 정보(TCP에서는 순서 번호·확인 응답 번호, 웹에서는 세션 ID)를 알아내 정당한 사용자 대신 그 세션을 이어 쓰는 공격이다. 인증 과정을 공격하지 않고 인증이 끝난 뒤를 노린다는 점이 스니핑·패스워드 공격과 다르다.</p>
+
+<div class="motive"><strong>왜 등장했나</strong>
+패스워드를 훔치려면 스니핑으로 로그인 순간을 잡아야 하고, 일회용 패스워드(OTP, One-Time Password)를 쓰면 훔친 값은 다시 쓸 수 없다. 그런데 TCP 위의 텔넷·rlogin 같은 서비스는 <strong>연결을 맺을 때 한 번만 인증</strong>하고, 그 뒤에는 순서 번호(sequence number)와 확인 응답 번호(acknowledgment number)가 맞는 패킷이면 정상 사용자가 보낸 것으로 본다. 그렇다면 인증이 끝난 연결에 끼어들어 번호가 맞는 패킷을 대신 보내면 된다. 이것이 TCP 세션 하이재킹이다. 인증 방식이 아무리 강해도 막지 못한다는 점이 위협의 핵심이고, 대책도 그래서 "연결 전체를 암호화·무결성 보호"하는 쪽으로 간다. 웹에서는 같은 생각이 세션 쿠키(Session Cookie) 탈취로 나타난다(SECTION 23).
+</div>
+
+<h3>5.1 순서 번호로 따라가는 TCP 세션 하이재킹</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 384" role="img" aria-labelledby="f21t" xmlns="http://www.w3.org/2000/svg"><title id="f21t">순서 번호를 맞춘 패킷 삽입으로 TCP 세션을 가로채는 과정</title><defs><marker id="a19-21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a19-21b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="10" width="120" height="34" rx="6" class="bx-plain"/><text x="80" y="32" class="t-c t-b">클라이언트 C</text>
+<rect x="300" y="10" width="120" height="34" rx="6" class="bx-cipher"/><text x="360" y="32" class="t-c t-b">공격자 A</text>
+<rect x="580" y="10" width="120" height="34" rx="6" class="bx-plain"/><text x="640" y="32" class="t-c t-b">서버 S</text>
+<path d="M80 44 V370 M360 44 V370 M640 44 V370" class="ln-thin"/>
+<text x="220" y="68" class="t-c t-s t-m">seq=1000 ack=5000 len=10</text>
+<path d="M80 76 H638" class="ln" marker-end="url(#a19-21)"/>
+<text x="500" y="98" class="t-c t-s t-m">seq=5000 ack=1010 len=20</text>
+<path d="M640 106 H82" class="ln" marker-end="url(#a19-21)"/>
+<rect x="265" y="118" width="190" height="40" rx="6" class="bx-note"/><text x="360" y="134" class="t-c t-s">엿보고 계산:</text><text x="360" y="151" class="t-c t-s t-m">next seq 1010, ack 5020</text>
+<text x="500" y="178" class="t-c t-sb t-m">src=C seq=1010 ack=5020 len=15</text>
+<path d="M360 186 H638" class="ln-bad" marker-end="url(#a19-21b)"/>
+<rect x="580" y="196" width="130" height="40" rx="6" class="bx-key"/><text x="645" y="212" class="t-c t-s">S가 기대하는 seq</text><text x="645" y="229" class="t-c t-s t-m t-b">1010 → 1025</text>
+<text x="360" y="256" class="t-c t-s t-m">seq=5020 ack=1025 len=30 (명령 실행 결과)</text>
+<path d="M640 264 H82" class="ln" marker-end="url(#a19-21)"/>
+<rect x="10" y="274" width="140" height="40" rx="6" class="bx-key"/><text x="80" y="290" class="t-c t-s">C: 1025? 보낸 적 없음</text><text x="80" y="307" class="t-c t-s">내 next seq는 1010</text>
+<text x="360" y="332" class="t-c t-s t-m">ACK seq=1010 ack=5020 → S는 이미 받은 범위라 무시하고 ACK</text>
+<path d="M80 340 H638" class="ln-dash"/>
+<text x="360" y="364" class="t-c t-sb">C와 S의 번호가 어긋난 상태(비동기화) → ACK가 끝없이 오가는 ACK 스톰</text>
+</svg>
+<figcaption><b>그림 19-21</b> TCP 세션 하이재킹의 번호 계산. 다음 순서 번호 = 받은 seq + 데이터 길이. 공격자가 C 대신 15바이트를 넣는 순간 서버의 기대값이 1025로 넘어가고, 진짜 C가 보내는 1010번대 패킷은 더 이상 받아들여지지 않는다.</figcaption>
+</figure>
+
+<p>세션 하이재킹의 핵심 계산은 단순하다. 상대가 보낸 세그먼트(Segment)의 <code>seq + len</code>이 내가 보낼 다음 <code>ack</code>이고, 상대가 보낸 <code>ack</code>가 내가 보낼 다음 <code>seq</code>이다. 그림의 2번째 패킷(서버 → C, seq 5000, ack 1010, len 20)을 엿본 공격자는 C가 다음에 보낼 패킷이 <strong>seq 1010, ack 5020</strong>이어야 한다는 것을 안다. 이 번호로 C인 척 15바이트 명령을 넣으면 서버는 받아들이고, 다음 기대 순서 번호를 1025로 올린다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 260" role="img" aria-labelledby="f22t" xmlns="http://www.w3.org/2000/svg"><title id="f22t">비동기화 상태에서 발생하는 ACK 스톰</title><defs><marker id="a19-22" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="10" width="200" height="64" rx="6" class="bx-plain"/><text x="120" y="32" class="t-c t-b">C의 생각</text><text x="120" y="50" class="t-c t-s t-m">보낼 seq 1010</text><text x="120" y="66" class="t-c t-s t-m">받을 seq 5020</text>
+<rect x="500" y="10" width="200" height="64" rx="6" class="bx-plain"/><text x="600" y="32" class="t-c t-b">S의 생각</text><text x="600" y="50" class="t-c t-s t-m">보낼 seq 5050</text><text x="600" y="66" class="t-c t-s t-m">받을 seq 1025</text>
+<path d="M120 74 V250 M600 74 V250" class="ln-thin"/>
+<path d="M120 96 L598 126" class="ln" marker-end="url(#a19-22)"/><text x="360" y="100" class="t-c t-s t-m">ACK seq=1010 ack=5020</text>
+<path d="M600 136 L122 166" class="ln" marker-end="url(#a19-22)"/><text x="360" y="140" class="t-c t-s t-m">ACK seq=5050 ack=1025</text>
+<path d="M120 176 L598 206" class="ln" marker-end="url(#a19-22)"/><text x="360" y="180" class="t-c t-s t-m">ACK seq=1010 ack=5020</text>
+<text x="360" y="232" class="t-c t-s">… 서로 상대의 번호가 "창 밖"이라 버리고, 올바른 번호를 알리는 ACK를 다시 보낸다</text>
+<text x="360" y="252" class="t-c t-s">ACK 패킷이 손실되거나 공격자가 C의 패킷을 걸러 낼 때까지 계속된다</text>
+</svg>
+<figcaption><b>그림 19-22</b> ACK 스톰(ACK storm). 탐지 관점에서는 같은 두 호스트 사이에 데이터 없는 ACK가 짧은 간격으로 대량 오가는 것이 하이재킹의 단서가 된다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>구분</th><th>내용</th></tr></thead>
+<tbody>
+<tr><td>전제 조건</td><td>순서 번호를 알아야 하므로 보통 같은 LAN에서 스니핑(필요하면 ARP 스푸핑)과 함께 한다. 원격에서 보지 못한 채 번호를 맞히는 것은 무작위 ISN에서는 매우 어렵다</td></tr>
+<tr><td>비동기화 방법</td><td>① 데이터 삽입(위 그림), ② 서버의 SYN/ACK를 본 직후 서버에 RST를 보내 그 반쯤 열린 연결을 지우고, 같은 소켓 쌍(주소·포트)으로 다른 ISN의 SYN을 다시 보내 서버와 클라이언트가 서로 다른 순서 번호를 갖게 만드는 방법(초기 비동기화, early desynchronization) 등. 어느 쪽이든 목적은 두 끝의 번호를 <strong>어긋나게</strong> 만들어 공격자만 양쪽의 올바른 번호를 아는 상태를 만드는 것이다</td></tr>
+<tr><td>탐지 단서</td><td>ACK 스톰(ACK 패킷 급증), 패킷 유실과 재전송 증가, 사용자 쪽 세션이 갑자기 멈추거나 끊김, 같은 세션의 TTL·MAC이 도중에 바뀜, 예상치 못한 RST</td></tr>
+<tr><td>대응</td><td>텔넷·rlogin 대신 SSH 등 <strong>암호화와 무결성 검증</strong>이 있는 프로토콜 사용(위조 패킷은 메시지 인증 코드[MAC, Message Authentication Code] 검증에서 걸러진다), IPsec, 무작위 ISN, ARP 스푸핑 방지, 중요한 작업 전 재인증</td></tr>
+</tbody>
+</table>
+
+<div class="deep"><strong>심화 — TCP의 창 안 수용 검사와 blind 공격 완화</strong>
+<p>TCP 수신자는 세그먼트의 순서 번호가 <strong>정확히</strong> 기대값(RCV.NXT)과 같을 때만 받는 것이 아니다. 순서 번호가 수신 창 [RCV.NXT, RCV.NXT + RCV.WND) 안에 들면(데이터가 있으면 그 일부라도 창에 걸치면) 받아들인다. 창 밖의 세그먼트는 버리되, 버렸다는 사실과 자기가 기대하는 번호를 알리는 ACK를 돌려준다. 그림 19-22의 ACK 스톰은 바로 이 규칙에서 생긴다. C와 S가 서로에게 보내는 ACK가 상대에게는 늘 창 밖이므로, 받은 쪽이 다시 "올바른 번호"를 알리는 ACK로 답하는 일이 되풀이된다.</p>
+<p>창 범위만 맞으면 되므로, 패킷을 볼 수 없는 원격 공격자(blind 공격자)도 32비트 순서 번호 공간을 창 크기 간격으로 훑어 RST나 데이터를 끼워 넣을 수 있다. 창이 2<sup>16</sup>바이트라면 2<sup>32</sup> ÷ 2<sup>16</sup> = 65,536번 정도이다. 이를 줄이려고 현대 TCP 구현은 RST의 순서 번호가 RCV.NXT와 <strong>정확히 같을 때만</strong> 연결을 끊는다. 창 안이지만 정확히 같지 않은 RST나 연결 중에 들어온 SYN에는 연결을 끊지 않고 "challenge ACK"를 보내, 진짜 상대라면 정확한 번호의 RST로 다시 답하게 한다. 데이터 삽입에 대해서는 받아들일 ACK 번호의 범위를 좁혔다. 다만 같은 LAN에서 번호를 그대로 엿보는 하이재킹은 정확한 번호를 알기 때문에 이 완화로 막히지 않는다. 그래서 대책의 중심은 여전히 암호화와 무결성 검증이다.</p>
+</div>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>세션 하이재킹은 <strong>인증이 끝난 뒤</strong>의 연결을 가로챈다. 그래서 OTP 같은 강한 인증으로는 막을 수 없다. "OTP를 쓰면 세션 하이재킹을 막을 수 있다"는 틀린 보기이다.</li>
+<li>ACK 스톰은 하이재킹 공격의 <strong>결과로 생기는 현상</strong>이자 탐지 단서이다. 공격 기법 이름이 아니다.</li>
+<li>다음 seq/ack 계산 문제: 받은 seq + 데이터 길이 = 내가 보낼 ack. SYN과 FIN은 데이터가 없어도 순서 번호 1을 소비한다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 6 -->
+<h2 id="s6">6. DoS 공격</h2>
+
+<p>서비스 거부(DoS, Denial of Service) 공격은 정당한 사용자가 서비스를 쓰지 못하게 하는 공격이다. 가용성을 노린다. 공격자 한 명(또는 한 대)이 하면 DoS, 여러 곳에 흩어진 다수의 시스템이 동시에 하면 분산 서비스 거부(DDoS)이다.</p>
+
+<div class="motive"><strong>왜 등장했나 — 세대별 흐름</strong>
+초기 DoS는 <strong>운영체제 구현의 버그</strong>를 노렸다. 비정상적인 패킷 하나로 커널을 멈추게 했다(Ping of Death, Teardrop, Land). 패치가 보급되자 공격은 <strong>양</strong>으로 옮겨 갔다. 회선이나 연결 테이블을 정상 패킷으로 가득 채우는 방식이다(SYN Flood, UDP Flood). 남의 시스템을 증폭기로 써서 작은 힘으로 큰 트래픽을 만드는 방식(Smurf[Smurf Attack], 반사·증폭)이 뒤따랐다. 방어 장비가 트래픽 양을 잘 걸러 내자 공격은 다시 <strong>응용 계층</strong>으로 올라가, 정상 요청과 구별하기 어려운 HTTP 요청이나 아주 느린 요청으로 서버 자원을 묶는다(HTTP GET Flood, Slowloris). 각 단계는 앞 단계의 방어를 피하려고 생겨났다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f23t" xmlns="http://www.w3.org/2000/svg"><title id="f23t">DoS 공격의 유형 분류</title><defs></defs>
+<rect x="260" y="10" width="200" height="36" rx="6" class="bx-key"/><text x="360" y="33" class="t-c t-b">DoS · DDoS</text>
+<path d="M360 46 V60 M95 60 H625 M95 60 V74 M272 60 V74 M448 60 V74 M625 60 V74" class="ln"/>
+<rect x="10" y="74" width="170" height="52" rx="6" class="bx-cipher"/><text x="95" y="96" class="t-c t-b">취약점(비정상 패킷)</text><text x="95" y="116" class="t-c t-s">구현 버그 → 커널 마비</text>
+<rect x="187" y="74" width="170" height="52" rx="6" class="bx-cipher"/><text x="272" y="96" class="t-c t-b">대역폭 소진</text><text x="272" y="116" class="t-c t-s">회선을 트래픽으로 채움</text>
+<rect x="363" y="74" width="170" height="52" rx="6" class="bx-cipher"/><text x="448" y="96" class="t-c t-b">자원(세션) 고갈</text><text x="448" y="116" class="t-c t-s">연결 테이블·CPU 소진</text>
+<rect x="540" y="74" width="170" height="52" rx="6" class="bx-cipher"/><text x="625" y="96" class="t-c t-b">응용 계층</text><text x="625" y="116" class="t-c t-s">웹 서버·DB 부하</text>
+<rect x="10" y="136" width="170" height="124" rx="6" class="bx"/>
+<text x="24" y="160">Ping of Death</text><text x="24" y="184">Teardrop</text><text x="24" y="200" class="t-s">(Bonk · Boink 변형)</text><text x="24" y="224">Land</text>
+<rect x="187" y="136" width="170" height="124" rx="6" class="bx"/>
+<text x="201" y="160">UDP Flood</text><text x="201" y="184">ICMP Flood</text><text x="201" y="208">Smurf · Fraggle</text><text x="201" y="232">반사·증폭</text><text x="201" y="250" class="t-s">(DNS·NTP·Memcached)</text>
+<rect x="363" y="136" width="170" height="124" rx="6" class="bx"/>
+<text x="377" y="160">TCP SYN Flood</text><text x="377" y="184">TCP 연결 Flood</text><text x="377" y="208">ACK·RST Flood</text>
+<rect x="540" y="136" width="170" height="124" rx="6" class="bx"/>
+<text x="554" y="160">HTTP GET Flood</text><text x="554" y="184">CC 공격</text><text x="554" y="208">Slowloris</text><text x="554" y="232">RUDY · Slow Read</text>
+<text x="95" y="284" class="t-c t-s">L3 · OS 커널</text>
+<text x="272" y="284" class="t-c t-s">L3~L4 · 회선</text>
+<text x="448" y="284" class="t-c t-s">L4 · TCP 스택</text>
+<text x="625" y="284" class="t-c t-s">L7 · 응용</text>
+</svg>
+<figcaption><b>그림 19-23</b> DoS 공격 분류. 교재와 기관에 따라 "대역폭 공격 · 자원 소진 공격 · 웹/DB 부하 공격"의 세 가지로 나누기도 한다. 이 경우 취약점형은 자원 소진에 포함한다.</figcaption>
+</figure>
+
+<h3>6.1 Ping of Death</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+IP 헤더의 전체 길이(Total Length) 필드는 16비트이므로 IP 패킷은 최대 65,535바이트이다. 그런데 큰 패킷은 단편화되어 조각마다 따로 오고, 조각의 위치는 13비트 단편 오프셋(Fragment Offset, 8바이트 단위, 최대 8191 × 8 = 65,528바이트)으로 표시된다. 마지막 조각을 오프셋 65,528 근처에 두고 데이터를 붙이면, 재조합한 결과가 65,535바이트를 넘는다. 초기 운영체제는 재조합 버퍼 크기를 검사하지 않아 넘치면서 시스템이 멈추거나 재부팅되었다. ICMP Echo Request(ping)로 쉽게 만들 수 있어 이 이름이 붙었다. 재조합 시 길이를 검사하도록 패치되면서 사라졌지만, "규격상 불가능한 값을 검사하라"는 교훈을 남겼다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 260" role="img" aria-labelledby="f24t" xmlns="http://www.w3.org/2000/svg"><title id="f24t">Ping of Death의 단편 재조합 크기 초과</title><defs><marker id="a19-24" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="20" y="22" class="t-b">공격자가 보내는 ICMP Echo Request 조각들 (MF=1 … MF=0)</text>
+<rect x="20" y="36" width="120" height="50" rx="4" class="bx-plain"/><text x="80" y="56" class="t-c t-s">조각 1</text><text x="80" y="74" class="t-c t-s t-m">off 0 · 1480B</text>
+<rect x="146" y="36" width="120" height="50" rx="4" class="bx-plain"/><text x="206" y="56" class="t-c t-s">조각 2</text><text x="206" y="74" class="t-c t-s t-m">off 185 · 1480B</text>
+<rect x="272" y="36" width="150" height="50" rx="4" class="bx"/><text x="347" y="66" class="t-c t-s">… 조각 3 ~ 44 …</text>
+<rect x="428" y="36" width="140" height="50" rx="4" class="bx-plain"/><text x="498" y="56" class="t-c t-s">조각 45</text><text x="498" y="74" class="t-c t-s t-m">off 8140 · 408B</text>
+<rect x="574" y="36" width="126" height="50" rx="4" class="bx-cipher"/><text x="637" y="56" class="t-c t-s">마지막 조각</text><text x="637" y="74" class="t-c t-s t-m">off 8191 · 1000B</text>
+<path d="M360 92 V112" class="ln" marker-end="url(#a19-24)"/>
+<text x="20" y="134" class="t-b">수신 측 재조합 버퍼 (바이트 위치)</text>
+<rect x="20" y="146" width="560" height="36" class="bx-plain"/><text x="300" y="169" class="t-c t-s">정상 범위: 헤더 포함 65,535바이트까지</text>
+<rect x="580" y="146" width="120" height="36" class="bx-cipher"/><text x="640" y="169" class="t-c t-s t-b">넘침</text>
+<path d="M590 140 V190" class="ln-bad"/>
+<text x="590" y="206" class="t-c t-sb">최대 65,535</text>
+<rect x="20" y="214" width="680" height="36" rx="6" class="bx-key"/><text x="360" y="237" class="t-c t-m">20 + 65,528 + 1,000 = 66,548바이트 &gt; 65,535 → 버퍼 넘침</text>
+</svg>
+<figcaption><b>그림 19-24</b> Ping of Death(단순화, 눈금 비례 아님). 조각 하나하나는 정상 크기이므로 조각 단위 검사로는 알 수 없고, 재조합할 때 비로소 한도를 넘는다. 오프셋 8191 × 8 = 65,528.</figcaption>
+</figure>
+
+<p>참고로 그림의 앞 조각들은 데이터 1,480바이트씩(오프셋 185 = 1,480 ÷ 8 단위로 증가)이며, 마지막 조각의 위치만 의도적으로 최대값에 둔 것이다. 대응은 재조합 크기 검사가 들어간 패치, 경계에서 비정상 단편과 지나치게 큰 ICMP 패킷의 차단이다.</p>
+
+<h3>6.2 Teardrop</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+Ping of Death가 "너무 큰" 조각이라면 Teardrop은 "서로 겹치는" 조각이다. 정상 단편은 앞 조각이 끝난 자리에서 다음 조각이 시작한다. 재조합 코드는 "다음 조각의 끝 − 지금까지 채운 끝"을 복사할 길이로 계산했는데, 다음 조각이 앞 조각 안쪽에 완전히 들어가 있으면 이 값이 음수가 된다. 음수를 부호 없는 큰 수로 해석해 메모리를 엄청나게 복사하다가 커널이 멈춘다. 같은 재조합 처리의 허점을 노리는 변형으로 Bonk와 Boink가 있다(교재에 따라 "단편의 순서·위치 정보를 조작해 재조합을 방해한다"고 설명한다).
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="f25t" xmlns="http://www.w3.org/2000/svg"><title id="f25t">Teardrop의 겹치는 단편 오프셋</title><defs></defs>
+<path d="M60 40 H680" class="ln-thin"/>
+<text x="60" y="30" class="t-c t-s t-m">0</text><text x="380" y="30" class="t-c t-s t-m">800</text><text x="460" y="30" class="t-c t-s t-m">1000</text><text x="652" y="30" class="t-c t-s t-m">1480</text>
+<path d="M60 36 V44 M380 36 V44 M460 36 V44 M652 36 V44" class="ln-thin"/>
+<text x="20" y="72" class="t-s">정상</text>
+<rect x="60" y="56" width="592" height="28" class="bx-plain"/><text x="356" y="75" class="t-c t-s">조각 1: 오프셋 0, 1,480B (0~1479), MF=1</text>
+<rect x="652" y="56" width="48" height="28" class="bx-plain"/><text x="676" y="75" class="t-c t-s">2→</text>
+<text x="360" y="104" class="t-c t-s">조각 2는 1480(오프셋 185)에서 시작해야 한다</text>
+<text x="20" y="142" class="t-sb">공격</text>
+<rect x="60" y="126" width="592" height="28" class="bx-plain"/><text x="220" y="145" class="t-c t-s">조각 1: 0~1479</text>
+<rect x="380" y="160" width="80" height="28" class="bx-cipher"/><text x="420" y="179" class="t-c t-s">조각 2</text>
+<text x="560" y="179" class="t-c t-sb">오프셋 100(=800B), 200B</text>
+<path d="M380 126 V200 M460 126 V200" class="ln-bad-dash"/>
+<rect x="60" y="212" width="640" height="46" rx="6" class="bx-key"/>
+<text x="380" y="232" class="t-c t-m t-s">복사할 길이 = 조각 2의 끝(1000) − 이미 채운 끝(1480) = −480</text>
+<text x="380" y="250" class="t-c t-s">부호 없는 정수로 해석 → 매우 큰 값 → 커널 메모리 손상</text>
+</svg>
+<figcaption><b>그림 19-25</b> Teardrop(단순화). 두 번째 조각이 첫 조각 안에 통째로 들어가도록 오프셋을 조작한다. 실제 공격 패킷의 길이 값은 이와 다를 수 있으며, 원리만 보인 것이다.</figcaption>
+</figure>
+
+<h3>6.3 Land</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+출발지와 목적지가 같은 패킷은 정상 통신에서는 나올 일이 없다. 그래서 초기 TCP/IP 스택은 이런 경우를 고려하지 않았다. 출발지 IP·포트를 목적지와 똑같이 만든 SYN을 보내면, 피해 시스템은 자기 자신에게 SYN/ACK를 보내고, 그것을 다시 받아 응답하는 고리에 빠져 CPU를 소진하거나 멈췄다. "자기 땅(land)으로 되돌아온다"는 데서 이름이 붙었다. 대응은 운영체제 패치와, 출발지·목적지가 같은 패킷이나 출발지가 자기 주소인 외부 패킷을 버리는 필터링이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 220" role="img" aria-labelledby="f26t" xmlns="http://www.w3.org/2000/svg"><title id="f26t">Land 공격 패킷과 피해 시스템의 응답 고리</title><defs><marker id="a19-26b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="70" width="110" height="44" rx="6" class="bx-cipher"/><text x="75" y="97" class="t-c t-b">공격자</text>
+<rect x="160" y="40" width="260" height="104" rx="6" class="bx-key"/>
+<text x="174" y="62" class="t-s">위조한 TCP SYN 패킷</text>
+<text x="174" y="84" class="t-m t-s">src IP   192.168.1.10</text>
+<text x="174" y="102" class="t-m t-s">dst IP   192.168.1.10</text>
+<text x="174" y="120" class="t-m t-s">src port 139 = dst port 139</text>
+<text x="174" y="138" class="t-m t-s">flags    SYN</text>
+<path d="M130 92 H158" class="ln-bad" marker-end="url(#a19-26b)"/><path d="M420 92 H498" class="ln-bad" marker-end="url(#a19-26b)"/>
+<rect x="500" y="62" width="200" height="60" rx="6" class="bx-plain"/><text x="600" y="86" class="t-c t-b">피해자</text><text x="600" y="106" class="t-c t-s t-m">192.168.1.10</text>
+<path d="M560 122 C540 190 660 190 640 124" class="ln-bad" marker-end="url(#a19-26b)"/>
+<text x="600" y="206" class="t-c t-sb">SYN/ACK를 자기에게 → 다시 응답 → 반복</text>
+</svg>
+<figcaption><b>그림 19-26</b> Land 공격(Land Attack). 패킷 덤프에서 출발지와 목적지의 IP·포트가 똑같은 SYN이 보이면 Land이다.</figcaption>
+</figure>
+
+<pre><code>11:30:02.401227 IP 192.168.1.10.139 &gt; 192.168.1.10.139: Flags [S], seq 3868, win 2048, length 0
+11:30:02.401311 IP 192.168.1.10.139 &gt; 192.168.1.10.139: Flags [S], seq 3868, win 2048, length 0</code></pre>
+
+<ul>
+<li>출발지 <code>192.168.1.10.139</code>와 목적지 <code>192.168.1.10.139</code>가 같다(tcpdump는 IP 뒤에 점으로 포트를 붙인다). 플래그는 SYN이다. 외부 인터페이스에서 이런 패킷이 잡혔다면 출발지는 반드시 위조된 것이다.</li>
+</ul>
+
+<h3>6.4 Smurf와 Fraggle</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+공격자 한 명의 회선으로는 큰 서버의 회선을 채울 수 없다. 그래서 남의 네트워크를 확성기로 쓰는 생각이 나왔다. 네트워크의 브로드캐스트 주소(directed broadcast, 예: 192.168.20.255)로 ICMP Echo Request를 보내면 그 네트워크의 모든 호스트가 Echo Reply를 보낸다. 출발지를 피해자 주소로 위조하면, 패킷 하나가 호스트 수만큼의 응답이 되어 피해자에게 쏟아진다. 이 증폭기 역할의 네트워크를 증폭 네트워크(amplifier)라 한다. ICMP 대신 UDP echo(7번)·chargen(19번) 포트를 쓰는 변형이 Fraggle(Fraggle Attack)이다. 라우터가 외부에서 온 directed broadcast를 전달하지 않도록 기본 설정이 바뀌면서 줄었지만, "위조한 출발지 + 응답을 돌려주는 제3자 = 반사·증폭"이라는 구조는 7절의 DNS 증폭 공격(DNS Amplification Attack)·NTP 증폭 공격(NTP Amplification Attack)으로 이어졌다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 310" role="img" aria-labelledby="f27t" xmlns="http://www.w3.org/2000/svg"><title id="f27t">Smurf 공격에서 브로드캐스트 주소로 보낸 요청이 증폭되는 과정</title><defs><marker id="a19-27" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a19-27b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="40" width="120" height="44" rx="6" class="bx-cipher"/><text x="80" y="67" class="t-c t-b">공격자</text>
+<rect x="170" y="20" width="200" height="84" rx="6" class="bx-key"/>
+<text x="184" y="40" class="t-s">ICMP Echo Request 1개</text>
+<text x="184" y="60" class="t-s t-m">src 198.51.100.7 (위조)</text>
+<text x="184" y="78" class="t-s t-m">dst 192.168.20.255</text>
+<text x="184" y="96" class="t-s">브로드캐스트</text>
+<path d="M140 62 H168" class="ln-bad" marker-end="url(#a19-27b)"/><path d="M370 62 H408" class="ln-bad" marker-end="url(#a19-27b)"/>
+<rect x="410" y="40" width="110" height="44" rx="6" class="bx"/><text x="465" y="67" class="t-c t-b">라우터</text>
+<text x="474" y="106" class="t-s">directed broadcast 전달</text>
+<path d="M465 84 V120" class="ln"/>
+<path d="M300 120 H660" class="ln"/>
+<rect x="250" y="130" width="90" height="36" rx="6" class="bx-plain"/><text x="295" y="153" class="t-c t-s">.11</text>
+<rect x="355" y="130" width="90" height="36" rx="6" class="bx-plain"/><text x="400" y="153" class="t-c t-s">.12</text>
+<rect x="460" y="130" width="90" height="36" rx="6" class="bx-plain"/><text x="505" y="153" class="t-c t-s">.13</text>
+<rect x="565" y="130" width="130" height="36" rx="6" class="bx-plain"/><text x="630" y="153" class="t-c t-s">… .110 (100대)</text>
+<path d="M295 120 V130 M400 120 V130 M505 120 V130 M630 120 V130" class="ln"/>
+<text x="620" y="204" class="t-c t-s">증폭 네트워크 192.168.20.0/24</text>
+<path d="M295 166 L130 256" class="ln-bad" marker-end="url(#a19-27b)"/>
+<path d="M400 166 L140 260" class="ln-bad" marker-end="url(#a19-27b)"/>
+<path d="M505 166 L150 264" class="ln-bad" marker-end="url(#a19-27b)"/>
+<path d="M630 166 L160 268" class="ln-bad" marker-end="url(#a19-27b)"/>
+<rect x="20" y="240" width="140" height="56" rx="6" class="bx-cipher"/><text x="90" y="262" class="t-c t-b">피해자</text><text x="90" y="282" class="t-c t-s t-m">198.51.100.7</text>
+<text x="384" y="252" class="t-sb">Echo Reply 100개 (요청 1개 × 응답 호스트 100대)</text>
+<text x="384" y="272" class="t-s">요청을 초당 1,000개 보내면 응답은 초당 10만 개</text>
+</svg>
+<figcaption><b>그림 19-27</b> Smurf 공격. 증폭률 = 브로드캐스트에 응답하는 호스트 수. 피해자가 받는 Echo Reply의 출발지는 모두 증폭 네트워크의 정상 호스트이다.</figcaption>
+</figure>
+
+<pre><code>10:20:01.000100 IP 198.51.100.7 &gt; 192.168.20.255: ICMP echo request, id 512, seq 1, length 1480
+10:20:01.000300 IP 192.168.20.11 &gt; 198.51.100.7: ICMP echo reply, id 512, seq 1, length 1480
+10:20:01.000310 IP 192.168.20.12 &gt; 198.51.100.7: ICMP echo reply, id 512, seq 1, length 1480
+10:20:01.000318 IP 192.168.20.13 &gt; 198.51.100.7: ICMP echo reply, id 512, seq 1, length 1480</code></pre>
+
+<ul>
+<li>증폭 네트워크에서 잡은 덤프이다. 1행: 목적지가 <code>.255</code>로 끝나는 브로드캐스트 주소이고 ICMP echo request이다. 외부에서 들어온 이 패킷의 출발지 198.51.100.7은 실제 공격자가 아니라 피해자이다.</li>
+<li>2~4행: 같은 id·seq에 대해 내부 호스트들이 일제히 피해자에게 echo reply를 보낸다. 같은 요청 하나에 대한 응답이 여러 개라는 것이 Smurf의 결정적 단서이다.</li>
+</ul>
+
+<pre><code>Router(config)# interface GigabitEthernet0/1
+Router(config-if)# no ip directed-broadcast
+
+# sysctl -w net.ipv4.icmp_echo_ignore_broadcasts=1</code></pre>
+
+<ul>
+<li>1~2행: 라우터 인터페이스에서 외부로부터 온 directed broadcast를 브로드캐스트로 바꿔 전달하지 않는다. 시스코 IOS 12.0부터는 기본값이다. 증폭기가 되지 않게 하는 대책이다.</li>
+<li>4행: 리눅스 호스트가 브로드캐스트·멀티캐스트(Multicast) 주소로 온 Echo Request에 응답하지 않는다.</li>
+<li>피해자 쪽 대책은 ISP와 협력해 상위에서 ICMP Echo Reply를 제한하는 것이다. 자기 회선이 이미 가득 찬 뒤에는 자기 방화벽에서 막아도 소용이 없다.</li>
+</ul>
+
+<h3>6.5 TCP SYN Flood</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+TCP 서버는 SYN을 받으면 SYN/ACK를 보내고, 마지막 ACK가 올 때까지 그 연결 정보를 백로그 큐(backlog queue)에 잡아 둔다(SYN_RECV 상태). 큐의 크기는 유한하고, ACK가 오지 않으면 SYN/ACK를 몇 번 재전송하며 수십 초를 기다린다. 공격자가 <strong>존재하지 않는 출발지 주소</strong>로 SYN만 대량으로 보내면 큐가 반쯤 열린(half-open) 연결로 가득 차 정상 사용자의 SYN이 버려진다. 회선을 채울 필요 없이 적은 패킷으로도 서버를 마비시킬 수 있다는 점이 핵심이다. 출발지가 실제 존재하는 호스트이면 그 호스트가 RST를 보내 항목이 곧 지워지므로, 공격자는 응답하지 않는 주소를 고른다. 이 공격을 근본적으로 푼 것이 "상태를 저장하지 않는" SYN 쿠키(SYN Cookie)이다(8절).
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 310" role="img" aria-labelledby="f28t" xmlns="http://www.w3.org/2000/svg"><title id="f28t">SYN Flood로 서버 백로그 큐가 가득 차는 과정</title><defs><marker id="a19-28" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a19-28b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="a19-28d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="30" width="130" height="56" rx="6" class="bx-cipher"/><text x="85" y="54" class="t-c t-b">공격자</text><text x="85" y="72" class="t-c t-s">출발지 무작위 위조</text>
+<text x="250" y="40" class="t-c t-sb">SYN × 수천 (src 위조)</text>
+<path d="M150 58 H418" class="ln-bad" marker-end="url(#a19-28b)"/>
+<rect x="420" y="20" width="280" height="200" rx="6" class="bx-plain"/>
+<text x="560" y="42" class="t-c t-b">서버 백로그 큐</text>
+<rect x="436" y="52" width="248" height="20" class="bx-cipher"/><text x="560" y="67" class="t-c t-s t-m">SYN_RECV 203.0.113.41:1031</text>
+<rect x="436" y="74" width="248" height="20" class="bx-cipher"/><text x="560" y="89" class="t-c t-s t-m">SYN_RECV 198.51.100.200:4410</text>
+<rect x="436" y="96" width="248" height="20" class="bx-cipher"/><text x="560" y="111" class="t-c t-s t-m">SYN_RECV 192.0.2.77:2209</text>
+<rect x="436" y="118" width="248" height="20" class="bx-cipher"/><text x="560" y="133" class="t-c t-s t-m">SYN_RECV 203.0.113.9:6012</text>
+<rect x="436" y="140" width="248" height="20" class="bx-cipher"/><text x="560" y="155" class="t-c t-s">… 가득 참 …</text>
+<text x="560" y="182" class="t-c t-s">ACK가 오지 않아 SYN/ACK 재전송</text>
+<text x="560" y="200" class="t-c t-s">수십 초 동안 자리를 차지</text>
+<text x="250" y="96" class="t-c t-s">SYN/ACK → 위조 주소(응답 없음)</text>
+<path d="M418 104 H200" class="ln-dash" marker-end="url(#a19-28d)"/>
+<text x="190" y="109" class="t-bad">×</text>
+<rect x="20" y="236" width="130" height="44" rx="6" class="bx-plain"/><text x="85" y="263" class="t-c t-b">정상 사용자</text>
+<text x="290" y="250" class="t-c t-s">SYN</text>
+<path d="M150 258 H418" class="ln" marker-end="url(#a19-28)"/>
+<text x="430" y="263" class="t-bad">× 큐가 차서 버려짐</text>
+<text x="560" y="296" class="t-c t-s">회선은 여유 있어도 연결을 받을 수 없다</text>
+</svg>
+<figcaption><b>그림 19-28</b> SYN Flood. 공격 패킷의 출발지가 응답하지 않는 주소이므로 세 번째 ACK가 영영 오지 않는다.</figcaption>
+</figure>
+
+<pre><code>$ netstat -ant | grep SYN_RECV | head -4
+tcp   0   0 203.0.113.10:80    45.12.7.201:41022     SYN_RECV
+tcp   0   0 203.0.113.10:80    91.80.3.17:5833       SYN_RECV
+tcp   0   0 203.0.113.10:80    188.4.150.66:61207    SYN_RECV
+tcp   0   0 203.0.113.10:80    23.71.9.140:1024      SYN_RECV
+$ netstat -ant | grep -c SYN_RECV
+1024
+
+$ dmesg | tail -1
+TCP: request_sock_TCP: Possible SYN flooding on port 80. Sending cookies.  Check SNMP counters.</code></pre>
+
+<ul>
+<li>2~5행: 웹 서버(203.0.113.10:80)에 서로 다른 출발지의 SYN_RECV 연결이 많다. 정상 상태에서 SYN_RECV는 순간적으로만 보인다.</li>
+<li>6~7행: SYN_RECV가 1,024개, 곧 백로그 큐 한도에 닿아 있다. 출발지 IP가 흩어져 있고 서로 관계가 없다는 점이 출발지 위조를 시사한다.</li>
+<li>9~10행: 리눅스 커널이 SYN Flood를 감지하고 SYN 쿠키로 응답하기 시작했다는 메시지이다(커널 버전에 따라 문구가 조금 다르다).</li>
+</ul>
+
+<pre><code># sysctl -w net.ipv4.tcp_syncookies=1         # SYN 쿠키 사용
+# sysctl -w net.ipv4.tcp_max_syn_backlog=4096  # 백로그 큐 확대
+# sysctl -w net.ipv4.tcp_synack_retries=2      # SYN/ACK 재전송 횟수 축소 → 반쯤 열린 연결을 빨리 정리</code></pre>
+
+<ul>
+<li>SYN 쿠키는 큐가 넘칠 때 상태를 저장하지 않고 연결을 받는 기법이다(8.2절).</li>
+<li>큐를 키우고 대기 시간을 줄이는 것은 버티는 시간을 늘릴 뿐 근본 대책은 아니다. 공격량이 더 커지면 다시 찬다.</li>
+<li>네트워크 단에서는 방화벽·DDoS 대응 장비의 SYN 프록시(SYN Proxy, TCP intercept), 출발지별 SYN 속도 제한, 첫 SYN 차단(First SYN Drop: 첫 SYN을 버리고 재전송한 출발지만 허용, 위조 출발지는 재전송하지 않는다는 점 이용)을 쓴다.</li>
+</ul>
+
+<h3>6.6 UDP Flood와 ICMP Flood</h3>
+
+<table>
+<thead><tr><th>공격</th><th>방법</th><th>피해 지점</th><th>대응</th></tr></thead>
+<tbody>
+<tr><td>UDP Flood</td><td>큰 UDP 패킷을 대상의 임의 포트로 대량 전송. 닫힌 포트면 대상이 ICMP 도달 불가까지 만들어 보내느라 자원을 더 쓴다</td><td>회선 대역폭, 대상의 처리 능력</td><td>쓰지 않는 UDP 포트 차단, 상위(ISP) 대역폭 제한, ICMP 도달 불가 발송 속도 제한</td></tr>
+<tr><td>ICMP Flood</td><td>ICMP Echo Request를 대량 전송(ping flood)</td><td>회선 대역폭</td><td>경계에서 ICMP 속도 제한·차단</td></tr>
+<tr><td>ACK·RST Flood</td><td>세션 테이블에 없는 ACK·RST를 대량 전송해 상태 기반 장비의 테이블 조회 부하를 일으킴</td><td>방화벽·서버 CPU</td><td>세션 테이블에 없는 패킷 빠르게 폐기</td></tr>
+</tbody>
+</table>
+
+<h3>6.7 HTTP GET Flood와 CC 공격</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+네트워크 계층 Flood는 비정상적인 모양(위조 출발지, 반쯤 열린 연결)을 띠어 장비가 걸러 내기 쉬웠다. 그래서 공격자는 <strong>세 갈래 핸드셰이크를 정상적으로 마친 뒤</strong> 겉보기에 멀쩡한 HTTP 요청을 대량으로 보내는 방법을 택했다. 출발지를 위조할 수 없으므로 수많은 봇(감염 PC)이 필요하지만, 요청 하나하나는 정상 사용자와 구별이 어렵다. 무거운 페이지(검색, DB 조회)를 노리면 적은 요청으로 서버와 DB를 마비시킨다. 웹 앞단의 캐시 서버(CDN[Content Delivery Network], 리버스 프록시[Reverse Proxy])가 같은 페이지를 대신 응답해 이를 흡수하자, 요청에 <code>Cache-Control: no-cache</code>를 넣어 캐시를 우회하고 원 서버까지 요청을 끌어들이는 <strong>CC 공격(Cache-Control Attack)</strong>이 나왔다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="f29t" xmlns="http://www.w3.org/2000/svg"><title id="f29t">HTTP GET Flood와 캐시를 우회하는 CC 공격</title><defs><marker id="a19-29" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a19-29b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="30" width="130" height="70" rx="6" class="bx-cipher"/><text x="85" y="58" class="t-c t-b">봇 수천 대</text><text x="85" y="78" class="t-c t-s">세션 정상 수립</text>
+<rect x="20" y="170" width="130" height="50" rx="6" class="bx-plain"/><text x="85" y="200" class="t-c t-b">정상 사용자</text>
+<rect x="290" y="80" width="140" height="110" rx="6" class="bx-proc"/><text x="360" y="110" class="t-c t-b">캐시 서버</text><text x="360" y="130" class="t-c t-s">(CDN·리버스 프록시)</text><text x="360" y="160" class="t-c t-s">같은 페이지는</text><text x="360" y="176" class="t-c t-s">캐시에서 응답</text>
+<rect x="570" y="80" width="130" height="110" rx="6" class="bx-plain"/><text x="635" y="120" class="t-c t-b">원 서버</text><text x="635" y="140" class="t-c t-s">웹 · WAS · DB</text>
+<text x="220" y="34" class="t-c t-s t-m">GET /search</text>
+<path d="M150 46 L288 96" class="ln-bad" marker-end="url(#a19-29b)"/>
+<text x="220" y="140" class="t-c t-sb">no-cache 헤더</text>
+<path d="M150 84 L220 120 H288" class="ln-bad" marker-end="url(#a19-29b)"/>
+<path d="M150 194 L288 170" class="ln" marker-end="url(#a19-29)"/>
+<path d="M430 120 H568" class="ln-bad" marker-end="url(#a19-29b)"/>
+<text x="500" y="110" class="t-c t-sb">캐시 우회</text>
+<path d="M430 170 H568" class="ln-dash"/>
+<text x="500" y="164" class="t-c t-s">평소엔 가끔만</text>
+<text x="360" y="230" class="t-c t-s">GET Flood: 같은 URL을 대량 요청 → 캐시가 흡수하면 효과 감소</text>
+<text x="360" y="252" class="t-c t-s">CC 공격: Cache-Control: no-cache 로 캐시를 거치지 않게 해 원 서버를 직접 소진</text>
+</svg>
+<figcaption><b>그림 19-29</b> HTTP GET Flood와 CC 공격. 둘 다 TCP 연결은 정상이므로 출발지 위조가 없고, 네트워크 계층 장비로는 걸러 내기 어렵다.</figcaption>
+</figure>
+
+<pre><code>203.0.113.21 - - [07/Dec/2026:11:00:01 +0900] "GET /search.php?q=a HTTP/1.1" 200 18342 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+198.51.100.84 - - [07/Dec/2026:11:00:01 +0900] "GET /search.php?q=a HTTP/1.1" 200 18342 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+203.0.113.21 - - [07/Dec/2026:11:00:01 +0900] "GET /search.php?q=a HTTP/1.1" 200 18342 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+192.0.2.140 - - [07/Dec/2026:11:00:01 +0900] "GET /search.php?q=a HTTP/1.1" 200 18342 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"</code></pre>
+
+<ul>
+<li>웹 서버 접근 로그(combined 형식)이다. 같은 1초 안에 여러 출발지가 <strong>똑같은 URL, 똑같은 User-Agent</strong>로 요청한다. Referer가 비어 있다(<code>"-"</code>). 정상 사용자는 페이지를 열면 이미지·CSS도 함께 요청하지만 이 요청들은 한 URL만 반복한다.</li>
+<li>응답 코드가 200이므로 서버는 정상 요청으로 처리하고 있다. 즉 TCP 단계의 방어로는 보이지 않는다.</li>
+<li>대응: 출발지 IP별 요청 수 제한(임계치 기반 차단), 같은 URL 반복 요청 탐지, 봇 판별(자바스크립트 실행 확인, CAPTCHA[Completely Automated Public Turing test to tell Computers and Humans Apart], 쿠키 재요청), 캐시·CDN 확대, 무거운 페이지의 결과 캐싱, WAF(Web Application Firewall)·DDoS 대응 장비의 L7 정책.</li>
+</ul>
+
+<h3>6.8 느린 공격: Slowloris, RUDY, Slow Read</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+대량 요청은 결국 "양"이 보이므로 탐지된다. 반대로 <strong>아주 적은 트래픽</strong>으로 서버를 마비시키는 방법이 있다. 웹 서버(특히 연결마다 작업자 프로세스·스레드를 배정하는 구조)는 동시에 처리할 수 있는 연결 수가 정해져 있다. 요청이 끝나지 않은 연결은 작업자를 붙잡고 기다린다. 그렇다면 요청을 끝내지 않은 채 아주 조금씩만 보내 연결을 오래 붙잡으면, 연결 수백 개만으로 작업자를 모두 묶을 수 있다. 트래픽 양이 정상 수준이라 대역폭 기반 탐지에 걸리지 않는다는 것이 핵심이다. 헤더를 느리게 보내면 Slowloris, 본문을 느리게 보내면 RUDY(R-U-Dead-Yet, Slow HTTP POST), 응답을 느리게 받으면 Slow Read(Slow Read Attack)이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" aria-labelledby="f30t" xmlns="http://www.w3.org/2000/svg"><title id="f30t">Slowloris, RUDY, Slow Read의 시간축 비교</title><defs><marker id="a19-30" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<path d="M150 22 H560" class="ln-thin" marker-end="url(#a19-30)"/><text x="565" y="26" class="t-s">시간</text>
+<text x="20" y="62" class="t-b">Slowloris</text><text x="20" y="80" class="t-s">헤더를 느리게</text>
+<rect x="150" y="46" width="120" height="30" rx="4" class="bx-plain"/><text x="210" y="66" class="t-c t-s t-m">GET / … Host:</text>
+<rect x="320" y="46" width="70" height="30" rx="4" class="bx-cipher"/><text x="355" y="66" class="t-c t-s t-m">X-a: 1</text>
+<rect x="440" y="46" width="70" height="30" rx="4" class="bx-cipher"/><text x="475" y="66" class="t-c t-s t-m">X-b: 2</text>
+<text x="295" y="92" class="t-c t-s">10초</text><text x="415" y="92" class="t-c t-s">10초</text>
+<text x="150" y="116" class="t-s">빈 줄(CRLF CRLF)이 끝내 오지 않음</text>
+<text x="20" y="152" class="t-b">RUDY</text><text x="20" y="170" class="t-s">본문을 느리게</text>
+<rect x="150" y="136" width="210" height="30" rx="4" class="bx-plain"/><text x="255" y="156" class="t-c t-s t-m">POST Content-Length: 1000000</text>
+<rect x="370" y="136" width="40" height="30" rx="4" class="bx-cipher"/><text x="390" y="156" class="t-c t-s t-m">1B</text>
+<rect x="450" y="136" width="40" height="30" rx="4" class="bx-cipher"/><text x="470" y="156" class="t-c t-s t-m">1B</text>
+<rect x="530" y="136" width="40" height="30" rx="4" class="bx-cipher"/><text x="550" y="156" class="t-c t-s t-m">1B</text>
+<text x="150" y="188" class="t-s">약속한 길이를 다 보낼 때까지 서버는 기다린다</text>
+<text x="20" y="242" class="t-b">Slow Read</text><text x="20" y="260" class="t-s">응답을 느리게</text>
+<rect x="150" y="226" width="150" height="30" rx="4" class="bx-plain"/><text x="225" y="246" class="t-c t-s t-m">정상 GET, win 작게</text>
+<rect x="350" y="226" width="80" height="30" rx="4" class="bx-cipher"/><text x="390" y="246" class="t-c t-s t-m">win 0</text>
+<rect x="470" y="226" width="80" height="30" rx="4" class="bx-cipher"/><text x="510" y="246" class="t-c t-s t-m">win 0</text>
+<text x="150" y="278" class="t-s">수신 창을 0으로 알려 서버의 응답 전송을 묶어 둔다</text>
+<rect x="590" y="46" width="120" height="240" rx="6" class="bx-key"/>
+<text x="650" y="70" class="t-c t-b">웹 서버</text><text x="650" y="88" class="t-c t-s">작업자 슬롯</text>
+<rect x="606" y="100" width="88" height="20" class="bx-cipher"/><rect x="606" y="124" width="88" height="20" class="bx-cipher"/><rect x="606" y="148" width="88" height="20" class="bx-cipher"/><rect x="606" y="172" width="88" height="20" class="bx-cipher"/><rect x="606" y="196" width="88" height="20" class="bx-cipher"/><rect x="606" y="220" width="88" height="20" class="bx-cipher"/>
+<text x="650" y="262" class="t-c t-sb">전부 대기 중</text><text x="650" y="278" class="t-c t-s">새 연결 불가</text>
+<text x="360" y="316" class="t-c t-s">세 공격 모두 트래픽은 적고 연결 수가 많으며 연결이 오래 유지된다</text>
+</svg>
+<figcaption><b>그림 19-30</b> 느린(slow) 공격 세 가지. 무엇을 느리게 하느냐만 다르다. HTTP 요청 헤더는 빈 줄(CRLF 두 번)로 끝나는데, Slowloris는 이 빈 줄을 보내지 않고 가짜 헤더 한 줄씩을 띄엄띄엄 보내 연결이 끊기지 않게 한다.</figcaption>
+</figure>
+
+<pre><code>GET /index.html HTTP/1.1\r\n
+Host: www.example.com\r\n
+User-Agent: Mozilla/5.0\r\n
+X-a: 1\r\n            ← 약 10초 뒤
+X-b: 2\r\n            ← 다시 약 10초 뒤
+…                      (헤더를 끝내는 빈 줄 \r\n 이 오지 않는다)</code></pre>
+
+<ul>
+<li>정상 요청이라면 3행 다음에 빈 줄 <code>\r\n</code>이 와서 헤더가 끝나고 서버가 처리를 시작한다.</li>
+<li>4~5행: 의미 없는 헤더를 서버의 타임아웃보다 짧은 간격으로 하나씩 보내 "아직 보내는 중"인 상태를 유지한다.</li>
+</ul>
+
+<pre><code>Scoreboard Key: "_" Waiting for Connection, "R" Reading Request, "W" Sending Reply, "K" Keepalive, "." Open slot
+
+RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRW</code></pre>
+
+<ul>
+<li>Apache <code>server-status</code>의 스코어보드이다. 작업자 슬롯 거의 전부가 <code>R</code>(Reading Request, 요청을 읽는 중)이다. 평소에는 <code>_</code>(대기)와 <code>W</code>(응답 중)가 많고 <code>R</code>은 잠깐씩만 보인다. 요청을 읽는 단계에서 멈춘 연결이 슬롯을 독점한 것이므로 Slowloris나 RUDY를 의심한다.</li>
+</ul>
+
+<pre><code># Apache: mod_reqtimeout
+RequestReadTimeout header=20-40,MinRate=500 body=20,MinRate=500
+
+# nginx
+client_header_timeout 10s;
+client_body_timeout   10s;
+limit_conn_zone $binary_remote_addr zone=perip:10m;
+limit_conn perip 20;</code></pre>
+
+<ul>
+<li>Apache 2행: 요청 헤더를 받는 제한 시간은 20초이고, 데이터가 500바이트 들어올 때마다 1초씩 늘려 주되 40초를 넘기지 않는다. 본문은 20초에서 시작해 500바이트마다 1초씩 늘린다. 제한을 넘긴 연결은 끊는다(408 응답).</li>
+<li>nginx 5~6행: 헤더·본문을 받는 시간 제한. 7~8행: 출발지 IP별 동시 연결 수를 20개로 제한한다.</li>
+<li>구조적 대책: 연결마다 작업자를 묶지 않는 이벤트 기반 서버(nginx, Apache event MPM)나 앞단 리버스 프록시·로드밸런서가 완전한 요청만 백엔드로 넘기게 한다. Slow Read에는 비정상적으로 작은 수신 창을 알리는 연결을 끊는 정책을 둔다.</li>
+</ul>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>Ping of Death = <strong>너무 큰</strong> 패킷(65,535바이트 초과), Teardrop = <strong>겹치는</strong> 단편 오프셋, Land = 출발지와 목적지가 <strong>같은</strong> 패킷. 세 설명을 서로 바꿔 놓는 보기가 가장 흔하다.</li>
+<li>Smurf는 ICMP + <strong>브로드캐스트</strong> + 출발지를 피해자로 위조. UDP(echo·chargen)를 쓰면 Fraggle이다. 둘 다 증폭 네트워크의 호스트들이 피해자에게 응답한다.</li>
+<li>Smurf 대응에서 "피해자 서버의 ICMP 차단"만으로는 부족하다. 증폭 네트워크 쪽의 <code>no ip directed-broadcast</code>가 정답 보기로 나온다.</li>
+<li>SYN Flood는 <strong>대역폭이 아니라 백로그 큐</strong>를 소진한다. SYN_RECV(윈도는 SYN_RECEIVED) 상태가 단서이다.</li>
+<li>Slowloris는 헤더, RUDY는 POST 본문, Slow Read는 응답 수신(TCP 창 크기)을 느리게 한다. 셋 다 트래픽이 적어 대역폭 기반 탐지가 어렵다.</li>
+<li>CC 공격의 핵심은 <code>Cache-Control: no-cache</code>(또는 <code>max-age=0</code>) 헤더로 캐시를 우회하는 것이다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 7 -->
+<h2 id="s7">7. 반사·증폭 공격</h2>
+
+<p>반사 공격(Reflection Attack)은 출발지를 피해자로 위조한 요청을 제3의 서버(반사기)에 보내 그 응답이 피해자에게 가게 하는 공격이다. 응답이 요청보다 훨씬 커서 공격자가 보낸 양보다 많은 트래픽이 피해자에게 도착하면 이를 증폭 공격(Amplification Attack)이라 한다. 반사는 공격자를 숨기고, 증폭은 공격량을 키운다.</p>
+
+<div class="motive"><strong>왜 등장했나</strong>
+Smurf가 보여 준 구조, 곧 "출발지를 피해자로 위조해 제3자에게 요청하면 제3자의 응답이 피해자에게 간다"를 인터넷 규모로 넓힌 것이 반사(reflection) 공격이다. 여기에 <strong>요청보다 응답이 훨씬 큰</strong> UDP 서비스를 고르면 증폭(amplification)이 더해진다. UDP는 핸드셰이크가 없어 출발지를 확인하지 않고 바로 응답하기 때문이다. 공격자는 자기 회선 용량의 수십~수만 배 트래픽을 만들 수 있고, 피해자에게 도착하는 패킷의 출발지는 정상 DNS·NTP 서버이므로 진짜 공격자를 추적하기도 어렵다. directed broadcast가 막히자 증폭기는 인터넷에 열려 있는 DNS 리졸버, NTP 서버, Memcached 서버로 바뀌었다. 남은 숙제는 두 가지다. 출발지 위조 자체를 막는 것(BCP 38)과 증폭기가 되는 서버를 닫는 것이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 304" role="img" aria-labelledby="f31t" xmlns="http://www.w3.org/2000/svg"><title id="f31t">반사·증폭 공격의 흐름과 크기 계산</title><defs><marker id="a19-31b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="70" width="120" height="60" rx="6" class="bx-cipher"/><text x="80" y="96" class="t-c t-b">공격자</text><text x="80" y="116" class="t-c t-s">(또는 봇넷)</text>
+<rect x="290" y="20" width="150" height="40" rx="6" class="bx-key"/><text x="365" y="45" class="t-c">개방 리졸버 1</text>
+<rect x="290" y="80" width="150" height="40" rx="6" class="bx-key"/><text x="365" y="105" class="t-c">개방 리졸버 2</text>
+<rect x="290" y="140" width="150" height="40" rx="6" class="bx-key"/><text x="365" y="165" class="t-c">개방 리졸버 N</text>
+<path d="M140 90 L288 40" class="ln-bad-dash" marker-end="url(#a19-31b)"/><path d="M140 100 L288 100" class="ln-bad-dash" marker-end="url(#a19-31b)"/><path d="M140 110 L288 160" class="ln-bad-dash" marker-end="url(#a19-31b)"/>
+<text x="215" y="174" class="t-c t-sb">질의 60B</text>
+<text x="215" y="190" class="t-c t-s">src = 피해자 IP</text>
+<rect x="580" y="70" width="120" height="60" rx="6" class="bx-cipher"/><text x="640" y="96" class="t-c t-b">피해자</text><text x="640" y="116" class="t-c t-s">203.0.113.10</text>
+<path d="M440 40 L578 88" class="ln-bad" marker-end="url(#a19-31b)"/><path d="M440 100 L578 100" class="ln-bad" marker-end="url(#a19-31b)"/><path d="M440 160 L578 112" class="ln-bad" marker-end="url(#a19-31b)"/>
+<text x="510" y="174" class="t-c t-sb">응답 3,000B</text>
+<text x="510" y="190" class="t-c t-s">src = 리졸버</text>
+<rect x="20" y="204" width="680" height="88" rx="6" class="bx-note"/>
+<text x="360" y="226" class="t-c t-b">증폭률(대역폭 증폭 계수) = 응답 크기 ÷ 요청 크기</text>
+<text x="360" y="250" class="t-c t-m">3,000B ÷ 60B = 50배</text>
+<text x="360" y="274" class="t-c t-m">공격자 송신 20 Mbps × 50 = 피해자 수신 1,000 Mbps (1 Gbps)</text>
+</svg>
+<figcaption><b>그림 19-31</b> 반사·증폭 공격(Amplification Attack, DNS의 예, 수치는 계산용 예시). 리졸버는 정상적으로 질의에 답했을 뿐이며, 피해자가 받는 트래픽의 출발지는 정상 서버들이다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f32t" xmlns="http://www.w3.org/2000/svg"><title id="f32t">프로토콜별 대역폭 증폭 계수 비교(로그 눈금)</title><defs></defs>
+<text x="20" y="22" class="t-b">프로토콜 (포트)</text>
+<text x="240" y="22" class="t-e t-b">증폭 계수</text>
+<path d="M250 34 V262" class="ln-thin"/>
+<path d="M340 34 V262 M430 34 V262 M520 34 V262 M610 34 V262 M700 34 V262" class="ln-dash"/>
+<text x="20" y="60">SNMPv2 (UDP 161)</text><text x="240" y="60" class="t-e t-m">6.3</text>
+<rect x="250" y="44" width="72" height="24" class="bx-plain"/>
+<text x="20" y="96">SSDP (UDP 1900)</text><text x="240" y="96" class="t-e t-m">30.8</text>
+<rect x="250" y="80" width="134" height="24" class="bx-plain"/>
+<text x="20" y="132">DNS (UDP 53)</text><text x="240" y="132" class="t-e t-m">28~54</text>
+<rect x="250" y="116" width="156" height="24" class="bx-plain"/>
+<text x="20" y="168">CharGen (UDP 19)</text><text x="240" y="168" class="t-e t-m">358.8</text>
+<rect x="250" y="152" width="230" height="24" class="bx-key"/>
+<text x="20" y="204">NTP (UDP 123)</text><text x="240" y="204" class="t-e t-m">556.9</text>
+<rect x="250" y="188" width="247" height="24" class="bx-key"/>
+<text x="20" y="240" class="t-sk">Memcached (UDP 11211)</text><text x="240" y="240" class="t-e t-m">~51,000</text>
+<rect x="250" y="224" width="424" height="24" class="bx-cipher"/>
+<text x="250" y="280" class="t-c t-s">1</text><text x="340" y="280" class="t-c t-s">10</text><text x="430" y="280" class="t-c t-s">100</text><text x="520" y="280" class="t-c t-s">1,000</text><text x="610" y="280" class="t-c t-s">10,000</text><text x="714" y="280" class="t-e t-s">100,000</text>
+</svg>
+<figcaption><b>그림 19-32</b> 대표적인 UDP 증폭 벡터의 대역폭 증폭 계수(로그 눈금, 막대 길이는 대략값). 미국 US-CERT 경보(TA14-017A)가 공개한 수치를 따랐으며, Memcached는 2018년 이후 보고된 최대치이다. 실제 값은 서버 설정과 질의에 따라 달라진다.</figcaption>
+</figure>
+
+<div class="deep"><strong>심화 — 대역폭 증폭 계수와 패킷 증폭 계수</strong>
+<p>그림 19-32의 수치는 <strong>대역폭 증폭 계수</strong>(BAF, Bandwidth Amplification Factor)이다. 반사기가 요청 하나에 답하려고 보내는 UDP 페이로드 바이트 수를 요청의 UDP 페이로드 바이트 수로 나눈 값으로, 피해자의 회선을 얼마나 채우는지를 나타낸다. IP·UDP 헤더까지 넣어 계산하면 값이 조금 작아지므로, 자료마다 수치가 약간씩 다른 것은 이 기준 차이 때문인 경우가 많다.</p>
+<p>이와 별도로 <strong>패킷 증폭 계수</strong>(PAF, Packet Amplification Factor)는 요청 패킷 하나에 응답 패킷이 몇 개 돌아오는지를 센다. NTP monlist처럼 목록을 여러 패킷에 나눠 보내는 벡터는 PAF도 크다. 라우터·방화벽·IDS는 바이트보다 초당 패킷 수(pps)에 먼저 막히는 경우가 많으므로, 같은 BAF라도 PAF가 큰 공격이 장비에는 더 부담이 된다. 시험의 "증폭률 = 응답 크기 ÷ 요청 크기"는 BAF를 가리킨다.</p>
+</div>
+
+<table>
+<thead><tr><th>벡터</th><th>악용 기능</th><th>왜 응답이 큰가</th><th>대응</th></tr></thead>
+<tbody>
+<tr><td>DNS (UDP 53)</td><td>개방 리졸버(open resolver)에 ANY 질의, 또는 큰 TXT·DNSSEC 레코드 질의. EDNS0로 큰 UDP 응답 허용</td><td>짧은 질의에 레코드 여러 개와 서명이 담긴 응답</td><td>외부에 재귀 질의 허용 금지(<code>allow-recursion</code>), 응답 속도 제한(RRL[Response Rate Limiting]), ANY 응답 최소화</td></tr>
+<tr><td>NTP (UDP 123)</td><td><code>monlist</code> 명령(최근 접속한 최대 600개 주소 목록 반환)</td><td>요청 하나에 여러 패킷의 목록 응답</td><td>ntpd 업그레이드(monlist 제거, 4.2.7p26 이후), <code>disable monitor</code>, <code>restrict default noquery</code></td></tr>
+<tr><td>Memcached (UDP 11211)</td><td>인터넷에 노출된 캐시 서버에 큰 값을 저장해 두고 get 요청</td><td>수십 바이트 요청에 수백 KB~MB 응답</td><td>UDP 비활성화(<code>-U 0</code>, 1.5.6부터 기본 비활성), 내부 주소에만 바인딩, 방화벽 차단</td></tr>
+<tr><td>SSDP (UDP 1900)</td><td>UPnP 장치의 검색(M-SEARCH) 응답</td><td>장치 정보 응답</td><td>외부에서 UPnP 차단</td></tr>
+<tr><td>CharGen (UDP 19)</td><td>임의 문자열을 돌려주는 옛 진단 서비스</td><td>요청마다 긴 문자열</td><td>서비스 비활성화</td></tr>
+</tbody>
+</table>
+
+<h4>피해자 쪽에서 본 DNS 증폭 트래픽</h4>
+
+<pre><code>시각      출발지           출발지포트 목적지          목적지포트 프로토콜 크기(B)
+12:00:00  192.0.2.53       53        203.0.113.10    33012     UDP      3,542
+12:00:00  198.51.100.53    53        203.0.113.10    41877     UDP      3,542
+12:00:00  192.0.2.201      53        203.0.113.10    20544     UDP      3,542
+12:00:00  (fragment)       -         203.0.113.10    -         UDP      1,480
+… 같은 1초 안에 서로 다른 DNS 서버 수천 곳에서 응답 수십만 개</code></pre>
+
+<ul>
+<li>플로 수집 장비의 기록을 읽기 쉽게 줄인 것이다. 피해자(203.0.113.10)가 <strong>보낸 적 없는 DNS 질의에 대한 응답</strong>이 출발지 포트 53으로 쏟아진다. 질의 없이 응답만 온다는 것이 반사 공격의 결정적 단서이다.</li>
+<li>응답 크기가 일정하게 크다(3,542바이트). 이더넷 MTU(Maximum Transmission Unit)를 넘으므로 IP 단편(fragment)도 함께 들어온다.</li>
+<li>피해자 쪽 대응: 내가 질의하지 않은 출처의 UDP 53 응답과 단편을 상위(ISP·스크러빙 센터)에서 걸러 낸다. 피해자 방화벽만으로는 회선 포화를 막지 못한다.</li>
+</ul>
+
+<pre><code>// BIND named.conf — 개방 리졸버가 되지 않게
+options {
+    recursion yes;
+    allow-recursion { 127.0.0.1; 192.168.0.0/16; };   // 내부 사용자만 재귀 질의 허용
+    rate-limit { responses-per-second 10; };           // 응답 속도 제한(RRL)
+};
+
+# ntp.conf — monlist 등 조회 차단
+restrict default kod nomodify notrap nopeer noquery
+disable monitor</code></pre>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>대표적인 반사·증폭 공격은 <strong>UDP</strong> 기반 서비스를 쓴다. TCP는 핸드셰이크 때문에 위조 출발지로 큰 응답을 끌어내기 어렵다. SYN/ACK 반사처럼 TCP를 쓰는 반사 기법도 보고되었지만, 시험은 UDP 서비스(DNS·NTP·Memcached 등)로 묻는다.</li>
+<li>피해자에게 도착하는 패킷의 출발지 IP는 <strong>공격자가 아니라 반사 서버</strong>이다. 그 출발지들을 차단하면 정상 DNS 서버도 막힌다.</li>
+<li>포트 짝: DNS 53, NTP 123, SNMP 161, SSDP 1900, CharGen 19, Memcached 11211. NTP의 악용 명령은 monlist.</li>
+<li>증폭률 계산: 응답 ÷ 요청. 피해자 트래픽 = 공격자 송신량 × 증폭률(반사 서버가 여럿이어도 총량은 같다).</li>
+</ul>
+</div>
+
+<!-- ====================================================== 8 -->
+<h2 id="s8">8. DDoS와 봇넷 대응</h2>
+
+<h3>8.1 DDoS의 구조</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+한 대로 하는 DoS는 출발지 하나만 막으면 끝난다. 공격자는 수많은 시스템을 미리 감염시켜 두고 한꺼번에 공격하게 만들었다. 1990년대 말의 DDoS 도구(Trinoo, TFN, TFN2K, Stacheldraht)는 <strong>공격자 → 마스터(핸들러[Handler]) → 에이전트(Agent, 데몬)</strong>의 계층 구조를 썼다. 공격자는 소수의 마스터에만 명령하고, 마스터가 수백~수천 에이전트를 움직인다. 이 구조는 이후 악성코드로 감염시킨 PC를 C&amp;C(Command and Control, 명령·제어) 서버로 조종하는 봇넷(botnet)으로 발전했다. 출발지가 수만 곳으로 흩어지고 각 출발지의 트래픽은 정상 사용자 수준이므로, 출발지 차단만으로는 대응할 수 없게 되었다. 봇넷의 감염 경로와 C&amp;C 유형은 SECTION 13에서 다룬다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f33t" xmlns="http://www.w3.org/2000/svg"><title id="f33t">DDoS의 공격자-마스터-에이전트 계층 구조</title><defs><marker id="a19-33" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a19-33b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="126" width="110" height="48" rx="6" class="bx-cipher"/><text x="75" y="148" class="t-c t-b">공격자</text><text x="75" y="166" class="t-c t-s">(Attacker)</text>
+<rect x="190" y="70" width="120" height="48" rx="6" class="bx-note"/><text x="250" y="92" class="t-c t-b">마스터 1</text><text x="250" y="110" class="t-c t-s">핸들러 · C&amp;C</text>
+<rect x="190" y="182" width="120" height="48" rx="6" class="bx-note"/><text x="250" y="204" class="t-c t-b">마스터 2</text><text x="250" y="222" class="t-c t-s">핸들러 · C&amp;C</text>
+<path d="M130 140 L188 100" class="ln" marker-end="url(#a19-33)"/><path d="M130 160 L188 200" class="ln" marker-end="url(#a19-33)"/>
+<rect x="380" y="20" width="110" height="36" rx="6" class="bx-key"/><text x="435" y="43" class="t-c">에이전트</text>
+<rect x="380" y="72" width="110" height="36" rx="6" class="bx-key"/><text x="435" y="95" class="t-c">에이전트</text>
+<rect x="380" y="124" width="110" height="36" rx="6" class="bx-key"/><text x="435" y="147" class="t-c">에이전트</text>
+<rect x="380" y="176" width="110" height="36" rx="6" class="bx-key"/><text x="435" y="199" class="t-c">에이전트</text>
+<rect x="380" y="228" width="110" height="36" rx="6" class="bx-key"/><text x="435" y="251" class="t-c">에이전트</text>
+<path d="M310 86 L378 38 M310 94 L378 90 M310 102 L378 142 M310 198 L378 194 M310 214 L378 246" class="ln-dash"/>
+<rect x="590" y="116" width="110" height="68" rx="6" class="bx-cipher"/><text x="645" y="146" class="t-c t-b">피해자</text><text x="645" y="166" class="t-c t-s">서비스 마비</text>
+<path d="M490 38 L588 124" class="ln-bad" marker-end="url(#a19-33b)"/><path d="M490 90 L588 136" class="ln-bad" marker-end="url(#a19-33b)"/><path d="M490 142 L588 150" class="ln-bad" marker-end="url(#a19-33b)"/><path d="M490 194 L588 164" class="ln-bad" marker-end="url(#a19-33b)"/><path d="M490 246 L588 176" class="ln-bad" marker-end="url(#a19-33b)"/>
+<text x="250" y="282" class="t-c t-s">명령 경로 (적은 트래픽, 암호화하기도 함)</text>
+<text x="540" y="282" class="t-c t-s">공격 트래픽 (대량)</text>
+<text x="435" y="12" class="t-c t-s">감염된 PC = 좀비 · 봇</text>
+</svg>
+<figcaption><b>그림 19-33</b> DDoS의 계층 구조. 에이전트 하나만 보면 공격자가 누구인지 알 수 없다. 봇넷은 마스터 자리에 C&amp;C 서버(IRC, HTTP, P2P 방식)가 들어간 형태이다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>DDoS 도구</th><th>특징</th></tr></thead>
+<tbody>
+<tr><td>Trinoo</td><td>초기 DDoS 도구. 마스터–에이전트 구조로 UDP Flood를 일으킨다</td></tr>
+<tr><td>TFN(Tribe Flood Network)</td><td>UDP Flood, ICMP Flood, SYN Flood, Smurf 등 여러 공격을 고를 수 있다</td></tr>
+<tr><td>TFN2K</td><td>TFN의 개량판. 마스터와 에이전트 사이 통신을 암호화하고 공격 유형을 늘렸다</td></tr>
+<tr><td>Stacheldraht</td><td>Trinoo와 TFN의 기능을 합치고 공격자–마스터 사이 통신을 암호화했다</td></tr>
+</tbody>
+</table>
+
+<h3>8.2 SYN 쿠키</h3>
+
+<p>SYN 쿠키(SYN Cookie)는 SYN을 받았을 때 연결 상태를 저장하지 않고, 연결 정보를 SYN/ACK의 초기 순서 번호에 인코딩해 두었다가 돌아온 ACK의 확인 응답 번호로 검증하는 SYN Flood 방어 기법이다. 이름의 "쿠키"는 서버가 상대에게 맡겨 두었다가 돌려받아 확인하는 값이라는 뜻이다.</p>
+
+<div class="motive"><strong>왜 등장했나</strong>
+SYN Flood가 성공하는 이유는 서버가 <strong>상대가 진짜인지 확인하기 전에 메모리(백로그 항목)를 먼저 내주기</strong> 때문이다. 큐를 키우는 것은 공격량과의 경쟁일 뿐이다. SYN 쿠키는 발상을 뒤집어, SYN을 받아도 아무것도 저장하지 않는다. 대신 연결 정보를 SYN/ACK의 초기 순서 번호(ISN) 안에 암호학적으로 새겨 보낸다. 진짜 클라이언트라면 그 번호에 1을 더해 ACK로 돌려줄 것이므로, 서버는 ACK를 받았을 때 번호를 검증해 그제서야 연결을 만든다. 위조 출발지는 SYN/ACK를 받지 못해 ACK를 보낼 수 없으므로 서버의 연결 상태 메모리(백로그)를 하나도 차지하지 못한다. 쿠키를 계산하고 SYN/ACK를 보내는 CPU와 송신 대역폭은 여전히 든다. 대가도 있다. 저장하지 않으니 ISN 32비트에 담을 수 없는 TCP 옵션(윈도 확장, SACK 등) 정보가 사라질 수 있고, MSS(Maximum Segment Size)도 몇 가지 값으로만 표현된다. 그래서 평소에는 끄고 큐가 넘칠 때만 쓰도록 구현한다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 360" role="img" aria-labelledby="f34t" xmlns="http://www.w3.org/2000/svg"><title id="f34t">SYN 쿠키의 순서 번호 구성과 검증 흐름</title><defs><marker id="a19-34" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a19-34d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="20" class="t-c t-b">SYN/ACK의 ISN 32비트 = 쿠키</text>
+<rect x="60" y="32" width="94" height="40" class="bx-key"/><text x="107" y="50" class="t-c t-s">t mod 32</text><text x="107" y="66" class="t-c t-s">5비트</text>
+<rect x="154" y="32" width="56" height="40" class="bx-note"/><text x="182" y="50" class="t-c t-s">MSS</text><text x="182" y="66" class="t-c t-s">3비트</text>
+<rect x="210" y="32" width="450" height="40" class="bx-proc"/><text x="435" y="50" class="t-c t-s">해시(서버 비밀키, 출발지·목적지 IP와 포트, t)</text><text x="435" y="66" class="t-c t-s">24비트</text>
+<text x="360" y="92" class="t-c t-s">t = 64초 단위로 증가하는 시간 카운터 · MSS = 8가지 값 중 하나의 번호 (대표적인 초기 설계, 구현마다 다름)</text>
+<rect x="20" y="110" width="120" height="34" rx="6" class="bx-plain"/><text x="80" y="132" class="t-c t-b">클라이언트</text>
+<rect x="580" y="110" width="120" height="34" rx="6" class="bx-proc"/><text x="640" y="132" class="t-c t-b">서버</text>
+<path d="M80 144 V340 M640 144 V340" class="ln-thin"/>
+<text x="360" y="166" class="t-c t-s t-m">① SYN seq=x</text>
+<path d="M80 174 H638" class="ln" marker-end="url(#a19-34)"/>
+<rect x="430" y="182" width="270" height="34" rx="6" class="bx-key"/><text x="565" y="204" class="t-c t-s">쿠키 계산 · 백로그에 저장 안 함</text>
+<text x="300" y="234" class="t-c t-s t-m">② SYN/ACK seq=쿠키 ack=x+1</text>
+<path d="M640 242 H82" class="ln" marker-end="url(#a19-34)"/>
+<text x="360" y="266" class="t-c t-s t-m">③ ACK seq=x+1 ack=쿠키+1</text>
+<path d="M80 274 H638" class="ln" marker-end="url(#a19-34)"/>
+<rect x="400" y="284" width="300" height="50" rx="6" class="bx-proc"/><text x="550" y="304" class="t-c t-s">ack−1의 해시·시간 검증 → 맞으면</text><text x="550" y="322" class="t-c t-s">그때 연결 생성(MSS 복원)</text>
+<text x="80" y="356" class="t-s">위조 출발지는 ②를 받지 못해 ③을 보낼 수 없다 → 서버에 남는 것이 없다</text>
+</svg>
+<figcaption><b>그림 19-34</b> SYN 쿠키(단순화). 서버는 상태를 기억하지 않고, 클라이언트가 돌려준 번호를 다시 계산해 보는 것으로 진짜 연결인지 확인한다.</figcaption>
+</figure>
+
+<div class="deep"><strong>심화 — SYN 쿠키의 인코딩과 한계</strong>
+<p>그림 19-34의 대표적인 초기 설계는 32비트를 시간 t(5비트), MSS 번호(3비트), 해시(24비트)로 나눈다. t는 64초마다 1씩 늘어나는 카운터의 하위 5비트이다. 서버는 ACK가 오면 ack − 1에서 t와 MSS 번호를 꺼내고, 현재 시각에 가까운 t인지 확인한 뒤 같은 입력으로 해시를 다시 계산해 비교한다. 최근 t만 받아들이므로 쿠키는 몇 분 안에만 유효하다. 해시에 서버만 아는 비밀키가 들어가므로 공격자가 정상 쿠키를 만들려면 24비트를 맞혀야 하고, 무작위 ACK 하나가 통과할 확률은 2<sup>−24</sup> 정도이다. 구현마다 비트 배치와 시간 단위는 다르다.</p>
+<p>상태를 저장하지 않는 대가는 세 가지이다. 첫째, SYN에 실려 온 TCP 옵션을 기억하지 못한다. Linux는 클라이언트가 TCP 타임스탬프(Timestamp) 옵션을 쓰면 윈도 확장 값과 SACK 허용 여부를 서버가 보내는 타임스탬프 값의 하위 비트에 실어 두었다가 ACK에 되돌아온 값에서 복원하지만, 타임스탬프가 없으면 이 정보는 사라진다. 둘째, 서버가 SYN/ACK를 기억하지 않으므로 그것이 손실되어도 서버는 재전송하지 않는다. 셋째, 위조 SYN마다 쿠키를 계산하고 SYN/ACK를 보내는 CPU와 대역폭은 여전히 든다. 그래서 Linux의 <code>net.ipv4.tcp_syncookies</code>는 기본값 1에서 백로그가 넘칠 때만 쿠키를 쓰고, 2로 두면 항상 쓴다.</p>
+</div>
+
+<h3>8.3 SYN 프록시와 다층 대응</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="f35t" xmlns="http://www.w3.org/2000/svg"><title id="f35t">방화벽 SYN 프록시가 핸드셰이크를 대신 완료하는 흐름</title><defs><marker id="a19-35" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="10" width="120" height="34" rx="6" class="bx-plain"/><text x="80" y="32" class="t-c t-b">클라이언트</text>
+<rect x="300" y="10" width="120" height="34" rx="6" class="bx-proc"/><text x="360" y="32" class="t-c t-b">SYN 프록시</text>
+<rect x="580" y="10" width="120" height="34" rx="6" class="bx-plain"/><text x="640" y="32" class="t-c t-b">서버</text>
+<path d="M80 44 V236 M360 44 V236 M640 44 V236" class="ln-thin"/>
+<text x="220" y="66" class="t-c t-s t-m">SYN</text><path d="M80 74 H358" class="ln" marker-end="url(#a19-35)"/>
+<text x="220" y="96" class="t-c t-s t-m">SYN/ACK</text><path d="M360 104 H82" class="ln" marker-end="url(#a19-35)"/>
+<text x="220" y="126" class="t-c t-s t-m">ACK</text><path d="M80 134 H358" class="ln" marker-end="url(#a19-35)"/>
+<text x="500" y="156" class="t-c t-s t-m">SYN</text><path d="M360 164 H638" class="ln" marker-end="url(#a19-35)"/>
+<text x="500" y="182" class="t-c t-s t-m">SYN/ACK</text><path d="M640 190 H362" class="ln" marker-end="url(#a19-35)"/>
+<text x="500" y="208" class="t-c t-s t-m">ACK</text><path d="M360 216 H638" class="ln" marker-end="url(#a19-35)"/>
+<text x="220" y="176" class="t-c t-s">핸드셰이크를 끝낸</text>
+<text x="220" y="194" class="t-c t-s">클라이언트만 서버로</text>
+<text x="220" y="212" class="t-c t-s">연결을 이어 준다</text>
+</svg>
+<figcaption><b>그림 19-35</b> SYN 프록시(SYN Proxy, 시스코에서는 TCP intercept). 앞단 장비가 먼저 클라이언트와 핸드셰이크를 마치고, 완성된 연결만 서버로 넘긴다. 위조 출발지의 SYN은 프록시(Proxy)에서 끝난다(프록시 자신은 SYN 쿠키 등으로 보호한다).</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 320" role="img" aria-labelledby="f36t" xmlns="http://www.w3.org/2000/svg"><title id="f36t">DDoS 다층 대응 구조</title><defs><marker id="a19-36" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a19-36b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="20" width="110" height="60" rx="6" class="bx-cipher"/><text x="65" y="46" class="t-c t-b">봇넷</text><text x="65" y="66" class="t-c t-s">공격 트래픽</text>
+<path d="M120 50 H148" class="ln-bad" marker-end="url(#a19-36b)"/>
+<rect x="150" y="10" width="130" height="240" rx="6" class="bx-proc"/>
+<text x="215" y="34" class="t-c t-b">① ISP · 상위망</text>
+<text x="160" y="62" class="t-s">출발지 검증(BCP 38)</text>
+<text x="160" y="84" class="t-s">블랙홀 라우팅</text>
+<text x="160" y="100" class="t-s">(RTBH, null route)</text>
+<text x="160" y="122" class="t-s">대역폭 제한</text>
+<rect x="290" y="10" width="140" height="240" rx="6" class="bx-proc"/>
+<text x="360" y="34" class="t-c t-b">② 우회·세척</text>
+<text x="300" y="62" class="t-s">스크러빙 센터</text>
+<text x="300" y="78" class="t-s">(BGP·DNS로 우회 후</text>
+<text x="300" y="94" class="t-s">정상만 되돌림)</text>
+<text x="300" y="116" class="t-s">DDoS 사이버대피소</text>
+<text x="300" y="138" class="t-s">CDN · 애니캐스트 분산</text>
+<rect x="440" y="10" width="130" height="240" rx="6" class="bx-proc"/>
+<text x="505" y="34" class="t-c t-b">③ 경계 장비</text>
+<text x="450" y="62" class="t-s">DDoS 대응 장비</text>
+<text x="450" y="84" class="t-s">SYN 프록시</text>
+<text x="450" y="106" class="t-s">임계치·속도 제한</text>
+<text x="450" y="128" class="t-s">ACL · GeoIP 차단</text>
+<text x="450" y="150" class="t-s">WAF(L7 정책)</text>
+<rect x="580" y="10" width="130" height="240" rx="6" class="bx-plain"/>
+<text x="645" y="34" class="t-c t-b">④ 서버</text>
+<text x="590" y="62" class="t-s">SYN 쿠키</text>
+<text x="590" y="84" class="t-s">백로그·타임아웃</text>
+<text x="590" y="106" class="t-s">연결 수 제한</text>
+<text x="590" y="128" class="t-s">mod_reqtimeout</text>
+<text x="590" y="150" class="t-s">캐싱 · 증설</text>
+<path d="M280 200 H288" class="ln" marker-end="url(#a19-36)"/><path d="M430 200 H438" class="ln" marker-end="url(#a19-36)"/><path d="M570 200 H578" class="ln" marker-end="url(#a19-36)"/>
+<text x="215" y="200" class="t-c t-s">회선 포화형은</text>
+<text x="215" y="218" class="t-c t-s">여기서 막아야 한다</text>
+<text x="645" y="200" class="t-c t-s">자원 고갈형·</text>
+<text x="645" y="218" class="t-c t-s">응용 계층형 보완</text>
+<text x="360" y="270" class="t-c t-s">뒤로 갈수록 정밀하지만</text>
+<text x="360" y="288" class="t-c t-s">앞단 회선이 먼저 차면 소용없다</text>
+</svg>
+<figcaption><b>그림 19-36</b> DDoS 다층 대응. 대역폭을 채우는 공격은 피해자 망에 들어오기 전(①·②)에 걸러야 하고, 정상처럼 보이는 응용 계층 공격은 서버 가까이(③·④)에서 정밀하게 걸러야 한다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>대응 수단</th><th>설명</th><th>효과가 큰 공격</th></tr></thead>
+<tbody>
+<tr><td>BCP 38(RFC 2827) 출발지 검증</td><td>ISP가 고객망에서 들어오는 패킷의 출발지를 검사해(ingress 필터링) 위조 출발지 패킷을 버린다. 기관은 같은 일을 자기 경계에서 Egress 필터링으로 한다</td><td>SYN Flood, 반사·증폭(근원 차단)</td></tr>
+<tr><td>블랙홀 라우팅(RTBH[Remotely Triggered Black Hole])</td><td>피해 IP로 가는 트래픽을 상위망에서 통째로 버린다(null0). 다른 고객을 지키려고 피해 서비스를 희생한다</td><td>초대형 대역폭 공격</td></tr>
+<tr><td>싱크홀(sinkhole)</td><td>공격·C&amp;C 트래픽을 분석용 서버로 돌린다. 봇 감염 PC 식별에 쓴다</td><td>봇넷 추적</td></tr>
+<tr><td>스크러빙 센터·사이버대피소</td><td>트래픽을 대용량 세척 시설로 우회시켜 공격을 걸러 내고 정상 트래픽만 되돌려 준다. 국내에서는 KISA(Korea Internet &amp; Security Agency)가 영세 사업자용 DDoS 사이버대피소를 운영한다</td><td>대역폭·응용 계층 공격</td></tr>
+<tr><td>CDN·애니캐스트(Anycast)</td><td>같은 서비스를 여러 지점에서 응답해 공격 트래픽을 분산·흡수</td><td>대역폭, HTTP Flood</td></tr>
+<tr><td>임계치 기반 차단</td><td>출발지별 pps·연결 수·요청 수가 기준을 넘으면 차단</td><td>Flood 계열</td></tr>
+<tr><td>봇 판별(챌린지)</td><td>자바스크립트 실행, 쿠키 재전송, CAPTCHA로 사람·브라우저 여부 확인</td><td>HTTP GET Flood, CC</td></tr>
+<tr><td>SYN 쿠키·SYN 프록시</td><td>상태 저장 없이 또는 대리로 핸드셰이크 완료 확인</td><td>SYN Flood</td></tr>
+<tr><td>타임아웃·연결 수 제한</td><td>미완성 요청을 빨리 끊고 IP별 동시 연결 제한</td><td>Slowloris, RUDY, Slow Read</td></tr>
+</tbody>
+</table>
+
+<div class="tip"><strong>DDoS 대응 절차(실무)</strong>
+<ol class="steps">
+<li><strong>평시 준비</strong>: 평상시 트래픽 기준선(Baseline, bps, pps, 세션 수, URL별 요청 수) 파악, ISP·대피소 연락 체계와 우회 절차 문서화, 불필요한 UDP 서비스 차단.</li>
+<li><strong>탐지</strong>: 기준선 대비 급증, 특정 프로토콜·포트 편중, SYN_RECV 급증, 웹 응답 지연 감시.</li>
+<li><strong>분석</strong>: 공격 유형(대역폭/자원/응용)과 출발지 분포, 패킷 특징(크기, 플래그, URL, User-Agent) 파악.</li>
+<li><strong>차단</strong>: 유형에 맞는 층에서 차단. 회선이 포화되면 ISP 협조·우회, 응용 계층이면 L7 정책.</li>
+<li><strong>사후</strong>: 로그 보존, 공격 특징을 탐지 규칙에 반영, 감염 봇 정보 공유.</li>
+</ol>
+</div>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>SYN 쿠키는 SYN을 받았을 때 <strong>백로그에 저장하지 않는다</strong>. "SYN 쿠키를 백로그 큐에 저장해 두었다가 비교한다"는 틀리다. 비교 대상은 다시 계산한 값이다.</li>
+<li>SYN 쿠키 값은 SYN/ACK의 <strong>순서 번호(ISN)</strong>에 들어간다. 클라이언트는 ACK의 <strong>확인 응답 번호</strong>(쿠키+1)로 돌려준다. HTTP 쿠키와 무관하다.</li>
+<li>블랙홀 라우팅은 공격 트래픽만이 아니라 피해 IP로 가는 정상 트래픽도 버린다. 싱크홀은 버리지 않고 분석 서버로 보낸다.</li>
+<li>DDoS의 에이전트(좀비, 봇)는 공격자 소유가 아니라 감염된 제3자의 PC이다. 그래서 출발지를 추적해도 공격자에 바로 닿지 않는다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 9 -->
+<h2 id="s9">9. 한눈에 정리</h2>
+
+<div class="key"><strong>스캐닝 판정표</strong>
+<ul>
+<li>connect(<code>-sT</code>): 열림 SYN/ACK → ACK(연결 완성, 로그 남음), 닫힘 RST/ACK.</li>
+<li>SYN(<code>-sS</code>, half-open): 열림 SYN/ACK → RST, 닫힘 RST/ACK. root 권한 필요.</li>
+<li>FIN·NULL·Xmas(<code>-sF -sN -sX</code>): <strong>열림 = 응답 없음</strong>, 닫힘 = RST. Xmas = FIN+PSH+URG. Windows는 모두 RST.</li>
+<li>ACK(<code>-sA</code>): RST면 unfiltered, 응답 없음이면 filtered. 열림·닫힘은 모른다.</li>
+<li>UDP(<code>-sU</code>): 닫힘 = ICMP type 3 code 3, 응답 없음 = open|filtered.</li>
+</ul>
+</div>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>공격</th><th>덤프·로그의 단서</th><th>핵심 대응</th></tr></thead>
+<tbody>
+<tr><td>포트 스캔</td><td>한 출발지 → 짧은 간격에 여러 목적지 포트, 미완성 연결(SYN 뒤 RST), 비정상 플래그(도구에 따라 출발지 포트·seq 고정)</td><td>불필요 포트 차단, 상태 기반 방화벽, IDS/IPS</td></tr>
+<tr><td>스니핑</td><td>PROMISC 플래그, 가짜 MAC 요청에 응답, 가짜 IP 역질의</td><td>암호화(SSH·TLS·VPN), 스위치·포트 보안</td></tr>
+<tr><td>MAC 플러딩</td><td>한 포트에서 무작위 MAC 대량 학습</td><td>포트 보안</td></tr>
+<tr><td>ARP 스푸핑</td><td>서로 다른 IP가 같은 MAC, arpwatch changed·flip flop</td><td>정적 ARP, DAI, 감시</td></tr>
+<tr><td>IP 스푸핑</td><td>외부 인터페이스에 내부·사설 출발지</td><td>Ingress·Egress 필터링, uRPF, ISN 무작위화</td></tr>
+<tr><td>DNS 스푸핑·포이즈닝</td><td>같은 ID의 응답 여러 개, 위조 응답 폭탄</td><td>포트 무작위화, DNSSEC, 재귀 제한</td></tr>
+<tr><td>ICMP 리다이렉트</td><td>ICMP type 5, 라우팅 테이블에 낯선 경로</td><td>accept_redirects=0(all·default·인터페이스 모두)</td></tr>
+<tr><td>세션 하이재킹</td><td>ACK 스톰, 재전송 급증, 세션 끊김</td><td>암호화 프로토콜(SSH), 무작위 ISN</td></tr>
+<tr><td>Ping of Death</td><td>재조합 크기 65,535바이트 초과 ICMP 단편</td><td>OS 패치, 비정상 단편 차단</td></tr>
+<tr><td>Teardrop</td><td>오프셋이 겹치는 단편</td><td>OS 패치, 단편 재조합 검사</td></tr>
+<tr><td>Land</td><td>출발지 IP·포트 = 목적지 IP·포트인 SYN</td><td>OS 패치, 해당 패킷 차단</td></tr>
+<tr><td>Smurf / Fraggle</td><td>브로드캐스트 목적지 ICMP echo / UDP 7·19, 응답 폭주</td><td>no ip directed-broadcast, 브로드캐스트 echo 무시</td></tr>
+<tr><td>SYN Flood</td><td>SYN_RECV 대량, 출발지 흩어짐</td><td>SYN 쿠키, SYN 프록시, 백로그 확대·타임아웃 축소</td></tr>
+<tr><td>HTTP GET Flood / CC</td><td>같은 URL·UA 반복, no-cache 헤더</td><td>요청 임계치, 봇 판별, 캐시·CDN</td></tr>
+<tr><td>Slowloris / RUDY / Slow Read</td><td>작업자 슬롯 R 상태 독점, 적은 트래픽·많은 연결</td><td>헤더·본문 타임아웃, IP별 연결 제한, 이벤트 기반 서버</td></tr>
+<tr><td>반사·증폭</td><td>질의한 적 없는 UDP 53·123·11211 응답 폭주</td><td>BCP 38, 개방 서비스 차단, 상위망 세척</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="key"><strong>숫자와 이름</strong>
+<ul>
+<li>ICMP type: 0 Echo Reply, 3 Destination Unreachable(code 3 = port unreachable), 5 Redirect, 8 Echo Request, 11 Time Exceeded.</li>
+<li>IP 최대 크기 65,535바이트(16비트 Total Length). 단편 오프셋 13비트·8바이트 단위 → 최대 65,528.</li>
+<li>DNS 트랜잭션 ID 16비트(65,536가지). ARP opcode 1 요청, 2 응답.</li>
+<li>증폭 포트: DNS 53, NTP 123(monlist), SNMP 161, SSDP 1900, CharGen 19, Memcached 11211. Fraggle은 UDP 7(echo)·19(chargen).</li>
+<li>BCP 38 = RFC 2827(ingress 필터링). SYN 쿠키 = ISN에 시간·MSS·해시를 새긴다.</li>
+</ul>
+</div>
+
+</body>
+</html>

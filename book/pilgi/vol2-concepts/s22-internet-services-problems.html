@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>인터넷 응용 서비스 보안 — 문제편 | 정보보안기사 2권 개념+문제집</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+
+<p class="book-head">2권 개념+문제집 · PART 06 애플리케이션 보안 · SECTION 22</p>
+<h1>인터넷 응용 서비스 보안 — 문제편</h1>
+<p class="lead">FTP(File Transfer Protocol), 메일, DNS(Domain Name System), 웹 서버 설정에서 되풀이해 출제되는 유형을 36문제로 묶었다. 1~28번은 필기형 4지선다, 29~36번은 실기형(단답형 2문제, 실무형 4문제, 서술형 2문제)이다. FTP → 메일 → DNS → 웹 서버 순서로 배열했고, 설정 파일·로그·메일 헤더·순서도를 직접 읽고 푸는 문제를 곳곳에 넣었다. 실기에서는 지시자 이름과 값의 철자까지 정확해야 점수를 받는다.</p>
+
+<div class="tip"><strong>푸는 요령</strong>
+<ul>
+<li>FTP 문제는 "누가 데이터 연결(Data Connection)을 여는가"와 "포트 = p1×256+p2" 두 가지로 대부분 풀린다.</li>
+<li>메일 인증(Authentication) 문제는 SPF(Sender Policy Framework) = 봉투(MAIL FROM), DKIM(DomainKeys Identified Mail) = 서명 도메인(d=), DMARC(Domain-based Message Authentication, Reporting and Conformance) = From: 헤더와의 정렬로 검사 대상을 먼저 구분한다.</li>
+<li>설정 문제는 지시자 하나하나를 "켜면 무엇이 열리고 무엇이 막히는가"로 번역해 읽는다.</li>
+<li><span class="tag hot">빈출</span> 표시는 표현만 바꿔 거듭 나오는 유형이다. 틀렸다면 개념편의 해당 절로 돌아간다.</li>
+</ul>
+</div>
+
+<h2>필기형 (01~28)</h2>
+
+<section class="q" id="q01">
+  <div class="q-head"><span class="q-no">01</span><span class="tag pilgi">필기</span><span class="tag">FTP 모드</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">FTP의 능동 모드와 수동 모드에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>두 모드 모두 제어 연결은 클라이언트가 서버의 TCP 21번 포트로 연다.</li>
+    <li>능동 모드에서 데이터 연결은 서버의 20번 포트에서 클라이언트가 PORT 명령으로 알려 준 포트로 열린다.</li>
+    <li>수동 모드에서 서버는 PASV 명령을 받으면 자신의 20번 포트에서 클라이언트 쪽으로 데이터 연결을 연다.</li>
+    <li>클라이언트가 NAT 장비 뒤의 사설망에 있으면 능동 모드보다 수동 모드가 데이터 연결에 성공하기 쉽다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 수동 모드(Passive Mode)에서는 서버가 포트를 알려 주고 기다리며, 데이터 연결은 클라이언트가 연다. 서버 쪽 포트도 20이 아니다.</p>
+    <ul>
+      <li>① 옳다. 제어 연결(Control Connection)의 방향과 포트(서버 21)는 두 모드가 같다. 차이는 데이터 연결에만 있다.</li>
+      <li>② 옳다. 능동 모드(Active Mode)의 정의이다. 서버가 먼저 연결하므로 "능동"이라 부른다.</li>
+      <li>③ 틀리다. PASV를 받은 서버는 227 응답으로 자기 IP와 임의의 높은 포트를 알려 주고, 클라이언트가 그 포트로 접속한다.</li>
+      <li>④ 옳다. 능동 모드에서는 바깥의 서버가 안쪽 클라이언트로 새 연결을 열어야 하고, PORT에 적힌 사설 IP(Private IP Address)로는 접속할 수도 없다. 수동 모드는 두 연결이 모두 안에서 밖으로 나간다.</li>
+    </ul>
+    <p>관련 개념: 능동·수동은 서버 기준의 이름이다. 서버가 데이터 연결을 "능동적으로" 열면 능동 모드, 기다리면 수동 모드다. 20번 포트는 능동 모드에서만 쓴다.</p>
+  </details>
+</section>
+
+<section class="q" id="q02">
+  <div class="q-head"><span class="q-no">02</span><span class="tag pilgi">필기</span><span class="tag">FTP 모드</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음 그림은 FTP 세션 하나에서 관찰된 두 TCP 연결의 방향과 포트를 나타낸 것이다. 이에 대한 설명으로 옳은 것은?</p>
+  <figure class="fig">
+  <svg viewBox="0 0 720 190" role="img" aria-labelledby="fp1t" xmlns="http://www.w3.org/2000/svg"><title id="fp1t">FTP 세션의 두 연결</title><defs><marker id="a22-p1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+  <rect x="40" y="10" width="200" height="46" rx="6" class="bx-plain"/><text x="140" y="30" class="t-c t-b">클라이언트</text><text x="140" y="48" class="t-c t-s t-m">10.1.1.5</text>
+  <rect x="480" y="10" width="200" height="46" rx="6" class="bx-proc"/><text x="580" y="30" class="t-c t-b">서버</text><text x="580" y="48" class="t-c t-s t-m">203.0.113.5</text>
+  <path d="M140 56 L140 170" class="ln-dash"/><path d="M580 56 L580 170" class="ln-dash"/>
+  <path d="M140 92 L578 92" class="ln" marker-end="url(#a22-p1)"/><text x="360" y="84" class="t-c t-b">(A)</text>
+  <text x="132" y="96" class="t-e t-s">:51000</text><text x="588" y="96" class="t-s">:21</text>
+  <path d="M580 142 L142 142" class="ln" marker-end="url(#a22-p1)"/><text x="360" y="134" class="t-c t-b">(B)</text>
+  <text x="132" y="146" class="t-e t-s">:51001</text><text x="588" y="146" class="t-s">:20</text>
+  <text x="360" y="182" class="t-c t-s">화살표 방향 = TCP SYN을 보낸 쪽 → 받은 쪽</text>
+  </svg>
+  <figcaption><b>그림 22-P1</b> 한 FTP 세션의 두 연결</figcaption>
+  </figure>
+  <ol class="choices">
+    <li>(B)를 서버가 먼저 열었으므로 능동 모드이며, (B)가 열리기 전에 (A)를 통해 PORT 명령이 전달되었다.</li>
+    <li>(B)의 출발지 포트가 20이므로 수동 모드이며, 서버가 227 응답으로 51001번 포트를 알려 주었다.</li>
+    <li>(B)는 클라이언트 쪽 방화벽에서 보면 안에서 밖으로 나가는 연결이므로 별도 허용 규칙이 필요 없다.</li>
+    <li>(A)와 (B)는 같은 TCP 연결을 나눠 쓰는 것이므로 파일 전송이 끝나도 (B)는 세션이 끝날 때까지 유지된다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 데이터 연결 (B)를 서버의 20번 포트가 먼저 열었다는 것이 능동 모드의 특징이다.</p>
+    <ul>
+      <li>① 옳다. 능동 모드에서는 클라이언트가 제어 연결 (A)로 "PORT 10,1,1,5,199,57"(199×256+57 = 51001)을 보낸 뒤 서버가 그 포트로 접속한다.</li>
+      <li>② 틀리다. 서버 포트 20에서 시작하는 데이터 연결은 능동 모드다. 227 응답은 수동 모드(PASV)의 응답이며, 그 경우 연결은 클라이언트가 연다.</li>
+      <li>③ 틀리다. (B)는 바깥의 서버가 안쪽 클라이언트로 들어오는(inbound) 새 연결이라 클라이언트 쪽 방화벽(Firewall)에서 막히기 쉽다. 이것이 능동 모드의 약점이다.</li>
+      <li>④ 틀리다. (A)와 (B)는 서로 다른 TCP(Transmission Control Protocol) 연결이다. 제어 연결은 세션 내내 유지되지만 데이터 연결은 전송마다 새로 열리고 끝나면 닫힌다.</li>
+    </ul>
+    <p>관련 개념: 패킷(Packet) 캡처에서 모드를 판정할 때는 "데이터 연결의 SYN(Synchronize)을 누가 보냈는가"를 본다. 서버 쪽에서 SYN이 나오면 능동, 클라이언트 쪽이면 수동이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q03">
+  <div class="q-head"><span class="q-no">03</span><span class="tag pilgi">필기</span><span class="tag">PORT 계산</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">FTP 제어 연결에서 다음 명령이 관찰되었다. 이어서 열리는 데이터 연결의 목적지로 옳은 것은?</p>
+  <div class="q-box"><p><code>PORT 172,16,5,20,78,32</code></p></div>
+  <ol class="choices">
+    <li>172.16.5.20의 7832번 포트</li>
+    <li>172.16.5.20의 110번 포트</li>
+    <li>FTP 서버의 20000번 포트</li>
+    <li>172.16.5.20의 20000번 포트</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 앞 네 숫자가 IP(172.16.5.20), 뒤 두 숫자가 포트의 상위·하위 바이트이다. 78×256 + 32 = 19968 + 32 = 20000.</p>
+    <ul>
+      <li>① 틀리다. 두 숫자를 문자열처럼 이어 붙인 값이다. 포트는 p1×256+p2로 계산한다.</li>
+      <li>② 틀리다. 78과 32를 단순히 더한 값이다.</li>
+      <li>③ 틀리다. 포트 값은 맞지만 방향이 틀렸다. PORT는 클라이언트가 "내 쪽 이 주소·포트로 접속하라"고 알리는 명령이므로 목적지는 클라이언트(172.16.5.20)이다.</li>
+      <li>④ 옳다. 능동 모드이므로 서버가 자기 20번 포트에서 172.16.5.20:20000으로 연결을 연다.</li>
+    </ul>
+    <p>관련 개념: 포트 번호는 16비트이므로 상위 8비트(p1)와 하위 8비트(p2)로 나눠 적는다. 거꾸로 20000을 적으려면 20000 ÷ 256 = 78, 나머지 32이다. 같은 규칙이 PASV의 227 응답에도 쓰인다.</p>
+  </details>
+</section>
+
+<section class="q" id="q04">
+  <div class="q-head"><span class="q-no">04</span><span class="tag pilgi">필기</span><span class="tag">익명 FTP</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">익명(anonymous) FTP를 운영할 때의 보안 대책으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>업무상 필요하지 않다면 익명 로그인 자체를 비활성화한다.</li>
+    <li>익명 사용자가 올린 파일을 다른 익명 사용자가 바로 내려받을 수 있도록 업로드 디렉터리에 읽기와 쓰기 권한을 모두 준다.</li>
+    <li>익명 FTP의 루트 디렉터리와 하위 디렉터리는 root 소유로 하고, 익명 사용자에게 쓰기 권한을 주지 않는다.</li>
+    <li>익명 사용자를 chroot로 익명 FTP 루트 안에 가두어 실제 시스템 파일에 접근하지 못하게 한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 업로드 디렉터리는 "쓰기는 되지만 목록 조회·읽기는 안 되게" 해야 한다. 읽기까지 열면 불법 파일 유통 창고가 된다.</p>
+    <ul>
+      <li>① 옳다. 가장 확실한 대책은 쓰지 않는 기능을 끄는 것이다(vsftpd[Very Secure FTP Daemon]: <code>anonymous_enable=NO</code>).</li>
+      <li>② 틀리다. 누군가 올린 파일을 불특정 다수가 바로 받아 갈 수 있으면 저작권 침해물·악성코드(Malware) 배포지(warez)로 악용된다.</li>
+      <li>③ 옳다. 익명 사용자가 루트나 설정 디렉터리에 쓸 수 있으면 .rhosts·.forward 같은 파일을 심어 다른 서비스를 악용할 수 있다.</li>
+      <li>④ 옳다. chroot로 /var/ftp 같은 전용 디렉터리를 "/"처럼 보이게 해 /etc/shadow 등 실제 파일에 닿지 못하게 한다.</li>
+    </ul>
+    <p>관련 개념: 익명 FTP(Anonymous FTP)는 계정 없이 들어오는 서비스이므로 "무엇을 볼 수 있나(chroot)"와 "무엇을 쓸 수 있나(쓰기 금지, 업로드는 쓰기 전용)"가 보안의 전부다.</p>
+  </details>
+</section>
+
+<section class="q" id="q05">
+  <div class="q-head"><span class="q-no">05</span><span class="tag pilgi">필기</span><span class="tag">FTP 바운스</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">FTP 바운스(FTP Bounce) 공격에 대한 설명으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>PASV 응답에 공격 대상의 주소를 넣어, 클라이언트가 제3의 호스트로 접속하게 만드는 공격이다.</li>
+    <li>제어 연결에서 평문 패스워드를 가로채 다른 서버의 같은 계정으로 로그인하는 공격이다.</li>
+    <li>PORT 명령에 FTP 클라이언트가 아닌 제3 호스트의 IP와 포트를 적어, FTP 서버가 그 호스트로 연결하도록 만드는 공격이다.</li>
+    <li>TFTP 서버에 대량의 읽기 요청을 보내 서비스를 마비시키는 공격이다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 초기 FTP는 PORT에 적힌 주소가 클라이언트 자신인지 확인하지 않았고, 공격자는 FTP 서버를 접속 중계기로 쓴다.</p>
+    <ul>
+      <li>① 틀리다. 바운스는 클라이언트가 보내는 PORT 명령을 악용한다. PASV 응답은 서버가 보내는 것이다.</li>
+      <li>② 틀리다. 스니핑(Sniffing)과 계정 재사용 공격의 설명이다.</li>
+      <li>③ 옳다. 공격자는 포트를 바꿔 가며 내부 호스트를 스캔하거나(nmap -b), 올려 둔 파일 내용을 다른 서비스에 흘려 넣는다. 출발지가 FTP 서버로 남아 추적이 어렵다.</li>
+      <li>④ 틀리다. TFTP(Trivial File Transfer Protocol)를 이용한 서비스 거부이며 바운스와 관계없다.</li>
+    </ul>
+    <p>관련 개념: 대응은 PORT의 IP가 제어 연결 상대 IP와 다르면 거부하고, 1024 미만 포트로의 데이터 연결을 거부하는 것이다. vsftpd에서는 <code>port_promiscuous=NO</code>(기본값)가 이 검사를 유지한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q06">
+  <div class="q-head"><span class="q-no">06</span><span class="tag pilgi">필기</span><span class="tag">TFTP</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">TFTP(Trivial File Transfer Protocol)에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>UDP 69번 포트를 사용한다.</li>
+    <li>사용자 인증 절차가 없어 파일 이름을 알면 누구나 파일을 요청할 수 있다.</li>
+    <li>네트워크 장비의 설정 파일 백업이나 디스크 없는 단말의 부팅 이미지 전송에 주로 쓰인다.</li>
+    <li>디렉터리 목록 조회와 파일 삭제 명령을 지원하므로, 보안 모드(-s)로 이 두 명령을 차단해야 한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> TFTP는 읽기(RRQ)와 쓰기(WRQ)만 있고 목록 조회·삭제 기능이 없다. <code>-s</code>는 지정 디렉터리로 접근을 가두는 옵션이다.</p>
+    <ul>
+      <li>① 옳다. TCP를 쓰는 FTP와 달리 UDP(User Datagram Protocol) 위에서 블록 번호와 ACK(Acknowledgment)로 신뢰성을 직접 맞춘다.</li>
+      <li>② 옳다. USER/PASS 같은 단계가 아예 없다. 그래서 라우터(Router) 설정 파일 이름을 추측해 받아 가는 공격이 가능하다.</li>
+      <li>③ 옳다. 부팅 롬처럼 작은 환경에 넣기 쉬운 단순한 프로토콜이라 PXE 부팅, 장비 설정·펌웨어 전송에 쓰인다.</li>
+      <li>④ 틀리다. 명령 차단이 아니라 <code>in.tftpd -s /tftpboot</code>처럼 루트 디렉터리를 지정해 그 밖의 파일(/etc/passwd 등)을 요청하지 못하게 하는 것이 보안 모드다.</li>
+    </ul>
+    <p>관련 개념: TFTP의 opcode는 1 RRQ, 2 WRQ, 3 DATA, 4 ACK, 5 ERROR 다섯 가지뿐이다. 512바이트 미만의 DATA 블록이 오면 전송이 끝난 것이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q07">
+  <div class="q-head"><span class="q-no">07</span><span class="tag pilgi">필기</span><span class="tag">vsftpd 설정</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">다음은 어느 서버의 vsftpd.conf 일부이다. 이 설정에 대한 해석으로 옳은 것은?</p>
+<pre><code>anonymous_enable=YES
+write_enable=YES
+anon_upload_enable=NO
+chroot_local_user=NO
+userlist_enable=YES
+userlist_deny=NO
+userlist_file=/etc/vsftpd/user_list
+port_promiscuous=YES</code></pre>
+  <ol class="choices">
+    <li>userlist_deny=NO이므로 user_list 파일은 로그인을 허용할 사용자만 적은 목록(화이트리스트)으로 동작한다.</li>
+    <li>chroot_local_user=NO이므로 로컬 사용자는 자기 홈 디렉터리 밖으로 이동할 수 없다.</li>
+    <li>port_promiscuous=YES이므로 PORT 명령의 IP가 클라이언트 IP와 다르면 거부되어 FTP 바운스가 차단된다.</li>
+    <li>write_enable=YES이므로 anon_upload_enable 값과 관계없이 익명 사용자도 파일을 올릴 수 있다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> userlist_enable=YES일 때 userlist_deny=YES(기본)면 거부 목록, NO면 허용 목록(Allowlist)이다.</p>
+    <ul>
+      <li>① 옳다. 이 설정에서는 user_list에 없는 사용자는 패스워드를 묻기 전에 거부된다.</li>
+      <li>② 틀리다. chroot_local_user=NO는 로컬 사용자를 가두지 <strong>않는다</strong>는 뜻이다. 가두려면 YES로 둔다.</li>
+      <li>③ 틀리다. 반대다. port_promiscuous=YES는 PORT 주소 검사를 끄는 설정이라 바운스 공격에 노출된다. NO로 두어야 한다.</li>
+      <li>④ 틀리다. write_enable은 전역 스위치일 뿐이다. 익명 업로드는 anon_upload_enable=YES가 함께 있어야 하므로 이 설정에서는 막혀 있다.</li>
+    </ul>
+    <p>관련 개념: vsftpd에는 값에 따라 의미가 뒤집히는 짝이 두 개 있다. userlist_deny(YES 거부 / NO 허용)와 chroot_local_user에 딸린 chroot_list(YES면 목록이 예외, NO면 목록만 가둠)다. 이 설정은 익명 로그인이 켜져 있고 바운스 방지가 꺼져 있어 보안상 고쳐야 할 곳이 두 군데다.</p>
+  </details>
+</section>
+
+<section class="q" id="q08">
+  <div class="q-head"><span class="q-no">08</span><span class="tag pilgi">필기</span><span class="tag">ftpusers</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">FTP 접속 제한 파일에 대한 설명 중 옳은 것만을 고른 것은?</p>
+  <div class="q-box">
+    <p>ㄱ. /etc/ftpusers(vsftpd 패키지는 /etc/vsftpd/ftpusers)에 등록된 계정은 FTP 접속이 거부된다.</p>
+    <p>ㄴ. 관리 편의를 위해 root 계정은 ftpusers 파일에서 지워 두는 것이 권고된다.</p>
+    <p>ㄷ. vsftpd에서 userlist_enable=YES, userlist_deny=YES이면 user_list에 있는 계정은 패스워드를 묻기 전에 거부된다.</p>
+    <p>ㄹ. ftpusers는 FTP 접속을 허용할 계정만 적는 화이트리스트이다.</p>
+  </div>
+  <ol class="choices">
+    <li>ㄱ, ㄴ</li>
+    <li>ㄱ, ㄷ</li>
+    <li>ㄴ, ㄹ</li>
+    <li>ㄷ, ㄹ</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> ftpusers는 금지 목록(ㄱ), user_list는 deny 모드에서 USER 직후 거부(ㄷ)한다.</p>
+    <ul>
+      <li>① 틀리다. ㄴ이 틀렸다. root는 ftpusers에 <strong>들어 있어야</strong> 평문(Plaintext) FTP로 root 패스워드가 오가는 일을 막는다.</li>
+      <li>② 옳다. ㄱ과 ㄷ 모두 맞는 설명이다.</li>
+      <li>③ 틀리다. ㄴ, ㄹ 모두 틀렸다.</li>
+      <li>④ 틀리다. ㄹ이 틀렸다. 이름과 달리 ftpusers는 "FTP를 쓰면 안 되는 사용자" 목록이다.</li>
+    </ul>
+    <p>관련 개념: vsftpd에서 ftpusers 검사는 PAM(Pluggable Authentication Modules)의 pam_listfile(sense=deny)이 인증 단계에서 하고, user_list 검사는 vsftpd가 USER 명령 직후에 한다. 둘 다 root와 시스템 계정(bin, daemon 등)을 넣어 두는 것이 점검 기준이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q09">
+  <div class="q-head"><span class="q-no">09</span><span class="tag pilgi">필기</span><span class="tag">메일 포트</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">메일 관련 프로토콜과 기본 포트 번호의 연결로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>SMTP – TCP 25</li>
+    <li>POP3S – TCP 995</li>
+    <li>IMAP – TCP 143</li>
+    <li>IMAPS – TCP 465</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> IMAPS는 993번이다. 465번은 SMTPS(SMTP[Simple Mail Transfer Protocol] over TLS[Transport Layer Security]), 곧 암묵적 TLS로 메일을 <strong>제출</strong>하는 포트다.</p>
+    <ul>
+      <li>① 옳다. 서버 간 메일 전송의 표준 포트다. 사용자 제출용은 587번이다.</li>
+      <li>② 옳다. POP3(Post Office Protocol version 3, 110)를 TLS로 감싼 것이 POP3S(995)다.</li>
+      <li>③ 옳다. IMAP(Internet Message Access Protocol) 버전 4의 기본 포트다.</li>
+      <li>④ 틀리다. IMAP(143)의 TLS 버전은 993, SMTPS가 465다.</li>
+    </ul>
+    <p>관련 개념: 평문 → TLS 짝으로 외운다. POP3 110 → 995, IMAP 143 → 993. SMTP는 용도가 둘이다. 사용자의 메일 프로그램이 메일을 제출할 때는 587에서 STARTTLS 또는 465에서 처음부터 TLS(암묵적 TLS)를 쓰고, 메일 서버 사이 중계는 25에서 STARTTLS만 쓴다. 465는 25의 보안 버전이 아니라 제출 포트다(RFC 8314).</p>
+  </details>
+</section>
+
+<section class="q" id="q10">
+  <div class="q-head"><span class="q-no">10</span><span class="tag pilgi">필기</span><span class="tag">메일 구성 요소</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">다음 (가)~(다)에 해당하는 메일 시스템 구성 요소를 순서대로 나열한 것은?</p>
+  <div class="q-box">
+    <p>(가) 사용자가 메일을 작성하고 읽는 데 쓰는 클라이언트 프로그램</p>
+    <p>(나) 메일을 받아 다른 메일 서버로 전송·중계하는 프로그램</p>
+    <p>(다) 수신 서버에 도착한 메일을 사용자의 메일함에 넣어 주는 프로그램</p>
+  </div>
+  <ol class="choices">
+    <li>MUA – MTA – MDA</li>
+    <li>MTA – MUA – MDA</li>
+    <li>MUA – MDA – MTA</li>
+    <li>MDA – MTA – MUA</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> User Agent(사용자), Transfer Agent(전송), Delivery Agent(배달)이다.</p>
+    <ul>
+      <li>① 옳다. Outlook 같은 MUA(Mail User Agent), sendmail·Postfix 같은 MTA(Mail Transfer Agent), procmail 같은 MDA(Mail Delivery Agent) 순서다.</li>
+      <li>② 틀리다. (가)와 (나)가 바뀌었다.</li>
+      <li>③ 틀리다. (나)와 (다)가 바뀌었다. 서버 간 중계는 MTA의 일이다.</li>
+      <li>④ 틀리다. (가)와 (다)가 바뀌었다.</li>
+    </ul>
+    <p>관련 개념: 메일 한 통은 MUA → (SMTP) → MTA → (SMTP) → MTA → MDA → 메일함 → (POP3/IMAP) → MUA로 간다. 이름의 가운데 글자(User, Transfer, Delivery)가 역할이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q11">
+  <div class="q-head"><span class="q-no">11</span><span class="tag pilgi">필기</span><span class="tag">SMTP</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">SMTP 명령과 응답에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>MAIL FROM에 적힌 주소는 봉투 발신자로, 배달 실패 시 반송 메일이 돌아갈 주소가 된다.</li>
+    <li>DATA 명령에 서버가 354로 응답하면, 클라이언트는 헤더와 본문을 보낸 뒤 마침표(.) 하나만 있는 줄로 끝을 알린다.</li>
+    <li>VRFY와 EXPN은 메일 내용의 무결성을 확인하는 명령이므로 보안을 위해 활성화해 두어야 한다.</li>
+    <li>5xx 응답은 영구적 오류를 뜻하므로 보내는 서버는 같은 메일을 재시도하지 않고 반송 처리한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> VRFY는 계정 존재 여부 확인, EXPN은 별칭(메일링 리스트)의 실제 주소 펼치기다. 계정 정보를 노출하므로 꺼야 한다.</p>
+    <ul>
+      <li>① 옳다. MAIL FROM은 수신 측에서 Return-Path 헤더로 기록되며 SPF가 검사하는 도메인이기도 하다.</li>
+      <li>② 옳다. 354는 "입력을 시작하라"는 중간 응답이고, &lt;CRLF&gt;.&lt;CRLF&gt;가 끝 표시다.</li>
+      <li>③ 틀리다. 두 명령은 공격자의 계정 수집(사용자 열거)에 쓰인다. sendmail은 PrivacyOptions의 novrfy·noexpn, Postfix는 disable_vrfy_command로 막는다.</li>
+      <li>④ 옳다. 4xx는 일시적 오류라 큐에 두고 재시도하고, 5xx는 영구 오류라 반송한다.</li>
+    </ul>
+    <p>관련 개념: SMTP 응답 코드의 첫 자리는 2 성공, 3 추가 입력 필요, 4 일시 실패, 5 영구 실패다. 그레이리스팅은 이 차이를 이용해 처음 보는 발송자에게 일부러 4xx를 준다.</p>
+  </details>
+</section>
+
+<section class="q" id="q12">
+  <div class="q-head"><span class="q-no">12</span><span class="tag pilgi">필기</span><span class="tag">오픈 릴레이</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">example.com의 메일 서버 로그에서, 외부 IP가 이 서버에 접속해 example.org·example.net 등 외부 도메인 주소로 수만 통의 메일을 보낸 기록이 발견되었다. 얼마 뒤 이 서버에서 보낸 정상 메일까지 상대 서버에서 거부되기 시작했다. 원인과 대책으로 가장 적절한 것은?</p>
+  <ol class="choices">
+    <li>MX 레코드의 우선순위 값이 너무 커서 생긴 문제이므로 MX 값을 낮춘다.</li>
+    <li>외부에서 외부로 가는 메일을 중계해 주는 오픈 릴레이 상태이므로, 내부망과 인증한 사용자에게만 중계를 허용하도록 설정한다.</li>
+    <li>POP3가 평문이어서 생긴 문제이므로 POP3S로 전환한다.</li>
+    <li>사용자 메일함 용량이 부족해 생긴 문제이므로 MDA의 저장 한도를 늘린다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 외부 → 외부 중계는 오픈 릴레이(Open Relay)이며, 스팸(Spam) 발송에 이용되어 서버가 RBL(Real-time Blackhole List)에 등재되었기 때문에 정상 메일까지 거부된다.</p>
+    <ul>
+      <li>① 틀리다. MX는 "우리 도메인으로 오는 메일"을 받을 서버를 정할 뿐, 외부로 나가는 중계와 무관하다.</li>
+      <li>② 옳다. 릴레이 판정 원칙은 "발신자가 내부(또는 SMTP 인증 통과)이거나 수신자가 자사 도메인이면 받고, 둘 다 외부면 거부"다.</li>
+      <li>③ 틀리다. POP3는 사용자가 메일을 가져오는 프로토콜로, 중계와 관계없다.</li>
+      <li>④ 틀리다. 저장 공간 문제는 수신 메일을 반송시킬 수는 있어도, 외부로 수만 통을 보낸 현상이나 블랙리스트(Blacklist) 등재를 설명하지 못한다.</li>
+    </ul>
+    <p>관련 개념: sendmail은 8.9 버전부터 기본으로 릴레이를 막고, 허용 대상은 /etc/mail/access의 RELAY 항목으로 지정한다. Postfix는 smtpd_relay_restrictions의 reject_unauth_destination이 같은 역할이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q13">
+  <div class="q-head"><span class="q-no">13</span><span class="tag pilgi">필기</span><span class="tag">SPF</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">example.com 도메인에 다음 DNS 레코드가 게시되어 있다. 이에 대한 설명으로 옳은 것은?</p>
+<pre><code>example.com.  IN  TXT  "v=spf1 ip4:203.0.113.0/24 include:_spf.mailer.example.net -all"</code></pre>
+  <ol class="choices">
+    <li>203.0.113.0/24 밖의 IP에서 example.com을 봉투 발신 도메인으로 쓴 메일은 예외 없이 softfail로 판정된다.</li>
+    <li>이 레코드는 수신자가 보는 From: 헤더의 도메인을 검사하므로 헤더 위조를 완전히 막는다.</li>
+    <li>메일 본문의 해시와 서명을 검증하기 위한 공개키를 게시한 레코드이다.</li>
+    <li>_spf.mailer.example.net의 SPF 정책이 허용하는 IP도 허가된 발송 서버로 인정되며, 어느 항목에도 해당하지 않으면 fail로 판정된다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> include는 다른 도메인의 SPF 정책을 포함하고, 마지막 <code>-all</code>은 나머지를 fail로 처리한다.</p>
+    <ul>
+      <li>① 틀리다. 두 군데가 틀렸다. include로 허용된 발송 대행 업체 IP는 pass이고, 나머지는 <code>-</code> 한정자이므로 softfail이 아니라 fail이다(softfail은 <code>~all</code>).</li>
+      <li>② 틀리다. SPF는 SMTP 봉투의 MAIL FROM 도메인을 검사하고, MAIL FROM이 빈 반송(<code>&lt;&gt;</code>)이면 HELO/EHLO 호스트 이름으로 검사한다(HELO 신원을 별도로 검사하는 것도 권장된다). From: 헤더와의 일치는 DMARC(Domain-based Message Authentication, Reporting and Conformance)가 다룬다.</li>
+      <li>③ 틀리다. DKIM 공개키(Public Key) 레코드(<code>v=DKIM1; k=rsa; p=…</code>, 선택자[Selector]._domainkey 아래)의 설명이다.</li>
+      <li>④ 옳다. 메커니즘을 왼쪽부터 비교해 처음 일치한 것의 결과를 쓰고, 끝까지 일치가 없으면 all의 한정자가 결과가 된다.</li>
+    </ul>
+    <p>관련 개념: 한정자 + pass, - fail, ~ softfail, ? neutral. include·a·mx 등 DNS 조회가 필요한 항목은 합쳐 10회까지만 허용된다(넘으면 permerror). SPF(Sender Policy Framework)는 IP와 도메인의 관계만 보는 경로 인가 방식이라, 메일 내용과 사용자에게 보이는 From:은 보호하지 못한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q14">
+  <div class="q-head"><span class="q-no">14</span><span class="tag pilgi">필기</span><span class="tag">DKIM</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">DKIM(DomainKeys Identified Mail)에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>보내는 메일 서버가 메일 본문을 수신자의 공개키로 암호화하여 전송 구간의 기밀성을 제공한다.</li>
+    <li>서명 검증용 공개키는 "선택자._domainkey.도메인" 이름의 TXT 레코드로 게시된다.</li>
+    <li>서명 도메인(d=)이 From: 헤더의 도메인과 달라도 DKIM 서명 검증 자체는 통과할 수 있다.</li>
+    <li>서명이 메일 헤더에 실려 함께 전달되므로, 본문이 바뀌지 않는다면 여러 서버를 거쳐 전달되어도 검증이 가능하다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> DKIM은 서명(무결성[Integrity]·도메인 인증)만 하고 암호화(Encryption)는 하지 않는다. 서명 키도 수신자 공개키가 아니라 보내는 도메인의 개인키(Private Key)다.</p>
+    <ul>
+      <li>① 틀리다. 기밀성(Confidentiality)이 필요하면 전송 구간은 TLS(STARTTLS), 종단 간(End-to-End)은 PGP(Pretty Good Privacy)·S/MIME(Secure/Multipurpose Internet Mail Extensions)을 쓴다.</li>
+      <li>② 옳다. DKIM-Signature 헤더의 s=(선택자)와 d=(도메인)를 조합해 조회한다. 예: sel1._domainkey.example.com.</li>
+      <li>③ 옳다. DKIM은 "d= 도메인이 이 메일에 서명했다"만 보증한다. 이 틈 때문에 From:과의 정렬을 요구하는 DMARC가 필요하다.</li>
+      <li>④ 옳다. 접속 IP를 보는 SPF는 전달 시 깨지기 쉽지만, 서명은 메일과 함께 다니므로 내용이 그대로면 유지된다.</li>
+    </ul>
+    <p>관련 개념: DKIM 서명에는 본문 해시(bh=)와 지정 헤더(h=)에 대한 서명(b=)이 들어 있다. 받는 쪽은 공개키로 b=를 검증하고 본문 해시를 다시 계산해 bh=와 비교한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q15">
+  <div class="q-head"><span class="q-no">15</span><span class="tag pilgi">필기</span><span class="tag">DMARC</span><span class="tag">난이도 상</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">수신 서버가 어떤 메일에 대해 다음 결과를 얻었다. bank.example 도메인은 <code>_dmarc.bank.example</code>에 <code>v=DMARC1; p=reject</code>를 게시하고 있다. 이 메일에 대한 판단으로 옳은 것은? (정렬 모드는 기본값 relaxed로 가정한다.)</p>
+  <div class="q-box">
+    <p>봉투 MAIL FROM: <code>bounce@promo.example.org</code> → SPF pass</p>
+    <p>DKIM-Signature: <code>d=promo.example.org</code> → DKIM pass</p>
+    <p>From: 헤더: <code>"고객센터" &lt;help@bank.example&gt;</code></p>
+  </div>
+  <ol class="choices">
+    <li>SPF와 DKIM이 모두 통과했으므로 DMARC도 통과한다.</li>
+    <li>DKIM 서명이 붙어 있는 메일에는 DMARC 정책이 적용되지 않는다.</li>
+    <li>통과한 SPF·DKIM의 도메인이 From: 도메인(bank.example)과 정렬되지 않으므로 DMARC는 실패하고, 정책에 따라 수신이 거부될 수 있다.</li>
+    <li>p=reject는 실패한 메일을 받은 뒤 스팸함으로 격리하라는 뜻이다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> DMARC는 "통과 + From: 도메인과 정렬"을 요구한다. promo.example.org와 bank.example은 서로 다른 조직 도메인이다.</p>
+    <ul>
+      <li>① 틀리다. SPF·DKIM은 공격자 자신의 도메인 기준으로 통과했을 뿐이다. 이것이 DMARC가 만들어진 이유다.</li>
+      <li>② 틀리다. DMARC는 DKIM 결과를 입력으로 쓰는 상위 정책이다. 서명이 있어도 정렬이 안 되면 실패다.</li>
+      <li>③ 옳다. SPF 쪽도 DKIM 쪽도 정렬에 실패했으므로 DMARC fail이고, 도메인 주인이 p=reject를 선언했으므로 수신 서버는 거부할 수 있다.</li>
+      <li>④ 틀리다. 격리는 p=quarantine이다. reject는 SMTP 단계에서 거부하라는 뜻이다.</li>
+    </ul>
+    <p>관련 개념: relaxed 정렬은 mail.bank.example처럼 같은 조직 도메인이면 인정하고, strict(adkim=s, aspf=s)는 정확히 같아야 한다. 어느 모드든 다른 조직의 도메인은 정렬되지 않는다.</p>
+  </details>
+</section>
+
+<section class="q" id="q16">
+  <div class="q-head"><span class="q-no">16</span><span class="tag pilgi">필기</span><span class="tag">RBL</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">수신 메일 서버가 SMTP로 접속해 온 서버의 IP 192.0.2.77이 RBL(DNSBL) 목록 <code>bl.example.org</code>에 올라 있는지 확인하려 한다. DNS에 질의하는 이름으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>192.0.2.77.bl.example.org</li>
+    <li>77.2.0.192.bl.example.org</li>
+    <li>bl.example.org.77.2.0.192</li>
+    <li>77.2.0.192.in-addr.arpa</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> IP 옥텟을 거꾸로 적고 목록 도메인을 뒤에 붙여 A 레코드를 질의한다.</p>
+    <ul>
+      <li>① 틀리다. 옥텟 순서를 뒤집지 않았다. DNS 이름은 오른쪽이 상위이므로 IP의 상위 옥텟이 오른쪽에 와야 한다.</li>
+      <li>② 옳다. 응답이 127.0.0.x면 등재, NXDOMAIN이면 미등재다.</li>
+      <li>③ 틀리다. 목록 도메인이 앞에 오면 존재하지 않는 TLD(192) 아래의 이름이 되어 버린다.</li>
+      <li>④ 틀리다. 역방향 조회(PTR)용 이름으로, 그 IP의 호스트 이름을 묻는 것이지 블랙리스트 등재 여부와는 관계없다.</li>
+    </ul>
+    <p>관련 개념: RBL은 접속 IP의 평판(과거 스팸 발송, 감염 PC, 동적 IP 등)으로 판단하므로 SMTP 대화가 시작되기 전에 거를 수 있다. 공유 IP나 새로 바뀐 IP는 오탐(False Positive)이 생길 수 있다.</p>
+  </details>
+</section>
+
+<section class="q" id="q17">
+  <div class="q-head"><span class="q-no">17</span><span class="tag pilgi">필기</span><span class="tag">sendmail</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">sendmail 보안 설정에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>sendmail.cf의 PrivacyOptions에 novrfy와 noexpn을 지정하면 VRFY·EXPN 명령으로 계정 정보를 알아내는 것을 막을 수 있다.</li>
+    <li>PrivacyOptions의 restrictqrun은 일반 사용자가 메일 큐를 임의로 처리하지 못하게 한다.</li>
+    <li>SmtpGreetingMessage에서 $v/$Z 부분을 빼면 접속 배너에 sendmail 버전이 표시되지 않는다.</li>
+    <li>/etc/mail/access 파일을 텍스트 편집기로 고치면 sendmail이 그 파일을 직접 다시 읽으므로 별도 명령 없이 즉시 반영된다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> sendmail은 텍스트 access 파일이 아니라 해시 DB(access.db)를 읽는다. <code>makemap hash /etc/mail/access.db &lt; /etc/mail/access</code>를 실행해야 반영된다.</p>
+    <ul>
+      <li>① 옳다. novrfy는 VRFY를, noexpn은 EXPN을 거부한다. goaway를 쓰면 이런 제한을 한꺼번에 켠다.</li>
+      <li>② 옳다. restrictqrun이 없으면 일반 사용자가 <code>sendmail -q</code>로 큐 처리를 강제해 부하를 일으키거나 큐 정보를 볼 수 있다.</li>
+      <li>③ 옳다. 기본 배너 <code>$j Sendmail $v/$Z; $b</code>에서 $v가 sendmail 버전, $Z가 설정 버전이다.</li>
+      <li>④ 틀리다. aliases도 마찬가지로 <code>newaliases</code>로 DB를 다시 만들어야 한다.</li>
+    </ul>
+    <p>관련 개념: sendmail은 사람이 고치는 파일(sendmail.mc, access, aliases)과 데몬이 읽는 파일(sendmail.cf, access.db, aliases.db)이 나뉘어 있다. 변환 명령(m4, makemap, newaliases)을 빼먹는 것이 가장 흔한 실수다.</p>
+  </details>
+</section>
+
+<section class="q" id="q18">
+  <div class="q-head"><span class="q-no">18</span><span class="tag pilgi">필기</span><span class="tag">PGP</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">PGP로 서명과 암호화를 모두 적용해 메일을 보낼 때, 송신 측의 처리 순서로 옳은 것은?</p>
+  <ol class="choices">
+    <li>압축 → 전자서명 → 암호화 → Radix-64 변환</li>
+    <li>전자서명 → 암호화 → 압축 → Radix-64 변환</li>
+    <li>전자서명 → 압축 → 암호화 → Radix-64 변환</li>
+    <li>Radix-64 변환 → 전자서명 → 압축 → 암호화</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 원문에 서명하고, 서명과 원문을 압축한 뒤, 세션키(Session Key)로 암호화하고, 마지막에 메일로 보낼 수 있는 문자로 바꾼다.</p>
+    <ul>
+      <li>① 틀리다. 압축본에 서명하면 검증할 때마다 같은 압축 결과를 재현해야 하므로, 압축 구현이 달라지면 서명이 깨질 수 있다.</li>
+      <li>② 틀리다. 암호문(Ciphertext)은 무작위에 가까워 압축이 거의 되지 않는다. 압축은 암호화 <strong>전</strong>에 해야 효과가 있다.</li>
+      <li>③ 옳다. 서명(인증) → 압축 → 암호화(기밀성) → Radix-64(전자우편 호환성) 순서다.</li>
+      <li>④ 틀리다. Radix-64는 바이너리를 텍스트로 바꾸는 마지막 단계다. 처음에 하면 이후 단계가 다시 바이너리를 만든다.</li>
+    </ul>
+    <p>관련 개념: 압축을 암호화 전에 하면 평문의 중복이 줄어 암호 분석(Cryptanalysis)이 어려워지는 부수 효과도 있다. 수신 측은 Radix-64 해제 → 세션키 복호 → 메시지 복호 → 압축 해제 → 서명 검증의 역순으로 처리한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q19">
+  <div class="q-head"><span class="q-no">19</span><span class="tag pilgi">필기</span><span class="tag">PGP·S/MIME·PEM</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">전자우편 보안 방식에 대한 설명으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>PGP는 사용자들이 서로의 공개키에 서명해 주는 신뢰의 웹을 쓰고, S/MIME은 X.509 인증서와 CA 계층을 쓴다.</li>
+    <li>S/MIME은 Radix-64 인코딩과 ZIP 압축을 필수로 쓰는 PGP의 확장 형식이다.</li>
+    <li>PEM은 사용자 간 신뢰의 웹을 기반으로 하여 구현이 단순하고 널리 보급되었다.</li>
+    <li>세 방식 모두 메일 서버 사이 구간만 암호화하므로 수신 서버에 저장된 메일은 평문이다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 공개키를 믿는 방식이 PGP는 분산형(신뢰의 웹[Web of Trust]), S/MIME·PEM[Privacy Enhanced Mail]은 중앙집중형(CA[Certification Authority] 계층)이다.</p>
+    <ul>
+      <li>① 옳다. PGP 사용자는 자기 공개키 링의 키마다 신뢰 수준을 스스로 정한다.</li>
+      <li>② 틀리다. S/MIME은 MIME(Multipurpose Internet Mail Extensions) 구조에 CMS(Cryptographic Message Syntax, PKCS#7[Public-Key Cryptography Standards #7]) 형식의 서명·암호 데이터를 담는 별개 표준이다. Radix-64와 ZIP은 PGP의 특징이다.</li>
+      <li>③ 틀리다. PEM은 IETF가 만든 표준으로 엄격한 X.509 CA 계층을 요구했고, 구현이 복잡해 거의 보급되지 못했다.</li>
+      <li>④ 틀리다. 세 방식은 MUA에서 메일 자체를 암호화·서명하는 종단 간(end-to-end) 보안이다. 구간 암호화는 TLS(STARTTLS)의 역할이다.</li>
+    </ul>
+    <p>관련 개념: 세 방식 모두 기밀성, 무결성, 메시지 인증(Message Authentication), 송신 부인방지(Non-repudiation)를 제공한다. 차이는 키 신뢰 모델과 메시지 형식에 있다.</p>
+  </details>
+</section>
+
+<section class="q" id="q20">
+  <div class="q-head"><span class="q-no">20</span><span class="tag pilgi">필기</span><span class="tag">메일 헤더 분석</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">example.net 사용자가 받은 메일의 헤더 일부이다. 이에 대한 해석으로 옳은 것은?</p>
+<pre><code>Return-Path: &lt;noreply@example.org&gt;
+Received: from mx1.example.net (mx1.example.net [192.0.2.10])
+        by mbox.example.net; Wed, 5 Mar 2025 10:01:07 +0900
+Received: from smtp.out.example.org (unknown [198.51.100.23])
+        by mx1.example.net; Wed, 5 Mar 2025 10:01:05 +0900
+Received: from [10.0.0.8] by smtp.out.example.org; Wed, 5 Mar 2025 10:01:02 +0900
+From: "IT 지원팀" &lt;helpdesk@example.net&gt;
+Subject: 비밀번호 만료 안내</code></pre>
+  <ol class="choices">
+    <li>이 메일을 가장 먼저 받아 처리한 서버는 맨 위 Received에 적힌 mbox.example.net이다.</li>
+    <li>수신 측 MX(mx1.example.net)가 직접 확인한 송신 서버의 IP는 198.51.100.23이다.</li>
+    <li>From: 헤더의 도메인이 example.net이므로 이 메일은 수신자 조직 내부에서 보낸 것이 확실하다.</li>
+    <li>Return-Path와 From:의 도메인이 다른 메일은 표준 위반이므로 모든 메일 서버가 자동으로 차단한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> Received의 괄호 안 IP는 그 줄을 쓴 서버(by 뒤)가 TCP 연결에서 직접 본 상대 주소다.</p>
+    <ul>
+      <li>① 틀리다. Received는 서버마다 맨 위에 덧붙이므로 맨 아래 줄이 가장 먼저 처리된 구간이다. mbox.example.net은 마지막 단계다.</li>
+      <li>② 옳다. 두 번째 Received는 우리 MX가 쓴 줄이므로 신뢰할 수 있고, 상대 IP는 198.51.100.23이다.</li>
+      <li>③ 틀리다. From: 헤더는 보내는 사람이 마음대로 적을 수 있다. 실제 경로는 외부 서버 smtp.out.example.org를 거쳤으므로 내부 직원을 사칭한 피싱(Phishing)일 가능성이 크다.</li>
+      <li>④ 틀리다. 메일링 리스트, 발송 대행 등에서 두 도메인이 다른 것은 흔하며 표준 위반이 아니다. 둘의 관계를 판정하는 것이 DMARC다.</li>
+    </ul>
+    <p>관련 개념: 헤더 분석은 자기 조직 서버가 쓴 Received부터 아래로 내려가며 "누가 누구에게서 받았나"를 잇는다. 외부 서버가 쓴 아래쪽 줄(예: [10.0.0.8])은 위조될 수 있으므로 참고만 한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q21">
+  <div class="q-head"><span class="q-no">21</span><span class="tag pilgi">필기</span><span class="tag">DNS 질의</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">다음 그림은 PC가 www.example.com의 IP 주소를 얻는 과정이다. 이에 대한 설명으로 옳지 않은 것은?</p>
+  <figure class="fig">
+  <svg viewBox="0 0 720 260" role="img" aria-labelledby="fp2t" xmlns="http://www.w3.org/2000/svg"><title id="fp2t">DNS 이름 풀이 과정</title><defs><marker id="a22-p2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+  <rect x="10" y="100" width="100" height="50" rx="6" class="bx-plain"/><text x="60" y="130" class="t-c t-b">PC</text>
+  <rect x="200" y="100" width="130" height="50" rx="6" class="bx-proc"/><text x="265" y="130" class="t-c t-b">캐시 DNS</text>
+  <rect x="520" y="10" width="190" height="44" rx="6" class="bx-key"/><text x="615" y="37" class="t-c">루트 서버</text>
+  <rect x="520" y="103" width="190" height="44" rx="6" class="bx-key"/><text x="615" y="130" class="t-c">com TLD 서버</text>
+  <rect x="520" y="196" width="190" height="44" rx="6" class="bx-key"/><text x="615" y="223" class="t-c">example.com 권한 서버</text>
+  <path d="M112 125 L198 125" class="ln" marker-start="url(#a22-p2)" marker-end="url(#a22-p2)"/><text x="155" y="116" class="t-c t-b">(가)</text>
+  <path d="M332 112 L518 34" class="ln" marker-start="url(#a22-p2)" marker-end="url(#a22-p2)"/><text x="420" y="60" class="t-c t-b">(나)</text>
+  <path d="M332 125 L518 125" class="ln" marker-start="url(#a22-p2)" marker-end="url(#a22-p2)"/><text x="420" y="116" class="t-c t-b">(다)</text>
+  <path d="M332 138 L518 216" class="ln" marker-start="url(#a22-p2)" marker-end="url(#a22-p2)"/><text x="420" y="202" class="t-c t-b">(라)</text>
+  </svg>
+  <figcaption><b>그림 22-P2</b> 이름 풀이에 참여하는 서버들(각 화살표는 질의와 응답 한 쌍)</figcaption>
+  </figure>
+  <ol class="choices">
+    <li>(가)는 재귀 질의로, PC는 캐시 DNS에게 최종 답을 요구한다.</li>
+    <li>(나)와 (다)의 응답은 최종 IP가 아니라 더 아래 영역의 네임서버를 알려 주는 참조(referral)이다.</li>
+    <li>캐시 DNS는 (라)에서 받은 답을 TTL 동안 저장해 두고, 같은 질의가 오면 (나)~(라)를 생략하고 바로 답한다.</li>
+    <li>(나)~(라)도 재귀 질의이므로, 루트 서버가 TLD와 권한 서버에 대신 물어 최종 IP를 캐시 DNS에 돌려준다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 캐시 DNS가 루트·TLD·권한 서버에 보내는 질의는 반복 질의(Iterative Query)다. 루트 서버는 com의 NS만 알려 줄 뿐 대신 찾아 주지 않는다.</p>
+    <ul>
+      <li>① 옳다. PC의 스텁 리졸버(Stub Resolver)는 RD=1로 재귀 질의(Recursive Query)를 보내고 최종 답이나 오류만 받는다.</li>
+      <li>② 옳다. 루트는 com의 네임서버를, com은 example.com의 네임서버를 알려 준다.</li>
+      <li>③ 옳다. 캐시 덕분에 상위 서버 부하가 줄어든다. 이 캐시가 오염되는 것이 캐시 포이즈닝이다.</li>
+      <li>④ 틀리다. 루트·TLD 같은 상위 서버가 재귀를 해 주면 부하를 감당할 수 없고 공격에 악용된다. 이들은 재귀를 제공하지 않는다.</li>
+    </ul>
+    <p>관련 개념: 재귀 = "답만 달라", 반복 = "아는 만큼만, 모르면 다음 서버 위치를". 권한 서버의 최종 응답에는 AA(Authoritative Answer) 플래그가 붙는다.</p>
+  </details>
+</section>
+
+<section class="q" id="q22">
+  <div class="q-head"><span class="q-no">22</span><span class="tag pilgi">필기</span><span class="tag">DNS 레코드</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">DNS 리소스 레코드와 그 설명의 연결로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>MX – 도메인의 메일을 받을 서버와 우선순위</li>
+    <li>PTR – IP 주소로 도메인 이름을 찾는 역방향 조회</li>
+    <li>CNAME – 영역의 시작을 알리며 일련번호와 갱신 주기 등 관리 정보를 담는 레코드</li>
+    <li>AAAA – 호스트 이름에 대응하는 IPv6 주소</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 영역의 시작과 serial·refresh·retry·expire·minimum을 담는 것은 SOA다. CNAME은 별칭을 정식 이름에 연결한다.</p>
+    <ul>
+      <li>① 옳다. MX 값이 작을수록 우선순위가 높다.</li>
+      <li>② 옳다. 203.0.113.80의 PTR은 80.113.0.203.in-addr.arpa에 둔다.</li>
+      <li>③ 틀리다. SOA(Start of Authority)의 설명이다.</li>
+      <li>④ 옳다. A가 32비트 IPv4, AAAA(쿼드 A)가 128비트 IPv6(Internet Protocol version 6)다.</li>
+    </ul>
+    <p>관련 개념: 메일 보안 레코드(SPF·DKIM·DMARC)는 모두 TXT 타입에 담긴다는 점도 함께 기억한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q23">
+  <div class="q-head"><span class="q-no">23</span><span class="tag pilgi">필기</span><span class="tag">영역 전송</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">DNS 영역 전송(zone transfer)에 대한 설명으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>영역 전송은 TCP 53번 포트를 사용하며, BIND에서는 allow-transfer로 전송을 받을 수 있는 2차 서버를 제한한다.</li>
+    <li>영역 전송은 UDP 69번 포트를 사용하며, BIND에서는 allow-query로 제한한다.</li>
+    <li>2차 서버는 1차 서버 SOA의 serial 값이 이전보다 작아졌을 때 영역 전송을 요청한다.</li>
+    <li>영역 전송을 제한하면 2차 서버가 동작하지 못하므로 allow-transfer { any; }로 두는 것이 권고된다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> 영역 데이터는 크므로 TCP로 보내고, 받을 수 있는 대상은 allow-transfer로 지정한다.</p>
+    <ul>
+      <li>① 옳다. 공격자가 <code>dig axfr</code>로 내부 호스트 목록을 수집하는 것을 막는다.</li>
+      <li>② 틀리다. UDP 69는 TFTP다. allow-query는 일반 질의를 누구에게 허용할지 정하는 옵션이다.</li>
+      <li>③ 틀리다. serial이 <strong>커졌을</strong> 때 전송한다. 그래서 1차에서 레코드를 고칠 때 serial을 올려야 한다.</li>
+      <li>④ 틀리다. 2차 서버 IP만 적으면 2차는 정상 동작한다. any는 누구에게나 영역 전체를 넘겨주는 취약 설정이다.</li>
+    </ul>
+    <p>관련 개념: AXFR은 전체 전송, IXFR은 변경분만 보내는 증분 전송이다. 더 엄격하게는 TSIG(Transaction Signature) 키로 서명된 요청만 허용한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q24">
+  <div class="q-head"><span class="q-no">24</span><span class="tag pilgi">필기</span><span class="tag">캐시 포이즈닝</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">DNS 캐시 포이즈닝에 대한 설명으로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>공격자는 캐시 DNS 서버가 보낸 질의의 트랜잭션 ID와 출발지 포트를 맞힌 위조 응답을 진짜 응답보다 먼저 도착시키려 한다.</li>
+    <li>공격이 성공해도 피해는 위조 응답을 보낸 공격자 PC 한 대에 한정되므로 영향 범위가 작다.</li>
+    <li>캐시 DNS 서버가 질의마다 출발지 포트를 무작위로 바꾸면 공격자가 맞혀야 할 경우의 수가 크게 늘어난다.</li>
+    <li>DNSSEC 검증을 하는 리졸버는 서명이 맞지 않는 위조 응답을 받아들이지 않는다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 오염되는 것은 공유 캐시이므로 그 캐시 DNS를 쓰는 모든 사용자가 TTL(Time To Live) 동안 가짜 주소로 안내된다.</p>
+    <ul>
+      <li>① 옳다. 16비트 ID와 포트가 맞고 질문이 같으면 리졸버는 먼저 온 응답을 받아들인다.</li>
+      <li>② 틀리다. 다수 사용자에게 피해가 퍼진다는 점이 이 공격의 위험성이다.</li>
+      <li>③ 옳다. ID 65,536가지에 포트의 경우의 수가 곱해진다. 다만 확률을 낮출 뿐 원리적으로 막지는 못한다.</li>
+      <li>④ 옳다. 위조자는 권한 서버의 개인키가 없어 올바른 RRSIG(Resource Record Signature)를 만들 수 없다. 검증 실패 시 리졸버는 SERVFAIL을 돌려준다.</li>
+    </ul>
+    <p>관련 개념: 카민스키 공격은 존재하지 않는 하위 이름(예: a123.bank.example)을 계속 물어 경주를 반복하고, 위조 응답에 가짜 NS를 넣어 도메인 전체를 가로챈다. 같은 LAN(Local Area Network)에서 응답을 가로채는 DNS 스푸핑(DNS Spoofing)은 SECTION 19에서 다룬다.</p>
+  </details>
+</section>
+
+<section class="q" id="q25">
+  <div class="q-head"><span class="q-no">25</span><span class="tag pilgi">필기</span><span class="tag">DNSSEC</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">다음 (가)~(다)에 해당하는 DNSSEC 레코드를 순서대로 나열한 것은?</p>
+  <div class="q-box">
+    <p>(가) 같은 이름·타입의 레코드 묶음(RRset)에 대한 전자서명</p>
+    <p>(나) 영역의 서명을 검증하는 데 쓰는 공개키</p>
+    <p>(다) 부모 영역에 등록되어 자식 영역의 키를 보증하는, 자식 키의 해시값</p>
+  </div>
+  <ol class="choices">
+    <li>DS – DNSKEY – RRSIG</li>
+    <li>RRSIG – DS – DNSKEY</li>
+    <li>DNSKEY – RRSIG – DS</li>
+    <li>RRSIG – DNSKEY – DS</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 서명은 RRSIG, 공개키는 DNSKEY, 부모에 두는 자식 KSK(Key Signing Key) 해시는 DS(Delegation Signer)다.</p>
+    <ul>
+      <li>① 틀리다. (가)와 (다)가 바뀌었다.</li>
+      <li>② 틀리다. (나)와 (다)가 바뀌었다.</li>
+      <li>③ 틀리다. (가)와 (나)가 바뀌었다.</li>
+      <li>④ 옳다. 리졸버는 DNSKEY로 RRSIG를 검증하고, DNSKEY(KSK)의 해시를 부모의 DS와 비교해 신뢰 사슬(Chain of Trust)을 잇는다.</li>
+    </ul>
+    <p>관련 개념: 존재하지 않음을 증명하는 레코드는 NSEC(Next Secure), 이름을 해시로 가려 영역 열거를 어렵게 한 것이 NSEC3이다. DNSSEC(DNS Security Extensions)은 무결성과 출처 인증을 주고 기밀성은 주지 않는다. "DS = KSK의 해시"는 시험용 단순화이고, 정확한 해시 입력은 소유자 이름과 DNSKEY 레코드 데이터를 이어 붙인 값이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q26">
+  <div class="q-head"><span class="q-no">26</span><span class="tag pilgi">필기</span><span class="tag">named.conf</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">외부에 example.com 영역을 서비스하는 권한 DNS 서버의 named.conf 일부이다. 보안 점검 의견으로 옳은 것은?</p>
+<pre><code>options {
+    directory      "/var/named";
+    allow-query    { any; };
+    recursion      yes;
+    allow-transfer { any; };
+    version        "9.11.4-P2";
+};</code></pre>
+  <ol class="choices">
+    <li>allow-query { any; }는 외부 질의를 받는 권한 서버에서 가장 먼저 제거해야 할 취약 설정이다.</li>
+    <li>version 문자열은 DNS 응답으로 조회할 수 없으므로 실제 버전을 적어 두어도 무방하다.</li>
+    <li>allow-transfer { any; }는 누구나 영역 전체를 받아 갈 수 있게 하므로 2차 서버 IP로 제한하고, 재귀는 allow-recursion으로 내부망에만 허용하거나 꺼야 한다.</li>
+    <li>recursion yes인 서버는 DNSSEC 서명을 검증할 수 없으므로, DNSSEC을 쓰려면 반드시 recursion no로 바꿔야 한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 이 설정의 문제는 영역 전송(Zone Transfer) 무제한, 외부에 대한 재귀 허용(열린 리졸버[Open Resolver]), 버전 노출 세 가지다.</p>
+    <ul>
+      <li>① 틀리다. 권한 서버는 인터넷의 누구에게나 자기 영역에 대한 질의에 답해야 하므로 allow-query any는 정상이다.</li>
+      <li>② 틀리다. <code>dig @서버 version.bind chaos txt</code>로 누구나 조회할 수 있다. 버전을 알면 해당 버전의 알려진 취약점(Vulnerability)을 골라 공격한다. 임의 문자열로 바꿔야 한다.</li>
+      <li>③ 옳다. allow-transfer는 2차 서버 주소(가능하면 TSIG 키)로, 재귀는 <code>allow-recursion { 내부망; };</code> 또는 권한 전용이면 <code>recursion no;</code>로 바꾼다.</li>
+      <li>④ 틀리다. DNSSEC 검증은 오히려 재귀를 수행하는 리졸버가 하는 일이다(dnssec-validation). recursion 설정과 DNSSEC 사용 가능 여부는 별개다.</li>
+    </ul>
+    <p>관련 개념: 열린 리졸버는 출발지를 위조한 작은 질의로 큰 응답을 피해자에게 보내는 DNS 증폭 공격(DNS Amplification Attack)의 반사판이 되고, 캐시 포이즈닝의 표적도 된다.</p>
+  </details>
+</section>
+
+<section class="q" id="q27">
+  <div class="q-head"><span class="q-no">27</span><span class="tag pilgi">필기</span><span class="tag">Apache 설정</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">Apache 웹 서버 설정 지시자와 그 보안 효과의 연결로 옳지 않은 것은?</p>
+  <ol class="choices">
+    <li>Options -Indexes – 심볼릭 링크를 따라가 웹 루트 밖의 파일에 접근하는 것을 막는다.</li>
+    <li>ServerTokens Prod – 응답 헤더 Server에 제품명만 표시해 버전 정보 노출을 줄인다.</li>
+    <li>LimitRequestBody – 클라이언트 요청 본문의 최대 크기를 바이트 단위로 제한한다.</li>
+    <li>AllowOverride None – .htaccess 파일로 디렉터리 설정을 바꾸지 못하게 한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> Indexes를 끄면 디렉터리 목록 자동 생성(디렉터리 리스팅[Directory Listing])이 막힌다. 심볼릭 링크(Symbolic Link)는 FollowSymLinks의 일이다.</p>
+    <ul>
+      <li>① 틀리다. 링크를 막으려면 <code>-FollowSymLinks</code> 또는 <code>SymLinksIfOwnerMatch</code>를 쓴다.</li>
+      <li>② 옳다. Full(기본)이면 HTTP(HyperText Transfer Protocol) 응답의 Server 헤더에 Apache(Apache HTTP Server)/2.4.58 (Unix) OpenSSL/… 처럼 모듈 버전까지 나온다.</li>
+      <li>③ 옳다. 0이면 무제한이고, 한도를 넘으면 413 응답으로 거부한다. 기본값은 1GiB(1073741824)이며, 2.4.53 이하 버전에서는 기본값이 0(무제한)이었다.</li>
+      <li>④ 옳다. .htaccess가 허용되면 업로드 디렉터리 등에서 설정을 몰래 바꿔 스크립트를 실행시키는 악용이 가능하다.</li>
+    </ul>
+    <p>관련 개념: Options의 주요 값은 Indexes(리스팅), FollowSymLinks(링크), ExecCGI(CGI 실행), Includes(SSI), MultiViews, All, None이다. 운영 서버의 공개 디렉터리는 None에 가깝게 둔다.</p>
+  </details>
+</section>
+
+<section class="q" id="q28">
+  <div class="q-head"><span class="q-no">28</span><span class="tag pilgi">필기</span><span class="tag">배너 정보</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">웹 서버 점검 결과가 다음과 같다. 응답 헤더에는 제품명만 남기고 오류 페이지 하단의 서버 정보 줄은 없애려 할 때 알맞은 Apache 설정은?</p>
+<pre><code>$ curl -I http://www.example.com/
+HTTP/1.1 200 OK
+Server: Apache/2.4.58 (Unix) OpenSSL/3.0.13
+
+(없는 페이지 요청 시 404 페이지 맨 아래)
+Apache/2.4.58 (Unix) OpenSSL/3.0.13 Server at www.example.com Port 80</code></pre>
+  <ol class="choices">
+    <li>ServerTokens Minimal / ServerSignature On</li>
+    <li>ServerTokens Prod / ServerSignature Off</li>
+    <li>ServerTokens OS / ServerSignature EMail</li>
+    <li>ServerTokens Full / ServerSignature Off</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 헤더를 "Apache"만으로 줄이는 값은 Prod, 하단 서명 줄을 없애는 값은 Off다.</p>
+    <ul>
+      <li>① 틀리다. Minimal은 "Apache/2.4.58"까지 보여 주고, ServerSignature On이면 서명 줄이 그대로 남는다.</li>
+      <li>② 옳다. 헤더는 <code>Server: Apache</code>가 되고 오류 페이지의 서명 줄이 사라진다.</li>
+      <li>③ 틀리다. OS는 "Apache/2.4.58 (Unix)"를 보여 주고, EMail은 서명 줄에 관리자 메일 링크까지 덧붙인다.</li>
+      <li>④ 틀리다. 서명 줄은 없어지지만 헤더에 모듈 버전까지 전부 노출된다.</li>
+    </ul>
+    <p>관련 개념: ServerTokens는 Full → OS → Minimal → Minor → Major → Prod 순으로 정보가 줄어든다. 헤더의 X-Powered-By(PHP 버전)는 Apache 설정이 아니라 php.ini의 expose_php=Off로 없앤다.</p>
+  </details>
+</section>
+
+<h2>실기형 (29~36)</h2>
+
+<section class="q" id="q29">
+  <div class="q-head"><span class="q-no">29</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">FTP 수동 모드</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">FTP 서버(203.0.113.5) 앞단 방화벽의 로그를 보니, 클라이언트가 PASV를 보낸 직후 서버가 다음 응답을 보냈다. 물음에 답하시오.</p>
+  <div class="q-box">
+    <p><code>227 Entering Passive Mode (203,0,113,5,196,10)</code></p>
+    <p>(1) 이어서 열리는 데이터 연결의 목적지 IP와 포트 번호</p>
+    <p>(2) 이 데이터 연결을 여는(SYN을 보내는) 쪽: 클라이언트 / 서버</p>
+    <p>(3) vsftpd에서 수동 모드 데이터 포트의 범위를 고정해 방화벽에 그 범위만 열 수 있게 하는 지시자 두 개</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) 203.0.113.5, 50186번　(2) 클라이언트　(3) pasv_min_port, pasv_max_port</p>
+    <ul>
+      <li>(1) 포트 = 196 × 256 + 10 = 50176 + 10 = 50186. IP는 앞 네 숫자 203.0.113.5(서버 자신).</li>
+      <li>(2) 수동 모드는 서버가 포트를 열고 기다리며 클라이언트가 접속한다.</li>
+      <li>(3) 예: <code>pasv_min_port=50000</code>, <code>pasv_max_port=50100</code>. 방화벽에는 TCP 21과 이 범위만 허용한다.</li>
+      <li>채점 포인트: (1)은 IP와 포트를 모두 맞혀야 득점(포트만 맞으면 절반). 196과 10을 더하거나 이어 붙인 값(206, 19610)은 0점. (3)은 지시자 하나당 절반.</li>
+    </ul>
+    <p>관련 개념: 수동 모드는 클라이언트 쪽 방화벽 문제를 없애는 대신 서버 쪽에 높은 포트를 열어야 한다. 범위를 고정하지 않으면 1024 이상 전체를 열어야 하므로 반드시 범위를 좁힌다.</p>
+  </details>
+</section>
+
+<section class="q" id="q30">
+  <div class="q-head"><span class="q-no">30</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">vsftpd 설정</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">다음은 점검 대상 서버의 vsftpd.conf 일부이다. 아래 요구 사항을 만족하도록 고쳐야 할 줄을 "지시자=값" 형식으로 쓰고, (5)에는 파일 경로와 조치를 쓰시오.</p>
+<pre><code>anonymous_enable=YES
+anon_upload_enable=YES
+local_enable=YES
+write_enable=YES
+chroot_local_user=NO
+port_promiscuous=YES
+xferlog_enable=NO</code></pre>
+  <div class="q-box">
+    <p>(1) 익명 로그인을 허용하지 않는다.</p>
+    <p>(2) 로컬 사용자를 자기 홈 디렉터리 안에 가둔다.</p>
+    <p>(3) PORT 명령에 다른 호스트 주소를 적는 FTP 바운스 공격을 막는다.</p>
+    <p>(4) 업로드·다운로드 기록을 남긴다.</p>
+    <p>(5) root 계정이 FTP로 로그인하지 못하게 한다(PAM이 검사하는 파일 기준).</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) <code>anonymous_enable=NO</code> (함께 <code>anon_upload_enable=NO</code>로 두면 더 좋다)</li>
+      <li>(2) <code>chroot_local_user=YES</code></li>
+      <li>(3) <code>port_promiscuous=NO</code></li>
+      <li>(4) <code>xferlog_enable=YES</code> (표준 형식으로 남기려면 <code>xferlog_std_format=YES</code>, 위치는 <code>xferlog_file=/var/log/xferlog</code>)</li>
+      <li>(5) <code>/etc/vsftpd/ftpusers</code>(배포판에 따라 /etc/ftpusers)에 <code>root</code>를 한 줄로 추가한다. user_list를 쓰는 경우 <code>userlist_enable=YES</code>, <code>userlist_deny=YES</code> 상태에서 /etc/vsftpd/user_list에도 root를 둔다.</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1)~(4)는 항목당 지시자와 값이 모두 맞아야 득점. 값의 YES/NO가 반대면 0점(특히 (3)의 port_promiscuous=YES는 오답).</li>
+      <li>(5)는 "ftpusers는 금지 목록이므로 root를 <strong>추가</strong>"가 핵심. "root를 삭제"라고 쓰면 0점.</li>
+    </ul>
+    <p>관련 개념: 이 서버는 익명 사용자가 업로드까지 할 수 있고 PORT 주소 검사가 꺼져 있어, 익명 업로드 + 바운스를 묶어 제3 서버를 공격하는 발판이 될 수 있는 상태였다.</p>
+  </details>
+</section>
+
+<section class="q" id="q31">
+  <div class="q-head"><span class="q-no">31</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">SPF·DMARC</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">example.com 도메인의 DNS에 다음 두 레코드가 게시되어 있다. 물음에 답하시오.</p>
+<pre><code>example.com.         IN TXT "v=spf1 mx ip4:192.0.2.0/24 ~all"
+_dmarc.example.com.  IN TXT "v=DMARC1; p=none; rua=mailto:dmarc@example.com"</code></pre>
+  <div class="q-box">
+    <p>(1) 허가되지 않은 IP에서 온 메일에 대해 현재 SPF 레코드가 내리는 판정 결과의 이름</p>
+    <p>(2) 허가되지 않은 IP를 fail로 판정하게 하려면 SPF 레코드의 마지막 항목을 무엇으로 바꾸는가</p>
+    <p>(3) 현재 DMARC 정책 p=none의 의미와, 인증에 실패한 메일을 수신 거부하도록 할 때의 p 값</p>
+    <p>(4) rua 태그의 의미</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) softfail　(2) <code>-all</code>　(3) 실패해도 처리하지 않고 관찰(보고)만 함 / <code>p=reject</code>　(4) 집계(aggregate) 보고서를 받을 주소</p>
+    <ul>
+      <li>(1) <code>~</code> 한정자는 softfail(의심 표시 후 수신)이다.</li>
+      <li>(2) <code>-</code> 한정자가 fail이다. <code>+all</code>로 바꾸면 모든 IP가 허가되어 오히려 위험하다.</li>
+      <li>(3) none은 모니터링 단계, quarantine은 격리, reject는 거부다. 보통 none → quarantine → reject 순으로 단계적으로 강화한다.</li>
+      <li>(4) 수신 서버들이 하루 단위 통계(XML)를 보내는 주소다. 실패 건별 상세 보고는 ruf다.</li>
+      <li>채점 포인트: 네 항목 각각 채점. (3)은 의미와 값을 각각 절반씩. (3)에서 quarantine을 쓰면 값 부분 0점(거부가 아니라 격리).</li>
+    </ul>
+    <p>관련 개념: SPF의 -all이 있어도 From: 헤더 위조는 막지 못한다. DMARC를 reject로 올려야 example.com을 사칭한 From:을 받는 쪽이 거부할 근거가 생긴다.</p>
+  </details>
+</section>
+
+<section class="q" id="q32">
+  <div class="q-head"><span class="q-no">32</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">maillog 분석</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">example.com의 메일 서버(sendmail) 로그 일부이다. 사내 대역은 192.168.10.0/24이다. 물음에 답하시오.</p>
+<pre><code>Mar  5 02:10:01 mail sendmail[3101]: 5251A1x7003101: from=&lt;promo@example.biz&gt;, size=2048, class=0, nrcpts=50, proto=SMTP, daemon=MTA, relay=[198.51.100.90]
+Mar  5 02:10:03 mail sendmail[3102]: 5251A1x7003101: to=&lt;u1@example.org&gt;,&lt;u2@example.org&gt;,…, delay=00:00:02, mailer=esmtp, relay=mx.example.org. [192.0.2.30], dsn=2.0.0, stat=Sent (Ok)
+Mar  5 02:10:04 mail sendmail[3105]: 5251A1x9003105: from=&lt;promo@example.biz&gt;, size=2048, class=0, nrcpts=50, proto=SMTP, daemon=MTA, relay=[198.51.100.90]
+…(같은 형태가 수천 건 반복)
+
+# grep -v '^#' /etc/mail/access
+Connect:localhost.localdomain   RELAY
+Connect:192.168                 RELAY
+Connect:198.51                  RELAY</code></pre>
+  <div class="q-box">
+    <p>(1) 이 서버가 처한 상태를 무엇이라 하는가</p>
+    <p>(2) 로그에서 그렇게 판단한 근거 두 가지</p>
+    <p>(3) access 파일의 수정 내용과, 수정 후 반영을 위해 실행할 명령</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) 오픈 릴레이(open relay) 상태로, 외부 스팸 발송에 중계 서버로 악용되고 있다.</li>
+      <li>(2) ① 접속 IP(relay=[198.51.100.90])가 사내 대역이 아닌 외부 주소이고, 봉투 발신자(example.biz)와 수신자(example.org)도 모두 외부 도메인인데 <code>stat=Sent</code>로 중계되었다. ② 한 번에 수신자 50명(nrcpts=50)씩, 같은 발신자가 새벽 시간에 수천 건 반복 발송했다(대량 스팸 패턴).</li>
+      <li>(3) <code>Connect:198.51 RELAY</code> 줄을 삭제하고, <code>Connect:192.168 RELAY</code>는 사내 대역만 허용하도록 <code>Connect:192.168.10 RELAY</code>로 좁힌다. 이어서 <code>makemap hash /etc/mail/access.db &lt; /etc/mail/access</code>를 실행하고 sendmail을 재시작한다. (악성 IP를 명시적으로 막으려면 <code>Connect:198.51.100.90 REJECT</code> 추가.)</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1) "오픈 릴레이" 또는 "릴레이 허용으로 인한 스팸 중계"면 득점.</li>
+      <li>(2) 근거 하나당 절반. "외부 → 외부 중계 성공"이 반드시 들어가야 한다.</li>
+      <li>(3) 외부 대역 RELAY 삭제(필수)와 makemap 실행(필수)을 각각 채점. 사내 대역 축소는 가점 요소.</li>
+    </ul>
+    <p>관련 개념: access 파일의 키는 앞부분 일치로 동작하므로 <code>Connect:198.51</code>은 198.51.0.0/16 전체를, <code>Connect:192.168</code>은 192.168.0.0/16 전체를 뜻한다. 릴레이가 제대로 막히면 같은 시도는 <code>reject=550 5.7.1 … Relaying denied</code>로 기록된다.</p>
+  </details>
+</section>
+
+<section class="q" id="q33">
+  <div class="q-head"><span class="q-no">33</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">캐시 포이즈닝·DNSSEC</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">DNS 캐시 포이즈닝에 대해 다음을 서술하시오.</p>
+  <div class="q-box">
+    <p>(1) 캐시 DNS 서버가 위조 응답을 받아들이게 되는 원리(응답 수락 조건과 공격자의 행동)</p>
+    <p>(2) 공격 성공 시 피해 범위</p>
+    <p>(3) 대응책 두 가지 이상과, DNSSEC에서 RRSIG·DNSKEY·DS 레코드가 각각 하는 역할</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) 캐시 DNS 서버는 응답의 질문이 같고, 질의를 보낸 서버의 IP에서 왔으며, 16비트 트랜잭션 ID와 목적지 포트(자기가 질의를 보낸 출발지 포트)가 일치하면 먼저 도착한 응답을 정답으로 받아들인다. 서버 IP는 공개 정보라 출발지 주소를 위조해 맞추므로, 공격자가 추측할 값은 ID와 포트다. 공격자는 캐시 서버가 질의하게 만든 뒤, 진짜 권한 서버의 응답보다 먼저 ID를 바꿔 가며 위조 응답을 대량으로 보내 하나라도 맞히려 한다. 맞으면 거짓 주소(또는 거짓 NS)가 캐시에 저장된다.</li>
+      <li>(2) 오염된 캐시를 쓰는 모든 사용자가 TTL 동안 공격자가 지정한 가짜 서버로 접속한다(파밍[Pharming], 피싱, 메일 가로채기).</li>
+      <li>(3) 대응: 출발지 포트와 트랜잭션 ID 무작위화, 재귀 질의 허용 범위 제한(allow-recursion), 최신 패치, DNSSEC 검증(dnssec-validation). DNSSEC 레코드: RRSIG는 RRset에 대한 전자서명(Digital Signature), DNSKEY는 그 서명을 검증하는 영역의 공개키(ZSK[Zone Signing Key]·KSK), DS는 부모 영역에 등록된 자식 KSK의 해시로 신뢰 사슬을 잇는다.</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1) "ID(와 포트) 일치 + 먼저 도착" 두 요소가 모두 있어야 만점, 하나면 절반.</li>
+      <li>(2) "캐시를 쓰는 다수 사용자" 언급 필수.</li>
+      <li>(3) 대응책 두 가지(각 1/4), 레코드 역할 세 가지(모두 맞아야 1/2, 둘 맞으면 1/4). DS를 "자식 영역에 있는 서명"처럼 쓰면 해당 부분 0점.</li>
+    </ul>
+    <p>관련 개념: 무작위화는 공격자가 맞혀야 할 경우의 수를 2<sup>16</sup>에서 최대 약 2<sup>32</sup> 수준으로 늘려 확률을 낮출 뿐이고, 위조 자체를 수학적으로 판별하게 하는 것은 서명 검증(DNSSEC)이다. DNSSEC은 기밀성은 제공하지 않는다.</p>
+  </details>
+</section>
+
+<section class="q" id="q34">
+  <div class="q-head"><span class="q-no">34</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">named.conf</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">다음 요구 사항에 맞게 BIND named.conf의 options 블록과 zone 블록 빈칸 ①~⑤를 채우시오.</p>
+  <div class="q-box">
+    <p>• 1차 서버이며 example.com 영역의 2차 서버는 192.0.2.53 하나다.</p>
+    <p>• 재귀 질의는 사내망 192.168.10.0/24와 로컬호스트에만 허용한다.</p>
+    <p>• version.bind 질의에 실제 버전 대신 "unknown"을 돌려준다.</p>
+    <p>• 원격 동적 업데이트는 허용하지 않는다.</p>
+  </div>
+<pre><code>options {
+    directory "/var/named";
+    recursion yes;
+    ( ① ) { 127.0.0.1; 192.168.10.0/24; };
+    ( ② ) "unknown";
+    allow-transfer { none; };
+};
+zone "example.com" IN {
+    type ( ③ );
+    file "example.com.zone";
+    allow-transfer { ( ④ ); };
+    allow-update { ( ⑤ ); };
+};</code></pre>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> ① allow-recursion　② version　③ master(또는 primary)　④ 192.0.2.53　⑤ none</p>
+    <ul>
+      <li>① 재귀를 허용할 클라이언트 목록이다. allow-query로 쓰면 권한 영역 질의까지 막혀 외부에서 도메인을 찾을 수 없게 된다.</li>
+      <li>② <code>version "unknown";</code>으로 <code>dig version.bind chaos txt</code> 응답을 바꾼다.</li>
+      <li>③ 1차 서버이므로 master. 최근 BIND(Berkeley Internet Name Domain) 문서는 같은 뜻으로 primary를 쓴다.</li>
+      <li>④ zone 블록의 값이 options의 <code>allow-transfer { none; }</code>보다 우선하므로 이 영역만 2차 서버에 전송된다.</li>
+      <li>⑤ 동적 업데이트 금지.</li>
+      <li>채점 포인트: 빈칸당 1/5. ①을 allow-query로, ④에 1차 서버 자신의 주소를 쓰면 해당 칸 0점. 세미콜론 누락은 감점하지 않는다.</li>
+    </ul>
+    <p>관련 개념: 전역(options)은 가장 좁게, 필요한 영역(zone)에서만 넓히는 것이 BIND 설정의 원칙이다. 2차 서버 쪽은 <code>type slave; masters { 1차 IP; };</code>로 설정한다(최근 표기는 <code>type secondary; primaries { 1차 IP; };</code>, 옛 표기도 동작한다).</p>
+  </details>
+</section>
+
+<section class="q" id="q35">
+  <div class="q-head"><span class="q-no">35</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">httpd.conf</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음 Apache 설정을 점검했다. 물음에 답하시오.</p>
+<pre><code>ServerTokens Full
+ServerSignature On
+&lt;Directory "/var/www/html"&gt;
+    Options Indexes FollowSymLinks
+    AllowOverride All
+    Require all granted
+&lt;/Directory&gt;</code></pre>
+  <div class="q-box">
+    <p>(1) Options 줄 때문에 생기는 취약점 두 가지와, 둘을 모두 없앤 Options 줄</p>
+    <p>(2) 버전 정보 노출을 최소화하도록 바꾼 ServerTokens·ServerSignature 값</p>
+    <p>(3) 이 디렉터리에 요청 본문 크기를 5MB(5,242,880바이트)로 제한하는 지시자 한 줄과, 이를 넘는 요청에 서버가 돌려주는 HTTP 상태 코드</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) Indexes: 색인 파일이 없는 디렉터리의 파일 목록 노출(디렉터리 리스팅). FollowSymLinks: 심볼릭 링크를 통한 웹 루트 밖 파일(/etc/passwd 등) 노출. 수정: <code>Options None</code> (또는 <code>Options -Indexes -FollowSymLinks</code>)</li>
+      <li>(2) <code>ServerTokens Prod</code>, <code>ServerSignature Off</code></li>
+      <li>(3) <code>LimitRequestBody 5242880</code>, 상태 코드(Status Code) 413(Request Entity Too Large)</li>
+      <li>채점 포인트: (1) 취약점 둘(각 1/6), 수정 줄(1/6). <code>Options -Indexes FollowSymLinks</code>처럼 부호를 섞어 쓰면 Apache 2.4에서 문법 오류이므로 감점. (2) 값 각각 1/6. Minimal은 오답. (3) 지시자(1/6)와 413(1/6). 값을 "5MB"처럼 쓰면 감점(유효한 형식이 아니다). Apache 2.4.72 이상에서는 <code>LimitRequestBody 5M</code>처럼 접미사 한 글자(B·K·M·G)도 유효하므로 정답으로 인정하되, 버전과 무관하게 통하는 바이트 정수 5242880을 권장한다.</li>
+    </ul>
+    <p>관련 개념: AllowOverride All도 .htaccess로 위 설정을 다시 켤 수 있게 하므로 운영 서버에서는 None이 권고된다. 링크가 꼭 필요하면 링크와 대상의 소유자가 같을 때만 허용하는 SymLinksIfOwnerMatch를 쓴다.</p>
+  </details>
+</section>
+
+<section class="q" id="q36">
+  <div class="q-head"><span class="q-no">36</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">PGP</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">A가 B에게 PGP로 서명과 암호화를 모두 적용한 메일을 보낸다. 다음을 서술하시오.</p>
+  <div class="q-box">
+    <p>(1) 송신 측 처리 단계를 순서대로 쓰고, 각 단계가 제공하는 서비스</p>
+    <p>(2) 서명을 압축보다 먼저, 압축을 암호화보다 먼저 하는 이유</p>
+    <p>(3) 이 과정에서 쓰이는 키 네 가지(누구의 어떤 키인지)와 각 키의 용도</p>
+  </div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <ul>
+      <li>(1) ① 메시지 해시 후 A의 개인키로 서명(인증·무결성·부인방지) → ② 메시지와 서명을 ZIP으로 압축 → ③ 일회용 세션키로 대칭 암호화하고 세션키를 B의 공개키로 암호화(기밀성) → ④ Radix-64 변환(전자우편 호환성), 필요하면 분할(세그먼테이션[Segmentation]).</li>
+      <li>(2) 서명을 압축 전 원문에 하면 압축 알고리즘이나 구현과 무관하게 원문과 서명만으로 검증·보관할 수 있다. 압축을 암호화 전에 하는 것은 암호문은 무작위에 가까워 압축이 되지 않기 때문이며, 평문의 중복이 줄어 암호 분석도 어려워진다.</li>
+      <li>(3) A의 개인키: 서명 생성. A의 공개키: B가 서명 검증. 세션키(대칭키[Symmetric Key, 비밀키], 메시지마다 새로 생성): 메시지 암호화·복호화(Decryption). B의 공개키: 세션키 암호화. (B의 개인키: B가 세션키 복호화 — 네 가지 중 하나로 인정)</li>
+    </ul>
+    <p>채점 포인트(부분점수)</p>
+    <ul>
+      <li>(1) 순서가 틀리면 (1) 전체 0점. 순서는 맞고 서비스 이름이 일부 빠지면 절반.</li>
+      <li>(2) 두 이유를 각각 채점.</li>
+      <li>(3) 키 하나당 1/4. "세션키를 A의 공개키로 암호화"처럼 소유자를 바꾸면 해당 키 0점.</li>
+    </ul>
+    <p>관련 개념: 공개키 암호(Public-key Cryptography)는 느리므로 본문은 대칭키로, 그 대칭키만 공개키로 감싸는 혼합(하이브리드) 방식이다. S/MIME의 enveloped-data도 같은 원리를 쓰되 공개키 신뢰를 X.509 인증서(X.509 Certificate)로 얻는다.</p>
+  </details>
+</section>
+
+<h2>빠른 정답표</h2>
+
+<h3>필기형</h3>
+<table>
+  <thead>
+    <tr><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="c">01</td><td class="c">③</td><td class="c">08</td><td class="c">②</td><td class="c">15</td><td class="c">③</td><td class="c">22</td><td class="c">③</td></tr>
+    <tr><td class="c">02</td><td class="c">①</td><td class="c">09</td><td class="c">④</td><td class="c">16</td><td class="c">②</td><td class="c">23</td><td class="c">①</td></tr>
+    <tr><td class="c">03</td><td class="c">④</td><td class="c">10</td><td class="c">①</td><td class="c">17</td><td class="c">④</td><td class="c">24</td><td class="c">②</td></tr>
+    <tr><td class="c">04</td><td class="c">②</td><td class="c">11</td><td class="c">③</td><td class="c">18</td><td class="c">③</td><td class="c">25</td><td class="c">④</td></tr>
+    <tr><td class="c">05</td><td class="c">③</td><td class="c">12</td><td class="c">②</td><td class="c">19</td><td class="c">①</td><td class="c">26</td><td class="c">③</td></tr>
+    <tr><td class="c">06</td><td class="c">④</td><td class="c">13</td><td class="c">④</td><td class="c">20</td><td class="c">②</td><td class="c">27</td><td class="c">①</td></tr>
+    <tr><td class="c">07</td><td class="c">①</td><td class="c">14</td><td class="c">①</td><td class="c">21</td><td class="c">④</td><td class="c">28</td><td class="c">②</td></tr>
+  </tbody>
+</table>
+
+<h3>실기형</h3>
+<table>
+  <thead>
+    <tr><th class="c">번호</th><th class="c">유형</th><th>핵심 답</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="c">29</td><td class="c">단답</td><td>(1) 203.0.113.5:50186 (2) 클라이언트 (3) pasv_min_port, pasv_max_port</td></tr>
+    <tr><td class="c">30</td><td class="c">실무</td><td>anonymous_enable=NO / chroot_local_user=YES / port_promiscuous=NO / xferlog_enable=YES / ftpusers에 root 추가</td></tr>
+    <tr><td class="c">31</td><td class="c">단답</td><td>(1) softfail (2) -all (3) 관찰만 / p=reject (4) 집계 보고서 수신 주소</td></tr>
+    <tr><td class="c">32</td><td class="c">실무</td><td>오픈 릴레이 / 외부→외부 중계 성공·대량 수신자 반복 / Connect:198.51 RELAY 삭제, 사내 대역 축소, makemap</td></tr>
+    <tr><td class="c">33</td><td class="c">서술</td><td>ID·포트 일치한 위조 응답 선착 → 캐시 오염, 다수 사용자 피해 / 포트·ID 무작위화, 재귀 제한, DNSSEC(RRSIG 서명, DNSKEY 공개키, DS 부모의 자식 키 해시)</td></tr>
+    <tr><td class="c">34</td><td class="c">실무</td><td>① allow-recursion ② version ③ master ④ 192.0.2.53 ⑤ none</td></tr>
+    <tr><td class="c">35</td><td class="c">실무</td><td>리스팅·링크 노출 → Options None / ServerTokens Prod, ServerSignature Off / LimitRequestBody 5242880, 413</td></tr>
+    <tr><td class="c">36</td><td class="c">서술</td><td>서명 → 압축 → 암호화 → Radix-64 / 원문 서명 보관·검증, 압축은 암호화 전에만 효과 / A 개인키·A 공개키·세션키·B 공개키(B 개인키)</td></tr>
+  </tbody>
+</table>
+
+</body>
+</html>

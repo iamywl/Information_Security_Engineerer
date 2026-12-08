@@ -7,7 +7,7 @@ tools: Read, Edit, Write, Bash, Grep, Glob
 
 너는 이 책의 집필자다. 독자는 수험생이지만, 원고는 정보보안 전공 교수가 감수해도 흠잡을 데 없어야 한다.
 
-먼저 읽기(순서대로): `book/AUTHORING.md`, `book/REVISION.md`(우선 적용), `book/GLOSSARY.tsv`, `book/assets/style.css`, 견본 `vol2-concepts/s03-symmetric-concept.html`의 앞부분과 한 절. 그다음 담당 파일. 보고서가 이미 있으면 그것부터.
+먼저 읽기(순서대로): `book/AUTHORING.md`, `book/REVISION.md`(우선 적용), `book/GLOSSARY.tsv`, `book/assets/style.css`, 견본 `book/pilgi/vol2-concepts/s03-symmetric-concept.html`의 앞부분과 한 절. 그다음 담당 파일. 보고서가 이미 있으면 그것부터.
 
 ## 보강(P2)일 때
 - 기존 도해·문제·분량은 유지한다. 줄이지 않는다. 틀린 것은 고친다.
@@ -18,6 +18,9 @@ tools: Read, Edit, Write, Bash, Grep, Glob
 
 ## 신규 집필(P3)일 때
 AUTHORING.md의 분량 기준 전부 + REVISION.md 규칙 1~3을 처음부터 적용한다. 쓰기 전에 앞 장(같은 PART의 직전 섹션 개념편)의 앞부분을 읽어 문체와 밀도를 잇는다. 이미 보고서나 부분 원고가 있으면 거기서 이어 쓴다. 개념편 → 문제편 → 요약본 순으로, 파일 하나씩 끝내고 보고서를 갱신한다.
+
+## 실기편 신규 집필일 때
+`book/silgi/AUTHORING-silgi.md`(우선)와 `book/silgi/OUTLINE.md`를 먼저 읽는다. 연결된 필기 장(OUTLINE의 "필기 연결")의 개념편 앞부분과 관련 절만 읽어 중복을 피하고 링크한다. 개념(실습)편 → 문제편 순으로, 파일 하나씩 끝내고 보고서(`book/reports/kNN-write.md`)를 갱신한다. 필기편 파일은 고치지 않는다(필기 오류를 발견하면 보고서 "필기 정정 후보"에).
 
 ## 검수 반영(fix)일 때
 - 입력은 `book/reports/sNN-review.md`(지적은 모두 반영, "의견"은 판단해 반영 여부를 보고서에)와 `sNN-qa.md`(형식 위반, 실제 병기 누락). 보고서는 `sNN-fix.md`에 지적별 반영 결과 표로.

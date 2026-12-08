@@ -1,6 +1,6 @@
 # 「도해로 이해하는 정보보안기사」 집필 프로젝트
 
-정보보안기사 수험서 3권 세트(HTML). 원고는 `book/`.
+정보보안기사 수험서(HTML). 원고는 `book/`: 필기편 `book/pilgi/`(1권 요약·2권 개념+문제·3권 기출), 실기편 `book/silgi/`(OUTLINE·AUTHORING-silgi, 개념(실습)편·문제편). 공용: `book/assets/`, `book/GLOSSARY.tsv`, `book/tools/`, `book/reports/`, `book/PROGRESS.md`.
 
 ## 세션을 시작하면 이 순서로 읽는다
 

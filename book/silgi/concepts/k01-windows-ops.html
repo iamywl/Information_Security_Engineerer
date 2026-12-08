@@ -8,7 +8,7 @@
 </head>
 <body>
 
-<p class="book-head">실기편 개념(실습) · PART 1 시스템 · K01</p>
+<p class="book-head">실기편 · PART 1 시스템 · K01</p>
 <h1>윈도우 시스템 실무</h1>
 <p class="lead">실기의 윈도우 문제는 두 가지 형태로 나온다. 하나는 "이 일을 하는 명령을 쓰라"이고, 다른 하나는 "이 출력·로그를 보고 무엇이 문제이며 어떻게 조치하는지 쓰라"이다. 이 장은 윈도우 서버에서 계정, SID(Security Identifier, 보안 식별자), 파일 권한, 레지스트리(Registry), 서비스, 예약 작업, 프로세스와 네트워크 연결, 이벤트 로그, 감사 정책을 <strong>명령으로 확인하고 바꾸는 법</strong>과 <strong>출력을 읽어 판정하는 법</strong>을 다룬다. 인증 구조, NTLM(NT LAN Manager)과 Kerberos, 접근 판정 규칙 같은 원리는 <a href="../../pilgi/vol2-concepts/s14-windows-security-concept.html">필기 SECTION 14 윈도우 서버 보안</a>에 있으므로 여기서는 한두 문장으로 요약하고 링크한다. 항목별 점검 기준(양호·취약 판정값)의 전체 목록은 윈도우 서버의 취약점(Vulnerability) 점검을 다루는 K05에서 정리한다. 출력 예는 윈도우 서버 2022 영문판 형식을 기본으로 하고, 한글판은 항목 이름만 한글로 바뀐다. 계정 이름·IP·SID 숫자·시각은 모두 예시 값이다.</p>
 
@@ -64,19 +64,19 @@
 </figure>
 
 <h3>관리자 권한으로 실행해야 하는 명령</h3>
-<p>관리자 그룹 계정으로 로그온해도 UAC(User Account Control, 사용자 계정 컨트롤)가 켜져 있으면 보통 창은 권한을 줄인 필터링된 토큰으로 돈다(<a href="../../pilgi/vol2-concepts/s14-windows-security-concept.html#s8">필기 SECTION 14의 8절</a>). 다음 작업은 "관리자 권한으로 실행"한 창에서만 된다. 그렇지 않으면 "Access is denied." 같은 접근 거부 오류가 난다.</p>
+<p>관리자 그룹 계정으로 로그온해도 UAC(User Account Control, 사용자 계정 컨트롤)가 켜져 있으면 보통 창은 권한을 줄인 필터링된 토큰으로 돈다(<a href="../../pilgi/vol2-concepts/s14-windows-security-concept.html#s8">필기 SECTION 14의 8절</a>). 기본 제공 Administrator 계정(SID 끝자리인 RID[Relative Identifier, 상대 식별자]가 500)은 기본값에서 예외다. 보안 옵션 「사용자 계정 컨트롤: 기본 제공 관리자 계정에 대한 관리자 승인 모드」가 기본으로 사용 안 함이어서, 이 계정은 전체 토큰으로 실행된다. "Administrator로는 되는데 다른 관리자 계정으로는 안 된다"는 현상은 대개 이 차이다. 다음 작업은 "관리자 권한으로 실행"한 창에서만 된다. 그렇지 않으면 "Access is denied." 같은 접근 거부 오류가 난다.</p>
 <ul>
-<li>보안 로그 읽기와 지우기(wevtutil qe Security, Get-WinEvent -LogName Security). 보안 로그는 관리자와 Event Log Readers 그룹만 읽는다.</li>
+<li>보안 로그 읽기와 지우기(wevtutil qe Security, Get-WinEvent -LogName Security). 보안 로그의 기본 접근 권한은 SYSTEM, Administrators, Event Log Readers 그룹에만 있다.</li>
 <li>감사 정책 조회·변경(auditpol), 보안 정책(Security Policy) 내보내기(secedit /export).</li>
 <li>포트별 실행 파일 표시(netstat -b), 레지스트리 하이브 저장(reg save), 서비스 생성·변경(sc create, sc config).</li>
 </ul>
 
 <h3>WMIC는 폐기되었고 WMI는 남아 있다</h3>
-<p>WMI(Windows Management Instrumentation)는 운영체제의 상태(프로세스, 서비스, 계정, 설치된 패치)를 클래스와 객체로 조회하게 해 주는 관리 기반이다. <strong>WMIC</strong>(WMI Command-line)는 그 WMI를 명령줄에서 쓰는 클라이언트 프로그램 하나일 뿐이다. Microsoft는 WMIC를 폐기(deprecated) 기능으로 공지했고, 최신 윈도우 11에서는 기본으로 설치되지 않거나 제거되었다. 사라진 것은 클라이언트이고, WMI 서비스와 클래스는 그대로다. 같은 클래스를 PowerShell의 <code>Get-CimInstance</code>로 조회한다.</p>
+<p>WMI(Windows Management Instrumentation)는 운영체제의 상태(프로세스, 서비스, 계정, 설치된 패치)를 클래스와 객체로 조회하게 해 주는 관리 기반이다. <strong>WMIC</strong>(WMI Command-line)는 그 WMI를 명령줄에서 쓰는 클라이언트 프로그램 하나일 뿐이다. Microsoft는 윈도우 10 21H1에서 WMIC를 폐기(deprecated) 기능으로 공지했다. 윈도우 11 22H2·23H2에서는 주문형 기능(FoD, Feature on Demand)으로 남아 있었고, 24H2 이상에서는 제거되어 FoD로도 제공되지 않는다. 윈도우 서버 판의 상태는 판마다 다를 수 있으므로 점검 대상 서버에서 <code>wmic</code>가 있는지 먼저 확인한다. 사라진 것은 클라이언트이고, WMI 서비스와 클래스는 그대로다. 같은 클래스를 PowerShell의 <code>Get-CimInstance</code>로 조회한다.</p>
 
 <figure class="fig">
 <svg viewBox="0 0 720 220" role="img" aria-labelledby="k1f2t" xmlns="http://www.w3.org/2000/svg"><title id="k1f2t">WMIC, WMI, Get-CimInstance의 관계</title><defs><marker id="k1ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k1ahb2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
-<rect x="20" y="20" width="230" height="56" rx="6" class="bx-cipher"/><text x="135" y="43" class="t-c t-b">wmic.exe</text><text x="135" y="64" class="t-c t-s">명령줄 클라이언트 — 폐기·제거</text>
+<rect x="20" y="20" width="230" height="56" rx="6" class="bx-cipher"/><text x="135" y="43" class="t-c t-b">wmic.exe</text><text x="135" y="64" class="t-c t-s">클라이언트 — 11 24H2부터 제거</text>
 <rect x="20" y="132" width="230" height="56" rx="6" class="bx-proc"/><text x="135" y="155" class="t-c t-b">Get-CimInstance</text><text x="135" y="176" class="t-c t-s">PowerShell cmdlet — 현행</text>
 <rect x="310" y="76" width="180" height="56" rx="6" class="bx-plain"/><text x="400" y="99" class="t-c t-b">WMI 서비스</text><text x="400" y="120" class="t-c t-s">Winmgmt — 유지</text>
 <rect x="540" y="30" width="160" height="148" rx="6" class="bx-note"/>
@@ -91,7 +91,7 @@
 <path d="M490 104 L540 104" class="ln" marker-end="url(#k1ah2)"/>
 <text x="400" y="206" class="t-c t-s">클라이언트가 바뀌어도 조회하는 클래스와 속성 이름은 같다</text>
 </svg>
-<figcaption><b>그림 K01-2</b> WMIC는 WMI를 부르는 여러 클라이언트 가운데 하나다. 폐기된 것은 클라이언트이고, 같은 클래스를 Get-CimInstance로 조회한다.</figcaption>
+<figcaption><b>그림 K01-2</b> WMIC는 WMI를 부르는 여러 클라이언트 가운데 하나다. 폐기된 것은 클라이언트이고(윈도우 11 24H2 이상에서는 제거, FoD로도 제공되지 않음), 같은 클래스를 Get-CimInstance로 조회한다.</figcaption>
 </figure>
 
 <div class="tbl-wrap">
@@ -180,7 +180,7 @@ Global Group memberships     *None
 The command completed successfully.</code></pre>
 
 <ol class="steps">
-<li><code>net user</code>(인자 없음): 로컬 계정 이름만 나열한다. DefaultAccount는 윈도우 10·서버 2016부터 있는 기본 제공 비활성 계정이다(RID[Relative Identifier, 상대 식별자] 503). 목록에 helpdesk가 있는데 관리 대장에 없다면 그것부터 조사한다.</li>
+<li><code>net user</code>(인자 없음): 로컬 계정 이름만 나열한다. DefaultAccount는 윈도우 10·서버 2016부터 있는 기본 제공 비활성 계정이다(RID 503). 목록에 helpdesk가 있는데 관리 대장에 없다면 그것부터 조사한다.</li>
 <li><code>Account active Yes</code>: 활성 계정이다. Guest에서 이 값이 Yes면 취약이다.</li>
 <li><code>Password last set 2:14:05 AM</code>, <code>Last logon 2:20:41 AM</code>: 새벽에 만들어져 6분 뒤 사용되었다. 업무 시간 밖의 생성·로그온은 의심 근거다. 이 시각을 이벤트 로그(9절)의 4720(계정 생성)과 대조한다.</li>
 <li><code>Password expires Never</code>: "암호 사용 기간 제한 없음"이 설정되어 최대 암호 사용 기간 정책이 이 계정에 적용되지 않는다. 서비스 계정처럼 사유가 있는 경우가 아니면 취약으로 본다.</li>
@@ -309,14 +309,16 @@ srv01\kim    S-1-5-21-3874928736-367528774-1298825141-1001
 GROUP INFORMATION
 -----------------
 
-Group Name                             Type             SID          Attributes
-====================================== ================ ============ ==================================================
-Everyone                               Well-known group S-1-1-0      Mandatory group, Enabled by default, Enabled group
-BUILTIN\Administrators                 Alias            S-1-5-32-544 Group used for deny only
-BUILTIN\Users                          Alias            S-1-5-32-545 Mandatory group, Enabled by default, Enabled group
-NT AUTHORITY\INTERACTIVE               Well-known group S-1-5-4      Mandatory group, Enabled by default, Enabled group
-NT AUTHORITY\Authenticated Users       Well-known group S-1-5-11     Mandatory group, Enabled by default, Enabled group
-Mandatory Label\Medium Mandatory Level Label            S-1-16-8192
+Group Name                                                    Type             SID          Attributes
+============================================================= ================ ============ ==================================================
+Everyone                                                      Well-known group S-1-1-0      Mandatory group, Enabled by default, Enabled group
+NT AUTHORITY\Local account and member of Administrators group Well-known group S-1-5-114    Group used for deny only
+BUILTIN\Administrators                                        Alias            S-1-5-32-544 Group used for deny only
+BUILTIN\Users                                                 Alias            S-1-5-32-545 Mandatory group, Enabled by default, Enabled group
+NT AUTHORITY\INTERACTIVE                                      Well-known group S-1-5-4      Mandatory group, Enabled by default, Enabled group
+NT AUTHORITY\Authenticated Users                              Well-known group S-1-5-11     Mandatory group, Enabled by default, Enabled group
+Mandatory Label\Medium Mandatory Level                        Label            S-1-16-8192
+(일부 그룹 생략)
 
 
 PRIVILEGES INFORMATION
@@ -331,8 +333,9 @@ SeIncreaseWorkingSetPrivilege Increase a process working set       Disabled
 SeTimeZonePrivilege           Change the time zone                 Disabled</code></pre>
 
 <ol class="steps">
-<li><strong>USER INFORMATION</strong>: 이 창의 토큰 주인은 srv01\kim, RID 1001(직접 만든 첫 계정)이다.</li>
+<li><strong>USER INFORMATION</strong>: 이 창의 토큰 주인은 srv01\kim, RID 1001(사람이 만든 계정)이다.</li>
 <li><code>BUILTIN\Administrators … Group used for deny only</code>: kim은 관리자 그룹 구성원이지만, 이 토큰에서 관리자 그룹은 <strong>거부 판정에만</strong> 쓰인다. UAC의 필터링된 토큰이라는 뜻이다. 관리자 그룹에 허용된 객체에는 이 토큰으로 접근할 수 없다.</li>
+<li><code>NT AUTHORITY\Local account and member of Administrators group</code>(S-1-5-114)도 deny only다. 관리자 그룹에 속한 로컬 계정임을 나타내는 SID로, 같은 이유로 거부 판정에만 쓰인다. 실제 출력에는 LOCAL, CONSOLE LOGON 같은 그룹 줄이 더 있으며 여기서는 생략했다.</li>
 <li><code>NT AUTHORITY\INTERACTIVE</code>(S-1-5-4): 콘솔·원격 데스크톱처럼 대화형으로 로그온한 세션이다. 네트워크 로그온이면 NETWORK(S-1-5-2)가 들어간다.</li>
 <li><code>Mandatory Label\Medium Mandatory Level</code>(S-1-16-8192): 무결성 수준이 보통(Medium)이다. "관리자 권한으로 실행"한 창이면 High Mandatory Level(S-1-16-12288)이 나오고, 관리자 그룹 줄의 Attributes도 Enabled group으로 바뀐다.</li>
 <li><strong>PRIVILEGES INFORMATION</strong>: 특권 목록이 짧다. 필터링된 토큰에서는 SeDebugPrivilege, SeBackupPrivilege 같은 강한 특권이 빠진다. State가 Disabled인 특권은 토큰에 있지만 아직 켜지지 않은 것으로, 프로그램이 필요할 때 켤 수 있다. 토큰에 없는 특권은 켤 수 없다.</li>
@@ -360,15 +363,16 @@ SeTimeZonePrivilege           Change the time zone                 Disabled</cod
 </figure>
 
 <h3>SID 끝자리(RID)로 계정을 판정하기</h3>
+<p>아래는 앞의 SRV01과 <strong>다른 서버(SRV02)</strong>의 출력이다. 컴퓨터마다 SID의 가운데 부분(도메인 식별자)이 다르다.</p>
 <pre><code>PS C:\&gt; Get-LocalUser | Select-Object Name, Enabled, SID
 
 Name           Enabled SID
 ----           ------- ---
-Administrator  True    S-1-5-21-3874928736-367528774-1298825141-1004
-DefaultAccount False   S-1-5-21-3874928736-367528774-1298825141-503
-srvop          True    S-1-5-21-3874928736-367528774-1298825141-500
-visitor        False   S-1-5-21-3874928736-367528774-1298825141-501
-kim            True    S-1-5-21-3874928736-367528774-1298825141-1001</code></pre>
+Administrator  True    S-1-5-21-1460371858-2741093645-3302864719-1004
+DefaultAccount False   S-1-5-21-1460371858-2741093645-3302864719-503
+srvop          True    S-1-5-21-1460371858-2741093645-3302864719-500
+visitor        False   S-1-5-21-1460371858-2741093645-3302864719-501
+lee            True    S-1-5-21-1460371858-2741093645-3302864719-1001</code></pre>
 <p>이름이 아니라 RID로 읽는다. srvop가 RID 500이므로 기본 관리자의 이름을 바꾼 것이고(양호), visitor는 RID 501이므로 이름을 바꾼 Guest이며 비활성(양호)이다. "Administrator"라는 이름의 계정은 RID 1004로 나중에 만든 계정이다. 관리자가 공격을 유인하려고 만든 미끼 계정이면 권한이 없고 비활성이어야 하는데, 여기서는 활성(True)이므로 누가 왜 만들었는지 확인해야 한다.</p>
 
 <figure class="fig">
@@ -846,7 +850,7 @@ C:\&gt; sc qc RemoteRegistry | findstr START_TYPE
 
 PS C:\&gt; Stop-Service -Name RemoteRegistry
 PS C:\&gt; Set-Service -Name RemoteRegistry -StartupType Disabled</code></pre>
-<p><strong>중지만 하면 재부팅 때 다시 시작된다.</strong> 시작 유형을 disabled로 바꾸는 것까지가 조치다. sc config의 <code>start=</code>는 등호 뒤에 공백이 반드시 있어야 하며, 공백이 없으면 구문 오류가 난다. 어떤 서비스가 불필요한지는 서버 역할에 따라 다르다. 점검 기준이 정한 대상 목록(원격 레지스트리, 사용하지 않는 SNMP[Simple Network Management Protocol]·FTP·텔넷 등)과 판정은 K05에서 다룬다.</p>
+<p><strong>중지만 하면 재부팅 때 다시 시작된다.</strong> 시작 유형을 disabled로 바꾸는 것까지가 조치다. sc config의 <code>start=</code>는 등호 뒤에 공백을 둔다. 공식 문서는 공백이 없으면 작업이 실패한다고 적는다(빌드에 따라 받아들이기도 하지만 답안은 공백을 둔 형식으로 쓴다). 어떤 서비스가 불필요한지는 서버 역할에 따라 다르다. 점검 기준이 정한 대상 목록(원격 레지스트리, 사용하지 않는 SNMP[Simple Network Management Protocol]·FTP·텔넷 등)과 판정은 K05에서 다룬다.</p>
 
 <h3>사례 1: 따옴표 없는 서비스 경로</h3>
 <p>따옴표 없는 서비스 경로(Unquoted Service Path) 취약점은 공백이 든 실행 파일 경로를 따옴표로 감싸지 않고 등록했을 때, 윈도우가 공백마다 경로를 끊어 앞쪽부터 실행 파일을 찾는 동작을 악용하는 권한 상승(Privilege Escalation) 기법이다.</p>
@@ -900,7 +904,7 @@ C:\&gt; sc config AcmeAgent binPath= "\"C:\Apps\Acme Agent\bin\agent.exe\""
 <rect x="350" y="156" width="140" height="62" rx="6" class="bx-note"/><text x="420" y="180" class="t-c t-sk">시스템 7036</text><text x="420" y="200" class="t-c t-sk">실행 상태로 바뀜</text>
 <rect x="510" y="156" width="190" height="62" rx="6" class="bx-note"/><text x="605" y="180" class="t-c t-sk">Services\WinUpdSvc</text><text x="605" y="200" class="t-c t-sk">레지스트리 키</text>
 </svg>
-<figcaption><b>그림 K01-15</b> 악성 서비스 설치의 단계(위)와 단계마다 남는 흔적(아래). 4697은 「보안 시스템 확장」 감사를 켰을 때만 남는다. 시각은 예시다.</figcaption>
+<figcaption><b>그림 K01-15</b> 악성 서비스 설치의 단계(위)와 단계마다 남는 흔적(아래). 4697은 「보안 시스템 확장(Security System Extension)」 감사를 켰을 때만 남는다. 시각은 예시다.</figcaption>
 </figure>
 <pre><code>C:\&gt; sc create WinUpdSvc binPath= "C:\ProgramData\WinUpd\winupd.exe -k netsvcs" start= auto DisplayName= "Windows Update Helper"
 [SC] CreateService SUCCESS
@@ -914,6 +918,7 @@ Service Type:  user mode service
 Service Start Type:  auto start
 Service Account:  LocalSystem</code></pre>
 <p>sc create는 계정을 지정하지 않으면 LocalSystem으로 등록한다. 7045는 시스템 로그에 남으므로 보안 로그 감사 정책과 관계없이 기록된다. PsExec 같은 원격 실행 도구도 대상 서버에 임시 서비스(PsExec는 PSEXESVC)를 설치하므로 7045가 남는다. 7045를 정기적으로 검색하는 것이 내부 이동(Lateral Movement, 측면 이동) 탐지의 기본이다. 정리 명령은 <code>sc stop WinUpdSvc</code> → 실행 파일 확보 → <code>sc delete WinUpdSvc</code> 순서다.</p>
+<p>위 출력에서 7045의 Service Name 칸에는 서비스 이름(WinUpdSvc)이 아니라 표시 이름(Windows Update Helper)이 나왔다. 보안 로그 4697의 Service Name에는 서비스 이름이 들어간다. 7045를 서비스 이름으로만 검색하면 놓칠 수 있으므로 Service File Name(실행 파일 경로)으로도 찾는다.</p>
 
 <div class="deep"><strong>심화 — 서비스 자체의 접근 권한(SDDL)</strong>
 <p>서비스도 보안 객체라서 "누가 시작·중지·설정 변경을 할 수 있는가"를 DACL로 가진다. <code>sc sdshow 이름</code>은 이것을 SDDL(Security Descriptor Definition Language) 문자열로 보여 준다.</p>
@@ -933,7 +938,7 @@ D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCDCLCSWRP
 
 <div class="trap"><strong>자주 틀리는 점</strong>
 <ul>
-<li><code>sc config 이름 start=disabled</code>(공백 없음)는 틀린 답이다. <code>start= disabled</code>로 쓴다. binPath=, obj=, DisplayName=도 같다.</li>
+<li><code>sc config 이름 start=disabled</code>(공백 없음)는 답안에서 틀린 형식으로 본다. <code>start= disabled</code>로 쓴다. binPath=, obj=, DisplayName=도 같다.</li>
 <li>Start 값 3은 "사용 안 함"이 아니라 수동(DEMAND_START)이다. 사용 안 함은 4다.</li>
 <li>서비스 설치 이벤트는 시스템 로그 7045, 보안 로그 4697이다. 4697만 기억하면 감사 정책이 꺼진 서버에서 흔적을 놓친다.</li>
 <li>서비스 이름(SERVICE_NAME)과 표시 이름(DISPLAY_NAME)은 다르다. sc 명령의 인자는 서비스 이름이다.</li>
@@ -993,7 +998,7 @@ PS C:\&gt; (Get-ScheduledTask -TaskName UpdateCheck).Actions | Select-Object Exe
 <path d="M330 80 L330 170" class="ln-dash" marker-end="url(#k1ah16)"/>
 <path d="M420 200 L480 200" class="ln" marker-end="url(#k1ah16)"/>
 </svg>
-<figcaption><b>그림 K01-16</b> 등록은 파일·레지스트리·로그 세 곳에 흔적을 남기고, 트리거마다 지정한 계정으로 실행된다. 4698은 「기타 개체 액세스 이벤트」 감사를 켰을 때, 작업 로그(Microsoft-Windows-TaskScheduler/Operational)의 106은 등록, 200·201은 동작 시작·완료다.</figcaption>
+<figcaption><b>그림 K01-16</b> 등록은 파일·레지스트리·로그 세 곳에 흔적을 남기고, 트리거마다 지정한 계정으로 실행된다. 4698은 「기타 개체 액세스 이벤트(Other Object Access Events)」 감사를 켰을 때 남는다. 작업 로그(Microsoft-Windows-TaskScheduler/Operational)의 106은 등록, 200·201은 동작 시작·완료인데, 이 로그는 작업 기록(작업 스케줄러의 "모든 작업 기록 사용")이 켜져 있을 때만 쌓이므로 서버에 따라 비어 있을 수 있다. <code>wevtutil gl Microsoft-Windows-TaskScheduler/Operational</code>의 enabled 값으로 확인한다.</figcaption>
 </figure>
 
 <div class="tip"><strong>답안 쓰는 법</strong>
@@ -1156,7 +1161,7 @@ logging:
 (일부 항목 생략)
 
 C:\&gt; wevtutil sl Security /ms:1073741824          &lt;- 최대 크기를 1 GB로
-PS C:\&gt; Limit-EventLog -LogName Security -MaximumSize 1GB</code></pre>
+PS C:\&gt; Limit-EventLog -LogName Security -MaximumSize 1GB      # Windows PowerShell 5.1 전용</code></pre>
 <ol class="steps">
 <li><code>gl</code>(get-log)은 로그 하나의 설정을 보여 준다. maxSize 20971520바이트 = 20 MB다. 로그온이 많은 서버에서 20 MB는 며칠, 짧으면 몇 시간 분량이라 사고를 알아챘을 때는 이미 덮어쓰였을 수 있다. 점검에서는 "충분한 크기"인지와 덮어쓰기 정책을 함께 본다.</li>
 <li><code>retention: false</code>, <code>autoBackup: false</code>: 가득 차면 오래된 이벤트부터 덮어쓴다. retention이 true면 덮어쓰지 않고(가득 차면 새 기록을 못 남김), autoBackup까지 true면 가득 찰 때 파일을 보관(archive)하고 새로 시작한다.</li>
@@ -1169,14 +1174,15 @@ C:\&gt; wevtutil qe Security /q:"*[System[EventID=4624] and EventData[Data[@Name
 C:\&gt; wevtutil qe System /q:"*[System[(EventID=7045)]]" /f:text
 C:\&gt; wevtutil epl Security C:\ir\SRV01-Security.evtx       &lt;- 증거용으로 파일 내보내기
 
-PS C:\&gt; Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=(Get-Date).AddHours(-24)} |
+# 사례 서버의 보안 로그는 02:31에 지워졌다(1102). 아래 두 조회는 SIEM에서 내려받은 사본(.evtx)이 대상이다.
+PS C:\&gt; Get-WinEvent -FilterHashtable @{Path='C:\ir\SRV01-Security-SIEM.evtx'; Id=4625; StartTime=[datetime]'2026-12-07'} |
           Measure-Object | Select-Object Count
 
 Count
 -----
   312
 
-PS C:\&gt; Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624,4625} -MaxEvents 3
+PS C:\&gt; Get-WinEvent -FilterHashtable @{Path='C:\ir\SRV01-Security-SIEM.evtx'; Id=4624,4625} -MaxEvents 3
 
    ProviderName: Microsoft-Windows-Security-Auditing
 
@@ -1189,7 +1195,7 @@ TimeCreated                     Id LevelDisplayName Message
 <li><code>qe</code>(query-events) 옵션: <code>/q:</code> XPath 조건, <code>/c:</code> 개수, <code>/rd:true</code> 최근 것부터(역방향), <code>/f:text</code> 사람이 읽는 형식(기본은 XML).</li>
 <li>두 번째 줄은 EventData 필드까지 조건으로 건다: 로그온 유형 10(원격 데스크톱)인 4624만 고른다.</li>
 <li><code>epl</code>(export-log)은 로그를 .evtx 파일로 내보낸다. 조사는 원본이 아니라 내보낸 사본으로 하고, 사본의 해시를 기록해 둔다.</li>
-<li>Get-WinEvent -FilterHashtable의 키: LogName, Id, StartTime, EndTime, ProviderName, Level 등. 24시간 동안 로그온 실패가 312건이다.</li>
+<li>Get-WinEvent -FilterHashtable의 키: LogName, Path, Id, StartTime, EndTime, ProviderName, Level 등. 살아 있는 로그는 LogName으로, 내보낸 .evtx 파일은 Path로 지정한다(<code>LogName='Security'</code>로 바꾸면 서버의 현재 보안 로그를 조회한다). 이 사례에서는 서버의 보안 로그가 지워졌으므로 1102 이전 이벤트는 원격 사본에서만 읽을 수 있다. 12월 7일 0시 이후 로그온 실패가 312건이다.</li>
 <li>4625(실패)도 LevelDisplayName이 Information이다. 보안 로그의 성공·실패는 수준(Level)이 아니라 키워드(Audit Success / Audit Failure)로 구분된다.</li>
 </ul>
 
@@ -1251,7 +1257,7 @@ TimeCreated                     Id LevelDisplayName Message
 <text x="50" y="68" class="t-e t-s">02:11</text><rect x="80" y="52" width="620" height="26" rx="4" class="bx-cipher"/><text x="92" y="70" class="t-sk">4624 유형 3 (NTLM) + 4672 — 같은 계정·같은 IP로 성공: 무차별 대입 성공</text>
 <text x="50" y="100" class="t-e t-s">02:13</text><rect x="80" y="84" width="620" height="26" rx="4" class="bx-cipher"/><text x="92" y="102" class="t-sk">4624 유형 10 — 같은 IP에서 원격 데스크톱 접속</text>
 <text x="50" y="132" class="t-e t-s">02:14</text><rect x="80" y="116" width="620" height="26" rx="4" class="bx-cipher"/><text x="92" y="134" class="t-sk">4720 helpdesk 생성 → 4732 Administrators에 추가 (2절)</text>
-<text x="50" y="164" class="t-e t-s">02:16</text><rect x="80" y="148" width="620" height="26" rx="4" class="bx-note"/><text x="92" y="166" class="t-sk">시스템 7045 WinUpdSvc 설치 (6절) — 보안 로그를 지워도 남는다</text>
+<text x="50" y="164" class="t-e t-s">02:16</text><rect x="80" y="148" width="620" height="26" rx="4" class="bx-note"/><text x="92" y="166" class="t-sk">시스템 7045 서비스 설치(winupd.exe) (6절) — 보안 로그를 지워도 남는다</text>
 <text x="50" y="196" class="t-e t-s">02:20</text><rect x="80" y="180" width="620" height="26" rx="4" class="bx-cipher"/><text x="92" y="198" class="t-sk">4624 유형 10 — helpdesk로 다시 로그온</text>
 <text x="50" y="228" class="t-e t-s">02:22</text><rect x="80" y="212" width="620" height="26" rx="4" class="bx-cipher"/><text x="92" y="230" class="t-sk">4698 예약 작업 UpdateCheck 등록 (7절)</text>
 <text x="50" y="260" class="t-e t-s">02:31</text><rect x="80" y="244" width="620" height="26" rx="4" class="bx-key"/><text x="92" y="262" class="t-sk t-b">1102 보안 로그 지워짐 — 서버의 보안 로그에는 이 줄부터만 남는다</text>
@@ -1262,17 +1268,17 @@ TimeCreated                     Id LevelDisplayName Message
 <h3>PowerShell과 프로세스 생성 기록</h3>
 <p>파일 없이 메모리에서만 도는 공격(파일리스)과 인코딩된 PowerShell은 디스크 흔적이 적어서 실행 기록이 핵심 증거다. 두 가지를 켜 둔다.</p>
 <ul>
-<li><strong>프로세스 생성 감사(4688)와 명령줄 포함</strong>: 감사 정책의 「Process Creation」을 켜고, 그룹 정책(Group Policy)의 관리 템플릿 설정 「Include command line in process creation events」(프로세스 생성 이벤트에 명령줄 포함)를 사용으로 두면 4688에 전체 명령줄이 남는다. 이것이 없으면 "powershell.exe가 실행됐다"만 알고 무엇을 실행했는지는 모른다.</li>
-<li><strong>PowerShell 스크립트 블록 로깅(Script Block Logging)</strong>: 켜면 실행된 스크립트 본문이 Microsoft-Windows-PowerShell/Operational 로그의 <strong>4104</strong>에 남는다. -enc로 인코딩해 넘긴 명령도 PowerShell이 해석한 뒤의 원문이 기록된다.</li>
+<li><strong>프로세스 생성 감사(4688)와 명령줄 포함</strong>: 감사 정책의 「Process Creation」(프로세스 만들기 감사, 범주: 세부 추적)을 켜고, 그룹 정책(Group Policy)의 관리 템플릿 설정 「Include command line in process creation events」(프로세스 생성 이벤트에 명령줄 포함, 경로: 컴퓨터 구성 → 관리 템플릿 → 시스템 → 프로세스 만들기 감사)를 사용으로 두면 4688에 전체 명령줄이 남는다. 이것이 없으면 "powershell.exe가 실행됐다"만 알고 무엇을 실행했는지는 모른다.</li>
+<li><strong>PowerShell 스크립트 블록 로깅(Script Block Logging)</strong>: 켜면 실행된 스크립트 본문이 Microsoft-Windows-PowerShell/Operational 로그의 <strong>4104</strong>에 남는다. -enc로 인코딩해 넘긴 명령도 PowerShell이 해석한 뒤의 원문이 기록된다. Windows PowerShell 5.x는 이 정책을 켜지 않아도 의심스러운 일부 블록을 경고 수준의 4104로 남기지만, 전체를 남기려면 정책을 켠다.</li>
 </ul>
 
 <div class="deep"><strong>심화 — 로그 삭제와 변조의 흔적</strong>
-<p>이벤트 로그 API로는 이벤트를 하나씩 지울 수 없고 로그 전체를 지우는 것(wevtutil cl)만 가능하다. 그래서 보안 로그를 지우면 1102, 시스템 로그를 지우면 시스템 로그에 104가 남는다. 공격 도구 가운데는 이벤트 로그 서비스의 스레드를 멈춰 기록 자체를 막거나, .evtx 파일을 직접 고쳐 특정 레코드를 빼는 것도 있다. 이런 경우 1102는 없지만 흔적이 다른 곳에 생긴다: EventRecordID가 연속하지 않고 건너뛰거나, 평소 꾸준히 쌓이던 이벤트(4624 등)가 일정 시간 동안 완전히 비거나, SIEM 사본과 서버 로그의 건수가 어긋난다. 로그 원격 전송이 무결성 확보의 기본인 이유다.</p>
+<p>이벤트 로그 API로는 이벤트를 하나씩 지울 수 없고 로그 전체를 지우는 것(wevtutil cl)만 가능하다. 그래서 보안 로그를 지우면 보안 로그에 1102가 남고, 그 밖의 로그(시스템·응용 프로그램 등)를 지우면 시스템 로그에 104가 남는다. 공격 도구 가운데는 이벤트 로그 서비스의 스레드를 멈춰 기록 자체를 막거나, .evtx 파일을 직접 고쳐 특정 레코드를 빼는 것도 있다. 이런 경우 1102는 없지만 흔적이 다른 곳에 생긴다: EventRecordID가 연속하지 않고 건너뛰거나, 평소 꾸준히 쌓이던 이벤트(4624 등)가 일정 시간 동안 완전히 비거나, SIEM 사본과 서버 로그의 건수가 어긋난다. 로그 원격 전송이 무결성 확보의 기본인 이유다.</p>
 </div>
 
 <div class="tip"><strong>답안 쓰는 법</strong>
 <ul>
-<li>단답 키워드: 로그 파일 위치 <code>%SystemRoot%\System32\winevt\Logs</code>, 확장자 <code>.evtx</code>, 로그 조회 <code>wevtutil qe</code> / <code>Get-WinEvent</code>, 내보내기 <code>wevtutil epl</code>, 크기 설정 <code>wevtutil sl /ms:</code>, 로그 삭제 흔적 <strong>1102</strong>(보안)·<strong>104</strong>(시스템).</li>
+<li>단답 키워드: 로그 파일 위치 <code>%SystemRoot%\System32\winevt\Logs</code>, 확장자 <code>.evtx</code>, 로그 조회 <code>wevtutil qe</code> / <code>Get-WinEvent</code>, 내보내기 <code>wevtutil epl</code>, 크기 설정 <code>wevtutil sl /ms:</code>, 로그 삭제 흔적 <strong>1102</strong>(보안 로그 삭제, 보안 로그에 기록)·<strong>104</strong>(그 밖의 로그 삭제, 시스템 로그에 기록).</li>
 <li>로그 분석 서술형 골격: ① 무엇(이벤트 ID와 뜻) → ② 언제(시각, 순서) → ③ 누가·어디서(계정, IP, 워크스테이션) → ④ 어떻게(로그온 유형, 인증 패키지, 실패 코드) → ⑤ 판단(공격 단계) → ⑥ 대응.</li>
 </ul>
 </div>
@@ -1420,7 +1426,8 @@ SRV01         Update           KB5039889     NT AUTHORITY\SYSTEM  6/12/2026 12:0
 <text x="240" y="30" class="t-sk">메모리 덤프, wevtutil epl로 로그 사본, 해시 기록</text>
 <text x="240" y="48" class="t-s">휘발성 순서: 메모리 → 연결·프로세스 → 디스크</text>
 <rect x="20" y="64" width="200" height="44" rx="6" class="bx-plain"/><text x="120" y="92" class="t-c t-b">① 연결·세션</text>
-<text x="240" y="92" class="t-sk">netstat -ano, net session, quser(원격 데스크톱 세션)</text>
+<text x="240" y="84" class="t-sk">netstat -ano, net session, quser(원격 데스크톱 세션)</text>
+<text x="240" y="102" class="t-s">net share · net use: 공유와 연결된 드라이브(공유 판정은 K05)</text>
 <rect x="20" y="118" width="200" height="44" rx="6" class="bx-plain"/><text x="120" y="146" class="t-c t-b">② 프로세스</text>
 <text x="240" y="146" class="t-sk">tasklist /svc, Get-CimInstance Win32_Process(부모·명령줄)</text>
 <rect x="20" y="172" width="200" height="44" rx="6" class="bx-plain"/><text x="120" y="200" class="t-c t-b">③ 계정</text>
@@ -1444,6 +1451,7 @@ SRV01         Update           KB5039889     NT AUTHORITY\SYSTEM  6/12/2026 12:0
 <thead><tr><th>단계</th><th>발견</th><th>근거 명령·기록</th><th>조치</th></tr></thead>
 <tbody>
 <tr><td>연결·프로세스</td><td>PID 3956이 8443 대기 + 외부 443 연결</td><td>netstat -ano, tasklist /svc</td><td>메모리 확보 뒤 종료, C&amp;C 주소 차단</td></tr>
+<tr><td>공유</td><td>기본 공유(C$·ADMIN$·IPC$) 외에 새로 생긴 공유 없음</td><td>net share, net use</td><td>변경 없음. 공유 판정 기준은 <a href="k05-windows-vuln-check.html#k3">K05의 3절</a></td></tr>
 <tr><td>계정</td><td>대장에 없는 helpdesk가 관리자 그룹에</td><td>net user, net localgroup, 4720·4732</td><td>비활성화, 그룹 제거, 분석 뒤 삭제</td></tr>
 <tr><td>지속성 ①</td><td>WinUpdSvc 서비스(ProgramData, LocalSystem, 자동)</td><td>sc qc, 7045</td><td>중지, 파일 확보, sc delete</td></tr>
 <tr><td>지속성 ②</td><td>UpdateCheck 예약 작업(인코딩된 PowerShell, SYSTEM)</td><td>schtasks /query /v, 4698</td><td>비활성화, 내용 디코딩·분석, 삭제</td></tr>
@@ -1482,14 +1490,14 @@ SRV01         Update           KB5039889     NT AUTHORITY\SYSTEM  6/12/2026 12:0
 <li>프로세스·연결: <code>netstat -ano</code>(-o PID, -b 실행 파일) · <code>tasklist /svc</code> · <code>Get-CimInstance Win32_Process</code>(부모·명령줄) · <code>taskkill /pid 번호 /f</code>.</li>
 <li>로그: <code>wevtutil qe 로그 /q:"XPath" /c:n /rd:true /f:text</code> · <code>gl</code> 설정 · <code>sl /ms:</code> 크기 · <code>epl</code> 내보내기 · <code>cl</code> 지우기 · <code>Get-WinEvent -FilterHashtable</code>. 위치 <code>System32\winevt\Logs\*.evtx</code>.</li>
 <li>감사: <code>auditpol /get /category:*</code> · <code>auditpol /set /subcategory:"Logon" /success:enable /failure:enable</code>. 개체 접근 = 정책 + SACL.</li>
-<li>정책·패치: <code>secedit /export /cfg 파일</code> · <code>gpresult /r</code> · <code>net accounts</code> · <code>Get-HotFix</code>. WMIC는 폐기 → Get-CimInstance.</li>
+<li>정책·패치: <code>secedit /export /cfg 파일</code> · <code>gpresult /r</code> · <code>net accounts</code> · <code>Get-HotFix</code>. WMIC는 폐기(윈도우 11 24H2 이상 제거) → Get-CimInstance.</li>
 </ul>
 </div>
 
 <div class="key"><strong>이벤트 ID — 이 장에서 쓴 것</strong>
 <ul>
 <li>보안: 4624 성공 · 4625 실패 · 4672 특수 권한 로그온 · 4688 프로세스 생성 · 4697 서비스 설치 · 4698 예약 작업 생성 · 4720 계정 생성 · 4732 로컬 그룹 추가 · 1102 보안 로그 삭제.</li>
-<li>시스템: 7045 서비스 설치 · 7036 서비스 상태 변경 · 104 시스템 로그 삭제. PowerShell/Operational: 4104 스크립트 블록. 작업 스케줄러: 106 등록, 200·201 실행 시작·완료.</li>
+<li>시스템: 7045 서비스 설치 · 7036 서비스 상태 변경 · 104 로그 삭제(보안 로그 이외). PowerShell/Operational: 4104 스크립트 블록. 작업 스케줄러(작업 기록을 켠 경우): 106 등록, 200·201 실행 시작·완료.</li>
 </ul>
 </div>
 

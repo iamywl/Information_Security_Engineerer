@@ -55,7 +55,7 @@
 | 12 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 13 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 14 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
-| 15 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | 원어 병기 4회 |
+| 15 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | 원어 병기 4회 |
 | 16 | 3종 완(qa d) | d(sweep) | - | - | |
 | 17 | 3종 완(qa d) | d(sweep) | - | - | |
 | 18 | 3종 완(qa d) | d(sweep) | - | - | |

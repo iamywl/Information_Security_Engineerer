@@ -10,6 +10,7 @@
 <p class="book-head">1권 요약본 · PART 04 시스템 보안 · SECTION 15</p>
 <h1>유닉스/리눅스 서버 보안</h1>
 <p class="lead">누가(계정) 무엇을(파일) 어떤 권한으로, 어떤 서비스가 어떤 경로로. 시험은 필드 순서, 권한 숫자, umask 계산, PAM(Pluggable Authentication Modules) 플래그, TCP 래퍼(TCP Wrapper) 판정 순서에서 나온다.</p>
+<p><b>기준: 한국인터넷진흥원(KISA, Korea Internet &amp; Security Agency) 상세가이드 2026년판(유닉스 서버 U-01~U-67)</b></p>
 
 <h2>1. 한 장 지도</h2>
 <figure class="fig">
@@ -21,7 +22,7 @@
 <rect class="bx-plain" x="10" y="66" width="140" height="120" rx="6"/><text class="t-c t-b" x="80" y="88">계정</text>
 <text class="t-c t-s" x="80" y="110">/etc/passwd 7필드</text><text class="t-c t-s" x="80" y="128">/etc/shadow 9필드</text><text class="t-c t-s" x="80" y="146">UID 0 = root</text><text class="t-c t-s" x="80" y="164">su → wheel</text>
 <rect class="bx-key" x="168" y="66" width="160" height="120" rx="6"/><text class="t-c t-b" x="248" y="88">파일 권한</text>
-<text class="t-c t-s" x="248" y="110">rwx = 4·2·1</text><text class="t-c t-s" x="248" y="128">SUID·SGID·Sticky</text><text class="t-c t-s" x="248" y="146">umask: 비트 끄기</text><text class="t-c t-s" x="248" y="164">chattr · ACL</text>
+<text class="t-c t-s" x="248" y="110">rwx = 4·2·1</text><text class="t-c t-s" x="248" y="128">SUID·SGID·스티키</text><text class="t-c t-s" x="248" y="146">umask: 비트 끄기</text><text class="t-c t-s" x="248" y="164">chattr · ACL</text>
 <rect class="bx-proc" x="346" y="66" width="140" height="120" rx="6"/><text class="t-c t-b" x="416" y="88">PAM</text>
 <text class="t-c t-s" x="416" y="110">/etc/pam.d/서비스</text><text class="t-c t-s" x="416" y="128">auth · account</text><text class="t-c t-s" x="416" y="146">password · session</text><text class="t-c t-s" x="416" y="164">required … optional</text>
 <rect class="bx-note" x="504" y="66" width="160" height="120" rx="6"/><text class="t-c t-b" x="584" y="88">부팅 · 서비스</text>
@@ -207,16 +208,21 @@
 <thead><tr><th>대상</th><th>양호 기준(대표 표현)</th></tr></thead>
 <tbody>
 <tr><td>/etc/passwd · /etc/shadow</td><td>root 소유, 644 이하 · 400 이하</td></tr>
-<tr><td>/etc/hosts · (x)inetd.conf · services</td><td>root 소유, 600 이하 · 600 이하 · 644 이하</td></tr>
+<tr><td>/etc/hosts · (x)inetd.conf · services</td><td>root 소유, 644 이하 · 600 이하 · 644 이하</td></tr>
+<tr><td>비밀번호 관리정책</td><td>영문·숫자·특수 포함 8자 이상, 최소 1일·최대 90일, 최근 4개 재사용 금지</td></tr>
+<tr><td>해시 알고리즘</td><td>SHA-2(Secure Hash Algorithm 2) 이상($5$·$6$). $1$, 곧 MD5(Message-Digest Algorithm 5)는 취약. 바꾼 뒤 passwd로 재설정</td></tr>
+<tr><td>/etc/sudoers</td><td>root 소유, 640 이하(배포판 기본 440)</td></tr>
 <tr><td>PATH</td><td>앞·중간에 "." 없음</td></tr>
 <tr><td>TMOUT</td><td>600초 이하 (csh는 autologout, 분 단위)</td></tr>
 <tr><td>hosts.equiv · .rhosts</td><td>미사용, 쓰면 600 이하·"+" 금지</td></tr>
-<tr><td>cron.allow · cron.deny</td><td>root 소유, 640 이하. allow 있으면 목록만, 없으면 deny 목록 제외 전부</td></tr>
+<tr><td>cron·at 파일과 명령</td><td>cron·at 관련 파일 root 소유·640 이하, crontab·at 명령 750 이하. allow 있으면 목록만, allow 없고 deny 있으면 deny 목록 제외 전부, 둘 다 없으면 구현에 따름</td></tr>
 <tr><td>/etc/ftpusers</td><td>root 포함(접속 <b>금지</b> 목록)</td></tr>
 <tr><td>/etc/exports</td><td>* 공유·no_root_squash 금지</td></tr>
 <tr><td>불필요 서비스</td><td>finger, r 계열(512·513·514), tftp, echo·chargen 등 비활성</td></tr>
 </tbody>
 </table>
+
+<div class="trap"><strong>옛 교재와 다른 기준</strong>2021년판: /etc/hosts 600 이하, 패스워드 복잡성·사용 기간이 별도 항목. 2026년판: 644 이하, "비밀번호 관리정책" 한 항목.</div>
 
 <h2>8. 숫자 암기 카드</h2>
 <div class="cards">
@@ -225,7 +231,7 @@
 <li>inetd.conf 7 · crontab 5(+사용자+명령)</li>
 </ul></div>
 <div class="card"><h4>특수 권한</h4><ul>
-<li>SUID 4000 · SGID 2000 · Sticky 1000</li>
+<li>SUID 4000 · SGID 2000 · 스티키 비트(Sticky Bit) 1000</li>
 <li>/tmp 1777 · su 4750 · passwd 4755</li>
 </ul></div>
 <div class="card"><h4>umask</h4><ul>
@@ -252,10 +258,10 @@
 <div class="trap"><strong>2. shadow 기간 순서</strong>최종변경 → 최소 → 최대 → 경고 → 비활성 → 계정만료. 날짜는 1970-01-01부터 센 일수.</div>
 <div class="trap"><strong>3. login.defs는 소급 안 됨</strong>새 계정 기본값일 뿐. 기존 계정은 chage로 바꾼다.</div>
 <div class="trap"><strong>4. 권한은 합산이 아니다</strong>소유자로 일치하면 그룹 비트는 보지 않는다. 소유자 r--, 그룹 rw-면 소유자는 못 쓴다.</div>
-<div class="trap"><strong>5. 삭제 권한은 디렉터리에</strong>파일이 600이어도 디렉터리에 w+x가 있으면 지운다. 막는 것은 Sticky bit.</div>
+<div class="trap"><strong>5. 삭제 권한은 디렉터리에</strong>파일이 600이어도 디렉터리에 w+x가 있으면 지운다. 막는 것은 스티키 비트.</div>
 <div class="trap"><strong>6. 대문자 S·T</strong>특수 비트는 켜졌고 x가 꺼진 것. -rwSr-s--T = 7650.</div>
 <div class="trap"><strong>7. umask는 뺄셈이 아니다</strong>umask 033 → 파일 644(633 아님). 파일에는 x가 생기지 않는다.</div>
-<div class="trap"><strong>8. required vs requisite</strong>둘 다 실패면 결과 실패. required는 끝까지 진행, requisite는 즉시 종료. sufficient 성공도 앞의 required 실패를 뒤집지 못한다.</div>
+<div class="trap"><strong>8. required vs requisite</strong>둘 다 실패면 결과 실패. required는 끝까지 진행, requisite는 즉시 종료. sufficient 성공도 앞의 required 실패를 뒤집지 못하고, 그때 스택은 pam_deny까지 끝까지 실행된다.</div>
 <div class="trap"><strong>9. TCP Wrapper 순서</strong>allow 먼저 → deny → 둘 다 없으면 <b>허용</b>. 데몬 이름은 프로세스 이름.</div>
 <div class="trap"><strong>10. 신뢰 파일과 금지 목록</strong>hosts.equiv는 root에 적용 안 됨, /root/.rhosts는 적용됨. /etc/ftpusers는 금지 목록이라 root가 있어야 양호.</div>
 </body>

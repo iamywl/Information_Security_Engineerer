@@ -8,7 +8,7 @@
 </head>
 <body>
 
-<p class="book-head">실기편 · PART 2 네트워크 · CHAPTER 08</p>
+<p class="book-head">실기편 · PART 2 네트워크 · K08</p>
 <h1>보안 프로토콜과 무선 보안 실무</h1>
 <p class="lead">보안 프로토콜 분석은 암호화(Encryption)된 통신을 캡처했을 때 <strong>무엇이 평문으로 보이고 무엇이 숨는지</strong>를 가려 읽고, 협상 메시지와 설정 파일에서 어떤 알고리즘·모드·인증 방식이 쓰였는지 판정하는 일이다. 실기 시험은 ESP·AH 헤더 덤프, IKE(Internet Key Exchange) 협상을 잡은 tcpdump 몇 줄, TLS 레코드의 16진수, openssl 출력, 무선 AP 설정 파일을 주고 "이 값은 무엇인가", "무엇이 약한가", "어떻게 고치는가"를 묻는다. 이 장은 원리를 다시 설명하지 않는다. 가상 사설망(VPN, Virtual Private Network)·IPsec(Internet Protocol Security)·TLS(Transport Layer Security)·무선 LAN(WLAN, Wireless Local Area Network) 보안의 원리는 <a href="../../pilgi/vol2-concepts/s21-vpn-wireless-concept.html">필기 SECTION 21</a>에 있고, 패킷 덤프를 바이트 단위로 읽는 기본기는 <a href="k06-protocol-analysis.html">실기 CHAPTER 06</a>에 있다. 여기서는 그 지식을 <strong>덤프·로그·설정을 읽고 판단하고 답안으로 쓰는 법</strong>으로 바꾼다. 이 장의 16진수 덤프는 길이·체크섬(Checksum)·오프셋을 직접 계산해 맞춘 값이며, 키·난수 자리의 바이트는 설명용으로 만든 값이다. 주소는 문서용 예시 대역(192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24)과 사설 대역을 쓴다.</p>
 
@@ -24,7 +24,7 @@
 <li><a href="#s7">Wireshark로 TLS 세션 분석</a></li>
 <li><a href="#s8">openssl·nmap으로 TLS 서버 점검</a></li>
 <li><a href="#s9">웹 서버 TLS 설정 기준</a></li>
-<li><a href="#s10">무선랜 정찰과 공격 흔적 읽기</a></li>
+<li><a href="#s10">무선랜 점검과 공격 흔적 읽기</a></li>
 <li><a href="#s11">무선랜 보안 설정과 점검 기준</a></li>
 <li><a href="#s12">한눈에 정리</a></li>
 </ol>
@@ -66,7 +66,7 @@
 <rect x="300" y="284" width="18" height="14" class="bx-cipher"/><text x="325" y="296" class="t-s">암호화됨</text>
 <rect x="420" y="284" width="18" height="14" class="bx-key"/><text x="445" y="296" class="t-s">무결성 검사값(평문이지만 위조 불가)</text>
 </svg>
-<figcaption><b>그림 K8-1</b> 보호가 시작되는 계층 아래는 평문이다. 길이는 실제 비율이 아니라 단순화한 배치다. 무선 프레임은 무선 구간에서만 암호화되므로 AP를 지나 유선으로 나가면 다시 평문이다.</figcaption>
+<figcaption><b>그림 K08-1</b> 보호가 시작되는 계층 아래는 평문이다. 길이는 실제 비율이 아니라 단순화한 배치다. 무선 프레임은 무선 구간에서만 암호화되므로 AP를 지나 유선으로 나가면 다시 평문이다.</figcaption>
 </figure>
 
 <div class="tbl-wrap"><table>
@@ -117,7 +117,7 @@
 <li><code>40 00</code>: DF(Don't Fragment) 비트만 켜짐. <code>40</code>(오프셋 8): TTL(Time To Live) 64.</li>
 <li><code>32</code>(오프셋 9): 프로토콜 50 = <strong>ESP</strong>. 여기서 TCP(6)나 UDP(17)가 아니므로 이후에 포트가 나오지 않는다.</li>
 <li><code>cb 00 71 01</code> → 203.0.113.1, <code>c6 33 64 02</code> → 198.51.100.2: 터널 양 끝 게이트웨이의 공인 주소.</li>
-<li><code>c3 a1 0f 5e</code>(오프셋 20~23): <strong>SPI</strong>(Security Parameter Index, 보안 매개변수 색인). 수신 측 198.51.100.2가 이 값으로 자기 SAD(Security Association Database)에서 SA(Security Association, 보안 연관)를 찾는다. 10진수로 3,282,112,350이며 Wireshark는 <code>ESP SPI: 0xc3a10f5e (3282112350)</code>처럼 둘 다 보여 준다.</li>
+<li><code>c3 a1 0f 5e</code>(오프셋 20~23): <strong>SPI</strong>(보안 매개변수 색인). 수신 측 198.51.100.2가 이 값으로 자기 SAD(Security Association Database)에서 SA(Security Association, 보안 연관)를 찾는다. 10진수로 3,282,112,350이며 Wireshark는 <code>ESP SPI: 0xc3a10f5e (3282112350)</code>처럼 둘 다 보여 준다.</li>
 <li><code>00 00 00 07</code>(오프셋 24~27): 순서번호 7. 이 SA로 보낸 일곱 번째 패킷이다. 재전송 방지(Anti-Replay)에 쓰인다.</li>
 <li>오프셋 28부터: 이 SA가 AES(Advanced Encryption Standard)-GCM(Galois/Counter Mode)을 쓴다면 앞 8바이트(<code>20 db 93 d7 65 8a c0 e2</code>)가 IV(Initialization Vector, 초기화 벡터)이고, 마지막 16바이트(<code>37 02 b4 37 … 8b 10 7c f7</code>)가 ICV이며, 그 사이 64바이트가 암호문(Ciphertext)이다.</li>
 </ul>
@@ -151,7 +151,7 @@
 <text x="520" y="212" class="t-c t-s">IV 길이(8), ICV 길이(16), 암호문 경계</text>
 <text x="520" y="230" class="t-c t-s">패딩·Next Header·모드는 복호화해야 보인다</text>
 </svg>
-<figcaption><b>그림 K8-2</b> ESP 덤프의 바이트 지도. 앞 28바이트(IP 20 + SPI 4 + 순서번호 4)는 누구나 읽는다. 그 뒤의 경계는 SA의 알고리즘이 정한다. AES-GCM은 4바이트 정렬만 요구하므로 60 + 2(패딩 길이·Next Header)를 4의 배수로 맞추는 패딩 2바이트가 붙었다.</figcaption>
+<figcaption><b>그림 K08-2</b> ESP 덤프의 바이트 지도. 앞 28바이트(IP 20 + SPI 4 + 순서번호 4)는 누구나 읽는다. 그 뒤의 경계는 SA의 알고리즘이 정한다. AES-GCM은 4바이트 정렬만 요구하므로 60 + 2(패딩 길이·Next Header)를 4의 배수로 맞추는 패딩 2바이트가 붙었다. 엄밀히는 GCM에서 태그가 직접 인증하는 추가 인증 데이터(AAD, Additional Authenticated Data)는 SPI·순서번호이고 IV는 논스 입력으로 들어가므로, IV가 바뀌면 태그 검증이 실패하는 방식으로 간접 보호된다.</figcaption>
 </figure>
 
 <p>암호문 안의 길이는 이렇게 맞춘다. 원래 패킷 60바이트 뒤에 패딩, 패딩 길이(1바이트), Next Header(1바이트)를 붙인 길이가 알고리즘이 요구하는 배수가 되어야 한다. AES-GCM은 4바이트 정렬만 요구하므로 60 + 패딩 + 2 = 64, 패딩 2바이트다. 같은 패킷을 AES-CBC(Cipher Block Chaining)로 보냈다면 16바이트 블록에 맞춰야 하므로 60 + 패딩 + 2 = 64에서 역시 패딩 2바이트가 되고, IV가 16바이트로 늘어난다. 패딩 계산 연습은 <a href="../../pilgi/vol2-concepts/s21-vpn-wireless-concept.html#s3">필기 SECTION 21의 ESP 패딩 계산</a>을 본다.</p>
@@ -162,7 +162,7 @@
 
 <p>다른 구간에서 잡은 AH 패킷이다. 192.0.2.10이 192.0.2.20의 웹 서버로 요청을 보낸다.</p>
 
-<pre><code>IP 192.0.2.10 &gt; 192.0.2.20: AH(spi=0x00001001,seq=0x1): 192.0.2.10.49200 &gt; 192.0.2.20.80: Flags [P.], … length 16: HTTP: GET / HTTP/1.1
+<pre><code>IP 192.0.2.10 &gt; 192.0.2.20: AH(spi=0x00001001,seq=0x1,icv=0xac36bcfccfcf192d767ff431): 49200 &gt; 80: Flags [P.], … length 16: HTTP: GET / HTTP/1.1
 0000  45 00 00 50 0a 2f 40 00 40 33 ac 2d c0 00 02 0a
 0010  c0 00 02 14 06 04 00 00 00 00 10 01 00 00 00 01
 0020  ac 36 bc fc cf cf 19 2d 76 7f f4 31 c0 30 00 50
@@ -174,7 +174,8 @@
 <li><code>06</code>(오프셋 20): AH의 Next Header = 6(TCP). AH 바로 뒤가 TCP이므로 <strong>전송 모드</strong>(Transport Mode)다. 터널 모드(Tunnel Mode)라면 원래 IP 패킷이 들어 있으므로 4(IPv4)나 41(IPv6, Internet Protocol version 6)이 온다.</li>
 <li><code>04</code>(오프셋 21): Payload Len. AH 길이를 4바이트 단위로 센 값에서 2를 뺀 값이므로 AH 길이 = (4 + 2) × 4 = <strong>24바이트</strong>. 고정부 12바이트를 빼면 ICV는 12바이트(96비트)다. HMAC(Keyed-Hash Message Authentication Code)-SHA1-96 같은 96비트 절단 알고리즘을 쓰는 SA다.</li>
 <li><code>00 00</code>: 예약. <code>00 00 10 01</code>: SPI 0x1001(4097). <code>00 00 00 01</code>: 순서번호 1(이 SA의 첫 패킷).</li>
-<li>오프셋 32~43: ICV 12바이트 <code>ac 36 bc fc … f4 31</code>.</li>
+<li>오프셋 32~43: ICV 12바이트 <code>ac 36 bc fc … f4 31</code>. tcpdump 4.99 계열은 요약 줄의 <code>icv=0xac36…f431</code>로 이 값을 직접 보여 준다(옛 판은 <code>icv=</code> 표시가 없다). 16진수 24자리 = 12바이트이므로 요약 줄만으로도 ICV 길이를 확인할 수 있다.</li>
+<li>요약 줄에서 안쪽 TCP가 <code>49200 &gt; 80</code>처럼 <strong>주소 없이 포트만</strong> 찍힌 것도 눈여겨본다. tcpdump는 IP 헤더의 프로토콜 필드가 TCP(6)가 아닐 때(여기서는 51) 안쪽 TCP를 이렇게 줄여 표시한다. 주소는 줄 앞의 <code>IP 192.0.2.10 &gt; 192.0.2.20</code>에 있다.</li>
 <li>오프셋 44부터 <strong>TCP 헤더가 평문</strong>이다. <code>c0 30</code> = 49200, <code>00 50</code> = 80, 플래그 <code>18</code> = PSH(Push)·ACK(Acknowledgment). 오프셋 64부터 <code>47 45 54 20 2f …</code> = "GET / HTTP/1.1\r\n"(HTTP[HyperText Transfer Protocol] 요청 첫 줄). AH는 내용을 숨기지 않는다.</li>
 </ul>
 
@@ -201,7 +202,7 @@
 <text x="475" y="196" class="t-c t-m">        = (4 + 2) × 4 = 24바이트</text>
 <text x="475" y="220" class="t-c t-m">ICV = 24 − 12 = 12바이트 (96비트)</text>
 </svg>
-<figcaption><b>그림 K8-3</b> AH 덤프 읽기. Next Header로 모드를, Payload Len으로 ICV 길이를 알아낸다. "+2"는 길이를 8바이트 단위로 세는 IPv6 확장 헤더(Extension Header) 규칙과 맞추려고 AH가 32비트 단위 길이에서 2를 빼 두었기 때문이다.</figcaption>
+<figcaption><b>그림 K08-3</b> AH 덤프 읽기. Next Header로 모드를, Payload Len으로 ICV 길이를 알아낸다. "+2"는 IPv6 확장 헤더(Extension Header)가 첫 8바이트를 길이에 세지 않는 규칙을 AH가 그대로 따랐기 때문이다(8바이트 = 4바이트 단위 2개).</figcaption>
 </figure>
 
 <h3>모드 판별: AH는 밖에서, ESP는 SA로</h3>
@@ -224,7 +225,7 @@
 <text x="550" y="226" class="t-c t-s">정황: 바깥 주소가 게이트웨이면 터널일 가능성</text>
 <text x="170" y="236" class="t-c t-s">4 = IPv4, 41 = IPv6, 6 = TCP, 17 = UDP, 1 = ICMP</text>
 </svg>
-<figcaption><b>그림 K8-4</b> 모드 판별 순서. AH는 Next Header가 평문이라 캡처만으로 모드를 안다. ESP는 Next Header가 암호화되므로 SA 설정을 봐야 확정한다.</figcaption>
+<figcaption><b>그림 K08-4</b> 모드 판별 순서. AH는 Next Header가 평문이라 캡처만으로 모드를 안다. ESP는 Next Header가 암호화되므로 SA 설정을 봐야 확정한다.</figcaption>
 </figure>
 
 <div class="deep"><strong>심화 — ESP가 Next Header를 맨 뒤에 둔 이유</strong>
@@ -305,12 +306,12 @@ VPN 장애의 대부분은 데이터 암호화가 아니라 협상 단계에서 
 <rect x="20" y="10" width="140" height="44" rx="6" class="bx-plain"/><text x="90" y="30" class="t-c t-b">재택 단말</text><text x="90" y="46" class="t-c t-s">192.168.0.23</text>
 <rect x="290" y="10" width="140" height="44" rx="6" class="bx"/><text x="360" y="30" class="t-c t-b">공유기(NAPT)</text><text x="360" y="46" class="t-c t-s">주소·포트 변환</text>
 <rect x="560" y="10" width="140" height="44" rx="6" class="bx-proc"/><text x="630" y="30" class="t-c t-b">VPN 게이트웨이</text><text x="630" y="46" class="t-c t-s">198.51.100.2</text>
-<path d="M90 54 L90 344" class="ln-thin"/><path d="M360 54 L360 344" class="ln-thin"/><path d="M630 54 L630 344" class="ln-thin"/>
-<text x="360" y="78" class="t-c t-s">① IKE_SA_INIT 요청 · UDP 500 · SA, KE, Ni, NAT-D</text>
+<path d="M90 54 L90 344" class="ln-thin"/><path d="M360 54 L360 65 M360 83 L360 99 M360 117 L360 165 M360 183 L360 199 M360 217 L360 265 M360 283 L360 301 M360 319 L360 344" class="ln-thin"/><path d="M630 54 L630 344" class="ln-thin"/>
+<text x="360" y="78" class="t-c t-s">① IKE_SA_INIT 요청 · UDP 500 · SA, KE, Ni, NAT 감지 알림</text>
 <path d="M90 86 L630 86" class="ln" marker-end="url(#k8f5a)"/>
-<text x="360" y="112" class="t-c t-s">② IKE_SA_INIT 응답 · UDP 500 · SA, KE, Nr, NAT-D</text>
+<text x="360" y="112" class="t-c t-s">② IKE_SA_INIT 응답 · UDP 500 · SA, KE, Nr, NAT 감지 알림</text>
 <path d="M630 120 L90 120" class="ln" marker-end="url(#k8f5a)"/>
-<rect x="100" y="130" width="250" height="26" rx="4" class="bx-key"/><text x="225" y="148" class="t-c t-s">NAT-D 해시 불일치 → NAT 있음</text>
+<rect x="100" y="130" width="250" height="26" rx="4" class="bx-key"/><text x="225" y="148" class="t-c t-s">감지 해시 불일치 → NAT 있음</text>
 <text x="360" y="178" class="t-c t-s">③ IKE_AUTH 요청 · UDP 4500 · {IDi, AUTH, SAi2, TSi, TSr}</text>
 <path d="M90 186 L630 186" class="ln" marker-end="url(#k8f5a)"/>
 <text x="360" y="212" class="t-c t-s">④ IKE_AUTH 응답 · UDP 4500 · {IDr, AUTH, SAr2, TSi, TSr}</text>
@@ -322,7 +323,7 @@ VPN 장애의 대부분은 데이터 암호화가 아니라 협상 단계에서 
 <path d="M90 322 L630 322" class="ln-dash" marker-end="url(#k8f5d)"/>
 <text x="360" y="352" class="t-c t-s">{ } 안은 ①②에서 만든 키로 암호화·무결성 보호된다. ①②는 평문.</text>
 </svg>
-<figcaption><b>그림 K8-5</b> IKEv2 협상의 메시지 흐름. ①②에서 NAT를 감지하면 ③부터 UDP 4500으로 옮긴다. 캡처 위치가 단말이라 출발지가 사설 IP(Private IP Address)로 보이고, 게이트웨이에서 잡으면 공유기의 공인 주소와 바뀐 포트로 보인다.</figcaption>
+<figcaption><b>그림 K08-5</b> IKEv2 협상의 메시지 흐름. ①②에 실린 NAT 감지 알림(NAT_DETECTION_SOURCE_IP·NAT_DETECTION_DESTINATION_IP, 주소·포트의 해시)으로 NAT를 감지하면 ③부터 UDP 4500으로 옮긴다. IKEv1에서는 같은 역할을 NAT-D 페이로드가 한다. 캡처 위치가 단말이라 출발지가 사설 IP(Private IP Address)로 보이고, 게이트웨이에서 잡으면 공유기의 공인 주소와 바뀐 포트로 보인다.</figcaption>
 </figure>
 
 <h3>UDP 4500 안의 세 가지 내용물</h3>
@@ -347,7 +348,7 @@ VPN 장애의 대부분은 데이터 암호화가 아니라 협상 단계에서 
 <rect x="220" y="146" width="60" height="34" rx="4" class="bx-note"/><text x="250" y="168" class="t-c t-m t-s">ff</text>
 <text x="300" y="168" class="t-s">페이로드 1바이트뿐. NAT 매핑 유지용</text>
 </svg>
-<figcaption><b>그림 K8-6</b> 같은 UDP 4500 위의 세 내용물. tcpdump는 각각 <code>NONESP-encap: isakmp</code>, <code>UDP-encap: ESP</code>, <code>isakmp-nat-keep-alive</code>로 표시한다.</figcaption>
+<figcaption><b>그림 K08-6</b> 같은 UDP 4500 위의 세 내용물. tcpdump는 각각 <code>NONESP-encap: isakmp</code>, <code>UDP-encap: ESP</code>, <code>isakmp-nat-keep-alive</code>로 표시한다.</figcaption>
 </figure>
 
 <h3>IKEv1: 메인 모드와 공격적 모드를 줄 수로 가린다</h3>
@@ -395,7 +396,7 @@ IP 198.51.100.2.500 &gt; 203.0.113.9.500: isakmp: phase 1 R agg
 <text x="360" y="281" class="t-c t-s">②를 한 번 받으면 공격자는 "후보 PSK → 키 유도 → HASH_R 계산 → 비교"를 오프라인으로 반복할 수 있다.</text>
 <text x="360" y="299" class="t-c t-s">메인 모드는 ⑤⑥이 암호화되어 같은 공격이 수동 도청만으로는 되지 않는다.</text>
 </svg>
-<figcaption><b>그림 K8-7</b> IKEv1 1단계 비교. 메인 모드는 신원을 보호하고, 공격적 모드는 메시지를 줄인 대가로 신원과 PSK 검증값을 평문으로 내준다.</figcaption>
+<figcaption><b>그림 K08-7</b> IKEv1 1단계 비교. 메인 모드는 신원을 보호하고, 공격적 모드는 메시지를 줄인 대가로 신원과 PSK 검증값을 평문으로 내준다.</figcaption>
 </figure>
 
 <div class="deep"><strong>심화 — 공격적 모드 + PSK가 오프라인 사전 공격(Dictionary Attack)에 노출되는 이유</strong>
@@ -525,7 +526,7 @@ src 10.2.0.0/16 dst 10.1.0.0/16
 <ul>
 <li><code>dir out</code>: 10.1.0.0/16 → 10.2.0.0/16 패킷은 ESP 터널(바깥 주소 203.0.113.1 → 198.51.100.2)로 보호해 내보낸다(PROTECT).</li>
 <li><code>dir in</code>·<code>dir fwd</code>: 반대 방향 패킷은 ESP로 들어온 것만 받는다. <code>fwd</code>는 게이트웨이가 내부망으로 넘겨주는(라우팅하는) 패킷에 적용된다.</li>
-<li>정책에 걸리지 않는 트래픽은 IPsec 없이 그대로 나간다(BYPASS). 특정 트래픽을 막으려면 <code>action block</code> 정책을 둔다(DISCARD).</li>
+<li>리눅스 xfrm에서는 일치하는 정책이 없는 패킷이 IPsec 처리 없이 그대로 나간다(결과만 보면 BYPASS와 같다). 표준 모델(RFC 4301)은 SPD에 일치 항목이 없으면 폐기하고, 통과는 명시적 BYPASS 항목으로만 허용한다. "일치 항목 없음 = BYPASS"로 외우면 안 된다. 리눅스에서 특정 트래픽을 막으려면 <code>action block</code> 정책을 둔다(DISCARD).</li>
 </ul>
 
 <figure class="fig">
@@ -564,7 +565,7 @@ src 10.2.0.0/16 dst 10.1.0.0/16
 <path d="M460 180 L510 192" class="ln" marker-end="url(#k8f8a)"/>
 <text x="485" y="172" class="t-c t-s">결과</text>
 </svg>
-<figcaption><b>그림 K8-8</b> 설정 항목의 행선지. 트래픽 선택자와 모드는 SPD로, 협상 결과(SPI·키·알고리즘)는 SAD로 들어간다. 주소·제안·인증 정보는 IKE 협상의 입력이다(단순화).</figcaption>
+<figcaption><b>그림 K08-8</b> 설정 항목의 행선지. 트래픽 선택자와 모드는 SPD로, 협상 결과(SPI·키·알고리즘)는 SAD로 들어간다. 주소·제안·인증 정보는 IKE 협상의 입력이다(단순화).</figcaption>
 </figure>
 
 <h3>시스코 IOS: crypto map 설정과 카운터</h3>
@@ -643,7 +644,7 @@ interface: GigabitEthernet0/0
 <text x="592" y="180" class="t-c t-s">→ 돌아오는 경로에서 차단</text>
 <text x="592" y="200" class="t-c t-s">→ 본사 앞단 방화벽 확인</text>
 </svg>
-<figcaption><b>그림 K8-9</b> 단방향 장애 판별. 양쪽 장비의 encaps/decaps를 함께 보면 패킷이 어디서 사라졌는지 좁혀진다.</figcaption>
+<figcaption><b>그림 K08-9</b> 단방향 장애 판별. 양쪽 장비의 encaps/decaps를 함께 보면 패킷이 어디서 사라졌는지 좁혀진다.</figcaption>
 </figure>
 
 <h3>경로상 방화벽 규칙</h3>
@@ -727,7 +728,7 @@ VPN 게이트웨이는 인터넷에 열린 채 내부망으로 들어가는 문�
 <text x="360" y="170" class="t-c t-s">모든 단계의 성공·실패를 사용자·출발지 IP·할당 IP·시각과 함께 기록하고 중앙 로그로 보낸다</text>
 <text x="360" y="186" class="t-c t-s">(할당 IP를 남겨야 내부 로그의 10.x 주소를 사람에게 되짚을 수 있다)</text>
 </svg>
-<figcaption><b>그림 K8-10</b> 원격 접속 VPN의 다섯 단계와 각 단계의 통제(단순화). 단말 점검은 제품과 정책에 따라 생략하기도 한다.</figcaption>
+<figcaption><b>그림 K08-10</b> 원격 접속 VPN의 다섯 단계와 각 단계의 통제(단순화). 단말 점검은 제품과 정책에 따라 생략하기도 한다.</figcaption>
 </figure>
 
 <h3>접속 로그에서 비밀번호 대입 찾기</h3>
@@ -800,7 +801,7 @@ VPN 게이트웨이는 인터넷에 열린 채 내부망으로 들어가는 문�
 <text x="400" y="214" class="t-m">03 03</text><text x="470" y="214">TLS 1.2 (1.3도 이 값)</text>
 <text x="400" y="238" class="t-s">1.3은 supported_versions의 03 04로 안다</text>
 </svg>
-<figcaption><b>그림 K8-11</b> 레코드 헤더 읽기. 괄호 안은 10진수다. TCP 443에서 <code>16 03 01</code>이나 <code>16 03 03</code>으로 시작하면 TLS 핸드셰이크 레코드다. 레코드 헤더의 버전은 협상된 버전이 아니다.</figcaption>
+<figcaption><b>그림 K08-11</b> 레코드 헤더 읽기. 괄호 안은 10진수다. TCP 443에서 <code>16 03 01</code>이나 <code>16 03 03</code>으로 시작하면 TLS 핸드셰이크 레코드다. 레코드 헤더의 버전은 협상된 버전이 아니다.</figcaption>
 </figure>
 
 <div class="tbl-wrap"><table>
@@ -873,7 +874,7 @@ VPN 게이트웨이는 인터넷에 열린 채 내부망으로 들어가는 문�
 <rect x="36" y="172" width="290" height="36" rx="4" class="bx-key"/><text x="181" y="188" class="t-c t-s">00 33 key_share</text><text x="181" y="202" class="t-c t-s">x25519 공개값 32B (1-RTT의 열쇠)</text>
 <text x="350" y="194" class="t-s">붉은 칸: 관찰자에게 접속 대상이 드러나는 곳</text>
 </svg>
-<figcaption><b>그림 K8-12</b> ClientHello의 구조. 가변 길이 칸은 앞에 길이 바이트가 있으므로, 길이를 읽어 건너뛰며 다음 칸을 찾는다.</figcaption>
+<figcaption><b>그림 K08-12</b> ClientHello의 구조. 가변 길이 칸은 앞에 길이 바이트가 있으므로, 길이를 읽어 건너뛰며 다음 칸을 찾는다.</figcaption>
 </figure>
 
 <h3>ServerHello와 그 뒤</h3>
@@ -992,7 +993,7 @@ No.  Source          Destination     Info
 <rect x="100" y="278" width="18" height="14" class="bx-cipher"/><text x="124" y="290" class="t-s">암호화</text>
 <text x="380" y="290" class="t-s">호환용 ChangeCipherSpec은 그림에서 뺐다</text>
 </svg>
-<figcaption><b>그림 K8-13</b> 같은 HTTPS(HTTP over TLS) 접속을 TLS 1.2와 1.3으로 했을 때 캡처에 평문으로 남는 범위. 1.3에서는 ServerHello 다음부터 인증서를 포함해 모두 암호화된다.</figcaption>
+<figcaption><b>그림 K08-13</b> 같은 HTTPS(HTTP over TLS) 접속을 TLS 1.2와 1.3으로 했을 때 캡처에 평문으로 남는 범위. 1.3에서는 ServerHello 다음부터 인증서를 포함해 모두 암호화된다.</figcaption>
 </figure>
 
 <h3>자주 쓰는 표시 필터</h3>
@@ -1013,14 +1014,14 @@ No.  Source          Destination     Info
 
 <p>Wireshark에서 TLS 내용을 보려면 세션 키가 필요하다. 방법은 두 가지다. 하나는 서버 개인키를 등록하는 것(<em>RSA keys list</em>)이고, 다른 하나는 클라이언트가 세션마다 남긴 키 로그 파일을 지정하는 것(<em>(Pre)-Master-Secret log filename</em>)이다. 브라우저는 환경 변수 <code>SSLKEYLOGFILE</code>에 경로를 주면 키 로그를 남긴다.</p>
 
-<pre><code>CLIENT_RANDOM 2b3ecdcc3138fdbe…(64자) 8e03f1a7…(96자)
+<pre><code>CLIENT_RANDOM 7f1a64c2e90b3d58…(64자) 8e03f1a7…(96자)
 CLIENT_HANDSHAKE_TRAFFIC_SECRET 2b3ecdcc…(64자) 41d0…(생략)
 SERVER_HANDSHAKE_TRAFFIC_SECRET 2b3ecdcc…(64자) 9c27…(생략)
 CLIENT_TRAFFIC_SECRET_0 2b3ecdcc…(64자) 07be…(생략)
 SERVER_TRAFFIC_SECRET_0 2b3ecdcc…(64자) e513…(생략)</code></pre>
 
 <ul>
-<li>각 줄의 둘째 칸은 ClientHello의 Random(6절 덤프의 <code>2b 3e cd cc …</code>)이다. Wireshark는 이 값으로 어느 세션의 키인지 찾는다.</li>
+<li>각 줄의 둘째 칸은 그 세션 ClientHello의 Random이다. Wireshark는 이 값으로 어느 세션의 키인지 찾는다. 한 파일에 여러 세션의 키가 쌓이므로 버전이 섞일 수 있다. 위 예의 첫 줄은 다른 TLS 1.2 세션(난수 <code>7f1a…</code>)이고, 나머지 네 줄은 6절 덤프의 TLS 1.3 세션(난수 <code>2b 3e cd cc …</code>)이다. 한 세션에서는 둘 중 한 가지 형식만 나온다.</li>
 <li><code>CLIENT_RANDOM … 48바이트(96자)</code>: TLS 1.2의 master secret.</li>
 <li><code>…_HANDSHAKE_TRAFFIC_SECRET</code>, <code>…_TRAFFIC_SECRET_0</code>: TLS 1.3의 단계별 비밀. 앞의 것은 암호화된 핸드셰이크를, 뒤의 것은 응용 데이터를 푼다.</li>
 <li>키 로그 파일은 그 세션들의 키 자체다. 분석이 끝나면 지우고, 운영 단말에 상시로 켜 두지 않는다.</li>
@@ -1030,7 +1031,7 @@ SERVER_TRAFFIC_SECRET_0 2b3ecdcc…(64자) e513…(생략)</code></pre>
 <svg viewBox="0 0 720 236" role="img" aria-labelledby="k8f14t" xmlns="http://www.w3.org/2000/svg"><title id="k8f14t">서버 개인키로 TLS 캡처를 복호화할 수 있는지 판단하는 순서</title><defs><marker id="k8f14a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
 <rect x="250" y="10" width="220" height="40" rx="6" class="bx"/><text x="360" y="35" class="t-c t-b">협상된 키 교환 방식은?</text>
 <path d="M290 50 L150 90" class="ln" marker-end="url(#k8f14a)"/><path d="M430 50 L570 90" class="ln" marker-end="url(#k8f14a)"/>
-<text x="196" y="66" class="t-c t-s">RSA 키 전송 (TLS 1.2)</text><text x="530" y="66" class="t-c t-s">(EC)DHE · TLS 1.3 전부</text>
+<text x="230" y="62" class="t-e t-s">RSA 키 전송 (TLS 1.2)</text><text x="490" y="62" class="t-s">(EC)DHE · TLS 1.3 전부</text>
 <rect x="20" y="90" width="260" height="70" rx="6" class="bx-cipher"/>
 <text x="150" y="112" class="t-c t-b">서버 개인키로 복호화 가능</text>
 <text x="150" y="132" class="t-c t-s">pre-master secret이 공개키로 암호화돼</text>
@@ -1043,7 +1044,7 @@ SERVER_TRAFFIC_SECRET_0 2b3ecdcc…(64자) e513…(생략)</code></pre>
 <rect x="20" y="182" width="260" height="40" rx="6" class="bx-note"/><text x="150" y="207" class="t-c t-s">개인키 유출 = 과거 녹화 세션도 노출</text>
 <rect x="440" y="182" width="260" height="40" rx="6" class="bx-note"/><text x="570" y="207" class="t-c t-s">복호화하려면 키 로그가 필요</text>
 </svg>
-<figcaption><b>그림 K8-14</b> 개인키 등록으로 복호화가 되는지는 키 교환 방식이 정한다. 이것이 PFS의 실무적 의미다.</figcaption>
+<figcaption><b>그림 K08-14</b> 개인키 등록으로 복호화가 되는지는 키 교환 방식이 정한다. 이것이 PFS의 실무적 의미다. 여기서 장기 비밀은 서버 개인키다. 세션 티켓 암호화 키가 유출되면 TLS 1.2의 티켓 재개 세션과 TLS 1.3의 PSK 단독 재개·0-RTT(Zero Round-Trip Time) 데이터는 풀릴 수 있으므로 "TLS 1.3이면 언제나 PFS"는 지나친 단순화다(<a href="../../pilgi/vol2-concepts/s21-vpn-wireless-concept.html#s7">필기 SECTION 21의 7절</a> 심화).</figcaption>
 </figure>
 
 <div class="deep"><strong>심화 — 개인키가 있어도 ECDHE 세션을 풀 수 없는 이유</strong>
@@ -1090,13 +1091,18 @@ Server Temp Key: X25519, 253 bits</code></pre>
 
 <h3>낮은 버전을 받아들이는지</h3>
 
-<pre><code>$ openssl s_client -connect www.example.com:443 -servername www.example.com -tls1_1 &lt;/dev/null
+<pre><code>$ openssl s_client -connect www.example.com:443 -servername www.example.com -tls1_1 \
+    -cipher 'DEFAULT:@SECLEVEL=0' &lt;/dev/null
 …:error:0A00042E:SSL routines:ssl3_read_bytes:tlsv1 alert protocol version:…:SSL alert number 70</code></pre>
 
 <ul>
 <li><code>-tls1_1</code>: TLS 1.1만으로 접속을 시도한다(<code>-tls1</code>, <code>-tls1_2</code>, <code>-tls1_3</code>도 있다).</li>
 <li><code>SSL alert number 70</code>: 서버가 protocol_version 경고를 보냈다 → TLS 1.1을 <strong>거부</strong>한다(양호). 접속이 성립하면 취약이다.</li>
-<li>최신 OpenSSL은 클라이언트 쪽에서 TLS 1.0·1.1을 기본으로 막기도 한다. 이때는 서버에 닿기 전에 로컬 오류가 나므로 판정에 쓰지 않는다. 낮은 보안 수준을 허용하는 옵션(<code>-cipher 'DEFAULT:@SECLEVEL=0'</code>)을 함께 주거나 nmap으로 확인한다.</li>
+<li><code>-cipher 'DEFAULT:@SECLEVEL=0'</code>: 클라이언트의 보안 수준을 0으로 낮춘다. OpenSSL 3은 기본 보안 수준(배포판 설정으로 보통 2)에서 TLS 1.0·1.1을 클라이언트 쪽에서 막는다. 이 옵션 없이 <code>-tls1_1</code>만 주면 서버에 닿기 전에 아래와 같은 로컬 오류로 끝난다. 이 출력은 서버의 설정과 무관하므로 판정에 쓰지 않는다. 옵션을 붙이거나 nmap으로 확인한다.</li>
+</ul>
+<pre><code>…:error:0A0000BF:SSL routines:tls_setup_handshake:no protocols available:…</code></pre>
+<ul>
+<li>두 오류를 구별하는 단서는 <code>SSL alert number</code>의 유무다. 경고 번호가 있으면 서버가 응답한 것이고, <code>no protocols available</code>은 클라이언트가 보낼 버전이 없었다는 뜻이다.</li>
 </ul>
 
 <h3>인증서 확인</h3>
@@ -1142,7 +1148,7 @@ Verify return code: 21 (unable to verify the first certificate)</code></pre>
 <text x="550" y="162" class="t-sb">끊김</text>
 <text x="540" y="238" class="t-c t-bad">num=20 → 21</text>
 </svg>
-<figcaption><b>그림 K8-15</b> 체인 검증. 서버가 중간 CA 인증서를 보내지 않으면 클라이언트가 그 인증서를 따로 갖고 있지 않은 한 루트까지 올라가지 못한다. 조치는 서버 설정의 인증서 파일에 중간 CA 인증서를 이어 붙이는 것이다.</figcaption>
+<figcaption><b>그림 K08-15</b> 체인 검증. 서버가 중간 CA 인증서를 보내지 않으면 클라이언트가 그 인증서를 따로 갖고 있지 않은 한 루트까지 올라가지 못한다. 조치는 서버 설정의 인증서 파일에 중간 CA 인증서를 이어 붙이는 것이다.</figcaption>
 </figure>
 
 <div class="tbl-wrap"><table>
@@ -1172,6 +1178,7 @@ PORT    STATE SERVICE
 |     cipher preference: server
 |     warnings:
 |       64-bit block cipher 3DES vulnerable to SWEET32 attack
+|       Forward Secrecy not supported by any cipher
 |   TLSv1.2:
 |     ciphers:
 |       TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256 (secp256r1) - A
@@ -1187,7 +1194,7 @@ PORT    STATE SERVICE
 <li><code>TLSv1.0:</code> 항목이 있다 → 서버가 TLS 1.0을 받아들인다. 현재 기준으로 <strong>취약</strong>(TLS 1.0·1.1은 폐기되었다).</li>
 <li><code>TLS_RSA_WITH_3DES_EDE_CBC_SHA … - C</code>: 64비트 블록 암호(Block Cipher) 3DES. 경고대로 Sweet32(긴 세션에서 블록 충돌) 대상이다.</li>
 <li><code>TLS_RSA_WITH_RC4_128_SHA</code>: RC4(Rivest Cipher 4) 스트림 암호(Stream Cipher). 사용 금지 대상이다.</li>
-<li><code>(rsa 2048)</code>: RSA 키 전송 스위트, PFS 없음. <code>(secp256r1)</code>: ECDHE의 곡선, PFS 있음.</li>
+<li><code>(rsa 2048)</code>: RSA 키 전송 스위트, PFS 없음. <code>(secp256r1)</code>: ECDHE의 곡선, PFS 있음. TLSv1.0 블록은 두 스위트가 모두 RSA 키 전송이라 <code>Forward Secrecy not supported by any cipher</code> 경고가 함께 붙었다. TLSv1.2 블록에는 ECDHE 스위트가 있어 이 경고가 없다(경고 문구와 순서는 nmap 판에 따라 조금 다를 수 있다).</li>
 <li><code>- A</code>, <code>- C</code>: 스크립트가 매긴 강도 등급. <code>least strength: C</code>는 허용 스위트 중 가장 약한 등급이다.</li>
 <li><code>compressors: NULL</code>: TLS 압축을 쓰지 않는다(CRIME 대응, 양호).</li>
 </ul>
@@ -1206,10 +1213,10 @@ PORT    STATE SERVICE
 <path d="M240 49 L460 49" class="ln" marker-end="url(#k8f16a)"/><path d="M240 93 L460 93" class="ln" marker-end="url(#k8f16a)"/><path d="M240 137 L460 137" class="ln" marker-end="url(#k8f16a)"/><path d="M240 181 L460 181" class="ln" marker-end="url(#k8f16a)"/>
 <text x="350" y="43" class="t-c t-s">폐기된 버전</text><text x="350" y="87" class="t-c t-s">깨졌거나 약한 암호</text><text x="350" y="131" class="t-c t-s">PFS 없음</text><text x="350" y="175" class="t-c t-s">CRIME</text>
 </svg>
-<figcaption><b>그림 K8-16</b> 점검 결과 → 판정 → 조치. 실기 서술형은 이 네 줄을 "현상, 위험, 조치"로 풀어 쓰면 된다.</figcaption>
+<figcaption><b>그림 K08-16</b> 점검 결과 → 판정 → 조치. 실기 서술형은 이 네 줄을 "현상, 위험, 조치"로 풀어 쓰면 된다.</figcaption>
 </figure>
 
-<p>개별 취약점을 겨냥한 nmap 스크립트(<code>ssl-heartbleed</code>, <code>ssl-poodle</code>, <code>sslv2-drown</code>)도 있다. Heartbleed·POODLE(Padding Oracle On Downgraded Legacy Encryption) 같은 사례의 원리와 대응은 실기 CHAPTER 19에서 다룬다.</p>
+<p>개별 취약점을 겨냥한 nmap 스크립트(<code>ssl-heartbleed</code>, <code>ssl-poodle</code>, <code>sslv2-drown</code>)도 있다. Heartbleed·POODLE(Padding Oracle On Downgraded Legacy Encryption) 같은 사례의 원리와 대응은 <a href="k19-major-vulns.html">실기 CHAPTER 19</a>에서 다룬다.</p>
 
 <div class="tip"><strong>답안 쓰는 법 — TLS 점검 결과 해석</strong>
 "허용 버전 → 약한 스위트 → 키 교환(PFS) → 인증서(체인·만료·이름) → 압축" 순서로 결과를 짚고, 항목마다 "양호/취약 + 근거 출력 줄 + 조치"를 쓴다. 예: "TLSv1.0 항목이 출력되므로 TLS 1.0 허용(취약). SSLProtocol에서 TLS 1.2 이상만 허용하도록 수정."
@@ -1226,7 +1233,7 @@ PORT    STATE SERVICE
 <!-- ====================================================== 9 -->
 <h2 id="s9">9. 웹 서버 TLS 설정 기준</h2>
 
-<p><strong>정의.</strong> 웹 서버 TLS 설정은 허용 프로토콜 버전, 암호 스위트와 그 우선순위, 인증서·개인키 파일, HTTP에서 HTTPS로의 전환과 HSTS(HTTP Strict Transport Security) 헤더를 정하는 지시어들의 묶음이다. 8절의 점검 결과가 "취약"이면 여기서 고친다. nginx 설정 예는 <a href="../../pilgi/vol2-concepts/s21-vpn-wireless-concept.html#s8">필기 SECTION 21의 8절</a>에 있으므로 Apache(Apache HTTP Server) 설정을 본다. 웹 서버 보안 전반과 보안 서버(HTTPS) 구축 절차는 실기 CHAPTER 12에서 다룬다.</p>
+<p><strong>정의.</strong> 웹 서버 TLS 설정은 허용 프로토콜 버전, 암호 스위트와 그 우선순위, 인증서·개인키 파일, HTTP에서 HTTPS로의 전환과 HSTS(HTTP Strict Transport Security) 헤더를 정하는 지시어들의 묶음이다. 8절의 점검 결과가 "취약"이면 여기서 고친다. nginx 설정 예는 <a href="../../pilgi/vol2-concepts/s21-vpn-wireless-concept.html#s8">필기 SECTION 21의 8절</a>에 있으므로 Apache(Apache HTTP Server) 설정을 본다. 웹 서버 보안 전반과 보안 서버(HTTPS) 구축 절차는 <a href="k12-web-server-sec.html#s9">실기 CHAPTER 12의 9절</a>에서 다룬다.</p>
 
 <pre><code>&lt;VirtualHost *:443&gt;
     ServerName www.example.com
@@ -1289,7 +1296,7 @@ $ ls -l /etc/pki/tls/private/www.example.com.key
 <rect x="470" y="140" width="110" height="40" rx="6" class="bx-proc"/><text x="525" y="165" class="t-c">서버 :443</text>
 <text x="360" y="214" class="t-c t-s">첫 방문의 평문 구간까지 없애려면 브라우저에 내장된 HSTS 사전 등록(preload) 목록에 도메인을 올린다</text>
 </svg>
-<figcaption><b>그림 K8-17</b> HSTS의 효과. 헤더를 한 번 받은 브라우저는 max-age 동안 평문 요청을 아예 보내지 않으므로 SSL 스트리핑(SSL Stripping)이 끼어들 틈이 없어진다. 첫 방문은 사전 등록으로만 막는다.</figcaption>
+<figcaption><b>그림 K08-17</b> HSTS의 효과. 헤더를 한 번 받은 브라우저는 max-age 동안 평문 요청을 아예 보내지 않으므로 SSL 스트리핑(SSL Stripping)이 끼어들 틈이 없어진다. 첫 방문은 사전 등록으로만 막는다.</figcaption>
 </figure>
 
 <div class="tbl-wrap"><table>
@@ -1315,7 +1322,7 @@ $ ls -l /etc/pki/tls/private/www.example.com.key
 
 <div class="trap"><strong>자주 틀리는 점</strong>
 <ul>
-<li><code>SSLProtocol all -SSLv2</code>는 SSL 3.0과 TLS 1.0·1.1을 그대로 허용한다(OpenSSL 빌드에 따라 SSL 3.0은 이미 빠져 있기도 하다). "-all"로 시작해 필요한 것만 더하는 형식이 안전하다.</li>
+<li><code>SSLProtocol all -SSLv2</code>는 SSL 3.0과 TLS 1.0·1.1을 그대로 허용한다(OpenSSL 빌드에 따라 SSL 3.0은 이미 빠져 있기도 하다). <code>-SSLv2</code>는 SSL 2.0을 지원하던 옛 판 설정에서 흔히 보이는 표기이고, Apache 2.4는 SSL 2.0을 지원하지 않는다. "-all"로 시작해 필요한 것만 더하는 형식이 안전하다.</li>
 <li>HSTS의 max-age 단위는 <strong>초</strong>다. 31536000 = 365일.</li>
 <li>HSTS는 HTTP 응답에 넣어도 브라우저가 무시한다. HTTPS 응답에 넣는다.</li>
 <li>SSL 스트리핑의 대책은 인증서 교체가 아니라 HSTS(와 사전 등록)다.</li>
@@ -1374,7 +1381,7 @@ IN-USE  BSSID              SSID       MODE   CHAN  RATE        SIGNAL  BARS  SEC
 <text x="494" y="168" class="t-s">방화벽을 우회하는 뒷문</text>
 <text x="494" y="192" class="t-s">찾는 법: 유선 MAC 대조</text>
 </svg>
-<figcaption><b>그림 K8-18</b> 둘 다 "미등록 AP"지만 위험이 다르다. 이블 트윈은 사용자를 끌어들이고, 악성 AP는 외부인을 내부망으로 들인다. 붉은 글자가 판별 근거다.</figcaption>
+<figcaption><b>그림 K08-18</b> 둘 다 "미등록 AP"지만 위험이 다르다. 이블 트윈은 사용자를 끌어들이고, 악성 AP는 외부인을 내부망으로 들인다. 붉은 글자가 판별 근거다.</figcaption>
 </figure>
 
 <h3>인증 해제 프레임이 쏟아지는 캡처</h3>
@@ -1415,7 +1422,7 @@ IN-USE  BSSID              SSID       MODE   CHAN  RATE        SIGNAL  BARS  SEC
 <text x="520" y="224" class="t-c t-s">또는 802.1X(사용자별 키)</text>
 <text x="360" y="30" class="t-c t-b">탐지 가능한 것은 ①②③까지, ④는 공격자 컴퓨터 안에서 일어난다</text>
 </svg>
-<figcaption><b>그림 K8-19</b> 인증 해제에서 비밀번호 대입까지의 흐름(단순화). 대입 단계는 전파를 쓰지 않으므로 탐지할 수 없고, 막을 수 있는 곳은 프레임 위조와 비밀번호 강도다.</figcaption>
+<figcaption><b>그림 K08-19</b> 인증 해제에서 비밀번호 대입까지의 흐름(단순화). 대입 단계는 전파를 쓰지 않으므로 탐지할 수 없고, 막을 수 있는 곳은 프레임 위조와 비밀번호 강도다.</figcaption>
 </figure>
 
 <div class="tbl-wrap"><table>
@@ -1430,7 +1437,7 @@ IN-USE  BSSID              SSID       MODE   CHAN  RATE        SIGNAL  BARS  SEC
 </table></div>
 
 <div class="deep"><strong>심화 — PMF가 인증 해제 위조를 막는 방식</strong>
-<p>PMF(Protected Management Frames, 관리 프레임 보호, 802.11w)를 켜면 연결이 맺어진 뒤의 유니캐스트(Unicast) 인증 해제·연결 해제 프레임에는 4-way 핸드셰이크에서 나온 키로 무결성 보호가 붙고, 브로드캐스트 관리 프레임에는 그룹 관리 키(IGTK)로 만든 MIC가 붙는다. 키가 없는 공격자가 만든 프레임은 검증에 실패해 버려진다. 또 연결된 단말이 보호되지 않은 연결 요청을 받으면 바로 끊지 않고 SA Query라는 확인 절차로 기존 상대가 아직 살아 있는지 묻는다. PMF는 연결 전 단계의 프레임(비콘, 프로브, 첫 인증)까지 보호하지는 않으며, 전파 방해(재밍) 같은 물리 계층 공격도 막지 못한다.</p>
+<p>PMF(Protected Management Frames, 관리 프레임 보호, 802.11w)를 켜면 연결이 맺어진 뒤의 유니캐스트(Unicast) 인증 해제·연결 해제 프레임은 4-way 핸드셰이크에서 나온 PTK(Pairwise Transient Key)로 데이터 프레임처럼 암호화·무결성 보호되고, 브로드캐스트 관리 프레임에는 그룹 관리 키(IGTK)로 만든 MIC가 붙는다. 키가 없는 공격자가 만든 프레임은 검증에 실패해 버려진다. 또 이미 연결된 단말의 주소로 (위조일 수 있는) 연결 요청이 오면 AP는 기존 연결을 바로 끊지 않고 SA Query라는 확인 절차로 원래 단말이 아직 살아 있는지 묻는다. 단말 쪽도 보호되지 않은 인증 해제·연결 해제 프레임을 받으면 같은 절차로 AP에 확인할 수 있다. PMF는 연결 전 단계의 프레임(비콘, 프로브, 첫 인증)까지 보호하지는 않으며, 전파 방해(재밍) 같은 물리 계층 공격도 막지 못한다.</p>
 </div>
 
 <div class="tip"><strong>답안 쓰는 법 — 무선 흔적 분석</strong>
@@ -1466,7 +1473,7 @@ accept_mac_file=/etc/hostapd/allow.mac
 wps_state=2</code></pre>
 
 <ul>
-<li><code>wpa=1</code>, <code>wpa_pairwise=TKIP</code>: 구형 WPA와 TKIP(Temporal Key Integrity Protocol). RC4 기반이고 WPA2 이후 표준에서 퇴출되었다 → <strong>취약</strong>.</li>
+<li><code>wpa=1</code>, <code>wpa_pairwise=TKIP</code>: 구형 WPA와 TKIP(Temporal Key Integrity Protocol). RC4 기반이다. WPA2(802.11i)에서는 선택 사항으로 남아 있었으나 이후 IEEE 802.11 표준에서 사용 중단(deprecated)으로 지정되었다 → <strong>취약</strong>.</li>
 <li><code>wpa_passphrase=company1</code>: 8자, 사전 단어 + 숫자. 4-way 핸드셰이크 한 번이면 오프라인 대입으로 금방 맞는다 → <strong>취약</strong>.</li>
 <li><code>ignore_broadcast_ssid=1</code>: SSID 숨기기. 프로브 요청·연결 요청에 이름이 평문으로 실리므로 효과가 거의 없다(보조 수단).</li>
 <li><code>macaddr_acl=1</code> + <code>accept_mac_file</code>: 허용 목록(Allowlist) MAC 주소(Media Access Control Address) 필터링. 허용된 단말의 주소는 프레임에 평문으로 보여 위조하면 통과한다(보조 수단).</li>
@@ -1510,12 +1517,12 @@ ap_isolate=1</code></pre>
 <text x="360" y="42" class="t-c t-s">RC4 제거</text><text x="360" y="82" class="t-c t-s">오프라인 대입 차단</text><text x="360" y="122" class="t-c t-s">인증 해제 위조 차단</text><text x="360" y="162" class="t-c t-s">PIN 대입 차단</text><text x="360" y="202" class="t-c t-s">효과 약함</text>
 <text x="360" y="250" class="t-c t-s">사용자별 계정·로그가 필요한 사내망은 PSK·SAE 대신 802.1X(기업용)로 간다</text>
 </svg>
-<figcaption><b>그림 K8-20</b> 약한 설정과 개선 설정의 대응. 보라색 줄의 두 항목은 혼자서는 보호가 되지 않으므로 "보조 수단"으로 답한다.</figcaption>
+<figcaption><b>그림 K08-20</b> 약한 설정과 개선 설정의 대응. 보라색 줄의 두 항목은 혼자서는 보호가 되지 않으므로 "보조 수단"으로 답한다.</figcaption>
 </figure>
 
 <h3>기업용 설정: 802.1X와 RADIUS</h3>
 
-<pre><code># hostapd.conf (WPA2/WPA3-Enterprise)
+<pre><code># hostapd.conf (WPA2-Enterprise, PMF 선택)
 ieee8021x=1
 wpa=2
 wpa_key_mgmt=WPA-EAP
@@ -1531,6 +1538,7 @@ acct_server_port=1813
 acct_server_shared_secret=…</code></pre>
 
 <ul>
+<li>이 예는 WPA2-Enterprise에 PMF를 선택(<code>ieee80211w=1</code>)으로 켠 구성이다. WPA3-Enterprise로 가려면 PMF를 필수(<code>ieee80211w=2</code>)로 두고, SHA-256 계열 키 관리(<code>wpa_key_mgmt=WPA-EAP-SHA256</code>)를 쓰는 구성이 안내된다. 두 방식을 함께 받는 전환 구성은 <code>wpa_key_mgmt=WPA-EAP WPA-EAP-SHA256</code>처럼 둘을 나열한다(세부 요건은 Wi-Fi Alliance 규격 판에 따라 달라질 수 있다).</li>
 <li><code>ieee8021x=1</code>, <code>wpa_key_mgmt=WPA-EAP</code>: IEEE 802.1X로 사용자를 인증하고, 인증 결과로 사용자마다 다른 PMK(Pairwise Master Key)를 얻는다. 한 사람의 자격 증명이 유출돼도 다른 사람의 키는 안전하고, 퇴사자는 계정만 막으면 된다.</li>
 <li><code>auth_server_addr</code>·<code>auth_server_port=1812</code>: 인증 서버(RADIUS[Remote Authentication Dial-In User Service]) 주소와 인증 포트(UDP 1812).</li>
 <li><code>acct_server_port=1813</code>: 접속 기록(계정 관리, accounting) 포트. 누가 언제 접속했는지가 여기 남는다.</li>
@@ -1579,7 +1587,7 @@ network={
 <text x="540" y="190" class="t-s">AP별 공유 비밀</text>
 <text x="540" y="210" class="t-s">접속 기록(1813)</text>
 </svg>
-<figcaption><b>그림 K8-21</b> 기업용 무선랜의 세 주체와 각자의 핵심 설정. 단말 쪽 서버 인증서 검증(<code>ca_cert</code>, <code>domain_suffix_match</code>)이 빠지면 나머지가 모두 맞아도 이블 트윈에 자격 증명이 새어 나간다.</figcaption>
+<figcaption><b>그림 K08-21</b> 기업용 무선랜의 세 주체와 각자의 핵심 설정. 단말 쪽 서버 인증서 검증(<code>ca_cert</code>, <code>domain_suffix_match</code>)이 빠지면 나머지가 모두 맞아도 이블 트윈에 자격 증명이 새어 나간다.</figcaption>
 </figure>
 
 <h3>무선랜 점검 기준</h3>
@@ -1626,6 +1634,7 @@ network={
 <li>장애: 응답 없음 → UDP 500 차단 / NO_PROPOSAL_CHOSEN → 제안 불일치 / AUTHENTICATION_FAILED → PSK·ID / TS_UNACCEPTABLE → 대역 불일치 / IKE 완료·데이터 불통 → ESP(50) 차단.</li>
 <li>시스코: <code>QM_IDLE</code> = 1단계 정상, encaps만 늘고 decaps 0 → 돌아오는 트래픽 없음.</li>
 <li>약한 설정: 공격적 모드 + PSK, DES/3DES, MD5/SHA-1, DH 1·2·5, PFS 끔, AH 단독·ESP-NULL.</li>
+<li>터널링 계층: PPTP(TCP 1723 + GRE[Generic Routing Encapsulation] 47)·L2F(Layer 2 Forwarding)·L2TP(Layer 2 Tunneling Protocol, UDP 1701) = <strong>2계층</strong>, IPsec = 3계층, SSL VPN = 4계층 위(교재에 따라 "4계층" 또는 "4~7계층"). L2TP 자체는 암호화가 없어 IPsec ESP로 감싼다(L2TP/IPsec). 그래서 캡처에는 UDP 1701이 보이지 않고 UDP 500(IKE)과 ESP(50) 또는 UDP 4500만 보인다(원리는 <a href="../../pilgi/vol2-concepts/s21-vpn-wireless-concept.html#s1">필기 SECTION 21의 1절</a>).</li>
 </ul>
 </div>
 
@@ -1649,6 +1658,7 @@ network={
 <li>hostapd: <code>wpa=2</code> + <code>rsn_pairwise=CCMP</code>, WPA3는 <code>wpa_key_mgmt=SAE</code> + <code>ieee80211w=2</code>, <code>wps_state=0</code>, 손님망 <code>ap_isolate=1</code>.</li>
 <li>기업용: <code>WPA-EAP</code> + RADIUS(1812 인증, 1813 기록) + 단말의 서버 인증서 검증(<code>ca_cert</code>, <code>domain_suffix_match</code>).</li>
 <li>SSID 숨기기·MAC 필터링은 보조 수단. KRACK은 패치로 대응.</li>
+<li>WEP가 깨진 이유: 프레임마다 평문으로 실리는 IV가 <strong>24비트</strong>뿐이라 금방 재사용되고, 공유키는 고정이라 같은 IV면 같은 RC4 키스트림(Keystream)이 다시 쓰인다. 무결성 값인 CRC(Cyclic Redundancy Check)-32는 키가 없는 선형 함수라 비트를 바꾸고 값을 맞춰 고칠 수 있다. 대응은 WEP 폐기, WPA2(CCMP) 이상으로 교체(원리는 <a href="../../pilgi/vol2-concepts/s21-vpn-wireless-concept.html#s9">필기 SECTION 21의 9절</a>).</li>
 </ul>
 </div>
 

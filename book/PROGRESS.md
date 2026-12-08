@@ -43,7 +43,7 @@
 | k05 | d | d | d | r | 141KB |
 | k06 | d | d | d | r | 154KB |
 | k07 | d | d | d | w | 160KB |
-| k08 | d | d | d | d → w 반영 | 151KB |
+| k08 | d | d | d | r | 151KB, 문제 32 |
 | k09 | d | d | d | d → w 반영 | 169KB |
 | k10 | d | d | d | r | 141KB |
 | k11 | d | d | d | d → w 반영 | 127KB |

@@ -60,7 +60,7 @@
 | 17 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 18 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 19 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
-| 20 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
+| 20 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 21 | 3종 완(qa d) | d(sweep) | - | - | |
 | 22 | 3종 완(qa d) | d(sweep) | - | - | |
 | 23 | 3종 완(qa d) | d(sweep) | - | - | |
@@ -145,3 +145,4 @@
 - [GLOSSARY] 매체 접근 제어(Medium Access Control) 행 — check_terms "접근 제어" 오탐 원인 (s18-review.md)
 - [GLOSSARY] 반환 주소 vs 리턴 주소 주표기(s16 검수자는 리턴 주소 권고), 섀도 스택 행 추가 (s16-review.md)
 - [GLOSSARY+원고] chattr 속성은 확장 속성(xattr)이 아니라 파일 속성(inode 플래그) — 결정: "파일 속성(File Attribute)"으로. s17은 반영 중, s15 원고와 GLOSSARY "확장 속성" 행은 P4에서 정정 (s17-review.md)
+- [교차] 망분리 대상 100만 명 기준이 안전성 확보조치 기준 고시 제2026-9호에서도 같은지(s20·s30), 고시 제5·6·8조 원문 대조 — s08·s17·s20 검수가 모두 미확인으로 넘김. P4 최우선

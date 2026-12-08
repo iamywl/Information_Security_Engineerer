@@ -30,6 +30,7 @@
 | academic-reviewer | fable | 사실·정의·수치 검수, GLOSSARY 확정, 문제 정답 논란 판정 |
 
 Fable은 비싸다. 판정이 필요한 곳(검수, 기준 확정, 법규·암호 수식)에만 쓰고 생성 작업에 쓰지 않는다.
+Fable 한도가 소진되고 다른 모델 한도가 남아 있으면 academic-reviewer를 Opus로 대신 돌릴 수 있다(호출 시 model: opus). 보고서 맨 위에 `검수 모델: Opus(대체)`를 적고, 법규 장(s28~s31)과 GLOSSARY 확정은 대체하지 않는다. 대체 검수한 장은 PROGRESS에 표시해 두고 나중에 Fable로 재검수할지 판단한다.
 메인 세션은 Opus로 둔다. 기계적 작업을 메인에서 직접 하지 않는다.
 
 ## 고정 규칙

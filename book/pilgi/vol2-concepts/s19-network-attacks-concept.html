@@ -433,7 +433,7 @@ DNS(53), SNMP(Simple Network Management Protocol, 161), NTP(Network Time Protoco
 <tbody>
 <tr><td>느린 스캔</td><td>탐침 간격을 수 분 단위로 늘려 IDS의 "짧은 시간 N개 포트" 임계값 아래로 내려간다(<code>-T0</code>, <code>-T1</code>)</td><td>긴 시간 창으로 누적 분석(SIEM[Security Information and Event Management] 상관 분석)</td></tr>
 <tr><td>디코이</td><td>위조한 출발지 주소의 탐침을 섞는다</td><td>TTL(Time To Live) 값 비교, 실제 연결로 이어지는 주소 추적, ingress 필터링(Ingress Filtering)</td></tr>
-<tr><td>단편화(Fragmentation)</td><td>TCP 헤더를 여러 IP 조각으로 쪼개(<code>-f</code>) 조각 단위로 검사하는 필터를 피한다. 이 원리를 필터 우회에 쓰는 대표 기법이 둘이다. ① Tiny Fragment 공격(Tiny Fragment Attack): 첫 조각을 아주 작게 만들어 TCP 플래그(또는 포트)가 둘째 조각으로 넘어가게 한다. 첫 조각만 검사하는 필터는 판정할 정보가 없어 통과시킨다. ② Fragment Overlap 공격(Overlapping Fragment Attack): 첫 조각은 허용되는 포트·플래그로 검사를 통과시키고, 오프셋을 겹치게 만든 둘째 조각이 재조합 때 그 자리를 덮어써 차단 대상 값으로 바꾼다</td><td>IDS·방화벽에서 재조합 후 검사, 지나치게 작은 첫 조각 차단(TCP 헤더를 다 담지 못하는 첫 조각을 버린다), 오프셋이 겹치는 조각이나 TCP 헤더 안쪽을 가리키는 작은 오프셋(오프셋 필드 값 1, 곧 8바이트 위치)의 TCP 조각 차단</td></tr>
+<tr><td>단편화(Fragmentation)</td><td>TCP 헤더를 여러 IP 조각으로 쪼개(<code>-f</code>) 조각 단위로 검사하는 필터를 피한다. 이 원리를 필터 우회에 쓰는 대표 기법이 둘이다. ① Tiny Fragment 공격(Tiny Fragment Attack): 첫 조각을 아주 작게(최소 8바이트) 만들어 TCP 플래그가 둘째 조각으로 넘어가게 한다. 8바이트에는 출발지·목적지 포트까지는 들어가므로 규격 문서(RFC 1858)의 설명은 "포트는 첫 조각, 플래그는 둘째 조각"이다. 국내 수험서와 보기는 "포트 번호가 둘째 조각으로 넘어간다"고 쓰는 일이 많으며, 시험에서는 그 서술도 Tiny Fragment로 고른다. 첫 조각만 검사하는 필터는 판정할 정보가 없어 통과시킨다. ② Fragment Overlap 공격(Overlapping Fragment Attack): 첫 조각은 허용되는 포트·플래그로 검사를 통과시키고, 오프셋을 겹치게 만든 둘째 조각이 재조합 때 그 자리를 덮어써 차단 대상 값으로 바꾼다. 0이 아닌 오프셋은 8바이트 단위라 규격 문서의 예는 TCP 헤더 8바이트 뒤에 있는 플래그를 덮어쓰는 것이고, 수험서는 흔히 "포트 번호를 덮어쓴다"고 설명한다</td><td>IDS·방화벽에서 재조합 후 검사, 지나치게 작은 첫 조각 차단(TCP 헤더를 다 담지 못하는 첫 조각을 버린다), 오프셋이 겹치는 조각이나 TCP 헤더 안쪽을 가리키는 작은 오프셋(오프셋 필드 값 1, 곧 8바이트 위치)의 TCP 조각 차단</td></tr>
 <tr><td>idle(좀비) 스캔</td><td>IP ID가 순차 증가하는 제3의 호스트를 이용해 자기 주소를 전혀 드러내지 않고 스캔(<code>-sI</code>)</td><td>IP ID 무작위화, 위조 출발지 차단</td></tr>
 </tbody>
 </table>
@@ -1122,7 +1122,7 @@ IP 헤더의 전체 길이(Total Length) 필드는 16비트이므로 IP 패킷�
 <h3>6.2 Teardrop</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-Ping of Death가 "너무 큰" 조각이라면 Teardrop은 "서로 겹치는" 조각이다. 정상 단편은 앞 조각이 끝난 자리에서 다음 조각이 시작한다. 재조합 코드는 "다음 조각의 끝 − 지금까지 채운 끝"을 복사할 길이로 계산했는데, 다음 조각이 앞 조각 안쪽에 완전히 들어가 있으면 이 값이 음수가 된다. 음수를 부호 없는 큰 수로 해석해 메모리를 엄청나게 복사하다가 커널이 멈춘다. 같은 재조합 처리의 허점을 노리는 변형으로 Bonk와 Boink가 있다. 국내 수험서는 둘을 흔히 이렇게 구별한다. Bonk는 첫 조각 뒤의 조각들에 모두 같은 순서(오프셋) 값을 넣어 보내는 것이고, Boink는 처음 몇 조각은 정상 순서로 보내다가 중간부터 같은 값을 반복하는 것이다. 공격 도구마다 세부 동작은 차이가 있으나, 셋 다 재조합에 쓰이는 위치 정보를 조작한다는 점이 같다.
+Ping of Death가 "너무 큰" 조각이라면 Teardrop은 "서로 겹치는" 조각이다. 정상 단편은 앞 조각이 끝난 자리에서 다음 조각이 시작한다. 재조합 코드는 "다음 조각의 끝 − 지금까지 채운 끝"을 복사할 길이로 계산했는데, 다음 조각이 앞 조각 안쪽에 완전히 들어가 있으면 이 값이 음수가 된다. 음수를 부호 없는 큰 수로 해석해 메모리를 엄청나게 복사하다가 커널이 멈춘다. 같은 재조합 처리의 허점을 노리는 변형으로 Bonk와 Boink가 있다. 국내 수험서는 둘을 흔히 이렇게 구별한다. 수험서와 보기는 이를 "순서 번호(Sequence Number)를 조작한다"고 표현한다. Bonk는 처음 패킷 뒤의 패킷에 모두 같은 순서 번호(흔히 1)를 넣어 보내는 것이고, Boink는 처음 몇 패킷은 정상 순서로 보내다가 중간부터 같은 순서 번호를 반복하는 것이다. 다만 실제 공격 도구가 조작하는 값은 TCP 순서 번호가 아니라 IP 조각의 단편 오프셋이다. 그래서 이 책은 "순서 번호"를 "조각의 위치(오프셋) 값"으로 읽는다. 셋 다 재조합에 쓰이는 위치 정보를 조작한다는 점이 같다.
 </div>
 
 <figure class="fig">
@@ -1439,7 +1439,8 @@ limit_conn perip 20;</code></pre>
 <!-- ====================================================== 7 -->
 <h2 id="s7">7. 반사·증폭 공격</h2>
 
-<p>반사 공격(Reflection Attack)은 출발지를 피해자로 위조한 요청을 제3의 서버인 반사 서버(Reflector)에 보내 그 응답이 피해자에게 가게 하는 공격이다. 응답이 요청보다 훨씬 커서 공격자가 보낸 양보다 많은 트래픽이 피해자에게 도착하면 이를 증폭 공격(Amplification Attack)이라 한다. 반사는 공격자를 숨기고, 증폭은 공격량을 키운다. 여러 봇이 여러 반사 서버를 이용하는 형태를 DRDoS(Distributed Reflection Denial of Service, 분산 반사 서비스 거부 공격)라 한다. 일반 DDoS와 달리 봇이 피해자에게 직접 보내지 않으므로 피해자가 보는 출발지는 정상 서버들이고, 출발지 주소 위조가 전제 조건이다.</p>
+<p>반사 공격(Reflection Attack)은 출발지를 피해자로 위조한 요청을 제3의 서버인 반사 서버(Reflector)에 보내 그 응답이 피해자에게 가게 하는 공격이다. 응답이 요청보다 훨씬 커서 공격자가 보낸 양보다 많은 트래픽이 피해자에게 도착하면 이를 증폭 공격(Amplification Attack)이라 한다. 반사는 공격자를 숨기고, 증폭은 공격량을 키운다. 출발지를 피해자로 위조한 요청을 여러 반사 서버에 보내 그 응답으로 피해자를 공격하는 형태를 DRDoS(Distributed Reflection Denial of Service, 분산 반사 서비스 거부 공격)라 한다. 성립 조건은 출발지 주소 위조와 다수의 반사 서버 두 가지이고, 봇넷은 필수가 아니다. 공격자가 봇넷을 함께 쓰기도 하지만, 위조 패킷을 보낼 수 있는 호스트 몇 대만으로도 가능하다. 일반 DDoS와 달리 공격자 쪽 호스트가 피해자에게 직접 보내지 않으므로 피해자가 보는 출발지는 정상 서버들이고, 그만큼 역추적이 더 어렵다.</p>
+<p>반사는 UDP만의 일이 아니다. 출발지를 피해자로 위조한 TCP SYN을 여러 서버에 보내면 그 서버들의 SYN/ACK(와 응답이 없어 반복되는 재전송)가 피해자에게 몰린다. 응답이 요청보다 크지 않아 증폭은 작지만(재전송 횟수만큼 수 배), 반사 서버가 정상 서버라 출발지 차단이 어렵다는 성질은 같다. DRDoS의 초기 예로 이 형태를 드는 교재도 있다.</p>
 
 <div class="motive"><strong>왜 등장했나</strong>
 Smurf가 보여 준 구조, 곧 "출발지를 피해자로 위조해 제3자에게 요청하면 제3자의 응답이 피해자에게 간다"를 인터넷 규모로 넓힌 것이 반사(reflection) 공격이다. 여기에 <strong>요청보다 응답이 훨씬 큰</strong> UDP 서비스를 고르면 증폭(amplification)이 더해진다. UDP는 핸드셰이크가 없어 출발지를 확인하지 않고 바로 응답하기 때문이다. 공격자는 자기 회선 용량의 수십~수만 배 트래픽을 만들 수 있고, 피해자에게 도착하는 패킷의 출발지는 정상 DNS·NTP 서버이므로 진짜 공격자를 추적하기도 어렵다. directed broadcast가 막히자 증폭기는 인터넷에 열려 있는 DNS 리졸버, NTP 서버, Memcached 서버로 바뀌었다. 남은 숙제는 두 가지다. 출발지 위조 자체를 막는 것(BCP 38)과 증폭기가 되는 서버를 닫는 것이다.
@@ -1528,13 +1529,18 @@ options {
 };
 
 # ntp.conf — monlist 등 조회 차단
-restrict default kod nomodify notrap nopeer noquery
+restrict default kod nomodify notrap nopeer noquery limited
+restrict -6 default kod nomodify notrap nopeer noquery limited
+restrict 127.0.0.1
+restrict ::1
 disable monitor</code></pre>
+
+<p>ntp.conf의 <code>noquery</code>는 ntpq·ntpdc 관리 질의(모드 6·7)를 거부하므로 monlist 차단의 핵심이고, 시간 동기화는 계속 된다. <code>limited</code>는 클라이언트별 요청 빈도 제한, <code>kod</code>는 제한에 걸린 클라이언트에 KoD(Kiss-o'-Death) 패킷을 보내는 옵션이다. <code>disable monitor</code>는 monlist가 쓰는 최근 클라이언트 목록 수집을 끄지만, restrict 줄에 <code>limited</code>가 있으면 ntpd가 빈도 제한을 하려고 목록 수집을 계속 켜 둔다. 이 예처럼 둘을 함께 쓰면 외부 질의를 실제로 막는 것은 <code>noquery</code>다(<a href="../../silgi/concepts/k19-major-vulns.html">실기편 K19</a>의 ntpd 설정과 같은 예).</p>
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
-<li>대표적인 반사·증폭 공격은 <strong>UDP</strong> 기반 서비스를 쓴다. TCP는 핸드셰이크 때문에 위조 출발지로 큰 응답을 끌어내기 어렵다. SYN/ACK 반사처럼 TCP를 쓰는 반사 기법도 보고되었지만, 시험은 UDP 서비스(DNS·NTP·Memcached 등)로 묻는다.</li>
-<li>DRDoS = 봇넷 + 반사 서버. 피해자에게 도착하는 패킷의 출발지 IP는 <strong>공격자(봇)가 아니라 반사 서버</strong>이다. 그 출발지들을 차단하면 정상 DNS 서버도 막힌다.</li>
+<li>대표적인 <strong>증폭</strong> 공격은 <strong>UDP</strong> 기반 서비스(DNS·NTP·Memcached 등)를 쓴다. TCP는 핸드셰이크 때문에 위조 출발지로 큰 응답을 끌어내기 어렵다. 다만 SYN/ACK 반사처럼 증폭이 작은 TCP 반사도 DRDoS이므로, "TCP로는 DRDoS가 불가능하다"는 보기는 틀린 말이다.</li>
+<li>DRDoS = 출발지 위조 + 반사 서버(봇넷은 선택). "DRDoS는 좀비 PC(Zombie)를 감염시켜 두지 않아도 정상 서버를 반사체로 써서 공격할 수 있다"는 보기는 옳다. 피해자에게 도착하는 패킷의 출발지 IP는 <strong>공격자(봇)가 아니라 반사 서버</strong>이다. 그 출발지들을 차단하면 정상 DNS 서버도 막힌다.</li>
 <li>포트 짝: DNS 53, NTP 123, SNMP 161, SSDP 1900, CharGen 19, Memcached 11211. NTP의 악용 명령은 monlist.</li>
 <li>증폭률 계산: 응답 ÷ 요청. 피해자 트래픽 = 공격자 송신량 × 증폭률(반사 서버가 여럿이어도 총량은 같다).</li>
 </ul>

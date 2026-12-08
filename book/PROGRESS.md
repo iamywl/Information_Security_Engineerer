@@ -92,7 +92,7 @@
 | 15 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | 원어 병기 4회 |
 | 16 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 17 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
-| 18 | 3종 완(qa d) | d(sweep) | 반영 d | r(Fable 재검수·반영, 신설 VLAN·STP 절 검수 w) | |
+| 18 | 3종 완(qa d) | d(sweep) | 반영 d | r(Fable 재검수·반영, 신설 절 검수·반영) | |
 | 19 | 3종 완(qa d) | d(sweep) | 반영 d | r(Fable 재검수·반영) | |
 | 20 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 21 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
@@ -226,6 +226,7 @@
 - [GLOSSARY] RMON·프로브·폴링 후보 (p4-fix-s22.md)
 - [GLOSSARY] HTTP 응답 분할·열린 리다이렉트·XPath 인젝션 후보. [원문 확인] KISA 보안약점 항목명 대응표(s23 지적 7 보류) (p4-fix-s23.md)
 - [해결 p4-leftovers.md] s31 개념편 1262행 CSAP 유형 IaaS·SaaS·DaaS → 현행 IaaS·SaaS·PaaS·복합(종전 유형은 경과조치) (p4-fix-ismsp.md)
-- [잔여] s19 7절 ntp.conf 예시를 k19 반영본(limited·disable monitor 단서)과 맞출지 (p4-fix-s19.md)
+- [해결 p4-fix-new-s18-s19.md] s19 7절 ntp.conf 예시를 k19 반영본(limited·disable monitor 단서)과 맞출지 (p4-fix-s19.md)
 - [실기 후보] VLAN 호핑이 실기 k07·k09에 없음 — 넣을지 검토 (p4-fix-s18.md)
 - [실기] k01 q02·q23 "관련 개념"에 다른 문항 내용 섞임, k02 q14 "disable만 쓰면 1점"과 항목 배점 불일치 (rescore-k01-k07.md)
+- [GLOSSARY] 누적 추가 후보(다음 일괄 확정 때): STP·BPDU 등 16개(p4-fix-new-s18-s19), s18 13행(p4-fix-s18), RMON·프로브·폴링, HTTP 응답 분할·열린 리다이렉트·XPath 인젝션, 패스워드/키 기반 KDF, 전자서명 비고

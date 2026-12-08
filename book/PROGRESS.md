@@ -6,31 +6,15 @@
 
 ## 현재 단계
 
-- **2026-12-08 현재**: 31장 전부 3종 완성. s26~s31은 집필→QA→Fable 검수→반영 완료(r). 1~31장 원어 병기·표기 정리(sweep) 완료. check_terms 누락 1666→208(대부분 오탐). index.html 재생성(31 sections). 커밋·푸시 완료(a7c2c60까지), 이후 섹션 단위로 자율 커밋·푸시(사용자 위임).
-- GLOSSARY 재검토 완료(1,451행, reports/glossary-recheck.md). 원고 치환 2절 적용 중(Sonnet) + check_terms 약어 풀이름 오탐 보완.
-- P3 진행 중: 1~25장 엄밀성 검수(Fable, 5장씩 병렬) → Opus 반영 → 커밋·푸시. 그다음 P4 전권 교차 검수.
-- **P3 완료(2026-12-08): s01~s25 전 장 엄밀성 검수·반영·커밋.** s01~s05는 Fable, s06~s25는 Opus 대체 검수.
-- **다음 P4(전권 교차 검수) 순서** — Fable 한도 초기화 후:
-  1. [d 2026-12-08] 법령·고시 원문 대조(Fable, reports/p4-law-check.md): 고시 제2026-9호 37곳 일치·오류 0, s14 부정확 2(W-08 60분·W-09 4개) → 반영 중(s14-p4fix), s15·s17·s30 보완 → 반영 중(p4-law-fix): 안전성 확보조치 기준 고시 제2026-9호(제5·6·8조, 망분리 100만 명) — s08·s17·s20·s30. KISA 상세가이드 2026판 기준값 — s14·s15·s17.
-  2. [d 2026-12-08] GLOSSARY 일괄 확정(Fable, reports/p4-glossary.md): 1,705행. → 2b 필기 원고 치환·병기 sweep 완료(누락 약 337→73, 잔여는 오탐·의도): 미결 [GLOSSARY] 줄 + 각 sNN-fix.md "GLOSSARY 추가 후보". 이후 check_terms 재실행·표기 반영(Sonnet).
-  3. 교차 일관성(Opus/Sonnet): TLS 1.3 PFS 서술, DMARC·OpenPGP 옛 번호, 변조 방지/부정 조작 불가, chattr=파일 속성(s15), 반환/리턴 주소, NIST IR 8547 일정.
-  4. [진행 2026-12-08] Opus 대체 검수 장 Fable 재검수: s06·s07·s18·s19·s22·s23 (reports/p4-rereview-sNN.md). 나머지 s08~s17·s20·s21·s24·s25는 위험 낮음으로 보류.
-  5. [완료 2026-12-08] 새로 쓴 큰 절 재검수: s18 DHCP 절, s23 CORS 절(reports/p4-new-sections-*.md). 남은 것: s19 575행 "위조 DHCP 서버" 표기 통일, GLOSSARY 후보 9개.
-  6. index.html 재생성, 최종 QA 일괄.
-- (이전) s01~s05 P3 완료·커밋. s06~s25 QA 완료(reports/sNN-qa.md: 공통 .deep 0개, 그림 겹침 s09·s19·s20·s22·s25, 괄호·병기 소수) → 반영 때 review+qa 함께.
-- **Fable 한도 소진(2026-12-08 02:00 UTC), 13:00 UTC(22:00 KST) 초기화.** s06~s10 검수 보고서는 `상태: 진행 중`으로 저장됨 — 재개 시 같은 보고서에서 이어서(에이전트 인계 규약). s11~s25 검수 미착수. Opus 반영(s01~s05)과 Sonnet 작업은 계속 가능.
-- 26~31장은 처음부터 REVISION.md 규칙(장 단위 원어 병기, 엄밀한 정의, `.deep` 심화)을 적용한다.
-- 1~25장의 원어 병기 보강은 Sonnet이 병행한다. 참고문헌·표준 인용·계보는 하지 않는다(사용자 결정).
-- 기출문제는 사용자가 따로 수집해 준다. 에이전트는 수집하지 않는다.
-
-다음 할 일(위에서부터):
-  1. GLOSSARY.tsv 초안 — 1~25장 개념편에서 용어 추출 (term-annotator ×3 병렬, Sonnet) — **d 2026-12-08** GLOSSARY.tsv 초안 1,129개(3개 초안 병합, reports/glossary-merge.md)
-  2. GLOSSARY 확정 — **d 2026-12-08** 1,049개 확정(reports/glossary-review.md: 통일 결정 2절, P2 원고 수정 위치 5절, 원고 의심 건 판정 6절)
-  3. s26 isms-governance 집필: 개념편 → 문제편 → 요약본 (section-author, Opus)
-  4. s26 검사(qa-checker) → 검수(academic-reviewer) → 반영 → 커밋
-  5. s27~s31 같은 순서. 법규(s30·s31)는 조문·시행일 검수를 Fable로 반드시
-  6. 병행: 1~25장 원어 병기 패스 — **d 2026-12-08 전 장 완료** (reports/sNN-terms.md)
-  7. GLOSSARY 보강 — **d 2026-12-08** 1,438행(reports/glossary-supplement.md) → 전권 표기 정리·신규 표제어 병기(Sonnet ×5, s01~s29; s30·s31은 반영 끝난 뒤) + tools/check_terms.py
+- **2026-12-08 P4 완료 — 필기 31장 + 실기 21장·부록 전부 집필·검수·반영·최종 QA 통과, 커밋·푸시.**
+  - 필기: s01~s05·s26~s31 Fable 검수, s06·s07·s18·s19·s22·s23 Fable 재검수·반영(신설 VLAN·STP 절 포함), 나머지 s08~s17·s20·s21·s24·s25는 Opus 대체 검수(위험 낮음으로 Fable 재검수 보류 — 여유 있을 때 후보).
+  - 실기: k01~k21 집필→QA→Fable 검수→반영, k99 부록(검수본 발췌), 색인(book/silgi/index.html)·책 첫 페이지(book/index.html). 642문항 배점 3·12·16점 통일, 채점 기준 합 = 만점.
+  - GLOSSARY 1,952행(P4-2·3·4), 전권 치환·병기 sweep 완료. 최종 QA(final-qa-*.md) 필수 위반 0 → 경미 항목 반영(final-fix-*.md).
+  - 원문 대조: ISMS-P 고시 별표 7·CSAP 고시(p4-ismsp-names.md), 법령(k21-review·p4-law-check), NVD CVE(k19), CISA 증폭 배수, RFC 9989·1858·9293, NIST IR 8547.
+- **남은 일(우선순위)**:
+  1. 3권(기출) — 사용자가 book/sources/에 기출을 넣어 주면 착수. 지금은 sample 1개뿐.
+  2. Opus 대체 검수 장(s08~s17·s20·s21·s24·s25) Fable 재검수 — 선택.
+  3. 미결 사항 중 "확인 필요"(기억 근거) 항목 원문 대조 — 아래 목록.
 
 ## 실기편 상태표 (book/silgi/, 2026-12-08 착수)
 

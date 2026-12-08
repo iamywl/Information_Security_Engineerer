@@ -199,7 +199,7 @@
 - [해결 p4-glossary-2] [GLOSSARY] 디인증(s21) vs 인증 해제(k08) — Deauthentication 표기 확정 (k08-review.md)
 - [교차] KISA 2026판 DBMS 분야 D-01~D-26(4분야), SQL Server 인증 모드 = D-16 — k05 7절 "가이드 밖" 서술 정정(k14 fix에 포함) (k14-review.md)
 - [해결: s23·s28, k18 남음] %b 규칙("200 0"→"-") 실제 위치: s23 개념 1693·1705, s23 문제 784, s28 개념 916·917, s28 문제 724·726, k18 개념 287 (k12-review.md)
-- [진행] 실기 배점 통일(단답 3·서술 12·실무 16, REVISION 결정) — 일괄 환산 중 (p4-audit.md)
+- [해결 rescore-k01-k07·k08-k14·k15-k21.md] 실기 배점 통일 642문항(자동 합계 검사 대기)
 - [결정 2026-12-08] 주표기 "공동 책임 모델"(이칭 책임 공유 모델·공유 책임 모델) — AWS·MS 한국어 공식 표기 근거(k15-review.md). GLOSSARY 9행·1524행 합치기, 필기 6곳(s26 개념·문제·요약, s29, s31 2곳) 치환은 P4 교차 정리에서
 - [범위] 필기 s25에 클라우드 보안 절 없음, 필기편에 제로 트러스트·SASE 없음 — 필기 SECTION 18·30 대응 보강 후보 (k15-write.md)
 - [해결 p4-glossary-2] [GLOSSARY] 1416행 비고 "경로 추적" 정리 여부 (k11-fix.md)
@@ -228,3 +228,4 @@
 - [잔여] s31 개념편 1262행 CSAP 유형 IaaS·SaaS·DaaS → 현행 IaaS·SaaS·PaaS·복합(종전 유형은 경과조치) (p4-fix-ismsp.md)
 - [잔여] s19 7절 ntp.conf 예시를 k19 반영본(limited·disable monitor 단서)과 맞출지 (p4-fix-s19.md)
 - [실기 후보] VLAN 호핑이 실기 k07·k09에 없음 — 넣을지 검토 (p4-fix-s18.md)
+- [실기] k01 q02·q23 "관련 개념"에 다른 문항 내용 섞임, k02 q14 "disable만 쓰면 1점"과 항목 배점 불일치 (rescore-k01-k07.md)

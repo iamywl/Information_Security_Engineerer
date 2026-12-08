@@ -69,7 +69,7 @@
 <rect class="bx" x="10" y="162" width="700" height="28" rx="6"/>
 <text class="t-c" x="360" y="181">하드웨어</text>
 </svg>
-<figcaption><b>그림 2</b> 아래에서 위로 하드웨어 → HAL → 마이크로커널 → 관리자 모듈 → 사용자 모드(User Mode).</figcaption>
+<figcaption><b>그림 2</b> 아래에서 위로 하드웨어 → HAL → 마이크로커널 → 관리자 모듈 → 사용자 모드(User Mode). "마이크로커널"은 교재 관용 이름이다(Microsoft는 "커널", NT 전체는 혼합형 커널). LPC는 비스타 이후 ALPC로 바뀌었다.</figcaption>
 </figure>
 
 <div class="tbl-wrap"><table>
@@ -155,7 +155,8 @@
 <div class="key"><strong>Pass the Hash(PtH, 해시 전달 공격)</strong>
 <ul>
 <li>훔친 NTLM(NT LAN Manager) 해시를 <b>깨지 않고 그대로</b> 인증에 쓴다. 패스워드를 복잡하게 해도 막지 못한다.</li>
-<li>대응: 서버마다 로컬 관리자 패스워드를 다르게, 관리자 계정의 일반 PC 로그온 금지, NTLM 제한(Kerberos 사용).</li>
+<li>대응: 서버마다 로컬 관리자 패스워드를 다르게, 관리자 계정의 일반 PC 로그온 금지, NTLM 제한(Kerberos 사용), LSA 보호(RunAsPPL)로 lsass 메모리 보호.</li>
+<li>현행: NTLM 전 버전은 2024년 폐기 예정 공지, NTLMv1은 윈도우 11 24H2·서버 2025에서 제거.</li>
 </ul></div>
 
 <h2>4. 계정과 SID</h2>
@@ -187,6 +188,7 @@
 <li>관리자에게 토큰 두 개(전체 / 걸러진 것)</li>
 <li>평소에는 걸러진 토큰으로 실행</li>
 <li>필요할 때만 동의 창으로 권한 상승(Privilege Escalation)</li>
+<li>보안 경계(Security Boundary)는 아니다: 우회 기법이 있고, 사용자가 동의한 악성코드(Malware)는 못 막는다</li>
 </ul></div>
 </div>
 
@@ -202,12 +204,12 @@
 <div class="key"><strong>널 세션</strong> <code>net use \\IP\IPC$ "" /user:""</code> — 빈 계정·빈 패스워드로 IPC$에 연결해 계정·공유 목록을 열거한다. 일반 공유는 권한에서 <b>Everyone 제거</b>.</div>
 
 <div class="tbl-wrap"><table>
-<thead><tr><th>루트 키</th><th>담는 내용</th><th>성격</th></tr></thead>
+<thead><tr><th>레지스트리(Registry) 루트 키</th><th>담는 내용</th><th>성격</th></tr></thead>
 <tbody>
 <tr><th>HKEY_CLASSES_ROOT</th><td>확장자 연결, COM 등록</td><td>HKLM\SOFTWARE\Classes에서 파생</td></tr>
 <tr><th>HKEY_CURRENT_USER</th><td>현재 로그온한 사용자 설정</td><td>HKU\(SID)에서 파생</td></tr>
 <tr><th>HKEY_LOCAL_MACHINE</th><td>컴퓨터 전체 설정, SAM·SECURITY·SOFTWARE·SYSTEM</td><td><b>원본</b></td></tr>
-<tr><th>HKEY_USERS</th><td>모든 사용자 프로필</td><td><b>원본</b></td></tr>
+<tr><th>HKEY_USERS</th><td>로드된 모든 사용자 하이브(로그온 중인 사용자·.DEFAULT·서비스 계정)</td><td><b>원본</b></td></tr>
 <tr><th>HKEY_CURRENT_CONFIG</th><td>현재 하드웨어 프로필</td><td>HKLM에서 파생</td></tr>
 </tbody>
 </table></div>
@@ -220,7 +222,7 @@
 <tr><th rowspan="4">계정 관리</th><td>Administrator 이름</td><td>추측하기 어려운 이름으로 변경</td></tr>
 <tr><td>Guest 계정</td><td>사용 안 함 (<code>net user guest /active:no</code>)</td></tr>
 <tr><td>계정 잠금(Account Lockout) 임계값</td><td><b>5회 이하</b> (0 = 잠그지 않음 = 취약)</td></tr>
-<tr><td>패스워드 정책</td><td>복잡성 사용 · 최소 길이 <b>8자 이상</b> · 최대 기간 <b>90일 이하</b> · 최소 기간 <b>1일 이상</b> · 해독 가능한 암호화 저장 <b>사용 안 함</b></td></tr>
+<tr><td>패스워드 정책</td><td>복잡성 사용 · 최소 길이 <b>8자 이상</b> · 최대 기간 <b>90일 이하</b>(0은 "만료 없음" → 취약) · 최소 기간 <b>1일 이상</b> · 해독 가능한 암호화 저장 <b>사용 안 함</b></td></tr>
 <tr><th>서비스 관리</th><td>불필요 서비스·공유, NetBIOS</td><td>기본 공유 제거, Everyone 권한 제거, 「NetBIOS over TCP/IP 사용 안 함」</td></tr>
 <tr><th>패치 관리</th><td>보안 업데이트</td><td>최신 패치 적용, 정기 적용 절차 수립</td></tr>
 <tr><th>로그 관리</th><td>감사 정책, 로그 검토</td><td>필요한 항목의 성공·실패 감사 설정, 정기 검토와 보관</td></tr>
@@ -239,7 +241,7 @@
 <div class="card"><h4>이벤트 ID</h4><ul>
 <li><b>4624</b> 로그온 성공 · <b>4625</b> 실패</li>
 <li><b>4634</b> 로그오프</li>
-<li><b>4672</b> 특수 권한 할당(관리자급 로그온)</li>
+<li><b>4672</b> 특수 권한 할당(관리자급 로그온). 로그온 범주 이벤트, 특권 사용(4673·4674)과 구별</li>
 <li><b>4720</b> 사용자 계정 생성</li>
 </ul></div>
 <div class="card"><h4>로그온 유형</h4><ul>
@@ -294,6 +296,6 @@
 <div class="trap"><strong>7. LM은 MD4?</strong>LM은 DES, NTLM이 MD4다. 안전성은 LM &lt; NTLM &lt; NTLMv2.</div>
 <div class="trap"><strong>8. Pass the Hash는 복잡한 패스워드로 방어?</strong>해시를 깨지 않으므로 패스워드 강도와 무관하다. 해시가 통하는 범위를 줄여야 한다.</div>
 <div class="trap"><strong>9. 4624와 4625, 4672와 4720 뒤바꾸기</strong>4624 성공, 4625 실패, 4634 로그오프, 4672 특수 권한, 4720 계정 생성. 로그온 유형 3은 네트워크, 10이 원격 데스크톱이다.</div>
-<div class="trap"><strong>10. HKU와 HKCU, net session과 net use</strong>HKU = 모든 사용자, HKCU = 현재 사용자. net session = 들어온 연결, net use = 나간 연결. 계정 잠금 임계값 0은 "가장 엄격"이 아니라 "잠그지 않음"이다.</div>
+<div class="trap"><strong>10. HKU와 HKCU, net session과 net use</strong>HKU = 로드된 모든 사용자 하이브(교재 표현은 "모든 사용자"), HKCU = 그중 현재 사용자. net session = 들어온 연결, net use = 나간 연결. 계정 잠금 임계값 0은 "가장 엄격"이 아니라 "잠그지 않음"이다.</div>
 </body>
 </html>

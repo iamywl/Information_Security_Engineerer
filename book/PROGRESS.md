@@ -42,13 +42,13 @@
 | k04 | d | d | d | d → w 반영 | 155KB |
 | k05 | d | d | d | r | 141KB |
 | k06 | d | d | d | r | 154KB |
-| k07 | w | w | - | - | 집필 중 |
+| k07 | d | d | w | w | 160KB |
 | k08 | d | d | d | d → w 반영 | 151KB |
 | k09 | d | d | d | w | 169KB |
 | k10 | d | d | d | d → w 반영 | 141KB, hot 16개 많음 |
 | k11 | d | d | d | d → w 반영 | 127KB |
-| k12 | w | w | - | - | 집필 중 |
-| k13 | d | d | d | w | 151KB |
+| k12 | d | d | w | w | 174KB |
+| k13 | d | d | d | d → w 반영 | 151KB |
 | k14 | d | d | d | d → w 반영 | 148KB |
 | k15 | - | - | - | - | |
 | k16 | - | - | - | - | |
@@ -198,3 +198,4 @@
 - [P4 범위 보강 재검수 대기] s16(리버스 엔지니어링·자원 고갈), s21, s22, s24, s25 신설 절 — 보강 끝나면 Fable 1회로 묶어 검수. 확인 필요: 저작권법 역분석 조항, root nproc 한도 (s16-scope.md)
 - [GLOSSARY] 디인증(s21) vs 인증 해제(k08) — Deauthentication 표기 확정 (k08-review.md)
 - [교차] KISA 2026판 DBMS 분야 D-01~D-26(4분야), SQL Server 인증 모드 = D-16 — k05 7절 "가이드 밖" 서술 정정(k14 fix에 포함) (k14-review.md)
+- [필기 정정 후보] s22·s23 예시 로그의 "200 0"·"302 0"은 %b 규칙상 "-" (k12-write.md)

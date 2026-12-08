@@ -46,7 +46,7 @@
 | k08 | d | d | d | w | 151KB |
 | k09 | d | d | d | w | 169KB |
 | k10 | d | d | d | d → w 반영 | 141KB, hot 16개 많음 |
-| k11 | d | d | d | w | 127KB |
+| k11 | d | d | d | d → w 반영 | 127KB |
 | k12 | w | w | - | - | 집필 중 |
 | k13 | d | d | d | w | 151KB |
 | k14 | d | d | d | w | 148KB |

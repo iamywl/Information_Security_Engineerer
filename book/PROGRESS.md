@@ -36,7 +36,7 @@
 
 | KNN | 개념(실습)편 | 문제편 | QA | 검수 | 비고 |
 |---|---|---|---|---|---|
-| k01 | w | w | - | - | 집필 중 |
+| k01 | d | d | w | w | 138KB |
 | k02 | w | w | - | - | 집필 중 |
 | k03 | d | d | d | w | |
 | k04 | w | w | - | - | 집필 중 |
@@ -187,3 +187,4 @@
 - [방향 확정 2026-12-08] 필기 → book/pilgi/, 실기 → book/silgi/(OUTLINE 21장+부록, AUTHORING-silgi). 병렬 적극 활용. 원래 기록: 사용자: 필기/실기 분리 + 기출문제 반영 요청. 실기 목차(6 PART·18 SECTION + 문제편 6영역·부록 명령어 요약)를 받음. 현재 원고 키워드 대조 결과 실기 공백: Shellshock 0, SecaaS 0, 검색엔진 노출(robots.txt) 0, DRDoS 용어 0, 그 밖에 SNMP·라우터 보안·nessus·chkrootkit·침해사고 시나리오·MySQL 점검은 얕음. 기출은 CLAUDE.md 규칙대로 사용자가 book/sources/에 넣으면 분석(외부 사이트 수집 안 함). 구성안 확정 대기.
 - [범위] 필기·실기 출제 범위 기준표는 에이전트 정의(section-author·academic-reviewer·qa-checker)에 하드코딩. 공백: 리버스 엔지니어링(s16), 모바일 보안·WAP·RFID·기기 인증(s21), AI 보안(s25), 클라우드컴퓨팅법(s31), 자바 보안(s24) — P4에서 해당 장 보강
 - [실기] 그림 번호·페이지 머리 형식이 장마다 다름 — 규칙 확정(AUTHORING-silgi "번호·머리 형식"), 전 장 집필 후 일괄 정리 (k03-qa.md)
+- [필기 정정 후보] s14 WMIC 서술 (k01-write.md)

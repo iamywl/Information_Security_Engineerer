@@ -216,7 +216,7 @@
 - [색인] pilgi/build_index.py: 머리글 "필기·실기 3권 세트" → "필기편", 책 첫 페이지(../index.html) 링크 추가. k99 11.2절 AIDE LOG 그룹(+sha256) 항목 추가 여부 (silgi-finish.md)
 - [해결 sweep3-*.md] [P4-3] GLOSSARY 1,705→1,912행, 원고 치환·병기 sweep 완료. 부록 k99는 병기 대상 제외(REVISION 결정).
 - [GLOSSARY] 전자서명 행 비고(법적 전자서명 vs 디지털 서명 구분) 비어 있음 — s31 4곳 판단 근거 (sweep3-s16-s31.md)
-- [해결 p4-ismsp-names.md, 반영 중] ISMS-P 항목명 2.2.4·2.3.2·2.3.4(s29·k20 기억 근거) — 인증 고시 별표 7 원문으로 확인 필요. CSAP 등급별 국내 소재 요건 (p4-pilgi-fix-s14-s29.md)
+- [해결 p4-ismsp-names.md, p4-fix-ismsp.md] ISMS-P 항목명 2.2.4·2.3.2·2.3.4(s29·k20 기억 근거) — 인증 고시 별표 7 원문으로 확인 필요. CSAP 등급별 국내 소재 요건 (p4-pilgi-fix-s14-s29.md)
 - [해결 cross-p4-fix.md (s23은 p4-fix-s23)] Nikto UA: 브라우저 문자열은 2.5.0 판만 해당(master는 다시 Nikto 형식), 2.1.x UA에 `(Test:…)` 꼬리 — s17·s23·k12·k17·k99 "2.5.0부터" 표현 정정 (p4-rereview-s23.md)
 - [해결 p4-fix-s22, cross-p4-fix] DNS 루트 KSK 두 번째 교체(2026-10-11, IANA) — s22 외 k09 등 다른 장 확인 (p4-rereview-s22.md)
 - [잔여] "인증 기관" 띄어쓰기 3곳(vol1 s25 73, vol2 s01 445, s25 450), vol3 sample-symmetric "nonce" 11곳, s30P 803 "변조 방지" 병기, k03 q10 채점 기준 없음 (p4-audit.md)
@@ -225,3 +225,4 @@
 - [GLOSSARY] 패스워드 기반 KDF·키 기반 KDF 후보, HKDF 첫 장 s21→s07 (p4-fix-s07.md)
 - [GLOSSARY] RMON·프로브·폴링 후보 (p4-fix-s22.md)
 - [GLOSSARY] HTTP 응답 분할·열린 리다이렉트·XPath 인젝션 후보. [원문 확인] KISA 보안약점 항목명 대응표(s23 지적 7 보류) (p4-fix-s23.md)
+- [잔여] s31 개념편 1262행 CSAP 유형 IaaS·SaaS·DaaS → 현행 IaaS·SaaS·PaaS·복합(종전 유형은 경과조치) (p4-fix-ismsp.md)

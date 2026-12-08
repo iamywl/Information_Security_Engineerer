@@ -188,3 +188,4 @@
 - [범위] 필기·실기 출제 범위 기준표는 에이전트 정의(section-author·academic-reviewer·qa-checker)에 하드코딩. 공백: 리버스 엔지니어링(s16), 모바일 보안·WAP·RFID·기기 인증(s21), AI 보안(s25), 클라우드컴퓨팅법(s31), 자바 보안(s24) — P4에서 해당 장 보강
 - [실기] 그림 번호·페이지 머리 형식이 장마다 다름 — 규칙 확정(AUTHORING-silgi "번호·머리 형식"), 전 장 집필 후 일괄 정리 (k03-qa.md)
 - [필기 정정 후보] s14 WMIC 서술 (k01-write.md)
+- [GLOSSARY] DORA 행 원어 칸 정리 필요("Discover, Offer, Request, Ack, DORA") (p4-sweep-s13-s18.md)

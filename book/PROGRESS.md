@@ -195,7 +195,7 @@
 - [필기·실기 정정 결정] PROMISC: k07 검수 실측 — libpcap으로 켠 무차별 모드는 ip link의 PROMISC 플래그로 안 보이고 `ip -d link`의 promiscuity 카운터만 오른다. s18 개념편 12절·k06 서술을 이 구체 사실로(P4 교차 정리) (k06-review.md, k07-review.md)
 - [필기 정정 후보] s14 2658행 W-42 인용에 "서버 2008 이후 덮어쓰기 날짜 지정 불가" 단서 (k05-fix.md)
 - [범위] 필기 s22에 SNMP 서술 없음(필기 SECTION 24 네트워크 관리) → s22 범위 보강 진행 (k10-review.md). [교차] U-58 판정 해석 k04·k10 통일
-- [P4 범위 보강 검수 완료 → 반영 중(p4-scope-review.md, 오류 0)] s16(리버스 엔지니어링·자원 고갈), s21(WAP·RFID·모바일), s22(SNMP, 진행 중), s24(자바 보안), s25(AI 보안) 신설 절. 확인 필요: 보안 관리자 JDK 24 비활성 — 보강 끝나면 Fable 1회로 묶어 검수. 확인 필요: 저작권법 역분석 조항, root nproc 한도 (s16-scope.md)
+- [해결 P4 범위 보강 반영 완료(p4-scope-fix.md)] s16(리버스 엔지니어링·자원 고갈), s21(WAP·RFID·모바일), s22(SNMP, 진행 중), s24(자바 보안), s25(AI 보안) 신설 절. 확인 필요: 보안 관리자 JDK 24 비활성 — 보강 끝나면 Fable 1회로 묶어 검수. 확인 필요: 저작권법 역분석 조항, root nproc 한도 (s16-scope.md)
 - [GLOSSARY] 디인증(s21) vs 인증 해제(k08) — Deauthentication 표기 확정 (k08-review.md)
 - [교차] KISA 2026판 DBMS 분야 D-01~D-26(4분야), SQL Server 인증 모드 = D-16 — k05 7절 "가이드 밖" 서술 정정(k14 fix에 포함) (k14-review.md)
 - [해결: s23·s28, k18 남음] %b 규칙("200 0"→"-") 실제 위치: s23 개념 1693·1705, s23 문제 784, s28 개념 916·917, s28 문제 724·726, k18 개념 287 (k12-review.md)
@@ -207,3 +207,4 @@
 - [k07-fix] PROMISC "나타나지 않을 수 있다"→"나타나지 않는다"로 k07에서 단정 — k06·s18도 맞출지 판단 필요. GLOSSARY 후보: Hulk DoS, Hash DoS, Slow HTTP Header/POST/Read DoS (k07-fix.md)
 - [필기 정정 후보] s17: Tripwire ReadOnly 마스크 "모두 본다" 오류, Tripwire SHA-2 선택지 서술, chkrootkit 출력 문구 (k17-write.md)
 - [실기 교차] k01에서 k18(침해사고 시나리오)로 가는 링크 없음 — 일괄 정리 때 1줄 추가 후보 (k18-qa.md)
+- [GLOSSARY] SSP 약어 충돌(Secure Simple Pairing / Stack Smashing Protector) (p4-scope-fix.md). [필기 정정 후보] s29 그림 29-33 "국내 소재" 표현 (k15-fix.md)

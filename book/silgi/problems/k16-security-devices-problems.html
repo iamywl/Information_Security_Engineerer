@@ -10,7 +10,7 @@
 
 <p class="book-head">실기편 · PART 4 침해사고 분석 및 대응 · K16</p>
 <h1>보안장비 운영 — 문제편</h1>
-<p class="lead">단답형 18문제, 서술형 7문제, 실무형 5문제. 모든 문제에 모범답안·채점 기준·해설을 붙였다. 단답형은 인정 답안을 함께 적었다. 개념은 <a href="../concepts/k16-security-devices.html">K16 개념(실습)편</a>을, 원리는 <a href="../../pilgi/vol2-concepts/s20-network-security-devices-concept.html">필기 SECTION 20</a>을 본다. Snort는 2.9 문법, iptables는 iptables(8)·iptables-extensions(8) 문법을 기준으로 한다. 따로 말하지 않으면 HTTP(HyperText Transfer Protocol) 서버용 변수 HTTP_SERVERS·HTTP_PORTS와 HOME_NET·EXTERNAL_NET 변수가 snort.conf에 정의되어 있고, http_inspect 전처리기(Preprocessor)가 켜져 있다고 가정한다. 바이트 위치는 0부터 센다.</p>
+<p class="lead">단답형 18문제, 서술형 7문제, 실무형 5문제. 모든 문제에 모범답안·채점 기준·해설을 붙였다. 단답형은 다르게 써도 맞는 답이 있으면 인정 답안을 함께 적었다. 개념은 <a href="../concepts/k16-security-devices.html">K16 개념(실습)편</a>을, 원리는 <a href="../../pilgi/vol2-concepts/s20-network-security-devices-concept.html">필기 SECTION 20</a>을 본다. Snort는 2.9 문법, iptables는 iptables(8)·iptables-extensions(8) 문법을 기준으로 한다. 따로 말하지 않으면 HTTP(HyperText Transfer Protocol) 서버용 변수 HTTP_SERVERS·HTTP_PORTS와 HOME_NET·EXTERNAL_NET 변수가 snort.conf에 정의되어 있고, http_inspect 전처리기(Preprocessor)가 켜져 있다고 가정한다. 바이트 위치는 0부터 센다.</p>
 
 <nav class="toc">
 <strong>순서</strong>
@@ -106,6 +106,7 @@
 <div class="write-lines"></div>
 <details class="ans"><summary>모범답안과 해설</summary>
 <p><span class="ans-key">모범답안</span> <code>threshold:type both, track by_src, count 10, seconds 60;</code></p>
+<p>인정 답안: type·track·count·seconds 네 인자의 순서를 바꿔 쓴 것(쉼표로 구분하면 순서는 상관없다).</p>
 <p>채점 기준: type both 40%, track by_src 20%, count 10 20%, seconds 60 20%. type threshold(10번째마다)나 limit(앞 10개)를 쓰면 type 점수 0.</p>
 <p>해설: limit는 처음 N개만, threshold는 N번째마다, both는 N번째에 한 번만 경보한다. "N번 이상이면 한 번"은 both다. 무차별 대입(Brute Force)처럼 횟수 자체가 공격의 증거일 때 쓴다. Snort 2.9는 룰 안 threshold 대신 detection_filter와 설정 파일의 event_filter를 권장하지만, 시험은 threshold 세 유형을 자주 묻는다.</p>
 </details>
@@ -142,7 +143,7 @@
 <details class="ans"><summary>모범답안과 해설</summary>
 <p><span class="ans-key">모범답안</span> 인코딩 원문: http_raw_uri, 디코딩된 값: http_uri</p>
 <p>채점 기준: 각 50%.</p>
-<p>해설: http_inspect 전처리기는 URI를 % 디코딩·경로 정리한 정규화 버퍼(http_uri)와 보낸 그대로의 버퍼(http_raw_uri)로 나눈다. 인코딩 우회를 잡으려면 정규화 버퍼를 보고, "정상 클라이언트는 이 부분을 인코딩할 이유가 없다"처럼 인코딩 자체를 이상 징후로 볼 때는 원문 버퍼를 본다. 경로 조작(Path Traversal)은 <a href="../concepts/k11-web-app-vuln.html">K11</a>에서 다룬다.</p>
+<p>해설: http_inspect 전처리기는 URI를 % 디코딩·경로 정리한 정규화 버퍼(http_uri)와 보낸 그대로의 버퍼(http_raw_uri)로 나눈다. 인코딩 우회를 잡으려면 정규화 버퍼를 보고, "정상 클라이언트는 이 부분을 인코딩할 이유가 없다"처럼 인코딩 자체를 이상 징후로 볼 때는 원문 버퍼를 본다. 이 요청의 <code>../</code>는 <code>?</code> 뒤 매개변수 값에 있으므로 디코딩된 http_uri 버퍼에 그대로 남는다. 반면 경로 부분에 넣은 <code>../</code>(예: <code>/a/../../etc/passwd</code>)는 http_inspect의 디렉터리 정규화로 정리되어 http_uri에 남지 않으므로, 그런 요청은 http_raw_uri나 버퍼 수식어 없는 content로 찾는다. 경로 조작(Path Traversal)은 <a href="../concepts/k11-web-app-vuln.html">K11</a>에서 다룬다.</p>
 </details>
 </section>
 
@@ -176,6 +177,7 @@
 <div class="write-lines"></div>
 <details class="ans"><summary>모범답안과 해설</summary>
 <p><span class="ans-key">모범답안</span> <code>iptables -A INPUT -p tcp --dport 23 -j REJECT --reject-with tcp-reset</code></p>
+<p>인정 답안: <code>--dport</code> 대신 긴 형식 <code>--destination-port</code>. <code>-I INPUT</code>은 체인 맨 앞에 넣으므로 "끝에 추가" 조건에 맞지 않는다.</p>
 <p>채점 기준: <code>-p tcp --dport 23</code> 40%, <code>-j REJECT</code> 30%, <code>--reject-with tcp-reset</code> 30%. 옵션 없이 REJECT만 쓰면 기본값인 ICMP(Internet Control Message Protocol) 포트 도달 불가(Port Unreachable)가 가므로 마지막 30% 감점.</p>
 <p>해설: DROP은 아무 응답 없이 버려 상대가 응답 대기 시간이 끝날 때까지 기다리게 하고, REJECT는 거부 사실을 알린다. 외부 공격자에게는 정보를 덜 주는 DROP을, 내부 사용자에게는 빠른 실패를 알리는 REJECT를 쓰는 경우가 많다. <code>--dport</code>는 <code>-p tcp</code> 없이 쓸 수 없다.</p>
 </details>
@@ -444,7 +446,7 @@ num   pkts bytes target     prot opt in     out     source               destina
 <li>(예) 198.51.100.23 차단(방화벽·IPS), download.php의 파일 경로 입력 검증(허용 목록[Allowlist]·경로 정규화 후 기준 폴더 확인) 등 취약점 조치, /etc/passwd 유출에 따른 계정 점검과 같은 취약점으로 다른 파일(설정 파일·키) 유출 여부 조사, 웹 로그 전체에서 같은 패턴 검색, WAF 룰 적용.</li>
 </ol>
 <p>채점 기준: (1) 30%(IP 10, 근거 각 10), (2) 20%, (3) 20%, (4) 30%(조치당 10).</p>
-<p>해설: 요청 룰의 경보는 "시도", 응답 룰의 경보는 "결과"다. 둘이 같은 세션에서 짝지어 나오고 서버 로그가 200으로 응답했다면 성공으로 판단한다. 첫 요청은 <code>%2f</code>로 인코딩했지만 IDS는 정규화된 URI를 보는 룰이라 탐지했다. 경로 조작(Path Traversal)과 다운로드 취약점의 조치는 <a href="../concepts/k11-web-app-vuln.html">K11</a>을 본다.</p>
+<p>해설: 요청 룰의 경보는 "시도", 응답 룰의 경보는 "결과"다. 둘이 같은 세션에서 짝지어 나오고 서버 로그가 200으로 응답했다면 성공으로 판단한다. 첫 요청은 <code>%2f</code>로 인코딩했지만 IDS는 % 디코딩된 URI를 보는 룰이고, <code>../</code>가 <code>?</code> 뒤 매개변수 값에 있어 디렉터리 정규화로 지워지지 않으므로 탐지했다. 경로 조작(Path Traversal)과 다운로드 취약점의 조치는 <a href="../concepts/k11-web-app-vuln.html">K11</a>을 본다.</p>
 </details>
 </section>
 

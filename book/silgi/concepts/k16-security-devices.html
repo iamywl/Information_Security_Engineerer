@@ -152,7 +152,7 @@
 <li>설정 검사 모드. snort.conf와 그 안에서 include한 룰 파일을 모두 읽어 문법 오류가 없으면 성공 메시지를 내고 끝난다. 룰을 고친 뒤 재시작하기 전에 반드시 돌린다(depth가 패턴보다 짧은 룰 같은 오류가 여기서 걸린다).</li>
 <li>NIDS 모드. <code>-c</code>로 설정 파일을 주면 탐지가 켜진다. <code>-A fast</code>는 경보를 한 줄 형식으로, <code>-l</code> 폴더의 <code>alert</code> 파일에 쓴다. <code>-D</code>는 데몬(백그라운드)으로 띄운다.</li>
 <li>저장된 패킷 파일(<code>-r</code>)을 룰로 다시 검사한다. <code>-A console</code>은 경보를 화면에, <code>-q</code>는 시작 배너와 통계를 생략한다. 침해사고(Security Incident) 분석에서 새 룰을 만들어 과거 트래픽에 돌려 볼 때 쓴다.</li>
-<li>인라인(IPS) 모드. <code>-Q</code>와 인라인을 지원하는 DAQ 모듈(여기서는 afpacket)로 두 인터페이스 eth0·eth1을 다리처럼 잇는다. 이 모드에서만 drop·reject·sdrop 룰이 실제로 패킷을 막는다.</li>
+<li>인라인(IPS) 모드. <code>-Q</code>와 인라인을 지원하는 DAQ 모듈(여기서는 afpacket)로 두 인터페이스 eth0·eth1을 다리처럼 잇는다. 이 모드에서만 drop·reject·sdrop 룰이 원본 패킷을 실제로 버린다.</li>
 </ol>
 
 <div class="tbl-wrap"><table>
@@ -226,7 +226,7 @@
 <ul>
 <li><code>-A fast</code>는 탐지 방식이 아니라 <strong>경보 출력 형식</strong>이다. 탐지를 켜는 것은 <code>-c</code>다.</li>
 <li><code>-l</code>은 로그 폴더, <code>-L</code>은 바이너리 로그 파일 이름이다. 대소문자를 바꿔 쓰지 않는다.</li>
-<li>HOME_NET을 <code>any</code>로 두고 EXTERNAL_NET을 <code>!$HOME_NET</code>으로 두면 "any가 아닌 주소"라는 빈 집합이 되어 설정 오류가 나거나 외부발 룰이 의도대로 동작하지 않는다. 내부 대역을 정확히 적는다.</li>
+<li>HOME_NET을 <code>any</code>로 두고 EXTERNAL_NET을 <code>!$HOME_NET</code>으로 두면 EXTERNAL_NET이 <code>!any</code>가 되는데, Snort는 <code>!any</code>를 허용하지 않으므로 설정을 읽다가 오류로 멈춘다. 내부 대역을 정확히 적거나, HOME_NET이 any면 EXTERNAL_NET도 any로 둔다.</li>
 </ul></div>
 
 <div class="deep"><strong>심화 — Snort 3과의 차이</strong>
@@ -431,7 +431,7 @@ content:"say \"hi\"\; ok";                  큰따옴표·세미콜론·역슬�
 <p>distance만 쓰고 within을 생략하면 "앞 content 뒤 어딘가"라는 순서 조건만 남는다. <code>distance:0;</code>은 "앞 content 바로 뒤부터 끝까지"라는 뜻으로, 두 문자열의 순서를 강제할 때 쓴다. distance에는 음수도 쓸 수 있어, 앞 일치 위치보다 뒤로 돌아가 찾게 할 수 있다.</p>
 
 <div class="deep"><strong>심화 — 앞 content가 여러 번 나오면</strong>
-<p>P2를 "USER guest USER admin"으로 바꾸면 첫 USER(0~3) 기준으로는 실패하지만, Snort 2.9는 상대 위치 옵션이 실패하면 앞 content의 다음 출현 위치(11~14)를 찾아 다시 시도한다. 두 번째 USER의 끝 다음 위치 15 + 1 = 16부터 8바이트 창(16~23)에 admin(16~20)이 들어오므로 일치한다. 이 되돌아가 다시 찾기(재귀 검색)는 정해진 횟수 제한 안에서 이루어진다. 수험에서는 "첫 일치 기준"으로 계산하는 문제가 대부분이지만, 실무에서 "왜 이 패킷이 맞았나"를 따질 때는 이 동작을 기억해 둔다.</p></div>
+<p>P2를 "USER guest USER admin"으로 바꾸면 첫 USER(0~3) 기준으로는 실패하지만, Snort 2.9는 상대 위치 옵션이 실패하면 앞 content의 다음 출현 위치(11~14)를 찾아 다시 시도한다. 두 번째 USER의 끝 다음 위치 15 + 1 = 16부터 8바이트 창(16~23)에 admin(16~20)이 들어오므로 일치한다. 이렇게 되돌아가 다시 찾는 것을 재귀 검색이라 한다. 수험에서는 "첫 일치 기준"으로 계산하는 문제가 대부분이지만, 실무에서 "왜 이 패킷이 맞았나"를 따질 때는 이 동작을 기억해 둔다.</p></div>
 
 <h3>4.4 HTTP 버퍼 수식어</h3>
 
@@ -468,7 +468,7 @@ content:"say \"hi\"\; ok";                  큰따옴표·세미콜론·역슬�
 <thead><tr><th>수식어</th><th>찾는 곳</th><th>쓰임 예</th></tr></thead>
 <tbody>
 <tr><td><code>http_method</code></td><td>요청 메서드</td><td><code>content:"PUT"; http_method;</code> 파일 업로드 메서드 탐지</td></tr>
-<tr><td><code>http_uri</code></td><td>정규화된 URI(% 디코딩, 경로 정리)</td><td><code>content:"../"; http_uri;</code> 경로 조작(Path Traversal)</td></tr>
+<tr><td><code>http_uri</code></td><td>정규화된 URI(% 디코딩, 경로 정리)</td><td><code>content:"../"; http_uri;</code> 매개변수 값에 넣은 경로 조작(Path Traversal)</td></tr>
 <tr><td><code>http_raw_uri</code></td><td>정규화 전 URI</td><td><code>content:"%2e%2e"; nocase; http_raw_uri;</code> 인코딩 자체를 탐지</td></tr>
 <tr><td><code>http_header</code></td><td>요청·응답 헤더(정규화)</td><td><code>content:"sqlmap"; nocase; http_header;</code> 자동화 도구의 User-Agent</td></tr>
 <tr><td><code>http_cookie</code></td><td>Cookie 헤더 값</td><td>쿠키를 이용한 인젝션</td></tr>
@@ -513,8 +513,10 @@ content:"say \"hi\"\; ok";                  큰따옴표·세미콜론·역슬�
 <ul>
 <li><code>content:"passwd"; nocase; http_uri;</code>: URI에 passwd가 없는 요청은 여기서 바로 탈락한다. 빠른 1차 선별.</li>
 <li><code>(\.\.\/){2,}</code>: "../"가 두 번 이상 연속. 점과 슬래시는 정규식 특수 문자이므로 역슬래시로 이스케이프한다.</li>
-<li><code>etc\/passwd</code> 뒤의 <code>/Ui</code>: 정규화 URI에서 대소문자 무관하게 찾는다. http_uri 버퍼는 % 인코딩이 풀린 값이므로 <code>%2e%2e%2f</code>로 감싼 요청도 잡힌다.</li>
+<li><code>etc\/passwd</code> 뒤의 <code>/Ui</code>: 정규화 URI에서 대소문자 무관하게 찾는다. http_uri 버퍼는 % 인코딩이 풀린 값이므로 <code>%2e%2e%2f</code>로 감싼 요청도 같은 문자열로 비교된다.</li>
 </ul>
+
+<p>단, http_inspect는 URI의 경로 부분에 있는 <code>../</code>를 디렉터리 정규화로 정리해 없앤다. <code>/a/../../etc/passwd</code>처럼 경로에 넣은 이동 문자열은 http_uri 버퍼에 남지 않으므로, 이 룰이 잡는 것은 <code>?</code> 뒤 매개변수 값에 넣은 <code>../</code>다(예: <code>/view.php?file=../../etc/passwd</code>). 경로 부분의 <code>../</code> 자체를 잡으려면 버퍼 수식어 없는 content나 <code>http_raw_uri</code>를 쓴다.</p>
 
 <div class="tip"><strong>답안 쓰는 법 — 페이로드 옵션 빈칸</strong>
 "대소문자 구분 없이" → <code>nocase</code>, "처음 N바이트 안에서" → <code>depth:N</code>, "N바이트 이후부터" → <code>offset:N</code>, "앞 문자열 뒤 N바이트 이내" → <code>within:N</code>, "앞 문자열에서 N바이트 떨어진 곳부터" → <code>distance:N</code>, "URI에서" → <code>http_uri</code>, "16진수 바이트" → <code>|..|</code>. 계산형은 창의 시작과 끝 바이트 번호를 적고 문자열의 시작·끝과 비교해 근거를 쓴다.</div>
@@ -609,7 +611,7 @@ content:"say \"hi\"\; ok";                  큰따옴표·세미콜론·역슬�
 <div class="tbl-wrap"><table>
 <thead><tr><th>옵션</th><th>예</th><th>뜻과 쓰임</th></tr></thead>
 <tbody>
-<tr><td><code>dsize</code></td><td><code>dsize:&gt;800;</code>, <code>dsize:0;</code></td><td>페이로드 크기(헤더 제외). 큰 ICMP, 데이터 없는 패킷. 재조립된 스트림에는 적용되지 않고 개별 패킷 크기를 본다</td></tr>
+<tr><td><code>dsize</code></td><td><code>dsize:&gt;800;</code>, <code>dsize:0;</code></td><td>페이로드 크기(헤더 제외). 큰 ICMP, 데이터 없는 패킷. 개별 패킷 크기를 본다. 재조립된 스트림 패킷에는 크기와 관계없이 맞지 않는다(프로토콜 인식 플러시[PAF, Protocol Aware Flushing]가 메시지 시작으로 표시한 경우는 예외)</td></tr>
 <tr><td><code>itype</code>, <code>icode</code></td><td><code>itype:8;</code>, <code>itype:3; icode:3;</code></td><td>ICMP 유형·코드. 0 Echo Reply, 3 Destination Unreachable(코드 3 = 포트 도달 불가[Port Unreachable]), 5 Redirect, 8 Echo Request, 11 Time Exceeded</td></tr>
 <tr><td><code>ttl</code></td><td><code>ttl:&lt;5;</code></td><td>IP TTL 값 비교. traceroute류·TTL 조작 회피 탐지</td></tr>
 <tr><td><code>sameip</code></td><td><code>sameip;</code></td><td>출발지 IP = 목적지 IP. 랜드 공격(Land Attack)</td></tr>
@@ -623,13 +625,13 @@ content:"say \"hi\"\; ok";                  큰따옴표·세미콜론·역슬�
 2 alert tcp $EXTERNAL_NET any -&gt; $HOME_NET any (msg:"SCAN NULL"; flow:stateless; flags:0; ack:0; classtype:attempted-recon; sid:1000202; rev:1;)
 3 alert tcp $EXTERNAL_NET any -&gt; $HOME_NET any (msg:"SCAN SYN FIN"; flow:stateless; flags:SF,CE; classtype:attempted-recon; sid:1000203; rev:1;)
 4 alert ip any any -&gt; $HOME_NET any (msg:"DOS LAND attack"; sameip; classtype:attempted-dos; sid:1000204; rev:1;)
-5 alert udp $EXTERNAL_NET any -&gt; $HOME_NET any (msg:"Tiny fragment"; fragbits:M+; dsize:&lt;24; classtype:bad-unknown; sid:1000205; rev:1;)</code></pre>
+5 alert ip $EXTERNAL_NET any -&gt; $HOME_NET any (msg:"Tiny fragment"; fragbits:M; dsize:&lt;25; classtype:bad-unknown; sid:1000205; rev:1;)</code></pre>
 <ol class="steps">
 <li>외부에서 오는 Echo Request(유형 8) 가운데 데이터가 1,000바이트를 넘는 것. 평범한 ping의 데이터는 수십 바이트다.</li>
 <li>플래그가 하나도 없는 TCP 패킷(NULL 스캔). 세션과 무관하게 오는 패킷이므로 stateless, ACK 번호 필드가 0인 조건(<code>ack:0</code>)으로 범위를 더 좁혔다.</li>
 <li>SYN과 FIN이 함께 켜진 패킷. 정상 TCP에서는 생기지 않는 조합이다. ECN 비트는 무시한다.</li>
 <li>프로토콜을 ip로 두고 출발지와 목적지가 같은 패킷을 잡는다. 랜드 공격은 대개 TCP SYN이지만 프로토콜과 무관하게 비정상이다.</li>
-<li>뒤에 조각이 더 있다(M 비트)고 표시하면서 페이로드가 24바이트보다 작은 UDP 조각. 아주 작은 조각으로 헤더를 쪼개는 회피 기법(Tiny Fragment) 탐지 예다. 조각 재조립 이상은 frag3 전처리기의 자체 경보로도 나온다.</li>
+<li>뒤에 조각이 더 있다(M 비트)고 표시하면서 IP 데이터가 25바이트보다 작은 조각. 아주 작은 조각으로 전송 계층 헤더(전형적으로 TCP 헤더)를 쪼개는 회피 기법(Tiny Fragment) 탐지 예다. 프로토콜을 ip로 두어 TCP·UDP를 가리지 않는다. udp로 두면 UDP 헤더를 해석할 수 있는 첫 조각만 대상이 되어, 헤더가 잘린 조각과 TCP 조각을 놓친다. 조각 재조립 이상은 frag3 전처리기의 자체 경보로도 나온다.</li>
 </ol>
 
 <div class="tip"><strong>답안 쓰는 법 — 스캔 탐지 룰</strong>
@@ -740,7 +742,7 @@ suppress gen_id 1, sig_id 1000202</code></pre>
 <rect x="20" y="48" width="680" height="34" class="bx-plain"/><text x="30" y="70" class="t-s t-m">a 외부  USER anonymous</text><text x="355" y="70" class="t-c t-b">O</text><text x="445" y="70" class="t-c t-b">O</text><text x="545" y="70" class="t-c t-b">O</text><text x="650" y="70" class="t-c t-b">일치</text>
 <rect x="20" y="82" width="680" height="34" class="bx"/><text x="30" y="104" class="t-s t-m">b 외부  user Anonymous</text><text x="355" y="104" class="t-c t-b">O</text><text x="445" y="104" class="t-c t-b">O</text><text x="545" y="104" class="t-c t-b">O</text><text x="650" y="104" class="t-c t-b">일치</text>
 <rect x="20" y="116" width="680" height="34" class="bx-plain"/><text x="30" y="138" class="t-s t-m">c 외부  USER··anonymous (공백 2)</text><text x="355" y="138" class="t-c t-b">O</text><text x="445" y="138" class="t-c t-b">O</text><text x="545" y="138" class="t-c t-bad">X (6~14)</text><text x="650" y="138" class="t-c t-bad">불일치</text>
-<rect x="20" y="150" width="680" height="34" class="bx"/><text x="30" y="172" class="t-s t-m">d 내부 192.168.20.5  USER anonymous</text><text x="355" y="172" class="t-c t-bad">X</text><text x="445" y="172" class="t-c t-s">—</text><text x="545" y="172" class="t-c t-s">—</text><text x="650" y="172" class="t-c t-bad">불일치</text>
+<rect x="20" y="150" width="680" height="34" class="bx"/><text x="30" y="172" class="t-s t-m">d 내부 192.168.10.77  USER anonymous</text><text x="355" y="172" class="t-c t-bad">X</text><text x="445" y="172" class="t-c t-s">—</text><text x="545" y="172" class="t-c t-s">—</text><text x="650" y="172" class="t-c t-bad">불일치</text>
 <rect x="20" y="184" width="680" height="34" class="bx-plain"/><text x="30" y="206" class="t-s t-m">e 외부  PASS anonymous</text><text x="355" y="206" class="t-c t-b">O</text><text x="445" y="206" class="t-c t-bad">X</text><text x="545" y="206" class="t-c t-s">—</text><text x="650" y="206" class="t-c t-bad">불일치</text>
 <text x="20" y="240" class="t-s">c는 공백을 두 칸 넣어 탐지를 피한 예다. 서버가 공백 여러 칸을 허용한다면</text><text x="20" y="258" class="t-s">pcre:"/^USER\s+anonymous/i"로 바꿔 막는다.</text>
 </svg>
@@ -763,6 +765,7 @@ suppress gen_id 1, sig_id 1000202</code></pre>
 <ul>
 <li>TCP로 보내는 DNS 메시지는 앞에 2바이트 길이 필드가 붙고, 이어 12바이트 DNS 헤더가 온다. 질문 영역은 14번 바이트부터이므로 <code>offset:14</code>로 헤더를 건너뛴다(헤더 안의 ID 값이 우연히 같은 바이트열이 되는 오탐 방지).</li>
 <li>질문 영역은 도메인 이름(QNAME, 끝이 0x00) 뒤에 질의 유형(QTYPE) 2바이트와 클래스(QCLASS) 2바이트가 온다. AXFR의 QTYPE은 252(0x00FC), IN 클래스는 1(0x0001)이므로 "이름 끝 00 + 00 FC + 00 01"을 찾는다.</li>
+<li>배포 룰에는 <code>offset:15</code>로 쓴 것도 있다. 질의 이름이 최소 한 글자 레이블을 가진다고 보고 한 칸 뒤에서 찾는 것으로, 판정 원리는 같다.</li>
 <li>근본 대책은 룰이 아니라 DNS 서버의 영역 전송 허용 대상 제한(BIND[Berkeley Internet Name Domain]의 allow-transfer)이다. 영역 전송의 원리는 <a href="k10-app-protocols.html">K10 응용 프로토콜 보안</a>에 있다.</li>
 </ul>
 
@@ -961,7 +964,7 @@ suppress gen_id 1, sig_id 1000202</code></pre>
 <ul>
 <li><b>1~3행</b>: 세 체인 모두 기본 거부. 원격으로 작업 중이면 6·7행을 먼저 넣은 뒤 정책을 바꿔야 자기 세션이 끊기지 않는다.</li>
 <li><b>4~5행</b>: 루프백은 양방향 허용.</li>
-<li><b>6~7행</b>: 이미 허용된 연결의 나머지 패킷. 7행이 있어서 8~11행으로 들어온 요청의 <strong>응답</strong>이 OUTPUT을 통과한다. 7행이 없으면 서비스는 요청만 받고 응답을 보내지 못한다.</li>
+<li><b>6~7행</b>: 이미 허용된 연결의 나머지 패킷. 7행이 있어서 8~11행으로 들어온 요청의 <strong>응답</strong>이 OUTPUT을 통과한다. 7행이 없으면 서비스는 요청만 받고 응답을 보내지 못한다. 옛 문법 <code>-m state --state ESTABLISHED,RELATED</code>도 같은 뜻이며 시험 지문에 자주 보인다. 답안에는 어느 쪽을 써도 된다.</li>
 <li><b>8~9행</b>: DNS는 UDP가 기본이지만 응답이 크면(잘림 표시 TC 비트) TCP로 다시 묻고, 영역 전송도 TCP다. TCP 53을 막으면 큰 응답이 실패한다. 영역 전송을 누가 받을지는 방화벽이 아니라 DNS 설정(allow-transfer)으로 제한한다.</li>
 <li><b>11행</b>: SSH는 관리망 대역에서 오는 새 연결만.</li>
 <li><b>12~15행</b>: 서버가 시작하는 연결 가운데 허용할 것. 외부로 나가는 TCP 4444·443 같은 리버스 셸 연결은 어느 줄에도 맞지 않아 OUTPUT 정책으로 버려진다.</li>
@@ -1052,7 +1055,7 @@ iptables -A INPUT -p icmp --icmp-type echo-request -j DROP</code></pre>
 <text x="120" y="74" class="t-c t-s">5</text><text x="165" y="74" class="t-c t-s">4</text><text x="210" y="74" class="t-c t-s">3</text><text x="255" y="74" class="t-c t-s">2</text><text x="300" y="74" class="t-c t-sb">2</text><text x="345" y="74" class="t-c t-s">1</text><text x="390" y="74" class="t-c t-s">0</text><text x="435" y="74" class="t-c t-s">0</text><text x="480" y="74" class="t-c t-sb">1</text><text x="525" y="74" class="t-c t-s">0</text><text x="570" y="74" class="t-c t-s">0</text><text x="615" y="74" class="t-c t-s">0</text><text x="660" y="74" class="t-c t-sb">1</text>
 <rect x="108" y="106" width="24" height="28" rx="4" class="bx-proc"/><rect x="153" y="106" width="24" height="28" rx="4" class="bx-proc"/><rect x="198" y="106" width="24" height="28" rx="4" class="bx-proc"/><rect x="243" y="106" width="24" height="28" rx="4" class="bx-proc"/><rect x="288" y="106" width="24" height="28" rx="4" class="bx-proc"/><rect x="333" y="106" width="24" height="28" rx="4" class="bx-proc"/><rect x="378" y="106" width="24" height="28" rx="4" class="bx-cipher"/><rect x="423" y="106" width="24" height="28" rx="4" class="bx-cipher"/><rect x="468" y="106" width="24" height="28" rx="4" class="bx-proc"/><rect x="513" y="106" width="24" height="28" rx="4" class="bx-cipher"/><rect x="558" y="106" width="24" height="28" rx="4" class="bx-cipher"/><rect x="603" y="106" width="24" height="28" rx="4" class="bx-cipher"/><rect x="648" y="106" width="24" height="28" rx="4" class="bx-proc"/>
 <path d="M120 136 L120 150" class="ln-thin"/><path d="M300 136 L300 150" class="ln-thin"/><path d="M480 136 L480 150" class="ln-thin"/><path d="M660 136 L660 150" class="ln-thin"/>
-<text x="20" y="200" class="t-s">처음 버킷의 5개로 4개를 바로 통과시키고, 1초마다 채워지는 토큰(붉은 숫자 시점)으로 초당 1개씩만 통과한다.</text>
+<text x="20" y="200" class="t-s">버킷의 5개와 1초에 채워진 1개로 앞의 6개가 연달아 통과하고, 그 뒤로는 초당 1개씩만 통과한다.</text>
 <text x="20" y="220" class="t-s">13개 가운데 8개 허용, 5개 DROP. 공격이 계속되면 통과량은 초당 1개로 수렴한다.</text>
 </svg>
 <figcaption><b>그림 K16-17</b> limit 모듈의 토큰 버킷(단순화: 토큰이 정확히 1초마다 하나씩 채워진다고 가정). burst는 "처음에 몰려와도 봐주는 양", limit는 "그 뒤의 평균 속도"다.</figcaption>
@@ -1112,7 +1115,12 @@ iptables -A FORWARD -s 192.168.20.0/24 -o eth0 -p tcp --dport 22 -m time --times
 iptables -A INPUT -m limit --limit 5/min -j LOG --log-prefix "IN-DROP: " --log-level 4
 
 # (바) 관리 단말 주소 범위만 SSH 허용, 규칙에 주석
-iptables -A INPUT -p tcp --dport 22 -m iprange --src-range 192.168.99.10-192.168.99.20 -m comment --comment "admin PCs" -j ACCEPT</code></pre>
+iptables -A INPUT -p tcp --dport 22 -m iprange --src-range 192.168.99.10-192.168.99.20 -m comment --comment "admin PCs" -j ACCEPT
+
+# (사) 정상 TCP에서 생기지 않는 플래그 조합(스캔) 차단
+iptables -A INPUT -p tcp --tcp-flags ALL NONE -j DROP
+iptables -A INPUT -p tcp --tcp-flags ALL FIN,PSH,URG -j DROP
+iptables -A INPUT -p tcp --tcp-flags SYN,FIN SYN,FIN -j DROP</code></pre>
 <ul>
 <li>(가) 사용자 정의 체인 SYN_FLOOD로 SYN만 보낸다. 한도 안이면 RETURN으로 INPUT의 다음 규칙(서비스별 허용)으로 돌아가고, 넘치면 DROP. 출발지를 가리지 않으므로 정상 사용자도 함께 제한된다. 커널의 SYN 쿠키(SYN Cookie, <code>net.ipv4.tcp_syncookies = 1</code>)와 함께 쓴다.</li>
 <li>(나) 첫 줄이 목록에 있는 출발지를 먼저 걸러 내고, 둘째 줄이 서비스하지 않는 포트(미끼)를 두드린 출발지를 목록에 넣는다. 스캐너는 한 번 걸리면 10분 동안 80·443까지 모두 막힌다. 출발지를 위조한 스캔이면 엉뚱한 주소가 막히는 부작용이 있다.</li>
@@ -1120,6 +1128,7 @@ iptables -A INPUT -p tcp --dport 22 -m iprange --src-range 192.168.99.10-192.168
 <li>(라) time 모듈의 시각은 기본이 UTC다. <code>--kerneltz</code>를 주어야 커널 시간대(예: KST)로 비교한다.</li>
 <li>(마) LOG 앞에 limit를 두지 않으면 플러딩 공격이 로그 디스크를 채우는 2차 피해가 생긴다.</li>
 <li>(바) iprange는 CIDR(Classless Inter-Domain Routing) 표기로 끊기지 않는 연속 범위, comment는 규칙 목록에 설명을 남긴다(정책 관리, 14절).</li>
+<li>(사) <code>--tcp-flags</code>의 첫 인자는 검사할 비트(마스크), 둘째 인자는 그 가운데 켜져 있어야 할 비트다. 위에서부터 NULL 스캔(아무 비트도 없음), XMAS 스캔(FIN·PSH·URG만), SYN과 FIN이 함께 켜진 패킷이다. 앞에서 쓴 <code>--syn</code>은 <code>--tcp-flags SYN,RST,ACK,FIN SYN</code>의 줄임이다. Snort의 <code>flags:0</code>·<code>flags:FPU</code>·<code>flags:SF</code>(5절)에 대응한다.</li>
 </ul>
 
 <div class="tip"><strong>답안 쓰는 법 — 공격별 모듈</strong>
@@ -1133,7 +1142,7 @@ ICMP·SYN Flood → limit(전체) 또는 hashlimit(출발지별), 동시 연결 
 </ul></div>
 
 <div class="deep"><strong>심화 — recent 목록의 크기 제한</strong>
-<p>recent 모듈은 출발지마다 최근 타임스탬프(Timestamp)를 정해진 개수만큼만 보관한다(커널 모듈 매개변수 ip_pkt_list_tot, 기본 20). 그래서 <code>--hitcount</code>를 이 값보다 크게 주면 규칙이 거부되거나 영원히 맞지 않는다. 또 목록에 담을 수 있는 출발지 수(ip_list_tot)도 정해져 있어, 출발지를 무작위로 위조하는 플러딩에는 recent가 맞지 않는다. 그런 공격은 SYN 쿠키와 상위 장비(DDoS[Distributed Denial of Service] 대응 장비)가 맡는다.</p></div>
+<p>recent 모듈은 출발지마다 최근 타임스탬프(Timestamp)를 정해진 개수만큼만 보관한다(커널 모듈 매개변수 ip_pkt_list_tot, 기본 20). iptables-extensions(8) 설명서는 <code>--hitcount</code>를 이 값보다 크게 줄 수 없다고 적는다(커널 버전에 따라 이 상한은 달라질 수 있다). 또 목록에 담을 수 있는 출발지 수(ip_list_tot)도 정해져 있어, 출발지를 무작위로 위조하는 플러딩에는 recent가 맞지 않는다. 그런 공격은 SYN 쿠키와 상위 장비(DDoS[Distributed Denial of Service] 대응 장비)가 맡는다.</p></div>
 
 <!-- ====================================================== 12 -->
 <h2 id="s12">12. 목록·저장 파일·로그 읽기와 다른 도구</h2>
@@ -1320,7 +1329,7 @@ SecRule ARGS "@rx (?i)union\s+select" "id:100001,phase:2,deny,status:403,log,msg
 <text x="600" y="78" class="t-c t-bad">×</text>
 <text x="540" y="136" class="t-c t-s">트래픽 전부 끊김</text>
 <rect x="20" y="160" width="320" height="96" rx="6" class="bx-proc"/><text x="180" y="184" class="t-c t-s">서비스 연속성 우선: 쇼핑몰, 대민 서비스</text><text x="180" y="206" class="t-c t-s">위험: 장애 동안 검사 없음</text><text x="180" y="228" class="t-c t-s">보완: 장애 경보, 이중화, 다른 계층 방어</text>
-<rect x="380" y="160" width="320" height="96" rx="6" class="bx-key"/><text x="540" y="184" class="t-c t-s">기밀성 우선: 망 경계, 금융 결제·제어망</text><text x="540" y="206" class="t-c t-s">위험: 장비 장애가 곧 서비스 장애</text><text x="540" y="228" class="t-c t-s">보완: Active-Standby 이중화, 신속 복구</text>
+<rect x="380" y="160" width="320" height="96" rx="6" class="bx-key"/><text x="540" y="184" class="t-c t-s">기밀성 우선: 망 경계, 금융 결제·제어망 경계</text><text x="540" y="206" class="t-c t-s">위험: 장비 장애가 곧 서비스 장애</text><text x="540" y="228" class="t-c t-s">보완: Active-Standby 이중화, 신속 복구</text>
 </svg>
 <figcaption><b>그림 K16-22</b> 장애 동작의 두 선택. 하드웨어 바이패스 장치는 전원·소프트웨어 장애를 감지하면 IPS를 건너뛰는 회선을 물리적으로 이어 준다(fail-open 구현의 한 방법).</figcaption>
 </figure>
@@ -1435,17 +1444,24 @@ SecRule ARGS "@rx (?i)union\s+select" "id:100001,phase:2,deny,status:403,log,msg
 <figcaption><b>그림 K16-25</b> 보안장비 장악 경로(위)와 단계별 대책(아래). 외부에 노출된 VPN·방화벽의 관리 화면과 미패치 펌웨어는 실제 침해 사고에서 자주 첫 진입점이 된다.</figcaption>
 </figure>
 
+<p>KISA(Korea Internet &amp; Security Agency, 한국인터넷진흥원)의 「2026 주요정보통신기반시설(CII, Critical Information Infrastructure) 기술적 취약점 분석·평가 방법 상세가이드」는 보안 장비 분야를 S-01~S-23의 23개 항목으로 점검한다. 아래 표는 이 절의 일반 점검 항목을 가이드 항목과 짝지은 것이다. 항목명은 가이드 문구 그대로, 괄호는 중요도다. 항목 번호는 판마다 다시 매겨지므로 번호보다 항목의 요지와 판단 기준으로 익힌다.</p>
+
 <div class="tbl-wrap"><table>
-<thead><tr><th>점검 항목(일반)</th><th>취약 상태</th><th>양호 기준·조치</th></tr></thead>
+<thead><tr><th>점검 항목(일반)</th><th>취약 상태</th><th>양호 기준·조치</th><th>KISA 2026 항목(중요도)</th></tr></thead>
 <tbody>
-<tr><td>기본 계정·패스워드</td><td>제조사 기본 계정(admin 등)과 초기 패스워드 그대로</td><td>기본 계정 이름 변경 또는 비활성화, 복잡한 패스워드</td></tr>
-<tr><td>관리 접근 통제</td><td>외부 인터페이스에서 관리 화면·SSH 접속 가능</td><td>관리 전용 인터페이스·관리망 주소만 허용</td></tr>
-<tr><td>관리 프로토콜</td><td>텔넷·HTTP로 관리</td><td>SSH·HTTPS만 사용</td></tr>
-<tr><td>계정 권한</td><td>모든 운영자가 최고 관리자 권한</td><td>조회·운영·관리자로 권한을 나누고 개인별 계정 사용</td></tr>
-<tr><td>로그인 보호</td><td>실패 횟수 제한·세션 타임아웃 없음</td><td>실패 시 잠금, 유휴 세션 자동 종료</td></tr>
-<tr><td>업데이트</td><td>펌웨어·시그니처 미갱신</td><td>제조사 보안 업데이트 적용 절차, 시그니처 자동 갱신</td></tr>
-<tr><td>로그</td><td>장비 내부 저장만, 시각 불일치</td><td>원격 로그 서버 전송, NTP 동기화</td></tr>
-<tr><td>정책</td><td>any 허용, 미사용 규칙 방치</td><td>14.3절의 정기 검토</td></tr>
+<tr><td>기본 계정·패스워드</td><td>제조사 기본 계정(admin 등)과 초기 패스워드 그대로</td><td>기본 계정을 변경해 사용(변경할 수 없으면 기본 비밀번호 변경), 비밀번호 관리 정책에 맞는 비밀번호</td><td>S-01 보안장비 Default 계정 변경(상), S-02 비밀번호 관리정책 설정(상)</td></tr>
+<tr><td>계정 권한</td><td>모든 운영자가 최고 관리자 권한, 쓰지 않는 계정 방치</td><td>계정 용도를 파악해 적절한 권한 부여(조회·운영·관리자, 개인별 계정), 불필요한 계정 제거</td><td>S-03 보안장비 계정별 권한 설정(상), S-04 보안장비 계정 관리(상)</td></tr>
+<tr><td>로그인 보호</td><td>실패 횟수 제한·세션 타임아웃 없음</td><td>로그인 실패 임계값 5회 이하로 계정 잠금(Account Lockout), 세션 타임아웃(Session Timeout) 설정</td><td>S-05 계정 잠금 임계값 설정(상), S-08 세션 종료 시간 설정(상)</td></tr>
+<tr><td>관리 접근 통제</td><td>외부 인터페이스에서 관리 화면·SSH 접속 가능</td><td>관리자 IP 또는 특정 IP만 접근(관리 전용 인터페이스·관리망)</td><td>S-06 보안장비 원격 관리 접근 통제(상)</td></tr>
+<tr><td>관리 프로토콜</td><td>텔넷·HTTP로 관리</td><td>접속 시 암호화 통신(SSH·HTTPS만 사용)</td><td>S-07 보안장비 보안 접속(상)</td></tr>
+<tr><td>업데이트</td><td>펌웨어·시그니처 미갱신</td><td>보안 패치와 벤더 권고사항 적용, 시그니처 자동 갱신</td><td>S-09 주기적 보안 패치 및 벤더 권고사항 적용(상)</td></tr>
+<tr><td>로그</td><td>장비 내부 저장만, 시각 불일치</td><td>기관 정책에 따른 로그 설정·보관, 원격 로그 서버 전송, NTP 시각 동기화</td><td>S-10 보안장비 로그 설정(중), S-11 보안장비 로그 보관(중), S-13 원격 로그 서버 사용(중), S-14 NTP 및 시각 동기화 설정(중)</td></tr>
+<tr><td>정책 백업</td><td>적용 중인 정책의 사본 없음</td><td>적용된 정책을 별도 파일로 보관(백업 파일은 접근 통제)</td><td>S-12 보안장비 정책 백업 설정(중)</td></tr>
+<tr><td>정책</td><td>any 허용, 미사용·중복 규칙 방치</td><td>주기적 검사로 미사용·중복 정책 제거(14.3절), 기본 전부 거부(All Deny)에 최소한의 서비스만 허용</td><td>S-15 정책 관리(상), S-18 최소한의 서비스만 제공(상)</td></tr>
+<tr><td>주소 은닉·구역 분리</td><td>내부 서버가 공인 주소로 직접 노출, 공개 서버가 내부망에 섞임</td><td>외부 공개가 필요 없는 시스템에 NAT 적용, DMZ를 구성해 내부망 보호(9·10절)</td><td>S-16 NAT 설정(상), S-17 DMZ 설정(상)</td></tr>
+<tr><td>모니터링</td><td>경보·사용량을 아무도 보지 않음</td><td>이상징후 탐지 모니터링 수행, 가용성(Availability) 확보를 위한 장비 사용량 정기 모니터링·검토</td><td>S-19 이상징후 탐지 모니터링 수행(상), S-20 장비 사용량 검토(상)</td></tr>
+<tr><td>SNMP(Simple Network Management Protocol)</td><td>쓰지 않는 SNMP가 켜져 있음, public 같은 기본 커뮤니티</td><td>불필요하면 SNMP 미사용, 쓰면 유추하기 어려운 커뮤니티 스트링(Community String)</td><td>S-21 SNMP 서비스 확인(상), S-22 SNMP Community String 복잡성 설정(상)</td></tr>
+<tr><td>유해 트래픽 차단</td><td>탐지·차단 패턴 미적용</td><td>유해 트래픽 탐지·차단 패턴 적용(4~7절의 룰, 11절의 완화 규칙)</td><td>S-23 유해 트래픽 탐지/차단 정책 설정(중)</td></tr>
 </tbody>
 </table></div>
 
@@ -1495,7 +1511,7 @@ SecRule ARGS "@rx (?i)union\s+select" "id:100001,phase:2,deny,status:403,log,msg
 <li>실행: <code>-c</code> 설정(탐지 켜기), <code>-i</code> 인터페이스, <code>-A fast|full|console</code> 경보 형식, <code>-l</code> 로그 폴더, <code>-T</code> 문법 검사, <code>-r</code> pcap 재검사, <code>-Q</code> 인라인. 사용자 룰은 local.rules + include + <code>snort -T</code>.</li>
 <li>헤더: 동작 프로토콜 출발IP 출발포트 방향 목적IP 목적포트. 방향은 <code>-&gt;</code>, <code>&lt;&gt;</code>뿐. 범위 콜론, 목록 대괄호(공백 없이), 부정 느낌표. 응답 룰은 서버가 왼쪽.</li>
 <li>위치: offset·depth = 페이로드 0번부터(창 offset ~ offset+depth−1), distance·within = 앞 일치 끝 다음 위치부터(창 끝+distance ~ +within−1). depth·within ≥ 문자열 길이.</li>
-<li>수식어(nocase, http_uri 등)는 바로 앞 content에만. http_uri는 정규화(% 디코딩) 값, http_raw_uri는 원문.</li>
+<li>수식어(nocase, http_uri 등)는 바로 앞 content에만. http_uri는 정규화(% 디코딩, 경로의 ../ 정리) 값, http_raw_uri는 원문.</li>
 <li>flow:to_server,established = 요청, to_client,established = 응답. flags:S = SYN만, +S = SYN 포함, *SF = 어느 하나, !A = ACK 꺼짐, 0 = NULL, FPU = XMAS.</li>
 <li>빈도: limit 앞 N개, threshold N번째마다, both N번째 한 번, detection_filter N 초과 뒤 전부. 설정 파일의 event_filter(빈도), suppress(끄기, 범위 한정).</li>
 <li>sid 1,000,000 이상 = 사용자 룰. 경보 [gid:sid:rev]. alert_full의 페이로드 = DgmLen − IpLen − TcpLen.</li>

@@ -9,7 +9,7 @@
 <body class="summary">
 <p class="book-head">1권 요약본 · PART 04 시스템 보안 · SECTION 16</p>
 <h1>시스템 공격 기법</h1>
-<p class="lead">스택(Stack) 그림 하나(인자 → RET[리턴 주소, Return Address] → SFP[Saved Frame Pointer] → 버퍼)와 "어느 보호 기법이 어느 단계를 끊나"만 머리에 있으면 대부분 풀린다.</p>
+<p class="lead">스택(Stack) 그림 하나(인자 → RET[반환 주소·리턴 주소, Return Address] → SFP[Saved Frame Pointer] → 버퍼)와 "어느 보호 기법이 어느 단계를 끊나"만 머리에 있으면 대부분 풀린다.</p>
 
 <h2>1. 한 장 지도</h2>
 <figure class="fig">
@@ -68,11 +68,11 @@
 <div class="cards">
 <div class="card"><h4>메모리 영역 (높은 → 낮은)</h4><ul>
 <li>커널(Kernel) · <b>스택↓</b> · 라이브러리(mmap) · <b>힙(Heap)↑</b> · BSS(Block Started by Symbol) · 데이터 · 코드</li>
-<li>BSS = 초기값 <b>없는</b> 전역, 데이터 = 초기값 <b>있는</b> 전역</li>
+<li>BSS = 초기값 <b>없는</b> 전역, 데이터 = 초기값 <b>있는</b> 전역 (4영역 분류 교재는 BSS를 데이터에 포함)</li>
 <li>코드 r-x, 스택·힙 rw-(NX)</li>
 </ul></div>
 <div class="card"><h4>레지스터·호출</h4><ul>
-<li>EIP(Instruction Pointer) 다음 명령, ESP(Stack Pointer) 스택 꼭대기, EBP(Base Pointer) 프레임 기준</li>
+<li>EIP(Instruction Pointer) 다음 명령, ESP(Stack Pointer) 스택 꼭대기, EBP(Base Pointer) 스택 프레임(Stack Frame) 기준</li>
 <li>프롤로그: push ebp → mov ebp, esp → sub esp, N</li>
 <li>에필로그: leave(= mov esp, ebp; pop ebp) → ret(= pop eip)</li>
 </ul></div>
@@ -140,7 +140,7 @@
 <thead><tr><th>성립 조건</th><th>대응</th></tr></thead>
 <tbody>
 <tr><td>① 높은 권한(SetUID root, root cron·데몬)</td><td>최소 권한(Least Privilege), 파일 작업 전 권한 내려놓기</td></tr>
-<tr><td>② 공용 디렉터리(/tmp, 1777)에 생성</td><td>전용 디렉터리, <code>fs.protected_symlinks = 1</code></td></tr>
+<tr><td>② 공용 디렉터리(/tmp, 1777)에 생성</td><td>전용 디렉터리, <code>fs.protected_symlinks = 1</code>(대부분 배포판 기본값)</td></tr>
 <tr><td>③ 예측 가능한 이름(고정·PID)</td><td><b>mkstemp()</b>, tmpfile() (tmpnam·tempnam·mktemp는 X)</td></tr>
 <tr><td>④ 검사·사용 분리(access 후 open, stat 후 open)</td><td><b>O_CREAT|O_EXCL</b>, O_NOFOLLOW, open 후 fstat</td></tr>
 </tbody>
@@ -206,8 +206,8 @@
 <tr><th>스택 카나리</th><td>컴파일러</td><td>버퍼와 SFP 사이 값, 리턴 직전 비교 → __stack_chk_fail. 종류: 종료 문자(0x000aff0d) · 랜덤 · 랜덤 XOR</td><td>GCC -fstack-protector(-strong/-all), 윈도우 /GS</td></tr>
 <tr><th>StackShield</th><td>컴파일러</td><td>RET 사본을 Global Ret Stack에 저장해 비교, Ret Range Check</td><td>—</td></tr>
 <tr><th>ASLR</th><td>커널</td><td>스택·힙·라이브러리 시작 주소 무작위화. 코드는 PIE(Position Independent Executable)여야</td><td>kernel.randomize_va_space 0/1/2, -fPIE -pie, 윈도우 /DYNAMICBASE</td></tr>
-<tr><th>DEP / NX</th><td>CPU + OS</td><td>데이터 페이지 실행 금지(W^X, Write XOR Execute: 쓰기와 실행을 동시에 허용하지 않는다). NX = AMD, XD = 인텔</td><td>readelf GNU_STACK RW(RWE면 실행 가능), -z noexecstack, 윈도우 /NXCOMPAT</td></tr>
-<tr><th>기타</th><td>컴파일러·링커</td><td>FORTIFY_SOURCE(위험 함수 검사판 치환), RELRO(Relocation Read-Only, GOT 읽기 전용)</td><td>-D_FORTIFY_SOURCE=2, -Wl,-z,relro,-z,now</td></tr>
+<tr><th>DEP / NX</th><td>CPU + OS</td><td>데이터 페이지 실행 금지, 곧 W^X(Write XOR Execute): 쓰기와 실행을 동시에 허용하지 않는다. NX = AMD, XD = 인텔. 교재에 따라 하드웨어 방식과 소프트웨어 방식으로 나눈다(소프트웨어 방식은 실은 SEH[Structured Exception Handling] 덮어쓰기 검사)</td><td>readelf GNU_STACK RW(RWE면 실행 가능), -z noexecstack, 윈도우 /NXCOMPAT</td></tr>
+<tr><th>기타</th><td>컴파일러·링커</td><td>FORTIFY_SOURCE(위험 함수 검사판 치환), RELRO(Relocation Read-Only): Partial(-z relro)은 .got.plt가 쓰기 가능, Full(-z now 추가)이면 GOT 전체 읽기 전용</td><td>-D_FORTIFY_SOURCE=2, -Wl,-z,relro,-z,now</td></tr>
 </tbody>
 </table>
 </div>
@@ -268,7 +268,7 @@
 </div>
 
 <h2>9. 시험 함정 TOP 10</h2>
-<div class="trap"><strong>1. 스택 배치 순서</strong>높은 주소부터 인자 → RET → SFP → (카나리) → 버퍼. RET과 SFP를 바꿔 놓은 그림에 주의.</div>
+<div class="trap"><strong>1. 스택 배치 순서</strong>높은 주소부터 인자 → RET → SFP → (카나리) → 버퍼. 카나리는 버퍼와 SFP 사이. RET과 SFP를 바꿔 놓은 그림에 주의.</div>
 <div class="trap"><strong>2. 흐름이 바뀌는 시점</strong>strcpy 순간이 아니라 함수의 ret 때. 카나리가 "리턴 직전"에 검사하는 이유도 이것.</div>
 <div class="trap"><strong>3. 오프셋 계산</strong>버퍼 + SFP가 RET의 시작 위치. RET 크기까지 더하면 "다 덮는 길이". 32비트 SFP 4, 64비트 8.</div>
 <div class="trap"><strong>4. 카나리의 범위</strong>스택 RET 보호 전용. 힙 오버플로, 함수 포인터, %n 직접 쓰기는 탐지 못 함. 덮어쓰기를 "막는" 게 아니라 "탐지".</div>
@@ -277,6 +277,6 @@
 <div class="trap"><strong>7. 루트킷(Rootkit) 난이도</strong>커널 모드(Kernel Mode)가 사용자 모드(User Mode)보다 탐지·제거가 어렵다. 목적은 은닉·권한 유지(전파는 웜).</div>
 <div class="trap"><strong>8. ASLR 값</strong>1과 2의 차이는 힙. ASLR은 예측 방해일 뿐 오버플로 방지가 아니다. 코드까지는 PIE.</div>
 <div class="trap"><strong>9. DEP와 RTL(Return-to-libc)</strong>RTL·ROP(Return-Oriented Programming)는 DEP/NX 우회(기존 코드 재사용). ASLR이 RTL을 어렵게 한다. 반대로 쓴 선지 주의.</div>
-<div class="trap"><strong>10. strncpy와 gets의 짝</strong>strncpy는 널 종료 미보장. gets의 대체는 fgets(scanf("%s")도 취약 함수).</div>
+<div class="trap"><strong>10. strncpy와 gets의 짝</strong>strncpy는 널 종료 미보장. gets의 대체는 fgets. 폭 지정 없는 scanf("%s")도 취약 함수다.</div>
 </body>
 </html>

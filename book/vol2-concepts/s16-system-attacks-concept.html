@@ -10,7 +10,7 @@
 
 <p class="book-head">2권 개념+문제집 · PART 04 시스템 보안 · SECTION 16</p>
 <h1>시스템 공격 기법</h1>
-<p class="lead">시스템 공격의 상당수는 "프로그램이 믿고 있는 것"을 배반하는 데서 출발한다. 함수는 스택(Stack)에 저장한 리턴 주소(Return Address)가 그대로 있으리라 믿고, printf는 서식 문자열이 프로그래머가 쓴 것이라 믿고, SetUID 프로그램은 방금 검사한 파일이 열 때도 같은 파일이라 믿는다. 이 장은 그 믿음이 깨지는 지점을 메모리 그림으로 따라간다. 프로세스 메모리 구조와 스택 프레임을 먼저 잡은 뒤 스택·힙 버퍼 오버플로(Stack/Heap Buffer Overflow), 포맷 스트링(Format String), 레이스 컨디션(Race Condition)을 공격 전·후 상태로 비교하고, 침투 뒤 흔적을 숨기는 루트킷(Rootkit)과 백도어(Backdoor), 그리고 이 모든 공격을 단계별로 끊는 메모리 보호 기법(스택 카나리[Stack Canary], ASLR[Address Space Layout Randomization], DEP/NX[Data Execution Prevention / No-eXecute])과 안전한 함수를 정리한다. 악성코드(Malware) 분류는 SECTION 13, 패스워드 공격은 SECTION 11, 계정·권한과 SetUID 설정 자체는 SECTION 15에서 다룬다.</p>
+<p class="lead">시스템 공격의 상당수는 "프로그램이 믿고 있는 것"을 배반하는 데서 출발한다. 함수는 스택(Stack)에 저장한 반환 주소(Return Address, 리턴 주소라고도 한다)가 그대로 있으리라 믿고, printf는 서식 문자열이 프로그래머가 쓴 것이라 믿고, SetUID 프로그램은 방금 검사한 파일이 열 때도 같은 파일이라 믿는다. 이 장은 그 믿음이 깨지는 지점을 메모리 그림으로 따라간다. 프로세스 메모리 구조와 스택 프레임(Stack Frame)을 먼저 잡은 뒤 스택·힙 버퍼 오버플로(Stack/Heap Buffer Overflow), 포맷 스트링(Format String), 레이스 컨디션(Race Condition)을 공격 전·후 상태로 비교하고, 침투 뒤 흔적을 숨기는 루트킷(Rootkit)과 백도어(Backdoor), 그리고 이 모든 공격을 단계별로 끊는 메모리 보호 기법(스택 카나리[Stack Canary], ASLR[Address Space Layout Randomization], DEP/NX[Data Execution Prevention / No-eXecute])과 안전한 함수를 정리한다. 악성코드(Malware) 분류는 SECTION 13, 패스워드 공격은 SECTION 11, 계정·권한과 SetUID 설정 자체는 SECTION 15에서 다룬다.</p>
 
 <nav class="toc">
 <strong>이 장의 순서</strong>
@@ -57,12 +57,12 @@
 <figcaption><b>그림 16-1</b> 이 장의 지도. 앞의 두 묶음은 권한을 얻는 공격, 세 번째 묶음은 얻은 권한을 지키는 공격이다.</figcaption>
 </figure>
 
-<p>이 장의 공격은 세 묶음이다. <strong>메모리 오염</strong> 공격은 프로그램이 데이터를 쓰는 범위를 넘게 만들어 리턴 주소·함수 포인터 같은 제어 데이터를 바꾸고, 결국 실행 흐름을 빼앗는다. <strong>실행 타이밍 악용</strong> 공격은 메모리를 건드리지 않고 "검사한 시점과 사용하는 시점의 틈"을 노린다. 두 묶음 모두 표적은 대개 <strong>root 권한으로 실행되는 프로그램</strong>(SetUID root 프로그램, root로 도는 데몬)이다. 그 프로그램의 권한을 그대로 넘겨받기 때문이다. 마지막 묶음인 <strong>루트킷과 백도어</strong>는 이렇게 얻은 권한을 들키지 않고 유지하는 수단이다.</p>
+<p>이 장의 공격은 세 묶음이다. <strong>메모리 오염</strong> 공격은 프로그램이 데이터를 쓰는 범위를 넘게 만들어 반환 주소·함수 포인터 같은 제어 데이터를 바꾸고, 결국 실행 흐름을 빼앗는다. <strong>실행 타이밍 악용</strong> 공격은 메모리를 건드리지 않고 "검사한 시점과 사용하는 시점의 틈"을 노린다. 두 묶음 모두 표적은 대개 <strong>root 권한으로 실행되는 프로그램</strong>(SetUID root 프로그램, root로 도는 데몬)이다. 그 프로그램의 권한을 그대로 넘겨받기 때문이다. 마지막 묶음인 <strong>루트킷과 백도어</strong>는 이렇게 얻은 권한을 들키지 않고 유지하는 수단이다.</p>
 
 <table>
 <thead><tr><th>묶음</th><th>공격</th><th>깨뜨리는 믿음</th><th>주된 결과</th></tr></thead>
 <tbody>
-<tr><th rowspan="3">메모리 오염</th><td>스택 버퍼 오버플로(Stack Buffer Overflow)</td><td>스택의 리턴 주소는 함수가 끝날 때까지 그대로다</td><td>리턴 주소 변조 → 임의 코드 실행</td></tr>
+<tr><th rowspan="3">메모리 오염</th><td>스택 버퍼 오버플로(Stack Buffer Overflow)</td><td>스택의 반환 주소는 함수가 끝날 때까지 그대로다</td><td>반환 주소 변조 → 임의 코드 실행</td></tr>
 <tr><td>힙 버퍼 오버플로</td><td>옆 힙 블록과 할당기 관리 정보는 안전하다</td><td>인접 데이터·함수 포인터·청크 헤더 변조</td></tr>
 <tr><td>포맷 스트링</td><td>서식 문자열은 프로그래머가 쓴 상수다</td><td>메모리 읽기(정보 유출), %n으로 메모리 쓰기</td></tr>
 <tr><th>타이밍</th><td>레이스 컨디션</td><td>검사한 파일과 사용하는 파일이 같다</td><td>root 권한으로 엉뚱한 파일 생성·덮어쓰기</td></tr>
@@ -73,7 +73,7 @@
 <h3>프로세스 메모리 구조</h3>
 
 <div class="motive"><strong>왜 이것부터 보나</strong>
-버퍼 오버플로(Buffer Overflow)와 포맷 스트링은 "어떤 영역에 무엇이 어떤 순서로 놓여 있는가"를 알아야만 이해된다. 공격자가 노리는 리턴 주소는 스택에, 함수 포인터와 할당기 관리 정보는 힙에, 공격자가 되돌아가려는 라이브러리 함수는 공유 라이브러리 영역에 있다. 방어 기법도 같은 그림 위에서 움직인다. ASLR은 이 영역들의 시작 주소를 흔들고, DEP/NX는 스택·힙 영역에서 실행 권한을 뺀다.
+버퍼 오버플로(Buffer Overflow)와 포맷 스트링은 "어떤 영역에 무엇이 어떤 순서로 놓여 있는가"를 알아야만 이해된다. 공격자가 노리는 반환 주소는 스택에, 함수 포인터와 할당기 관리 정보는 힙에, 공격자가 되돌아가려는 라이브러리 함수는 공유 라이브러리 영역에 있다. 방어 기법도 같은 그림 위에서 움직인다. ASLR은 이 영역들의 시작 주소를 흔들고, DEP/NX는 스택·힙 영역에서 실행 권한을 뺀다.
 </div>
 
 <figure class="fig">
@@ -92,7 +92,7 @@
 <text x="122" y="62" class="t-e t-s t-m">0xc0000000</text>
 <text x="122" y="386" class="t-e t-s t-m">0x08048000</text>
 <text x="330" y="46" class="t-s">커널만 접근. 사용자 코드는 접근 불가</text>
-<text x="330" y="78" class="t-sk">지역 변수, 저장된 EBP(SFP), 리턴 주소, 인자</text>
+<text x="330" y="78" class="t-sk">지역 변수, 저장된 EBP(SFP), 반환 주소, 인자</text>
 <text x="330" y="96" class="t-s">권한 rw-  ·  함수 호출마다 프레임이 쌓임</text>
 <text x="330" y="164" class="t-sk">printf, strcpy, system 같은 공용 함수</text>
 <text x="330" y="181" class="t-s">권한 r-x(코드)  ·  ASLR이 시작 주소를 바꿈</text>
@@ -112,7 +112,7 @@
 <tr><th>코드(Text)</th><td>기계어 명령. 읽기·실행만 가능</td><td>실행 파일을 적재할 때</td><td>직접 덮어쓸 수 없으므로 "다른 곳에 놓은 코드로 점프"시키는 쪽을 택한다</td></tr>
 <tr><th>데이터·BSS</th><td>전역·static 변수(초기값 유무로 구분)</td><td>적재할 때</td><td>전역 버퍼 오버플로, GOT(Global Offset Table) 같은 주소 테이블 변조</td></tr>
 <tr><th>힙(Heap)</th><td>malloc()으로 할당한 블록(청크)</td><td>실행 중 요청할 때</td><td>힙 버퍼 오버플로, 해제 후 사용(UAF, Use-After-Free)</td></tr>
-<tr><th>스택(Stack)</th><td>지역 변수, 저장된 프레임 포인터, 리턴 주소, 인자</td><td>함수를 호출할 때마다</td><td>스택 버퍼 오버플로, 포맷 스트링(스택 읽기)</td></tr>
+<tr><th>스택(Stack)</th><td>지역 변수, 저장된 프레임 포인터, 반환 주소, 인자</td><td>함수를 호출할 때마다</td><td>스택 버퍼 오버플로, 포맷 스트링(스택 읽기)</td></tr>
 </tbody>
 </table>
 
@@ -151,17 +151,17 @@
 </figure>
 
 <pre><code>greet:
-    push   ebp            ; ① 호출자의 EBP를 스택에 저장 → SFP(Saved Frame Pointer)
-    mov    ebp, esp       ; ② 지금의 스택 꼭대기를 이 함수의 기준점으로 삼는다
-    sub    esp, 0x40      ; ③ 지역 변수 buf[64]용 64바이트(0x40)를 확보
+    push   ebp            ; 호출자의 EBP를 스택에 저장 → SFP(Saved Frame Pointer)
+    mov    ebp, esp       ; 지금의 스택 꼭대기를 이 함수의 기준점으로 삼는다
+    sub    esp, 0x40      ; 지역 변수 buf[64]용 64바이트(0x40)를 확보
     ...                   ;    함수 본문: buf는 [ebp-0x40]부터 [ebp-0x01]까지
-    leave                 ; ④ mov esp, ebp ; pop ebp  → 프레임 해체, EBP 복원
-    ret                   ; ⑤ pop eip → 스택에 있던 RET 값으로 점프</code></pre>
+    leave                 ; mov esp, ebp ; pop ebp  → 프레임 해체, EBP 복원
+    ret                   ; pop eip → 스택에 있던 RET 값으로 점프</code></pre>
 
 <ul>
-<li>1~3행이 <strong>프롤로그</strong>, 5~6행이 <strong>에필로그</strong>다. 시험에는 "push ebp → mov ebp, esp → sub esp, N" 순서가 그대로 나온다.</li>
-<li>4행: 지역 배열은 EBP보다 <strong>낮은 주소</strong>에 놓인다. 그런데 배열에 쓰기는 낮은 주소에서 높은 주소로 진행한다. 그래서 배열 끝을 넘어서 쓰면 그 위에 있는 <strong>SFP(Saved Frame Pointer)와 RET</strong>를 차례로 덮는다. 스택 버퍼 오버플로의 구조적 원인이 이 한 줄에 있다.</li>
-<li>6행: ret은 스택에 있는 값이 정말 호출자가 넣은 값인지 확인하지 않는다. 그 값을 그대로 EIP에 넣는다.</li>
+<li>push ebp·mov ebp, esp·sub esp 세 줄이 <strong>프롤로그</strong>(그림 16-3의 ③·④), leave·ret 두 줄이 <strong>에필로그</strong>다. 시험에는 "push ebp → mov ebp, esp → sub esp, N" 순서가 그대로 나온다.</li>
+<li>본문 주석 줄(buf는 [ebp-0x40]부터): 지역 배열은 EBP보다 <strong>낮은 주소</strong>에 놓인다. 그런데 배열에 쓰기는 낮은 주소에서 높은 주소로 진행한다. 그래서 배열 끝을 넘어서 쓰면 그 위에 있는 <strong>SFP(Saved Frame Pointer)와 RET</strong>를 차례로 덮는다. 스택 버퍼 오버플로의 구조적 원인이 이 한 줄에 있다.</li>
+<li>ret 줄: ret은 스택에 있는 값이 정말 호출자가 넣은 값인지 확인하지 않는다. 그 값을 그대로 EIP에 넣는다.</li>
 </ul>
 
 <figure class="fig">
@@ -206,6 +206,7 @@
 <li>스택은 <strong>높은 주소에서 낮은 주소로</strong> 자라지만, 배열은 <strong>낮은 주소에서 높은 주소로</strong> 채워진다. 그래서 넘친 데이터는 "먼저 저장된" SFP와 RET 쪽으로 간다. 방향을 반대로 적은 선지가 단골이다.</li>
 <li>스택 프레임 배치(높은 주소부터): <strong>인자 → RET → SFP → 지역 변수</strong>. RET과 SFP의 순서를 바꾼 그림에 속지 않는다.</li>
 <li>지역 변수는 스택, malloc() 블록은 힙, 초기값이 있는 전역 변수는 데이터, 초기값이 없는 전역 변수는 BSS(Block Started by Symbol). 영역을 엇갈리게 짝지은 선지가 나온다.</li>
+<li>교재에 따라 메모리를 코드·데이터·힙·스택 4영역으로 나누고, 이때는 BSS를 데이터 영역에 포함한다. 선지가 BSS를 따로 묻지 않으면 "초기값 없는 전역 변수 = 데이터 영역"도 옳은 진술이다.</li>
 </ul>
 </div>
 
@@ -216,7 +217,7 @@
 C 언어는 배열의 경계를 실행 중에 검사하지 않는다. 빠르고 메모리를 직접 다룰 수 있다는 장점의 대가다. strcpy, gets처럼 "어디까지 쓸지"를 원본 데이터(널 문자나 줄바꿈)가 정하는 함수가 이 틈을 키웠다. 1988년 모리스 웜(Morris Worm)이 fingerd의 gets() 오버플로를 이용해 퍼지면서 위험이 처음 크게 알려졌고, 1996년 Phrack 49호의 「Smashing the Stack for Fun and Profit」이 기법을 체계적으로 정리하면서 대표적인 시스템 공격이 되었다. 이 공격이 다음 절들의 방어 기법(카나리, ASLR, DEP)을 차례로 낳았다.
 </div>
 
-<p><strong>버퍼 오버플로(Buffer Overflow)</strong>는 할당된 버퍼의 크기보다 큰 데이터를 써서 인접한 메모리를 덮어쓰는 것이다. 그 버퍼가 스택의 지역 변수이면 <strong>스택 버퍼 오버플로</strong>다. 스택에는 데이터 바로 옆에 제어 정보(SFP, 리턴 주소)가 함께 있으므로, 덮어쓰기만으로 실행 흐름을 바꿀 수 있다는 점이 특히 위험하다.</p>
+<p><strong>버퍼 오버플로(Buffer Overflow)</strong>는 할당된 버퍼의 크기보다 큰 데이터를 써서 인접한 메모리를 덮어쓰는 것이다. 그 버퍼가 스택의 지역 변수이면 <strong>스택 버퍼 오버플로</strong>다. 스택에는 데이터 바로 옆에 제어 정보(SFP, 반환 주소)가 함께 있으므로, 덮어쓰기만으로 실행 흐름을 바꿀 수 있다는 점이 특히 위험하다.</p>
 
 <h3>취약한 코드</h3>
 
@@ -310,13 +311,13 @@ greet[2741]: segfault at 41414141 ip 41414141 sp bffff610 error 14</code></pre>
 <li>1행: 길이 72의 'A' 문자열을 인자로 준다. 보호 기법을 끈 실습 환경을 가정한다.</li>
 <li>2행: printf는 정상적으로 실행된다. 덮어쓰기는 이미 일어났지만, 피해는 함수가 <strong>리턴할 때</strong> 드러난다.</li>
 <li>3행: ret이 0x41414141로 점프했고 그 주소에는 아무것도 매핑되어 있지 않아 프로세스가 죽었다.</li>
-<li>5행: 커널(Kernel) 로그가 증거다. <code>ip 41414141</code>은 EIP가 'AAAA'가 되었다는 뜻이다. <code>sp bffff610</code>은 ret이 0xbffff60c의 값을 꺼낸 뒤의 ESP로, 그림 16-7의 배치와 맞는다. 공격자에게 이 줄은 "리턴 주소를 제어할 수 있다"는 확인이고, 관리자에게는 오버플로 시도의 흔적이다.</li>
+<li>5행: 커널(Kernel) 로그가 증거다. <code>ip 41414141</code>은 EIP가 'AAAA'가 되었다는 뜻이다. <code>sp bffff610</code>은 ret이 0xbffff60c의 값을 꺼낸 뒤의 ESP로, 그림 16-7의 배치와 맞는다. 공격자에게 이 줄은 "반환 주소를 제어할 수 있다"는 확인이고, 관리자에게는 오버플로 시도의 흔적이다.</li>
 </ul>
 
-<h3>리턴 주소까지의 거리(오프셋) 계산</h3>
+<h3>반환 주소까지의 거리(오프셋) 계산</h3>
 
 <figure class="fig">
-<svg viewBox="0 0 720 250" role="img" aria-labelledby="f16-8t" xmlns="http://www.w3.org/2000/svg"><title id="f16-8t">버퍼 시작에서 리턴 주소까지의 오프셋</title>
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="f16-8t" xmlns="http://www.w3.org/2000/svg"><title id="f16-8t">버퍼 시작에서 반환 주소까지의 오프셋</title>
 <text x="20" y="24" class="t-b">32비트: char buf[64]</text>
 <rect x="60" y="36" width="400" height="40" class="bx"/><text x="260" y="61" class="t-c">buf 64바이트</text>
 <rect x="460" y="36" width="80" height="40" class="bx-note"/><text x="500" y="61" class="t-c">SFP 4</text>
@@ -332,7 +333,7 @@ greet[2741]: segfault at 41414141 ip 41414141 sp bffff610 error 14</code></pre>
 <text x="60" y="222" class="t-c t-s t-m">0</text><text x="460" y="222" class="t-c t-s t-m">64</text><text x="560" y="222" class="t-c t-s t-m">72</text><text x="660" y="222" class="t-c t-s t-m">80</text>
 <text x="360" y="244" class="t-c t-s">낮은 주소(왼쪽) → 높은 주소(오른쪽). 눈금은 버퍼 시작으로부터의 바이트 수.</text>
 </svg>
-<figcaption><b>그림 16-8</b> 리턴 주소 오프셋 = 버퍼 크기 + 저장된 프레임 포인터 크기. 실제 바이너리는 정렬·패딩·카나리 때문에 값이 달라질 수 있다(단순화).</figcaption>
+<figcaption><b>그림 16-8</b> 반환 주소 오프셋 = 버퍼 크기 + 저장된 프레임 포인터 크기. 실제 바이너리는 정렬·패딩·카나리 때문에 값이 달라질 수 있다(단순화).</figcaption>
 </figure>
 
 <p class="eq">RET까지의 오프셋 = 버퍼 크기 + SFP 크기 (32비트: 64 + 4 = 68, 64비트: 64 + 8 = 72)</p>
@@ -359,7 +360,7 @@ greet[2741]: segfault at 41414141 ip 41414141 sp bffff610 error 14</code></pre>
 <figcaption><b>그림 16-9</b> 고전적 스택 오버플로 공격의 입력 구성(개념도, 단순화). 실제 공격 코드는 싣지 않았다. 이 방식은 스택이 실행 가능하고 주소가 고정되어 있을 때만 통한다.</figcaption>
 </figure>
 
-<p>고전적 공격은 버퍼 안에 <strong>공격 코드</strong>(셸을 띄우는 짧은 기계어라서 셸코드[Shellcode]라 부른다)를 넣고, 리턴 주소를 그 버퍼 안의 주소로 바꾼다. 버퍼의 정확한 시작 주소는 환경 변수 크기 등에 따라 조금씩 달라지므로, 앞쪽을 <strong>NOP 썰매(NOP sled)</strong>로 채워 오차를 흡수한다. 이 방식이 통하려면 두 조건이 필요하다. ① 스택에 놓인 데이터를 CPU가 실행할 수 있어야 하고, ② 스택 주소가 실행할 때마다 같아야 한다. DEP/NX가 ①을, ASLR이 ②를 깨뜨린다(7절).</p>
+<p>고전적 공격은 버퍼 안에 <strong>공격 코드</strong>(셸을 띄우는 짧은 기계어라서 셸코드[Shellcode]라 부른다)를 넣고, 반환 주소를 그 버퍼 안의 주소로 바꾼다. 버퍼의 정확한 시작 주소는 환경 변수 크기 등에 따라 조금씩 달라지므로, 앞쪽을 <strong>NOP 썰매(NOP sled)</strong>로 채워 오차를 흡수한다. 이 방식이 통하려면 두 조건이 필요하다. ① 스택에 놓인 데이터를 CPU가 실행할 수 있어야 하고, ② 스택 주소가 실행할 때마다 같아야 한다. DEP/NX가 ①을, ASLR이 ②를 깨뜨린다(7절).</p>
 
 <figure class="fig">
 <svg viewBox="0 0 720 290" role="img" aria-labelledby="f16-10t" xmlns="http://www.w3.org/2000/svg"><title id="f16-10t">스택 버퍼 오버플로 공격 단계와 권한 획득</title><defs><marker id="a16-10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -387,13 +388,15 @@ greet[2741]: segfault at 41414141 ip 41414141 sp bffff610 error 14</code></pre>
 <table>
 <thead><tr><th>요소</th><th>내용</th></tr></thead>
 <tbody>
-<tr><th>원인</th><td>경계 검사 없는 복사(strcpy, gets, sprintf, scanf("%s") …), 길이 계산 오류(off-by-one, 정수 오버플로[Integer Overflow])</td></tr>
+<tr><th>원인</th><td>경계 검사 없는 복사(strcpy, gets, sprintf, 폭 지정 없는 scanf의 %s …), 길이 계산 오류(off-by-one, 정수 오버플로[Integer Overflow])</td></tr>
 <tr><th>덮이는 대상</th><td>인접 지역 변수 → SFP → <strong>RET</strong> → 인자</td></tr>
 <tr><th>증상</th><td>Segmentation fault, 엉뚱한 주소(0x41414141 등)에서의 크래시, 변수 값이 이유 없이 바뀜</td></tr>
 <tr><th>노리는 대상</th><td>SetUID root 프로그램(로컬 권한 상승[Privilege Escalation]), root로 동작하는 네트워크 데몬(원격 코드 실행)</td></tr>
 <tr><th>대응</th><td>안전한 함수와 경계 검사(8절), 스택 카나리, DEP/NX, ASLR(7절), 불필요한 SetUID 제거, 패치</td></tr>
 </tbody>
 </table>
+
+<p>원인 칸의 두 "길이 계산 오류"는 따로 정의해 둔다. <strong>오프 바이 원(off-by-one)</strong>은 경계 비교를 <code>&lt;</code> 대신 <code>&lt;=</code>로 쓰거나 널 종료 문자 자리를 빼먹어 버퍼 끝을 정확히 1바이트 넘겨 쓰는 오류다. 1바이트라도 SFP의 최하위 바이트를 바꾸면 호출자의 프레임 위치가 어긋나 흐름 탈취로 이어질 수 있다. <strong>정수 오버플로</strong>는 정수 연산의 결과가 자료형의 표현 범위를 넘어 값이 한 바퀴 돌거나(wrap-around) 부호가 바뀌는 것이다. 예를 들어 32비트에서 <code>malloc(n * 4)</code>에 n = 0x40000001을 주면 곱은 0x1_0000_0004인데 상위 비트가 잘려 4바이트만 할당되고, 뒤이은 n개 복사가 버퍼를 넘친다. 정수 오버플로 자체는 메모리를 덮지 않는다. 잘못 계산된 길이가 뒤의 복사를 넘치게 만드는 "원인"이다(심화는 3절).</p>
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
@@ -408,10 +411,10 @@ greet[2741]: segfault at 41414141 ip 41414141 sp bffff610 error 14</code></pre>
 <h2 id="s3">3. 힙 버퍼 오버플로</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-스택 오버플로가 널리 알려지자 스택을 지키는 대책(카나리, 실행 불가 스택)이 먼저 나왔다. 공격자는 리턴 주소가 없는 다른 영역으로 눈을 돌렸다. 힙에는 리턴 주소가 없지만 ① 바로 옆에 다른 객체의 데이터가 붙어 있고, ② 객체 안에 함수 포인터가 들어 있는 경우가 많으며, ③ 할당기(malloc)가 블록 사이사이에 관리 정보(청크 헤더)를 둔다. 이 셋 가운데 무엇을 덮어도 프로그램의 판단이나 흐름이 바뀐다. 스택 대책만으로는 막히지 않는다는 점이 힙 오버플로를 별도 공격으로 만든 이유다.
+스택 오버플로가 널리 알려지자 스택을 지키는 대책(카나리, 실행 불가 스택)이 먼저 나왔다. 공격자는 반환 주소가 없는 다른 영역으로 눈을 돌렸다. 힙에는 반환 주소가 없지만 ① 바로 옆에 다른 객체의 데이터가 붙어 있고, ② 객체 안에 함수 포인터가 들어 있는 경우가 많으며, ③ 할당기(malloc)가 블록 사이사이에 관리 정보(청크 헤더)를 둔다. 이 셋 가운데 무엇을 덮어도 프로그램의 판단이나 흐름이 바뀐다. 스택 대책만으로는 막히지 않는다는 점이 힙 오버플로를 별도 공격으로 만든 이유다.
 </div>
 
-<p><strong>힙 버퍼 오버플로(Heap Buffer Overflow)</strong>는 malloc() 등으로 동적 할당한 버퍼의 경계를 넘어 쓰는 것이다. 힙의 블록(청크)은 할당 순서에 따라 대체로 연속해 놓이므로 앞 블록이 넘치면 뒤 블록의 헤더와 데이터가 덮인다. 스택과 달리 쓰기 방향 위쪽에 리턴 주소가 고정으로 있지 않아, 무엇을 덮게 되는지는 프로그램마다 다르다.</p>
+<p><strong>힙 버퍼 오버플로(Heap Buffer Overflow)</strong>는 malloc() 등으로 동적 할당한 버퍼의 경계를 넘어 쓰는 것이다. 힙의 블록(청크)은 할당 순서에 따라 대체로 연속해 놓이므로 앞 블록이 넘치면 뒤 블록의 헤더와 데이터가 덮인다. 스택과 달리 쓰기 방향 위쪽에 반환 주소가 고정으로 있지 않아, 무엇을 덮게 되는지는 프로그램마다 다르다.</p>
 
 <h3>예 1: 인접 데이터 덮어쓰기</h3>
 
@@ -448,7 +451,7 @@ if (strcmp(role, "admin") == 0)
 <text x="360" y="256" class="t-c t-sb">name에서 시작한 쓰기가 헤더를 지나 role까지: 24바이트 채움 + "admin"</text>
 <text x="360" y="278" class="t-c t-s">결과: role == "admin" → 관리자 메뉴 허용. 깨진 헤더는 나중에 free()에서 오류를 일으킬 수 있다.</text>
 </svg>
-<figcaption><b>그림 16-11</b> 힙 오버플로로 인접 청크의 데이터를 바꾼 예(glibc 32비트 malloc(16) 기준으로 단순화). 두 포인터의 간격 0x0804b020 − 0x0804b008 = 0x18 = 24바이트다.</figcaption>
+<figcaption><b>그림 16-11</b> 힙 오버플로로 인접 청크의 데이터를 바꾼 예(8바이트 정렬을 쓰던 옛 glibc 32비트에서 16바이트씩 malloc한 경우로 단순화). 두 포인터의 간격 0x0804b020 − 0x0804b008 = 0x18 = 24바이트다. 실제 간격은 할당기 버전과 정렬 단위에 따라 다르다.</figcaption>
 </figure>
 
 <h3>예 2: 힙의 함수 포인터 덮어쓰기</h3>
@@ -476,7 +479,7 @@ s-&gt;on_close();                    /* 덮인 주소로 점프 */</code></pre>
 <rect x="300" y="138" width="140" height="40" class="bx-cipher"/><text x="370" y="163" class="t-c t-s t-bad">공격자가 고른 주소</text>
 <path d="M440 158 H518" class="ln-bad" marker-end="url(#a16-12b)"/>
 <rect x="520" y="138" width="180" height="40" rx="6" class="bx-cipher"/><text x="610" y="163" class="t-c">공격자 지정 코드</text>
-<text x="360" y="210" class="t-c t-s">s-&gt;on_close() 호출 시점에 흐름이 넘어간다. 리턴 주소가 없어도 "호출될 주소"를 덮으면 같은 효과다.</text>
+<text x="360" y="210" class="t-c t-s">s-&gt;on_close() 호출 시점에 흐름이 넘어간다. 반환 주소가 없어도 "호출될 주소"를 덮으면 같은 효과다.</text>
 </svg>
 <figcaption><b>그림 16-12</b> 힙에 있는 함수 포인터(C++ 객체의 가상 함수 테이블 포인터도 같은 부류)를 덮으면 스택 카나리와 무관하게 흐름이 바뀐다.</figcaption>
 </figure>
@@ -504,10 +507,10 @@ s-&gt;on_close();                    /* 덮인 주소로 점프 */</code></pre>
 <thead><tr><th>구분</th><th>스택 버퍼 오버플로</th><th>힙 버퍼 오버플로</th></tr></thead>
 <tbody>
 <tr><th>넘치는 버퍼</th><td>지역 변수(자동 변수)</td><td>malloc()·new로 동적 할당한 블록</td></tr>
-<tr><th>주로 덮는 것</th><td>SFP, <strong>리턴 주소</strong></td><td>인접 청크의 데이터, <strong>함수 포인터</strong>·가상 함수 테이블 포인터, 청크 헤더</td></tr>
+<tr><th>주로 덮는 것</th><td>SFP, <strong>반환 주소</strong></td><td>인접 청크의 데이터, <strong>함수 포인터</strong>·가상 함수 테이블 포인터, 청크 헤더</td></tr>
 <tr><th>흐름이 바뀌는 시점</th><td>함수가 ret할 때</td><td>덮인 포인터를 호출할 때, 또는 free()·malloc()이 헤더를 처리할 때</td></tr>
 <tr><th>난이도</th><td>배치가 정형적이라 상대적으로 쉽다</td><td>할당 순서와 할당기 구현에 따라 배치가 달라 어렵다</td></tr>
-<tr><th>스택 카나리로</th><td>탐지된다</td><td><strong>탐지되지 않는다</strong>(리턴 주소를 건드리지 않음)</td></tr>
+<tr><th>스택 카나리로</th><td>탐지된다</td><td><strong>탐지되지 않는다</strong>(반환 주소를 건드리지 않음)</td></tr>
 <tr><th>효과 있는 대책</th><td>안전한 함수, 카나리, DEP/NX, ASLR</td><td>안전한 함수, 할당기 무결성(Integrity) 검사, DEP/NX, ASLR</td></tr>
 </tbody>
 </table>
@@ -517,16 +520,27 @@ s-&gt;on_close();                    /* 덮인 주소로 점프 */</code></pre>
 <table>
 <thead><tr><th>이름</th><th>원리</th><th>결과</th></tr></thead>
 <tbody>
-<tr><th>해제 후 사용<br>(Use-After-Free)</th><td>free()한 포인터를 계속 쓴다. 그 자리에 새로 할당된 다른 객체(공격자가 내용을 정한 객체)가 들어온다.</td><td>엉뚱한 객체의 함수 포인터 호출 → 흐름 탈취. 브라우저 공격에 흔하다.</td></tr>
+<tr><th>해제 후 사용<br>(Use-After-Free, UAF)</th><td>free()한 포인터를 계속 쓴다. 그 자리에 새로 할당된 다른 객체(공격자가 내용을 정한 객체)가 들어온다.</td><td>엉뚱한 객체의 함수 포인터 호출 → 흐름 탈취. 브라우저 공격에 흔하다.</td></tr>
 <tr><th>이중 해제<br>(Double Free)</th><td>같은 블록을 두 번 free()한다. 해제 리스트에 같은 청크가 두 번 들어간다.</td><td>이후 두 번의 malloc()이 같은 주소를 돌려줘 데이터가 겹침 → 관리 정보 오염</td></tr>
 <tr><th>힙 스프레이<br>(Heap Spray)</th><td>취약점(Vulnerability) 자체가 아니라 기법. 같은 내용(NOP+공격 코드)을 힙 곳곳에 대량으로 채워 둔다.</td><td>주소를 정확히 몰라도 힙 어딘가로 점프하기만 하면 성공 확률이 높아진다(ASLR 무력화 시도).</td></tr>
 </tbody>
 </table>
 
+<p><strong>해제 후 사용</strong>은 free()한 뒤에도 그 주소를 가리키는 포인터(댕글링 포인터, Dangling Pointer)를 계속 써서, 같은 자리에 새로 할당된 다른 객체를 원래 객체로 잘못 해석하는 취약점이다. 할당기는 방금 해제한 같은 크기의 청크를 다음 할당에 곧바로 재사용하는 경향이 있어, 공격자는 해제 직후 같은 크기의 객체를 할당시켜 그 자리를 자기 데이터로 채운다. 대책은 free() 직후 포인터를 NULL로 두기, 소유권이 분명한 설계(C++의 스마트 포인터 등), 할당기의 이중 해제 검사와 해제 메모리 검사다. 이중 해제도 같은 대책(해제 뒤 NULL 대입, 할당기의 이중 해제 검사)으로 막는다.</p>
+
+<div class="deep"><strong>심화 — 정수 오버플로에서 힙 오버플로로</strong>
+<p>할당 크기를 곱셈으로 계산하는 코드는 정수 오버플로가 힙 오버플로로 바뀌는 전형적인 자리다.</p>
+<pre><code>uint32_t n = read_count();             /* 공격자가 0x40000001을 보낸다 */
+int *arr = malloc(n * sizeof(int));    /* 32비트: 0x1_0000_0004 → 4바이트만 할당 */
+for (uint32_t i = 0; i &lt; n; i++)
+    arr[i] = read_int();               /* 두 번째 원소부터 힙을 넘친다 */</code></pre>
+<p>부호 문제도 같은 결과를 낳는다. <code>int len</code>이 −1인데 <code>if (len &gt; 64) return;</code>으로만 검사하면 통과하고, 그 값이 <code>memcpy(buf, src, len)</code>의 <code>size_t</code> 인자로 바뀌는 순간 0xffffffff(32비트)라는 거대한 길이가 된다. C에서 부호 없는 정수의 넘침은 2<sup>N</sup>으로 나눈 나머지로 정의돼 있지만, 부호 있는 정수의 넘침은 정의되지 않은 동작이라 컴파일러가 <code>if (a + b &lt; a)</code> 같은 사후 검사를 지워 버릴 수도 있다. 그래서 검사는 연산 <strong>전에</strong> 한다: 곱하기 전에 <code>n &gt; SIZE_MAX / size</code>를 확인하거나, 곱셈 넘침을 검사하는 <code>calloc(n, size)</code>나 컴파일러의 넘침 검사 내장 함수를 쓰고, 길이 변수는 처음부터 부호 없는 <code>size_t</code>로 받는다.</p>
+</div>
+
 <div class="trap"><strong>시험 함정</strong>
 <ul>
-<li>"힙 오버플로는 리턴 주소를 덮는 공격"은 틀린 설명이다. 리턴 주소는 스택에 있다.</li>
-<li>스택 카나리(StackGuard)는 <strong>스택의 리턴 주소 보호</strong> 장치다. 힙 오버플로, 함수 포인터 변조, 포맷 스트링의 %n 직접 쓰기는 카나리를 건드리지 않고 지나갈 수 있다.</li>
+<li>"힙 오버플로는 반환 주소를 덮는 공격"은 틀린 설명이다. 반환 주소는 스택에 있다.</li>
+<li>스택 카나리(StackGuard·SSP[Stack Smashing Protector] 등)는 <strong>스택의 반환 주소 보호</strong> 장치다. 힙 오버플로, 함수 포인터 변조, 포맷 스트링의 %n 직접 쓰기는 카나리를 건드리지 않고 지나갈 수 있다.</li>
 <li>힙은 <strong>낮은 주소에서 높은 주소로</strong> 자란다. 스택과 방향이 반대다.</li>
 </ul>
 </div>
@@ -535,15 +549,17 @@ s-&gt;on_close();                    /* 덮인 주소로 점프 */</code></pre>
 <h2 id="s4">4. 포맷 스트링 공격</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-printf 계열 함수는 인자 개수가 정해지지 않은 가변 인자 함수다. 함수는 실제로 몇 개의 인자가 넘어왔는지 알 수 없고, <strong>서식 문자열에 적힌 지정자(%d, %s …)의 개수만큼</strong> 스택에서 값을 꺼낸다. 서식 문자열은 원래 프로그래머가 쓰는 상수라서 문제가 없었다. 그런데 printf(buf)처럼 사용자 입력을 서식 문자열 자리에 그대로 넣는 코드가 흔했고, 1999~2000년 무렵 이것이 메모리를 읽고 <strong>쓰는</strong> 통로가 된다는 사실이 알려지며 버퍼 오버플로와 나란히 서는 공격이 되었다. 버퍼 크기를 아무리 정확히 지켜도 생긴다는 점이 오버플로와 다르다.
+printf 계열 함수는 인자 개수가 정해지지 않은 가변 인자 함수다. 함수는 실제로 몇 개의 인자가 넘어왔는지 알 수 없고, <strong>서식 문자열에 적힌 지정자(%d, %s …)의 개수만큼</strong> 인자 자리(32비트 x86에서는 스택)에서 값을 꺼낸다. 서식 문자열은 원래 프로그래머가 쓰는 상수라서 문제가 없었다. 그런데 printf(buf)처럼 사용자 입력을 서식 문자열 자리에 그대로 넣는 코드가 흔했고, 1999~2000년 무렵 이것이 메모리를 읽고 <strong>쓰는</strong> 통로가 된다는 사실이 알려지며 버퍼 오버플로와 나란히 서는 공격이 되었다. 버퍼 크기를 아무리 정확히 지켜도 생긴다는 점이 오버플로와 다르다.
 </div>
+
+<p><strong>포맷 스트링 공격(Format String Attack)</strong>은 외부 입력이 printf 계열 함수의 서식 문자열 인자로 그대로 쓰일 때, 공격자가 넣은 서식 지정자로 스택과 임의 메모리를 읽거나(%x·%p·%s) 쓰는(%n) 공격이다. 아래 설명과 그림은 인자를 모두 스택으로 넘기는 32비트 x86(cdecl) 기준이다.</p>
 
 <h3>서식 지정자와 공격에서의 쓰임</h3>
 
 <table>
 <thead><tr><th>지정자</th><th>정상 의미</th><th>인자로 넘기는 것</th><th>포맷 스트링 공격에서</th></tr></thead>
 <tbody>
-<tr><th>%d</th><td>정수를 10진수로 출력</td><td>값</td><td>스택의 4바이트(64비트는 8바이트)를 읽어 보여 줌</td></tr>
+<tr><th>%d</th><td>정수를 10진수로 출력</td><td>값</td><td>다음 인자 자리의 4바이트 정수를 10진수로 보여 줌</td></tr>
 <tr><th>%x</th><td>정수를 16진수로 출력</td><td>값</td><td><strong>스택 내용 열람</strong>(메모리 유출). 반복하면 스택을 차례로 훑는다</td></tr>
 <tr><th>%p</th><td>포인터 값을 출력</td><td>값</td><td>스택에 있는 주소 유출 → ASLR 우회의 단서</td></tr>
 <tr><th>%s</th><td>문자열 출력</td><td><strong>주소</strong></td><td>스택 값을 주소로 보고 그곳의 문자열을 읽음. 잘못된 주소면 크래시(DoS, Denial of Service)</td></tr>
@@ -551,6 +567,8 @@ printf 계열 함수는 인자 개수가 정해지지 않은 가변 인자 함�
 <tr><th>%hn</th><td>%n과 같되 2바이트(short)로 저장</td><td>주소</td><td>큰 값을 두 번에 나눠 쓰는 데 쓰인다</td></tr>
 </tbody>
 </table>
+
+<p>x86-64(System V 규약)는 앞쪽 정수 인자 여섯 개를 레지스터(rdi, rsi, rdx, rcx, r8, r9)로 넘긴다. rdi에는 서식 문자열 자신이 들어가므로, 처음 다섯 개의 %x·%p는 레지스터 rsi~r9의 값을 보여 주고 여섯 번째부터 스택을 읽는다. 이때 %d·%x는 8바이트 칸에서 하위 4바이트만, %p·%lx는 8바이트 전체를 출력한다. 원리(지정자가 인자 자리를 하나씩 소비한다)는 같다.</p>
 
 <h3>정상 호출과 취약한 호출</h3>
 
@@ -645,7 +663,7 @@ logger.c:3:5: warning: format not a string literal and no format arguments [-Wfo
 <rect x="380" y="146" width="100" height="50" class="bx-cipher"/><text x="430" y="176" class="t-c t-m">%n</text>
 <path d="M480 171 H538" class="ln-bad" marker-end="url(#a16-16b)"/>
 <rect x="540" y="146" width="160" height="50" rx="6" class="bx-cipher"/><text x="620" y="168" class="t-c t-s">그 주소에</text><text x="620" y="186" class="t-c t-s">"출력한 문자 수"가 기록</text>
-<text x="360" y="226" class="t-c t-s">출력 문자 수 = 쓰고 싶은 값이 되도록 폭을 조절한다. 대상: 리턴 주소, 함수 포인터, GOT 항목 등.</text>
+<text x="360" y="226" class="t-c t-s">출력 문자 수 = 쓰고 싶은 값이 되도록 폭을 조절한다. 대상: 반환 주소, 함수 포인터, GOT 항목 등.</text>
 <text x="360" y="246" class="t-c t-s">%n이 스택에서 꺼내는 "주소"가 공격자 입력(그림 16-15의 0x41414141 자리)이 되도록 맞추는 것이 핵심.</text>
 </svg>
 <figcaption><b>그림 16-16</b> %n은 printf 계열 가운데 유일하게 메모리에 <b>쓰는</b> 지정자다. 정상 용도는 출력 길이 측정이지만, 서식 문자열을 공격자가 정하면 임의 주소 쓰기가 된다(개념도).</figcaption>
@@ -656,7 +674,7 @@ logger.c:3:5: warning: format not a string literal and no format arguments [-Wfo
 <tbody>
 <tr><th>서비스 거부</th><td>%s %s %s …</td><td>스택의 아무 값이나 주소로 보고 읽다가 잘못된 주소에서 크래시</td></tr>
 <tr><th>정보 유출</th><td>%x, %p, %s</td><td>스택 값·주소·메모리 문자열 노출. 카나리 값이나 라이브러리 주소가 새면 다른 방어가 약해진다</td></tr>
-<tr><th>메모리 변조</th><td>%n, %hn</td><td>임의 주소에 값 쓰기 → 리턴 주소나 GOT를 바꿔 흐름 탈취</td></tr>
+<tr><th>메모리 변조</th><td>%n, %hn</td><td>임의 주소에 값 쓰기 → 반환 주소나 GOT를 바꿔 흐름 탈취</td></tr>
 </tbody>
 </table>
 
@@ -687,8 +705,8 @@ if (access("/tmp/out", W_OK) == 0) {        /* ① 검사: 실제 사용자(RUID
 }</code></pre>
 
 <ul>
-<li>2행: access()는 <strong>실제 사용자 ID(RUID, Real UID)</strong>로 권한을 검사한다. SetUID 프로그램이 "호출한 사람이 이 파일에 쓸 수 있나"를 확인하려고 쓰는 전형적인 함수다.</li>
-<li>3행: open()은 <strong>유효 사용자 ID(EUID, Effective UID)</strong>, 곧 root 권한으로 파일을 연다. 이름으로 다시 찾으므로 ①과 ② 사이에 /tmp/out이 다른 파일로 바뀌어도 알아채지 못한다.</li>
+<li>2행: access()는 <strong>실제 사용자 ID</strong>, 곧 RUID(Real UID)로 권한을 검사한다. SetUID 프로그램이 "호출한 사람이 이 파일에 쓸 수 있나"를 확인하려고 쓰는 전형적인 함수다.</li>
+<li>3행: open()은 <strong>유효 사용자 ID</strong>, 곧 EUID(Effective UID)로 검사하므로 root 권한으로 파일을 연다. 이름으로 다시 찾으므로 ①과 ② 사이에 /tmp/out이 다른 파일로 바뀌어도 알아채지 못한다.</li>
 </ul>
 
 <figure class="fig">
@@ -704,7 +722,7 @@ if (access("/tmp/out", W_OK) == 0) {        /* ① 검사: 실제 사용자(RUID
 <path d="M225 108 V262 M425 210 V262 M625 108 V262" class="ln-thin"/>
 <text x="225" y="284" class="t-c t-b">t1 검사</text><text x="425" y="284" class="t-c t-b">t2 바꿔치기</text><text x="625" y="284" class="t-c t-b">t3 사용</text>
 </svg>
-<figcaption><b>그림 16-17</b> TOCTOU. t1의 검사는 공격자 자신의 파일에 대해 이뤄지고, t3의 쓰기는 root 권한으로 링크가 가리키는 시스템 파일에 이뤄진다. 공격자는 이 순서가 맞아떨어질 때까지 바꿔치기를 반복한다.</figcaption>
+<figcaption><b>그림 16-17</b> TOCTOU. t1의 검사는 공격자 자신의 파일에 대해 이뤄지고, t3의 쓰기는 root 권한으로 링크가 가리키는 시스템 파일에 이뤄진다. 공격자는 이 순서가 맞아떨어질 때까지 바꿔치기를 반복한다. 링크 추적 제한 설정 fs.protected_symlinks = 0을 가정했다. 현행 주요 배포판은 대개 1이 기본값이라, 스티키 공용 디렉터리 안의 남의 링크는 root도 따라가지 못한다(표 아래 참고).</figcaption>
 </figure>
 
 <h3>임시 파일과 심볼릭 링크 공격(Symbolic Link Attack)</h3>
@@ -727,7 +745,7 @@ if (access("/tmp/out", W_OK) == 0) {        /* ① 검사: 실제 사용자(RUID
 <text x="555" y="202" class="t-sb">링크를 따라감</text>
 <rect x="410" y="224" width="270" height="56" rx="6" class="bx-cipher"/><text x="545" y="246" class="t-c t-m t-bad">/etc/shadow</text><text x="545" y="266" class="t-c t-s">O_TRUNC로 비워지고 엉뚱한 내용이 기록</text>
 </svg>
-<figcaption><b>그림 16-18</b> 심볼릭 링크 공격(Symbolic Link Attack). 프로그램은 자기가 만든 줄 알지만, 실제로는 공격자의 링크를 따라가 root만 쓸 수 있는 파일을 root 권한으로 훼손한다. 기록하는 내용을 공격자가 일부 정할 수 있으면 계정 추가 같은 권한 상승으로 이어진다.</figcaption>
+<figcaption><b>그림 16-18</b> 심볼릭 링크 공격(Symbolic Link Attack). 프로그램은 자기가 만든 줄 알지만, 실제로는 공격자의 링크를 따라가 root만 쓸 수 있는 파일을 root 권한으로 훼손한다. 기록하는 내용을 공격자가 일부 정할 수 있으면 계정 추가 같은 권한 상승으로 이어진다. fs.protected_symlinks = 0을 가정했다(현행 주요 배포판은 대개 1이 기본값이다).</figcaption>
 </figure>
 
 <pre><code>$ ls -ld /tmp
@@ -754,7 +772,7 @@ lrwxrwxrwx 1 eve eve 11 Dec  7 10:02 /tmp/report.tmp -&gt; /etc/shadow</code></p
 <rect x="380" y="216" width="320" height="48" rx="6" class="bx-proc"/><text x="540" y="237" class="t-c">원자적 처리</text><text x="540" y="255" class="t-c t-s t-m">O_CREAT|O_EXCL, open 후 fstat 확인</text>
 <path d="M340 60 H380 M340 120 H380 M340 180 H380 M340 240 H380" class="ln"/>
 </svg>
-<figcaption><b>그림 16-19</b> 조건 하나만 깨도 공격은 성립하지 않는다. 시험에는 ①~③이 "공격 조건"으로, 오른쪽이 "대응책"으로 나온다.</figcaption>
+<figcaption><b>그림 16-19</b> 조건 하나만 깨도 공격은 성립하지 않는다. 시험에는 ①~③이 "공격 조건"으로, 오른쪽이 "대응책"으로 나온다. ④는 임시 파일에 한정되지 않는 TOCTOU 일반의 조건이다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -795,10 +813,14 @@ unlink(tmpl);                                  /* 필요 없으면 이름을 바
 <tbody>
 <tr><th>임시 파일 생성</th><td>tmpnam(), tempnam(), mktemp() + open()</td><td>mkstemp(), tmpfile()</td></tr>
 <tr><th>권한 검사</th><td>access()로 검사 후 open()</td><td>권한을 실제 사용자로 낮춘 상태에서 open() (seteuid)</td></tr>
-<tr><th>파일 확인</th><td>stat()(링크를 따라감)으로 확인 후 open()</td><td>open() 후 fstat()으로 연 파일 자체를 확인, 링크 여부는 lstat()·O_NOFOLLOW</td></tr>
-<tr><th>시스템 설정</th><td>공용 디렉터리에서 링크를 제한 없이 추적</td><td>리눅스 <code>fs.protected_symlinks = 1</code>: 스티키 디렉터리 안의 남의 링크 추적 제한</td></tr>
+<tr><th>파일 확인</th><td>링크를 따라가는 stat()으로 확인한 뒤 open()</td><td>open() 후 fstat()으로 연 파일 자체를 확인, 링크 여부는 lstat()·O_NOFOLLOW</td></tr>
+<tr><th>시스템 설정</th><td>공용 디렉터리에서 링크를 제한 없이 추적</td><td>리눅스 <code>fs.protected_symlinks = 1</code>(대부분 배포판의 기본값): 스티키 디렉터리 안의 남의 링크 추적 제한</td></tr>
 </tbody>
 </table>
+
+<div class="deep"><strong>심화 — TOCTOU가 사용자 공간에서 사라지지 않는 이유</strong>
+<p>access(), stat(), open()처럼 경로 이름을 받는 시스템 호출은 호출될 때마다 이름을 처음부터 다시 해석한다(디렉터리를 따라 내려가고 링크를 풀어 실제 파일을 찾는다). 두 호출 사이에 이름과 파일의 대응이 바뀌면 두 호출은 서로 다른 파일을 보게 되고, 사용자 프로그램에는 "검사하고 사용하기"를 하나로 묶어 주는 잠금이 없다. 그래서 대책은 모두 두 갈래다. ① 이름을 한 번만 해석해 파일 기술자를 얻고 그다음부터는 기술자로 다룬다: open() 뒤 fstat()으로 확인, 디렉터리 기술자를 기준으로 여는 openat(), 마지막 구성 요소가 링크면 실패하는 O_NOFOLLOW. ② "없으면 만든다"처럼 검사와 동작을 커널이 한 번에 처리하는 플래그를 쓴다: O_CREAT|O_EXCL, 그리고 이것을 쓰는 mkstemp(). fs.protected_symlinks는 프로그램을 고치지 않고 커널 쪽에서 위험한 링크 추적 자체를 거부하는 완화책이다. 다만 링크가 아닌 다른 바꿔치기(하드 링크, 파일 교체)까지 모두 막지는 못하므로(하드 링크는 별도 설정 fs.protected_hardlinks가 다룬다) 코드 수준 대책을 대신하지 못한다.</p>
+</div>
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
@@ -815,6 +837,8 @@ unlink(tmpl);                                  /* 필요 없으면 이름을 바
 <div class="motive"><strong>왜 등장했나</strong>
 앞의 공격으로 root 권한을 얻어도 관리자가 ps로 수상한 프로세스를 보고, netstat으로 낯선 연결을 보고, 로그를 읽으면 금방 쫓겨난다. 침입자에게 필요한 것은 ① 다시 들어올 문(<strong>백도어</strong>)과 ② 그 문과 자기 활동을 가리는 장막(<strong>루트킷</strong>)이었다. 초기 루트킷은 ps·ls 같은 명령어를 바꿔치기하는 수준이었으나, 무결성 점검 도구(Integrity Checker)에 쉽게 걸리자 명령어는 그대로 두고 그 아래(라이브러리, 커널)를 조작하는 방향으로 내려갔다. 아래로 내려갈수록 탐지가 어려워지며, 탐지 쪽은 "감염된 시스템 밖에서 보는" 방향으로 대응했다. 악성코드 일반 분류는 SECTION 13을 본다.
 </div>
+
+<p><strong>루트킷(Rootkit)</strong>은 침입자가 얻은 관리자 권한을 유지하기 위해 프로세스·파일·네트워크 연결·로그 같은 침입 흔적을 운영체제의 조회 결과에서 숨기는 도구 모음이다. 이름은 유닉스의 관리자 계정 root와 도구 묶음(kit)을 합친 말이다. 권한을 처음 얻는 도구가 아니라, 이미 얻은 권한을 들키지 않고 지키는 도구라는 점이 핵심이다.</p>
 
 <h3>루트킷: 어느 층을 조작하는가</h3>
 
@@ -848,6 +872,8 @@ unlink(tmpl);                                  /* 필요 없으면 이름을 바
 <tr><th>위험도</th><td>상대적으로 낮다</td><td><strong>더 높다</strong>(탐지·제거가 어렵다)</td></tr>
 </tbody>
 </table>
+
+<p>사용자 모드(User Mode)와 커널 모드(Kernel Mode)의 2분류가 기본이다. 교재에 따라 부트킷(Bootkit), 하이퍼바이저(Hypervisor, 가상화 계층) 루트킷, 펌웨어 루트킷을 별도 유형으로 세우기도 한다. 셋 모두 커널보다 아래층(부팅 과정, 가상화 계층, 하드웨어 펌웨어)에 자리 잡으므로 커널 모드 루트킷보다도 탐지가 어렵다.</p>
 
 <figure class="fig">
 <svg viewBox="0 0 720 290" role="img" aria-labelledby="f16-22t" xmlns="http://www.w3.org/2000/svg"><title id="f16-22t">시스템 호출 테이블 후킹 전후의 파일 목록 조회</title><defs><marker id="a16-22" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a16-22b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -962,6 +988,7 @@ Checking `ps'... INFECTED</code></pre>
 <ul>
 <li>루트킷의 목적은 전파·파괴가 아니라 <strong>은닉과 권한 유지</strong>다. "스스로 복제해 퍼진다"는 웜의 설명이다.</li>
 <li>사용자 모드 루트킷보다 <strong>커널 모드 루트킷이 탐지가 더 어렵다</strong>. 반대로 적은 선지가 단골이다.</li>
+<li>루트킷 분류는 교재마다 다르다. 사용자 모드·커널 모드 2분류가 기본이고, 부트킷·하이퍼바이저 루트킷·펌웨어 루트킷을 따로 세우는 교재도 있다. 어느 분류든 "아래층일수록 탐지가 어렵다"는 원리는 같다.</li>
 <li>커널 모드 루트킷에 감염된 시스템에서 돌린 ps·netstat·chkrootkit 결과는 신뢰할 수 없다. 외부 매체 부팅이나 메모리 포렌식으로 확인한다.</li>
 <li>파일 무결성 점검 도구(Tripwire 등)는 기준값을 감염 전에 만들어 두어야 의미가 있다. 도구 자체는 SECTION 17에서 다룬다.</li>
 </ul>
@@ -970,13 +997,13 @@ Checking `ps'... INFECTED</code></pre>
 <!-- ====================================================== 7 -->
 <h2 id="s7">7. 메모리 보호 기법</h2>
 
-<p>메모리 오염 공격은 몇 단계를 모두 통과해야 성공한다. 경계를 넘어 쓰고, 제어 데이터(리턴 주소)를 바꾸고, 점프할 주소를 알아야 하고, 그 주소의 코드가 실행되어야 한다. 보호 기법은 이 사슬의 고리를 하나씩 끊는다. 어느 하나도 완전하지 않아서 실제 시스템은 여러 기법을 겹쳐 쓴다(심층 방어, Defense in Depth).</p>
+<p>메모리 오염 공격은 몇 단계를 모두 통과해야 성공한다. 경계를 넘어 쓰고, 제어 데이터(반환 주소)를 바꾸고, 점프할 주소를 알아야 하고, 그 주소의 코드가 실행되어야 한다. 보호 기법은 이 사슬의 고리를 하나씩 끊는다. 어느 하나도 완전하지 않아서 실제 시스템은 여러 기법을 겹쳐 쓴다. 이렇게 여러 겹의 방어를 두는 원칙을 심층 방어(Defense in Depth)라 한다.</p>
 
 <figure class="fig">
 <svg viewBox="0 0 720 300" role="img" aria-labelledby="f16-25t" xmlns="http://www.w3.org/2000/svg"><title id="f16-25t">공격 단계별로 이를 끊는 보호 기법과 우회 기법</title><defs><marker id="a16-25" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
 <text x="20" y="20" class="t-s">공격 단계</text>
 <rect x="20" y="28" width="150" height="50" rx="6" class="bx-cipher"/><text x="95" y="50" class="t-c">① 경계 넘어</text><text x="95" y="68" class="t-c">쓰기</text>
-<rect x="196" y="28" width="150" height="50" rx="6" class="bx-cipher"/><text x="271" y="50" class="t-c">② 리턴 주소</text><text x="271" y="68" class="t-c">변조</text>
+<rect x="196" y="28" width="150" height="50" rx="6" class="bx-cipher"/><text x="271" y="50" class="t-c">② 반환 주소</text><text x="271" y="68" class="t-c">변조</text>
 <rect x="372" y="28" width="150" height="50" rx="6" class="bx-cipher"/><text x="447" y="50" class="t-c">③ 점프할 주소</text><text x="447" y="68" class="t-c">알아내기</text>
 <rect x="548" y="28" width="150" height="50" rx="6" class="bx-cipher"/><text x="623" y="50" class="t-c">④ 주입한 코드</text><text x="623" y="68" class="t-c">실행</text>
 <path d="M170 53 H194" class="ln" marker-end="url(#a16-25)"/><path d="M346 53 H370" class="ln" marker-end="url(#a16-25)"/><path d="M522 53 H546" class="ln" marker-end="url(#a16-25)"/>
@@ -997,11 +1024,13 @@ Checking `ps'... INFECTED</code></pre>
 <figcaption><b>그림 16-25</b> 공격 사슬과 보호 기법의 대응. 이 절은 ②→③→④ 순으로, 8절은 ①을 다룬다.</figcaption>
 </figure>
 
-<h3>스택 카나리(StackGuard)</h3>
+<h3>스택 카나리(Stack Canary)와 StackGuard·SSP</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-버퍼에서 리턴 주소까지 연속으로 덮어써야 한다는 스택 오버플로의 성질에 착안했다. 광산의 카나리아가 가스를 먼저 알리듯, 버퍼와 리턴 주소 <strong>사이</strong>에 임의의 값을 하나 끼워 두고 함수가 리턴하기 직전에 그 값이 그대로인지 확인한다. 연속으로 덮어쓰는 한 리턴 주소보다 카나리가 먼저 깨진다. 1998년 StackGuard(GCC 패치)로 처음 나왔고, 이후 지역 변수 배치까지 바꾸는 ProPolice(SSP, Stack Smashing Protector)가 GCC의 -fstack-protector로 들어갔다. 윈도우의 /GS(보안 쿠키)도 같은 생각이다. 남은 한계: 리턴 주소를 거치지 않는 공격(힙, 함수 포인터, %n 직접 쓰기)과 카나리 값 자체의 유출은 막지 못한다.
+버퍼에서 반환 주소까지 연속으로 덮어써야 한다는 스택 오버플로의 성질에 착안했다. 버퍼와 반환 주소 <strong>사이</strong>에 임의의 값을 하나 끼워 두고 함수가 리턴하기 직전에 그 값이 그대로인지 확인한다. 연속으로 덮어쓰는 한 반환 주소보다 카나리가 먼저 깨진다. 이름은 광산에서 가스를 먼저 알려 주던 카나리아에서 왔다. 1998년 StackGuard(GCC 패치)로 처음 나왔고, 이후 지역 변수 배치까지 바꾸는 ProPolice(SSP, Stack Smashing Protector)가 GCC의 -fstack-protector로 들어갔다. 윈도우의 /GS(보안 쿠키)도 같은 생각이다. 남은 한계: 반환 주소를 거치지 않는 공격(힙, 함수 포인터, %n 직접 쓰기)과 카나리 값 자체의 유출은 막지 못한다.
 </div>
+
+<p><strong>스택 카나리</strong>는 지역 버퍼와 SFP 사이에 무작위 값을 두고, 함수가 리턴하기 직전에 그 값이 원본과 같은지 비교해 연속 덮어쓰기를 탐지하는 컴파일러 기법이다. StackGuard와 SSP는 이 기법을 구현한 컴파일러 확장의 이름이다.</p>
 
 <figure class="fig">
 <svg viewBox="0 0 720 320" role="img" aria-labelledby="f16-26t" xmlns="http://www.w3.org/2000/svg"><title id="f16-26t">카나리가 있는 스택 프레임의 정상 상태와 오버플로 탐지</title>
@@ -1076,7 +1105,7 @@ ret</code></pre>
 <figcaption><b>그림 16-27</b> 카나리의 세 종류. 종료 문자 카나리는 StackGuard가 쓴 값 0x000aff0d를 이루는 네 바이트(NULL·LF·0xff·CR)를 보인 것이며, 실제 메모리에는 리틀 엔디언 순서로 저장된다.</figcaption>
 </figure>
 
-<h3>StackShield: 리턴 주소를 따로 보관</h3>
+<h3>StackShield: 반환 주소를 따로 보관</h3>
 
 <figure class="fig">
 <svg viewBox="0 0 720 240" role="img" aria-labelledby="f16-28t" xmlns="http://www.w3.org/2000/svg"><title id="f16-28t">StackShield의 Global Ret Stack</title><defs><marker id="a16-28" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -1094,13 +1123,13 @@ ret</code></pre>
 <text x="360" y="210" class="t-c t-s">스택의 RET가 덮여도 별도 영역의 원본이 기준이 된다.</text>
 <text x="360" y="228" class="t-c t-s">SFP·지역 변수·함수 포인터 변조는 막지 못한다.</text>
 </svg>
-<figcaption><b>그림 16-28</b> StackShield. 카나리처럼 "중간에 값을 끼우는" 대신 리턴 주소 자체를 다른 곳에 백업한다. 반환 주소가 정해진 범위(코드 영역) 안인지 보는 범위 검사(Ret Range Check) 방식도 함께 제공했다.</figcaption>
+<figcaption><b>그림 16-28</b> StackShield. 카나리처럼 "중간에 값을 끼우는" 대신 반환 주소 자체를 다른 곳에 백업한다. 반환 주소가 정해진 범위(코드 영역) 안인지 보는 범위 검사(Ret Range Check) 방식도 함께 제공했다.</figcaption>
 </figure>
 
 <h3>ASLR(주소 공간 배치 무작위화)</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-카나리는 리턴 주소 변조를 탐지하지만 카나리를 우회하는 경로(힙, 함수 포인터, %n)가 남았다. 그런데 어떤 경로든 공격자는 결국 "어디로 점프할지", 곧 공격 코드나 라이브러리 함수의 <strong>정확한 주소</strong>를 알아야 한다. 예전에는 스택·라이브러리 주소가 실행할 때마다 같아서, 공격자 자기 컴퓨터에서 알아낸 주소가 표적에서도 그대로 통했다. ASLR(Address Space Layout Randomization)은 프로세스가 시작할 때마다 스택·힙·라이브러리의 시작 주소를 무작위로 바꿔 이 전제를 깨뜨린다. 남은 한계: 주소가 한 번 유출되면(포맷 스트링 등) 무력화되고, 32비트는 무작위 범위가 좁아 반복 시도로 맞힐 수 있으며, PIE(Position Independent Executable)가 아닌 실행 파일의 코드 영역은 고정이다.
+카나리는 반환 주소 변조를 탐지하지만 카나리를 우회하는 경로(힙, 함수 포인터, %n)가 남았다. 그런데 어떤 경로든 공격자는 결국 "어디로 점프할지", 곧 공격 코드나 라이브러리 함수의 <strong>정확한 주소</strong>를 알아야 한다. 예전에는 스택·라이브러리 주소가 실행할 때마다 같아서, 공격자 자기 컴퓨터에서 알아낸 주소가 표적에서도 그대로 통했다. ASLR(Address Space Layout Randomization)은 프로세스가 시작할 때마다 스택·힙·라이브러리의 시작 주소를 무작위로 바꿔 이 전제를 깨뜨린다. 남은 한계: 주소가 한 번 유출되면(포맷 스트링 등) 무력화되고, 32비트는 무작위 범위가 좁아 반복 시도로 맞힐 수 있으며, PIE(Position Independent Executable)가 아닌 실행 파일의 코드 영역은 고정이다.
 </div>
 
 <figure class="fig">
@@ -1143,11 +1172,16 @@ $ ldd /bin/ls | grep libc
 	libc.so.6 =&gt; /lib/x86_64-linux-gnu/libc.so.6 (0x00007f9e42200000)</code></pre>
 
 <ul>
-<li>1~2행: 현재 설정 확인. 2가 권장값이다. 0이면 취약점 점검 항목에서 "취약"이다.</li>
+<li>1~2행: 현재 설정 확인. 2가 권장값이고, 0이면 보안 점검에서 취약으로 판단한다.</li>
 <li>3~4행: 실행 중인 커널에 즉시 적용한다(root 필요). 재부팅하면 사라진다.</li>
 <li>5행: 영구 적용. /etc/sysctl.conf(또는 /etc/sysctl.d/ 아래 파일)에 적고 <code>sysctl -p</code>로 다시 읽는다.</li>
 <li>6~9행: ldd를 두 번 실행했을 때 libc가 적재된 주소(괄호 안)가 다르면 라이브러리 무작위화가 동작하는 것이다.</li>
 </ul>
+
+<div class="deep"><strong>심화 — 카나리와 ASLR의 엔트로피</strong>
+<p>무작위 값의 강도는 공격자가 맞혀야 하는 경우의 수, 곧 엔트로피(Entropy)로 잰다. 32비트 glibc 카나리는 4바이트 가운데 최하위 바이트를 00으로 고정하므로 무작위 부분은 3바이트(2<sup>24</sup>가지)다. 한 번에 통째로 맞히기는 어렵지만, 요청마다 fork()로 자식 프로세스를 만드는 서버는 사정이 다르다. 자식은 부모의 메모리를 그대로 복제하므로 카나리 값도, ASLR 배치도 부모와 같고, 자식이 죽어도 다음 자식의 값은 바뀌지 않는다. 공격자는 카나리의 첫 바이트만 덮어 보고 자식이 죽지 않는 값을 찾은 뒤 다음 바이트로 넘어간다. 바이트마다 최대 256번이므로 32비트는 3 × 256 = 최대 768번, 64비트(무작위 7바이트)는 7 × 256 = 최대 1,792번이면 카나리 전체가 드러난다. 그래서 이런 서버는 fork 뒤 exec로 새 프로그램을 띄우거나 자식에서 카나리를 새로 정한다.</p>
+<p>ASLR도 같은 잣대로 본다. 32비트 주소 공간은 좁아서 라이브러리(mmap) 영역 시작 주소의 무작위 폭이 기본 설정에서 수 비트에서 십여 비트 수준에 그치고, 수백 번 안팎의 반복 실행으로 맞힐 수 있다. x86-64는 같은 영역에 수십 비트를 쓸 수 있어 무차별 대입이 현실적이지 않다. 정확한 비트 수는 커널 빌드 설정과 sysctl(vm.mmap_rnd_bits)에 따라 다르다. 본문의 "32비트는 무작위 범위가 좁다"가 뜻하는 바가 이것이다.</p>
+</div>
 
 <h3>DEP / NX(실행 방지)</h3>
 
@@ -1191,6 +1225,8 @@ $ readelf -l ./legacy | grep -A1 GNU_STACK
 
 <h3>DEP 우회의 개념: Return-to-libc와 ROP</h3>
 
+<p><strong>Return-to-libc(RTL)</strong>는 반환 주소를 libc의 system() 같은 기존 함수 주소로 바꾸고 그 인자를 스택에 배치해, 코드를 주입하지 않고 원하는 함수를 실행시키는 공격이다. <strong>ROP(Return-Oriented Programming)</strong>는 ret으로 끝나는 짧은 기존 명령 조각(가젯, Gadget)의 주소를 스택에 차례로 늘어놓아, ret이 실행될 때마다 다음 가젯으로 넘어가게 해 임의의 연산을 조립하는 코드 재사용 공격이다. 둘 다 실행되는 코드는 원래 실행 권한이 있는 영역에 있으므로 DEP/NX에 걸리지 않는다.</p>
+
 <figure class="fig">
 <svg viewBox="0 0 720 270" role="img" aria-labelledby="f16-31t" xmlns="http://www.w3.org/2000/svg"><title id="f16-31t">Return-to-libc 개념: 스택 대신 라이브러리 함수로 돌아가기</title><defs><marker id="a16-31" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
 <text x="20" y="22" class="t-b">덮어쓴 스택 (높은 주소 ↑)</text>
@@ -1208,20 +1244,30 @@ $ readelf -l ./legacy | grep -A1 GNU_STACK
 <figcaption><b>그림 16-31</b> Return-to-libc(RTL)의 개념(32비트 호출 규약 기준, 단순화). DEP와 ASLR을 함께 써야 하는 이유를 보여 준다.</figcaption>
 </figure>
 
+<div class="deep"><strong>심화 — ROP 체인과 64비트에서의 RTL</strong>
+<p>ret은 "스택 맨 위 값을 꺼내 그 주소로 점프"(pop eip)다. 그래서 스택에 가젯 주소들을 쌓아 두면 스택 포인터가 사실상 프로그램 카운터 노릇을 한다. 예를 들어 스택에 가젯1(pop eax; ret)의 주소, 값 0x0b, 가젯2의 주소가 차례로 놓여 있으면 처음 ret이 가젯1로 가고, 가젯1이 0x0b를 eax에 넣은 뒤 ret으로 가젯2를 꺼낸다. 충분한 가젯이 있으면 임의의 계산을 조립할 수 있다고 알려져 있다.</p>
+<p>그림 16-31은 인자를 스택으로 넘기는 32비트 규약이라 "함수 주소 + 가짜 반환 주소 + 인자"만 놓으면 된다. x86-64는 첫 인자를 rdi 레지스터로 넘기므로 RTL에도 가젯이 하나 필요하다: 스택에 pop rdi; ret 가젯의 주소, &quot;/bin/sh&quot; 문자열의 주소, system()의 주소를 차례로 놓는다. 즉 64비트에서 RTL은 가장 짧은 ROP 체인이다. 가젯과 함수의 주소를 알아야 하므로 ASLR이 이 공격을 어렵게 한다. 다만 PIE가 아닌 실행 파일은 코드 영역이 고정이라 그 안의 가젯 주소는 ASLR 아래에서도 그대로다. 실행 파일까지 PIE로 빌드해야 하는 이유다.</p>
+</div>
+
 <h3>보호 기법 종합</h3>
 
 <div class="tbl-wrap">
 <table>
 <thead><tr><th>기법</th><th>제공 주체</th><th>막는 것</th><th>막지 못하는 것</th><th>설정·확인</th></tr></thead>
 <tbody>
-<tr><th>스택 카나리<br>(StackGuard, SSP)</th><td>컴파일러</td><td>스택 오버플로로 인한 리턴 주소 변조(리턴 직전 탐지)</td><td>힙 오버플로, 함수 포인터 변조, %n 직접 쓰기, 카나리 유출</td><td>GCC <code>-fstack-protector</code>, <code>-strong</code>, <code>-all</code> / 끄기 <code>-fno-stack-protector</code></td></tr>
-<tr><th>StackShield</th><td>컴파일러(확장)</td><td>리턴 주소 변조(별도 영역에 백업)</td><td>SFP·지역 변수·함수 포인터 변조</td><td>—</td></tr>
+<tr><th>스택 카나리<br>(StackGuard, SSP)</th><td>컴파일러</td><td>스택 오버플로로 인한 반환 주소 변조(리턴 직전 탐지)</td><td>힙 오버플로, 함수 포인터 변조, %n 직접 쓰기, 카나리 유출</td><td>GCC <code>-fstack-protector</code>, <code>-strong</code>, <code>-all</code> / 끄기 <code>-fno-stack-protector</code></td></tr>
+<tr><th>StackShield</th><td>컴파일러(확장)</td><td>반환 주소 변조(별도 영역에 백업)</td><td>SFP·지역 변수·함수 포인터 변조</td><td>—</td></tr>
 <tr><th>ASLR</th><td>운영체제(커널)</td><td>공격 코드·라이브러리 주소 예측</td><td>주소 유출, 32비트 무차별 대입, 비PIE 코드 영역</td><td><code>kernel.randomize_va_space = 2</code>, PIE 빌드 <code>-fPIE -pie</code></td></tr>
 <tr><th>DEP / NX</th><td>CPU(NX·XD 비트) + 운영체제</td><td>스택·힙에 주입한 코드의 실행</td><td>RTL, ROP(기존 코드 재사용)</td><td><code>-z noexecstack</code>(기본), readelf GNU_STACK의 RW</td></tr>
 <tr><th>FORTIFY_SOURCE</th><td>컴파일러 + glibc</td><td>크기를 알 수 있는 버퍼에 대한 위험 함수 호출을 검사 버전으로 바꿈</td><td>크기를 컴파일 때 알 수 없는 경우</td><td><code>-D_FORTIFY_SOURCE=2</code>(최적화 -O1 이상)</td></tr>
-<tr><th>RELRO</th><td>링커</td><td>GOT 등 재배치 영역 덮어쓰기(Full RELRO[Relocation Read-Only]는 읽기 전용화)</td><td>그 밖의 쓰기 가능 영역</td><td><code>-Wl,-z,relro,-z,now</code></td></tr>
+<tr><th>RELRO<br>(Relocation Read-Only)</th><td>링커</td><td>재배치가 끝난 뒤 .got·.dynamic 등을 읽기 전용으로 바꾼다(Partial RELRO, <code>-z relro</code>). Full RELRO(<code>-z now</code> 추가)는 시작할 때 모든 함수 주소를 확정한 뒤 .got.plt까지 읽기 전용으로 해 GOT 덮어쓰기를 막는다</td><td>Partial RELRO에서는 .got.plt 덮어쓰기. 그 밖의 쓰기 가능 영역</td><td><code>-Wl,-z,relro,-z,now</code></td></tr>
 </tbody>
 </table>
+</div>
+
+<div class="deep"><strong>심화 — GOT·PLT와 RELRO</strong>
+<p>동적 링크된 프로그램이 printf()를 부르면 실제로는 PLT(Procedure Linkage Table)의 작은 코드 조각으로 가고, 이 조각은 GOT의 .got.plt 항목에 적힌 주소로 점프한다. 기본 동작인 지연 바인딩(Lazy Binding)에서는 그 항목이 처음에는 동적 링커의 주소 해석 루틴을 가리키고, 첫 호출 때 동적 링커가 libc 안의 실제 printf 주소를 찾아 .got.plt에 써 넣는다. 실행 중에 이렇게 써 넣어야 하므로 .got.plt는 쓰기 가능해야 한다.</p>
+<p>공격자에게 이 표는 좋은 표적이다. PIE가 아닌 실행 파일에서는 GOT의 위치가 고정이라 ASLR 아래에서도 주소를 알고, 포맷 스트링의 %n이나 힙의 임의 주소 쓰기로 예컨대 exit()의 항목을 system()이나 공격 코드 주소로 바꾸면 다음 호출이 그리로 간다. 카나리는 이 쓰기를 보지 못한다. Partial RELRO(<code>-z relro</code>)는 재배치가 끝난 .got·.dynamic 같은 영역만 읽기 전용으로 돌리고 .got.plt는 지연 바인딩 때문에 쓰기 가능하게 남긴다. Full RELRO는 <code>-z now</code>로 시작할 때 모든 함수 주소를 미리 해석한 뒤 .got.plt까지 읽기 전용으로 바꾼다. 대가는 시작 시간이 조금 늘어나는 것이다. <code>readelf -l</code> 출력에 <code>GNU_RELRO</code> 항목이 있고 <code>readelf -d</code> 출력에 <code>BIND_NOW</code>(또는 <code>FLAGS</code>의 <code>NOW</code>)가 있으면 Full RELRO다.</p>
 </div>
 
 <table>
@@ -1230,25 +1276,32 @@ $ readelf -l ./legacy | grep -A1 GNU_STACK
 <tr><th>/GS (보안 쿠키)</th><td>스택 카나리에 해당</td><td>Visual C++ 컴파일러 옵션</td></tr>
 <tr><th>DEP</th><td>NX 비트를 이용한 실행 방지</td><td>링커 /NXCOMPAT, 시스템 정책 OptIn·OptOut·AlwaysOn·AlwaysOff</td></tr>
 <tr><th>ASLR</th><td>이미지·스택·힙 주소 무작위화</td><td>링커 /DYNAMICBASE</td></tr>
-<tr><th>SafeSEH · SEHOP</th><td>예외 처리기(SEH, Structured Exception Handling) 체인 덮어쓰기 방지</td><td>링커 /SAFESEH, 시스템 설정</td></tr>
+<tr><th>SafeSEH · SEHOP</th><td>SEH(Structured Exception Handling, 구조적 예외 처리) 예외 처리기 체인 덮어쓰기 방지</td><td>링커 /SAFESEH, 시스템 설정</td></tr>
 </tbody>
 </table>
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
-<li>카나리는 <strong>버퍼와 SFP(리턴 주소) 사이</strong>에 둔다. "리턴 주소 위"나 "버퍼 앞(낮은 주소)"이 아니다. 검사 시점은 <strong>함수 리턴 직전</strong>이다.</li>
+<li>카나리는 <strong>버퍼(지역 변수)와 SFP 사이</strong>에 둔다. 그래서 SFP·RET보다 먼저 깨진다. "반환 주소 위"나 "버퍼 앞(낮은 주소)"이 아니다. 검사 시점은 <strong>함수 리턴 직전</strong>이다.</li>
 <li>ASLR은 주소를 <strong>예측하기 어렵게</strong> 할 뿐 오버플로를 막거나 탐지하지 않는다. DEP는 실행을 막을 뿐 덮어쓰기를 막지 않는다. 카나리는 탐지할 뿐 덮어쓰기를 막지 않는다. "무엇을 막는가"를 엇갈리게 짝지은 선지에 주의한다.</li>
 <li>randomize_va_space: 0 끔, 1 스택·라이브러리, 2 여기에 <strong>힙까지</strong>. 1과 2의 차이가 힙이다.</li>
 <li>RTL은 DEP/NX의 우회 기법이다. "RTL은 ASLR을 무력화하기 위해 고안되었다"는 틀린 설명이다(오히려 ASLR이 RTL을 어렵게 한다).</li>
 <li>NX는 AMD, XD는 인텔의 이름이고 기능은 같다. DEP는 윈도우의 이름이다.</li>
+<li>교재에 따라 DEP를 하드웨어 DEP(NX/XD 비트를 쓰는 페이지 실행 방지)와 소프트웨어 DEP로 나눈다. 윈도우의 소프트웨어 DEP는 이름과 달리 페이지 실행을 막는 기능이 아니라, 예외 처리기(SEH) 덮어쓰기를 검사하는 기능이다.</li>
+<li>RELRO는 Partial과 Full을 구분한다. GOT 덮어쓰기를 막는 것은 <code>-z now</code>까지 준 <strong>Full RELRO</strong>다. "RELRO = GOT 전체 읽기 전용"은 Full RELRO에만 맞는 설명이다.</li>
 </ul>
+</div>
+
+<div class="deep"><strong>심화 — 제어 흐름 무결성(CFI)과 섀도 스택</strong>
+<p>카나리는 유출되면, ASLR은 주소가 새면, DEP는 코드 재사용(RTL·ROP)으로 우회된다. 세 기법 모두 "공격자가 실행 흐름을 엉뚱한 곳으로 보내는 일" 자체는 검사하지 않기 때문이다. <strong>제어 흐름 무결성(CFI, Control-Flow Integrity)</strong>은 간접 분기(함수 포인터 호출, 간접 점프)와 리턴이 컴파일할 때 정해 둔 정당한 대상으로만 가는지를 실행 중에 검사하는 기법이다. 리턴 쪽을 지키는 대표 방법이 <strong>섀도 스택(Shadow Stack)</strong>이다. call할 때 반환 주소의 사본을 일반 쓰기로는 고칠 수 없는 별도 스택에 함께 넣고, ret할 때 두 값이 다르면 프로그램을 멈춘다. ROP 체인은 call 없이 ret만 이어 가므로 첫 ret에서 걸린다. 앞의 StackShield가 반환 주소를 Global Ret Stack에 백업한 것이 같은 발상의 소프트웨어판이다.</p>
+<p>하드웨어 지원으로는 인텔 CET(Control-flow Enforcement Technology)의 섀도 스택과 간접 분기 추적(IBT, 간접 분기가 허용된 착지 명령으로만 가게 함), ARM의 포인터 인증(Pointer Authentication. 반환 주소에 PAC라는 서명 값을 붙여 ret 전에 확인)과 BTI(Branch Target Identification)가 있다. GCC는 <code>-fcf-protection</code>으로 CET용 코드를 만든다. 윈도우의 CFG(Control Flow Guard)는 간접 호출 대상을 검사하는 소프트웨어 CFI다. 한계: CFI는 흐름만 지킨다. 그림 16-11처럼 권한 판단용 데이터만 바꾸는 공격(데이터 전용 공격)은 막지 못한다.</p>
 </div>
 
 <!-- ====================================================== 8 -->
 <h2 id="s8">8. 취약한 함수와 안전한 함수</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-보호 기법은 모두 "넘친 뒤"에 피해를 줄이는 장치다. 근본 대책은 처음부터 넘치지 않게 쓰는 것이다. C 표준 라이브러리의 오래된 문자열 함수는 목적지 버퍼의 크기를 인자로 받지 않는다. 그래서 크기를 받는 함수(strncpy, snprintf, fgets)가 대안으로 쓰였는데, 이들도 "널 종료를 보장하지 않는다" 같은 새 함정을 만들었다. 이를 다시 고친 것이 strlcpy(BSD 계열)와 C11 부속서 K의 _s 함수(strcpy_s 등)다. 시험은 "취약 함수 → 대체 함수" 짝과 대체 함수의 함정을 함께 묻는다.
+보호 기법은 모두 "넘친 뒤"에 피해를 줄이는 장치다. 근본 대책은 처음부터 넘치지 않게 쓰는 것이다. C 표준 라이브러리의 오래된 문자열 함수는 목적지 버퍼의 크기를 인자로 받지 않는다. 그래서 크기를 받는 함수(strncpy, snprintf, fgets)가 대안으로 쓰였는데, 이들도 "널 종료를 보장하지 않는다" 같은 새 함정을 만들었다. 이를 다시 고친 것이 strlcpy(BSD에서 시작했고 지금은 glibc 등 리눅스 환경에도 들어왔다)와 C11 부속서 K의 _s 함수(strcpy_s 등)다. 부속서 K는 구현이 선택할 수 있는 규정이라 glibc에는 없고 주로 마이크로소프트 C 런타임에서 쓴다. 시험은 "취약 함수 → 대체 함수" 짝과 대체 함수의 함정을 함께 묻는다.
 </div>
 
 <div class="tbl-wrap">
@@ -1354,7 +1407,7 @@ $ readelf -l ./legacy | grep -A1 GNU_STACK
 <div class="tip"><strong>암기 요령</strong>
 <ul>
 <li>취약 함수의 공통점: <strong>목적지 크기를 인자로 받지 않는다</strong>. gets, strcpy, strcat, sprintf, scanf("%s").</li>
-<li>대체 함수는 이름에 <strong>n</strong>이 들어가거나(strncpy, strncat, snprintf), <strong>f</strong>로 시작하거나(fgets), <strong>l</strong>이 붙거나(strlcpy), <strong>_s</strong>로 끝난다(strcpy_s).</li>
+<li>대체 함수는 이름에 <strong>n</strong>이 들어가거나(strncpy, strncat, snprintf), <strong>l</strong>이 붙거나(strlcpy), <strong>_s</strong>로 끝난다(strcpy_s). gets의 대체인 fgets는 따로 외운다. fgets의 f는 FILE* 스트림을 받는다는 뜻이라, fprintf·fscanf처럼 f로 시작하는 취약 함수도 있다.</li>
 <li>gets의 짝은 fgets, sprintf의 짝은 snprintf. 시험에 "gets → getc", "sprintf → printf" 같은 엉뚱한 짝이 나온다.</li>
 </ul>
 </div>
@@ -1374,7 +1427,7 @@ $ readelf -l ./legacy | grep -A1 GNU_STACK
 <ul>
 <li><strong>메모리 구조</strong>: 높은 주소부터 커널 · 스택(↓) · 라이브러리 · 힙(↑) · BSS · 데이터 · 코드. 스택 프레임은 높은 주소부터 <strong>인자 → RET → SFP → 지역 변수</strong>. 프롤로그 push ebp → mov ebp, esp → sub esp, N. 에필로그 leave → ret.</li>
 <li><strong>스택 BOF</strong>: 경계 검사 없는 복사가 버퍼 → SFP → RET를 덮음 → <strong>ret 시점</strong>에 흐름 탈취. RET 오프셋 = 버퍼 + SFP(32비트 4, 64비트 8). NOP 썰매는 주소 오차 흡수. 결과 권한 = 취약 프로세스의 권한(SetUID root → root).</li>
-<li><strong>힙 BOF</strong>: 인접 청크 데이터, 함수 포인터(vtable), 청크 헤더(unlink) 변조. 리턴 주소와 무관 → 카나리로 탐지 불가. 관련: UAF, 이중 해제, 힙 스프레이.</li>
+<li><strong>힙 BOF</strong>: 인접 청크 데이터, 함수 포인터(vtable), 청크 헤더(unlink) 변조. 반환 주소와 무관 → 카나리로 탐지 불가. 관련: UAF, 이중 해제, 힙 스프레이.</li>
 <li><strong>포맷 스트링</strong>: printf(입력). %x·%p·%s = 읽기(유출, %s는 크래시도), <strong>%n·%hn = 쓰기</strong>. 대책은 printf("%s", 입력), -Wformat-security. 버퍼 크기와 무관.</li>
 <li><strong>레이스 컨디션</strong>: TOCTOU. access()(RUID) 검사 후 open()(EUID) 사용 사이에 심볼릭 링크로 바꿔치기. 조건 = 높은 권한 + 공용 디렉터리 + 예측 가능한 이름 (+ 비원자적 처리). 대책 = mkstemp, O_CREAT|O_EXCL, open 후 fstat, 최소 권한, fs.protected_symlinks.</li>
 <li><strong>루트킷</strong>: 목적 = 은닉·권한 유지. 사용자 모드(명령어 교체, 라이브러리 후킹) &lt; 커널 모드(LKM, 시스템 호출 후킹, DKOM) 순으로 탐지 어려움. 탐지 = 무결성 비교(Tripwire, rpm -V), 교차 뷰, chkrootkit·rkhunter, 외부 매체 부팅.</li>

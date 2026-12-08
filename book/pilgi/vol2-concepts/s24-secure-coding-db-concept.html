@@ -901,7 +901,7 @@ store(user, salt, dk)                                         # 솔트와 결과
 <h3>경쟁조건: 검사시점과 사용시점(TOCTOU)</h3>
 
 <div class="motive"><strong>왜 문제가 되나</strong>
-단일 작업 환경에서는 "검사한 뒤 사용"이 자연스러운 순서였다. 멀티프로세스·멀티스레드 환경에서는 검사와 사용 사이의 짧은 틈에 다른 프로세스가 끼어들 수 있다. 검사한 대상과 사용하는 대상이 같다는 보장이 사라진 것이다. 공격 원리(레이스 컨디션[Race Condition]과 심볼릭 링크)는 SECTION 16에서 다뤘다. 코딩 규칙은 "검사와 사용을 하나의 원자적 동작으로 묶거나, 이름이 아니라 이미 연 핸들(파일 디스크립터)로 검사한다"이다.
+단일 작업 환경에서는 "검사한 뒤 사용"이 자연스러운 순서였다. 멀티프로세스·멀티스레드 환경에서는 검사와 사용 사이의 짧은 틈에 다른 프로세스가 끼어들 수 있다. 검사한 대상과 사용하는 대상이 같다는 보장이 사라진 것이다. 공격 원리(레이스 컨디션[Race Condition]과 심볼릭 링크)는 SECTION 16에서 다뤘다. 코딩 규칙은 "검사와 사용을 하나의 원자적 동작으로 묶거나, 이름이 아니라 이미 연 핸들(파일 디스크립터[File Descriptor, FD])로 검사한다"이다.
 </div>
 
 <figure class="fig">
@@ -938,7 +938,7 @@ if (fd &gt;= 0 &amp;&amp; fstat(fd, &amp;st) == 0         /* 연 핸들로 검�
 if (fd &gt;= 0) close(fd);</code></pre>
 <ul>
 <li>2~3행: 검사와 사용이 모두 <strong>경로 이름</strong>을 기준으로 한다. 이름이 가리키는 대상은 두 호출 사이에 바뀔 수 있다. <code>access()</code>는 유효 사용자가 아니라 <strong>실제 사용자</strong>(real UID)의 권한으로 판정하므로, 원래 의도는 "프로그램을 실행한 사용자가 이 파일에 쓸 수 있는가"를 확인하는 것이다.</li>
-<li>8~13행: 먼저 연 다음 <code>fstat</code>으로 <strong>열린 파일 자체</strong>를 검사한다. 이후 이름이 바뀌어도 fd는 이미 연 파일을 가리킨다. <code>O_NOFOLLOW</code>는 마지막 경로 요소가 심볼릭 링크면 열기를 실패시키지만 <strong>하드 링크</strong>는 막지 못한다. 공격자가 같은 파일 시스템에서 <code>path</code>를 <code>/etc/passwd</code>의 하드 링크로 바꾸면 그것은 링크가 아닌 일반 파일로 보이므로, 원래 검사의 목적(실제 사용자 권한)을 살려 소유자(12행)와 링크 수(13행)까지 확인한다.</li>
+<li>8~13행: 먼저 연 다음 <code>fstat</code>으로 <strong>열린 파일 자체</strong>를 검사한다. 이후 이름이 바뀌어도 fd는 이미 연 파일을 가리킨다. <code>O_NOFOLLOW</code>는 마지막 경로 요소가 심볼릭 링크면 열기를 실패시키지만 <strong>하드 링크(Hard Link)</strong>는 막지 못한다. 공격자가 같은 파일 시스템에서 <code>path</code>를 <code>/etc/passwd</code>의 하드 링크로 바꾸면 그것은 링크가 아닌 일반 파일로 보이므로, 원래 검사의 목적(실제 사용자 권한)을 살려 소유자(12행)와 링크 수(13행)까지 확인한다.</li>
 <li>권한 있는(setuid) 프로그램이라면 근본 대책은 따로 있다. 열기 전에 유효 사용자를 실제 사용자로 내려(<code>seteuid(getuid())</code>) <code>open()</code> 자체가 그 사용자의 권한으로 판정되게 하면, 검사와 사용이 커널 안의 한 동작으로 합쳐져 틈이 사라진다.</li>
 <li>Java 같은 언어에서 여러 스레드가 공유 자원을 쓸 때는 <code>synchronized</code> 블록이나 잠금으로 검사와 사용을 한 임계 구역(Critical Section)에 묶는다.</li>
 </ul>
@@ -959,7 +959,7 @@ if (fd &gt;= 0) close(fd);</code></pre>
 <rect x="400" y="40" width="300" height="70" rx="6" class="bx-cipher"/><text x="550" y="66" class="t-c t-b">결과: 자원 고갈</text><text x="550" y="90" class="t-c t-s">스택 오버플로·프로세스 종료·서비스 거부</text>
 <rect x="400" y="130" width="300" height="70" rx="6" class="bx-proc"/><text x="550" y="156" class="t-c t-b">대응</text><text x="550" y="180" class="t-c t-s">기저 조건 확인, 반복 횟수·깊이 상한</text>
 </svg>
-<figcaption><b>그림 24-22</b> 종료 조건이 없는 재귀는 호출마다 스택 프레임을 쌓아 결국 자원을 고갈시킨다. 외부 입력이 반복 횟수를 정할 때 특히 위험하다.</figcaption>
+<figcaption><b>그림 24-22</b> 종료 조건이 없는 재귀는 호출마다 스택 프레임(Stack Frame)을 쌓아 결국 자원을 고갈시킨다. 외부 입력이 반복 횟수를 정할 때 특히 위험하다.</figcaption>
 </figure>
 
 <pre><code># 취약 (Python)
@@ -1062,7 +1062,7 @@ def factorial_rec(n):
 <figure class="fig">
 <svg viewBox="0 0 720 230" role="img" aria-labelledby="c24-24t"><title id="c24-24t">예외 발생 시 허용으로 끝나는 경우와 거부로 끝나는 경우</title><defs><marker id="c24-24" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="c24-24b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
 <rect x="20" y="85" width="140" height="56" rx="6" class="bx-proc"/><text x="90" y="108" class="t-c t-s">서명 검증 중</text><text x="90" y="128" class="t-c t-s">예외 발생</text>
-<text x="200" y="26" class="t-b">취약: 빈 catch, 초기값 true</text>
+<text x="200" y="26" class="t-b">취약: 빈 catch, 초깃값 true</text>
 <rect x="200" y="38" width="250" height="54" rx="6" class="bx-cipher"/><text x="325" y="60" class="t-c t-s t-m">boolean ok = true;</text><text x="325" y="80" class="t-c t-s t-m">try {…} catch (Exception e) { }</text>
 <rect x="490" y="38" width="210" height="54" rx="6" class="bx-cipher"/><text x="595" y="60" class="t-c t-b">ok가 true인 채로</text><text x="595" y="80" class="t-c t-sb">검증 안 된 파일 실행</text>
 <text x="200" y="134" class="t-b">안전: 실패하면 거부(fail-safe)</text>
@@ -1094,9 +1094,9 @@ try {
 }
 if (ok) install(file);</code></pre>
 <ul>
-<li>5~6행: 빈 catch 블록이 <strong>오류상황 대응 부재</strong>다. 예외가 나면 <code>ok</code>는 초기값 true로 남는다.</li>
+<li>5~6행: 빈 catch 블록이 <strong>오류상황 대응 부재</strong>다. 예외가 나면 <code>ok</code>는 초깃값 true로 남는다.</li>
 <li>5행의 <code>catch (Exception e)</code>처럼 넓은 예외를 한꺼번에 잡아 상황별 처리를 하지 않는 것이 <strong>부적절한 예외 처리</strong>다. 13행처럼 예상되는 구체적 예외를 나누어 잡는다.</li>
-<li>2행과 10행: 보안 판단 변수의 초기값을 "거부"로 두면, 어떤 경로로 빠져나와도 기본은 안전한 쪽이다(안전한 실패, fail-safe).</li>
+<li>2행과 10행: 보안 판단 변수의 초깃값을 "거부"로 두면, 어떤 경로로 빠져나와도 기본은 안전한 쪽이다(안전한 실패, fail-safe).</li>
 </ul>
 
 <!-- ====================================================== 8 -->
@@ -1454,7 +1454,7 @@ if ipaddress.ip_address(client_ip) in ADMIN_NET and user_is_admin(session):
 <table>
 <thead><tr><th>추론 통제 기법</th><th>방법</th><th>한계</th></tr></thead>
 <tbody>
-<tr><th>질의 결과 크기 제한</th><td>결과 집합의 크기가 k 미만이거나 N − k 초과이면 거부</td><td>질의 조합(트래커)으로 우회</td></tr>
+<tr><th>질의 결과 크기 제한</th><td>결과 집합의 크기가 k 미만이거나 N − k 초과이면 거부</td><td>질의 조합(트래커[Tracker])으로 우회</td></tr>
 <tr><th>질의 중첩 제한</th><td>이전 질의와 겹치는 레코드 수가 많으면 거부</td><td>질의 이력 관리 부담, 공모자 여럿이면 우회</td></tr>
 <tr><th>데이터·결과 교란(perturbation)</th><td>원본이나 결과에 작은 잡음을 더해 정확한 값을 숨김</td><td>통계의 정확도가 떨어짐</td></tr>
 <tr><th>셀 은닉(cell suppression)</th><td>민감한 칸(작은 집단의 집계)과 그것을 역산할 수 있는 칸을 감춤</td><td>숨길 칸을 고르는 계산이 복잡</td></tr>

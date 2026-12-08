@@ -141,7 +141,7 @@
 
 <p>세 갈래 핸드셰이크와 플래그의 뜻은 SECTION 18에서 보았다. 스캐닝에 필요한 것은 "포트 상태별로 어떤 패킷에 무엇을 돌려주는가"뿐이다. RFC 793(현행 RFC 9293)은 닫힌 포트(CLOSED 상태)가 RST가 아닌 패킷을 받으면 RST를 돌려주고, 열린 포트(LISTEN 상태)는 SYN이 없는 패킷(ACK 제외)을 받으면 버리도록 정했다. 열린 포트가 ACK만 켜진 패킷을 받으면 "엉뚱한 확인응답"이므로 역시 RST로 답한다. 이 몇 줄이 모든 TCP 스캔 기법의 근거이다.</p>
 
-<p>nmap은 스캔 결과를 여섯 가지 상태로 보고한다. <code>open</code>(응용이 연결을 받는다), <code>closed</code>(도달은 하지만 받는 응용이 없다), <code>filtered</code>(필터가 막아 판단 불가), <code>unfiltered</code>(도달은 하지만 열림·닫힘은 모름, ACK 스캔[ACK Scan]), <code>open|filtered</code>(응답이 없어 열림과 필터링을 구별 못함), <code>closed|filtered</code>(idle 스캔에서만 나타남)이다.</p>
+<p>nmap은 스캔 결과를 여섯 가지 상태로 보고한다. <code>open</code>(응용이 연결을 받는다), <code>closed</code>(도달은 하지만 받는 응용이 없다), <code>filtered</code>(필터가 막아 판단 불가), <code>unfiltered</code>(도달은 하지만 열림·닫힘은 모름, ACK 스캔[ACK Scan]), <code>open|filtered</code>(응답이 없어 열림과 필터링을 구별 못함), <code>closed|filtered</code>(idle 스캔[Idle Scan]에서만 나타남)이다.</p>
 
 <h3>2.3 TCP connect 스캔</h3>
 
@@ -569,10 +569,10 @@ Dec  7 10:02:12 fw01 kernel: [DROP-IN] IN=eth0 SRC=192.168.10.5 DST=192.168.10.2
 <table>
 <thead><tr><th>기법</th><th>원리</th><th>대응</th></tr></thead>
 <tbody>
-<tr><td>스위치 재밍(Switch Jamming, MAC 플러딩[MAC Flooding])</td><td>출발지 MAC을 무작위로 바꾼 프레임을 대량으로 보내 스위치의 CAM 테이블(CAM, Content Addressable Memory Table. MAC 주소 테이블이라고도 한다)을 가득 채운다. 학습하지 못한 목적지로 가는 프레임은 모든 포트로 내보내므로(flooding) 스위치가 허브처럼 동작한다</td><td>포트 보안(포트당 MAC 수 제한), 이상 학습량 경보</td></tr>
+<tr><td>스위치 재밍(Switch Jamming, MAC 플러딩[MAC Flooding])</td><td>출발지 MAC을 무작위로 바꾼 프레임을 대량으로 보내 스위치의 CAM 테이블(CAM, Content Addressable Memory Table. MAC 주소 테이블이라고도 한다)을 가득 채운다. 학습하지 못한 목적지로 가는 프레임은 모든 포트로 내보내므로(flooding) 스위치가 허브처럼 동작한다</td><td>포트 보안(Port Security, 포트당 MAC 수 제한), 이상 학습량 경보</td></tr>
 <tr><td>ARP 스푸핑(ARP Spoofing, ARP 리다이렉트)</td><td>게이트웨이나 상대 호스트의 IP에 자기 MAC을 대응시킨 위조 ARP 응답을 보내 트래픽을 자기에게 오게 한다(4.1절)</td><td>정적 ARP, DAI(Dynamic ARP Inspection), ARP 감시</td></tr>
 <tr><td>ICMP 리다이렉트</td><td>"더 좋은 경로"라며 자기를 게이트웨이로 쓰라는 위조 ICMP 리다이렉트를 보낸다(4.4절)</td><td>리다이렉트 수신 거부</td></tr>
-<tr><td>DHCP(Dynamic Host Configuration Protocol) 스푸핑·고갈(DHCP Spoofing·DHCP Starvation)</td><td>가짜 MAC으로 DHCP 요청을 대량으로 보내 정상 서버의 주소 풀을 바닥낸 뒤(고갈), 공격자가 세운 위조 DHCP 서버가 새로 접속한 호스트에게 공격자 주소를 기본 게이트웨이·DNS 서버로 내려 준다(스푸핑). 그 호스트의 바깥 트래픽과 이름 질의가 모두 공격자를 거친다</td><td>DHCP 스누핑(DHCP Snooping, 신뢰 포트로 지정한 포트에서 온 DHCP 응답만 허용), 포트 보안(포트당 MAC 수 제한)</td></tr>
+<tr><td>DHCP(Dynamic Host Configuration Protocol) 스푸핑·고갈(DHCP Spoofing·DHCP Starvation)</td><td>가짜 MAC으로 DHCP 요청을 대량으로 보내 정상 서버의 주소 풀을 바닥낸 뒤(고갈), 공격자가 세운 가짜 DHCP 서버(Rogue DHCP Server)가 새로 접속한 호스트에게 공격자 주소를 기본 게이트웨이·DNS 서버로 내려 준다(스푸핑). 그 호스트의 바깥 트래픽과 이름 질의가 모두 공격자를 거친다</td><td>DHCP 스누핑(DHCP Snooping, 신뢰 포트로 지정한 포트에서 온 DHCP 응답만 허용), 포트 보안(포트당 MAC 수 제한)</td></tr>
 <tr><td>SPAN(Switched Port Analyzer)·포트 미러링(Port Mirroring) 악용</td><td>원래는 관리자가 IDS로 트래픽을 복사하려고 설정하는 기능. 스위치 관리 권한을 빼앗으면 이 설정으로 원하는 포트를 복사해 받을 수 있다</td><td>스위치 관리 계정·접근통제(Access Control)</td></tr>
 </tbody>
 </table>
@@ -1469,10 +1469,10 @@ Smurf가 보여 준 구조, 곧 "출발지를 피해자로 위조해 제3자에�
 <rect x="250" y="224" width="424" height="24" class="bx-cipher"/>
 <text x="250" y="280" class="t-c t-s">1</text><text x="340" y="280" class="t-c t-s">10</text><text x="430" y="280" class="t-c t-s">100</text><text x="520" y="280" class="t-c t-s">1,000</text><text x="610" y="280" class="t-c t-s">10,000</text><text x="714" y="280" class="t-e t-s">100,000</text>
 </svg>
-<figcaption><b>그림 19-32</b> 대표적인 UDP 증폭 벡터의 대역폭 증폭 계수(로그 눈금, 막대 길이는 대략값). 미국 US-CERT 경보(TA14-017A)가 공개한 수치를 따랐으며, Memcached는 2018년 이후 보고된 최대치이다. 실제 값은 서버 설정과 질의에 따라 달라진다.</figcaption>
+<figcaption><b>그림 19-32</b> 대표적인 UDP 증폭 벡터의 대역폭 증폭 계수(Bandwidth Amplification Factor, BAF; 로그 눈금, 막대 길이는 대략값). 미국 US-CERT 경보(TA14-017A)가 공개한 수치를 따랐으며, Memcached는 2018년 이후 보고된 최대치이다. 실제 값은 서버 설정과 질의에 따라 달라진다.</figcaption>
 </figure>
 
-<div class="deep"><strong>심화 — 대역폭 증폭 계수와 패킷 증폭 계수</strong>
+<div class="deep"><strong>심화 — 대역폭 증폭 계수와 패킷 증폭 계수(Packet Amplification Factor, PAF)</strong>
 <p>그림 19-32의 수치는 <strong>대역폭 증폭 계수</strong>(BAF, Bandwidth Amplification Factor)이다. 반사기가 요청 하나에 답하려고 보내는 UDP 페이로드 바이트 수를 요청의 UDP 페이로드 바이트 수로 나눈 값으로, 피해자의 회선을 얼마나 채우는지를 나타낸다. IP·UDP 헤더까지 넣어 계산하면 값이 조금 작아지므로, 자료마다 수치가 약간씩 다른 것은 이 기준 차이 때문인 경우가 많다.</p>
 <p>이와 별도로 <strong>패킷 증폭 계수</strong>(PAF, Packet Amplification Factor)는 요청 패킷 하나에 응답 패킷이 몇 개 돌아오는지를 센다. NTP monlist처럼 목록을 여러 패킷에 나눠 보내는 벡터는 PAF도 크다. 라우터·방화벽·IDS는 바이트보다 초당 패킷 수(pps)에 먼저 막히는 경우가 많으므로, 같은 BAF라도 PAF가 큰 공격이 장비에는 더 부담이 된다. 시험의 "증폭률 = 응답 크기 ÷ 요청 크기"는 BAF를 가리킨다.</p>
 </div>
@@ -1483,7 +1483,7 @@ Smurf가 보여 준 구조, 곧 "출발지를 피해자로 위조해 제3자에�
 <tr><td>DNS (UDP 53)</td><td>개방 리졸버(open resolver)에 ANY 질의, 또는 큰 TXT·DNSSEC 레코드 질의. EDNS0로 큰 UDP 응답 허용</td><td>짧은 질의에 레코드 여러 개와 서명이 담긴 응답</td><td>외부에 재귀 질의 허용 금지(<code>allow-recursion</code>), 응답 속도 제한(RRL[Response Rate Limiting]), ANY 응답 최소화</td></tr>
 <tr><td>NTP (UDP 123)</td><td><code>monlist</code> 명령(최근 접속한 최대 600개 주소 목록 반환)</td><td>요청 하나에 여러 패킷의 목록 응답</td><td>ntpd 업그레이드(monlist 제거, 4.2.7p26 이후), <code>disable monitor</code>, <code>restrict default noquery</code></td></tr>
 <tr><td>Memcached (UDP 11211)</td><td>인터넷에 노출된 캐시 서버에 큰 값을 저장해 두고 get 요청</td><td>수십 바이트 요청에 수백 KB~MB 응답</td><td>UDP 비활성화(<code>-U 0</code>, 1.5.6부터 기본 비활성), 내부 주소에만 바인딩, 방화벽 차단</td></tr>
-<tr><td>SSDP (UDP 1900)</td><td>UPnP 장치의 검색(M-SEARCH) 응답</td><td>장치 정보 응답</td><td>외부에서 UPnP 차단</td></tr>
+<tr><td>SSDP(Simple Service Discovery Protocol) (UDP 1900)</td><td>UPnP(Universal Plug and Play) 장치의 검색(M-SEARCH) 응답</td><td>장치 정보 응답</td><td>외부에서 UPnP 차단</td></tr>
 <tr><td>CharGen (UDP 19)</td><td>임의 문자열을 돌려주는 옛 진단 서비스</td><td>요청마다 긴 문자열</td><td>서비스 비활성화</td></tr>
 </tbody>
 </table>
@@ -1666,7 +1666,7 @@ SYN Flood가 성공하는 이유는 서버가 <strong>상대가 진짜인지 확
 <thead><tr><th>대응 수단</th><th>설명</th><th>효과가 큰 공격</th></tr></thead>
 <tbody>
 <tr><td>BCP 38(RFC 2827) 출발지 검증</td><td>ISP가 고객망에서 들어오는 패킷의 출발지를 검사해(ingress 필터링) 위조 출발지 패킷을 버린다. 기관은 같은 일을 자기 경계에서 Egress 필터링으로 한다</td><td>SYN Flood, 반사·증폭(근원 차단)</td></tr>
-<tr><td>블랙홀 라우팅(RTBH[Remotely Triggered Black Hole])</td><td>피해 IP로 가는 트래픽을 상위망에서 통째로 버린다(null0). 다른 고객을 지키려고 피해 서비스를 희생한다</td><td>초대형 대역폭 공격</td></tr>
+<tr><td>블랙홀 라우팅(Blackhole Routing, RTBH[Remotely Triggered Black Hole])</td><td>피해 IP로 가는 트래픽을 상위망에서 통째로 버린다(null0). 다른 고객을 지키려고 피해 서비스를 희생한다</td><td>초대형 대역폭 공격</td></tr>
 <tr><td>싱크홀(sinkhole)</td><td>공격·C&amp;C 트래픽을 분석용 서버로 돌린다. 봇 감염 PC 식별에 쓴다</td><td>봇넷 추적</td></tr>
 <tr><td>스크러빙 센터·사이버대피소</td><td>트래픽을 대용량 세척 시설로 우회시켜 공격을 걸러 내고 정상 트래픽만 되돌려 준다. 국내에서는 KISA(Korea Internet &amp; Security Agency)가 영세 사업자용 DDoS 사이버대피소를 운영한다</td><td>대역폭·응용 계층 공격</td></tr>
 <tr><td>CDN·애니캐스트(Anycast)</td><td>같은 서비스를 여러 지점에서 응답해 공격 트래픽을 분산·흡수</td><td>대역폭, HTTP Flood</td></tr>

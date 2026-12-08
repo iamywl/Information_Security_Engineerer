@@ -41,7 +41,7 @@
 | k03 | d | d | d | r | |
 | k04 | d | d | d | w | 155KB |
 | k05 | d | d | d | d → w 반영 | 141KB |
-| k06 | d | d | d | w | 154KB |
+| k06 | d | d | d | d → w 반영 | 154KB |
 | k07 | w | w | - | - | 집필 중 |
 | k08 | d | d | w | w | 151KB |
 | k09 | w | w | - | - | 집필 중 |
@@ -192,3 +192,4 @@
 - [GLOSSARY] EUF-CMA 원어(adaptive 유무), 신청자·전자서명 알고리즘·사용자 인증 행 용도 점검 (p4-sweep-s01-s06.md)
 - [기준 자료] KISA 상세가이드 2026판 게시물 URL은 postSeq=22 (k05-review.md). 원문 사본은 임시 폴더라 보존되지 않음
 - [교차] k13이 RFC 9989 원문으로 pct·rf·ri 삭제를 확인 — 필기 s22(rf·ri 미확인으로 둠)에 반영 후보 (k13-write.md)
+- [필기 정정 후보] s18 개념편 12절 PROMISC 표시 = 스니퍼 실행 단정 (k06-review.md)

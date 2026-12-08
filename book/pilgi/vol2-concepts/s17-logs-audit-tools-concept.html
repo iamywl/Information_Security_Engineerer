@@ -1205,10 +1205,10 @@ include /etc/logrotate.d
 <ul>
 <li>괄호 안은 규칙 묶음의 속성: 이름과 심각도(SIG_HI는 정책 앞부분에서 정의한 높은 심각도 값).</li>
 <li><code>경로 -&gt; 속성 마스크 ;</code>: 그 경로(디렉터리면 하위 전부)를 어떤 속성으로 감시할지 정한다.</li>
-<li><code>$(ReadOnly)</code>: 바뀌면 안 되는 파일. 권한·소유자·크기·시각·해시 등을 모두 본다.</li>
+<li><code>$(ReadOnly)</code>: 바뀌면 안 되는 파일. 권한·소유자·inode·크기·수정 시각(mtime)·CRC-32(Cyclic Redundancy Check)·MD5를 본다(ctime·atime·SHA는 빠져 있다).</li>
 <li><code>$(Growing)</code>: 커지기만 해야 하는 로그. 크기가 <strong>줄어들면</strong>(누가 줄을 지웠으면) 보고한다.</li>
 <li><code>!</code>: 감시에서 제외(stop point). lastlog는 로그인 때마다 내용이 바뀌므로 뺐다.</li>
-<li>미리 정의된 마스크로는 이 밖에 <code>$(Dynamic)</code>(내용은 자주 바뀌는 파일, 권한·소유자 위주), <code>$(IgnoreNone)</code>(모든 속성), <code>$(IgnoreAll)</code>(존재 여부만)가 있다. 속성 글자는 p(권한), i(inode), n(링크 수), u(UID), g(GID), s(크기), m(mtime), c(ctime), a(atime), M·S(MD5·SHA 해시) 등이다. MD5는 충돌 공격이 알려져 있으므로 SHA-2 계열 해시를 함께 고른다.</li>
+<li>미리 정의된 마스크로는 이 밖에 <code>$(Dynamic)</code>(내용은 자주 바뀌는 파일, 권한·소유자 위주), <code>$(IgnoreNone)</code>(모든 속성), <code>$(IgnoreAll)</code>(존재 여부만)가 있다. 속성 글자는 p(권한), i(inode), n(링크 수), u(UID), g(GID), s(크기), m(mtime), c(ctime), a(atime), C·M·S·H(CRC-32·MD5·SHA-1·Haval 해시) 등이다. 해시를 하나만 믿지 않도록 둘 이상을 함께 고른다. S는 SHA-1(Secure Hash Algorithm 1)이고 Tripwire에는 SHA-2 속성이 없으므로 SHA-256·SHA-512를 쓰려면 AIDE(Advanced Intrusion Detection Environment) 같은 도구를 쓴다.</li>
 </ul>
 
 <pre><code>Rule Name                        Severity Level    Added    Removed  Modified
@@ -1362,7 +1362,7 @@ Checking `ls'...                                            INFECTED
 Checking `ps'...                                            INFECTED
 Checking `sshd'...                                          not infected
 Checking `sniffer'...                                       eth0: PROMISC
-Checking `lkm'...                                           1 process hidden for ps command
+Checking `lkm'...                                           You have     1 process hidden for ps command
 
 # ip link show eth0
 2: eth0: &lt;BROADCAST,MULTICAST,PROMISC,UP,LOWER_UP&gt; mtu 1500 qdisc fq_codel state UP
@@ -1438,8 +1438,8 @@ COMMAND  PID USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
 
 <pre><code>203.0.113.77 - - [07/Dec/2026:14:02:11 +0900] "GET /board/view.php?id=10%27%20OR%20%271%27%3D%271 HTTP/1.1" 500 612 "-" "sqlmap/1.7 (https://sqlmap.org)"
 198.51.100.23 - - [07/Dec/2026:14:10:45 +0900] "GET /download.php?file=../../../../etc/passwd HTTP/1.1" 200 1873 "-" "curl/8.4.0"
-192.0.2.140 - - [07/Dec/2026:14:20:01 +0900] "GET /phpmyadmin/ HTTP/1.1" 404 196 "-" "Mozilla/5.00 (Nikto/2.5.0)"
-192.0.2.140 - - [07/Dec/2026:14:20:01 +0900] "GET /admin/config.bak HTTP/1.1" 404 196 "-" "Mozilla/5.00 (Nikto/2.5.0)"
+192.0.2.140 - - [07/Dec/2026:14:20:01 +0900] "GET /phpmyadmin/ HTTP/1.1" 404 196 "-" "Mozilla/5.00 (Nikto/2.1.6)"
+192.0.2.140 - - [07/Dec/2026:14:20:01 +0900] "GET /admin/config.bak HTTP/1.1" 404 196 "-" "Mozilla/5.00 (Nikto/2.1.6)"
 203.0.113.9 - - [07/Dec/2026:14:31:52 +0900] "POST /upload/files/shell.php HTTP/1.1" 200 45 "-" "Mozilla/5.0"
 203.0.113.9 - - [07/Dec/2026:14:32:07 +0900] "GET /upload/files/shell.php?cmd=id HTTP/1.1" 200 58 "-" "Mozilla/5.0"</code></pre>
 
@@ -1452,6 +1452,8 @@ COMMAND  PID USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
 </svg>
 <figcaption><b>그림 17-30</b> 위 접근 로그 여섯 줄의 판정. URL 인코딩(URL Encoding)을 풀어 읽고(%27 = ', %20 = 공백, %3D = =), 상태 코드와 응답 크기로 성공 여부를 가늠한다.</figcaption>
 </figure>
+
+<p>③의 User-Agent 형식은 Nikto 2.1.x까지의 기본값이다. 2.5.0부터는 기본 User-Agent가 일반 브라우저 문자열이라 도구 이름이 남지 않고, 공격자는 옵션으로 아무 값이나 넣을 수도 있다. 그래서 User-Agent보다 짧은 시간의 대량 요청과 404 연속을 근거로 판정한다.</p>
 
 <p>④의 POST 요청은 본문이 로그에 없으므로 무엇을 올렸는지는 접근 로그만으로 알 수 없다. 업로드된 파일 자체를 확인하고, 웹 서버 사용자(apache 등)로 실행된 명령은 pacct나 auditd에서 찾는다. 대응은 업로드 디렉터리의 스크립트 실행 금지, 확장자·내용 검증(SECTION 23)이다.</p>
 

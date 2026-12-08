@@ -42,12 +42,12 @@
 | k04 | d | d | d | d → w 반영 | 155KB |
 | k05 | d | d | d | r | 141KB |
 | k06 | d | d | d | r | 154KB |
-| k07 | d | d | w | w | 160KB |
+| k07 | d | d | d | w | 160KB |
 | k08 | d | d | d | d → w 반영 | 151KB |
 | k09 | d | d | d | d → w 반영 | 169KB |
 | k10 | d | d | d | r | 141KB |
 | k11 | d | d | d | d → w 반영 | 127KB |
-| k12 | d | d | w | w | 174KB |
+| k12 | d | d | d | w | 174KB, K12-22 라벨 잘림 |
 | k13 | d | d | d | d → w 반영 | 151KB |
 | k14 | d | d | d | d → w 반영 | 148KB |
 | k15 | - | - | - | - | |

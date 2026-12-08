@@ -423,13 +423,13 @@ $ nikto -h 192.0.2.10 -evasion 1                  # IDS 회피용 URI 인코딩<
 </figure>
 
 <h3>Nikto가 남기는 흔적</h3>
-<p>Nikto는 은밀하게 동작하지 않는다. 짧은 시간에 존재하지 않는 경로를 대량으로 요청한다. 2.1.x까지는 기본 User-Agent에 자기 이름도 넣었다. 그래서 점검하는 쪽에서는 웹 로그로 스캔 시간대를 확인할 수 있고, 방어하는 쪽에서는 스캔을 쉽게 알아본다. 다음은 2.1.6으로 스캔했을 때의 웹 로그다.</p>
+<p>Nikto는 은밀하게 동작하지 않는다. 짧은 시간에 존재하지 않는 경로를 대량으로 요청한다. 2.1.x 등 여러 판은 기본 User-Agent에 자기 이름도 넣는다(2.5.0 배포본은 예외). 그래서 점검하는 쪽에서는 웹 로그로 스캔 시간대를 확인할 수 있고, 방어하는 쪽에서는 스캔을 쉽게 알아본다. 다음은 2.1.6으로 스캔했을 때의 웹 로그다.</p>
 <pre><code>192.0.2.140 - - [07/Dec/2026:14:20:03 +0900] "GET /icons/README HTTP/1.1" 200 5108 "-" "Mozilla/5.00 (Nikto/2.1.6) (Evasions:None) (Test:003584)"
 192.0.2.140 - - [07/Dec/2026:14:20:03 +0900] "GET /admin.php.bak HTTP/1.1" 404 196 "-" "Mozilla/5.00 (Nikto/2.1.6) (Evasions:None) (Test:000127)"
 192.0.2.140 - - [07/Dec/2026:14:20:03 +0900] "TRACE / HTTP/1.1" 200 245 "-" "Mozilla/5.00 (Nikto/2.1.6) (Evasions:None) (Test:000371)"
 192.0.2.140 - - [07/Dec/2026:14:20:04 +0900] "GET /server-status HTTP/1.1" 200 4021 "-" "Mozilla/5.00 (Nikto/2.1.6) (Evasions:None) (Test:001246)"</code></pre>
 <ul>
-<li>User-Agent의 <code>Nikto/2.1.6</code>: 도구와 판. <code>Evasions:None</code>은 회피 기법을 쓰지 않았다는 뜻이고, <code>Test:</code> 뒤 번호는 DB의 시험 번호다(번호는 예시). 이 형식은 2.1.x까지의 기본값이다. 2.5.0부터는 기본 User-Agent가 일반 브라우저(Chrome) 문자열이고, 옛 형식은 설정 파일 <code>nikto.conf</code>의 <code>USERAGENT</code> 예시로만 남았다. 공격자는 <code>-useragent</code>로도 바꾼다. 그래서 User-Agent에 Nikto가 없어도 아래 두 근거로 판정한다.</li>
+<li>User-Agent의 <code>Nikto/2.1.6</code>: 도구와 판. <code>Evasions:None</code>은 회피 기법을 쓰지 않았다는 뜻이고, <code>Test:</code> 뒤 번호는 DB의 시험 번호다(번호는 예시). 이 형식은 2.1.x의 기본값이다. 2.5.0 배포본은 기본 User-Agent가 일반 브라우저(Chrome) 문자열이고, Nikto 형식은 설정 파일 <code>nikto.conf</code>의 <code>USERAGENT</code> 주석 예시로만 남았다. 이후 개발판에서는 다시 <code>Mozilla/5.00 (Nikto/판) (Evasions:…) (Test:…)</code> 형식이 기본값이 되었다. 기본값은 판마다 다르다. 공격자는 <code>-useragent</code>로도 바꾼다. 그래서 User-Agent에 Nikto가 없어도 아래 두 근거로 판정한다.</li>
 <li>같은 초에 서로 다른 경로를 여러 개 요청하고 대부분 404다. 사람의 탐색이 아니라 자동 스캔이다. 판정 기준은 <a href="k12-web-server-sec.html#s8">K12 8절</a>.</li>
 <li>200이 난 줄(README, TRACE, server-status)이 Nikto 보고서의 발견 항목과 짝이 맞는다. 공격자가 돌린 스캔이었다면 200 응답 경로가 다음 공격의 출발점이 된다.</li>
 </ul>
@@ -469,7 +469,7 @@ $ nikto -h 192.0.2.10 -evasion 1                  # IDS 회피용 URI 인코딩<
 </div>
 
 <div class="tip"><strong>답안 쓰는 법</strong>
-웹 로그에 Nikto 스캔 흔적이 보이는 문제의 서술 골격: ① 자동화된 웹 취약점 스캔(정찰[Reconnaissance] 단계)이다 ② 근거: 짧은 시간의 대량 요청, 404 다수, (옛 판·옛 설정이면) User-Agent의 Nikto 문자열 ③ 200 응답을 받은 경로(노출된 파일·페이지)를 우선 조치 ④ 출발지 차단·WAF 규칙과 함께, 승인된 점검이었는지 확인한다.
+웹 로그에 Nikto 스캔 흔적이 보이는 문제의 서술 골격: ① 자동화된 웹 취약점 스캔(정찰[Reconnaissance] 단계)이다 ② 근거: 짧은 시간의 대량 요청, 404 다수, (판·설정에 따라) User-Agent의 Nikto 문자열 ③ 200 응답을 받은 경로(노출된 파일·페이지)를 우선 조치 ④ 출발지 차단·WAF 규칙과 함께, 승인된 점검이었는지 확인한다.
 </div>
 
 <!-- ====================================================== 4 -->
@@ -1459,7 +1459,7 @@ Please check the log file (/var/log/rkhunter.log)</code></pre>
 <ul>
 <li><strong>무엇과 비교하나</strong>: 취약점 스캐너(Nessus·OpenVAS·Nikto) = 응답 ↔ 알려진 취약점, 무결성 점검(Tripwire·AIDE) = 현재 ↔ 과거 기준, 루트킷 점검(chkrootkit·rkhunter) = 현재 ↔ 악성 흔적.</li>
 <li><strong>Nessus</strong>: <code>nessusd</code>, 웹 UI 8834/tcp, 플러그인(NASL)·피드, 인증 점검이 정확(백포트 오탐 감소), 위험도 = CVSS 구간(Critical 9.0~10.0, High 7.0~8.9, Medium 4.0~6.9, Low 0.1~3.9, Info), Safe Checks.</li>
-<li><strong>Nikto</strong>: <code>nikto -h 대상 -p 포트 [-ssl] [-Tuning 범주] [-o 파일 -Format 형식]</code>, 결과는 <code>+</code> 줄, 옛 판(2.1.x)은 User-Agent에 Nikto(2.5.0 기본은 브라우저 문자열), <code>-Tuning x6</code> = DoS만 제외.</li>
+<li><strong>Nikto</strong>: <code>nikto -h 대상 -p 포트 [-ssl] [-Tuning 범주] [-o 파일 -Format 형식]</code>, 결과는 <code>+</code> 줄, 2.1.x 기본 User-Agent에 Nikto(2.5.0 배포본 기본은 브라우저 문자열, 판마다 다름), <code>-Tuning x6</code> = DoS만 제외.</li>
 <li><strong>Tripwire</strong>: 사이트 키(정책·설정) / 로컬 키(DB·보고서), <code>--init · --check · --update · --update-policy</code>, <code>twprint --print-report</code>, 정책 <code>경로 -&gt; 마스크 ;</code>, 정지점 <code>!경로 ;</code>, ReadOnly에는 ctime·SHA가 없다.</li>
 <li><strong>AIDE</strong>: <code>aide --init</code> → <code>aide.db.new.gz</code>를 <code>aide.db.gz</code>로 mv → <code>aide --check</code>, 종료 코드 = 추가 1 + 삭제 2 + 변경 4, 요약 문자열 <code>YlZbpugamcinHAXSEC</code>, 규칙은 <code>^</code>가 붙은 정규식.</li>
 <li><strong>chkrootkit</strong>: <code>INFECTED / not infected / not tested / not found</code>, <code>-q</code>(이상만), <code>-x</code>(전문가), <code>-p</code>(신뢰 명령), <code>-r</code>(루트 변경), chkproc·chkdirs·ifpromisc.</li>

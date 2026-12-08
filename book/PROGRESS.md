@@ -61,7 +61,7 @@
 | 18 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 19 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 20 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
-| 21 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
+| 21 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 22 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
 | 23 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
 | 24 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |

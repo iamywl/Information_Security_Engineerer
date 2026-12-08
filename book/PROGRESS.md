@@ -12,7 +12,7 @@
 - **P3 완료(2026-12-08): s01~s25 전 장 엄밀성 검수·반영·커밋.** s01~s05는 Fable, s06~s25는 Opus 대체 검수.
 - **다음 P4(전권 교차 검수) 순서** — Fable 한도 초기화 후:
   1. [d 2026-12-08] 법령·고시 원문 대조(Fable, reports/p4-law-check.md): 고시 제2026-9호 37곳 일치·오류 0, s14 부정확 2(W-08 60분·W-09 4개) → 반영 중(s14-p4fix), s15·s17·s30 보완 → 반영 중(p4-law-fix): 안전성 확보조치 기준 고시 제2026-9호(제5·6·8조, 망분리 100만 명) — s08·s17·s20·s30. KISA 상세가이드 2026판 기준값 — s14·s15·s17.
-  2. [w 2026-12-08] GLOSSARY 일괄 확정(Fable, reports/p4-glossary.md): 미결 [GLOSSARY] 줄 + 각 sNN-fix.md "GLOSSARY 추가 후보". 이후 check_terms 재실행·표기 반영(Sonnet).
+  2. [d 2026-12-08] GLOSSARY 일괄 확정(Fable, reports/p4-glossary.md): 1,705행. → 2b 필기 원고 치환·병기 sweep(Sonnet ×5) 진행 중: 미결 [GLOSSARY] 줄 + 각 sNN-fix.md "GLOSSARY 추가 후보". 이후 check_terms 재실행·표기 반영(Sonnet).
   3. 교차 일관성(Opus/Sonnet): TLS 1.3 PFS 서술, DMARC·OpenPGP 옛 번호, 변조 방지/부정 조작 불가, chattr=파일 속성(s15), 반환/리턴 주소, NIST IR 8547 일정.
   4. Opus 대체 검수 장(s06~s25) 중 고위험 장(암호·네트워크 수치 많은 장) Fable 재검수 선별.
   5. [완료 2026-12-08] 새로 쓴 큰 절 재검수: s18 DHCP 절, s23 CORS 절(reports/p4-new-sections-*.md). 남은 것: s19 575행 "위조 DHCP 서버" 표기 통일, GLOSSARY 후보 9개.
@@ -166,22 +166,22 @@
 - [해결] [GLOSSARY] 이칭 칸이 넓어 check_terms 옛 표기 오탐 다수(인증서, 해시값, 충돌 내성 계열, 이동 암호, 우선순위, 마스터 등) — 이칭 칸 좁히기 (sweep-s01-s06.md)
 - [해결] [GLOSSARY 재검토] s11 "침투 테스트" vs 주표기 "모의 해킹" (sweep-s07-s12.md)
 - [전권] 괄호 겹침 검사가 원문 정규식이라 태그 사이 겹침을 놓침(s01: 태그 벗기면 겹침 12·잇댐 5 등) — check_terms --parens 추가 후 전권 재점검 (s01-review.md)
-- [GLOSSARY 제안] P3 검수에서 나온 GLOSSARY 변경 제안은 각 sNN-review.md에 있음(s01: MTTF·위험 수용 기준, 논스 이칭; s02: 3건) — P3 끝난 뒤 일괄 판정
+- [해결 P4-2] [GLOSSARY 제안] P3 검수에서 나온 GLOSSARY 변경 제안은 각 sNN-review.md에 있음(s01: MTTF·위험 수용 기준, 논스 이칭; s02: 3건) — P3 끝난 뒤 일괄 판정
 - [암호 현행] NIST IR 8547 최종(2026-10): RSA·DH·ECC 2030 이후 자제(deprecated)·2035 이후 금지 — s02·s04·s06·s07 키 길이 서술 일치 확인. PQC 표준 2024 확정(FIPS 203/204/205) (s04-review.md)
 - [전권] P2 자동 병기가 합성어를 쪼갠 곳 발견(공유 비밀(Shared Secret)키, 사용자 인증(User Authentication)서, 도청(Eavesdropping)자 등) — check_terms --splits 추가 후 전권 정리 (s06-review.md)
 - [s09] 반영 때 새로 쓴 미확인 사실 3건(AD 사전 인증 기본 요구, 동기화 패스키 서명 카운터 0, Argon2id 구성) — Fable 재검수 때 확인 (s09-fix.md)
 - [s08] 미반영 1건: 안전성 확보조치 기준 제5조(C-14) 원문 대조 후 반영. BlastRADIUS·TACACS+ over TLS 기억 근거 서술 (s08-fix.md)
-- [GLOSSARY] KEK 약어 충돌(Key Encryption Key / 보안 부팅 Key Exchange Key) (s12-review.md)
+- [해결 P4-2] [GLOSSARY] KEK 약어 충돌(Key Encryption Key / 보안 부팅 Key Exchange Key) (s12-review.md)
 - [기준] KISA 주요정보통신기반시설 기술적 취약점 분석·평가 상세가이드 2026판(U-xx 항목 재편) — s15 검수는 원문 대조, s14(윈도 W-xx)는 기억 근거. P4에서 s14·s15·s17 기준값을 2026판으로 교차 확인 (s15-review.md)
 - [교차] 참조 모니터 요건 "변조 방지(Tamper Resistance)" vs "부정 조작 불가(Tamperproof)" — s12 기준으로 s02·s08·s11 용례 통일 확인(P4) (s12-fix.md)
-- [GLOSSARY] 보안 경계: Security Boundary(s14 UAC·프로세스) vs Security Perimeter 구분 행 필요 (s14-fix.md)
-- [GLOSSARY] 패스워드/비밀번호 — 본문은 기존 "패스워드" 유지, KISA·법령 항목명은 원문 "비밀번호"(공식 항목명 규칙). GLOSSARY에 행 추가 (s15-fix.md)
-- [GLOSSARY] 매체 접근 제어(Medium Access Control) 행 — check_terms "접근 제어" 오탐 원인 (s18-review.md)
-- [GLOSSARY] 반환 주소 vs 리턴 주소 주표기(s16 검수자는 리턴 주소 권고), 섀도 스택 행 추가 (s16-review.md)
+- [해결 P4-2] [GLOSSARY] 보안 경계: Security Boundary(s14 UAC·프로세스) vs Security Perimeter 구분 행 필요 (s14-fix.md)
+- [해결 P4-2] [GLOSSARY] 패스워드/비밀번호 — 본문은 기존 "패스워드" 유지, KISA·법령 항목명은 원문 "비밀번호"(공식 항목명 규칙). GLOSSARY에 행 추가 (s15-fix.md)
+- [해결 P4-2] [GLOSSARY] 매체 접근 제어(Medium Access Control) 행 — check_terms "접근 제어" 오탐 원인 (s18-review.md)
+- [해결 P4-2] [GLOSSARY] 반환 주소 vs 리턴 주소 주표기(s16 검수자는 리턴 주소 권고), 섀도 스택 행 추가 (s16-review.md)
 - [해결: 원고 s15·s17] [GLOSSARY 남음] chattr 속성은 확장 속성(xattr)이 아니라 파일 속성(inode 플래그) — 결정: "파일 속성(File Attribute)"으로. s17은 반영 중, s15 원고와 GLOSSARY "확장 속성" 행은 P4에서 정정 (s17-review.md)
 - [해결 P4-1] 망분리 대상 100만 명 기준이 안전성 확보조치 기준 고시 제2026-9호에서도 같은지(s20·s30), 고시 제5·6·8조 원문 대조 — s08·s17·s20 검수가 모두 미확인으로 넘김. P4 최우선
-- [GLOSSARY] SPI 원어 Security Parameters Index(복수형, RFC 4301 표기) 확정. [교차] TLS 1.3 "항상 PFS" 서술 — PSK 단독·0-RTT 예외, s22·s04·s07에도 같은 서술 있는지 P4 확인 (s21-review.md)
-- [GLOSSARY] SET CCA·MCA·PCA 행(선택 암호문 공격 CCA, 정책 인증 기관 PCA와 약어 충돌), CAS 이칭 "제한 수신 시스템" (s25-review.md)
+- [해결 P4-2] [GLOSSARY] SPI 원어 Security Parameters Index(복수형, RFC 4301 표기) 확정. [교차] TLS 1.3 "항상 PFS" 서술 — PSK 단독·0-RTT 예외, s22·s04·s07에도 같은 서술 있는지 P4 확인 (s21-review.md)
+- [해결 P4-2] [GLOSSARY] SET CCA·MCA·PCA 행(선택 암호문 공격 CCA, 정책 인증 기관 PCA와 약어 충돌), CAS 이칭 "제한 수신 시스템" (s25-review.md)
 - [표준 현행] DMARC RFC 9989(2026-05, RFC 7489 대체), OpenPGP RFC 9580(RFC 4880 대체) — 다른 장(s06 PGP 등)에 옛 번호 있는지 P4 확인 (s22-review.md)
 - [P4 사전 점검 완료] 옛 RFC 번호·TLS 1.3 PFS·방송통신위원회 잔존 표기 전권 grep — 모두 의도한 안내 문장, 정정 불필요(2026-12-08)
 - [방향 확정 2026-12-08] 필기 → book/pilgi/, 실기 → book/silgi/(OUTLINE 21장+부록, AUTHORING-silgi). 병렬 적극 활용. 원래 기록: 사용자: 필기/실기 분리 + 기출문제 반영 요청. 실기 목차(6 PART·18 SECTION + 문제편 6영역·부록 명령어 요약)를 받음. 현재 원고 키워드 대조 결과 실기 공백: Shellshock 0, SecaaS 0, 검색엔진 노출(robots.txt) 0, DRDoS 용어 0, 그 밖에 SNMP·라우터 보안·nessus·chkrootkit·침해사고 시나리오·MySQL 점검은 얕음. 기출은 CLAUDE.md 규칙대로 사용자가 book/sources/에 넣으면 분석(외부 사이트 수집 안 함). 구성안 확정 대기.

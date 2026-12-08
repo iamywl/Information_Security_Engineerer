@@ -93,7 +93,7 @@
 | 16 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 17 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 18 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) → Fable 재검수 d, 반영 w | |
-| 19 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
+| 19 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) → Fable 재검수 d, 반영 w | |
 | 20 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 21 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 22 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) → Fable 재검수 d, 반영 w | |

@@ -81,7 +81,7 @@
 | 04 | 3종 완 | d(sweep) | 반영 d | r | |
 | 05 | 3종 완 | d(sweep) | 반영 d | r | |
 | 06 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) → Fable 재검수 d, 반영 w | |
-| 07 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | 문제 34 |
+| 07 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) → Fable 재검수 d, 반영 w | 문제 34 |
 | 08 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | 문제 32 |
 | 09 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 10 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
@@ -92,7 +92,7 @@
 | 15 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | 원어 병기 4회 |
 | 16 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 17 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
-| 18 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
+| 18 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) → Fable 재검수 d, 반영 w | |
 | 19 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 20 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 21 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
@@ -220,3 +220,4 @@
 - [교차] Nikto UA: 브라우저 문자열은 2.5.0 판만 해당(master는 다시 Nikto 형식), 2.1.x UA에 `(Test:…)` 꼬리 — s17·s23·k12·k17·k99 "2.5.0부터" 표현 정정 (p4-rereview-s23.md)
 - [교차] DNS 루트 KSK 두 번째 교체(2026-10-11, IANA) — s22 외 k09 등 다른 장 확인 (p4-rereview-s22.md)
 - [잔여] "인증 기관" 띄어쓰기 3곳(vol1 s25 73, vol2 s01 445, s25 450), vol3 sample-symmetric "nonce" 11곳, s30P 803 "변조 방지" 병기, k03 q10 채점 기준 없음 (p4-audit.md)
+- [범위] 필기 SECTION 22 VLAN 구성·관리(트렁크·액세스, 802.1Q, VLAN 호핑) 공백 → s18 1절 소절 신설 (p4-rereview-s18.md)

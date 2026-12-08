@@ -10,7 +10,7 @@
 
 <p class="book-head">2권 개념+문제집 · PART 06 애플리케이션 보안 · SECTION 22</p>
 <h1>인터넷 응용 서비스 보안 — 문제편</h1>
-<p class="lead">FTP(File Transfer Protocol), 메일, DNS(Domain Name System), 웹 서버 설정에서 되풀이해 출제되는 유형을 36문제로 묶었다. 1~28번은 필기형 4지선다, 29~36번은 실기형(단답형 2문제, 실무형 4문제, 서술형 2문제)이다. FTP → 메일 → DNS → 웹 서버 순서로 배열했고, 설정 파일·로그·메일 헤더·순서도를 직접 읽고 푸는 문제를 곳곳에 넣었다. 실기에서는 지시자 이름과 값의 철자까지 정확해야 점수를 받는다.</p>
+<p class="lead">FTP(File Transfer Protocol), 메일, DNS(Domain Name System), 웹 서버 설정과 SNMP(Simple Network Management Protocol)·원격 접속에서 되풀이해 출제되는 유형을 40문제로 묶었다. 1~32번은 필기형 4지선다, 33~40번은 실기형(단답형 2문제, 실무형 4문제, 서술형 2문제)이다. FTP → 메일 → DNS → 웹 서버 → SNMP·원격 접속 순서로 배열했고, 설정 파일·로그·메일 헤더·순서도를 직접 읽고 푸는 문제를 곳곳에 넣었다. 실기에서는 지시자 이름과 값의 철자까지 정확해야 점수를 받는다.</p>
 
 <div class="tip"><strong>푸는 요령</strong>
 <ul>
@@ -21,7 +21,7 @@
 </ul>
 </div>
 
-<h2>필기형 (01~28)</h2>
+<h2>필기형 (01~32)</h2>
 
 <section class="q" id="q01">
   <div class="q-head"><span class="q-no">01</span><span class="tag pilgi">필기</span><span class="tag">FTP 모드</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
@@ -186,7 +186,7 @@ port_promiscuous=YES</code></pre>
       <li>① 옳다. 이 설정에서는 user_list에 없는 사용자는 패스워드를 묻기 전에 거부된다.</li>
       <li>② 틀리다. chroot_local_user=NO는 로컬 사용자를 가두지 <strong>않는다</strong>는 뜻이다. 가두려면 YES로 둔다.</li>
       <li>③ 틀리다. 반대다. port_promiscuous=YES는 PORT 주소 검사를 끄는 설정이라 바운스 공격에 노출된다. NO로 두어야 한다.</li>
-      <li>④ 틀리다. write_enable은 전역 스위치일 뿐이다. 익명 업로드는 anon_upload_enable=YES가 함께 있어야 하므로 이 설정에서는 막혀 있다.</li>
+      <li>④ 틀리다. write_enable은 전역 켜기/끄기 값일 뿐이다. 익명 업로드는 anon_upload_enable=YES가 함께 있어야 하므로 이 설정에서는 막혀 있다.</li>
     </ul>
     <p>관련 개념: vsftpd에는 값에 따라 의미가 뒤집히는 짝이 두 개 있다. userlist_deny(YES 거부 / NO 허용)와 chroot_local_user에 딸린 chroot_list(YES면 목록이 예외, NO면 목록만 가둠)다. 이 설정은 익명 로그인이 켜져 있고 바운스 방지가 꺼져 있어 보안상 고쳐야 할 곳이 두 군데다.</p>
   </details>
@@ -690,10 +690,105 @@ Apache/2.4.58 (Unix) OpenSSL/3.0.13 Server at www.example.com Port 80</code></pr
   </details>
 </section>
 
-<h2>실기형 (29~36)</h2>
-
 <section class="q" id="q29">
-  <div class="q-head"><span class="q-no">29</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">FTP 수동 모드</span><span class="tag">난이도 중</span></div>
+  <div class="q-head"><span class="q-no">29</span><span class="tag pilgi">필기</span><span class="tag">SNMP 메시지</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">SNMP(Simple Network Management Protocol)의 메시지와 포트에 대한 설명으로 옳지 <strong>않은</strong> 것은?</p>
+  <ol class="choices">
+    <li>GetNextRequest를 되풀이하면 에이전트의 MIB 나무를 처음부터 차례로 읽어 낼 수 있다.</li>
+    <li>에이전트는 UDP 162번 포트에서 관리자의 GetRequest와 SetRequest를 받는다.</li>
+    <li>Trap은 받았다는 응답이 없지만, InformRequest는 받는 쪽이 Response를 돌려주어 수신을 확인한다.</li>
+    <li>GetBulkRequest는 v2c부터 쓸 수 있으며, 작은 요청에 큰 응답을 돌려주므로 증폭 공격에 악용될 수 있다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> 관리자의 요청은 에이전트(Agent)의 UDP <strong>161</strong>로 간다. 162는 에이전트가 보내는 통지(Trap·Inform)를 관리자가 받는 포트다.</p>
+    <ul>
+      <li>① 옳다. GetNextRequest는 지정한 OID(Object Identifier, 객체 식별자)의 바로 다음 객체를 돌려주므로, 답으로 받은 OID를 다시 넣으며 되풀이하면 MIB(Management Information Base) 전체를 훑는다. snmpwalk 명령이 이 방식이다.</li>
+      <li>② 틀리다. 요청(Get·GetNext·GetBulk·Set)은 에이전트의 161, 통지는 관리자의 162다. 방향과 포트를 함께 외워야 한다.</li>
+      <li>③ 옳다. 트랩(Trap)은 보내고 끝이라 UDP에서 유실되어도 알 수 없다. 인폼(Inform)은 Response로 수신을 확인하고, 응답이 없으면 다시 보낸다.</li>
+      <li>④ 옳다. GetBulk는 GetNext 여러 번을 한 요청으로 묶은 것으로 v2c에서 추가되었다. 출발지를 피해자로 위조한 GetBulk 요청은 반사·증폭 공격(Amplification Attack)이 된다.</li>
+    </ul>
+    <p>관련 개념: SNMP는 관리자(Manager)가 묻고 에이전트(Agent)가 답하는 폴링(161)과, 에이전트가 먼저 알리는 통지(162)의 두 방향으로 이루어진다. UDP를 쓰는 것은 장비 부담을 줄이고, 네트워크가 불안정할 때도 관리 메시지가 연결 설정 없이 오가게 하려는 설계다.</p>
+  </details>
+</section>
+
+<section class="q" id="q30">
+  <div class="q-head"><span class="q-no">30</span><span class="tag pilgi">필기</span><span class="tag">SNMPv3 보안</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">SNMPv3의 보안 구조에 대한 설명으로 옳은 것을 모두 고른 것은?</p>
+  <div class="q-box">
+    <p>ㄱ. USM은 사용자별 비밀키로 메시지 인증(HMAC)과 암호화를 제공한다.</p>
+    <p>ㄴ. VACM은 사용자가 속한 그룹과 보안 수준에 따라 읽기·쓰기·통지할 수 있는 OID 범위(뷰)를 정한다.</p>
+    <p>ㄷ. v3 메시지라도 보안 수준이 noAuthNoPriv이면 인증과 암호화가 모두 적용되지 않는다.</p>
+    <p>ㄹ. 인증 없이 암호화만 하는 noAuthPriv 수준을 쓰면 처리 부담을 줄이면서 기밀성을 얻을 수 있다.</p>
+  </div>
+  <ol class="choices">
+    <li>ㄱ, ㄴ</li>
+    <li>ㄱ, ㄹ</li>
+    <li>ㄴ, ㄷ, ㄹ</li>
+    <li>ㄱ, ㄴ, ㄷ</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> ㄱ·ㄴ·ㄷ이 옳다. 보안 수준은 noAuthNoPriv, authNoPriv, authPriv 세 가지뿐이고 noAuthPriv는 없다.</p>
+    <ul>
+      <li>① 틀리다. ㄷ도 옳다. 버전이 v3이어도 noAuthNoPriv는 사용자 이름만 맞으면 통과하므로 v2c와 다를 바 없다.</li>
+      <li>② 틀리다. ㄹ은 존재하지 않는 수준이다. 암호화(Priv)를 쓰려면 인증(Auth)이 먼저 있어야 한다.</li>
+      <li>③ 틀리다. ㄱ이 빠졌고 틀린 ㄹ이 들어 있다.</li>
+      <li>④ 옳다. ㄱ은 USM(User-based Security Model, 사용자 기반 보안 모델), ㄴ은 VACM(View-based Access Control Model, 뷰 기반 접근통제 모델)의 역할을 바르게 설명했다.</li>
+    </ul>
+    <p>관련 개념: USM은 HMAC(Keyed-Hash Message Authentication Code)으로 인증·무결성을, DES(Data Encryption Standard)·AES(Advanced Encryption Standard)로 기밀성을, 엔진 부팅 횟수·시각(±150초 창)으로 재전송 방지(Anti-Replay)를 맡고, VACM은 인증을 통과한 사용자의 접근 범위를 정한다. 인증 없는 암호화를 허용하지 않는 이유는, 누가 보냈는지 모르는 메시지를 복호화(Decryption)해 받아들이면 위조·재전송을 막을 수 없고 재전송 방지의 시각 검사도 인증된 메시지에서만 의미가 있기 때문이다. 권장 수준은 authPriv다.</p>
+  </details>
+</section>
+
+<section class="q" id="q31">
+  <div class="q-head"><span class="q-no">31</span><span class="tag pilgi">필기</span><span class="tag">SNMP 설정</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">어느 리눅스 서버의 SNMP 에이전트 설정(net-snmp의 snmpd.conf)이 다음과 같다. 이 서버의 SNMP는 관제 서버 192.0.2.50 한 대만 읽기 전용으로 조회한다. 보안 조치로 가장 적절하지 <strong>않은</strong> 것은?</p>
+  <div class="q-box">
+<pre><code>rocommunity public  default
+rwcommunity private 10.0.0.0/8</code></pre>
+    <p>※ 한 줄의 칸은 "커뮤니티 스트링(Community String), 허용할 출발지"이며, default는 모든 출발지를 뜻한다.</p>
+  </div>
+  <ol class="choices">
+    <li>커뮤니티 스트링이 암호화되어 전송되도록 에이전트와 관제 서버를 v2c로 올린다.</li>
+    <li>쓰기 권한이 필요 없으므로 rwcommunity 줄을 지우고, public을 추측하기 어려운 긴 문자열로 바꾼다.</li>
+    <li>rocommunity의 출발지 칸 default를 192.0.2.50으로 좁히고, 방화벽에서도 UDP 161을 그 주소에만 연다.</li>
+    <li>가능하면 v3 사용자를 만들어 authPriv 수준의 읽기 전용 접근으로 바꾸고 커뮤니티 줄을 없앤다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ①</span> v2c도 커뮤니티 스트링(Community String)을 <strong>평문</strong>으로 보낸다. v2c의 c는 community로, 보안은 v1과 같다.</p>
+    <ul>
+      <li>① 적절하지 않다. v2c가 더한 것은 GetBulk·Inform·64비트 카운터 같은 기능이고, 인증·암호화는 v3에서 들어왔다.</li>
+      <li>② 적절하다. 쓰기(RW) 커뮤니티는 SetRequest로 설정을 바꿀 수 있게 하므로 필요 없으면 없애고, 기본값 public·private는 사전 공격(Dictionary Attack)의 첫 후보이므로 바꾼다.</li>
+      <li>③ 적절하다. 출발지가 default면 인터넷 어디서든 조회할 수 있고 증폭 공격의 반사판이 된다. 에이전트 설정과 방화벽 두 겹으로 관제 서버만 허용한다.</li>
+      <li>④ 적절하다. 가장 근본적인 조치다. v3로 바꾸더라도 보안 수준을 authPriv로 강제해야 한다.</li>
+    </ul>
+    <p>관련 개념: SNMP 보안 대책은 ① 불필요하면 중지, ② v3(authPriv) 사용, ③ 커뮤니티 스트링 기본값 변경과 복잡성, ④ 접근 제한(출발지·뷰)의 네 가지로 정리된다. 주요정보통신기반시설(CII, Critical Information Infrastructure) 점검 기준의 SNMP 항목도 이 네 가지를 묻는다. 실제 설정 파일의 줄별 판정은 실기 K10의 9절에서 다룬다.</p>
+  </details>
+</section>
+
+<section class="q" id="q32">
+  <div class="q-head"><span class="q-no">32</span><span class="tag pilgi">필기</span><span class="tag">원격 접속</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">원격 접속 서비스에 대한 설명으로 옳은 것은?</p>
+  <ol class="choices">
+    <li>rlogin은 ~/.rhosts에 등록된 호스트에서 오면 패스워드 없이 접속시키는 대신 세션 내용을 암호화한다.</li>
+    <li>SSH는 사용자 인증을 먼저 마친 뒤 키 교환으로 세션을 암호화하므로, 패스워드는 처음 한 번 평문으로 전송된다.</li>
+    <li>SSH 접속 때 "REMOTE HOST IDENTIFICATION HAS CHANGED" 경고가 뜨면, known_hosts에 저장된 호스트 키와 서버가 보낸 키가 다르다는 뜻이므로 중간자 공격을 의심해야 한다.</li>
+    <li>SSH 공개키 인증을 쓰려면 사용자의 개인키를 서버의 ~/.ssh/authorized_keys에 등록한다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> 클라이언트는 처음 받아들인 서버의 호스트 키(Host Key)를 known_hosts에 저장해 두고, 다음 접속에서 다른 키가 오면 경고한다.</p>
+    <ul>
+      <li>① 틀리다. r 계열 서비스(rlogin·rsh·rexec)는 신뢰 관계로 패스워드를 생략할 뿐 전송은 평문이다. 신뢰의 근거가 출발지 IP와 사용자 이름뿐이라 IP 스푸핑(IP Spoofing)에도 약하다.</li>
+      <li>② 틀리다. SSH(Secure Shell)는 서버 인증과 키 교환으로 암호화 채널을 먼저 세우고, 사용자 인증(User Authentication)은 그 안에서 한다. 패스워드도 암호화되어 간다.</li>
+      <li>③ 옳다. 서버를 다시 설치해 키가 바뀐 경우일 수도 있으나, 관리자에게 지문을 확인하기 전에는 접속을 계속하지 않는다.</li>
+      <li>④ 틀리다. 서버에 등록하는 것은 사용자의 <strong>공개키</strong>다. 개인키는 사용자 쪽에만 두며, 서버는 공개키로 사용자의 서명을 검증한다.</li>
+    </ul>
+    <p>관련 개념: SSH-2는 전송 계층(서버 인증·키 교환·암호화·무결성), 사용자 인증, 연결(채널 다중화·포트 포워딩[Port Forwarding]) 세 층으로 이루어진다. 서버 인증이 사용자 인증보다 먼저인 이유는, 상대가 진짜 서버인지 확인하지 않은 채 자격 증명을 보내면 중간자 공격(MITM, Man-in-the-Middle Attack)에 그대로 넘겨주게 되기 때문이다. 텔넷(Telnet, 23)과 r 계열은 중지하고 SSH(22)로 바꾸는 것이 기본 대책이다.</p>
+  </details>
+</section>
+
+<h2>실기형 (33~40)</h2>
+
+<section class="q" id="q33">
+  <div class="q-head"><span class="q-no">33</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">FTP 수동 모드</span><span class="tag">난이도 중</span></div>
   <p class="q-body">FTP 서버(203.0.113.5) 앞단 방화벽의 로그를 보니, 클라이언트가 PASV를 보낸 직후 서버가 다음 응답을 보냈다. 물음에 답하시오.</p>
   <div class="q-box">
     <p><code>227 Entering Passive Mode (203,0,113,5,196,10)</code></p>
@@ -716,8 +811,8 @@ Apache/2.4.58 (Unix) OpenSSL/3.0.13 Server at www.example.com Port 80</code></pr
   </details>
 </section>
 
-<section class="q" id="q30">
-  <div class="q-head"><span class="q-no">30</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">vsftpd 설정</span><span class="tag">난이도 상</span></div>
+<section class="q" id="q34">
+  <div class="q-head"><span class="q-no">34</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">vsftpd 설정</span><span class="tag">난이도 상</span></div>
   <p class="q-body">다음은 점검 대상 서버의 vsftpd.conf 일부이다. 아래 요구 사항을 만족하도록 고쳐야 할 줄을 "지시자=값" 형식으로 쓰고, (5)에는 파일 경로와 조치를 쓰시오.</p>
 <pre><code>anonymous_enable=YES
 anon_upload_enable=YES
@@ -748,15 +843,15 @@ xferlog_enable=NO</code></pre>
     </ul>
     <p>채점 포인트(부분점수)</p>
     <ul>
-      <li>(1)~(4)는 항목당 지시자와 값이 모두 맞아야 득점. 값의 YES/NO가 반대면 0점(특히 (3)의 port_promiscuous=YES는 오답).</li>
+      <li>(1)~(4)는 항목당 지시자와 값이 모두 맞아야 득점. 값의 YES/NO가 반대면 0점이며, 특히 (3)의 port_promiscuous=YES는 오답이다.</li>
       <li>(5)는 "ftpusers는 금지 목록이므로 root를 <strong>추가</strong>"가 핵심. "root를 삭제"라고 쓰면 0점.</li>
     </ul>
     <p>관련 개념: 이 서버는 익명 사용자가 업로드까지 할 수 있고 PORT 주소 검사가 꺼져 있어, 익명 업로드 + 바운스를 묶어 제3 서버를 공격하는 발판이 될 수 있는 상태였다.</p>
   </details>
 </section>
 
-<section class="q" id="q31">
-  <div class="q-head"><span class="q-no">31</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">SPF·DMARC</span><span class="tag">난이도 중</span></div>
+<section class="q" id="q35">
+  <div class="q-head"><span class="q-no">35</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">SPF·DMARC</span><span class="tag">난이도 중</span></div>
   <p class="q-body">example.com 도메인의 DNS에 다음 두 레코드가 게시되어 있다. 물음에 답하시오.</p>
 <pre><code>example.com.         IN TXT "v=spf1 mx ip4:192.0.2.0/24 ~all"
 _dmarc.example.com.  IN TXT "v=DMARC1; p=none; rua=mailto:dmarc@example.com"</code></pre>
@@ -782,8 +877,8 @@ _dmarc.example.com.  IN TXT "v=DMARC1; p=none; rua=mailto:dmarc@example.com"</co
   </details>
 </section>
 
-<section class="q" id="q32">
-  <div class="q-head"><span class="q-no">32</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">maillog 분석</span><span class="tag">난이도 상</span></div>
+<section class="q" id="q36">
+  <div class="q-head"><span class="q-no">36</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">maillog 분석</span><span class="tag">난이도 상</span></div>
   <p class="q-body">example.com의 메일 서버(sendmail) 로그 일부이다. 사내 대역은 192.168.10.0/24이다. 물음에 답하시오.</p>
 <pre><code>Mar  5 02:10:01 mail sendmail[3101]: 5251A1x7003101: from=&lt;promo@example.biz&gt;, size=2048, class=0, nrcpts=50, proto=SMTP, daemon=MTA, relay=[198.51.100.90]
 Mar  5 02:10:03 mail sendmail[3102]: 5251A1x7003101: to=&lt;u1@example.org&gt;,&lt;u2@example.org&gt;,…, delay=00:00:02, mailer=esmtp, relay=mx.example.org. [192.0.2.30], dsn=2.0.0, stat=Sent (Ok)
@@ -820,8 +915,8 @@ Connect:198.51                  RELAY</code></pre>
   </details>
 </section>
 
-<section class="q" id="q33">
-  <div class="q-head"><span class="q-no">33</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">캐시 포이즈닝·DNSSEC</span><span class="tag">난이도 상</span></div>
+<section class="q" id="q37">
+  <div class="q-head"><span class="q-no">37</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">캐시 포이즈닝·DNSSEC</span><span class="tag">난이도 상</span></div>
   <p class="q-body">DNS 캐시 포이즈닝에 대해 다음을 서술하시오.</p>
   <div class="q-box">
     <p>(1) 캐시 DNS 서버가 위조 응답을 받아들이게 되는 원리(응답 수락 조건과 공격자의 행동)</p>
@@ -849,8 +944,8 @@ Connect:198.51                  RELAY</code></pre>
   </details>
 </section>
 
-<section class="q" id="q34">
-  <div class="q-head"><span class="q-no">34</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">named.conf</span><span class="tag">난이도 상</span></div>
+<section class="q" id="q38">
+  <div class="q-head"><span class="q-no">38</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">named.conf</span><span class="tag">난이도 상</span></div>
   <p class="q-body">다음 요구 사항에 맞게 BIND named.conf의 options 블록과 zone 블록 빈칸 ①~⑤를 채우시오.</p>
   <div class="q-box">
     <p>• 1차 서버이며 example.com 영역의 2차 서버는 192.0.2.53 하나다.</p>
@@ -888,8 +983,8 @@ zone "example.com" IN {
   </details>
 </section>
 
-<section class="q" id="q35">
-  <div class="q-head"><span class="q-no">35</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">httpd.conf</span><span class="tag">난이도 중</span></div>
+<section class="q" id="q39">
+  <div class="q-head"><span class="q-no">39</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">httpd.conf</span><span class="tag">난이도 중</span></div>
   <p class="q-body">다음 Apache 설정을 점검했다. 물음에 답하시오.</p>
 <pre><code>ServerTokens Full
 ServerSignature On
@@ -918,8 +1013,8 @@ ServerSignature On
   </details>
 </section>
 
-<section class="q" id="q36">
-  <div class="q-head"><span class="q-no">36</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">PGP</span><span class="tag">난이도 상</span></div>
+<section class="q" id="q40">
+  <div class="q-head"><span class="q-no">40</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">PGP</span><span class="tag">난이도 상</span></div>
   <p class="q-body">A가 B에게 PGP로 서명과 암호화를 모두 적용한 메일을 보낸다. 다음을 서술하시오.</p>
   <div class="q-box">
     <p>(1) 송신 측 처리 단계를 순서대로 쓰고, 각 단계가 제공하는 서비스</p>
@@ -935,7 +1030,7 @@ ServerSignature On
     <ul>
       <li>(1) ① 메시지 해시 후 A의 개인키로 서명(인증·무결성·부인방지) → ② 메시지와 서명을 ZIP으로 압축 → ③ 일회용 세션키로 대칭 암호화하고 세션키를 B의 공개키로 암호화(기밀성) → ④ Radix-64 변환(전자우편 호환성), 필요하면 분할(세그먼테이션[Segmentation]).</li>
       <li>(2) 서명을 압축 전 원문에 하면 압축 알고리즘이나 구현과 무관하게 원문과 서명만으로 검증·보관할 수 있다. 압축을 암호화 전에 하는 것은 암호문은 무작위에 가까워 압축이 되지 않기 때문이며, 평문의 중복이 줄어 암호 분석도 어려워진다.</li>
-      <li>(3) A의 개인키: 서명 생성. A의 공개키: B가 서명 검증. 세션키(대칭키[Symmetric Key, 비밀키], 메시지마다 새로 생성): 메시지 암호화·복호화(Decryption). B의 공개키: 세션키 암호화. (B의 개인키: B가 세션키 복호화 — 네 가지 중 하나로 인정)</li>
+      <li>(3) A의 개인키: 서명 생성. A의 공개키: B가 서명 검증. 세션키(대칭키[Symmetric Key]인 비밀키[Secret Key], 메시지마다 새로 생성): 메시지 암호화·복호화(Decryption). B의 공개키: 세션키 암호화. (B의 개인키: B가 세션키 복호화 — 네 가지 중 하나로 인정)</li>
     </ul>
     <p>채점 포인트(부분점수)</p>
     <ul>
@@ -955,13 +1050,14 @@ ServerSignature On
     <tr><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th></tr>
   </thead>
   <tbody>
-    <tr><td class="c">01</td><td class="c">③</td><td class="c">08</td><td class="c">②</td><td class="c">15</td><td class="c">③</td><td class="c">22</td><td class="c">③</td></tr>
-    <tr><td class="c">02</td><td class="c">①</td><td class="c">09</td><td class="c">④</td><td class="c">16</td><td class="c">②</td><td class="c">23</td><td class="c">①</td></tr>
-    <tr><td class="c">03</td><td class="c">④</td><td class="c">10</td><td class="c">①</td><td class="c">17</td><td class="c">④</td><td class="c">24</td><td class="c">②</td></tr>
-    <tr><td class="c">04</td><td class="c">②</td><td class="c">11</td><td class="c">③</td><td class="c">18</td><td class="c">③</td><td class="c">25</td><td class="c">④</td></tr>
-    <tr><td class="c">05</td><td class="c">③</td><td class="c">12</td><td class="c">②</td><td class="c">19</td><td class="c">①</td><td class="c">26</td><td class="c">③</td></tr>
-    <tr><td class="c">06</td><td class="c">④</td><td class="c">13</td><td class="c">④</td><td class="c">20</td><td class="c">②</td><td class="c">27</td><td class="c">①</td></tr>
-    <tr><td class="c">07</td><td class="c">①</td><td class="c">14</td><td class="c">①</td><td class="c">21</td><td class="c">④</td><td class="c">28</td><td class="c">②</td></tr>
+    <tr><td class="c">01</td><td class="c">③</td><td class="c">09</td><td class="c">④</td><td class="c">17</td><td class="c">④</td><td class="c">25</td><td class="c">④</td></tr>
+    <tr><td class="c">02</td><td class="c">①</td><td class="c">10</td><td class="c">①</td><td class="c">18</td><td class="c">③</td><td class="c">26</td><td class="c">③</td></tr>
+    <tr><td class="c">03</td><td class="c">④</td><td class="c">11</td><td class="c">③</td><td class="c">19</td><td class="c">①</td><td class="c">27</td><td class="c">①</td></tr>
+    <tr><td class="c">04</td><td class="c">②</td><td class="c">12</td><td class="c">②</td><td class="c">20</td><td class="c">②</td><td class="c">28</td><td class="c">②</td></tr>
+    <tr><td class="c">05</td><td class="c">③</td><td class="c">13</td><td class="c">④</td><td class="c">21</td><td class="c">④</td><td class="c">29</td><td class="c">②</td></tr>
+    <tr><td class="c">06</td><td class="c">④</td><td class="c">14</td><td class="c">①</td><td class="c">22</td><td class="c">③</td><td class="c">30</td><td class="c">④</td></tr>
+    <tr><td class="c">07</td><td class="c">①</td><td class="c">15</td><td class="c">③</td><td class="c">23</td><td class="c">①</td><td class="c">31</td><td class="c">①</td></tr>
+    <tr><td class="c">08</td><td class="c">②</td><td class="c">16</td><td class="c">②</td><td class="c">24</td><td class="c">②</td><td class="c">32</td><td class="c">③</td></tr>
   </tbody>
 </table>
 
@@ -971,14 +1067,14 @@ ServerSignature On
     <tr><th class="c">번호</th><th class="c">유형</th><th>핵심 답</th></tr>
   </thead>
   <tbody>
-    <tr><td class="c">29</td><td class="c">단답</td><td>(1) 203.0.113.5:50186 (2) 클라이언트 (3) pasv_min_port, pasv_max_port</td></tr>
-    <tr><td class="c">30</td><td class="c">실무</td><td>anonymous_enable=NO / chroot_local_user=YES / port_promiscuous=NO / xferlog_enable=YES / ftpusers에 root 추가</td></tr>
-    <tr><td class="c">31</td><td class="c">단답</td><td>(1) softfail (2) -all (3) 관찰만 / p=reject (4) 집계 보고서 수신 주소</td></tr>
-    <tr><td class="c">32</td><td class="c">실무</td><td>오픈 릴레이 / 외부→외부 중계 성공·대량 수신자 반복 / Connect:198.51 RELAY 삭제, 사내 대역 축소, makemap</td></tr>
-    <tr><td class="c">33</td><td class="c">서술</td><td>ID·포트 일치한 위조 응답 선착 → 캐시 오염, 다수 사용자 피해 / 포트·ID 무작위화, 재귀 제한, DNSSEC(RRSIG 서명, DNSKEY 공개키, DS 부모의 자식 키 해시)</td></tr>
-    <tr><td class="c">34</td><td class="c">실무</td><td>① allow-recursion ② version ③ master ④ 192.0.2.53 ⑤ none</td></tr>
-    <tr><td class="c">35</td><td class="c">실무</td><td>리스팅·링크 노출 → Options None / ServerTokens Prod, ServerSignature Off / LimitRequestBody 5242880, 413</td></tr>
-    <tr><td class="c">36</td><td class="c">서술</td><td>서명 → 압축 → 암호화 → Radix-64 / 원문 서명 보관·검증, 압축은 암호화 전에만 효과 / A 개인키·A 공개키·세션키·B 공개키(B 개인키)</td></tr>
+    <tr><td class="c">33</td><td class="c">단답</td><td>(1) 203.0.113.5:50186 (2) 클라이언트 (3) pasv_min_port, pasv_max_port</td></tr>
+    <tr><td class="c">34</td><td class="c">실무</td><td>anonymous_enable=NO / chroot_local_user=YES / port_promiscuous=NO / xferlog_enable=YES / ftpusers에 root 추가</td></tr>
+    <tr><td class="c">35</td><td class="c">단답</td><td>(1) softfail (2) -all (3) 관찰만 / p=reject (4) 집계 보고서 수신 주소</td></tr>
+    <tr><td class="c">36</td><td class="c">실무</td><td>오픈 릴레이 / 외부→외부 중계 성공·대량 수신자 반복 / Connect:198.51 RELAY 삭제, 사내 대역 축소, makemap</td></tr>
+    <tr><td class="c">37</td><td class="c">서술</td><td>ID·포트 일치한 위조 응답 선착 → 캐시 오염, 다수 사용자 피해 / 포트·ID 무작위화, 재귀 제한, DNSSEC(RRSIG 서명, DNSKEY 공개키, DS 부모의 자식 키 해시)</td></tr>
+    <tr><td class="c">38</td><td class="c">실무</td><td>① allow-recursion ② version ③ master ④ 192.0.2.53 ⑤ none</td></tr>
+    <tr><td class="c">39</td><td class="c">실무</td><td>리스팅·링크 노출 → Options None / ServerTokens Prod, ServerSignature Off / LimitRequestBody 5242880, 413</td></tr>
+    <tr><td class="c">40</td><td class="c">서술</td><td>서명 → 압축 → 암호화 → Radix-64 / 원문 서명 보관·검증, 압축은 암호화 전에만 효과 / A 개인키·A 공개키·세션키·B 공개키(B 개인키)</td></tr>
   </tbody>
 </table>
 

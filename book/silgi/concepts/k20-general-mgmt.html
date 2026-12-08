@@ -324,16 +324,18 @@ Dec  8 09:20:11 web01 sshd[2410]: Accepted password for admin from 10.0.5.33 por
         기준을 높여 FAR을 낮추고, 늘어나는 FRR은 보조 인증(관리자 확인)으로 흡수한다.</code></pre>
 
 <h3>패스워드 탐색 공간 계산</h3>
-<p>무차별 대입(Brute Force)의 최대 시도 횟수는 (문자 종류 수)<sup>길이</sup>, 평균 시도 횟수는 그 절반이다. 유출된 해시를 공격자가 자기 장비에서 대입하는 오프라인 공격에는 계정 잠금(Account Lockout)이 통하지 않으므로 길이와 느린 해시가 유일한 방어다.</p>
+<p>무차별 대입(Brute Force)의 최대 시도 횟수는 (문자 종류 수)<sup>길이</sup>, 평균 시도 횟수는 그 절반이다. 유출된 해시를 공격자가 자기 장비에서 대입하는 오프라인 공격에는 계정 잠금(Account Lockout)이 통하지 않으므로 길이와 느린 해시(솔트 포함)가 핵심 방어다. 솔트(Salt, 해시 전에 패스워드에 섞는 사용자별 임의 값)는 미리 계산한 레인보 테이블(Rainbow Table)와 같은 패스워드를 쓴 여러 계정의 일괄 공격을 막고, 키 스트레칭(Key Stretching)은 시도 1회의 비용을 올린다. 해시 파일 자체의 접근 통제와, 유출되어도 로그인을 막는 다중 요소 인증이 함께 쓰는 방어다.</p>
 <pre><code>조건  : 영문 대소문자 + 숫자 = 62종, 오프라인 대입 속도 초당 10^10회
 8자리 : 62^8  ≈ 2.18 × 10^14가지 → 전수 약 2.18 × 10^4초 ≈ 6.07시간, 평균 약 3.03시간
 12자리: 62^12 ≈ 3.23 × 10^21가지 → 전수 약 3.23 × 10^11초 ≈ 10,230년, 평균 약 5,115년</code></pre>
-<p>길이를 4자리 늘리면 탐색 공간이 62<sup>4</sup> ≈ 1,478만 배가 된다. 같은 이유로 패스워드 정책 서술형에서는 "복잡도보다 길이"가 핵심 키워드다. 해시 1회를 느리게 만드는 키 스트레칭(Key Stretching)은 초당 시도 횟수 자체를 줄인다. 대표 함수는 PBKDF2(Password-Based Key Derivation Function 2), bcrypt, scrypt, Argon2다.</p>
+<p>길이를 4자리 늘리면 탐색 공간이 62<sup>4</sup> ≈ 1,478만 배가 된다. 같은 이유로 패스워드 정책 서술형에서는 "복잡도보다 길이"가 핵심 키워드다. 해시 1회를 느리게 만드는 키 스트레칭은 초당 시도 횟수 자체를 줄인다. 대표 함수는 PBKDF2(Password-Based Key Derivation Function 2), bcrypt, scrypt, Argon2다.</p>
 
 <div class="tip"><strong>답안 쓰는 법</strong>
 <ul>
 <li>"식별과 인증의 차이": "식별은 주체가 자신이 누구인지 ID로 <strong>주장</strong>하는 것이고, 인증은 그 주장이 맞는지 패스워드·OTP·생체 정보 등으로 <strong>검증</strong>하는 것이다."</li>
-<li>"인증과 인가의 차이": "인증은 누구인지 확인하는 것, 인가는 확인된 주체가 특정 객체에 특정 행위를 할 권한이 있는지 판정하는 것. 인증은 세션 시작 때 한 번, 인가는 요청마다."</li>
+<li>"인증과 인가의 차이": "인증은 누구인지 확인하는 것, 인가는 확인된 주체가 특정 객체에 특정 행위를 할 권한이 있는지 판정하는 것. 인증은 대개 세션 시작 때 한 번(중요 거래·세션 만료 때는 재인증), 인가는 요청마다."</li>
+<li>"통합 인증의 장단점": "통합 인증(SSO, Single Sign-On)은 한 번의 인증으로 여러 시스템을 쓰게 해 패스워드 수와 관리 부담을 줄이고 인증 정책을 한곳에서 강제하지만, 인증을 맡는 서버가 단일 장애점(SPOF, Single Point of Failure)이 되고 한 번 뚫리면 모든 시스템이 열린다. 그래서 SSO에는 다중 요소 인증을 함께 건다."</li>
+<li>"Kerberos의 구성과 흐름": "키 분배 센터(KDC, Key Distribution Center)는 인증 서버(AS, Authentication Server)와 티켓 발급 서버(TGS, Ticket-Granting Server)로 이뤄진다. 사용자는 AS에서 티켓 발급 티켓(TGT, Ticket-Granting Ticket)을 받고, TGT를 TGS에 내 서비스 티켓을 받아 서버에 제시한다. 재전송 공격(Replay Attack)은 타임스탬프(Timestamp)가 든 인증자(Authenticator)로 막으므로 시각 동기화가 필요하고, KDC가 단일 장애점이다." 원리는 <a href="../../pilgi/vol2-concepts/s09-authentication-concept.html#s6">필기 SECTION 09의 6~7절</a>.</li>
 <li>"직무 분리의 한계와 보완": "공모하면 무력화되므로 직무 순환·강제 휴가·감사 로그 검토 같은 탐지 통제로 보완한다."</li>
 </ul>
 </div>
@@ -350,7 +352,7 @@ Dec  8 09:20:11 web01 sshd[2410]: Accepted password for admin from 10.0.5.33 por
 
 <p><strong>정의.</strong> 접근통제 정책(Access Control Policy)은 "누가 권한을 정하는가"로 가른다. 임의적 접근통제(DAC, Discretionary Access Control)는 객체 소유자가 자기 재량으로 권한을 주는 방식, 강제적 접근통제(MAC, Mandatory Access Control)는 시스템이 주체와 객체의 보안 레이블(Security Label)을 비교해 강제하는 방식, 역할 기반 접근통제(RBAC, Role-Based Access Control)는 권한을 역할에 주고 사람을 역할에 배정하는 방식이다. 원리와 보안 모델(Security Model)의 형식 규칙은 <a href="../../pilgi/vol2-concepts/s10-access-models-concept.html">필기 SECTION 10</a>.</p>
 
-<p>실기에서는 실제 시스템의 출력을 보고 어느 정책인지 짚는 문제가 나온다. 리눅스의 파일 권한은 DAC, SELinux(Security-Enhanced Linux)의 보안 컨텍스트는 MAC의 구현이다.</p>
+<p>실기에서는 실제 시스템의 출력을 보고 어느 정책인지 짚는 문제가 나온다. 리눅스의 파일 권한은 DAC, SELinux(Security-Enhanced Linux)의 보안 컨텍스트는 MAC의 구현이다. 아래 <code>ls -lZ</code> 출력은 RHEL 8 이상 기준이다(RHEL 7 이하의 <code>ls -lZ</code>는 크기와 시각을 빼고 컨텍스트를 보여 준다).</p>
 <pre><code>$ ls -l /data/report.xlsx
 -rw-r----- 1 kim sales 48213 Dec  8 10:02 /data/report.xlsx
 
@@ -359,6 +361,12 @@ $ ls -lZ /var/www/html/index.html
 <ul>
 <li>1번 출력 — 소유자 kim이 <code>chmod</code>로 권한을 마음대로 바꿀 수 있다. 소유자의 재량이므로 DAC다. kim이 실행한 트로이 목마(Trojan Horse)도 kim의 권한으로 이 파일을 다른 곳에 복사할 수 있다(DAC의 약점).</li>
 <li>2번 출력 — 끝의 <code>사용자:역할:타입:레벨</code>이 SELinux 보안 컨텍스트다. 웹 서버 프로세스(httpd_t 도메인)는 정책이 허용한 타입(httpd_sys_content_t)만 읽을 수 있다. 소유자가 <code>chmod</code>로 권한을 넓혀도 정책이 허용하지 않으면 접근은 거부된다. 소유자의 재량이 아니라 시스템 정책이 강제하므로 MAC다.</li>
+</ul>
+<p>정책이 거부한 접근은 감사 로그에 남는다. 웹 서버가 홈 디렉터리의 파일을 읽으려다 거부된 기록이다.</p>
+<pre><code>$ grep denied /var/log/audit/audit.log
+type=AVC msg=audit(1796688312.418:412): avc:  denied  { read } for  pid=2314 comm="httpd" name="notes.txt" dev="dm-0" ino=134217 scontext=system_u:system_r:httpd_t:s0 tcontext=unconfined_u:object_r:user_home_t:s0 tclass=file permissive=0</code></pre>
+<ul>
+<li><code>scontext</code>(주체 httpd_t)가 <code>tcontext</code>(객체 user_home_t)를 <code>{ read }</code>하려다 <code>denied</code>. 파일의 유닉스 권한이 읽기를 허용했더라도 정책에 httpd_t → user_home_t 읽기 규칙이 없으면 이렇게 거부된다. <code>permissive=0</code>은 강제(enforcing) 모드에서 실제로 막았다는 뜻이다.</li>
 </ul>
 
 <div class="tbl-wrap">
@@ -475,7 +483,7 @@ $ ls -lZ /var/www/html/index.html
 <polygon points="140,74 300,74 340,124 100,124" class="bx-plain"/><text x="220" y="105" class="t-c t-b">표준</text>
 <polygon points="100,128 340,128 380,178 60,178" class="bx-plain"/><text x="220" y="159" class="t-c t-b">기준선</text>
 <polygon points="60,182 380,182 420,232 20,232" class="bx-note"/><text x="220" y="213" class="t-c t-b">지침(권고)</text>
-<polygon points="20,236 420,236 440,270 0,270" class="bx-proc"/><text x="220" y="259" class="t-c t-b">절차</text>
+<polygon points="20,236 420,236 436,270 4,270" class="bx-proc"/><text x="220" y="259" class="t-c t-b">절차</text>
 <text x="450" y="40" class="t-sk">본인 확인을 거쳐 접근한다(경영진 승인)</text>
 <text x="450" y="58" class="t-s">왜·무엇 — 강제, 기술 중립</text>
 <text x="450" y="94" class="t-sk">12자 이상, 관리자 계정은 MFA</text>
@@ -514,7 +522,7 @@ $ ls -lZ /var/www/html/index.html
 <tbody>
 <tr><td>최고경영자(CEO)</td><td>정보보호의 최종 책임, 정책 승인, 자원 배분</td><td>최종 책임은 위임할 수 없다</td></tr>
 <tr><td>정보보호위원회(Information Security Committee)</td><td>정책·예산·위험 수용(Risk Acceptance) 같은 중요 사항을 심의·의결</td><td>경영진 참여, 전사 의사결정</td></tr>
-<tr><td>정보보호 최고책임자(CISO, Chief Information Security Officer)</td><td>정보보호 업무 총괄, 위험 관리·사고 대응 지휘</td><td>IT 운영 조직과 분리된 보고 라인(독립성)</td></tr>
+<tr><td>정보보호 최고책임자(CISO, Chief Information Security Officer)</td><td>정보보호 업무 총괄, 위험 관리·사고 대응 지휘</td><td>임원급 지정·신고, IT 운영 조직과 분리된 보고 라인(독립성), 겸직 제한 대상이면 겸직 금지</td></tr>
 <tr><td>개인정보 보호책임자(CPO, Chief Privacy Officer)</td><td>개인정보 처리에 관한 업무 총괄</td><td>개인정보 보호법상 지정 의무</td></tr>
 <tr><td>정보 소유자(Information Owner)</td><td>자산의 등급 결정, 접근 승인</td><td>"등급은 소유자가 정한다"</td></tr>
 <tr><td>정보 관리자(Information Custodian)</td><td>소유자가 정한 대로 백업·접근 설정 등 실행</td><td>"관리자는 실행한다"</td></tr>
@@ -549,7 +557,7 @@ $ ls -lZ /var/www/html/index.html
 <p>퇴직자·휴면 계정(Dormant Account)은 명령 출력으로 찾는다. 다음은 90일 넘게 로그인하지 않은 계정을 보여 주는 <code>lastlog -b 90</code>의 출력이다(로그인 기록이 아예 없는 시스템 계정 줄은 생략).</p>
 <pre><code>$ lastlog -b 90
 Username         Port     From             Latest
-hong             pts/2    10.0.5.40        Mon Aug 11 17:42:10 +0900 2026
+hong             pts/2    10.0.5.40        Tue Aug 11 17:42:10 +0900 2026
 dev_temp         pts/0    10.0.9.12        Tue Jun  2 10:05:51 +0900 2026</code></pre>
 <ul>
 <li><code>hong</code> — 인사 시스템의 퇴직자 목록과 대조해 8월 퇴직자라면 퇴직 처리 때 계정 회수가 빠진 것이다. 즉시 잠그고 퇴직 이후 접속 기록이 없는지 확인한다.</li>
@@ -584,7 +592,7 @@ dev_temp         pts/0    10.0.9.12        Tue Jun  2 10:05:51 +0900 2026</code>
 <ul>
 <li>"지침은 반드시 따라야 한다" — 틀리다. 문서 계층에서 지침(Guideline)만 권고다. 국내 회사 문서에서 "○○ 지침"이라는 이름의 강제 규정을 쓰는 경우가 있어 헷갈리지만, 시험의 문서 계층 개념에서는 권고로 답한다.</li>
 <li>기준선(Baseline)은 위험 분석의 "기준선 접근법(Baseline Approach)"과 이름이 같다. 문서 계층의 기준선은 시스템별 최소 설정값이고, 위험 분석의 기준선 접근법은 표준 체크리스트로 일괄 대책을 적용하는 방식이다.</li>
-<li>CISO를 IT 운영 부서장 아래에 두는 것은 독립성 결함으로 지적된다. 보안이 운영 편의에 밀리기 때문이다.</li>
+<li>CISO 겸직은 조건을 나눠 쓴다. 정보통신망법상 겸직 제한 대상(직전 사업연도 말 자산총액 5조 원 이상, 또는 ISMS 의무 대상 중 자산총액 5천억 원 이상)이 IT 운영 임원에게 CISO를 겸하게 하면 법 위반이고 ISMS-P 1.1.2 결함이다. 대상이 아닌 조직의 겸직은 그 자체로는 위반이 아니지만, 운영과 보안의 이해가 충돌해 보안이 운영 편의에 밀리므로 보고 라인 분리를 권고한다(<a href="k21-laws.html#k8">실기 K21의 8절</a>).</li>
 </ul>
 </div>
 
@@ -757,7 +765,7 @@ R-04  메일 서버    2 2 3  3   | 스피어 피싱    3      | 모의 훈련 �
   대책의 연간 가치 = 40,000,000 − 28,000,000 = +12,000,000원/년  → 도입
 
 [대책 B] 연 위탁비 6,000만 원
-  효과: 탐지가 빨라져 ARO 0.25 → 0.1, EF는 그대로 40%
+  효과: 차단형 관제로 침투 성공 횟수가 줄어든다고 추정해 ARO 0.25 → 0.1, EF는 그대로 40%
   대책 후 ALE = 500,000,000 × 0.40 × 0.1 = 20,000,000원/년
   줄어든 ALE = 50,000,000 − 20,000,000 = 30,000,000원/년
   대책의 연간 가치 = 30,000,000 − 60,000,000 = −30,000,000원/년  → 도입하지 않음</code></pre>
@@ -865,7 +873,7 @@ R-04  메일 서버    2 2 3  3   | 스피어 피싱    3      | 모의 훈련 �
 
 ① 잃은 데이터 = 장애 시각 − 마지막 백업 시각 = 10:40 − 08:00 = 2시간 40분  → RPO 2시간 미충족
 ② 중단 시간   = 재가동 시각 − 장애 시각      = 14:10 − 10:40 = 3시간 30분  → RTO 4시간 충족
-③ 업무 정상화 = 15:00 − 10:40 = 4시간 20분 (RTO 3시간 30분 + WRT 50분)     → MTD 6시간 이내
+③ 업무 정상화 = 15:00 − 10:40 = 4시간 20분 (실제 중단 3시간 30분 + 실제 업무 복구 50분) → MTD 6시간 이내
 ④ 설계상 보장 RPO = 백업 주기 = 4시간 (백업 직전에 장애가 나는 최악의 경우)
    → 이번 사고와 관계없이 설계 자체가 RPO 2시간을 보장하지 못한다.
 판단: 백업 주기를 2시간 이하로 줄이거나 트랜잭션 로그를 실시간으로 다른 장소에 복제해야 한다.</code></pre>
@@ -1037,6 +1045,7 @@ R-04  메일 서버    2 2 3  3   | 스피어 피싱    3      | 모의 훈련 �
 <ul>
 <li>RAID·복제·스냅샷을 백업으로 쓰는 답. 복제는 삭제와 암호화도 함께 복제한다. 랜섬웨어 대책으로는 오프라인(또는 변경 불가) 백업을 쓴다(3-2-1 원칙: 사본 3개, 매체 2종, 1개는 다른 장소).</li>
 <li>직렬 구성의 가용성은 가장 약한 구성요소보다 <strong>더 낮다</strong>. "가장 약한 것과 같다"가 아니다.</li>
+<li>이 절의 MTBF는 고장 사이의 평균 <strong>가동</strong> 시간, 곧 평균 고장 시간(MTTF, Mean Time To Failure)과 같은 뜻으로 썼다. MTBF를 MTTF + MTTR(고장 한 주기)로 정의하는 교재에서는 가용성 = MTTF ÷ MTBF로 쓴다. 같은 숫자로 답이 갈리므로 문제가 준 값이 가동 시간인지 고장 주기인지 먼저 본다(<a href="../../pilgi/vol2-concepts/s01-infosec-overview-concept.html">필기 SECTION 01</a>).</li>
 <li>병행 테스트와 완전 중단 테스트의 차이는 "주 사이트를 멈추는가"다.</li>
 <li>복구 사이트로 이전할 때는 중요한 업무부터, 원래 사이트로 복귀할 때는 덜 중요한 업무부터 옮긴다(복귀 과정의 위험을 덜 중요한 업무로 먼저 확인).</li>
 </ul>
@@ -1059,7 +1068,7 @@ R-04  메일 서버    2 2 3  3   | 스피어 피싱    3      | 모의 훈련 �
 <rect x="520" y="32" width="92" height="50" rx="6" class="bx-plain"/><text x="566" y="54" class="t-c t-sk">⑥ 보고서</text><text x="566" y="72" class="t-c t-sk">작성</text>
 <rect x="622" y="32" width="88" height="50" rx="6" class="bx-proc"/><text x="666" y="54" class="t-c t-sk">⑦ 해결</text><text x="666" y="72" class="t-c t-s">재발 방지</text>
 <line x1="102" y1="57" x2="110" y2="57" class="ln" marker-end="url(#k20f19a)"/><line x1="204" y1="57" x2="212" y2="57" class="ln" marker-end="url(#k20f19a)"/><line x1="306" y1="57" x2="314" y2="57" class="ln" marker-end="url(#k20f19a)"/><line x1="408" y1="57" x2="416" y2="57" class="ln" marker-end="url(#k20f19a)"/><line x1="510" y1="57" x2="518" y2="57" class="ln" marker-end="url(#k20f19a)"/><line x1="612" y1="57" x2="620" y2="57" class="ln" marker-end="url(#k20f19a)"/>
-<text x="10" y="132" class="t-b">NIST SP 800-61 Rev.2 4단계</text>
+<text x="10" y="132" class="t-b">NIST SP 800-61 Rev.2(2012) 4단계</text>
 <rect x="10" y="140" width="92" height="50" rx="6" class="bx-key"/><text x="56" y="170" class="t-c t-sk">준비</text>
 <rect x="112" y="140" width="194" height="50" rx="6" class="bx-plain"/><text x="209" y="170" class="t-c t-sk">탐지 및 분석</text>
 <rect x="316" y="140" width="296" height="50" rx="6" class="bx-cipher"/><text x="464" y="162" class="t-c t-sk">격리 → 근절 → 복구</text><text x="464" y="180" class="t-c t-s">(조사 결과에 따라 탐지·분석과 오간다)</text>
@@ -1067,7 +1076,7 @@ R-04  메일 서버    2 2 3  3   | 스피어 피싱    3      | 모의 훈련 �
 <line x1="56" y1="84" x2="56" y2="110" class="ln-dash"/><line x1="158" y1="84" x2="158" y2="110" class="ln-dash"/><line x1="362" y1="84" x2="362" y2="110" class="ln-dash"/><line x1="666" y1="84" x2="666" y2="110" class="ln-dash"/>
 <text x="360" y="222" class="t-c t-s">대응 관계는 대략적이다. 7단계는 조사·보고(증거, 법적 대응)를, NIST는 격리·근절·복구(기술 조치)를 강조한다.</text>
 </svg>
-<figcaption><b>그림 K20-19</b> 국내 교재의 7단계와 NIST SP 800-61 Rev.2의 4단계. 두 모델은 단계를 자르는 곳이 다를 뿐 "증거 보존과 확산 방지 → 원인 제거 → 복구 → 교훈"의 순서는 같다.</figcaption>
+<figcaption><b>그림 K20-19</b> 국내 교재의 7단계와 NIST SP 800-61 Rev.2(2012)의 4단계. 두 모델은 단계를 자르는 곳이 다를 뿐 "증거 보존과 확산 방지 → 원인 제거 → 복구 → 교훈"의 순서는 같다. 4단계는 Rev.2의 모델이다. 2025년 개정판(Rev.3)은 Rev.2를 대체하면서 이 그림을 CSF 2.0의 6개 기능(거버넌스·식별·보호·탐지·대응·복구) 모델로 바꿨지만, 시험은 여전히 4단계와 격리 → 근절 → 복구 순서를 묻는다(<a href="../../pilgi/vol2-concepts/s28-bcp-incident-concept.html">필기 SECTION 28</a>).</figcaption>
 </figure>
 
 <p>사례형 문제는 대개 "대응 일지"나 로그 몇 줄을 주고 단계 판단과 잘못된 조치를 묻는다. 다음은 웹 서버 침해 사례의 대응 일지다.</p>
@@ -1109,7 +1118,7 @@ R-04  메일 서버    2 2 3  3   | 스피어 피싱    3      | 모의 훈련 �
 <ul>
 <li>"모든 보안 이벤트는 침해사고다" — 틀리다.</li>
 <li>격리 전에 근절부터 하면(악성 파일 즉시 삭제) 공격자가 눈치채고 흔적을 지우거나 다른 경로로 피해를 키울 수 있다. 순서는 격리 → 근절 → 복구다.</li>
-<li>침해사고 신고(정보통신망법: 정보통신서비스 제공자는 알게 된 때부터 24시간 이내 과학기술정보통신부장관이나 한국인터넷진흥원에 신고)와 개인정보 유출 통지·신고(개인정보 보호법)는 근거 법·요건·기한이 다른 별개 의무다. 세부는 <a href="../../pilgi/vol2-concepts/s31-it-security-laws-concept.html">필기 SECTION 31</a>과 <a href="../../pilgi/vol2-concepts/s30-privacy-law-concept.html">SECTION 30</a>.</li>
+<li>침해사고 신고와 개인정보 유출 신고는 근거 법·주체·기한이 다른 별개 의무다. 둘을 나란히 외운다.<br>침해사고 신고: 정보통신서비스 제공자가 알게 된 때부터 <strong>24시간 이내</strong>, 과학기술정보통신부장관 또는 한국인터넷진흥원(KISA, Korea Internet &amp; Security Agency)에(정보통신망법 제48조의3). 시행령이 정한 침해사고(장기간 서비스 장애, 이용자 정보 유출 등)이면 이용자에게도 지체 없이 알린다(같은 조 제4항).<br>개인정보 유출 신고: 개인정보처리자(Personal Information Controller)가 알게 된 때부터 <strong>72시간 이내</strong>, 개인정보보호위원회 또는 KISA에(개인정보 보호법 제34조). 정보주체(Data Subject)에게 하는 통지도 같은 72시간 기준이다.<br>세부는 <a href="k21-laws.html#k6">실기 K21의 6절</a>과 <a href="k21-laws.html#k8">8절</a>.</li>
 </ul>
 </div>
 
@@ -1130,6 +1139,8 @@ R-04  메일 서버    2 2 3  3   | 스피어 피싱    3      | 모의 훈련 �
 </tbody>
 </table>
 </div>
+
+<p>수행 절차는 <strong>사전 준비 → 증거 수집 → 포장·이송 → 조사·분석 → 보고서 작성</strong>이다. 사전 준비에서 영장·도구·인력을 갖추고, 수집은 빨리 사라지는 증거부터 하며, 포장·이송 단계에서 봉인하고 정전기 방지 포장을 해 연계 보관 기록을 이어 가고, 분석은 검증된 사본으로만 한다. 교재에 따라 분석 뒤에 "정밀 검토"를 따로 두기도 한다. 아래의 연계 보관 기록 예가 수집 → 포장·이송 → 분석 사이의 인계를 보여 준다. 절차의 도해는 <a href="../../pilgi/vol2-concepts/s28-bcp-incident-concept.html#s12">필기 SECTION 28의 12절</a>.</p>
 
 <h3>휘발성 순서와 라이브 수집</h3>
 <p>휘발성 순서(Order of Volatility)는 전원이 꺼지거나 시간이 지나면 먼저 사라지는 증거부터 수집하라는 원칙이다.</p>
@@ -1225,6 +1236,7 @@ $ sha256sum /mnt/evidence/case042_sdb.dd
 <li>"포렌식 5원칙": 정당성, 재현성, 신속성, 연계 보관성(절차 연속성), 무결성. 다섯 개 이름 + 한 줄 정의로 쓴다.</li>
 <li>"연계 보관성": "증거가 수집된 때부터 법정에 제출될 때까지 누가, 언제, 어디서, 어떤 목적으로 증거를 다루었는지 끊김 없이 기록·관리해 중간에 위·변조될 가능성이 없었음을 입증하는 원칙."</li>
 <li>"무결성 입증 방법": 쓰기 방지 장치로 원본 변경 방지 → 비트 단위 이미징 → 원본과 이미지의 해시값 비교 → 사본으로 분석.</li>
+<li>"포렌식 수행 절차": 사전 준비 → 증거 수집 → 포장·이송 → 조사·분석 → 보고서 작성(교재에 따라 정밀 검토 추가). 단계마다 연계 보관 기록과 해시값 재확인이 따라간다고 한 줄 덧붙인다.</li>
 </ul>
 </div>
 <div class="trap"><strong>자주 틀리는 점</strong>
@@ -1303,6 +1315,7 @@ $ sha256sum /mnt/evidence/case042_sdb.dd
 <li>"EAL이 높으면 보안 기능이 많다" — 틀리다. 보증의 깊이다. EAL7 제품이라도 기능이 몇 개뿐일 수 있다.</li>
 <li>"EAL4+"의 +는 증강(Augmentation): 해당 EAL 묶음에 보증 컴포넌트를 더 얹었다는 뜻이다.</li>
 <li>CC 인증은 평가된 특정 버전·구성에만 유효하다. 업데이트한 버전은 따로 확인이 필요하다.</li>
+<li>"PP의 작성 주체"의 시험 답은 "사용자(소비자) 집단·기관"이다. 실제로는 개발자 단체, 인증기관, 국제 기술 공동체도 PP를 만든다(다음 항목의 cPP). 서술형에서 대비를 물으면 "PP는 구매자 쪽 요구, ST는 개발자 쪽 명세"로 쓰면 된다.</li>
 <li>국제 상호인정(CCRA, Common Criteria Recognition Arrangement)의 범위는 현행 협정에서 공동 보호 프로파일(cPP) 또는 EAL2(+ALC_FLR)까지다. 옛 교재의 "EAL4까지"는 개정 전 내용이다.</li>
 </ul>
 </div>
@@ -1432,7 +1445,7 @@ http://acme-corp.example.login-verify.example/reset?u=kim</code></pre>
 <tbody>
 <tr><td>1</td><td>2.2 인적 보안의 "퇴직 및 직무변경 관리", 2.5 인증 및 권한관리의 "사용자 계정 관리"·"접근권한 검토"</td><td>퇴직 즉시 계정 회수 절차와 인사 연동, 정기 접근권한 검토, 퇴직 후 접속 기록 확인</td></tr>
 <tr><td>2</td><td>1.2.3 위험 평가</td><td>위험 평가 방법론을 정하고 연 1회 이상 수행, DoA를 경영진이 승인한 기록을 남김</td></tr>
-<tr><td>3</td><td>2.8 정보시스템 도입 및 개발 보안의 "시험과 운영 환경 분리"(직무 분리와도 관련)</td><td>개발·운영 환경 분리, 운영 반영은 승인된 이관 절차로만, 개발자의 운영 DB 직접 접근 차단</td></tr>
+<tr><td>3</td><td>2.2 인적 보안의 "직무 분리", 2.6 접근통제의 "데이터베이스 접근"(개발자의 운영 DB 직접 수정), 2.8 정보시스템 도입 및 개발 보안의 "시험과 운영 환경 분리"(같은 망)·"운영환경 이관"(승인 없는 반영)</td><td>개발·운영 환경 분리, 운영 반영은 승인된 이관 절차로만, 개발자의 운영 DB 직접 접근 차단</td></tr>
 <tr><td>4</td><td>2.9 시스템 및 서비스 운영관리의 "백업 및 복구관리"(재해복구 관점은 2.12)</td><td>정기 복구 테스트 수행·기록, 결과에 따라 백업 절차 개선</td></tr>
 </tbody>
 </table>

@@ -215,18 +215,18 @@
 - [옛 표기] s31 개념편 860행 "디지털 서명" 2건 (cross-k21-fix.md)
 - [색인] pilgi/build_index.py: 머리글 "필기·실기 3권 세트" → "필기편", 책 첫 페이지(../index.html) 링크 추가. k99 11.2절 AIDE LOG 그룹(+sha256) 항목 추가 여부 (silgi-finish.md)
 - [해결 sweep3-*.md] [P4-3] GLOSSARY 1,705→1,912행, 원고 치환·병기 sweep 완료. 부록 k99는 병기 대상 제외(REVISION 결정).
-- [GLOSSARY] 전자서명 행 비고(법적 전자서명 vs 디지털 서명 구분) 비어 있음 — s31 4곳 판단 근거 (sweep3-s16-s31.md)
+- [해결 p4-glossary-3.md] 전자서명 행 비고(법적 전자서명 vs 디지털 서명 구분) 비어 있음 — s31 4곳 판단 근거 (sweep3-s16-s31.md)
 - [해결 p4-ismsp-names.md, p4-fix-ismsp.md] ISMS-P 항목명 2.2.4·2.3.2·2.3.4(s29·k20 기억 근거) — 인증 고시 별표 7 원문으로 확인 필요. CSAP 등급별 국내 소재 요건 (p4-pilgi-fix-s14-s29.md)
 - [해결 cross-p4-fix.md (s23은 p4-fix-s23)] Nikto UA: 브라우저 문자열은 2.5.0 판만 해당(master는 다시 Nikto 형식), 2.1.x UA에 `(Test:…)` 꼬리 — s17·s23·k12·k17·k99 "2.5.0부터" 표현 정정 (p4-rereview-s23.md)
 - [해결 p4-fix-s22, cross-p4-fix] DNS 루트 KSK 두 번째 교체(2026-10-11, IANA) — s22 외 k09 등 다른 장 확인 (p4-rereview-s22.md)
 - [해결 p4-leftovers.md] "인증 기관" 띄어쓰기 3곳(vol1 s25 73, vol2 s01 445, s25 450), vol3 sample-symmetric "nonce" 11곳, s30P 803 "변조 방지" 병기, k03 q10 채점 기준 없음 (p4-audit.md)
 - [해결 p4-fix-s18.md] 필기 SECTION 22 VLAN 구성·관리(트렁크·액세스, 802.1Q, VLAN 호핑) 공백 → s18 1절 소절 신설 (p4-rereview-s18.md)
 - [확인 필요] chkrootkit ifpromisc 출력 `PROMISC PACKET SNIFFER` 예(k17 1144·1396, k99 922) — libpcap만 돌 때 출력 형태, rkhunter 무차별 모드 검사 방식 (cross-p4-fix.md)
-- [GLOSSARY] 패스워드 기반 KDF·키 기반 KDF 후보, HKDF 첫 장 s21→s07 (p4-fix-s07.md)
-- [GLOSSARY] RMON·프로브·폴링 후보 (p4-fix-s22.md)
-- [GLOSSARY] HTTP 응답 분할·열린 리다이렉트·XPath 인젝션 후보. [원문 확인] KISA 보안약점 항목명 대응표(s23 지적 7 보류) (p4-fix-s23.md)
+- [해결 p4-glossary-3.md] 패스워드 기반 KDF·키 기반 KDF 후보, HKDF 첫 장 s21→s07 (p4-fix-s07.md)
+- [해결 p4-glossary-3.md] RMON·프로브·폴링 후보 (p4-fix-s22.md)
+- [해결 p4-glossary-3.md] HTTP 응답 분할·열린 리다이렉트·XPath 인젝션 후보. [원문 확인] KISA 보안약점 항목명 대응표(s23 지적 7 보류) (p4-fix-s23.md)
 - [해결 p4-leftovers.md] s31 개념편 1262행 CSAP 유형 IaaS·SaaS·DaaS → 현행 IaaS·SaaS·PaaS·복합(종전 유형은 경과조치) (p4-fix-ismsp.md)
 - [해결 p4-fix-new-s18-s19.md] s19 7절 ntp.conf 예시를 k19 반영본(limited·disable monitor 단서)과 맞출지 (p4-fix-s19.md)
 - [실기 후보] VLAN 호핑이 실기 k07·k09에 없음 — 넣을지 검토 (p4-fix-s18.md)
 - [해결 score-qa·score-fix.md] k01 q02·q23 섞임 없음, k02 q14 "disable만 쓰면 1점"과 항목 배점 불일치 (rescore-k01-k07.md)
-- [GLOSSARY] 누적 추가 후보(다음 일괄 확정 때): STP·BPDU 등 16개(p4-fix-new-s18-s19), s18 13행(p4-fix-s18), RMON·프로브·폴링, HTTP 응답 분할·열린 리다이렉트·XPath 인젝션, 패스워드/키 기반 KDF, 전자서명 비고
+- [해결 p4-glossary-3.md] 누적 추가 후보: STP·BPDU 등 16개(p4-fix-new-s18-s19), s18 13행(p4-fix-s18), RMON·프로브·폴링, HTTP 응답 분할·열린 리다이렉트·XPath 인젝션, 패스워드/키 기반 KDF, 전자서명 비고

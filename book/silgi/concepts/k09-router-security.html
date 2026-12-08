@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>라우터 보안 — 정보보안기사 실기편</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+
+<p class="book-head">실기편 · PART 2 네트워크 · CHAPTER 09</p>
+<h1>라우터 보안</h1>
+<p class="lead">라우터 보안(Router Security)은 라우터(Router)라는 장비 자체를 남이 장악하지 못하게 지키는 일과, 라우터를 지나가는 트래픽을 걸러 내부망을 지키는 일을 함께 가리킨다. 실기 시험은 시스코 IOS(Cisco Internetwork Operating System) 설정 몇 줄을 주고 "이 설정의 문제는 무엇인가", "다음 조건을 만족하는 접근통제 목록(ACL, Access Control List)을 작성하라", "이 와일드카드 마스크(Wildcard Mask)가 허용하는 주소 범위는 무엇인가", "Smurf 공격(Smurf Attack)을 막는 인터페이스 명령은 무엇인가"를 묻는다. 필기편에는 라우터 보안을 따로 다룬 절이 없다. 그래서 이 장은 개념부터 충분히 설명한다. 패킷 필터링(Packet Filtering) 방화벽(Firewall)과 스크리닝 라우터(Screening Router)의 원리는 <a href="../../pilgi/vol2-concepts/s20-network-security-devices-concept.html#s3">필기 SECTION 20의 3절</a>, Ingress 필터링(Ingress Filtering)과 Smurf 공격의 원리는 <a href="../../pilgi/vol2-concepts/s19-network-attacks-concept.html#s6">필기 SECTION 19의 6절</a>에 있다. 점검 기준은 한국인터넷진흥원(KISA, Korea Internet &amp; Security Agency)이 주요정보통신기반시설(CII, Critical Information Infrastructure)의 취약점(Vulnerability) 점검용으로 낸 「2026 주요정보통신기반시설 기술적 취약점 분석·평가 방법 상세가이드」의 네트워크 장비 항목(N-01~N-38)이다. 이 장의 모든 와일드카드 계산과 패스워드 저장 예시는 직접 계산해 맞춰 둔 값이다.</p>
+
+<nav class="toc">
+<strong>이 장의 순서</strong>
+<ol>
+<li><a href="#s1">라우터 보안의 세 평면</a></li>
+<li><a href="#s2">IOS 기본: 명령 모드와 설정 파일</a></li>
+<li><a href="#s3">계정과 패스워드 보호</a></li>
+<li><a href="#s4">관리 접근 통제: 콘솔·AUX·VTY와 SSH</a></li>
+<li><a href="#s5">불필요한 서비스와 인터페이스 기능 끄기</a></li>
+<li><a href="#s6">ACL의 처리 원리</a></li>
+<li><a href="#s7">와일드카드 마스크 계산</a></li>
+<li><a href="#s8">표준 ACL</a></li>
+<li><a href="#s9">확장 ACL</a></li>
+<li><a href="#s10">이름 ACL, 편집, 배치 원칙</a></li>
+<li><a href="#s11">Ingress·Egress 필터링과 uRPF</a></li>
+<li><a href="#s12">라우터를 통한 DoS 대응</a></li>
+<li><a href="#s13">라우팅 프로토콜 보호</a></li>
+<li><a href="#s14">로그·SNMP·시각 동기화와 점검표</a></li>
+<li><a href="#s15">한눈에 정리</a></li>
+</ol>
+</nav>
+
+<p class="tip"><strong>이 장의 예시 주소.</strong> 공인 주소 자리에는 문서 예시용으로 예약된 대역(192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24)을 쓴다. 기관의 공개 서버 대역은 203.0.113.0/24(웹 203.0.113.10, 메일 203.0.113.25, DNS[Domain Name System] 203.0.113.53), 내부 사용자 대역은 10.10.0.0/16, 관리망은 10.10.99.0/24, 바깥의 공격자·외부 사용자는 198.51.100.x다. 실제 인터넷에서는 문서용 대역도 출발지로 나타나면 안 되는 주소다.</p>
+
+<!-- ====================================================== 1 -->
+<h2 id="s1">1. 라우터 보안의 세 평면</h2>
+
+<p><strong>정의.</strong> 라우터는 패킷의 목적지 IP 주소(Internet Protocol Address)를 라우팅 테이블(Routing Table)과 비교해 다음 홉으로 넘기는 3계층 장비다. 라우터가 하는 일은 세 갈래로 나뉘고, 이를 평면(Plane)이라 부른다. 관리 평면(Management Plane)은 사람이 장비에 접속해 설정하고 감시하는 길(콘솔, SSH[Secure Shell], SNMP[Simple Network Management Protocol], syslog), 제어 평면(Control Plane)은 라우터끼리 경로 정보를 주고받아 라우팅 테이블을 만드는 일(OSPF[Open Shortest Path First], BGP[Border Gateway Protocol], RIP[Routing Information Protocol]), 데이터 평면(Data Plane)은 지나가는 패킷을 실제로 전달하는 일이다. 평면마다 위협과 대책이 다르므로 점검표도 이 구분을 따라 읽으면 빠르다.</p>
+
+<div class="motive"><strong>왜 라우터를 따로 지켜야 하나</strong>
+경계 라우터는 기관과 인터넷 사이의 첫 장비다. 방화벽이 생기기 전에는 라우터의 ACL이 유일한 방어선이었고(스크리닝 라우터), 방화벽이 생긴 뒤에도 라우터는 방화벽 앞에서 명백히 위조된 패킷과 대량 트래픽을 먼저 걸러 방화벽의 부담을 덜어 준다. 그런데 라우터 자체가 장악되면 이야기가 달라진다. 공격자는 ACL을 지우고, 경로를 바꿔 트래픽을 자기 쪽으로 돌리고, 설정 파일에서 다른 장비의 패스워드를 얻는다. 그래서 "라우터를 통해 지키는 보안(트래픽 필터링)"보다 "라우터 자체의 보안(관리 평면)"이 먼저다. 남는 문제는 라우터가 패킷의 내용을 보지 못한다는 점이다. 응용 계층 공격은 방화벽·IPS·WAF가 맡는다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 306" role="img" aria-labelledby="k9f1t" xmlns="http://www.w3.org/2000/svg"><title id="k9f1t">라우터의 관리·제어·데이터 평면과 평면별 대책</title><defs><marker id="k9f1a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k9f1d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="20" class="t-c t-b">라우터 한 대 안의 세 평면</text>
+<rect x="200" y="34" width="300" height="244" rx="10" class="bx"/>
+<rect x="215" y="50" width="270" height="66" rx="6" class="bx-key"/><text x="350" y="77" class="t-c t-b">관리 평면</text><text x="350" y="99" class="t-c t-s">사람이 장비를 설정·감시하는 길</text>
+<rect x="215" y="126" width="270" height="66" rx="6" class="bx-note"/><text x="350" y="153" class="t-c t-b">제어 평면</text><text x="350" y="175" class="t-c t-s">라우팅 프로토콜로 경로 계산</text>
+<rect x="215" y="202" width="270" height="66" rx="6" class="bx-plain"/><text x="350" y="229" class="t-c t-b">데이터 평면</text><text x="350" y="251" class="t-c t-s">패킷을 다음 홉으로 전달</text>
+<rect x="20" y="60" width="150" height="46" rx="6" class="bx-plain"/><text x="95" y="80" class="t-c">관리자 PC</text><text x="95" y="98" class="t-c t-s">SSH·콘솔·SNMP</text>
+<rect x="20" y="136" width="150" height="46" rx="6" class="bx-proc"/><text x="95" y="156" class="t-c">이웃 라우터</text><text x="95" y="174" class="t-c t-s">OSPF·BGP 갱신</text>
+<rect x="20" y="212" width="150" height="46" rx="6" class="bx-plain"/><text x="95" y="232" class="t-c">외부·내부 호스트</text><text x="95" y="250" class="t-c t-s">지나가는 트래픽</text>
+<path d="M170 83 L213 83" class="ln" marker-end="url(#k9f1a)"/>
+<path d="M170 159 L213 159" class="ln" marker-end="url(#k9f1a)"/>
+<path d="M170 235 L213 235" class="ln" marker-end="url(#k9f1a)"/>
+<rect x="525" y="50" width="180" height="66" rx="6" class="bx-proc"/><text x="615" y="76" class="t-c t-s">SSH·VTY ACL·AAA</text><text x="615" y="96" class="t-c t-s">불필요 서비스 끄기</text>
+<rect x="525" y="126" width="180" height="66" rx="6" class="bx-proc"/><text x="615" y="152" class="t-c t-s">라우팅 인증(MD5)</text><text x="615" y="172" class="t-c t-s">passive-interface</text>
+<rect x="525" y="202" width="180" height="66" rx="6" class="bx-proc"/><text x="615" y="228" class="t-c t-s">ACL·uRPF</text><text x="615" y="248" class="t-c t-s">속도 제한·TCP Intercept</text>
+<path d="M485 83 L523 83" class="ln-dash" marker-end="url(#k9f1d)"/>
+<path d="M485 159 L523 159" class="ln-dash" marker-end="url(#k9f1d)"/>
+<path d="M485 235 L523 235" class="ln-dash" marker-end="url(#k9f1d)"/>
+<text x="360" y="298" class="t-c t-s">평면마다 대책이 다르다. 관리 평면이 뚫리면 나머지 두 평면도 공격자 손에 넘어간다.</text>
+</svg>
+<figcaption><b>그림 K9-1</b> 라우터의 세 평면과 평면별 대표 대책. 이 장의 2~5절은 관리 평면, 6~12절은 데이터 평면, 13절은 제어 평면을 다룬다.</figcaption>
+</figure>
+
+<div class="tbl-wrap"><table>
+<thead><tr><th>평면</th><th>대표 위협</th><th>대표 대책(IOS 명령)</th><th>이 장의 절</th></tr></thead>
+<tbody>
+<tr><td>관리 평면</td><td>기본·약한 패스워드, 텔넷 스니핑(Sniffing), 무차별 대입, 기본 SNMP 커뮤니티, 불필요 서비스로 정보 노출</td><td><code>enable secret</code>, <code>transport input ssh</code>, <code>access-class</code>, <code>exec-timeout</code>, <code>login block-for</code>, <code>no ip http server</code>, <code>no cdp run</code></td><td>2~5, 14</td></tr>
+<tr><td>제어 평면</td><td>위조 라우팅 갱신으로 경로 탈취·블랙홀, 이웃 관계 끊기</td><td>OSPF·RIPv2 MD5(Message-Digest Algorithm 5) 인증, BGP <code>neighbor … password</code>, <code>passive-interface</code></td><td>13</td></tr>
+<tr><td>데이터 평면</td><td>IP 스푸핑(IP Spoofing), Smurf 공격, SYN Flood, 대역폭 소진</td><td>표준·확장 ACL, 스푸핑 방지 ACL, uRPF(Unicast Reverse Path Forwarding), <code>no ip directed-broadcast</code>, <code>rate-limit</code>, <code>ip tcp intercept</code>, Null0 라우팅</td><td>6~12</td></tr>
+</tbody>
+</table></div>
+
+<div class="tip"><strong>답안 쓰는 법 — "라우터 보안 대책을 쓰시오"</strong>
+<ul>
+<li>서술형은 평면(또는 KISA 분류: 계정·접근·패치·로그·기능 관리)별로 두세 개씩 묶어 쓴다. 나열식으로 열 개를 쓰는 것보다 "무엇을 막는 대책인가"가 보이게 쓰는 편이 채점 포인트를 다 받는다.</li>
+<li>골격: "① 관리 접근 통제(SSH만 허용, VTY에 ACL, 세션 타임아웃) ② 패스워드 일방향 저장(enable secret) ③ 불필요 서비스 비활성화(HTTP[HyperText Transfer Protocol], CDP, 소스 라우팅) ④ 트래픽 필터링(스푸핑 방지 ACL, directed broadcast 차단) ⑤ 로그를 원격 syslog로, NTP(Network Time Protocol)로 시각 동기화".</li>
+</ul>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>라우터의 ACL은 3·4계층 헤더(주소, 프로토콜, 포트, TCP[Transmission Control Protocol] 플래그 일부)만 본다. "라우터 ACL로 SQL 삽입을 막는다" 같은 보기는 틀린 것이다.</li>
+<li>"라우터 보안 = ACL"이 아니다. KISA 상세가이드의 네트워크 장비 38개 항목 가운데 트래픽 필터링(스푸핑 방지, DDoS[Distributed Denial of Service] 방어)은 일부이고, 대부분이 계정·접근·로그·서비스 설정이다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 2 -->
+<h2 id="s2">2. IOS 기본: 명령 모드와 설정 파일</h2>
+
+<p><strong>정의.</strong> 시스코 IOS의 명령행(CLI, Command-Line Interface)은 권한과 설정 범위에 따라 모드가 나뉘고, 프롬프트 모양이 현재 모드를 알려 준다. 사용자 EXEC 모드(User EXEC Mode)는 조회만 하는 권한 수준 1, 특권 EXEC 모드(Privileged EXEC Mode)는 모든 명령을 쓰는 권한 수준 15이며, 설정은 특권 모드에서 들어가는 전역 설정 모드(Global Configuration Mode)와 그 아래 하위 모드에서 바꾼다. 실기 지문은 프롬프트를 함께 보여 주므로 프롬프트만 보고 "이 명령을 어느 모드에서 입력했는가"를 판단할 수 있어야 한다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="k9f2t" xmlns="http://www.w3.org/2000/svg"><title id="k9f2t">IOS 명령 모드와 전환 명령</title><defs><marker id="k9f2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k9f2d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="40" width="160" height="60" rx="6" class="bx-plain"/><text x="100" y="64" class="t-c t-b">사용자 EXEC</text><text x="100" y="86" class="t-c t-m">R1&gt;</text>
+<rect x="260" y="40" width="160" height="60" rx="6" class="bx-key"/><text x="340" y="64" class="t-c t-b">특권 EXEC</text><text x="340" y="86" class="t-c t-m">R1#</text>
+<rect x="500" y="40" width="200" height="60" rx="6" class="bx-proc"/><text x="600" y="64" class="t-c t-b">전역 설정</text><text x="600" y="86" class="t-c t-m">R1(config)#</text>
+<path d="M180 58 L258 58" class="ln" marker-end="url(#k9f2a)"/><text x="219" y="50" class="t-c t-s">enable</text>
+<path d="M258 84 L182 84" class="ln-dash" marker-end="url(#k9f2d)"/><text x="219" y="116" class="t-c t-s">disable</text>
+<path d="M420 58 L498 58" class="ln" marker-end="url(#k9f2a)"/><text x="459" y="34" class="t-c t-s">configure</text><text x="459" y="50" class="t-c t-s">terminal</text>
+<path d="M498 84 L422 84" class="ln-dash" marker-end="url(#k9f2d)"/><text x="459" y="116" class="t-c t-s">end, Ctrl+Z</text>
+<text x="100" y="124" class="t-c t-sk">조회만(레벨 1)</text>
+<text x="340" y="134" class="t-c t-sk">모든 명령(레벨 15)</text>
+<path d="M600 100 L600 150" class="ln"/><path d="M353 150 L643 150" class="ln"/>
+<path d="M353 150 L353 178" class="ln" marker-end="url(#k9f2a)"/>
+<path d="M498 150 L498 178" class="ln" marker-end="url(#k9f2a)"/>
+<path d="M643 150 L643 178" class="ln" marker-end="url(#k9f2a)"/>
+<rect x="285" y="180" width="136" height="56" rx="6" class="bx-note"/><text x="353" y="202" class="t-c t-s t-b">인터페이스 설정</text><text x="353" y="224" class="t-c t-m t-sk">(config-if)#</text>
+<rect x="430" y="180" width="136" height="56" rx="6" class="bx-note"/><text x="498" y="202" class="t-c t-s t-b">라인 설정</text><text x="498" y="224" class="t-c t-m t-sk">(config-line)#</text>
+<rect x="575" y="180" width="136" height="56" rx="6" class="bx-note"/><text x="643" y="202" class="t-c t-s t-b">이름 ACL 설정</text><text x="643" y="224" class="t-c t-m t-sk">(config-ext-nacl)#</text>
+<text x="353" y="256" class="t-c t-m t-sk">interface g0/0</text>
+<text x="498" y="256" class="t-c t-m t-sk">line vty 0 4</text>
+<text x="643" y="256" class="t-c t-m t-sk">ip access-list ext…</text>
+<text x="20" y="200" class="t-sk">exit: 한 단계 위로</text>
+<text x="20" y="222" class="t-sk">end: 바로 특권 EXEC로</text>
+<text x="20" y="244" class="t-sk">do show …: 설정 모드에서</text>
+<text x="20" y="262" class="t-sk">조회 명령 실행</text>
+<text x="360" y="290" class="t-c t-s">설정 명령은 입력 즉시 running-config에 반영된다. 저장은 따로 해야 한다.</text>
+</svg>
+<figcaption><b>그림 K9-2</b> IOS 명령 모드. 프롬프트의 <code>&gt;</code>와 <code>#</code>, 괄호 안 이름으로 모드를 구분한다.</figcaption>
+</figure>
+
+<pre><code>R1&gt; enable
+Password:
+R1# configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R1(config)# interface GigabitEthernet0/0
+R1(config-if)# no ip redirects
+R1(config-if)# end
+R1# copy running-config startup-config
+Destination filename [startup-config]?
+Building configuration...
+[OK]</code></pre>
+<ul>
+<li>1~2행: 사용자 EXEC에서 <code>enable</code>로 특권 모드에 들어간다. 여기서 묻는 패스워드가 <code>enable secret</code>(또는 <code>enable password</code>)이다.</li>
+<li>3행: <code>configure terminal</code>(줄여 <code>conf t</code>)로 전역 설정 모드에 들어간다.</li>
+<li>5~6행: 인터페이스 하위 모드에서 인터페이스 단위 설정을 한다. <code>no</code>를 앞에 붙이면 그 기능을 끈다.</li>
+<li>8행: 실행 중인 설정을 저장한다. 같은 일을 옛 명령 <code>write memory</code>(<code>wr</code>)로도 한다.</li>
+</ul>
+
+<h3>running-config와 startup-config</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 230" role="img" aria-labelledby="k9f3t" xmlns="http://www.w3.org/2000/svg"><title id="k9f3t">running-config와 startup-config의 관계</title><defs><marker id="k9f3a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k9f3b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="30" y="40" width="220" height="70" rx="6" class="bx-plain"/><text x="140" y="68" class="t-c t-b t-m">running-config</text><text x="140" y="92" class="t-c t-s">RAM. 지금 동작 중인 설정</text>
+<rect x="470" y="40" width="220" height="70" rx="6" class="bx-key"/><text x="580" y="68" class="t-c t-b t-m">startup-config</text><text x="580" y="92" class="t-c t-s">NVRAM. 부팅할 때 읽는 설정</text>
+<path d="M250 62 L468 62" class="ln" marker-end="url(#k9f3a)"/><text x="359" y="30" class="t-c t-m t-sk">copy running-config startup-config</text>
+<path d="M468 92 L252 92" class="ln" marker-end="url(#k9f3a)"/><text x="359" y="110" class="t-c t-sk">재부팅 때 복사(로드)</text>
+<rect x="250" y="150" width="220" height="56" rx="6" class="bx-cipher"/><text x="360" y="172" class="t-c t-b">TFTP 백업 서버</text><text x="360" y="192" class="t-c t-s">평문·인증 없음(UDP 69)</text>
+<path d="M170 110 L170 178 L248 178" class="ln-bad" marker-end="url(#k9f3b)"/><text x="160" y="146" class="t-e t-sb">copy running-config</text><text x="160" y="162" class="t-e t-sb">tftp: → 설정 노출</text>
+<text x="492" y="150" class="t-sk">저장하지 않고 재부팅하면</text><text x="492" y="168" class="t-sk">변경 사항이 사라진다.</text>
+<text x="492" y="190" class="t-sk">백업은 SCP 등 암호화</text><text x="492" y="208" class="t-sk">전송을 쓴다.</text>
+</svg>
+<figcaption><b>그림 K9-3</b> 두 설정 파일. 보안 설정을 넣고 저장하지 않으면 재부팅 후 원래의 취약한 설정으로 돌아간다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>명령</th><th>보여 주는 것</th><th>점검에서 쓰는 곳</th></tr></thead>
+<tbody>
+<tr><td><code>show running-config</code></td><td>현재 설정 전체</td><td>대부분의 KISA 항목은 이 출력에서 해당 줄이 있는지 없는지로 판단한다</td></tr>
+<tr><td><code>show running-config | include secret|password</code></td><td>조건에 맞는 줄만</td><td>패스워드 저장 형식 확인</td></tr>
+<tr><td><code>show startup-config</code></td><td>저장된 설정</td><td>running과 다르면 저장 누락</td></tr>
+<tr><td><code>show version</code></td><td>IOS 버전, 이미지 이름, 가동 시간, 설정 레지스터</td><td>패치 관리(N-12), SSH 지원 이미지(k9) 확인</td></tr>
+<tr><td><code>show ip interface</code></td><td>인터페이스별 ACL 적용, 리다이렉트·도달 불가·프록시 ARP(Proxy ARP; ARP는 Address Resolution Protocol) 상태</td><td>ACL이 실제로 붙었는지, ICMP(Internet Control Message Protocol) 설정 확인</td></tr>
+<tr><td><code>show access-lists</code></td><td>ACL 내용과 항목별 일치 횟수</td><td>규칙이 실제로 쓰이는지, 순서 오류 확인</td></tr>
+<tr><td><code>show logging</code></td><td>로그 설정과 버퍼에 쌓인 로그</td><td>로그 관리(N-11, N-13, N-14)</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>설정 명령은 입력하는 순간 running-config에 반영되어 바로 동작한다. "저장해야 적용된다"는 틀린 말이다. 저장은 재부팅 뒤에도 유지되게 하는 일이다.</li>
+<li><code>show</code> 명령은 특권 EXEC에서 입력한다. 설정 모드에서 입력하면 오류가 나므로 앞에 <code>do</code>를 붙인다(<code>R1(config)# do show ip interface brief</code>).</li>
+<li>사용자 EXEC(레벨 1)에서는 <code>show running-config</code>를 볼 수 없다. 레벨은 0~15의 16단계이고 기본으로 정의된 것은 1과 15다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 3 -->
+<h2 id="s3">3. 계정과 패스워드 보호</h2>
+
+<p><strong>정의.</strong> 라우터의 패스워드는 세 종류다. 특권 모드로 올라갈 때 묻는 enable 패스워드, 접속 라인(콘솔·AUX·VTY)마다 거는 라인 패스워드, 사용자 이름과 짝을 이루는 로컬 계정 패스워드다. 보안의 핵심은 이 값들이 설정 파일에 <strong>어떤 형태로 저장되는가</strong>다. 설정 파일은 백업·장애 문의·화면 공유로 밖에 나가기 쉽기 때문이다.</p>
+
+<pre><code>R1# show running-config | include enable|username|password
+enable password cisco123
+username admin password 0 Adm1n#2026
+ password vty123</code></pre>
+<ul>
+<li>1행: <code>enable password</code>를 평문(유형 0)으로 저장했다. 설정 파일을 본 사람은 누구나 특권 패스워드를 안다. 취약.</li>
+<li>2행: 로컬 계정도 <code>password</code>로 만들어 평문이다(<code>0</code>은 "뒤에 오는 값이 평문"이라는 표시).</li>
+<li>3행: 라인 패스워드(맨 앞 공백은 <code>line</code> 하위 설정이라는 뜻)도 평문이다.</li>
+</ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="k9f4t" xmlns="http://www.w3.org/2000/svg"><title id="k9f4t">IOS 패스워드 저장 유형 비교</title><defs></defs>
+<text x="60" y="22" class="t-c t-s t-b">유형</text><text x="250" y="22" class="t-c t-s t-b">설정 파일에 보이는 모양</text><text x="530" y="22" class="t-c t-s t-b">만드는 명령</text><text x="665" y="22" class="t-c t-s t-b">원문 복구</text>
+<rect x="20" y="32" width="80" height="44" rx="4" class="bx-cipher"/><text x="60" y="59" class="t-c t-b">0</text>
+<rect x="104" y="32" width="300" height="44" rx="4" class="bx-cipher"/><text x="114" y="59" class="t-m t-sk">enable password R0uter!7</text>
+<text x="420" y="52" class="t-sk">password (암호화 서비스</text><text x="420" y="68" class="t-sk">없이)</text>
+<text x="665" y="59" class="t-c t-sb">그대로 보임</text>
+<rect x="20" y="84" width="80" height="44" rx="4" class="bx-cipher"/><text x="60" y="111" class="t-c t-b">7</text>
+<rect x="104" y="84" width="300" height="44" rx="4" class="bx-cipher"/><text x="114" y="111" class="t-m t-sk">enable password 7 08131C5B1D1C175645</text>
+<text x="420" y="104" class="t-sk">password +</text><text x="420" y="120" class="t-sk">service password-encryption</text>
+<text x="665" y="111" class="t-c t-sb">즉시 복호</text>
+<rect x="20" y="136" width="80" height="44" rx="4" class="bx-key"/><text x="60" y="163" class="t-c t-b">5</text>
+<rect x="104" y="136" width="300" height="44" rx="4" class="bx-key"/><text x="114" y="163" class="t-m t-sk">enable secret 5 $1$k9Qz$3VhuxfJN…</text>
+<text x="420" y="163" class="t-sk">secret (옛 기본)</text>
+<text x="665" y="155" class="t-c t-sk">불가</text><text x="665" y="171" class="t-c t-s">(추측 공격만)</text>
+<rect x="20" y="188" width="80" height="44" rx="4" class="bx-proc"/><text x="60" y="215" class="t-c t-b">8</text>
+<rect x="104" y="188" width="300" height="44" rx="4" class="bx-proc"/><text x="114" y="215" class="t-m t-sk">enable secret 8 $8$(솔트)$(해시)</text>
+<text x="420" y="208" class="t-sk">algorithm-type</text><text x="420" y="224" class="t-sk">sha256 secret</text>
+<text x="665" y="215" class="t-c t-sk">불가</text>
+<rect x="20" y="240" width="80" height="44" rx="4" class="bx-proc"/><text x="60" y="267" class="t-c t-b">9</text>
+<rect x="104" y="240" width="300" height="44" rx="4" class="bx-proc"/><text x="114" y="267" class="t-m t-sk">enable secret 9 $9$(솔트)$(해시)</text>
+<text x="420" y="260" class="t-sk">algorithm-type</text><text x="420" y="276" class="t-sk">scrypt secret</text>
+<text x="665" y="267" class="t-c t-sk">불가</text>
+</svg>
+<figcaption><b>그림 K9-4</b> 같은 패스워드 <code>R0uter!7</code>을 저장하는 다섯 가지 모양(유형 5의 해시는 뒷부분 생략). 유형 7은 암호화(Encryption)가 아니라 고정 키로 뒤섞은 것이어서 누구나 되돌린다. 유형 5·8·9는 솔트를 붙인 일방향 해시다.</figcaption>
+</figure>
+
+<div class="tbl-wrap"><table>
+<thead><tr><th>유형</th><th>방식</th><th>평가</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>평문</td><td>취약. 설정 파일이 곧 패스워드 목록이다</td></tr>
+<tr><td>7</td><td>시스코 고유의 가역 인코딩(공개된 고정 키 문자열과 XOR하는 비즈네르식). <code>service password-encryption</code>을 켜면 <code>password</code>로 저장한 값이 이 형태로 바뀐다</td><td>어깨너머로 보는 것만 막는다. 복호 도구가 흔하다. 원문 복구가 되므로 해시가 아니다</td></tr>
+<tr><td>5</td><td>솔트 붙인 MD5 기반 crypt(<code>$1$솔트$해시</code>)</td><td>일방향. 오랫동안 <code>secret</code>의 기본이었다. 지금은 반복 횟수(Iteration Count)가 적어 사전 공격(Dictionary Attack)에 약한 편이므로 8·9를 권한다</td></tr>
+<tr><td>8</td><td>PBKDF2(Password-Based Key Derivation Function 2)와 SHA-256</td><td>일방향, 반복 연산으로 추측 공격을 늦춘다</td></tr>
+<tr><td>9</td><td>scrypt(메모리를 많이 쓰게 만든 키 유도 함수[KDF, Key Derivation Function])</td><td>일방향, 전용 하드웨어 공격까지 늦춘다</td></tr>
+</tbody>
+</table></div>
+
+<h3>안전하게 고친 설정</h3>
+<pre><code>R1(config)# no enable password
+R1(config)# enable algorithm-type scrypt secret R0uter!7
+R1(config)# username admin privilege 15 algorithm-type scrypt secret Adm1n#2026
+R1(config)# username oper privilege 1 algorithm-type scrypt secret 0per#View26
+R1(config)# service password-encryption
+R1(config)# security passwords min-length 10
+R1(config)# login block-for 120 attempts 5 within 60
+R1(config)# login on-failure log</code></pre>
+<ul>
+<li>1행: 평문 <code>enable password</code>를 지운다. <code>enable secret</code>과 함께 있으면 <code>secret</code>이 우선하지만, 남겨 두면 설정 파일에 다른 패스워드가 노출되고 둘을 같게 쓰는 실수도 생긴다.</li>
+<li>2~4행: <code>secret</code>은 일방향 해시로 저장한다. <code>algorithm-type</code>을 지원하지 않는 옛 IOS에서는 <code>enable secret</code>만 써도 유형 5로 저장된다. 계정마다 권한 수준(<code>privilege</code>)을 달리 주는 것이 KISA "사용자·명령어별 권한 설정"(N-05)의 조치다.</li>
+<li>5행: 라인 패스워드처럼 <code>secret</code>을 쓸 수 없는 곳의 평문을 유형 7로라도 감춘다. KISA "암호화된 비밀번호 사용"(N-03)은 <code>enable secret</code>, <code>username … secret</code>, <code>service password-encryption</code> 세 가지를 확인한다.</li>
+<li>6행: 새로 설정하는 패스워드의 최소 길이를 강제한다(N-02 비밀번호 복잡성 설정의 일부).</li>
+<li>7행: 60초 안에 로그인 실패가 5번 나면 120초 동안 모든 로그인 시도를 막는다(조용한 모드[Quiet Mode]). 장비 단위의 계정 잠금(Account Lockout)이다. KISA "계정 잠금 임계값 설정"(N-04)의 양호 기준은 <strong>실패 임계값 5회 이하</strong>다.</li>
+<li>8행: 로그인 실패를 로그로 남긴다.</li>
+</ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 220" role="img" aria-labelledby="k9f5t" xmlns="http://www.w3.org/2000/svg"><title id="k9f5t">login block-for의 동작 시간선</title><defs><marker id="k9f5a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="20" class="t-c t-b">login block-for 120 attempts 5 within 60</text>
+<path d="M40 110 L690 110" class="ln-thin" marker-end="url(#k9f5a)"/>
+<text x="40" y="130" class="t-c t-s">0초</text><text x="180" y="130" class="t-c t-s">40초</text><text x="250" y="130" class="t-c t-s">60초</text><text x="600" y="130" class="t-c t-s">160초</text>
+<rect x="40" y="40" width="210" height="30" rx="4" class="bx-note"/><text x="145" y="60" class="t-c t-s">감시 창 60초</text>
+<circle cx="68" cy="100" r="6" class="bx-cipher"/><circle cx="96" cy="100" r="6" class="bx-cipher"/><circle cx="124" cy="100" r="6" class="bx-cipher"/><circle cx="152" cy="100" r="6" class="bx-cipher"/><circle cx="180" cy="100" r="6" class="bx-cipher"/>
+<text x="124" y="88" class="t-c t-sb">실패 5회</text>
+<rect x="180" y="140" width="420" height="34" rx="4" class="bx-cipher"/><text x="390" y="162" class="t-c">조용한 모드 120초: 모든 로그인 거부</text>
+<rect x="40" y="140" width="134" height="34" rx="4" class="bx-plain"/><text x="107" y="162" class="t-c t-s">정상 접속 가능</text>
+<rect x="606" y="140" width="84" height="34" rx="4" class="bx-plain"/><text x="648" y="162" class="t-c t-s">해제</text>
+<text x="360" y="204" class="t-c t-s">관리자 PC는 login quiet-mode access-class로 조용한 모드에서도 예외로 둘 수 있다.</text>
+</svg>
+<figcaption><b>그림 K9-5</b> 로그인 실패 임계값의 동작. 다섯 번째 실패 시점(40초)부터 120초 동안 조용한 모드가 된다.</figcaption>
+</figure>
+
+<pre><code>*Dec  8 10:15:42.317: %SEC_LOGIN-4-LOGIN_FAILED: Login failed [user: admin] [Source: 198.51.100.77] [localport: 22] [Reason: Login Authentication Failed] at 10:15:42 KST Tue Dec 8 2026
+*Dec  8 10:15:51.902: %SEC_LOGIN-1-QUIET_MODE_ON: Still timeleft for watching failures is 20 secs, [user: admin] [Source: 198.51.100.77] [localport: 22] [Reason: Login Authentication Failed] …</code></pre>
+<ul>
+<li>1행: 외부 주소 198.51.100.77이 SSH(로컬 포트 22)로 admin 로그인에 실패했다. 심각도(Severity) 4, 곧 warnings다.</li>
+<li>2행: 임계값을 넘어 조용한 모드가 켜졌다. 심각도 1(alerts). 짧은 시간에 같은 출발지의 실패가 이어지면 무차별 대입(Brute Force Attack)이다. 이 주소가 관리망 밖이라는 것 자체가 VTY 접근 통제(4절)가 빠졌다는 증거다.</li>
+<li>메시지 형식은 IOS 버전마다 조금 다르다. 시험에서는 메시지 이름(<code>LOGIN_FAILED</code>, <code>QUIET_MODE_ON</code>)과 출발지를 읽어 내면 된다.</li>
+</ul>
+
+<div class="deep"><strong>심화 — 유형 7을 손으로 되돌려 보기</strong>
+<p>유형 7 문자열의 앞 두 자리는 10진수 오프셋이고, 그 뒤는 바이트마다 16진수 두 자리다. IOS에 박혀 있는 53글자짜리 고정 키 문자열 <code>dsfd;kfoA,.iyewrkldJKDHSUBsgvca69834ncxv9873254k;fg87</code>에서 오프셋 위치부터 한 글자씩 꺼내 XOR하면 원문이 나온다. 예를 들어 <code>02050D480809</code>은 오프셋 2에서 시작해 키 글자 <code>f</code>(0x66), <code>d</code>(0x64), <code>;</code>(0x3B), <code>k</code>(0x6B), <code>f</code>(0x66)를 차례로 꺼낸다. 0x05⊕0x66=0x63(c), 0x0D⊕0x64=0x69(i), 0x48⊕0x3B=0x73(s), 0x08⊕0x6B=0x63(c), 0x09⊕0x66=0x6F(o)이므로 원문은 <code>cisco</code>다. 키가 비밀이 아니므로 이것은 케르크호프스의 원리를 정면으로 어긴 "숨기기"이고, 기밀성(Confidentiality)을 주는 암호화가 아니다. 유형 5·8·9는 되돌리는 함수가 없으므로, 공격자는 후보 패스워드를 하나씩 해시해 비교하는 추측 공격밖에 할 수 없다. 반복 횟수와 메모리 요구량이 그 추측 한 번의 비용을 정한다.</p>
+</div>
+
+<div class="tip"><strong>답안 쓰는 법</strong>
+<ul>
+<li>단답: "특권 모드 패스워드를 일방향 해시로 저장하는 명령" → <code>enable secret</code>. "설정 파일의 평문 패스워드를 감추는 전역 명령" → <code>service password-encryption</code>.</li>
+<li>서술 골격(<code>enable password</code>와 <code>enable secret</code>의 차이): "password는 평문(암호화 서비스를 켜도 복호 가능한 유형 7)으로, secret은 솔트를 붙인 일방향 해시(유형 5, 8, 9)로 저장한다 → 둘 다 있으면 secret이 우선한다 → password를 지우고 secret만 쓴다".</li>
+</ul>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li><code>service password-encryption</code>은 <code>secret</code>에 아무 영향이 없다. 이미 해시이기 때문이다. 이 명령이 바꾸는 것은 <code>password</code>로 저장한 값(enable password, 라인 패스워드, username … password)이다.</li>
+<li>유형 7을 "MD5 암호화"라고 쓰면 틀린다. MD5 기반은 유형 5다.</li>
+<li><code>login block-for</code>는 계정 하나가 아니라 장비 전체의 로그인을 잠근다. 공격자가 일부러 실패를 일으키면 관리자도 못 들어가므로, 관리망을 예외로 두는 <code>login quiet-mode access-class</code>를 함께 쓴다.</li>
+<li>콘솔 포트에 물리적으로 접근할 수 있으면 부팅 중 Break로 ROM 모니터에 들어가 설정 레지스터를 0x2142로 바꿔 startup-config를 건너뛰는 패스워드 복구가 가능하다. 패스워드는 물리 보안을 대신하지 못한다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 4 -->
+<h2 id="s4">4. 관리 접근 통제: 콘솔·AUX·VTY와 SSH</h2>
+
+<p><strong>정의.</strong> 라인(Line)은 사람이 라우터의 명령행에 들어오는 입구다. 콘솔 포트(Console Port)는 장비에 케이블을 직접 꽂는 물리 입구, AUX 포트(Auxiliary Port, 보조 포트)는 모뎀을 달아 전화선으로 들어오던 원격 입구, VTY(Virtual Terminal Line, 가상 터미널 라인)는 텔넷(Telnet)·SSH로 네트워크를 통해 들어오는 논리 입구다. 라인마다 인증 방식, 허용 프로토콜, 허용 출발지, 유휴 시간을 따로 정한다. 입구 하나라도 비어 있으면 나머지를 아무리 잠가도 소용이 없다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="k9f6t" xmlns="http://www.w3.org/2000/svg"><title id="k9f6t">라우터에 들어오는 세 가지 관리 입구와 VTY 접근 통제</title><defs><marker id="k9f6a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k9f6b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="470" y="40" width="230" height="220" rx="10" class="bx"/><text x="585" y="62" class="t-c t-b">라우터 R1</text>
+<rect x="490" y="76" width="190" height="44" rx="6" class="bx-key"/><text x="585" y="96" class="t-c t-s t-b">line con 0</text><text x="585" y="112" class="t-c t-s">login local, 5분 타임아웃</text>
+<rect x="490" y="132" width="190" height="44" rx="6" class="bx-key"/><text x="585" y="152" class="t-c t-s t-b">line aux 0</text><text x="585" y="168" class="t-c t-s">no exec, 입력 없음</text>
+<rect x="490" y="188" width="190" height="56" rx="6" class="bx-key"/><text x="585" y="208" class="t-c t-s t-b">line vty 0 15</text><text x="585" y="224" class="t-c t-s">SSH만, login local</text><text x="585" y="239" class="t-c t-s">access-class 10 in</text>
+<rect x="20" y="76" width="160" height="44" rx="6" class="bx-plain"/><text x="100" y="96" class="t-c t-s t-b">관리자 노트북</text><text x="100" y="112" class="t-c t-s">콘솔 케이블(물리)</text>
+<path d="M180 98 L488 98" class="ln" marker-end="url(#k9f6a)"/>
+<rect x="20" y="132" width="160" height="44" rx="6" class="bx"/><text x="100" y="152" class="t-c t-s t-b">모뎀·전화선</text><text x="100" y="168" class="t-c t-s">쓰지 않으면 막는다</text>
+<path d="M180 154 L330 154" class="ln-dash"/><text x="345" y="158" class="t-sb">✕</text>
+<rect x="20" y="190" width="160" height="40" rx="6" class="bx-plain"/><text x="100" y="208" class="t-c t-s t-b">관리 PC 10.10.99.10</text><text x="100" y="223" class="t-c t-s">SSH</text>
+<path d="M180 210 L370 210" class="ln"/>
+<rect x="20" y="244" width="160" height="40" rx="6" class="bx-cipher"/><text x="100" y="262" class="t-c t-s t-b">외부 198.51.100.77</text><text x="100" y="277" class="t-c t-s">SSH 추측 공격</text>
+<path d="M180 264 L370 230" class="ln-bad" marker-end="url(#k9f6b)"/>
+<rect x="372" y="196" width="80" height="44" rx="6" class="bx-proc"/><text x="412" y="215" class="t-c t-s t-b">ACL 10</text><text x="412" y="231" class="t-c t-s">관리망만</text>
+<path d="M452 214 L488 214" class="ln" marker-end="url(#k9f6a)"/>
+<text x="412" y="262" class="t-c t-sb">거부·로그</text>
+<text x="360" y="22" class="t-c t-s">입구 셋 모두 인증·타임아웃을 건다. VTY는 출발지까지 제한한다.</text>
+</svg>
+<figcaption><b>그림 K9-6</b> 관리 입구 세 가지. <code>access-class</code>는 VTY에 들어오는 접속의 출발지를 표준 ACL(Standard ACL)로 거른다. 관리망 밖의 추측 공격은 인증 단계까지 가지 못한다.</figcaption>
+</figure>
+
+<h3>취약한 라인 설정 읽기</h3>
+<pre><code>line con 0
+ exec-timeout 0 0
+ password con123
+ login
+line aux 0
+line vty 0 4
+ password vty123
+ login
+ transport input telnet ssh
+line vty 5 15
+ password vty123
+ login</code></pre>
+<ul>
+<li>2행: <code>exec-timeout 0 0</code>은 "분 0, 초 0", 곧 <strong>시간 제한 없음</strong>이다. 관리자가 자리를 비워도 세션이 영원히 열려 있다. KISA "Session Timeout 설정"(N-07)의 양호 기준은 <strong>10분 이하</strong>다. 아무것도 쓰지 않으면 기본값 10분이 적용된다.</li>
+<li>3~4행: <code>login</code>은 라인 패스워드(3행) 하나로 인증한다. 누가 들어왔는지 남지 않고, 평문 저장이다.</li>
+<li>5행: AUX 라인에 아무 설정이 없다. 인증 없이 사용자 EXEC로 들어올 수 있는 입구가 남는다(N-09 불필요한 보조 입출력 포트 사용 금지).</li>
+<li>9행: <code>transport input telnet ssh</code>로 텔넷이 허용된다. 텔넷은 패스워드를 평문으로 보낸다(N-08 VTY 접속 시 안전한 프로토콜 사용).</li>
+<li>6~12행 전체: <code>access-class</code>가 없다. 인터넷 어디서든 VTY에 접속을 시도할 수 있다(N-06 VTY 접근[ACL] 설정). VTY 5~15에도 같은 약점이 있다.</li>
+</ul>
+
+<table>
+<thead><tr><th>라인의 인증 명령</th><th>의미</th></tr></thead>
+<tbody>
+<tr><td><code>login</code></td><td>그 라인의 <code>password</code> 하나로 인증(공용 패스워드, 사용자 구분 없음)</td></tr>
+<tr><td><code>login local</code></td><td>로컬 사용자 DB(<code>username … secret</code>)로 인증. 누가 접속했는지 남는다</td></tr>
+<tr><td><code>login authentication 목록이름</code></td><td>AAA(Authentication, Authorization, Accounting) 방식 목록으로 인증(TACACS+[Terminal Access Controller Access-Control System Plus]·RADIUS[Remote Authentication Dial-In User Service] 서버, 실패 시 로컬)</td></tr>
+<tr><td><code>no login</code></td><td>인증 없이 사용자 EXEC로 들어온다. 취약</td></tr>
+</tbody>
+</table>
+
+<h3>SSH로 바꾸는 순서</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 210" role="img" aria-labelledby="k9f7t" xmlns="http://www.w3.org/2000/svg"><title id="k9f7t">텔넷과 SSH로 관리할 때 도청자가 보는 내용</title><defs><marker id="k9f7a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="30" width="120" height="44" rx="6" class="bx-plain"/><text x="80" y="57" class="t-c">관리 PC</text>
+<rect x="580" y="30" width="120" height="44" rx="6" class="bx-key"/><text x="640" y="57" class="t-c">R1 (TCP 23)</text>
+<path d="M140 52 L578 52" class="ln" marker-end="url(#k9f7a)"/>
+<text x="360" y="44" class="t-c t-s">텔넷: 한 글자씩 평문 전송</text>
+<rect x="230" y="62" width="260" height="30" rx="4" class="bx-cipher"/><text x="360" y="82" class="t-c t-m t-sk">Password: R0uter!7</text>
+<text x="360" y="110" class="t-c t-sb">스니퍼가 그대로 읽는다</text>
+<rect x="20" y="130" width="120" height="44" rx="6" class="bx-plain"/><text x="80" y="157" class="t-c">관리 PC</text>
+<rect x="580" y="130" width="120" height="44" rx="6" class="bx-key"/><text x="640" y="157" class="t-c">R1 (TCP 22)</text>
+<path d="M140 152 L578 152" class="ln" marker-end="url(#k9f7a)"/>
+<text x="360" y="144" class="t-c t-s">SSHv2: 키 교환 뒤 암호화 채널 안에서 인증</text>
+<rect x="230" y="162" width="260" height="30" rx="4" class="bx-proc"/><text x="360" y="182" class="t-c t-m t-sk">9f 3a c1 07 e2 5d …</text>
+</svg>
+<figcaption><b>그림 K9-7</b> 같은 로그인을 텔넷과 SSH로 했을 때 회선 위의 모습. 텔넷은 계정과 패스워드, 입력한 모든 설정 명령이 평문으로 보인다.</figcaption>
+</figure>
+
+<pre><code>R1(config)# hostname R1
+R1(config)# ip domain-name corp.example
+R1(config)# crypto key generate rsa modulus 2048
+The name for the keys will be: R1.corp.example
+% The key modulus size is 2048 bits
+% Generating 2048 bit RSA keys, keys will be non-exportable...
+[OK]
+R1(config)# ip ssh version 2
+R1(config)# ip ssh time-out 60
+R1(config)# ip ssh authentication-retries 3
+R1(config)# access-list 10 remark VTY-MGMT-ONLY
+R1(config)# access-list 10 permit 10.10.99.0 0.0.0.255
+R1(config)# access-list 10 deny any log
+R1(config)# line vty 0 15
+R1(config-line)# transport input ssh
+R1(config-line)# login local
+R1(config-line)# access-class 10 in
+R1(config-line)# exec-timeout 5 0
+R1(config-line)# exit
+R1(config)# line aux 0
+R1(config-line)# no exec
+R1(config-line)# transport input none
+R1(config-line)# exec-timeout 0 1
+R1(config-line)# exit
+R1(config)# line con 0
+R1(config-line)# login local
+R1(config-line)# exec-timeout 5 0</code></pre>
+<ul>
+<li>1~3행: RSA 키 쌍(Key Pair)을 만든다. 키 이름이 <code>호스트이름.도메인이름</code>이므로 기본 이름(Router)이 아닌 호스트 이름과 도메인 이름이 먼저 있어야 한다. 키가 생기면 SSH 서버가 켜진다.</li>
+<li>8행: SSH 버전 1은 설계 결함이 있으므로 버전 2만 쓴다. 이 줄이 없으면 <code>show ip ssh</code>에 "version 1.99"(1과 2 모두 허용)로 나온다.</li>
+<li>9~10행: 인증을 마칠 때까지의 제한 시간(초)과 재시도 횟수.</li>
+<li>11~13행: 관리망 10.10.99.0/24만 허용하는 표준 ACL. 끝의 <code>deny any log</code>는 어차피 암묵적으로 거부될 것을 명시해 로그를 남기려는 줄이다.</li>
+<li>14~18행: VTY 전체(0~15)에 SSH만, 로컬 계정 인증, 출발지 제한, 5분 유휴 종료를 건다. VTY 라인 수는 장비마다 다르므로 <code>show running-config</code>에 나오는 모든 <code>line vty</code> 범위를 빠짐없이 설정한다.</li>
+<li>20~23행: AUX에서 EXEC 셸을 주지 않고(<code>no exec</code>), 어떤 프로토콜 입력도 받지 않는다. KISA 조치 예시의 형태다.</li>
+<li>25~27행: 콘솔도 로컬 계정 인증과 타임아웃을 건다.</li>
+</ul>
+
+<pre><code>R1# show ip ssh
+SSH Enabled - version 2.0
+Authentication timeout: 60 secs; Authentication retries: 3</code></pre>
+
+<figure class="fig">
+<svg viewBox="0 0 720 150" role="img" aria-labelledby="k9f8t" xmlns="http://www.w3.org/2000/svg"><title id="k9f8t">IOS에서 SSH를 켜는 순서</title><defs><marker id="k9f8a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="6" y="30" width="104" height="70" rx="6" class="bx-note"/><text x="58" y="56" class="t-c t-s t-b">① 이름</text><text x="58" y="74" class="t-c t-s">hostname</text><text x="58" y="90" class="t-c t-s">ip domain-name</text>
+<path d="M110 65 L124 65" class="ln" marker-end="url(#k9f8a)"/>
+<rect x="126" y="30" width="104" height="70" rx="6" class="bx-key"/><text x="178" y="56" class="t-c t-s t-b">② 키 생성</text><text x="178" y="74" class="t-c t-s">crypto key</text><text x="178" y="90" class="t-c t-s">generate rsa</text>
+<path d="M230 65 L244 65" class="ln" marker-end="url(#k9f8a)"/>
+<rect x="246" y="30" width="104" height="70" rx="6" class="bx-proc"/><text x="298" y="56" class="t-c t-s t-b">③ 버전 2</text><text x="298" y="74" class="t-c t-s">ip ssh</text><text x="298" y="90" class="t-c t-s">version 2</text>
+<path d="M350 65 L364 65" class="ln" marker-end="url(#k9f8a)"/>
+<rect x="366" y="30" width="104" height="70" rx="6" class="bx-plain"/><text x="418" y="56" class="t-c t-s t-b">④ 계정</text><text x="418" y="74" class="t-c t-s">username …</text><text x="418" y="90" class="t-c t-s">secret</text>
+<path d="M470 65 L484 65" class="ln" marker-end="url(#k9f8a)"/>
+<rect x="486" y="30" width="104" height="70" rx="6" class="bx-plain"/><text x="538" y="56" class="t-c t-s t-b">⑤ VTY</text><text x="538" y="74" class="t-c t-s">transport input</text><text x="538" y="90" class="t-c t-s">ssh, login local</text>
+<path d="M590 65 L604 65" class="ln" marker-end="url(#k9f8a)"/>
+<rect x="606" y="30" width="108" height="70" rx="6" class="bx-proc"/><text x="660" y="56" class="t-c t-s t-b">⑥ 출발지</text><text x="660" y="74" class="t-c t-s">access-class</text><text x="660" y="90" class="t-c t-s">10 in</text>
+<text x="360" y="130" class="t-c t-s">①이 없으면 ②에서 "% Please define a domain-name first." 같은 오류가 난다.</text>
+</svg>
+<figcaption><b>그림 K9-8</b> SSH 설정의 여섯 단계. 서술형에서 "SSH 설정 절차"를 물으면 이 순서대로 명령을 쓴다.</figcaption>
+</figure>
+
+<h3>경고 배너</h3>
+<pre><code>R1(config)# banner motd ^
+Enter TEXT message.  End with the character '^'.
+Authorized access only. All activity is monitored and recorded.
+^</code></pre>
+<ul>
+<li><code>banner motd</code>는 접속하자마자, <code>banner login</code>은 로그인 프롬프트 직전, <code>banner exec</code>는 로그인한 뒤 보인다. 첫 글자(<code>^</code>)가 배너의 끝을 표시하는 구분자다.</li>
+<li>KISA "로그인 시 경고 메시지 설정"(N-10)은 비인가 접근에 대한 경고를 요구하고, 배너에 장비 모델·IOS 버전·기관 정보 같은 <strong>시스템 정보가 노출되면 취약</strong>으로 본다. "Welcome" 같은 환영 문구는 무단 접근에 대한 법적 대응을 어렵게 한다는 지적을 받는다.</li>
+</ul>
+
+<div class="deep"><strong>심화 — AAA와 중앙 인증</strong>
+<p>장비가 수십 대면 로컬 계정을 장비마다 관리하기 어렵고, 퇴사자 계정을 지우다 빠뜨리기 쉽다. <code>aaa new-model</code>로 AAA를 켜고 <code>aaa authentication login default group tacacs+ local</code>처럼 쓰면 TACACS+ 서버에 먼저 묻고, 서버에 닿지 않을 때만 로컬 계정을 쓴다. <code>aaa accounting commands 15 default start-stop group tacacs+</code>는 권한 15에서 입력한 명령을 서버에 기록한다. TACACS+는 TCP 49번을 쓰고 본문 전체를 암호화하며 인증·인가·과금을 분리한다. RADIUS는 UDP(User Datagram Protocol)를 쓰고 패스워드 속성만 감춘다. 장비 관리자 인증에 TACACS+가 자주 쓰이는 이유가 명령 단위 인가와 기록이다. 끝에 <code>local</code>을 두지 않으면 인증 서버 장애 때 아무도 들어가지 못한다.</p>
+</div>
+
+<div class="tip"><strong>답안 쓰는 법</strong>
+<ul>
+<li>단답: "VTY에 접속할 수 있는 출발지를 제한하는 라인 명령" → <code>access-class 번호 in</code>. "VTY에서 SSH만 허용" → <code>transport input ssh</code>. "유휴 5분에 세션 종료" → <code>exec-timeout 5 0</code>.</li>
+<li>서술 골격(원격 관리 보안): "평문 텔넷을 막고 SSHv2만 허용한다 → 관리망 주소만 VTY에 접속하게 access-class를 건다 → 로컬 계정(또는 AAA)으로 사용자별 인증한다 → 세션 타임아웃과 로그인 실패 임계값을 둔다 → 쓰지 않는 AUX는 막는다".</li>
+</ul>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>VTY에 ACL을 걸 때는 <code>access-class</code>(라인 명령)를 쓴다. 인터페이스에 거는 <code>ip access-group</code>과 헷갈리면 감점된다.</li>
+<li><code>exec-timeout 0 0</code>은 "즉시 종료"가 아니라 "종료하지 않음"이다. 반대로 AUX에 쓰는 <code>exec-timeout 0 1</code>은 1초 만에 끊는다.</li>
+<li>VTY 0~4에만 SSH·ACL을 설정하고 5~15에 예전의 약한 설정(텔넷 허용, <code>access-class</code> 없음)이 남아 있으면, 여섯 번째 동시 접속은 그 약한 라인으로 들어간다.</li>
+<li>SSH 키 생성 전에 <code>transport input ssh</code>만 걸면 원격 접속 수단이 모두 사라진다. 원격으로 작업할 때는 순서를 지킨다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 5 -->
+<h2 id="s5">5. 불필요한 서비스와 인터페이스 기능 끄기</h2>
+
+<p><strong>정의.</strong> 라우터의 불필요한 서비스는 라우팅과 관리에 쓰지 않는데도 켜져 있어 공격 표면만 넓히는 기능이다. 옛 IOS는 편의를 위해 많은 서비스를 기본으로 켜 두었고, 버전이 올라가며 하나씩 꺼졌다. 그래서 점검은 "명령이 설정 파일에 보이는가"만으로 끝나지 않는다. 기본으로 꺼진 기능은 <code>no …</code> 줄이 아예 보이지 않으므로, 버전과 <code>show ip interface</code> 같은 상태 출력을 함께 본다.</p>
+
+<div class="motive"><strong>왜 하나씩 꺼야 하나</strong>
+라우터는 범용 서버가 아니다. 그런데 1990년대 IOS에는 echo·discard·chargen 같은 진단용 소형 서비스, 웹 관리 서버, finger, BOOTP(Bootstrap Protocol) 서버, 소스 라우팅이 기본으로 들어 있었다. 이 기능들은 정보 노출(누가 로그인했나, 장비 모델이 무엇인가), 반사·증폭 공격(Amplification Attack)의 재료(chargen), 우회 경로(소스 라우팅)가 되었다. 기능을 끈다는 것은 패치가 없어도 공격 표면 자체를 줄이는 일이다. 남는 문제는 기능을 끄면 정상 용도도 사라진다는 점이다. 프록시 ARP를 끄면 게이트웨이를 잘못 잡은 호스트가 통신을 잃고, ICMP 도달 불가를 끄면 경로 MTU(Maximum Transmission Unit) 탐색과 장애 진단이 어려워진다. 그래서 끄기 전에 영향 범위를 조사한다.
+</div>
+
+<div class="tbl-wrap"><table>
+<thead><tr><th>기능</th><th>위험</th><th>끄는 명령(모드)</th><th>KISA 항목</th></tr></thead>
+<tbody>
+<tr><td>HTTP·HTTPS(HTTP over TLS) 관리 서버</td><td>웹 관리 페이지 공격, 평문 인증(HTTP)</td><td><code>no ip http server</code>, <code>no ip http secure-server</code> (전역). 써야 하면 <code>ip http access-class</code>로 출발지 제한</td><td>N-27 웹 서비스 차단</td></tr>
+<tr><td>TCP/UDP 소형 서비스(echo 7, discard 9, daytime 13, chargen 19)</td><td>echo·chargen을 이용한 반사(Fraggle[Fraggle Attack] 변형), 자원 소모</td><td><code>no service tcp-small-servers</code>, <code>no service udp-small-servers</code> (전역). IOS 11.3부터 기본 꺼짐</td><td>N-28</td></tr>
+<tr><td>finger(TCP 79)</td><td>로그인한 사용자·접속 IP 노출</td><td><code>no ip finger</code>(옛 명령 <code>no service finger</code>) (전역)</td><td>N-26</td></tr>
+<tr><td>identd(TCP 113)</td><td>TCP 연결의 사용자 정보 노출</td><td><code>no ip identd</code> (전역). 기본 꺼짐</td><td>N-35</td></tr>
+<tr><td>BOOTP 서버</td><td>다른 장비가 이 라우터에서 IOS 이미지를 받아 감, 관련 취약점</td><td><code>no ip bootp server</code> (전역)</td><td>N-29</td></tr>
+<tr><td>CDP(Cisco Discovery Protocol)</td><td>이웃에게 장비 모델·IOS 버전·IP 주소를 알린다. 정찰 정보</td><td><code>no cdp run</code>(전역), <code>no cdp enable</code>(인터페이스)</td><td>N-30</td></tr>
+<tr><td>TFTP(Trivial File Transfer Protocol) 서버 기능</td><td>인증 없는 파일 전송으로 IOS 이미지·설정 파일 유출</td><td>라우터를 TFTP 서버로 쓰는 <code>tftp-server …</code> 설정을 지운다. 써야 하면 ACL로 대상 제한</td><td>N-21</td></tr>
+<tr><td>PAD(Packet Assembler/Disassembler)</td><td>X.25용 서비스, 쓰지 않으면 공격 표면</td><td><code>no service pad</code> (전역)</td><td>N-37</td></tr>
+<tr><td>도메인 조회</td><td>오타 명령을 호스트 이름으로 보고 DNS 질의를 뿌린다</td><td><code>no ip domain lookup</code>(옛 표기 <code>no ip domain-lookup</code>) (전역)</td><td>N-36</td></tr>
+<tr><td>소스 라우팅(Source Routing)</td><td>보내는 쪽이 경로를 지정한 패킷으로 주소 기반 신뢰를 우회</td><td><code>no ip source-route</code> (전역)</td><td>N-32</td></tr>
+<tr><td>Directed Broadcast 전달</td><td>Smurf 공격의 증폭기</td><td><code>no ip directed-broadcast</code> (인터페이스). IOS 12.0부터 기본 꺼짐</td><td>N-31</td></tr>
+<tr><td>프록시 ARP(Proxy ARP)</td><td>다른 네트워크 주소를 대신 응답해 2계층 경계가 흐려지고 위장 경로가 생긴다</td><td><code>no ip proxy-arp</code> (인터페이스)</td><td>N-33</td></tr>
+<tr><td>ICMP 리다이렉트(ICMP Redirect) 송신</td><td>내부 경로 구조 노출, 위조 리다이렉트와 결합한 경로 변경</td><td><code>no ip redirects</code> (인터페이스)</td><td>N-34</td></tr>
+<tr><td>ICMP 도달 불가(Unreachable) 송신</td><td>스캔 결과를 빨리 알려 줌, 대량 생성 시 CPU 부담</td><td><code>no ip unreachables</code> (인터페이스)</td><td>N-34</td></tr>
+<tr><td>ICMP 마스크 응답(유형 18)</td><td>내부 서브넷 마스크(Subnet Mask) 노출</td><td><code>no ip mask-reply</code> (인터페이스). 기본 꺼짐</td><td>N-38</td></tr>
+<tr><td>쓰지 않는 인터페이스</td><td>빈 포트에 몰래 연결</td><td><code>shutdown</code> (인터페이스). 상태가 administratively down으로 바뀐다</td><td>N-24</td></tr>
+<tr><td>TCP keepalive 미설정</td><td>비정상 종료된 관리 세션이 남아 하이재킹 대상이 된다</td><td><code>service tcp-keepalives-in</code>, <code>service tcp-keepalives-out</code> (전역). 이것은 "켜는" 항목이다</td><td>N-25</td></tr>
+</tbody>
+</table></div>
+
+<h3>인터페이스 상태로 확인하기</h3>
+<pre><code>R1# show ip interface GigabitEthernet0/0
+GigabitEthernet0/0 is up, line protocol is up
+  Internet address is 198.51.100.2/30
+  ...
+  Directed broadcast forwarding is disabled
+  Outgoing access list is not set
+  Inbound  access list is 110
+  Proxy ARP is enabled
+  ...
+  ICMP redirects are always sent
+  ICMP unreachables are always sent
+  ICMP mask replies are never sent
+  ...</code></pre>
+<ul>
+<li>5행: directed broadcast 전달이 꺼져 있다. 양호.</li>
+<li>6~7행: 이 인터페이스에는 들어오는 방향에 ACL 110이 걸려 있고 나가는 방향에는 없다. ACL을 만들어 놓고 붙이지 않는 실수를 여기서 잡는다.</li>
+<li>8행: 외부 인터페이스인데 프록시 ARP가 켜져 있다. 취약. <code>no ip proxy-arp</code>.</li>
+<li>10~11행: 리다이렉트와 도달 불가 메시지를 보낸다. 취약. <code>no ip redirects</code>, <code>no ip unreachables</code>.</li>
+<li>12행: 마스크 응답은 보내지 않는다. 양호.</li>
+</ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="k9f9t" xmlns="http://www.w3.org/2000/svg"><title id="k9f9t">소스 라우팅으로 주소 기반 신뢰를 우회하는 과정</title><defs><marker id="k9f9a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k9f9b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="40" width="150" height="56" rx="6" class="bx-cipher"/><text x="95" y="64" class="t-c t-b">공격자 X</text><text x="95" y="84" class="t-c t-s">198.51.100.77</text>
+<rect x="285" y="40" width="150" height="56" rx="6" class="bx-proc"/><text x="360" y="64" class="t-c t-b">경계 라우터</text><text x="360" y="84" class="t-c t-s">소스 라우팅 허용</text>
+<rect x="550" y="40" width="150" height="56" rx="6" class="bx-key"/><text x="625" y="64" class="t-c t-b">서버 S</text><text x="625" y="84" class="t-c t-s">T의 주소만 신뢰</text>
+<rect x="550" y="160" width="150" height="50" rx="6" class="bx-plain"/><text x="625" y="182" class="t-c t-b">신뢰 호스트 T</text><text x="625" y="200" class="t-c t-s">10.10.20.5</text>
+<path d="M170 60 L283 60" class="ln-bad" marker-end="url(#k9f9b)"/><path d="M435 60 L548 60" class="ln-bad" marker-end="url(#k9f9b)"/>
+<text x="360" y="22" class="t-c t-sb">① 출발지 = T(위조), IP 옵션: 경로 = X → 라우터 → S</text>
+<path d="M548 82 L437 82" class="ln" marker-end="url(#k9f9a)"/><path d="M283 82 L172 82" class="ln" marker-end="url(#k9f9a)"/>
+<text x="360" y="122" class="t-c t-s">② S는 응답을 받은 경로의 역순으로 보낸다 → 응답이 X에게 돌아간다</text>
+<text x="360" y="142" class="t-c t-s">T는 아무것도 모른다. X는 응답을 보면서 T인 척 세션을 이어 간다</text>
+<rect x="20" y="166" width="440" height="60" rx="6" class="bx-proc"/><text x="240" y="190" class="t-c t-b">no ip source-route</text><text x="240" y="212" class="t-c t-s">소스 라우팅 옵션이 붙은 패킷을 버린다 → ① 단계에서 끝난다</text>
+</svg>
+<figcaption><b>그림 K9-9</b> 소스 라우팅(LSRR·SSRR 옵션)으로 출발지 위조의 약점, 곧 "응답이 공격자에게 오지 않는다"는 문제를 푸는 공격. 주소만으로 상대를 믿는 서비스(r 계열 명령 등)를 노린다(단순화).</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="k9f10t" xmlns="http://www.w3.org/2000/svg"><title id="k9f10t">no ip unreachables 적용 전후 스캐너가 받는 응답</title><defs><marker id="k9f10a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k9f10b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="22" class="t-c t-b">적용 전</text><text x="540" y="22" class="t-c t-b">적용 후</text>
+<path d="M360 30 L360 212" class="ln-thin"/>
+<rect x="20" y="40" width="100" height="40" rx="6" class="bx-cipher"/><text x="70" y="65" class="t-c">스캐너</text>
+<rect x="240" y="40" width="100" height="40" rx="6" class="bx-proc"/><text x="290" y="65" class="t-c">라우터</text>
+<path d="M120 54 L238 54" class="ln-bad" marker-end="url(#k9f10b)"/><text x="179" y="48" class="t-c t-s">UDP/TCP 탐침</text>
+<path d="M238 74 L122 74" class="ln" marker-end="url(#k9f10a)"/><text x="179" y="96" class="t-c t-s">ICMP 유형 3 즉시 응답</text>
+<text x="180" y="130" class="t-c t-sk">코드 13: ACL로 거부됨</text>
+<text x="180" y="150" class="t-c t-sk">코드 1·3: 호스트·포트 없음</text>
+<text x="180" y="180" class="t-c t-sb">스캐너는 "필터링됨/닫힘"을</text>
+<text x="180" y="198" class="t-c t-sb">바로 알고 다음 주소로 넘어간다</text>
+<rect x="380" y="40" width="100" height="40" rx="6" class="bx-cipher"/><text x="430" y="65" class="t-c">스캐너</text>
+<rect x="600" y="40" width="100" height="40" rx="6" class="bx-proc"/><text x="650" y="65" class="t-c">라우터</text>
+<path d="M480 54 L598 54" class="ln-bad" marker-end="url(#k9f10b)"/><text x="539" y="48" class="t-c t-s">UDP/TCP 탐침</text>
+<text x="539" y="96" class="t-c t-s">응답 없음(조용히 버림)</text>
+<text x="540" y="130" class="t-c t-sk">스캐너는 타임아웃까지 기다리고</text>
+<text x="540" y="150" class="t-c t-sk">재전송한다</text>
+<text x="540" y="180" class="t-c t-sb">스캔이 느려지고</text>
+<text x="540" y="198" class="t-c t-sb">상태 판단이 모호해진다</text>
+<text x="360" y="236" class="t-c t-s">대량의 ICMP 생성으로 라우터 CPU가 소모되는 것도 막는다</text>
+</svg>
+<figcaption><b>그림 K9-10</b> ICMP 도달 불가 메시지를 끄면 스캐너가 받는 정보와 속도가 달라진다. 단, 경로 MTU 탐색에 쓰는 단편화 필요(Fragmentation Needed, 유형 3 코드 4) 메시지까지 막히면 큰 패킷이 사라지는 문제가 생길 수 있어 장비·환경별로 영향을 확인한다.</figcaption>
+</figure>
+
+<div class="tip"><strong>답안 쓰는 법</strong>
+<ul>
+<li>단답은 "어느 모드의 명령인가"까지 쓰면 안전하다. <code>no ip source-route</code>·<code>no service pad</code>·<code>no cdp run</code>은 전역, <code>no ip directed-broadcast</code>·<code>no ip proxy-arp</code>·<code>no ip redirects</code>·<code>no ip unreachables</code>·<code>no ip mask-reply</code>는 인터페이스 명령이다.</li>
+<li>서술 골격(불필요 서비스를 꺼야 하는 이유): "쓰지 않는 기능은 이득 없이 공격 표면만 넓힌다 → 정보 노출(CDP, finger), 증폭·반사 재료(소형 서비스, directed broadcast), 신뢰 우회(소스 라우팅)의 예 → 영향 조사 후 비활성화".</li>
+</ul>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>CDP를 끄는 전역 명령은 <code>no cdp run</code>, 인터페이스 하나만 끄는 명령은 <code>no cdp enable</code>이다. 둘을 바꿔 쓰면 틀린다.</li>
+<li>기본으로 꺼져 있는 기능(<code>ip mask-reply</code>, <code>ip identd</code>, 최신 IOS의 소형 서비스)은 설정 파일에 <code>no</code> 줄이 보이지 않는다. "no 줄이 없으니 취약"이라고 단정하지 말고 버전과 상태 출력을 본다.</li>
+<li><code>no ip redirects</code>는 라우터가 리다이렉트를 <strong>보내지</strong> 않게 하는 명령이다. 전역 명령 <code>ip icmp redirect</code>는 리다이렉트의 종류(호스트·서브넷)를 정하는 것이어서 차단과 무관하다.</li>
+<li>TCP keepalive(N-25)는 다른 항목과 반대로 켜야 양호하다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 6 -->
+<h2 id="s6">6. ACL의 처리 원리</h2>
+
+<p><strong>정의.</strong> 라우터의 ACL은 "조건 → 동작(permit 또는 deny)" 한 줄짜리 항목(ACE, Access Control Entry)을 순서대로 늘어놓은 목록이다. 패킷이 오면 맨 위 항목부터 비교해 <strong>처음 일치한 항목의 동작을 적용하고 비교를 멈추며</strong>, 끝까지 일치하는 항목이 없으면 목록 끝에 보이지 않게 붙은 "모두 거부"가 적용된다. 이것을 암묵적 거부(Implicit Deny)라 한다. 라우터 ACL은 패킷 하나하나를 따로 판단하는 무상태(Stateless) 필터다. 연결 상태를 기억하는 상태 검사(Stateful Inspection) 방화벽과의 차이는 <a href="../../pilgi/vol2-concepts/s20-network-security-devices-concept.html#s3">필기 SECTION 20의 3절</a>에 있다.</p>
+
+<div class="motive"><strong>왜 ACL이 라우터에 들어왔나</strong>
+라우터는 원래 목적지만 보고 전달한다. "이 출발지는 넘기지 말라", "이 포트는 막아라"를 표현할 수단이 필요했고, 별도 장비 없이 이미 경계에 있는 라우터에 조건 목록을 붙인 것이 ACL이다. 헤더 몇 바이트만 비교하므로 빠르다. 같은 문법이 패킷 필터링 말고도 "어떤 트래픽을 고를 것인가"를 표현하는 데 두루 쓰인다(VTY 출발지 제한, SNMP 접근 제한, NAT[Network Address Translation] 대상, QoS[Quality of Service] 분류, TCP Intercept 대상, 경로 필터). 남는 문제는 무상태라는 점이다. 응답 패킷을 따로 허용해야 하고(<code>established</code>), 응용 계층 내용은 보지 못한다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" aria-labelledby="k9f11t" xmlns="http://www.w3.org/2000/svg"><title id="k9f11t">ACL 항목을 위에서 아래로 비교하는 흐름</title><defs><marker id="k9f11a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k9f11b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="250" y="10" width="220" height="36" rx="6" class="bx-plain"/><text x="360" y="33" class="t-c">패킷 도착(ACL 적용 인터페이스)</text>
+<path d="M360 46 L360 62" class="ln" marker-end="url(#k9f11a)"/>
+<rect x="250" y="64" width="220" height="40" rx="6" class="bx"/><text x="360" y="89" class="t-c">항목 10과 일치?</text>
+<path d="M360 104 L360 126" class="ln" marker-end="url(#k9f11a)"/><text x="370" y="120" class="t-s">아니오</text>
+<rect x="250" y="128" width="220" height="40" rx="6" class="bx"/><text x="360" y="153" class="t-c">항목 20과 일치?</text>
+<path d="M360 168 L360 190" class="ln" marker-end="url(#k9f11a)"/><text x="370" y="184" class="t-s">아니오</text>
+<text x="360" y="204" class="t-c t-s">⋮</text>
+<path d="M360 210 L360 226" class="ln" marker-end="url(#k9f11a)"/>
+<rect x="250" y="228" width="220" height="40" rx="6" class="bx"/><text x="360" y="253" class="t-c">마지막 항목과 일치?</text>
+<path d="M360 268 L360 284" class="ln" marker-end="url(#k9f11a)"/><text x="370" y="280" class="t-s">아니오</text>
+<rect x="250" y="286" width="220" height="38" rx="6" class="bx-cipher"/><text x="360" y="310" class="t-c t-b">암묵적 거부(보이지 않음)</text>
+<path d="M470 84 L540 84" class="ln" marker-end="url(#k9f11a)"/><text x="505" y="78" class="t-c t-s">예</text>
+<path d="M470 148 L540 148" class="ln" marker-end="url(#k9f11a)"/><text x="505" y="142" class="t-c t-s">예</text>
+<path d="M470 248 L540 248" class="ln" marker-end="url(#k9f11a)"/><text x="505" y="242" class="t-c t-s">예</text>
+<rect x="542" y="64" width="160" height="204" rx="6" class="bx-note"/><text x="622" y="110" class="t-c t-b">그 항목의 동작</text><text x="622" y="136" class="t-c t-s">permit → 전달</text><text x="622" y="156" class="t-c t-s">deny → 폐기</text><text x="622" y="186" class="t-c t-sk">비교를 여기서 멈춘다</text><text x="622" y="206" class="t-c t-sk">아래 항목은 보지 않는다</text>
+<rect x="20" y="64" width="200" height="120" rx="6" class="bx-key"/><text x="120" y="90" class="t-c t-b">세 가지 규칙</text><text x="32" y="116" class="t-sk">① 위에서 아래로</text><text x="32" y="140" class="t-sk">② 첫 일치에서 끝</text><text x="32" y="164" class="t-sk">③ 끝에는 모두 거부</text>
+<text x="120" y="216" class="t-c t-s">구체적인 조건을 위에,</text><text x="120" y="234" class="t-c t-s">넓은 조건을 아래에 둔다</text>
+</svg>
+<figcaption><b>그림 K9-11</b> ACL 비교 흐름. 거부된 패킷에 대해 라우터는 기본으로 ICMP 도달 불가(유형 3 코드 13, 관리상 금지)를 돌려보낸다(<code>no ip unreachables</code>로 끈다).</figcaption>
+</figure>
+
+<h3>번호 범위와 적용 명령</h3>
+<table>
+<thead><tr><th>종류</th><th>번호 범위</th><th>비교하는 것</th></tr></thead>
+<tbody>
+<tr><td>표준 ACL(Standard ACL)</td><td>1~99, 1300~1999</td><td>출발지 IP 주소만</td></tr>
+<tr><td>확장 ACL(Extended ACL)</td><td>100~199, 2000~2699</td><td>프로토콜, 출발지·목적지 IP, 출발지·목적지 포트, ICMP 유형, TCP 플래그 일부</td></tr>
+<tr><td>이름 ACL(Named ACL)</td><td>번호 대신 이름</td><td>표준·확장 중 하나로 선언(<code>ip access-list standard|extended 이름</code>)</td></tr>
+</tbody>
+</table>
+
+<pre><code>R1(config)# interface GigabitEthernet0/0
+R1(config-if)# ip access-group 120 in
+R1(config-if)# exit
+R1(config)# line vty 0 15
+R1(config-line)# access-class 10 in</code></pre>
+<ul>
+<li>2행: 인터페이스에 ACL을 붙인다. <code>in</code>은 이 인터페이스로 <strong>들어오는</strong> 패킷, <code>out</code>은 이 인터페이스로 <strong>나가는</strong> 패킷을 검사한다. 방향은 라우터 입장에서 정한다.</li>
+<li>5행: VTY에는 <code>access-class</code>로 붙인다.</li>
+<li>한 인터페이스에는 <strong>프로토콜(IPv4·IPv6[Internet Protocol version 6])마다, 방향마다 하나</strong>의 ACL만 붙는다. 같은 방향에 두 번째 <code>ip access-group</code>을 입력하면 앞의 것을 대체한다.</li>
+</ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="k9f12t" xmlns="http://www.w3.org/2000/svg"><title id="k9f12t">라우터 안에서 인바운드 ACL과 아웃바운드 ACL이 검사되는 위치</title><defs><marker id="k9f12a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k9f12d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="110" y="30" width="500" height="150" rx="10" class="bx"/><text x="360" y="50" class="t-c t-b">라우터 R1</text>
+<rect x="20" y="80" width="80" height="44" rx="6" class="bx-plain"/><text x="60" y="100" class="t-c t-s t-b">G0/0</text><text x="60" y="116" class="t-c t-s">외부</text>
+<rect x="620" y="80" width="80" height="44" rx="6" class="bx-plain"/><text x="660" y="100" class="t-c t-s t-b">G0/1</text><text x="660" y="116" class="t-c t-s">내부</text>
+<rect x="130" y="80" width="120" height="44" rx="6" class="bx-proc"/><text x="190" y="99" class="t-c t-s t-b">인바운드 ACL</text><text x="190" y="115" class="t-c t-s">G0/0 in</text>
+<rect x="300" y="80" width="120" height="44" rx="6" class="bx-note"/><text x="360" y="99" class="t-c t-s t-b">라우팅 조회</text><text x="360" y="115" class="t-c t-s">나갈 인터페이스</text>
+<rect x="470" y="80" width="120" height="44" rx="6" class="bx-proc"/><text x="530" y="99" class="t-c t-s t-b">아웃바운드 ACL</text><text x="530" y="115" class="t-c t-s">G0/1 out</text>
+<path d="M100 102 L128 102" class="ln" marker-end="url(#k9f12a)"/><path d="M250 102 L298 102" class="ln" marker-end="url(#k9f12a)"/><path d="M420 102 L468 102" class="ln" marker-end="url(#k9f12a)"/><path d="M590 102 L618 102" class="ln" marker-end="url(#k9f12a)"/>
+<rect x="300" y="138" width="120" height="34" rx="6" class="bx-key"/><text x="360" y="160" class="t-c t-s">라우터 자신</text>
+<path d="M360 124 L360 136" class="ln" marker-end="url(#k9f12a)"/>
+<path d="M420 155 L600 155 L600 128" class="ln-dash" marker-end="url(#k9f12d)"/><text x="510" y="170" class="t-c t-sk">스스로 만든 패킷</text>
+<text x="190" y="206" class="t-c t-s">라우터로 향하는 패킷(SSH, 라우팅)도</text><text x="190" y="224" class="t-c t-s">인바운드 ACL의 검사를 받는다</text>
+<text x="530" y="206" class="t-c t-s">라우터가 만든 패킷은</text><text x="530" y="224" class="t-c t-s">아웃바운드 ACL이 거르지 않는다</text>
+</svg>
+<figcaption><b>그림 K9-12</b> 인바운드 ACL은 라우팅 조회 전에, 아웃바운드 ACL은 나갈 인터페이스가 정해진 뒤에 검사한다. 인바운드에서 버리면 라우팅 조회도 하지 않으므로 자원이 덜 든다(단순화).</figcaption>
+</figure>
+
+<h3>순서 오류 찾기</h3>
+<pre><code>R1# show access-lists 130
+Extended IP access list 130
+    10 permit ip any any (48211 matches)
+    20 deny tcp any any eq telnet
+    30 deny udp any any eq snmp</code></pre>
+<ul>
+<li>10번이 모든 IP 패킷과 일치하므로 20·30번은 영원히 비교되지 않는다. 일치 횟수가 표시되지 않는(0인) 항목은 "쓰이지 않는 규칙"의 단서다.</li>
+<li>고치는 법: 막을 것(20·30)을 위로 올리고 허용(10)을 맨 아래에 둔다. 번호 ACL은 중간 삽입이 불편하므로 이름 ACL이나 순서 번호(Sequence Number) 편집(10절)을 쓴다.</li>
+<li>암묵적 거부는 목록에 보이지 않으므로 일치 횟수도 보이지 않는다. 거부된 양을 보고 싶으면 끝에 <code>deny ip any any log</code>를 명시적으로 넣는다.</li>
+</ul>
+
+<div class="tip"><strong>답안 쓰는 법</strong>
+<ul>
+<li>"ACL 처리 원칙 세 가지": 순차 비교(위에서 아래로), 첫 일치 적용(First Match), 암묵적 거부. 여기에 "인터페이스·방향·프로토콜당 하나"를 더하면 네 가지다.</li>
+<li>ACL 작성 문제는 마지막에 허용 줄(<code>permit any</code> 또는 <code>permit ip any any</code>)이 필요한지 먼저 판단한다. "특정 대상만 막고 나머지는 허용"하라는 조건이면 반드시 넣어야 한다.</li>
+</ul>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li><code>deny</code> 줄만 있는 ACL을 붙이면 암묵적 거부 때문에 <strong>모든</strong> 트래픽이 막힌다.</li>
+<li>존재하지 않는(항목이 하나도 없는) ACL 번호를 인터페이스에 붙이면 IOS는 모든 트래픽을 허용한다. "붙였으니 막혔다"고 판단하지 말고 <code>show access-lists</code>로 내용을 확인한다.</li>
+<li>인바운드 ACL은 라우터 자신에게 오는 패킷(SSH, OSPF, BGP)도 검사한다. 외부 인터페이스에 "필요한 것만 허용, 나머지 거부"를 걸 때 ISP와의 라우팅 프로토콜 패킷까지 막아 장애를 내는 일이 흔하다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 7 -->
+<h2 id="s7">7. 와일드카드 마스크 계산</h2>
+
+<p><strong>정의.</strong> 와일드카드 마스크(Wildcard Mask)는 ACL 항목의 주소와 패킷의 주소를 비교할 때 <strong>어느 비트를 비교하고 어느 비트를 무시할지</strong> 정하는 32비트 값이다. 비트가 0이면 "반드시 같아야 함", 1이면 "아무 값이나 좋음(무시)"이다. 서브넷 마스크와 0·1의 뜻이 반대여서 역마스크(Inverse Mask)라고도 부르지만, 서브넷 마스크와 달리 0과 1이 연속일 필요가 없다.</p>
+
+<p class="eq">일치 조건: (패킷 주소 AND NOT 와일드카드) = (ACL 주소 AND NOT 와일드카드)</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" aria-labelledby="k9f13t" xmlns="http://www.w3.org/2000/svg"><title id="k9f13t">172.16.32.0 0.0.15.255와 두 주소의 비트 비교</title><defs></defs>
+<text x="360" y="20" class="t-c t-b">access-list 20 permit 172.16.32.0 0.0.15.255</text>
+<text x="200" y="48" class="t-c t-s t-b">1·2옥텟</text><text x="460" y="48" class="t-c t-s t-b">3옥텟(비트)</text><text x="640" y="48" class="t-c t-s t-b">4옥텟</text>
+<text x="20" y="80" class="t-sk">와일드카드</text><text x="200" y="80" class="t-c t-m">0.0</text>
+<rect x="340" y="62" width="120" height="26" rx="3" class="bx-key"/><text x="400" y="80" class="t-c t-m">0 0 0 0</text>
+<rect x="460" y="62" width="120" height="26" rx="3" class="bx-note"/><text x="520" y="80" class="t-c t-m">1 1 1 1</text>
+<text x="640" y="80" class="t-c t-m">255(무시)</text>
+<text x="400" y="104" class="t-c t-sk">비교함</text><text x="520" y="104" class="t-c t-sk">무시</text>
+<text x="20" y="136" class="t-sk">ACL 주소</text><text x="200" y="136" class="t-c t-m">172.16</text>
+<rect x="340" y="118" width="120" height="26" rx="3" class="bx-key"/><text x="400" y="136" class="t-c t-m">0 0 1 0</text>
+<rect x="460" y="118" width="120" height="26" rx="3" class="bx"/><text x="520" y="136" class="t-c t-m">0 0 0 0</text>
+<text x="640" y="136" class="t-c t-m">0</text><text x="300" y="136" class="t-c t-sk">32 =</text>
+<text x="20" y="186" class="t-sk">172.16.45.7</text><text x="200" y="186" class="t-c t-m">172.16</text>
+<rect x="340" y="168" width="120" height="26" rx="3" class="bx-proc"/><text x="400" y="186" class="t-c t-m">0 0 1 0</text>
+<rect x="460" y="168" width="120" height="26" rx="3" class="bx"/><text x="520" y="186" class="t-c t-m">1 1 0 1</text>
+<text x="640" y="186" class="t-c t-m">7</text><text x="300" y="186" class="t-c t-sk">45 =</text>
+<text x="360" y="214" class="t-c t-s t-b">비교 비트 0010 = 0010 → 일치(permit)</text>
+<text x="20" y="256" class="t-sk">172.16.48.1</text><text x="200" y="256" class="t-c t-m">172.16</text>
+<rect x="340" y="238" width="120" height="26" rx="3" class="bx-cipher"/><text x="400" y="256" class="t-c t-m">0 0 1 1</text>
+<rect x="460" y="238" width="120" height="26" rx="3" class="bx"/><text x="520" y="256" class="t-c t-m">0 0 0 0</text>
+<text x="640" y="256" class="t-c t-m">1</text><text x="300" y="256" class="t-c t-sk">48 =</text>
+<text x="360" y="284" class="t-c t-sb">비교 비트 0011 ≠ 0010 → 불일치(다음 항목으로)</text>
+<text x="360" y="318" class="t-c t-s">3옥텟의 상위 4비트가 0010인 값, 곧 32~47이 일치한다 → 172.16.32.0 ~ 172.16.47.255</text>
+</svg>
+<figcaption><b>그림 K9-13</b> 와일드카드 비교. 0인 비트만 맞춰 보고 1인 비트는 건너뛴다. 이 항목은 172.16.32.0/20 네트워크 전체와 일치한다.</figcaption>
+</figure>
+
+<h3>계산 방법 세 가지</h3>
+<ol class="steps">
+<li><strong>네트워크 → 와일드카드</strong>: 각 옥텟을 255에서 서브넷 마스크의 옥텟으로 뺀다. 255.255.240.0(/20) → 0.0.15.255.</li>
+<li><strong>와일드카드 → 주소 범위</strong>: 시작 주소는 ACL 주소 그대로, 끝 주소는 옥텟마다 ACL 주소 + 와일드카드. 10.1.4.0 0.0.3.255 → 10.1.4.0 ~ 10.1.7.255.</li>
+<li><strong>주소 범위 → 와일드카드</strong>: 범위의 크기가 2의 거듭제곱이고 시작 값이 그 크기의 배수일 때만 한 줄로 쓸 수 있다. 와일드카드 = 크기 − 1. 192.168.1.16 ~ 192.168.1.31은 크기 16, 시작 16이 16의 배수이므로 192.168.1.16 0.0.0.15.</li>
+</ol>
+
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="k9f14t" xmlns="http://www.w3.org/2000/svg"><title id="k9f14t">서브넷 마스크에서 와일드카드를 구하고 범위를 되찾는 계산</title><defs><marker id="k9f14a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="22" class="t-c t-b">① 마스크 → 와일드카드</text>
+<text x="230" y="56" class="t-e t-m">255.255.255.255</text>
+<text x="60" y="80" class="t-m">−</text><text x="230" y="80" class="t-e t-m">255.255.240.0</text>
+<path d="M40 90 L240 90" class="ln-thin"/>
+<text x="230" y="112" class="t-e t-m t-b">0.0.15.255</text>
+<text x="40" y="146" class="t-sk">/24 → 0.0.0.255</text><text x="190" y="146" class="t-sk">/27 → 0.0.0.31</text>
+<text x="40" y="168" class="t-sk">/30 → 0.0.0.3</text><text x="190" y="168" class="t-sk">/16 → 0.0.255.255</text>
+<text x="40" y="190" class="t-sk">/12 → 0.15.255.255</text><text x="190" y="190" class="t-sk">/32 → 0.0.0.0(host)</text>
+<path d="M350 30 L350 226" class="ln-thin"/>
+<text x="540" y="22" class="t-c t-b">② 와일드카드 → 범위</text>
+<text x="390" y="56" class="t-sk">ACL 주소</text><text x="620" y="56" class="t-e t-m">10.1.4.0</text>
+<text x="390" y="80" class="t-sk">+ 와일드카드</text><text x="620" y="80" class="t-e t-m">0.0.3.255</text>
+<path d="M390 90 L640 90" class="ln-thin"/>
+<text x="390" y="112" class="t-sk t-b">끝 주소</text><text x="620" y="112" class="t-e t-m t-b">10.1.7.255</text>
+<rect x="390" y="130" width="300" height="34" rx="6" class="bx-proc"/><text x="540" y="152" class="t-c t-s">10.1.4.0 ~ 10.1.7.255 (= 10.1.4.0/22)</text>
+<text x="390" y="190" class="t-sk">옥텟마다 더한다(자리올림 없음).</text>
+<text x="390" y="210" class="t-sk">ACL 주소가 블록의 시작일 때 성립</text>
+<text x="360" y="252" class="t-c t-s">이 방법은 0과 1이 연속인 와일드카드에만 쓴다. 비연속 와일드카드는 비트로 따진다.</text>
+</svg>
+<figcaption><b>그림 K9-14</b> 와일드카드 계산의 두 방향. 실기에서는 ①을 단답으로, ②를 "허용되는 주소 범위를 쓰시오"로 묻는다.</figcaption>
+</figure>
+
+<h3>특수한 값과 키워드</h3>
+<table>
+<thead><tr><th>표기</th><th>같은 뜻</th><th>일치 대상</th></tr></thead>
+<tbody>
+<tr><td><code>host 10.10.99.10</code></td><td><code>10.10.99.10 0.0.0.0</code></td><td>그 주소 하나</td></tr>
+<tr><td><code>any</code></td><td><code>0.0.0.0 255.255.255.255</code></td><td>모든 주소</td></tr>
+<tr><td><code>192.168.1.1 0.0.0.254</code></td><td>(비연속 와일드카드)</td><td>192.168.1.x 중 마지막 비트가 1인 주소, 곧 <strong>홀수</strong> 주소(1, 3, 5, …, 255)</td></tr>
+<tr><td><code>192.168.1.0 0.0.0.254</code></td><td>(비연속 와일드카드)</td><td>192.168.1.x 중 <strong>짝수</strong> 주소(0, 2, 4, …, 254)</td></tr>
+<tr><td><code>10.0.1.0 0.255.0.255</code></td><td>(비연속 와일드카드)</td><td>두 번째·네 번째 옥텟은 무엇이든, 첫 옥텟 10, 셋째 옥텟 1. 예: 10.7.1.20, 10.200.1.3</td></tr>
+</tbody>
+</table>
+
+<h3>한 줄로 안 되는 범위</h3>
+<p>192.168.10.0 ~ 192.168.14.255(3옥텟 10~14, 다섯 개)는 크기가 2의 거듭제곱이 아니므로 한 줄로 쓸 수 없다. 2의 거듭제곱 블록으로 쪼갠다.</p>
+<pre><code>access-list 30 permit 192.168.10.0 0.0.1.255    ! 10~11
+access-list 30 permit 192.168.12.0 0.0.1.255    ! 12~13
+access-list 30 permit 192.168.14.0 0.0.0.255    ! 14</code></pre>
+<ul>
+<li>1행: 10은 2의 배수이므로 크기 2 블록(10, 11)을 0.0.1.255로 묶는다. 8의 배수가 아니므로 8~15 블록으로는 묶을 수 없다.</li>
+<li>2행: 12는 4의 배수지만 12~15까지 묶으면 15가 끼어들므로 크기 2 블록(12, 13)만 쓴다.</li>
+<li>3행: 남은 14 하나.</li>
+<li>설정 파일에서 <code>!</code> 뒤는 주석이다. 실제 입력에서는 한 줄에 주석을 붙일 수 없으므로 <code>remark</code>를 쓴다.</li>
+</ul>
+
+<div class="deep"><strong>심화 — IOS가 와일드카드를 정규화하는 방식</strong>
+<p>비교식이 "(주소 AND NOT 와일드카드)"이므로, ACL 주소의 무시 비트에 무엇을 적든 결과는 같다. 예를 들어 <code>access-list 10 permit 192.168.10.77 0.0.0.255</code>와 <code>192.168.10.0 0.0.0.255</code>는 같은 집합(192.168.10.0/24)과 일치한다. 많은 IOS 버전은 입력을 받을 때 무시 비트를 0으로 만들어 <code>192.168.10.0, wildcard bits 0.0.0.255</code>로 바꿔 저장한다. 시험 지문에 주소의 호스트 부분이 0이 아닌 ACL이 나오면 "오류"가 아니라 "무시 비트를 0으로 놓고 범위를 계산"하면 된다. 와일드카드는 OSPF의 <code>network 10.10.0.0 0.0.255.255 area 0</code> 명령에서도 같은 뜻으로 쓰인다. 비연속 와일드카드는 집합을 비트 패턴(하이퍼큐브의 부분 공간)으로 표현하므로, 홀수·짝수 주소처럼 범위로는 표현할 수 없는 집합도 한 줄로 고를 수 있다.</p>
+</div>
+
+<div class="tip"><strong>답안 쓰는 법</strong>
+<ul>
+<li>"/26 네트워크의 와일드카드" → 마스크 255.255.255.192 → 0.0.0.63. 계산 과정을 한 줄 적어 두면 부분 점수를 받기 쉽다.</li>
+<li>범위를 묻는 문제는 "시작 ~ 끝" 형식과 개수를 함께 쓴다. 10.1.4.0 0.0.3.255 → 10.1.4.0 ~ 10.1.7.255, 1,024개 주소.</li>
+</ul>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>ACL에 서브넷 마스크를 그대로 넣는 실수: <code>access-list 10 permit 192.168.10.0 255.255.255.0</code>은 "첫 세 옥텟은 무시, 네 번째 옥텟은 0이어야 함"이 되어 x.x.x.0 형태의 주소만 일치한다. 의도와 전혀 다르다.</li>
+<li>와일드카드 0.0.0.255를 "/24 마스크"라고 쓰면 틀린다. 마스크와 뜻이 반대이고, 비연속일 수 있어 마스크로 바꿀 수 없는 경우도 있다.</li>
+<li>표준 ACL에서 와일드카드를 생략하면 0.0.0.0(호스트 하나)으로 본다. <code>access-list 10 permit 10.10.99.10</code> = <code>host 10.10.99.10</code>.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 8 -->
+<h2 id="s8">8. 표준 ACL</h2>
+
+<p><strong>정의.</strong> 표준 ACL은 패킷의 <strong>출발지 IP 주소만</strong> 보고 허용·거부를 정하는 ACL이다. 번호 1~99와 1300~1999를 쓴다. 목적지·프로토콜·포트를 구분하지 못하므로 "이 출발지에서 오는 모든 것"을 다루는 곳에 쓴다: VTY·SNMP 접근 제한, NAT 대상 지정, 그리고 목적지 가까이에서 특정 출발지를 막는 필터.</p>
+
+<pre><code>access-list 번호 {permit | deny} 출발지 [와일드카드] [log]
+access-list 번호 {permit | deny} host 출발지 [log]
+access-list 번호 {permit | deny} any [log]
+access-list 번호 remark 설명</code></pre>
+
+<h3>예제: 사용자망 B만 서버망에 못 가게 하기</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="k9f15t" xmlns="http://www.w3.org/2000/svg"><title id="k9f15t">표준 ACL을 목적지 가까이 두어야 하는 이유</title><defs><marker id="k9f15a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k9f15b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="40" width="150" height="50" rx="6" class="bx-plain"/><text x="95" y="62" class="t-c t-b">사용자망 A</text><text x="95" y="80" class="t-c t-s">10.10.10.0/24</text>
+<rect x="20" y="170" width="150" height="50" rx="6" class="bx-plain"/><text x="95" y="192" class="t-c t-b">사용자망 B</text><text x="95" y="210" class="t-c t-s">10.10.20.0/24</text>
+<circle cx="285" cy="130" r="34" class="bx-proc"/><text x="285" y="135" class="t-c t-b">R1</text>
+<circle cx="465" cy="130" r="34" class="bx-proc"/><text x="465" y="135" class="t-c t-b">R2</text>
+<rect x="560" y="40" width="150" height="50" rx="6" class="bx-key"/><text x="635" y="62" class="t-c t-b">서버망 C</text><text x="635" y="80" class="t-c t-s">10.10.30.0/24</text>
+<rect x="560" y="170" width="150" height="50" rx="6" class="bx-plain"/><text x="635" y="192" class="t-c t-b">인터넷</text><text x="635" y="210" class="t-c t-s">(R2 경유)</text>
+<path d="M170 65 L255 112" class="ln"/><path d="M170 195 L255 148" class="ln"/><path d="M319 130 L431 130" class="ln"/><path d="M495 112 L560 65" class="ln"/><path d="M495 148 L560 195" class="ln"/>
+<text x="188" y="105" class="t-s">G0/0</text><text x="188" y="168" class="t-s">G0/1</text><text x="505" y="80" class="t-s">G0/2</text>
+<rect x="175" y="236" width="200" height="54" rx="6" class="bx-cipher"/><text x="275" y="256" class="t-c t-s t-b">✕ R1 G0/1 in에 두면</text><text x="275" y="274" class="t-c t-s">B가 인터넷·A까지 모두 잃는다</text>
+<rect x="430" y="236" width="270" height="54" rx="6" class="bx-proc"/><text x="565" y="256" class="t-c t-s t-b">○ R2 G0/2 out에 두면</text><text x="565" y="274" class="t-c t-s">C로 가는 B 트래픽만 막힌다</text>
+<path d="M530 236 L530 90" class="ln-dash"/>
+<text x="360" y="22" class="t-c t-s">표준 ACL은 목적지를 모른다 → 목적지 쪽 인터페이스에 둬야 영향이 좁다</text>
+</svg>
+<figcaption><b>그림 K9-15</b> 표준 ACL의 배치. 같은 ACL이라도 어디에 붙이느냐에 따라 막히는 범위가 달라진다.</figcaption>
+</figure>
+
+<pre><code>R2(config)# access-list 15 remark BLOCK-USERB-TO-SERVERS
+R2(config)# access-list 15 deny 10.10.20.0 0.0.0.255 log
+R2(config)# access-list 15 permit any
+R2(config)# interface GigabitEthernet0/2
+R2(config-if)# ip access-group 15 out</code></pre>
+<ul>
+<li>2행: 출발지가 10.10.20.0/24인 패킷을 거부하고 로그를 남긴다.</li>
+<li>3행: 나머지는 허용한다. 이 줄이 없으면 암묵적 거부 때문에 A망도 서버망에 못 간다.</li>
+<li>5행: 서버망 쪽 인터페이스의 <strong>나가는</strong> 방향에 붙인다. 서버망으로 나가는 패킷만 검사하므로 B에서 인터넷으로 가는 트래픽은 영향을 받지 않는다.</li>
+</ul>
+
+<pre><code>R2# show access-lists 15
+Standard IP access list 15
+    10 deny   10.10.20.0, wildcard bits 0.0.0.255 log (37 matches)
+    20 permit any (5120 matches)</code></pre>
+<ul>
+<li>표준 ACL은 <code>show</code> 출력에서 와일드카드 앞에 <code>wildcard bits</code>를 붙여 보여 준다. 일치 횟수가 늘어나는지로 규칙이 실제로 쓰이는지 확인한다.</li>
+</ul>
+
+<div class="tip"><strong>답안 쓰는 법</strong>
+<ul>
+<li>ACL 작성 문제의 답안은 ① ACL 항목 ② 마지막 허용 줄 필요 여부 ③ 적용 인터페이스와 방향(<code>ip access-group N in|out</code>) 세 부분으로 쓴다. ③을 빠뜨리면 ACL은 아무 일도 하지 않으므로 감점 포인트다.</li>
+<li>배치 질문: "표준 ACL은 목적지에 가깝게, 확장 ACL은 출발지에 가깝게"와 이유(표준은 목적지를 구분하지 못한다 / 확장은 불필요한 트래픽이 망을 지나가기 전에 버린다)를 함께 쓴다.</li>
+</ul>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>표준 ACL로 "B에서 C의 웹(80)만 막아라"는 불가능하다. 포트와 목적지를 보지 못하기 때문이다. 확장 ACL을 쓴다.</li>
+<li><code>access-list 15 deny any</code> 뒤에 <code>permit</code>을 넣어도 소용없다. 첫 일치에서 끝나기 때문이다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 9 -->
+<h2 id="s9">9. 확장 ACL</h2>
+
+<p><strong>정의.</strong> 확장 ACL은 <strong>프로토콜, 출발지 주소, 목적지 주소</strong>를 반드시 적고, TCP·UDP면 출발지·목적지 포트, ICMP면 메시지 유형까지 조건으로 쓸 수 있는 ACL이다. 번호 100~199와 2000~2699를 쓴다. "누가 어디의 어떤 서비스로"를 한 줄로 표현할 수 있어 경계 필터링의 주력이다.</p>
+
+<pre><code>access-list 번호 {permit|deny} 프로토콜 출발지 와일드카드 [연산자 포트] 목적지 와일드카드 [연산자 포트] [established] [log|log-input]
+access-list 번호 {permit|deny} icmp 출발지 와일드카드 목적지 와일드카드 [ICMP 메시지 이름 | 유형 [코드]] [log]</code></pre>
+
+<figure class="fig">
+<svg viewBox="0 0 720 230" role="img" aria-labelledby="k9f16t" xmlns="http://www.w3.org/2000/svg"><title id="k9f16t">확장 ACL 한 줄의 필드 분해</title><defs></defs>
+<rect x="10" y="30" width="96" height="34" rx="4" class="bx"/><text x="58" y="52" class="t-c t-m t-sk">access-list</text>
+<rect x="110" y="30" width="40" height="34" rx="4" class="bx-note"/><text x="130" y="52" class="t-c t-m t-sk">110</text>
+<rect x="154" y="30" width="62" height="34" rx="4" class="bx-proc"/><text x="185" y="52" class="t-c t-m t-sk">permit</text>
+<rect x="220" y="30" width="36" height="34" rx="4" class="bx-key"/><text x="238" y="52" class="t-c t-m t-sk">tcp</text>
+<rect x="260" y="30" width="148" height="34" rx="4" class="bx-plain"/><text x="334" y="52" class="t-c t-m t-sk">10.10.10.0 0.0.0.255</text>
+<rect x="412" y="30" width="142" height="34" rx="4" class="bx-cipher"/><text x="483" y="52" class="t-c t-m t-sk">host 203.0.113.10</text>
+<rect x="558" y="30" width="60" height="34" rx="4" class="bx-key"/><text x="588" y="52" class="t-c t-m t-sk">eq 80</text>
+<rect x="622" y="30" width="40" height="34" rx="4" class="bx-note"/><text x="642" y="52" class="t-c t-m t-sk">log</text>
+<text x="58" y="88" class="t-c t-s">명령</text>
+<text x="130" y="88" class="t-c t-s">번호</text><text x="130" y="104" class="t-c t-s">100~199</text>
+<text x="185" y="88" class="t-c t-s">동작</text>
+<text x="238" y="88" class="t-c t-s">프로토콜</text>
+<text x="334" y="88" class="t-c t-s">출발지 + 와일드카드</text>
+<text x="483" y="88" class="t-c t-s">목적지(호스트 하나)</text>
+<text x="588" y="88" class="t-c t-s">목적지 포트</text>
+<text x="642" y="88" class="t-c t-s">로그</text>
+<rect x="20" y="130" width="680" height="84" rx="6" class="bx-note"/>
+<text x="36" y="154" class="t-sk">포트 조건은 바로 앞의 주소에 붙는다: 출발지 뒤에 쓰면 출발지 포트, 목적지 뒤에 쓰면 목적지 포트.</text>
+<text x="36" y="178" class="t-sk">연산자: eq(같음) neq(다름) lt(작음) gt(큼) range a b(a 이상 b 이하)</text>
+<text x="36" y="202" class="t-sk">뜻: 사용자망 A(10.10.10.0/24)에서 웹 서버 203.0.113.10의 TCP 80으로 가는 패킷을 허용하고 기록한다.</text>
+</svg>
+<figcaption><b>그림 K9-16</b> 확장 ACL 한 줄의 구조. 실기 문제는 이 순서대로 빈칸을 뚫어 묻는다.</figcaption>
+</figure>
+
+<h3>프로토콜과 포트 이름</h3>
+<div class="tbl-wrap"><table>
+<thead><tr><th>프로토콜 키워드</th><th>포트 이름(번호)</th></tr></thead>
+<tbody>
+<tr><td><code>tcp</code></td><td><code>ftp-data</code>(20), <code>ftp</code>(21), <code>telnet</code>(23), <code>smtp</code>(25), <code>domain</code>(53), <code>www</code>(80), <code>pop3</code>(110), <code>bgp</code>(179). 이름이 없는 포트는 숫자로 쓴다(SSH 22, HTTPS 443)</td></tr>
+<tr><td><code>udp</code></td><td><code>bootps</code>(67), <code>bootpc</code>(68), <code>domain</code>(53), <code>tftp</code>(69), <code>ntp</code>(123), <code>snmp</code>(161), <code>snmptrap</code>(162), <code>syslog</code>(514)</td></tr>
+<tr><td><code>icmp</code></td><td>포트 대신 메시지: <code>echo</code>(8), <code>echo-reply</code>(0), <code>unreachable</code>(3), <code>time-exceeded</code>(11), <code>packet-too-big</code>(3/4)</td></tr>
+<tr><td><code>ip</code></td><td>모든 IP 패킷(TCP·UDP·ICMP 포함). 포트 조건을 쓸 수 없다</td></tr>
+<tr><td>기타</td><td><code>ospf</code>(프로토콜 번호 89), <code>gre</code>(47), <code>esp</code>(50), <code>ahp</code>(51, AH) 등. 숫자로도 쓴다</td></tr>
+</tbody>
+</table></div>
+
+<h3>예제: 외부 인터페이스 인바운드 정책</h3>
+<p>조건: 외부에서 웹 서버(203.0.113.10)의 HTTP·HTTPS, 메일 서버(203.0.113.25)의 SMTP(Simple Mail Transfer Protocol), DNS 서버(203.0.113.53)의 UDP 53만 들어오게 한다. 기관 쪽에서 먼저 연 TCP 연결의 응답, DNS 서버가 바깥에 물어본 질의의 응답, 진단용 ICMP 응답은 받는다. 나머지는 모두 거부하고 기록한다.</p>
+<pre><code>access-list 120 deny   ip 10.0.0.0 0.255.255.255 any log
+access-list 120 deny   ip 203.0.113.0 0.0.0.255 any log
+access-list 120 permit tcp any host 203.0.113.10 eq www
+access-list 120 permit tcp any host 203.0.113.10 eq 443
+access-list 120 permit tcp any host 203.0.113.25 eq smtp
+access-list 120 permit udp any host 203.0.113.53 eq domain
+access-list 120 permit udp any eq domain host 203.0.113.53
+access-list 120 permit tcp any 203.0.113.0 0.0.0.255 established
+access-list 120 permit icmp any 203.0.113.0 0.0.0.255 echo-reply
+access-list 120 permit icmp any 203.0.113.0 0.0.0.255 unreachable
+access-list 120 permit icmp any 203.0.113.0 0.0.0.255 time-exceeded
+access-list 120 deny   ip any any log
+!
+interface GigabitEthernet0/0
+ ip access-group 120 in</code></pre>
+<ul>
+<li>1~2행: 바깥에서 들어오는데 출발지가 사설 대역이거나 우리 대역이면 위조다(11절에서 목록을 완성한다). 허용 규칙보다 <strong>먼저</strong> 둬야 위조 패킷이 3행 이하의 허용 규칙에 걸려 통과하지 않는다.</li>
+<li>3~6행: 공개 서비스. 목적지 포트 조건을 <strong>목적지 주소 뒤</strong>에 썼다.</li>
+<li>7행: 출발지 포트 조건(<code>any eq domain</code>)이다. 바깥 DNS 서버의 53번에서 우리 DNS 서버로 오는 UDP, 곧 우리가 보낸 질의의 응답이다. 6행과 7행은 포트가 붙은 위치가 다르다.</li>
+<li>8행: <code>established</code>는 ACK(Acknowledgment)나 RST(Reset) 비트가 켜진 TCP 세그먼트(Segment)와 일치한다. 연결을 여는 첫 SYN(Synchronize, ACK 없음)은 일치하지 않으므로, 바깥에서 새 연결을 열 수는 없고 안에서 연 연결의 응답만 들어온다.</li>
+<li>9~11행: ping 응답, 도달 불가(경로 MTU 탐색의 "단편화 필요" 포함), traceroute의 시간 초과(Time Exceeded)만 받는다. 바깥에서 보내는 <code>echo</code>(ping 요청)는 12행에서 거부된다.</li>
+<li>12행: 암묵적 거부를 명시하고 기록한다. 라우터 자신에게 오는 SSH·텔넷도 여기서 막힌다.</li>
+<li>14~15행: 외부 인터페이스의 들어오는 방향에 붙인다.</li>
+</ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="k9f17t" xmlns="http://www.w3.org/2000/svg"><title id="k9f17t">established 키워드가 통과시키는 세그먼트와 막는 세그먼트</title><defs><marker id="k9f17a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k9f17b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="160" height="36" rx="6" class="bx-plain"/><text x="100" y="43" class="t-c">내부 203.0.113.70</text>
+<rect x="290" y="20" width="140" height="36" rx="6" class="bx-proc"/><text x="360" y="43" class="t-c">R1 G0/0 in</text>
+<rect x="540" y="20" width="160" height="36" rx="6" class="bx-plain"/><text x="620" y="43" class="t-c">외부 웹 서버</text>
+<path d="M100 56 L100 266" class="ln-thin"/><path d="M360 56 L360 266" class="ln-thin"/><path d="M620 56 L620 196" class="ln-thin"/>
+<path d="M100 80 L618 80" class="ln" marker-end="url(#k9f17a)"/><text x="230" y="74" class="t-c t-s">SYN (나가는 방향, 검사 안 함)</text>
+<path d="M620 112 L102 112" class="ln" marker-end="url(#k9f17a)"/><text x="490" y="106" class="t-c t-s">SYN+ACK</text><text x="230" y="106" class="t-c t-sk">ACK 있음 → 일치, 통과</text>
+<path d="M100 144 L618 144" class="ln" marker-end="url(#k9f17a)"/><text x="230" y="138" class="t-c t-s">ACK</text>
+<path d="M620 176 L102 176" class="ln" marker-end="url(#k9f17a)"/><text x="490" y="170" class="t-c t-s">데이터(ACK)</text><text x="230" y="170" class="t-c t-sk">통과</text>
+<rect x="540" y="200" width="160" height="34" rx="6" class="bx-cipher"/><text x="620" y="222" class="t-c">외부 공격자</text>
+<path d="M540 252 L364 252" class="ln-bad" marker-end="url(#k9f17b)"/><text x="452" y="246" class="t-c t-sb">SYN만(새 연결)</text>
+<text x="352" y="256" class="t-e t-sb">✕ 불일치 → 다음 줄로</text>
+<text x="360" y="286" class="t-c t-s">established는 "연결 상태"를 기억하는 것이 아니라 ACK·RST 비트만 본다</text>
+</svg>
+<figcaption><b>그림 K9-17</b> <code>established</code>의 동작. 공격자가 ACK 비트를 켠 패킷을 만들어 보내면 통과한다. 이것이 ACK 스캔(ACK Scan)이다. 무상태 필터의 한계이며, 이를 메운 것이 상태 검사 방화벽이다.</figcaption>
+</figure>
+
+<pre><code>R1# show access-lists 120
+Extended IP access list 120
+    10 deny ip 10.0.0.0 0.255.255.255 any log (2314 matches)
+    20 deny ip 203.0.113.0 0.0.0.255 any log (12 matches)
+    30 permit tcp any host 203.0.113.10 eq www (88123 matches)
+    ...
+    80 permit tcp any 203.0.113.0 0.0.0.255 established (512004 matches)
+    ...
+    120 deny ip any any log (40377 matches)</code></pre>
+<ul>
+<li>10번 일치가 2,314회: 바깥에서 사설 출발지 패킷이 꾸준히 들어온다. 위조 패킷이거나 ISP 쪽 설정 오류다.</li>
+<li>20번 일치가 12회: 우리 대역을 출발지로 위조한 패킷이 들어왔다. Land 공격(Land Attack)이나 내부 호스트로 위장한 접근 시도다.</li>
+<li>순서 번호는 입력한 순서대로 10, 20, 30…으로 매겨진다. 번호 ACL도 <code>show</code>에서는 순서 번호가 보인다.</li>
+<li>120번의 일치 횟수가 거부된 전체 양이다. 이 수치가 갑자기 늘면 스캔이나 공격의 시작이다.</li>
+</ul>
+
+<div class="tip"><strong>답안 쓰는 법 — 확장 ACL 작성</strong>
+<ol class="steps">
+<li>조건을 "프로토콜 / 출발지 / 목적지 / 포트(어느 쪽) / 동작"으로 표에 옮긴다.</li>
+<li>예외(특정 호스트 차단)를 위에, 일반 허용을 아래에 둔다.</li>
+<li>마지막 줄(<code>permit ip any any</code> 또는 <code>deny ip any any log</code>)이 필요한지 정한다.</li>
+<li>적용 인터페이스와 방향을 쓴다. 출발지에 가까운 인터페이스의 <code>in</code>이 기본이다.</li>
+</ol>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>확장 ACL은 목적지를 생략할 수 없다. 모든 목적지면 <code>any</code>를 쓴다. <code>access-list 110 deny tcp host 198.51.100.66 eq 23</code>은 23이 출발지 포트 자리에 붙고 목적지가 없어 완성되지 않은 명령이 된다.</li>
+<li>"텔넷을 막아라"는 <strong>목적지 포트</strong> 23이다. <code>deny tcp any eq 23 any</code>는 출발지 포트가 23인 패킷, 곧 텔넷 서버의 응답을 막는다.</li>
+<li><code>deny ip …</code>은 TCP·UDP·ICMP를 모두 포함한다. "ICMP만 막아라"에 <code>ip</code>를 쓰면 다른 트래픽까지 막힌다.</li>
+<li>DNS는 기본이 UDP 53이지만 응답이 크면 TCP 53으로 다시 묻는다(존 전송도 TCP). UDP만 열면 큰 응답이 실패할 수 있다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 10 -->
+<h2 id="s10">10. 이름 ACL, 편집, 배치 원칙</h2>
+
+<p><strong>정의.</strong> 이름 ACL은 번호 대신 의미 있는 이름을 붙이고, 각 항목에 순서 번호(Sequence Number)를 매겨 <strong>특정 위치에 끼워 넣거나 한 줄만 지울 수 있게</strong> 한 ACL 형식이다. 기능(표준·확장)은 번호 ACL과 같다.</p>
+
+<div class="motive"><strong>왜 이름 ACL이 나왔나</strong>
+옛 번호 ACL은 새 항목을 늘 맨 끝에 붙였다. 중간에 "이 공격자만 막는 줄"을 넣으려면 ACL 전체를 지우고 다시 입력해야 했다. 게다가 <code>no access-list 120 …</code>을 입력하면 뒤에 무엇을 쓰든 ACL 120 <strong>전체</strong>가 지워졌다. 운영 중인 경계 라우터에서 ACL이 통째로 사라지면 그 순간 필터가 없어지거나(빈 ACL은 모두 허용) 모든 트래픽이 끊긴다. 순서 번호를 붙여 줄 단위로 편집하게 한 것이 이름 ACL이다. 지금은 번호 ACL도 같은 방식으로 편집할 수 있다.
+</div>
+
+<pre><code>R1(config)# ip access-list extended OUTSIDE-IN
+R1(config-ext-nacl)# permit tcp any host 203.0.113.10 eq www
+R1(config-ext-nacl)# permit tcp any host 203.0.113.25 eq smtp
+R1(config-ext-nacl)# deny ip any any log
+R1(config-ext-nacl)# exit
+R1(config)# interface GigabitEthernet0/0
+R1(config-if)# ip access-group OUTSIDE-IN in
+R1(config-if)# end
+R1# show access-lists OUTSIDE-IN
+Extended IP access list OUTSIDE-IN
+    10 permit tcp any host 203.0.113.10 eq www
+    20 permit tcp any host 203.0.113.25 eq smtp
+    30 deny ip any any log</code></pre>
+
+<p>웹 서버를 공격하는 198.51.100.66을 막아야 한다. 이 출발지의 웹 요청은 10번에서 이미 허용되므로, 막는 줄은 10번 <strong>앞</strong>에 들어가야 한다.</p>
+<pre><code>R1(config)# ip access-list extended OUTSIDE-IN
+R1(config-ext-nacl)# 5 deny ip host 198.51.100.66 any log
+R1(config-ext-nacl)# no 20
+R1(config-ext-nacl)# exit
+R1(config)# ip access-list resequence OUTSIDE-IN 10 10</code></pre>
+
+<figure class="fig">
+<svg viewBox="0 0 720 230" role="img" aria-labelledby="k9f18t" xmlns="http://www.w3.org/2000/svg"><title id="k9f18t">순서 번호로 항목을 끼워 넣고 지우고 다시 번호 매기기</title><defs><marker id="k9f18a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="120" y="22" class="t-c t-b">편집 전</text><text x="360" y="22" class="t-c t-b">5 삽입, 20 삭제</text><text x="600" y="22" class="t-c t-b">resequence 10 10</text>
+<rect x="20" y="40" width="200" height="34" rx="4" class="bx-proc"/><text x="30" y="62" class="t-m t-sk">10 permit … www</text>
+<rect x="20" y="80" width="200" height="34" rx="4" class="bx-proc"/><text x="30" y="102" class="t-m t-sk">20 permit … smtp</text>
+<rect x="20" y="120" width="200" height="34" rx="4" class="bx-cipher"/><text x="30" y="142" class="t-m t-sk">30 deny ip any any</text>
+<path d="M226 100 L252 100" class="ln" marker-end="url(#k9f18a)"/>
+<rect x="260" y="40" width="200" height="34" rx="4" class="bx-key"/><text x="270" y="62" class="t-m t-sk">5 deny host .66</text>
+<rect x="260" y="80" width="200" height="34" rx="4" class="bx-proc"/><text x="270" y="102" class="t-m t-sk">10 permit … www</text>
+<rect x="260" y="120" width="200" height="34" rx="4" class="bx"/><text x="270" y="142" class="t-m t-sk t-bad">20 (삭제됨)</text>
+<rect x="260" y="160" width="200" height="34" rx="4" class="bx-cipher"/><text x="270" y="182" class="t-m t-sk">30 deny ip any any</text>
+<path d="M466 100 L492 100" class="ln" marker-end="url(#k9f18a)"/>
+<rect x="500" y="40" width="200" height="34" rx="4" class="bx-key"/><text x="510" y="62" class="t-m t-sk">10 deny host .66</text>
+<rect x="500" y="80" width="200" height="34" rx="4" class="bx-proc"/><text x="510" y="102" class="t-m t-sk">20 permit … www</text>
+<rect x="500" y="120" width="200" height="34" rx="4" class="bx-cipher"/><text x="510" y="142" class="t-m t-sk">30 deny ip any any</text>
+<text x="360" y="220" class="t-c t-s">번호 사이에 빈자리가 있어야 끼워 넣을 수 있다. resequence는 시작 10, 간격 10으로 다시 매긴다.</text>
+</svg>
+<figcaption><b>그림 K9-18</b> 순서 번호 편집. 5번이 10번보다 먼저 비교되므로 공격자의 웹 요청도 막힌다.</figcaption>
+</figure>
+
+<h3>배치 원칙: 확장은 출발지 가까이</h3>
+<figure class="fig">
+<svg viewBox="0 0 720 220" role="img" aria-labelledby="k9f19t" xmlns="http://www.w3.org/2000/svg"><title id="k9f19t">확장 ACL을 출발지 가까이 둘 때와 멀리 둘 때 버려지는 위치</title><defs><marker id="k9f19a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k9f19b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="20" y="30" class="t-b">출발지 가까이(R1 in)</text>
+<rect x="20" y="44" width="110" height="40" rx="6" class="bx-plain"/><text x="75" y="69" class="t-c">사용자망 B</text>
+<circle cx="230" cy="64" r="22" class="bx-proc"/><text x="230" y="69" class="t-c t-b">R1</text>
+<circle cx="420" cy="64" r="22" class="bx-proc"/><text x="420" y="69" class="t-c t-b">R2</text>
+<rect x="580" y="44" width="120" height="40" rx="6" class="bx-key"/><text x="640" y="69" class="t-c">서버 C의 웹</text>
+<path d="M130 64 L204 64" class="ln-bad" marker-end="url(#k9f19b)"/><text x="230" y="104" class="t-c t-sb">✕ 여기서 폐기</text>
+<path d="M252 64 L398 64" class="ln-thin"/><path d="M442 64 L578 64" class="ln-thin"/>
+<text x="20" y="140" class="t-b">목적지 가까이(R2 out)</text>
+<rect x="20" y="154" width="110" height="40" rx="6" class="bx-plain"/><text x="75" y="179" class="t-c">사용자망 B</text>
+<circle cx="230" cy="174" r="22" class="bx-proc"/><text x="230" y="179" class="t-c t-b">R1</text>
+<circle cx="420" cy="174" r="22" class="bx-proc"/><text x="420" y="179" class="t-c t-b">R2</text>
+<rect x="580" y="154" width="120" height="40" rx="6" class="bx-key"/><text x="640" y="179" class="t-c">서버 C의 웹</text>
+<path d="M130 174 L204 174" class="ln-bad" marker-end="url(#k9f19b)"/><path d="M252 174 L394 174" class="ln-bad" marker-end="url(#k9f19b)"/>
+<text x="420" y="214" class="t-c t-sb">✕ 여기서야 폐기</text><text x="322" y="166" class="t-c t-sk">버릴 트래픽이 링크를 차지</text>
+</svg>
+<figcaption><b>그림 K9-19</b> 확장 ACL은 목적지와 포트까지 구분하므로 출발지 가까이 두어도 다른 트래픽에 영향이 없다. 버릴 패킷이 중간 링크와 라우터 자원을 쓰기 전에 버리는 것이 낫다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>구분</th><th>표준 ACL</th><th>확장 ACL</th></tr></thead>
+<tbody>
+<tr><td>번호</td><td>1~99, 1300~1999</td><td>100~199, 2000~2699</td></tr>
+<tr><td>조건</td><td>출발지 IP</td><td>프로토콜, 출발지·목적지 IP, 포트, ICMP 유형, established</td></tr>
+<tr><td>배치</td><td>목적지 가까이</td><td>출발지 가까이</td></tr>
+<tr><td>대표 용도</td><td>VTY(<code>access-class</code>), SNMP 접근 제한, NAT 대상</td><td>경계 필터링, 서비스별 허용, 스푸핑 방지</td></tr>
+<tr><td>이름 ACL 선언</td><td><code>ip access-list standard 이름</code></td><td><code>ip access-list extended 이름</code></td></tr>
+</tbody>
+</table>
+
+<div class="tip"><strong>답안 쓰는 법</strong>
+<ul>
+<li>단답: "이름 ACL에서 15번 위치에 항목 추가" → 이름 ACL 모드에서 <code>15 deny …</code>. "순서 번호를 10부터 10 간격으로 다시 매기는 명령" → <code>ip access-list resequence 이름 10 10</code>.</li>
+<li>서술 골격(이름 ACL의 장점): "의미 있는 이름으로 용도를 드러낸다 → 순서 번호로 원하는 위치에 삽입·한 줄 삭제가 가능하다 → 전체 삭제·재입력 중의 무방비 시간이 없다".</li>
+</ul>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>번호 ACL에서 <code>no access-list 120 deny ip host 198.51.100.66 any</code>처럼 한 줄을 지우려 하면 ACL 120 전체가 지워진다. 한 줄만 지우려면 <code>ip access-list extended 120</code>으로 들어가 <code>no 순서번호</code>를 쓴다.</li>
+<li>순서 번호 없이 이름 ACL에 항목을 추가하면 맨 끝(마지막 번호 + 10)에 붙는다. 맨 끝에 이미 <code>deny ip any any</code>가 있으면 새 허용 줄은 영원히 쓰이지 않는다.</li>
+<li>"표준은 출발지 가까이"라고 거꾸로 외우는 실수가 많다. 표준은 목적지를 모르므로 목적지 가까이 둔다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 11 -->
+<h2 id="s11">11. Ingress·Egress 필터링과 uRPF</h2>
+
+<p><strong>정의.</strong> 스푸핑 방지 필터링(Anti-Spoofing Filtering)은 출발지 주소가 명백히 위조된 패킷을 경계에서 버리는 일이다. 바깥에서 들어오는 패킷 가운데 출발지가 인터넷에 있을 수 없는 주소(사설·루프백[Loopback]·멀티캐스트[Multicast]·예약 대역)이거나 우리 기관의 대역인 것을 버리는 것이 Ingress 필터링, 안에서 나가는 패킷 가운데 출발지가 우리 대역이 아닌 것을 버리는 것이 Egress 필터링(Egress Filtering)이다. uRPF(Unicast Reverse Path Forwarding)는 이 판단을 ACL 목록 대신 라우팅 테이블로 자동화한다. 원리와 BCP 38(RFC 2827, BCP[Best Current Practice] 문서. ISP가 고객망에서 들어오는 패킷의 출발지를 검사하라는 권고)의 관점 차이는 <a href="../../pilgi/vol2-concepts/s19-network-attacks-concept.html#s4">필기 SECTION 19의 4절</a>에 있다. KISA 항목은 "Spoofing 방지 필터링 적용"(N-22)이며, 경계 라우터나 보안 장비에 적용하면 양호다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 280" role="img" aria-labelledby="k9f20t" xmlns="http://www.w3.org/2000/svg"><title id="k9f20t">경계 라우터의 Ingress 필터와 Egress 필터가 버리는 패킷</title><defs><marker id="k9f20a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k9f20b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="90" width="130" height="70" rx="10" class="bx"/><text x="85" y="120" class="t-c t-b">인터넷</text><text x="85" y="140" class="t-c t-s">(ISP)</text>
+<rect x="290" y="80" width="140" height="90" rx="10" class="bx-proc"/><text x="360" y="110" class="t-c t-b">경계 라우터 R1</text><text x="360" y="132" class="t-c t-s">G0/0 in: Ingress</text><text x="360" y="150" class="t-c t-s">G0/2 in: Egress</text>
+<rect x="570" y="40" width="130" height="56" rx="6" class="bx-key"/><text x="635" y="63" class="t-c t-b">DMZ</text><text x="635" y="82" class="t-c t-s">203.0.113.0/24</text>
+<rect x="570" y="154" width="130" height="56" rx="6" class="bx-plain"/><text x="635" y="177" class="t-c t-b">내부망</text><text x="635" y="196" class="t-c t-s">10.10.0.0/16</text>
+<path d="M150 125 L288 125" class="ln"/><path d="M430 110 L568 70" class="ln"/><path d="M430 140 L568 182" class="ln"/>
+<path d="M150 60 L286 98" class="ln-bad" marker-end="url(#k9f20b)"/><text x="40" y="34" class="t-sb">출발지 10.1.2.3 / 203.0.113.9</text><text x="40" y="52" class="t-sb">(밖에서 들어올 수 없는 주소)</text>
+<text x="360" y="70" class="t-c t-sb">✕ Ingress에서 폐기</text>
+<path d="M568 232 L432 168" class="ln-bad" marker-end="url(#k9f20b)"/><text x="420" y="252" class="t-sb">감염 PC가 출발지 198.51.100.200으로 위조</text>
+<text x="360" y="192" class="t-c t-sb">✕ Egress에서 폐기</text>
+<path d="M568 196 L432 158" class="ln" marker-end="url(#k9f20a)"/><text x="500" y="218" class="t-c t-sk">10.10.x.x → 통과</text>
+<text x="360" y="274" class="t-c t-s">Ingress는 우리를 겨냥한 위조를, Egress는 우리가 남을 공격하는 출발점이 되는 것을 막는다</text>
+</svg>
+<figcaption><b>그림 K9-20</b> 두 방향의 스푸핑 방지. Egress 필터는 내부 인터페이스의 들어오는 방향(NAT 전)에 두면 사설 출발지를 그대로 검사할 수 있다.</figcaption>
+</figure>
+
+<h3>Ingress 필터(외부 인터페이스 in)</h3>
+<pre><code>ip access-list extended ANTI-SPOOF-IN
+ deny   ip 0.0.0.0 0.255.255.255 any log
+ deny   ip 10.0.0.0 0.255.255.255 any log
+ deny   ip 127.0.0.0 0.255.255.255 any log
+ deny   ip 169.254.0.0 0.0.255.255 any log
+ deny   ip 172.16.0.0 0.15.255.255 any log
+ deny   ip 192.0.2.0 0.0.0.255 any log
+ deny   ip 192.168.0.0 0.0.255.255 any log
+ deny   ip 224.0.0.0 15.255.255.255 any log
+ deny   ip 240.0.0.0 15.255.255.255 any log
+ deny   ip 203.0.113.0 0.0.0.255 any log
+ permit ip any any
+!
+interface GigabitEthernet0/0
+ ip access-group ANTI-SPOOF-IN in</code></pre>
+
+<div class="tbl-wrap"><table>
+<thead><tr><th>행</th><th>대역</th><th>왜 바깥 출발지로 올 수 없나</th></tr></thead>
+<tbody>
+<tr><td>2</td><td>0.0.0.0/8</td><td>"이 네트워크"를 뜻하는 예약 대역. 출발지로는 부팅 중 주소가 없을 때(DHCP[Dynamic Host Configuration Protocol] 요청)만 쓰고 라우터를 넘지 않는다</td></tr>
+<tr><td>3, 6, 8</td><td>10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16</td><td>사설 IP(Private IP Address) 대역(RFC 1918). 인터넷에서 라우팅되지 않는다. 와일드카드 0.15.255.255는 172.16~172.31이다</td></tr>
+<tr><td>4</td><td>127.0.0.0/8</td><td>루프백(Loopback). 장비 밖으로 나가지 않는다</td></tr>
+<tr><td>5</td><td>169.254.0.0/16</td><td>링크 로컬(APIPA, Automatic Private IP Addressing). 한 링크 안에서만 쓴다</td></tr>
+<tr><td>7</td><td>192.0.2.0/24</td><td>문서·예시용 대역(198.51.100.0/24, 203.0.113.0/24도 같은 성격이다)</td></tr>
+<tr><td>9</td><td>224.0.0.0/4</td><td>멀티캐스트. 목적지로만 쓰고 출발지가 될 수 없다. 와일드카드 15.255.255.255는 224~239</td></tr>
+<tr><td>10</td><td>240.0.0.0/4</td><td>예약(실험) 대역과 제한 브로드캐스트(Broadcast) 주소 255.255.255.255</td></tr>
+<tr><td>11</td><td>203.0.113.0/24(우리 대역)</td><td>우리 주소는 안에서 나가는 것이지 밖에서 들어올 수 없다. 내부 호스트로 위장한 접근과 Land 공격(출발지 = 목적지)을 막는다</td></tr>
+<tr><td>12</td><td>나머지</td><td>이 ACL은 스푸핑 방지만 맡고 서비스 통제는 뒤의 방화벽에 맡기므로 끝에서 허용한다</td></tr>
+</tbody>
+</table></div>
+
+<h3>Egress 필터(내부·DMZ 인터페이스 in)</h3>
+<pre><code>ip access-list extended EGRESS-INSIDE
+ permit ip 10.10.0.0 0.0.255.255 any
+ deny   ip any any log
+ip access-list extended EGRESS-DMZ
+ permit ip 203.0.113.0 0.0.0.255 any
+ deny   ip any any log
+!
+interface GigabitEthernet0/2
+ ip access-group EGRESS-INSIDE in
+interface GigabitEthernet0/1
+ ip access-group EGRESS-DMZ in</code></pre>
+<ul>
+<li>내부 인터페이스로 들어오는(곧 밖으로 나가려는) 패킷의 출발지가 10.10.0.0/16이 아니면 버린다. 내부 PC가 좀비가 되어 출발지를 위조한 SYN Flood나 반사 공격(Reflection Attack)을 보내도 우리 망을 벗어나지 못한다.</li>
+<li>허용 대역 이외는 모두 거부이므로, 이 인터페이스에서 DHCP 중계를 한다면 출발지 0.0.0.0의 DHCP 요청(<code>permit udp host 0.0.0.0 any eq bootps</code>)을 위에 따로 허용해야 한다.</li>
+</ul>
+
+<h3>uRPF: 라우팅 테이블로 하는 출발지 검증</h3>
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="k9f21t" xmlns="http://www.w3.org/2000/svg"><title id="k9f21t">uRPF strict 모드와 loose 모드의 판정</title><defs><marker id="k9f21a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k9f21b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="250" y="40" width="220" height="110" rx="10" class="bx-proc"/><text x="360" y="64" class="t-c t-b">R1 라우팅 테이블</text>
+<text x="266" y="90" class="t-m t-sk">10.10.0.0/16  → G0/2</text><text x="266" y="112" class="t-m t-sk">0.0.0.0/0     → G0/0</text><text x="266" y="134" class="t-m t-sk">(10.99.0.0 경로 없음)</text>
+<rect x="20" y="50" width="160" height="56" rx="6" class="bx-cipher"/><text x="100" y="72" class="t-c t-s t-b">G0/0(외부)로 도착</text><text x="100" y="92" class="t-c t-m t-sk">출발지 10.10.5.5</text>
+<path d="M180 78 L248 78" class="ln-bad" marker-end="url(#k9f21b)"/>
+<rect x="20" y="170" width="320" height="86" rx="6" class="bx-key"/><text x="180" y="192" class="t-c t-b">strict(rx)</text><text x="36" y="216" class="t-sk">출발지로 가는 경로가 패킷이 들어온</text><text x="36" y="236" class="t-sk">그 인터페이스인가? G0/2 ≠ G0/0 → 폐기</text>
+<rect x="380" y="170" width="320" height="86" rx="6" class="bx-note"/><text x="540" y="192" class="t-c t-b">loose(any)</text><text x="396" y="216" class="t-sk">출발지로 가는 경로가 어디든 있나?</text><text x="396" y="236" class="t-sk">있음 → 통과. 10.99.x.x처럼 없으면 폐기</text>
+<path d="M330 150 L210 168" class="ln" marker-end="url(#k9f21a)"/><path d="M390 150 L510 168" class="ln" marker-end="url(#k9f21a)"/>
+<text x="560" y="72" class="t-sk">기본 경로(0.0.0.0/0)는</text><text x="560" y="92" class="t-sk">기본으로 검증 근거로</text><text x="560" y="112" class="t-sk">쓰지 않는다</text>
+</svg>
+<figcaption><b>그림 K9-21</b> uRPF의 두 모드. strict는 대칭 경로를 가정하므로 회선이 여럿이라 갈 때와 올 때 경로가 다른(비대칭 라우팅) 경계에서는 정상 패킷까지 버릴 수 있다. 그런 곳에는 loose를 쓴다.</figcaption>
+</figure>
+
+<pre><code>R1(config)# ip cef
+R1(config)# interface GigabitEthernet0/0
+R1(config-if)# ip verify unicast source reachable-via rx
+R1(config-if)# exit
+R1(config)# interface GigabitEthernet0/3
+R1(config-if)# ip verify unicast source reachable-via any</code></pre>
+<ul>
+<li>1행: uRPF는 CEF(Cisco Express Forwarding)의 전달 테이블을 이용하므로 CEF가 켜져 있어야 한다.</li>
+<li>3행: strict 모드. 회선이 하나인 경계(단일 ISP)에 적합하다. 옛 표기는 <code>ip verify unicast reverse-path</code>다.</li>
+<li>6행: loose 모드. 다중 회선 경계에서 쓴다. 라우팅되지 않는 bogon 출발지는 걸러지지만, 경로가 있는 주소로 위조한 패킷은 통과한다.</li>
+</ul>
+
+<div class="tip"><strong>답안 쓰는 법</strong>
+<ul>
+<li>단답: "외부에서 들어오는 패킷 중 출발지가 내부·사설 IP인 것을 차단" → Ingress 필터링. "내부에서 나가는 패킷 중 출발지가 내부 대역이 아닌 것을 차단" → Egress 필터링. "라우팅 테이블로 출발지 경로를 역으로 확인" → uRPF.</li>
+<li>서술 골격(스푸핑 방지 ACL 작성): "외부 인터페이스 in에 확장 ACL → 사설(10/8, 172.16/12, 192.168/16)·루프백·링크 로컬·멀티캐스트·예약·자기 대역을 출발지로 deny → 마지막에 permit ip any any → <code>ip access-group … in</code>".</li>
+</ul>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>스푸핑 방지 ACL은 출발지 칸에 대역을 쓴다(<code>deny ip 10.0.0.0 0.255.255.255 any</code>). 목적지 칸에 쓰면(<code>deny ip any 10.0.0.0 …</code>) 전혀 다른 필터가 된다.</li>
+<li>172.16.0.0/12의 와일드카드는 0.15.255.255다. 0.0.255.255로 쓰면 172.16.x.x만 걸리고 172.17~172.31은 빠진다.</li>
+<li>Ingress·Egress는 보는 위치에 따라 이름이 바뀐다. ISP가 고객에게서 받는 패킷을 검사하는 것은 ISP 입장에서 Ingress이고, 같은 일을 고객 경계에서 하면 Egress다.</li>
+<li>스푸핑 방지 ACL에 <code>log</code>를 붙이면 공격 중 로그가 폭증해 CPU를 잡아먹는다. KISA도 로그가 과도하면 로그 설정을 끄라고 한다.</li>
+</ul>
+</div>
+
+<div class="deep"><strong>심화 — uRPF의 판정을 정확히 말하면</strong>
+<p>strict 모드는 "출발지 주소 S에 대한 최적 경로의 출구 인터페이스 집합에 패킷이 들어온 인터페이스가 포함되는가"를 본다. 같은 비용의 경로가 둘이면(ECMP) 둘 다 허용된다. loose 모드는 "S로 가는 경로가 존재하는가(Null0이 아닌 곳으로)"만 본다. 기본 경로(Default Route)는 모든 주소와 일치하므로 그대로 쓰면 loose 검사가 무의미해진다. 그래서 IOS는 기본 경로를 검증 근거로 쓰지 않고, 쓰려면 <code>allow-default</code>를 붙인다. 이 성질을 거꾸로 이용한 것이 원격 트리거 블랙홀의 출발지 버전이다. 공격 출발지 주소를 Null0으로 라우팅해 두면 loose uRPF가 그 출발지의 패킷을 모든 경계에서 버린다.</p>
+</div>
+
+<!-- ====================================================== 12 -->
+<h2 id="s12">12. 라우터를 통한 DoS 대응</h2>
+
+<p><strong>정의.</strong> 라우터의 DoS(Denial of Service) 대응은 라우터가 할 수 있는 3·4계층 수단, 곧 증폭에 쓰이는 기능 끄기, 공격 트래픽의 분류와 차단, 속도 제한(Rate Limiting), SYN 대리 응답(TCP Intercept), 목적지 단위 폐기(Null0 라우팅)로 서비스 거부 공격의 피해를 줄이는 일이다. 회선 자체가 가득 차는 대규모 DDoS(Distributed Denial of Service)는 경계 라우터 앞에서 이미 회선이 막히므로 ISP나 DDoS 대응 장비·서비스와 함께 대응한다. KISA "DDoS 공격 방어 설정 또는 DDoS 장비 사용"(N-23)은 ACL, Rate limiting, TCP Intercept를 방어 설정의 예로 든다. 공격 원리는 <a href="../../pilgi/vol2-concepts/s19-network-attacks-concept.html#s6">필기 SECTION 19의 6~8절</a>에 있다.</p>
+
+<h3>12.1 Smurf 공격과 directed broadcast</h3>
+<figure class="fig">
+<svg viewBox="0 0 720 290" role="img" aria-labelledby="k9f22t" xmlns="http://www.w3.org/2000/svg"><title id="k9f22t">Smurf 공격에서 증폭 네트워크 라우터의 directed broadcast 설정 전후</title><defs><marker id="k9f22a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k9f22b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="40" width="140" height="56" rx="6" class="bx-cipher"/><text x="90" y="63" class="t-c t-b">공격자</text><text x="90" y="83" class="t-c t-s">출발지 = 피해자 V</text>
+<rect x="250" y="40" width="150" height="56" rx="6" class="bx-proc"/><text x="325" y="63" class="t-c t-b">증폭망 라우터</text><text x="325" y="83" class="t-c t-s">10.20.0.0/24 연결</text>
+<path d="M160 68 L248 68" class="ln-bad" marker-end="url(#k9f22b)"/><text x="204" y="34" class="t-c t-sk">echo 요청</text><text x="204" y="118" class="t-c t-m t-sk">→ 10.20.0.255</text>
+<rect x="480" y="20" width="100" height="30" rx="4" class="bx-plain"/><text x="530" y="40" class="t-c t-s">호스트 1</text>
+<rect x="480" y="56" width="100" height="30" rx="4" class="bx-plain"/><text x="530" y="76" class="t-c t-s">호스트 2</text>
+<rect x="480" y="92" width="100" height="30" rx="4" class="bx-plain"/><text x="530" y="112" class="t-c t-s">… 호스트 N</text>
+<path d="M400 60 L478 35" class="ln-bad" marker-end="url(#k9f22b)"/><path d="M400 68 L478 71" class="ln-bad" marker-end="url(#k9f22b)"/><path d="M400 76 L478 107" class="ln-bad" marker-end="url(#k9f22b)"/>
+<text x="440" y="140" class="t-c t-sb">2계층 브로드캐스트로 바꿔 전달</text>
+<rect x="600" y="160" width="110" height="56" rx="6" class="bx-cipher"/><text x="655" y="185" class="t-c t-b">피해자 V</text><text x="655" y="204" class="t-c t-s">echo 응답 N배</text>
+<path d="M580 35 L650 158" class="ln-bad" marker-end="url(#k9f22b)"/><path d="M580 71 L655 158" class="ln-bad" marker-end="url(#k9f22b)"/><path d="M580 107 L660 158" class="ln-bad" marker-end="url(#k9f22b)"/>
+<rect x="20" y="200" width="540" height="76" rx="6" class="bx-proc"/><text x="290" y="224" class="t-c t-b">증폭망 라우터: interface … / no ip directed-broadcast</text>
+<text x="290" y="248" class="t-c t-s">10.20.0.255로 온 패킷을 브로드캐스트로 바꾸지 않고 버린다 → 증폭기가 되지 않는다</text>
+<text x="290" y="268" class="t-c t-s">피해자 쪽 대책: 경계에서 echo-reply 속도 제한, 상위 ISP에 차단 요청</text>
+</svg>
+<figcaption><b>그림 K9-22</b> Smurf 공격. 증폭률은 브로드캐스트에 응답하는 호스트 수다. <code>no ip directed-broadcast</code>는 "남을 공격하는 증폭기가 되지 않게" 하는 대책이며 IOS 12.0부터 기본값이다(KISA N-31).</figcaption>
+</figure>
+
+<h3>12.2 공격 유형을 ACL 카운터로 분류하기</h3>
+<p>공격이 시작되면 먼저 "무엇이 쏟아지는가"를 알아야 차단 규칙을 쓸 수 있다. 모든 줄이 <code>permit</code>인 분류용 ACL을 잠시 붙이고 일치 횟수가 어디서 늘어나는지 본다. 허용만 하므로 서비스에는 영향이 없다.</p>
+<pre><code>R1# show access-lists CLASSIFY
+Extended IP access list CLASSIFY
+    10 permit icmp any any echo-reply (1843320 matches)
+    20 permit icmp any any echo (312 matches)
+    30 permit udp any eq domain any (2210 matches)
+    40 permit udp any eq ntp any (95 matches)
+    50 permit tcp any any established (90412 matches)
+    60 permit tcp any any (517 matches)
+    70 permit ip any any (8812 matches)</code></pre>
+<ul>
+<li>10행: 우리가 보낸 ping은 312개 수준(20행과 비교)인데 echo 응답이 184만 개 들어왔다. 요청하지 않은 응답의 폭주, 곧 Smurf 공격의 피해자 쪽 모습이다.</li>
+<li>30·40행: 출발지 포트 53·123의 UDP다. 이 값이 폭증하면 DNS·NTP 반사·증폭 공격(NTP 증폭 공격[NTP Amplification Attack] 등)을 의심한다.</li>
+<li>50·60행: 같은 TCP라도 ACK·RST가 있는 세그먼트는 50행에서 걸리므로 60행에 오는 것은 주로 SYN이다. 60행이 폭증하면 SYN Flood다. 순서를 이용한 분류다.</li>
+<li>판정 뒤에는 해당 줄을 <code>deny</code>로 바꾸거나 속도 제한·TCP Intercept를 건다.</li>
+</ul>
+
+<h3>12.3 속도 제한</h3>
+<figure class="fig">
+<svg viewBox="0 0 720 230" role="img" aria-labelledby="k9f23t" xmlns="http://www.w3.org/2000/svg"><title id="k9f23t">rate-limit로 ICMP echo-reply를 256kbps로 제한하는 동작</title><defs><marker id="k9f23a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k9f23b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="70" width="150" height="70" rx="6" class="bx-cipher"/><text x="95" y="98" class="t-c t-b">echo-reply</text><text x="95" y="120" class="t-c t-s">들어오는 양 20Mbps</text>
+<path d="M170 105 L238 105" class="ln-bad" marker-end="url(#k9f23b)"/>
+<rect x="240" y="50" width="200" height="110" rx="6" class="bx-proc"/><text x="340" y="76" class="t-c t-b">rate-limit input</text><text x="340" y="98" class="t-c t-s">ACL 150과 일치하는 것만</text><text x="340" y="120" class="t-c t-s">평균 256,000bps</text><text x="340" y="140" class="t-c t-s">버스트 8,000바이트</text>
+<path d="M440 80 L538 60" class="ln" marker-end="url(#k9f23a)"/><path d="M440 130 L538 150" class="ln-bad" marker-end="url(#k9f23b)"/>
+<rect x="540" y="36" width="160" height="46" rx="6" class="bx-plain"/><text x="620" y="56" class="t-c t-s t-b">conform → transmit</text><text x="620" y="74" class="t-c t-s">256kbps까지 전달</text>
+<rect x="540" y="128" width="160" height="46" rx="6" class="bx-cipher"/><text x="620" y="148" class="t-c t-s t-b">exceed → drop</text><text x="620" y="166" class="t-c t-s">초과분 폐기</text>
+<text x="360" y="208" class="t-c t-s">다른 트래픽(ACL 150과 불일치)은 제한 없이 지나간다. 정상 ping도 함께 줄어드는 것은 감수한다.</text>
+</svg>
+<figcaption><b>그림 K9-23</b> 속도 제한(CAR, Committed Access Rate). 공격 유형의 트래픽만 골라 상한을 두면 회선의 나머지를 정상 서비스에 남길 수 있다.</figcaption>
+</figure>
+
+<pre><code>R1(config)# access-list 150 permit icmp any any echo-reply
+R1(config)# interface GigabitEthernet0/0
+R1(config-if)# rate-limit input access-group 150 256000 8000 8000 conform-action transmit exceed-action drop</code></pre>
+<ul>
+<li>1행: 제한할 트래픽을 고르는 ACL. 여기서 <code>permit</code>은 "통과"가 아니라 "선택"을 뜻한다.</li>
+<li>3행: 들어오는 방향, ACL 150과 일치하는 트래픽을 평균 256,000bps, 정상 버스트 8,000바이트, 최대 버스트 8,000바이트로 제한한다. 이하이면 전달, 넘으면 폐기한다.</li>
+</ul>
+
+<div class="deep"><strong>심화 — CAR와 MQC 폴리싱</strong>
+<p><code>rate-limit</code>(CAR)는 옛 방식이고, 최근 IOS는 모듈형 QoS 명령(MQC, Modular QoS CLI)의 폴리싱으로 같은 일을 한다. 분류(<code>class-map</code>) → 정책(<code>policy-map</code>) → 적용(<code>service-policy</code>)의 3단계다.</p>
+<pre><code>class-map match-any ICMP-REPLY
+ match access-group 150
+policy-map EDGE-IN
+ class ICMP-REPLY
+  police 256000 conform-action transmit exceed-action drop
+interface GigabitEthernet0/0
+ service-policy input EDGE-IN</code></pre>
+<p>두 방식 모두 토큰 버킷(Token Bucket)으로 동작한다. 버킷에 일정 속도로 토큰이 차고, 패킷은 크기만큼 토큰을 써야 통과한다. 토큰이 모자라면 초과(exceed)로 판정한다. 버스트 크기는 버킷의 용량이다. 하드웨어 전용 모듈이 없는 라우터에서는 정책이 많을수록 CPU 부담이 커진다. 라우터 자신으로 향하는 트래픽(제어·관리 평면)만 따로 제한하는 기능을 CoPP(Control Plane Policing)라 한다.</p>
+</div>
+
+<h3>12.4 TCP Intercept</h3>
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="k9f24t" xmlns="http://www.w3.org/2000/svg"><title id="k9f24t">TCP Intercept 가로채기 모드의 메시지 순서</title><defs><marker id="k9f24a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k9f24b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="30" y="16" width="140" height="34" rx="6" class="bx-plain"/><text x="100" y="38" class="t-c">정상 클라이언트</text>
+<rect x="290" y="16" width="140" height="34" rx="6" class="bx-proc"/><text x="360" y="38" class="t-c">R1 (intercept)</text>
+<rect x="550" y="16" width="140" height="34" rx="6" class="bx-key"/><text x="620" y="38" class="t-c">웹 서버</text>
+<path d="M100 50 L100 290" class="ln-thin"/><path d="M360 50 L360 290" class="ln-thin"/><path d="M620 50 L620 290" class="ln-thin"/>
+<path d="M100 72 L358 72" class="ln" marker-end="url(#k9f24a)"/><text x="230" y="66" class="t-c t-s">① SYN</text>
+<path d="M360 96 L102 96" class="ln" marker-end="url(#k9f24a)"/><text x="230" y="90" class="t-c t-s">② SYN+ACK (R1이 대신)</text>
+<path d="M100 120 L358 120" class="ln" marker-end="url(#k9f24a)"/><text x="230" y="114" class="t-c t-s">③ ACK → 정상 확인</text>
+<path d="M360 144 L618 144" class="ln" marker-end="url(#k9f24a)"/><text x="490" y="138" class="t-c t-s">④ 원래 SYN</text>
+<path d="M620 168 L362 168" class="ln" marker-end="url(#k9f24a)"/><text x="490" y="162" class="t-c t-s">⑤ SYN+ACK</text>
+<path d="M360 192 L618 192" class="ln" marker-end="url(#k9f24a)"/><text x="490" y="186" class="t-c t-s">⑥ ACK → 두 연결을 잇는다</text>
+<rect x="30" y="214" width="140" height="30" rx="6" class="bx-cipher"/><text x="100" y="234" class="t-c t-s">위조 출발지 SYN</text>
+<path d="M170 236 L358 236" class="ln-bad" marker-end="url(#k9f24b)"/>
+<path d="M360 260 L172 260" class="ln-dash"/><text x="232" y="278" class="t-c t-sk">SYN+ACK는 허공으로, ACK가 안 온다</text>
+<text x="490" y="250" class="t-c t-sb">서버는 SYN을 받지 않는다</text><text x="490" y="268" class="t-c t-sb">(백로그 큐가 차지 않음)</text>
+</svg>
+<figcaption><b>그림 K9-24</b> TCP Intercept 가로채기 모드. 라우터가 서버 대신 3-way handshake(Three-Way Handshake)를 먼저 끝내고, 완성된 연결만 서버에 넘긴다. SYN 프록시(SYN Proxy)와 같은 생각이다.</figcaption>
+</figure>
+
+<pre><code>R1(config)# access-list 160 permit tcp any host 203.0.113.10 eq www
+R1(config)# ip tcp intercept list 160
+R1(config)# ip tcp intercept mode intercept
+R1# show tcp intercept connections
+R1# show tcp intercept statistics</code></pre>
+<ul>
+<li>1~2행: 보호할 대상(목적지가 웹 서버인 TCP)을 ACL로 고르고 TCP Intercept에 연결한다.</li>
+<li>3행: 모드. <code>intercept</code>(기본)는 그림처럼 라우터가 대신 응답한다. <code>watch</code>는 SYN을 그대로 서버에 넘기고 지켜보다가 정해진 시간(기본 30초) 안에 연결이 성립하지 않으면 서버에 RST를 보내 반쯤 열린 연결을 정리한다.</li>
+<li>가로채기 모드는 라우터의 메모리·CPU를 더 쓴다. 이 기능은 플랫폼과 IOS 판에 따라 지원하지 않을 수 있고, 그 경우 방화벽·DDoS 장비의 SYN 프록시나 서버의 SYN 쿠키(SYN Cookie)를 쓴다.</li>
+</ul>
+
+<table>
+<thead><tr><th>모드</th><th>서버가 SYN을 받는 시점</th><th>라우터 부담</th><th>정리 방법</th></tr></thead>
+<tbody>
+<tr><td>intercept(가로채기)</td><td>클라이언트의 ACK를 확인한 뒤</td><td>큼(모든 연결의 핸드셰이크를 대행)</td><td>ACK가 오지 않은 시도는 라우터에서 끝난다</td></tr>
+<tr><td>watch(감시)</td><td>즉시</td><td>작음</td><td>제한 시간 안에 성립하지 않으면 서버로 RST</td></tr>
+</tbody>
+</table>
+
+<h3>12.5 Null0 라우팅과 블랙홀</h3>
+<figure class="fig">
+<svg viewBox="0 0 720 230" role="img" aria-labelledby="k9f25t" xmlns="http://www.w3.org/2000/svg"><title id="k9f25t">Null0 정적 경로로 피해 주소로 가는 트래픽을 버리는 블랙홀 라우팅</title><defs><marker id="k9f25a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k9f25b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="40" width="150" height="50" rx="6" class="bx-cipher"/><text x="95" y="62" class="t-c t-b">공격 트래픽</text><text x="95" y="80" class="t-c t-s">→ 203.0.113.80</text>
+<rect x="20" y="130" width="150" height="50" rx="6" class="bx-plain"/><text x="95" y="152" class="t-c t-b">정상 트래픽</text><text x="95" y="170" class="t-c t-s">→ 203.0.113.10</text>
+<rect x="260" y="60" width="190" height="100" rx="10" class="bx-proc"/><text x="355" y="86" class="t-c t-b">R1 라우팅 조회</text><text x="355" y="110" class="t-c t-m t-sk">203.0.113.80/32</text><text x="355" y="128" class="t-c t-m t-sk">→ Null0</text>
+<path d="M170 65 L258 90" class="ln-bad" marker-end="url(#k9f25b)"/><path d="M170 155 L258 130" class="ln" marker-end="url(#k9f25a)"/>
+<rect x="540" y="30" width="160" height="50" rx="6" class="bx"/><text x="620" y="52" class="t-c t-b">Null0</text><text x="620" y="70" class="t-c t-s">버리는 가상 인터페이스</text>
+<rect x="540" y="140" width="160" height="50" rx="6" class="bx-key"/><text x="620" y="162" class="t-c t-b">DMZ 서버들</text><text x="620" y="180" class="t-c t-s">정상 서비스 유지</text>
+<path d="M450 90 L538 58" class="ln-bad" marker-end="url(#k9f25b)"/><path d="M450 130 L538 162" class="ln" marker-end="url(#k9f25a)"/>
+<text x="360" y="214" class="t-c t-s">ACL보다 부담이 적다(전달 경로에서 바로 버림). 대신 피해 주소의 정상 트래픽도 모두 버린다.</text>
+</svg>
+<figcaption><b>그림 K9-25</b> Null0 라우팅. 공격받는 주소 하나를 희생해 나머지 서비스와 회선을 지킨다. ISP가 고객의 요청(BGP 신호)을 받아 상위망에서 같은 일을 하는 것이 원격 트리거 블랙홀(RTBH, Remotely Triggered Black Hole)이다.</figcaption>
+</figure>
+
+<pre><code>R1(config)# ip route 203.0.113.80 255.255.255.255 Null0
+R1(config)# interface Null0
+R1(config-if)# no ip unreachables</code></pre>
+<ul>
+<li>1행: 목적지 203.0.113.80 하나(/32)를 Null0으로 보낸다. 정적 경로는 서브넷 마스크를 쓴다(와일드카드가 아니다).</li>
+<li>2~3행: Null0으로 버린 패킷마다 ICMP 도달 불가를 만들면 그 자체가 라우터 부담이 된다. Null0 인터페이스에서 의미가 있는 설정은 이것뿐이다.</li>
+</ul>
+
+<div class="tip"><strong>답안 쓰는 법</strong>
+<ul>
+<li>"라우터에서 할 수 있는 DoS 대응" 서술: ① 증폭기 차단(<code>no ip directed-broadcast</code>, 소형 서비스 끄기) ② 스푸핑 방지(Ingress·Egress, uRPF) ③ 공격 유형 분류 후 ACL 차단 ④ 속도 제한(<code>rate-limit</code>/폴리싱) ⑤ SYN Flood에 TCP Intercept ⑥ 감당 못 하면 Null0·RTBH와 ISP 협조. 여섯 가지 중 네다섯을 이유와 함께 쓴다.</li>
+<li>TCP Intercept 두 모드의 차이는 "누가 SYN+ACK를 보내는가(라우터/서버)"와 "정리 방식(대행 완료/RST)"으로 쓴다.</li>
+</ul>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li><code>no ip directed-broadcast</code>는 <strong>증폭망</strong>(브로드캐스트를 받는 쪽) 라우터의 대책이다. 피해자 쪽 라우터에 넣어도 피해자를 지키지 못한다.</li>
+<li>속도 제한의 <code>access-group</code> ACL에서 <code>deny</code>는 "차단"이 아니라 "제한 대상에서 제외"다.</li>
+<li>Null0 라우팅은 출발지가 아니라 <strong>목적지</strong> 기준이다. 출발지 기준으로 버리려면 ACL이나 uRPF와 결합한 출발지 블랙홀을 쓴다.</li>
+<li>회선 대역폭을 넘는 공격은 경계 라우터의 어떤 설정으로도 막을 수 없다. 이미 회선이 찼기 때문이다. 상위(ISP)에서 걸러야 한다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 13 -->
+<h2 id="s13">13. 라우팅 프로토콜 보호</h2>
+
+<p><strong>정의.</strong> 라우팅 프로토콜 보호는 라우터가 이웃에게서 받는 경로 정보가 <strong>정당한 이웃이 보낸, 변조되지 않은 것</strong>인지 확인하고, 경로 정보를 주고받을 필요가 없는 곳에서는 아예 주고받지 않게 하는 제어 평면 대책이다. 동적 라우팅(Dynamic Routing)은 이웃이 알려 준 경로를 믿고 라우팅 테이블을 고치므로, 위조한 갱신 하나로 트래픽 전체를 공격자에게 돌리거나(가로채기) 허공으로 보낼 수 있다(블랙홀).</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="k9f26t" xmlns="http://www.w3.org/2000/svg"><title id="k9f26t">위조 OSPF 갱신이 인증 유무에 따라 받아들여지거나 버려지는 과정</title><defs><marker id="k9f26a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k9f26b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="22" class="t-c t-b">인증 없음</text><text x="540" y="22" class="t-c t-b">MD5 인증</text>
+<path d="M360 32 L360 230" class="ln-thin"/>
+<rect x="20" y="40" width="130" height="50" rx="6" class="bx-cipher"/><text x="85" y="62" class="t-c t-b">공격자 장비</text><text x="85" y="80" class="t-c t-s">같은 세그먼트</text>
+<rect x="210" y="40" width="130" height="50" rx="6" class="bx-proc"/><text x="275" y="62" class="t-c t-b">R1</text><text x="275" y="80" class="t-c t-s">OSPF</text>
+<path d="M150 65 L208 65" class="ln-bad" marker-end="url(#k9f26b)"/>
+<text x="30" y="116" class="t-sb">"10.10.30.0/24는 내 쪽,</text><text x="30" y="134" class="t-sb">비용 1"</text>
+<rect x="20" y="150" width="320" height="64" rx="6" class="bx-cipher"/><text x="180" y="174" class="t-c">R1이 경로를 받아들인다</text><text x="180" y="196" class="t-c t-s">서버망 트래픽이 공격자에게 간다</text>
+<path d="M275 90 L275 148" class="ln-bad" marker-end="url(#k9f26b)"/>
+<rect x="380" y="40" width="130" height="50" rx="6" class="bx-cipher"/><text x="445" y="62" class="t-c t-b">공격자 장비</text><text x="445" y="80" class="t-c t-s">키를 모른다</text>
+<rect x="570" y="40" width="130" height="50" rx="6" class="bx-proc"/><text x="635" y="62" class="t-c t-b">R1</text><text x="635" y="80" class="t-c t-s">키 1 = 공유 비밀</text>
+<path d="M510 65 L568 65" class="ln-bad" marker-end="url(#k9f26b)"/>
+<text x="390" y="116" class="t-sk">수신 패킷 + 키로 다이제스트 계산</text><text x="390" y="134" class="t-sk">→ 패킷의 다이제스트와 불일치</text>
+<rect x="380" y="150" width="320" height="64" rx="6" class="bx-proc"/><text x="540" y="174" class="t-c">갱신을 버린다</text><text x="540" y="196" class="t-c t-s">이웃 관계도 맺지 않는다</text>
+<path d="M635 90 L635 148" class="ln" marker-end="url(#k9f26a)"/>
+<text x="360" y="254" class="t-c t-s">MD5 인증은 출처와 무결성을 확인할 뿐 경로 정보를 암호화하지 않는다</text>
+</svg>
+<figcaption><b>그림 K9-26</b> 라우팅 프로토콜 인증. 이웃끼리 공유 비밀(Shared Secret)인 키를 나눠 갖고, 키를 섞어 만든 다이제스트(MD5)를 갱신에 붙인다. 키를 모르는 장비의 갱신은 버려진다.</figcaption>
+</figure>
+
+<pre><code>R1(config)# interface GigabitEthernet0/1
+R1(config-if)# ip ospf message-digest-key 1 md5 Rt#Key2026
+R1(config-if)# ip ospf authentication message-digest
+R1(config-if)# exit
+R1(config)# router ospf 1
+R1(config-router)# network 10.10.0.0 0.0.255.255 area 0
+R1(config-router)# passive-interface GigabitEthernet0/2
+R1(config-router)# exit
+R1(config)# key chain RIP-KEYS
+R1(config-keychain)# key 1
+R1(config-keychain-key)# key-string Rip#Key2026
+R1(config-keychain-key)# exit
+R1(config-keychain)# exit
+R1(config)# interface GigabitEthernet0/3
+R1(config-if)# ip rip authentication mode md5
+R1(config-if)# ip rip authentication key-chain RIP-KEYS
+R1(config-if)# exit
+R1(config)# router bgp 64500
+R1(config-router)# neighbor 198.51.100.1 password Bgp#Key2026
+R1(config-router)# neighbor 198.51.100.1 ttl-security hops 1</code></pre>
+<ul>
+<li>2~3행: OSPF 인터페이스에 키 번호 1의 MD5 키를 두고 MD5 인증을 켠다. 이웃 라우터도 같은 키 번호와 키를 가져야 이웃이 된다. 영역 전체에 켜려면 <code>area 0 authentication message-digest</code>를 쓴다.</li>
+<li>6행: OSPF의 <code>network</code> 명령도 와일드카드를 쓴다.</li>
+<li>7행: <code>passive-interface</code>는 그 인터페이스로 라우팅 갱신을 보내지 않게 한다. OSPF에서는 Hello도 보내지 않아 이웃이 생기지 않는다. 사용자망처럼 라우터가 없는 쪽에 걸어, 그 망의 PC가 라우팅 갱신을 엿듣거나 이웃인 척하는 것을 막는다.</li>
+<li>9~16행: RIPv2는 키 체인으로 MD5 인증을 한다. RIPv1에는 인증 기능이 없다.</li>
+<li>19행: BGP 세션을 나르는 TCP 세그먼트에 MD5 서명 옵션을 붙인다. 위조 RST로 세션을 끊는 공격을 막는다.</li>
+<li>20행: 양쪽이 TTL(Time To Live) 255로 보내고, 받는 쪽은 TTL이 255 − 홉 수(여기서는 254)보다 작은 패킷을 버린다. 직접 연결된 이웃의 패킷은 TTL이 거의 줄지 않고 도착하므로, 여러 홉 밖에서 위조해 보낸 패킷이 걸러진다(GTSM).</li>
+</ul>
+
+<pre><code>R1# show ip ospf interface GigabitEthernet0/1
+GigabitEthernet0/1 is up, line protocol is up
+  Internet Address 10.10.1.1/30, Area 0
+  ...
+  Message digest authentication enabled
+    Youngest key id is 1</code></pre>
+
+<div class="deep"><strong>심화 — 라우팅 인증이 주는 것과 주지 않는 것</strong>
+<p>OSPFv2의 인증 유형은 0(없음), 1(평문 패스워드), 2(암호 인증, 곧 MD5)다. 평문 인증은 패킷을 잡은 누구나 패스워드를 읽으므로 실수로 다른 라우터가 끼어드는 것만 막는다. MD5 인증은 키를 패킷과 함께 해시해 붙이고 순서 번호로 재전송을 막지만, MD5 자체가 충돌 저항성(Collision Resistance)을 잃은 함수이고 키 관리가 수동이라 새 장비는 HMAC(Keyed-Hash Message Authentication Code)-SHA 계열 인증을 지원한다. 어느 방식이든 인증은 "누가 보냈는가와 변조 여부"를 확인할 뿐, 정당한 이웃이 잘못된(또는 악의적인) 경로를 광고하는 것은 막지 못한다. BGP에서 남의 대역을 자기 것이라 광고하는 경로 하이재킹은 인증이 아니라 경로 필터(prefix-list)와 출처 검증, 곧 RPKI(Resource Public Key Infrastructure)로 대응한다.</p>
+</div>
+
+<div class="tip"><strong>답안 쓰는 법</strong>
+<ul>
+<li>단답: "라우팅 갱신을 특정 인터페이스로 보내지 않게 하는 명령" → <code>passive-interface</code>. "OSPF 인터페이스 MD5 인증 두 줄" → <code>ip ospf message-digest-key 1 md5 키</code>, <code>ip ospf authentication message-digest</code>.</li>
+<li>서술 골격: "위조 라우팅 갱신으로 경로 변경·블랙홀이 가능하다 → 이웃 간 MD5(또는 SHA) 인증으로 출처와 무결성(Integrity)을 확인한다 → 라우터가 없는 망 쪽은 passive-interface로 갱신을 보내지 않는다 → 경로 필터로 받을 경로를 제한한다".</li>
+</ul>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>라우팅 프로토콜 MD5 인증은 경로 정보를 암호화하지 않는다. 기밀성이 아니라 무결성·출처 인증이다.</li>
+<li>OSPF 이웃 두 대의 키 번호나 키가 다르면 이웃 관계가 깨져 장애가 된다. 키를 바꿀 때는 새 키 번호를 추가해 양쪽에 다 넣은 뒤 옛 키를 지운다.</li>
+<li>정적 라우팅(Static Routing)은 갱신을 주고받지 않으므로 이런 위조의 대상이 아니지만, 바뀐 망을 자동으로 따라가지 못한다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 14 -->
+<h2 id="s14">14. 로그·SNMP·시각 동기화와 점검표</h2>
+
+<p><strong>정의.</strong> 라우터의 로그 관리는 장비가 만든 이벤트 메시지를 잃지 않게 저장하고(버퍼와 원격 syslog), 정확한 시각을 붙이고(NTP와 timestamp), 필요한 심각도만 골라 보내는 일이다. SNMP는 장비 상태를 원격으로 조회·변경하는 관리 프로토콜이어서, 잘못 열어 두면 설정을 통째로 내주는 관리 평면의 구멍이 된다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="k9f27t" xmlns="http://www.w3.org/2000/svg"><title id="k9f27t">라우터 로그가 저장되고 전송되는 경로</title><defs><marker id="k9f27a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="250" y="20" width="220" height="56" rx="6" class="bx-key"/><text x="360" y="43" class="t-c t-b">이벤트 발생</text><text x="360" y="63" class="t-c t-s">ACL log, 로그인 실패, 설정 변경</text>
+<rect x="290" y="96" width="140" height="34" rx="6" class="bx-note"/><text x="360" y="118" class="t-c t-s">timestamp + NTP 시각</text>
+<path d="M360 76 L360 94" class="ln" marker-end="url(#k9f27a)"/>
+<path d="M360 130 L360 150" class="ln"/><path d="M95 150 L625 150" class="ln"/>
+<path d="M95 150 L95 166" class="ln" marker-end="url(#k9f27a)"/><path d="M272 150 L272 166" class="ln" marker-end="url(#k9f27a)"/><path d="M449 150 L449 166" class="ln" marker-end="url(#k9f27a)"/><path d="M625 150 L625 166" class="ln" marker-end="url(#k9f27a)"/>
+<rect x="20" y="168" width="150" height="72" rx="6" class="bx"/><text x="95" y="190" class="t-c t-s t-b">콘솔</text><text x="95" y="210" class="t-c t-s">logging console</text><text x="95" y="228" class="t-c t-s">콘솔에서만 보임</text>
+<rect x="197" y="168" width="150" height="72" rx="6" class="bx-plain"/><text x="272" y="190" class="t-c t-s t-b">버퍼(RAM)</text><text x="272" y="210" class="t-c t-s">logging buffered</text><text x="272" y="228" class="t-c t-s">재부팅 시 사라짐</text>
+<rect x="374" y="168" width="150" height="72" rx="6" class="bx-plain"/><text x="449" y="190" class="t-c t-s t-b">VTY 화면</text><text x="449" y="210" class="t-c t-s">terminal monitor</text><text x="449" y="228" class="t-c t-s">세션마다 켬</text>
+<rect x="551" y="168" width="150" height="72" rx="6" class="bx-proc"/><text x="625" y="190" class="t-c t-s t-b">syslog 서버</text><text x="625" y="210" class="t-c t-s">logging host</text><text x="625" y="228" class="t-c t-s">UDP 514, 원격 보존</text>
+<text x="360" y="262" class="t-c t-s">공격자가 라우터를 장악해도 원격 서버에 이미 간 로그는 지울 수 없다(N-11). 버퍼는 크기를 넉넉히(N-13).</text>
+</svg>
+<figcaption><b>그림 K9-27</b> 로그의 네 가지 출구. SNMP 트랩(UDP 162)으로도 이벤트를 관리 서버에 보낼 수 있다.</figcaption>
+</figure>
+
+<pre><code>R1(config)# clock timezone KST 9
+R1(config)# ntp authenticate
+R1(config)# ntp authentication-key 1 md5 Ntp#Key2026
+R1(config)# ntp trusted-key 1
+R1(config)# ntp server 10.10.99.123 key 1
+R1(config)# service timestamps log datetime msec localtime show-timezone
+R1(config)# logging buffered 16000 informational
+R1(config)# logging host 10.10.99.50
+R1(config)# logging trap informational
+R1(config)# logging source-interface Loopback0</code></pre>
+<ul>
+<li>1~5행: 시간대를 정하고, 인증한 NTP 서버에 시각을 맞춘다(N-15 NTP 및 시각 동기화 설정). NTP 인증이 없으면 위조한 시각으로 로그 순서를 흐트러뜨릴 수 있다.</li>
+<li>6행: 로그마다 날짜·시각을 밀리초와 시간대까지 붙인다(N-16 Timestamp 로그 설정).</li>
+<li>7행: RAM 버퍼에 16,000바이트를 주고 심각도 6(informational) 이하를 담는다(N-13 로깅 버퍼 크기 설정).</li>
+<li>8~9행: syslog 서버로 심각도 6 이하를 보낸다(N-11 원격로그 서버 사용). 옛 표기는 <code>logging 10.10.99.50</code>이다.</li>
+<li>10행: 로그의 출발지 주소를 루프백으로 고정해, syslog 서버에서 장비를 한 주소로 식별하게 한다.</li>
+</ul>
+
+<h3>로그 메시지 읽기</h3>
+<pre><code>*Dec  8 09:58:11.402 KST: %SYS-5-RESTART: System restarted --
+Dec  8 10:20:01.115 KST: %SEC-6-IPACCESSLOGP: list OUTSIDE-IN denied tcp 198.51.100.77(51544) -> 203.0.113.10(23), 1 packet
+Dec  8 10:20:44.870 KST: %SEC-6-IPACCESSLOGDP: list OUTSIDE-IN denied icmp 198.51.100.77 -> 203.0.113.10 (8/0), 1 packet
+Dec  8 10:25:13.004 KST: %SYS-5-CONFIG_I: Configured from console by admin on vty0 (10.10.99.10)
+Dec  8 10:31:40.522 KST: %LINEPROTO-5-UPDOWN: Line protocol on Interface GigabitEthernet0/1, changed state to down</code></pre>
+<ul>
+<li>형식은 <code>%기능-심각도-이름: 내용</code>이다. <code>SEC-6-IPACCESSLOGP</code>는 보안 기능, 심각도 6, "ACL이 포트가 있는 패킷을 기록함"이다.</li>
+<li>1행 맨 앞의 <code>*</code>는 그 시각이 NTP 등으로 동기화되지 않은(신뢰할 수 없는) 시각이라는 표시다. 재시작 직후라 아직 동기화 전이다. 2행부터는 동기화되어 <code>*</code>가 없다.</li>
+<li>2행: ACL OUTSIDE-IN이 198.51.100.77의 51544번 포트에서 웹 서버의 23번(텔넷)으로 가는 TCP를 거부했다. 괄호 안이 포트다.</li>
+<li>3행: ICMP는 포트 대신 <code>(유형/코드)</code>가 붙는다. 8/0은 echo 요청, 곧 ping이다.</li>
+<li>4행: 관리자 admin이 VTY 0으로 10.10.99.10에서 들어와 설정을 바꿨다. 설정 변경 감사의 핵심 로그다.</li>
+<li>ACL 로그는 패킷마다 남지 않는다. 처음 일치한 패킷은 바로 기록하고, 이후는 일정 간격으로 모아 "N packets"로 기록한다. 공격 규모는 로그 줄 수가 아니라 패킷 수와 <code>show access-lists</code>의 일치 횟수로 본다.</li>
+</ul>
+
+<table>
+<thead><tr><th class="c">심각도</th><th>키워드</th><th class="c">심각도</th><th>키워드</th></tr></thead>
+<tbody>
+<tr><td class="c">0</td><td>emergencies</td><td class="c">4</td><td>warnings</td></tr>
+<tr><td class="c">1</td><td>alerts</td><td class="c">5</td><td>notifications</td></tr>
+<tr><td class="c">2</td><td>critical</td><td class="c">6</td><td>informational</td></tr>
+<tr><td class="c">3</td><td>errors</td><td class="c">7</td><td>debugging</td></tr>
+</tbody>
+</table>
+<p><code>logging trap informational</code>은 0~6을 보낸다. 숫자가 작을수록 심각하고, 지정한 수준과 그보다 심각한 것이 모두 포함된다. 심각도(Severity) 체계는 syslog와 같다.</p>
+
+<h3>SNMP</h3>
+<pre><code>snmp-server community public RO
+snmp-server community private RW</code></pre>
+<ul>
+<li>기본으로 알려진 커뮤니티 스트링(Community String) <code>public</code>(읽기)과 <code>private</code>(읽기·쓰기)이 그대로다. 커뮤니티 스트링은 SNMPv1·v2c의 공유 패스워드이며 평문으로 전송된다. RW 커뮤니티를 아는 사람은 설정을 바꾸거나 TFTP로 설정 파일을 빼낼 수 있다. N-18(Community String 복잡성), N-19(ACL), N-20(권한) 모두 취약이다.</li>
+</ul>
+<pre><code>R1(config)# no snmp-server community public
+R1(config)# no snmp-server community private
+R1(config)# access-list 20 permit host 10.10.99.20
+R1(config)# access-list 20 deny any log
+R1(config)# snmp-server community N3t#Mon!26 RO 20
+R1(config)# snmp-server group NMS-GRP v3 priv
+R1(config)# snmp-server user nmsadmin NMS-GRP v3 auth sha Auth#Pass26 priv aes 128 Priv#Pass26</code></pre>
+<ul>
+<li>1~2행: 기본 커뮤니티를 지운다. SNMP를 쓰지 않으면 <code>no snmp-server</code>로 서비스 자체를 끈다(N-17 SNMP 서비스 확인).</li>
+<li>3~5행: 관리 서버 10.10.99.20만 조회하게 표준 ACL을 걸고, 추측하기 어려운 문자열(KISA 기준: 영문 대·소문자, 숫자, 특수문자 중 3종류 이상, 8자리 이상)로 <strong>읽기 전용</strong>만 연다.</li>
+<li>6~7행: SNMPv3로 바꾸면 사용자별 인증(SHA)과 암호화(AES[Advanced Encryption Standard])를 쓴다. <code>priv</code>는 인증과 암호화를 모두 요구하는 보안 수준이다. 커뮤니티 방식의 평문 노출 문제가 사라진다.</li>
+</ul>
+
+<h3>KISA 상세가이드 네트워크 장비 항목 대응표</h3>
+<p>기준: KISA「2026 주요정보통신기반시설 기술적 취약점 분석·평가 방법 상세가이드」 05. 네트워크 장비. 항목명은 원문 그대로 적고, 시스코 IOS의 점검 명령과 조치를 붙였다. 판단 기준에 수치가 있는 항목은 세 개다(N-04 5회 이하, N-07 10분 이하, N-18 3종류 이상 8자리 이상).</p>
+<div class="tbl-wrap"><table>
+<thead><tr><th>코드</th><th>항목(중요도)</th><th>IOS에서 보는 곳·조치</th><th>이 장</th></tr></thead>
+<tbody>
+<tr><td>N-01</td><td>비밀번호 설정(상)</td><td>기본 비밀번호 변경, enable·라인 패스워드 설정 확인</td><td>3, 4절</td></tr>
+<tr><td>N-02</td><td>비밀번호 복잡성 설정(상)</td><td>기관 정책에 맞는 복잡성, <code>security passwords min-length</code></td><td>3절</td></tr>
+<tr><td>N-03</td><td>암호화된 비밀번호 사용(상)</td><td><code>enable secret</code>, <code>username … secret</code>, <code>service password-encryption</code></td><td>3절</td></tr>
+<tr><td>N-04</td><td>계정 잠금 임계값 설정(상)</td><td><code>login block-for … attempts N within …</code>, N이 5 이하면 양호</td><td>3절</td></tr>
+<tr><td>N-05</td><td>사용자·명령어별 권한 설정(중)</td><td><code>username … privilege</code>, <code>privilege exec level</code></td><td>3절</td></tr>
+<tr><td>N-06</td><td>VTY 접근(ACL) 설정(상)</td><td><code>line vty</code> 아래 <code>access-class N in</code></td><td>4절</td></tr>
+<tr><td>N-07</td><td>Session Timeout 설정(상)</td><td><code>exec-timeout</code> 10분 이하(콘솔·VTY·AUX)</td><td>4절</td></tr>
+<tr><td>N-08</td><td>VTY 접속 시 안전한 프로토콜 사용(중)</td><td><code>transport input ssh</code>, <code>ip ssh version 2</code></td><td>4절</td></tr>
+<tr><td>N-09</td><td>불필요한 보조 입출력 포트 사용 금지(중)</td><td><code>line aux 0</code>에 <code>no exec</code>, <code>transport input none</code></td><td>4절</td></tr>
+<tr><td>N-10</td><td>로그인 시 경고 메시지 설정(중)</td><td><code>banner motd|login|exec</code>, 시스템 정보 노출 금지</td><td>4절</td></tr>
+<tr><td>N-11</td><td>원격로그 서버 사용(중)</td><td><code>logging host</code></td><td>14절</td></tr>
+<tr><td>N-12</td><td>주기적 보안 패치 및 벤더 권고사항 적용(상)</td><td><code>show version</code>으로 버전 확인, 벤더 권고 적용</td><td>2절</td></tr>
+<tr><td>N-13</td><td>로깅 버퍼 크기 설정(중)</td><td><code>logging buffered 크기</code></td><td>14절</td></tr>
+<tr><td>N-14</td><td>정책에 따른 로깅 설정(중)</td><td>로그 정책에 맞는 출구·심각도, ACL <code>log</code>·<code>log-input</code></td><td>14절</td></tr>
+<tr><td>N-15</td><td>NTP 및 시각 동기화 설정(중)</td><td><code>ntp server</code></td><td>14절</td></tr>
+<tr><td>N-16</td><td>Timestamp 로그 설정(하)</td><td><code>service timestamps log datetime …</code></td><td>14절</td></tr>
+<tr><td>N-17</td><td>SNMP 서비스 확인(상)</td><td>쓰지 않으면 <code>no snmp-server</code>, 쓰면 SNMPv3 권고</td><td>14절</td></tr>
+<tr><td>N-18</td><td>SNMP Community String 복잡성 설정(상)</td><td>public·private 금지, 3종류 이상 조합 8자리 이상</td><td>14절</td></tr>
+<tr><td>N-19</td><td>SNMP ACL 설정(상)</td><td><code>snmp-server community 문자열 RO ACL번호</code></td><td>14절</td></tr>
+<tr><td>N-20</td><td>SNMP Community 권한 설정(상)</td><td>RW 제거, RO만</td><td>14절</td></tr>
+<tr><td>N-21</td><td>TFTP 서비스 차단(상)</td><td>장비의 TFTP 서비스 비활성화</td><td>2, 5절</td></tr>
+<tr><td>N-22</td><td>Spoofing 방지 필터링 적용(상)</td><td>외부 인터페이스 in에 스푸핑 방지 ACL</td><td>11절</td></tr>
+<tr><td>N-23</td><td>DDoS 공격 방어 설정 또는 DDoS 장비 사용(상)</td><td>ACL, Rate limiting, TCP Intercept 또는 전용 장비</td><td>12절</td></tr>
+<tr><td>N-24</td><td>사용하지 않는 인터페이스 비활성화(상)</td><td><code>shutdown</code></td><td>5절</td></tr>
+<tr><td>N-25</td><td>TCP Keepalive 서비스 설정(중)</td><td><code>service tcp-keepalives-in</code>, <code>-out</code></td><td>5절</td></tr>
+<tr><td>N-26</td><td>Finger 서비스 차단(중)</td><td><code>no ip finger</code>(<code>no service finger</code>)</td><td>5절</td></tr>
+<tr><td>N-27</td><td>웹 서비스 차단(중)</td><td><code>no ip http server</code>, <code>no ip http secure-server</code></td><td>5절</td></tr>
+<tr><td>N-28</td><td>TCP/UDP small 서비스 차단(중)</td><td><code>no service tcp-small-servers</code>, <code>no service udp-small-servers</code></td><td>5절</td></tr>
+<tr><td>N-29</td><td>Bootp 서비스 차단(중)</td><td><code>no ip bootp server</code></td><td>5절</td></tr>
+<tr><td>N-30</td><td>CDP 서비스 차단(중)</td><td><code>no cdp run</code>, <code>no cdp enable</code></td><td>5절</td></tr>
+<tr><td>N-31</td><td>Directed-broadcast 차단(중)</td><td><code>no ip directed-broadcast</code></td><td>5, 12절</td></tr>
+<tr><td>N-32</td><td>Source Routing 차단(중)</td><td><code>no ip source-route</code></td><td>5절</td></tr>
+<tr><td>N-33</td><td>Proxy ARP 차단(중)</td><td><code>no ip proxy-arp</code></td><td>5절</td></tr>
+<tr><td>N-34</td><td>ICMP unreachable, redirect 차단(중)</td><td><code>no ip unreachables</code>, <code>no ip redirects</code></td><td>5절</td></tr>
+<tr><td>N-35</td><td>identd 서비스 차단(중)</td><td><code>no ip identd</code></td><td>5절</td></tr>
+<tr><td>N-36</td><td>Domain Lookup 차단(중)</td><td><code>no ip domain lookup</code></td><td>5절</td></tr>
+<tr><td>N-37</td><td>pad 차단(중)</td><td><code>no service pad</code></td><td>5절</td></tr>
+<tr><td>N-38</td><td>mask-reply 차단(중)</td><td><code>no ip mask-reply</code></td><td>5절</td></tr>
+</tbody>
+</table></div>
+
+<div class="tip"><strong>답안 쓰는 법</strong>
+<ul>
+<li>점검 문제는 "점검 명령 → 판단(양호/취약과 근거) → 조치 명령" 세 칸으로 쓴다. 예: "<code>show running-config | include exec-timeout</code> → <code>exec-timeout 0 0</code>이므로 시간 제한 없음, 취약(기준 10분 이하) → <code>line vty 0 15</code>에서 <code>exec-timeout 5 0</code>".</li>
+<li>로그 해석은 "누가(출발지), 어디로(목적지·포트), 무엇을(허용·거부·변경), 언제(시각과 동기화 여부)"를 빠짐없이 쓴다.</li>
+</ul>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>버퍼 로그(<code>logging buffered</code>)는 RAM에 있으므로 재부팅하면 사라진다. 침해 증거 보존은 원격 syslog가 맡는다.</li>
+<li>syslog는 기본이 UDP 514로 평문·무인증 전송이다. 경로상 위조·유실이 가능하다는 한계를 서술형에 함께 쓰면 좋다.</li>
+<li>SNMP 커뮤니티에 ACL을 붙이는 자리는 문자열과 권한 뒤다(<code>snmp-server community 문자열 RO 20</code>). 인터페이스 ACL로 UDP 161을 막는 것과는 별개다.</li>
+<li>KISA 항목명 "Session Timeout"의 기준은 10분 <strong>이하</strong>, 계정 잠금은 5회 <strong>이하</strong>다. "이상"으로 바꿔 쓰는 보기에 주의한다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 15 -->
+<h2 id="s15">15. 한눈에 정리</h2>
+
+<div class="key"><strong>라우터 보안 핵심</strong>
+<ul>
+<li><b>세 평면</b>: 관리(접속·설정) / 제어(라우팅 프로토콜) / 데이터(전달). 관리 평면이 뚫리면 전부 넘어간다.</li>
+<li><b>패스워드</b>: 유형 0 평문, 7 가역(<code>service password-encryption</code>), 5 MD5 crypt(<code>secret</code>), 8 PBKDF2-SHA256, 9 scrypt. <code>enable secret</code>이 <code>enable password</code>보다 우선.</li>
+<li><b>관리 접근</b>: <code>transport input ssh</code>, <code>ip ssh version 2</code>, <code>access-class N in</code>, <code>login local</code>, <code>exec-timeout 5 0</code>(0 0은 무제한), <code>login block-for</code>, AUX는 <code>no exec</code>.</li>
+<li><b>서비스 끄기</b>: 전역 <code>no ip http server</code>·<code>no cdp run</code>·<code>no ip source-route</code>·<code>no service pad</code>·<code>no ip bootp server</code>·<code>no ip finger</code>·소형 서비스 / 인터페이스 <code>no ip directed-broadcast</code>·<code>no ip proxy-arp</code>·<code>no ip redirects</code>·<code>no ip unreachables</code>·<code>no ip mask-reply</code>.</li>
+<li><b>ACL 원칙</b>: 위에서 아래로, 첫 일치에서 끝, 끝은 암묵적 거부. 인터페이스·방향·프로토콜당 하나. 빈 ACL은 모두 허용. 인바운드는 라우터 자신행도 검사, 아웃바운드는 라우터 자신이 만든 패킷을 안 거름.</li>
+<li><b>번호</b>: 표준 1~99·1300~1999(출발지만, 목적지 가까이), 확장 100~199·2000~2699(프로토콜·주소·포트, 출발지 가까이).</li>
+<li><b>와일드카드</b>: 0 = 비교, 1 = 무시. 255.255.255.255 − 마스크. host = 0.0.0.0, any = 255.255.255.255. 범위 끝 = 주소 + 와일드카드.</li>
+<li><b>적용</b>: 인터페이스 <code>ip access-group N in|out</code>, VTY <code>access-class N in</code>, SNMP <code>snmp-server community 문자열 RO N</code>.</li>
+<li><b>established</b>: ACK 또는 RST가 켜진 TCP와 일치. 상태를 기억하지 않는다.</li>
+<li><b>스푸핑 방지</b>: 외부 in에서 출발지 0/8, 10/8, 127/8, 169.254/16, 172.16/12, 192.168/16, 224/4, 240/4, 자기 대역 deny. Egress는 내부 in에서 자기 대역만 permit. uRPF strict(rx)·loose(any).</li>
+<li><b>DoS</b>: 증폭망 <code>no ip directed-broadcast</code>, 분류용 ACL로 유형 판별, <code>rate-limit</code>/폴리싱, <code>ip tcp intercept</code>(intercept·watch), <code>ip route … Null0</code>, RTBH.</li>
+<li><b>제어 평면</b>: OSPF·RIPv2 MD5 인증, BGP <code>neighbor … password</code>, <code>passive-interface</code>. 인증은 암호화가 아니다.</li>
+<li><b>로그</b>: <code>logging host</code>(UDP 514), <code>logging buffered</code>, <code>service timestamps</code>, <code>ntp server</code>. 시각 앞 <code>*</code>는 미동기화. 심각도 0 emergencies ~ 7 debugging.</li>
+<li><b>KISA 수치</b>: 계정 잠금 5회 이하, Session Timeout 10분 이하, SNMP 커뮤니티 3종류 이상 8자리 이상.</li>
+</ul>
+</div>
+
+<div class="tbl-wrap"><table>
+<thead><tr><th>상황</th><th>명령(모드)</th></tr></thead>
+<tbody>
+<tr><td>특권 패스워드를 해시로</td><td><code>enable secret 값</code> 또는 <code>enable algorithm-type scrypt secret 값</code> (전역)</td></tr>
+<tr><td>평문 패스워드 감추기</td><td><code>service password-encryption</code> (전역)</td></tr>
+<tr><td>VTY 출발지 제한</td><td><code>access-class 10 in</code> (라인)</td></tr>
+<tr><td>VTY SSH만</td><td><code>transport input ssh</code> (라인)</td></tr>
+<tr><td>세션 5분 종료</td><td><code>exec-timeout 5 0</code> (라인)</td></tr>
+<tr><td>ACL 붙이기</td><td><code>ip access-group 번호|이름 in|out</code> (인터페이스)</td></tr>
+<tr><td>스머프 증폭기 차단</td><td><code>no ip directed-broadcast</code> (인터페이스)</td></tr>
+<tr><td>소스 라우팅 차단</td><td><code>no ip source-route</code> (전역)</td></tr>
+<tr><td>CDP 끄기</td><td><code>no cdp run</code> (전역) / <code>no cdp enable</code> (인터페이스)</td></tr>
+<tr><td>uRPF strict</td><td><code>ip verify unicast source reachable-via rx</code> (인터페이스)</td></tr>
+<tr><td>SYN Flood 대행</td><td><code>ip tcp intercept list N</code> (전역)</td></tr>
+<tr><td>피해 주소 블랙홀</td><td><code>ip route 주소 255.255.255.255 Null0</code> (전역)</td></tr>
+<tr><td>라우팅 갱신 차단</td><td><code>passive-interface 인터페이스</code> (라우터)</td></tr>
+<tr><td>원격 로그</td><td><code>logging host 주소</code> (전역)</td></tr>
+</tbody>
+</table></div>
+
+</body>
+</html>

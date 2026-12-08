@@ -7,6 +7,7 @@
   --all      한 글자·두 글자 표제어/이칭도 검사(일반어 오탐이 늘어난다).
   --max N    상세 줄 번호를 용어마다 N개까지(기본 6). --parens에서는 파일마다 N건(기본 6, 0이면 전부).
   --parens   괄호 잇댐 )( ]( )[ 와 소괄호 겹침을 파일별로 센다(수식은 별도 열). 원어 병기 검사는 하지 않는다.
+  --splits   병기 괄호 바로 뒤에 한글이 붙어 낱말이 이어지는 곳(`공유 비밀(Shared Secret)키`)을 파일별로 센다. 조사로 시작하는 경우 제외.
 판정 규칙은 book/reports/tool-check-terms.md 참조.
 """
 import bisect
@@ -447,6 +448,56 @@ def parens_main(files, maxn):
     return 0
 
 
+SPLIT_RE = re.compile(r"([가-힣][가-힣 ]{0,20}?)\s?([(\[])([^()\[\]\n]{0,80}?[A-Za-z][^()\[\]\n]{0,80}?)([)\]])([가-힣]+)")
+JOSA = re.compile(r"^(?:다|된|되|받|한|해|했|할|여|든|면|마다|씩|대로|으로|에서|에게|부터|까지|처럼|보다|이다|이며|이고|이라|라고|라는|로서|로써|이란|란|은|는|이|가|을|를|의|와|과|에|로|도|만|인|일|임|라|며|고|나|께|랑|조차|마저|뿐|별|당|및|등|중|시|간|형|식|용|측|상|내|외|화|적|하)")
+
+
+class SplitExtract(ParenExtract):
+    """--splits용: th·caption도 칸 경계로 본다(표 머리글 칸 사이 오탐 방지)."""
+
+    def handle_starttag(self, tag, attrs):
+        super().handle_starttag(tag, attrs)
+        if tag in ("th", "caption", "strong", "span"):
+            self._sep()
+
+    def handle_endtag(self, tag):
+        super().handle_endtag(tag)
+        if tag in ("th", "caption", "strong", "span"):
+            self._sep()
+
+
+def splits_check(path):
+    p = SplitExtract()
+    p.feed(Path(path).read_text(encoding="utf-8"))
+    p.close()
+    text = p.result()
+    out = []
+    for m in SPLIT_RE.finditer(text):
+        tail = m.group(5)
+        if JOSA.match(tail) or not re.search(r"[A-Za-z]{2}", m.group(3)):
+            continue
+        a = m.start(2)
+        out.append((p.line_of(a), re.sub(r"\s+", " ", text[max(0, a - 20):m.end() + 12]).strip()))
+    return out
+
+
+def splits_main(files, maxn):
+    tot = 0
+    detail = []
+    print(f"{'파일':<52}{'분할':>5}")
+    for f in files:
+        r = splits_check(f)
+        print(f"{f.name:<52}{len(r):>5}")
+        tot += len(r)
+        for ln, c in r[:maxn if maxn else None]:
+            detail.append(f"  [분할] {f.name}:{ln}  {c}")
+    print(f"{'합계':<52}{tot:>5}")
+    if detail:
+        print()
+        print("\n".join(detail))
+    return 0
+
+
 def main(argv):
     summary = "--summary" in argv
     parens = "--parens" in argv
@@ -467,6 +518,8 @@ def main(argv):
         files = [f for d in ("vol1-summary", "vol2-concepts")
                  for f in sorted((ROOT / d).glob("*.html"))
                  if not f.name.startswith(".")]   # ._ 파일(AppleDouble) 제외
+    if "--splits" in argv:
+        return splits_main(files, maxn)
     if parens:
         return parens_main(files, maxn)
     rows, _ = load_glossary()

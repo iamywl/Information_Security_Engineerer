@@ -47,7 +47,7 @@
 | 05 | 3종 완 | d(sweep) | 반영 d | r | |
 | 06 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
 | 07 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | 문제 34 |
-| 08 | 3종 완 | - | - | - | 문제 32 |
+| 08 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | 문제 32 |
 | 09 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
 | 10 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
 | 11 | 3종 완(qa d) | d(sweep) | - | - | 원어 병기 4회(최저) |
@@ -65,7 +65,7 @@
 | 23 | 3종 완(qa d) | d(sweep) | - | - | |
 | 24 | 3종 완(qa d) | d(sweep) | - | - | |
 | 25 | 3종 완(qa d) | d(sweep) | - | - | |
-| 26 | 3종 완(d) | d(sweep) | 반영 d | r | 다음 집필 대상 |
+| 26 | 3종 완(d) | d(sweep) | 반영 d | r | |
 | 27 | 3종 완(d) | d(sweep) | 반영 d | r | |
 | 28 | 3종 완(d) | d(sweep) | 반영 d | r | |
 | 29 | 3종 완(d) | d(sweep) | 반영 d | r | |

@@ -48,7 +48,7 @@
 | k10 | d | d | d | w | 141KB, hot 16개 많음 |
 | k11 | d | d | w | w | 127KB |
 | k12 | w | w | - | - | 집필 중 |
-| k13 | w | w | - | - | 집필 중 |
+| k13 | d | d | w | w | 151KB |
 | k14 | w | w | - | - | 집필 중 |
 | k15 | - | - | - | - | |
 | k16 | - | - | - | - | |
@@ -191,3 +191,4 @@
 - [GLOSSARY] DORA 행 원어 칸 정리 필요("Discover, Offer, Request, Ack, DORA") (p4-sweep-s13-s18.md)
 - [GLOSSARY] EUF-CMA 원어(adaptive 유무), 신청자·전자서명 알고리즘·사용자 인증 행 용도 점검 (p4-sweep-s01-s06.md)
 - [기준 자료] KISA 상세가이드 2026판 게시물 URL은 postSeq=22 (k05-review.md). 원문 사본은 임시 폴더라 보존되지 않음
+- [교차] k13이 RFC 9989 원문으로 pct·rf·ri 삭제를 확인 — 필기 s22(rf·ri 미확인으로 둠)에 반영 후보 (k13-write.md)

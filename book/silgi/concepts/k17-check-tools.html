@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시스템 점검 도구 — 정보보안기사 실기편</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+
+<p class="book-head">실기편 · PART 4 침해사고 분석 및 대응 · K17</p>
+<h1>시스템 점검 도구</h1>
+<p class="lead">시스템 점검 도구는 사람이 손으로 하기 어려운 비교를 자동으로 해 주는 프로그램이다. 비교하는 대상에 따라 셋으로 나뉜다. 취약점 스캐너(Vulnerability Scanner)인 Nessus와 Nikto는 네트워크 서비스와 HTTP(HyperText Transfer Protocol) 웹 서버의 응답을 알려진 취약점(Vulnerability) 목록과 맞춰 보고, 무결성 점검 도구(Integrity Checker)인 Tripwire와 AIDE(Advanced Intrusion Detection Environment)는 현재 파일을 깨끗할 때 찍어 둔 기준값과 맞춰 보며, 루트킷(Rootkit) 점검 도구인 chkrootkit과 rkhunter는 현재 시스템을 알려진 루트킷의 흔적과 맞춰 본다. 이 장은 도구마다 <strong>설정 → 실행 명령 → 실제 형식의 결과 → 줄 단위 판정 → 조치</strong> 순으로 따라가고, 마지막에 여러 도구의 결과를 엮어 침해사고(Security Incident)를 판단하는 연습을 한다.</p>
+<p>기준: 도구 문서와 기본 설정은 Open Source Tripwire 2.4.3, AIDE 0.18, chkrootkit 0.58, rkhunter 1.4.6, Nikto 2.5의 설명서(man 페이지·README)를 따른다. Nessus는 판마다 화면 구성이 바뀌므로 화면 대신 동작 원리와 보고서 필드를 중심으로 쓴다. 출력 예의 IP 주소(Internet Protocol Address)는 문서용 대역(192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24)이고 해시값·시각·inode 번호는 예시다. 원리와 도구 짝 외우기는 <a href="../../pilgi/vol2-concepts/s17-logs-audit-tools-concept.html#s9">필기 SECTION 17의 9~10절</a>에 있으므로 여기서는 반복하지 않는다.</p>
+
+<nav class="toc">
+<strong>이 장의 순서</strong>
+<ol>
+<li><a href="#s1">점검 도구의 지도: 무엇을 무엇과 비교하나</a></li>
+<li><a href="#s2">Nessus: 네트워크 취약점 스캐너</a></li>
+<li><a href="#s3">Nikto: 웹 서버 스캐너</a></li>
+<li><a href="#s4">무결성 점검의 원리와 기준선</a></li>
+<li><a href="#s5">Tripwire 실무</a></li>
+<li><a href="#s6">AIDE 실무</a></li>
+<li><a href="#s7">루트킷 점검의 원리</a></li>
+<li><a href="#s8">chkrootkit 실무</a></li>
+<li><a href="#s9">rkhunter 실무</a></li>
+<li><a href="#s10">결과를 엮어 판단하기: 침해 의심 서버 하나</a></li>
+<li><a href="#s11">한눈에 정리</a></li>
+</ol>
+</nav>
+
+<!-- ====================================================== 1 -->
+<h2 id="s1">1. 점검 도구의 지도: 무엇을 무엇과 비교하나</h2>
+
+<p><strong>정의.</strong> 시스템 점검 도구는 점검 대상의 현재 상태를 수집해 어떤 기준과 비교하고, 기준에서 벗어난 항목을 보고하는 자동화 도구다. 도구를 구분하는 가장 확실한 축은 "무엇과 비교하는가"다. 기준이 <em>알려진 취약점 목록</em>이면 취약점 스캐너, <em>같은 시스템의 과거 상태</em>면 무결성 점검 도구, <em>알려진 악성 흔적</em>이면 루트킷 점검 도구다. 무결성 점검 도구가 지키려는 성질인 무결성(Integrity)은 정보가 허가 없이 바뀌지 않았다는 성질이다.</p>
+
+<div class="motive"><strong>왜 도구로 점검하나</strong>
+서버 한 대의 실행 파일은 수천 개, 열린 서비스는 수십 개, 공개되는 취약점은 해마다 수만 건이다. 관리자가 <code>ls -l</code>과 배너를 눈으로 훑어서는 바뀐 바이너리 하나, 패치가 빠진 서비스 하나를 놓친다. 점검 도구는 이 비교를 정해진 기준으로 빠짐없이, 같은 방식으로 반복한다. 남는 한계는 공통이다. 도구는 기준에 들어 있는 것만 찾고(기준 밖의 새 공격은 놓친다), 결과에는 오탐(False Positive)과 미탐(False Negative)이 섞이며, 결과를 해석하고 조치하는 일은 사람의 몫이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="k17f1t" xmlns="http://www.w3.org/2000/svg"><title id="k17f1t">시스템 점검 도구의 지도</title>
+<rect x="10" y="62" width="72" height="32" rx="5" class="bx-note"/><text x="46" y="82" class="t-c t-s">도구</text>
+<rect x="10" y="100" width="72" height="32" rx="5" class="bx-note"/><text x="46" y="120" class="t-c t-s">비교 기준</text>
+<rect x="10" y="138" width="72" height="32" rx="5" class="bx-note"/><text x="46" y="158" class="t-c t-s">실행 위치</text>
+<rect x="10" y="176" width="72" height="32" rx="5" class="bx-note"/><text x="46" y="196" class="t-c t-s">결과 표기</text>
+<rect x="90" y="10" width="150" height="46" rx="6" class="bx-plain"/><text x="165" y="31" class="t-c t-b">취약점 스캐너</text><text x="165" y="48" class="t-c t-s">네트워크 서비스 대상</text>
+<rect x="247" y="10" width="150" height="46" rx="6" class="bx-plain"/><text x="322" y="31" class="t-c t-b">웹 서버 스캐너</text><text x="322" y="48" class="t-c t-s">HTTP 대상</text>
+<rect x="404" y="10" width="150" height="46" rx="6" class="bx-key"/><text x="479" y="31" class="t-c t-b">무결성 점검</text><text x="479" y="48" class="t-c t-s">파일 변경 탐지</text>
+<rect x="561" y="10" width="150" height="46" rx="6" class="bx-cipher"/><text x="636" y="31" class="t-c t-b">루트킷 점검</text><text x="636" y="48" class="t-c t-s">침해 흔적 탐지</text>
+<rect x="90" y="62" width="150" height="32" rx="5" class="bx"/><text x="165" y="82" class="t-c t-s t-b">Nessus · OpenVAS</text>
+<rect x="247" y="62" width="150" height="32" rx="5" class="bx"/><text x="322" y="82" class="t-c t-s t-b">Nikto</text>
+<rect x="404" y="62" width="150" height="32" rx="5" class="bx"/><text x="479" y="82" class="t-c t-s t-b">Tripwire · AIDE</text>
+<rect x="561" y="62" width="150" height="32" rx="5" class="bx"/><text x="636" y="82" class="t-c t-s t-b">chkrootkit · rkhunter</text>
+<rect x="90" y="100" width="150" height="32" rx="5" class="bx"/><text x="165" y="120" class="t-c t-s">플러그인(알려진 취약점)</text>
+<rect x="247" y="100" width="150" height="32" rx="5" class="bx"/><text x="322" y="120" class="t-c t-s">위험 경로·파일 목록</text>
+<rect x="404" y="100" width="150" height="32" rx="5" class="bx"/><text x="479" y="120" class="t-c t-s">깨끗할 때 찍은 기준 DB</text>
+<rect x="561" y="100" width="150" height="32" rx="5" class="bx"/><text x="636" y="120" class="t-c t-s">시그니처·이상 징후</text>
+<rect x="90" y="138" width="150" height="32" rx="5" class="bx"/><text x="165" y="158" class="t-c t-s">원격(서비스에 접속)</text>
+<rect x="247" y="138" width="150" height="32" rx="5" class="bx"/><text x="322" y="158" class="t-c t-s">원격(HTTP 요청)</text>
+<rect x="404" y="138" width="150" height="32" rx="5" class="bx"/><text x="479" y="158" class="t-c t-s">점검 대상 호스트 안</text>
+<rect x="561" y="138" width="150" height="32" rx="5" class="bx"/><text x="636" y="158" class="t-c t-s">점검 대상 호스트 안</text>
+<rect x="90" y="176" width="150" height="32" rx="5" class="bx"/><text x="165" y="196" class="t-c t-s">Critical ~ Info 위험도</text>
+<rect x="247" y="176" width="150" height="32" rx="5" class="bx"/><text x="322" y="196" class="t-c t-s">+ 로 시작하는 발견 항목</text>
+<rect x="404" y="176" width="150" height="32" rx="5" class="bx"/><text x="479" y="196" class="t-c t-s">추가·삭제·변경 목록</text>
+<rect x="561" y="176" width="150" height="32" rx="5" class="bx"/><text x="636" y="196" class="t-c t-s">INFECTED · Warning</text>
+<path d="M90 222 L397 222" class="ln-thin"/><path d="M404 222 L711 222" class="ln-thin"/>
+<text x="243" y="242" class="t-c t-s">밖에서 문을 두드려 약점을 찾는다(예방·식별)</text>
+<text x="557" y="242" class="t-c t-s">안에서 기준과 대조해 침해를 찾는다(탐지)</text>
+</svg>
+<figcaption><b>그림 K17-1</b> 시스템 점검 도구의 지도. 시험은 "도구 이름 ↔ 하는 일"의 짝과, 결과 화면을 보고 어느 도구의 출력인지 알아보는 능력을 묻는다.</figcaption>
+</figure>
+
+<p>세 부류는 비교하는 상대가 다르기 때문에 잡아내는 것도 다르다. 그림 K17-2처럼 생각하면 헷갈리지 않는다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="k17f2t" xmlns="http://www.w3.org/2000/svg"><title id="k17f2t">세 가지 비교 방식</title><defs><marker id="k17a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="8" width="230" height="234" rx="8" class="bx"/>
+<rect x="245" y="8" width="230" height="234" rx="8" class="bx"/>
+<rect x="480" y="8" width="230" height="234" rx="8" class="bx"/>
+<text x="125" y="30" class="t-c t-b">① 응답 ↔ 취약점 목록</text>
+<text x="360" y="30" class="t-c t-b">② 현재 ↔ 과거 기준</text>
+<text x="595" y="30" class="t-c t-b">③ 현재 ↔ 악성 흔적</text>
+<rect x="20" y="48" width="80" height="36" rx="5" class="bx-proc"/><text x="60" y="70" class="t-c t-s">스캐너</text>
+<rect x="140" y="48" width="90" height="36" rx="5" class="bx-plain"/><text x="185" y="70" class="t-c t-s">대상 서비스</text>
+<path d="M100 58 L138 58" class="ln" marker-end="url(#k17a2)"/>
+<path d="M140 76 L102 76" class="ln" marker-end="url(#k17a2)"/>
+<text x="120" y="100" class="t-c t-s">요청·응답</text>
+<rect x="20" y="114" width="210" height="34" rx="5" class="bx-note"/><text x="125" y="135" class="t-c t-s">플러그인·테스트 DB와 대조</text>
+<rect x="20" y="164" width="210" height="34" rx="5" class="bx-cipher"/><text x="125" y="185" class="t-c t-s">판정: 취약할 가능성</text>
+<path d="M60 84 L60 112" class="ln" marker-end="url(#k17a2)"/>
+<path d="M125 148 L125 162" class="ln" marker-end="url(#k17a2)"/>
+<text x="125" y="226" class="t-c t-s t-b">Nessus · Nikto</text>
+<rect x="255" y="48" width="100" height="36" rx="5" class="bx-key"/><text x="305" y="70" class="t-c t-s">기준 DB(t0)</text>
+<rect x="365" y="48" width="100" height="36" rx="5" class="bx-plain"/><text x="415" y="70" class="t-c t-s">현재 파일(t1)</text>
+<rect x="255" y="114" width="210" height="34" rx="5" class="bx-proc"/><text x="360" y="135" class="t-c t-s">속성·해시를 항목별로 비교</text>
+<rect x="255" y="164" width="210" height="34" rx="5" class="bx-cipher"/><text x="360" y="185" class="t-c t-s">판정: 바뀐 파일 목록</text>
+<path d="M305 84 L305 112" class="ln" marker-end="url(#k17a2)"/>
+<path d="M415 84 L415 112" class="ln" marker-end="url(#k17a2)"/>
+<path d="M360 148 L360 162" class="ln" marker-end="url(#k17a2)"/>
+<text x="360" y="226" class="t-c t-s t-b">Tripwire · AIDE</text>
+<rect x="490" y="48" width="100" height="36" rx="5" class="bx-plain"/><text x="540" y="70" class="t-c t-s">현재 시스템</text>
+<rect x="600" y="48" width="100" height="36" rx="5" class="bx-note"/><text x="650" y="70" class="t-c t-s">루트킷 시그니처</text>
+<rect x="490" y="114" width="210" height="34" rx="5" class="bx-proc"/><text x="595" y="135" class="t-c t-s">흔적 대조 + 관점 교차 비교</text>
+<rect x="490" y="164" width="210" height="34" rx="5" class="bx-cipher"/><text x="595" y="185" class="t-c t-s">판정: 감염 의심</text>
+<path d="M540 84 L540 112" class="ln" marker-end="url(#k17a2)"/>
+<path d="M650 84 L650 112" class="ln" marker-end="url(#k17a2)"/>
+<path d="M595 148 L595 162" class="ln" marker-end="url(#k17a2)"/>
+<text x="595" y="226" class="t-c t-s t-b">chkrootkit · rkhunter</text>
+</svg>
+<figcaption><b>그림 K17-2</b> 세 가지 비교 방식. ①은 아직 침해되지 않은 약점을, ②는 무엇이든 "바뀐 것"을, ③은 "알려진 악성"의 흔적을 찾는다. ②는 무엇이 바뀌었는지는 알려 주지만 그 변경이 악성인지는 판단하지 않는다.</figcaption>
+</figure>
+
+<div class="tbl-wrap"><table>
+<thead><tr><th>도구</th><th>분류</th><th>핵심 명령·접속</th><th>결과에서 먼저 볼 것</th></tr></thead>
+<tbody>
+<tr><td>Nessus</td><td>네트워크 취약점 스캐너</td><td>웹 UI(<code>https://스캐너:8834/</code>), <code>nessuscli</code></td><td>위험도(Critical·High), 호스트·포트, 해결책(Solution)</td></tr>
+<tr><td>OpenVAS</td><td>네트워크 취약점 스캐너</td><td>Greenbone 웹 UI</td><td>Nessus와 같다</td></tr>
+<tr><td>Nikto</td><td>웹 서버 스캐너</td><td><code>nikto -h 대상</code></td><td><code>+</code>로 시작하는 발견 항목, 서버 배너</td></tr>
+<tr><td>Tripwire</td><td>파일 무결성 점검</td><td><code>tripwire --init</code> / <code>--check</code></td><td>Rule Summary의 Added·Removed·Modified, Object Detail</td></tr>
+<tr><td>AIDE</td><td>파일 무결성 점검</td><td><code>aide --init</code> / <code>--check</code></td><td>Summary 개수, Changed entries, 종료 코드</td></tr>
+<tr><td>chkrootkit</td><td>루트킷 점검</td><td><code>chkrootkit</code>, <code>chkrootkit -q</code></td><td>INFECTED, WARNING 줄</td></tr>
+<tr><td>rkhunter</td><td>루트킷 점검</td><td><code>rkhunter --propupd</code> / <code>--check</code></td><td><code>[ Warning ]</code>, <code>/var/log/rkhunter.log</code></td></tr>
+<tr><td>Lynis</td><td>호스트 보안 점검(하드닝 감사)</td><td><code>lynis audit system</code></td><td>경고·제안 목록, 하드닝 지수(Hardening index)</td></tr>
+</tbody></table></div>
+
+<p>포트 스캐너(Port Scanner)인 Nmap은 열린 포트와 서비스 버전을 알려 줄 뿐 취약점을 판정하지 않는다. 결과 해석은 <a href="k07-network-attack-analysis.html#s6">K07 6절</a>에서 다뤘다. Lynis는 시스템 안에서 설정을 읽어 보안 강화 정도를 점검하는 호스트 점검 도구로, 필기에서 COPS·TIGER와 같은 자리에 놓인다.</p>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>무결성 점검 도구는 바뀐 사실만 알린다. 막지도, 되돌리지도, 악성인지 판단하지도 않는다. 탐지 통제(Detective Control)다.</li>
+<li>취약점 스캐너는 "공격이 있었는가"를 보지 않는다. 지금 공격당할 수 있는 약점이 있는가를 본다. 침해 흔적을 찾는 것은 무결성·루트킷 점검 도구와 로그 분석이다.</li>
+<li>Nessus와 Nikto는 대상에게 실제 요청을 보낸다. 허가 없이 남의 시스템에 돌리면 공격과 구별되지 않는다. 실무 답안에는 "사전 승인, 점검 시간·범위 합의"를 넣는다.</li>
+</ul>
+</div>
+
+<div class="tip"><strong>답안 쓰는 법</strong>
+"도구 X의 용도를 쓰시오"에는 <em>분류 + 비교 기준 + 결과</em>를 한 문장으로 쓴다. 예: "Tripwire는 파일 무결성 점검 도구로, 정상 상태에서 만든 기준 데이터베이스(Baseline Database)와 현재 파일의 속성·해시를 비교해 추가·삭제·변경된 파일을 보고한다."
+</div>
+
+<!-- ====================================================== 2 -->
+<h2 id="s2">2. Nessus: 네트워크 취약점 스캐너</h2>
+
+<p><strong>정의.</strong> Nessus는 Tenable사의 네트워크 취약점 스캐너로, 대상 호스트의 열린 포트와 서비스를 식별한 뒤 취약점마다 하나씩 작성된 플러그인(Plugin)을 실행해 알려진 취약점과 설정 오류가 있는지 판정하고, 결과를 위험도별 보고서로 만든다. 플러그인은 NASL(Nessus Attack Scripting Language)이라는 전용 스크립트 언어로 쓰이고, 플러그인 피드(Plugin Feed)로 계속 갱신된다.</p>
+
+<div class="motive"><strong>왜 등장했나</strong>
+새 취약점이 공개될 때마다 점검 프로그램을 새로 만들 수는 없다. Nessus는 "검사 엔진"과 "취약점 하나당 검사 스크립트 하나"를 분리했다. 엔진은 그대로 두고 플러그인만 매일 받아 오면 새 취약점을 점검할 수 있다. 처음에는 오픈소스였으나 2005년 3.0부터 비공개 라이선스로 바뀌었고, 이때 마지막 공개판에서 갈라져 나온 것이 OpenVAS(현재 Greenbone이 관리)다. 남은 한계: 플러그인이 있는 취약점만 찾고, 밖에서 본 배너·응답으로 추정하는 항목은 오탐이 생기며, 스캔 자체가 대상 서비스에 부하나 장애를 줄 수 있다.
+</div>
+
+<h3>구조와 기동</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="k17f3t" xmlns="http://www.w3.org/2000/svg"><title id="k17f3t">Nessus 구조</title><defs><marker id="k17a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k17a3d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="80" width="130" height="60" rx="6" class="bx-plain"/><text x="75" y="105" class="t-c t-b">관리자 브라우저</text><text x="75" y="125" class="t-c t-s">정책·대상·일정 설정</text>
+<rect x="230" y="60" width="200" height="100" rx="8" class="bx-proc"/><text x="330" y="84" class="t-c t-b">Nessus 스캐너</text><text x="330" y="104" class="t-c t-s t-m">nessusd</text><text x="330" y="124" class="t-c t-s">스캔 엔진 + 플러그인 DB</text><text x="330" y="144" class="t-c t-s">스캔 정책·자격 증명</text>
+<rect x="250" y="8" width="160" height="34" rx="6" class="bx-note"/><text x="330" y="30" class="t-c t-s">플러그인 피드(Tenable)</text>
+<path d="M330 42 L330 58" class="ln-dash" marker-end="url(#k17a3d)"/>
+<path d="M140 110 L228 110" class="ln" marker-end="url(#k17a3)"/>
+<text x="184" y="100" class="t-c t-s">HTTPS 8834</text>
+<rect x="520" y="20" width="190" height="40" rx="6" class="bx-plain"/><text x="615" y="45" class="t-c t-s">192.0.2.10 웹 서버</text>
+<rect x="520" y="70" width="190" height="40" rx="6" class="bx-plain"/><text x="615" y="95" class="t-c t-s">192.0.2.20 DB 서버</text>
+<rect x="520" y="120" width="190" height="40" rx="6" class="bx-plain"/><text x="615" y="145" class="t-c t-s">192.0.2.30 윈도우 서버</text>
+<path d="M430 90 L518 42" class="ln" marker-end="url(#k17a3)"/>
+<path d="M430 110 L518 90" class="ln" marker-end="url(#k17a3)"/>
+<path d="M430 130 L518 140" class="ln" marker-end="url(#k17a3)"/>
+<text x="600" y="186" class="t-c t-s">포트 스캔·서비스 질의</text>
+<text x="600" y="204" class="t-c t-s">(인증 점검이면 SSH·SMB 로그인)</text>
+<rect x="230" y="190" width="200" height="50" rx="6" class="bx-key"/><text x="330" y="212" class="t-c t-b">보고서</text><text x="330" y="230" class="t-c t-s">.nessus(XML) · CSV · HTML</text>
+<path d="M330 160 L330 188" class="ln" marker-end="url(#k17a3)"/>
+</svg>
+<figcaption><b>그림 K17-3</b> Nessus의 구성. 관리자는 웹 UI로 스캐너에 정책과 대상을 주고, 스캐너가 대상에 직접 접속해 점검한 뒤 보고서를 만든다. 대상에는 에이전트(Agent)를 설치하지 않는 것이 기본이다(별도의 에이전트 방식도 있다).</figcaption>
+</figure>
+
+<pre><code># systemctl start nessusd
+# systemctl status nessusd
+● nessusd.service - The Nessus Vulnerability Scanner
+     Active: active (running) since Mon 2026-12-07 09:00:12 KST
+# /opt/nessus/sbin/nessuscli fetch --register XXXX-XXXX-XXXX-XXXX
+# /opt/nessus/sbin/nessuscli update --plugins-only
+(브라우저) https://192.0.2.5:8834/</code></pre>
+<ul>
+<li>1~3행: 스캐너 데몬 이름은 <code>nessusd</code>다. 리눅스 설치 경로는 <code>/opt/nessus/</code>.</li>
+<li>4행: 활성화 코드로 제품을 등록한다. 무료판(Nessus Essentials)은 점검할 수 있는 IP 수가 제한된다.</li>
+<li>5행: 플러그인만 갱신한다. 인터넷에 붙지 않는 망에서는 플러그인 묶음 파일을 받아 오프라인으로 넣는다.</li>
+<li>6행: 관리 화면은 TCP(Transmission Control Protocol) 8834번 포트의 HTTPS(HTTP over TLS) 웹 UI다. 스캐너 자체도 관리 접속 출발지를 제한해야 하는 중요 자산이다(자격 증명을 보관하므로).</li>
+</ul>
+
+<h3>스캔이 진행되는 단계</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 210" role="img" aria-labelledby="k17f4t" xmlns="http://www.w3.org/2000/svg"><title id="k17f4t">취약점 스캔 단계</title><defs><marker id="k17a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="20" width="128" height="56" rx="6" class="bx-plain"/><text x="74" y="44" class="t-c t-b">① 호스트 발견</text><text x="74" y="64" class="t-c t-s">ICMP·TCP·ARP</text>
+<rect x="155" y="20" width="128" height="56" rx="6" class="bx-plain"/><text x="219" y="44" class="t-c t-b">② 포트 스캔</text><text x="219" y="64" class="t-c t-s">SYN 스캔 등</text>
+<rect x="300" y="20" width="128" height="56" rx="6" class="bx-plain"/><text x="364" y="44" class="t-c t-b">③ 서비스 식별</text><text x="364" y="64" class="t-c t-s">배너·응답 특성</text>
+<rect x="445" y="20" width="128" height="56" rx="6" class="bx-proc"/><text x="509" y="44" class="t-c t-b">④ 플러그인 판정</text><text x="509" y="64" class="t-c t-s">버전·응답·로컬</text>
+<rect x="590" y="20" width="120" height="56" rx="6" class="bx-key"/><text x="650" y="44" class="t-c t-b">⑤ 보고</text><text x="650" y="64" class="t-c t-s">위험도별 정렬</text>
+<path d="M138 48 L153 48" class="ln" marker-end="url(#k17a4)"/>
+<path d="M283 48 L298 48" class="ln" marker-end="url(#k17a4)"/>
+<path d="M428 48 L443 48" class="ln" marker-end="url(#k17a4)"/>
+<path d="M573 48 L588 48" class="ln" marker-end="url(#k17a4)"/>
+<rect x="10" y="96" width="128" height="74" rx="6" class="bx"/><text x="74" y="118" class="t-c t-s t-m">192.0.2.10</text><text x="74" y="136" class="t-c t-s">응답 있음</text><text x="74" y="154" class="t-c t-s">→ 살아 있음</text>
+<rect x="155" y="96" width="128" height="74" rx="6" class="bx"/><text x="219" y="118" class="t-c t-s t-m">21/tcp 22/tcp</text><text x="219" y="136" class="t-c t-s t-m">80/tcp 161/udp</text><text x="219" y="154" class="t-c t-s">열림</text>
+<rect x="300" y="96" width="128" height="74" rx="6" class="bx"/><text x="364" y="118" class="t-c t-s t-m">vsftpd 3.0.3</text><text x="364" y="136" class="t-c t-s t-m">OpenSSH 7.4</text><text x="364" y="154" class="t-c t-s t-m">Apache 2.4.6</text>
+<rect x="445" y="96" width="128" height="74" rx="6" class="bx-cipher"/><text x="509" y="118" class="t-c t-s">익명 FTP 허용</text><text x="509" y="136" class="t-c t-s">SNMP public</text><text x="509" y="154" class="t-c t-s">TRACE 허용</text>
+<rect x="590" y="96" width="120" height="74" rx="6" class="bx"/><text x="650" y="118" class="t-c t-s">High 1</text><text x="650" y="136" class="t-c t-s">Medium 2</text><text x="650" y="154" class="t-c t-s">Info 다수</text>
+<text x="360" y="196" class="t-c t-s">앞 단계의 결과가 뒤 단계의 입력이다. 포트를 못 찾으면 그 서비스의 플러그인은 아예 실행되지 않는다(미탐의 흔한 원인).</text>
+</svg>
+<figcaption><b>그림 K17-4</b> 네트워크 취약점 스캔의 단계(단순화, 값은 예시). ④에서 플러그인은 버전 비교, 실제 요청에 대한 응답 확인, 로그인해서 읽은 패키지 목록 비교 가운데 하나 이상으로 판정한다.</figcaption>
+</figure>
+
+<h3>스캔 정책에서 정하는 것</h3>
+<p>Nessus의 설정은 텍스트 파일이 아니라 웹 UI의 <strong>스캔 정책(Scan Policy)</strong>과 템플릿으로 정한다. 시험에는 항목 이름보다 "무엇을 정해야 하는가"가 나온다.</p>
+<div class="tbl-wrap"><table>
+<thead><tr><th>설정</th><th>정하는 것</th><th>실무 판단</th></tr></thead>
+<tbody>
+<tr><td>대상(Targets)</td><td>IP·대역·호스트 이름</td><td>승인받은 범위만. 운영망은 점검 시간대를 합의한다.</td></tr>
+<tr><td>템플릿</td><td>기본 네트워크 스캔, 고급 스캔, 패치 감사(인증), 웹 애플리케이션 점검, 정책 준수 감사 등</td><td>목적에 맞는 것을 고른다. 정책 준수 감사는 설정 기준(예: 하드닝 기준)과 비교한다.</td></tr>
+<tr><td>포트 범위·스캐너</td><td>어떤 포트를 어떤 방식으로 볼지</td><td>기본 범위 밖에서 도는 서비스는 놓친다. 필요하면 전체 포트.</td></tr>
+<tr><td>자격 증명(Credentials)</td><td>SSH(Secure Shell) 계정·키, 윈도우 SMB(Server Message Block) 계정</td><td>인증 점검(Credentialed Scan)을 하면 설치된 패치를 직접 확인해 정확도가 크게 오른다.</td></tr>
+<tr><td>안전 점검(Safe Checks)</td><td>서비스를 죽일 수 있는 위험한 플러그인을 뺄지</td><td>운영 서버는 켠다. 끄면 DoS(Denial of Service) 유형 점검까지 실제로 시도한다.</td></tr>
+<tr><td>일정·알림</td><td>정기 실행, 결과 메일</td><td>패치 주기에 맞춰 정기 실행하고 이전 결과와 비교한다.</td></tr>
+</tbody></table></div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 240" role="img" aria-labelledby="k17f5t" xmlns="http://www.w3.org/2000/svg"><title id="k17f5t">비인증 점검과 인증 점검</title><defs><marker id="k17a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="8" width="345" height="224" rx="8" class="bx"/>
+<rect x="365" y="8" width="345" height="224" rx="8" class="bx"/>
+<text x="182" y="30" class="t-c t-b">비인증 점검: 밖에서 본다</text>
+<text x="537" y="30" class="t-c t-b">인증 점검: 안에 들어가 본다</text>
+<rect x="25" y="48" width="110" height="40" rx="5" class="bx-proc"/><text x="80" y="73" class="t-c t-s">스캐너</text>
+<rect x="230" y="48" width="110" height="40" rx="5" class="bx-plain"/><text x="285" y="73" class="t-c t-s">sshd</text>
+<path d="M135 60 L228 60" class="ln" marker-end="url(#k17a5)"/>
+<path d="M230 78 L137 78" class="ln" marker-end="url(#k17a5)"/>
+<text x="182" y="104" class="t-c t-s t-m">SSH-2.0-OpenSSH_7.4</text>
+<rect x="25" y="118" width="315" height="40" rx="5" class="bx-note"/><text x="182" y="143" class="t-c t-s">배너의 버전 7.4 &lt; 취약점 수정 버전 → "취약"</text>
+<rect x="25" y="170" width="315" height="48" rx="5" class="bx-cipher"/><text x="182" y="190" class="t-c t-s">추정이다. 배포판이 수정을 이식했으면 오탐,</text><text x="182" y="208" class="t-c t-s">배너를 숨기거나 바꿨으면 미탐</text>
+<rect x="380" y="48" width="110" height="40" rx="5" class="bx-proc"/><text x="435" y="73" class="t-c t-s">스캐너</text>
+<rect x="585" y="48" width="110" height="40" rx="5" class="bx-plain"/><text x="640" y="73" class="t-c t-s">대상 셸</text>
+<path d="M490 60 L583 60" class="ln" marker-end="url(#k17a5)"/>
+<path d="M585 78 L492 78" class="ln" marker-end="url(#k17a5)"/>
+<text x="537" y="104" class="t-c t-s t-m">rpm -qa · 레지스트리</text>
+<rect x="380" y="118" width="315" height="40" rx="5" class="bx-note"/><text x="537" y="143" class="t-c t-s">설치된 패키지·패치 목록 ↔ 권고문의 수정 판</text>
+<rect x="380" y="170" width="315" height="48" rx="5" class="bx-proc"/><text x="537" y="190" class="t-c t-s">정확하다. 밖에 안 보이는 로컬 취약점</text><text x="537" y="208" class="t-c t-s">(커널·라이브러리·브라우저)까지 찾는다</text>
+</svg>
+<figcaption><b>그림 K17-5</b> 비인증 점검과 인증 점검. 인증 점검에 쓰는 계정은 점검 전용으로 만들고 권한·접속 출발지를 제한한다. 이 계정의 자격 증명이 새면 스캐너가 공격 도구가 된다.</figcaption>
+</figure>
+
+<h3>결과 읽기: 위험도와 보고서 필드</h3>
+<p>Nessus는 항목마다 CVSS(Common Vulnerability Scoring System) 기본 점수를 붙이고, 점수 구간으로 위험도(Severity)를 정한다. 구간은 CVSS 명세의 정성 등급을 따른다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 150" role="img" aria-labelledby="k17f6t" xmlns="http://www.w3.org/2000/svg"><title id="k17f6t">CVSS 점수와 위험도 구간</title>
+<path d="M40 70 L680 70" class="ln-thin"/>
+<rect x="40" y="40" width="12" height="30" class="bx-plain"/>
+<rect x="52" y="40" width="244" height="30" class="bx-proc"/>
+<rect x="296" y="40" width="192" height="30" class="bx-key"/>
+<rect x="488" y="40" width="128" height="30" class="bx-cipher"/>
+<rect x="616" y="40" width="64" height="30" class="bx-cipher"/>
+<text x="46" y="32" class="t-c t-s">Info</text>
+<text x="174" y="60" class="t-c t-s t-b">Low 0.1~3.9</text>
+<text x="392" y="60" class="t-c t-s t-b">Medium 4.0~6.9</text>
+<text x="552" y="60" class="t-c t-s t-b">High 7.0~8.9</text>
+<text x="648" y="60" class="t-c t-s t-b">Critical</text>
+<text x="40" y="90" class="t-c t-s">0</text><text x="296" y="90" class="t-c t-s">4.0</text><text x="488" y="90" class="t-c t-s">7.0</text><text x="616" y="90" class="t-c t-s">9.0</text><text x="680" y="90" class="t-c t-s">10.0</text>
+<text x="360" y="120" class="t-c t-s">Info(0점)는 취약점이 아니라 수집 정보다: 열린 포트, 서비스 버전, OS 추정, 스캔 정보</text>
+<text x="360" y="140" class="t-c t-s">Critical = 9.0~10.0</text>
+</svg>
+<figcaption><b>그림 K17-6</b> CVSS 점수(0~10)와 위험도 구간. 막대 길이는 점수 폭에 비례한다(Info는 0점 하나라 보이도록 폭을 조금 줬다). 조치 순서는 위험도가 기본이지만, 외부 노출 여부와 실제 공격 코드 유무로 다시 조정한다.</figcaption>
+</figure>
+
+<p>보고서는 웹 화면 외에 <code>.nessus</code>(XML), CSV, HTML 등으로 내보낸다. CSV는 한 줄이 "호스트 × 포트 × 플러그인" 하나다. 다음은 웹 서버 한 대의 결과 일부를 CSV로 내보낸 형태다(열 일부만 남겼고, 위험도는 예시).</p>
+
+<pre><code>"Plugin ID","Risk","Host","Protocol","Port","Name","Solution"
+"41028","High","192.0.2.10","udp","161","SNMP Agent Default Community Name (public)","Disable the SNMP service ... or change the default community string."
+"10079","Medium","192.0.2.10","tcp","21","Anonymous FTP Enabled","Disable anonymous FTP if it is not required."
+"11213","Medium","192.0.2.10","tcp","80","HTTP TRACE / TRACK Methods Allowed","Disable these HTTP methods."
+"10107","None","192.0.2.10","tcp","80","HTTP Server Type and Version","n/a"
+"19506","None","192.0.2.10","tcp","0","Nessus Scan Information","n/a"</code></pre>
+<ul>
+<li>1행(머리): Plugin ID는 플러그인 고유 번호다. 같은 취약점을 다른 날 다시 점검해 비교할 때 이 번호로 맞춘다. 실제 내보내기에는 관련 CVE(Common Vulnerabilities and Exposures) 번호, CVSS 점수, 개요(Synopsis), 설명, 근거가 된 응답(Plugin Output) 열도 있다. 여기서는 판정에 필요한 열만 남겼다.</li>
+<li>2행: UDP(User Datagram Protocol) 161번 SNMP(Simple Network Management Protocol)가 기본 커뮤니티 스트링(Community String) <code>public</code>으로 응답한다. 장비 정보가 그대로 새므로 High로 다룬다. 조치는 SNMP 중지 또는 커뮤니티 스트링 변경과 접근 제한, 가능하면 SNMPv3(<a href="k10-app-protocols.html">K10</a>).</li>
+<li>3행: TCP 21번 FTP가 익명 로그인을 허용한다. 필요 없으면 끈다(<code>anonymous_enable=NO</code>).</li>
+<li>4행: 웹 서버가 TRACE 메서드를 받는다. 교차 사이트 추적(XST, Cross-Site Tracing)에 쓰일 수 있어 끈다(<code>TraceEnable Off</code>, <a href="k12-web-server-sec.html#s3">K12 3절</a>).</li>
+<li>5~6행: Risk가 None인 정보 항목이다. 서버 배너와 스캔 자체의 정보(스캐너 판, 인증 성공 여부 등)가 들어 있다. "인증 점검이 실제로 로그인에 성공했는가"는 이런 정보 항목에서 확인한다. 로그인에 실패했는데 결과가 깨끗하면 깨끗한 것이 아니라 못 본 것이다.</li>
+</ul>
+
+<h3>오탐과 미탐</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 220" role="img" aria-labelledby="k17f7t" xmlns="http://www.w3.org/2000/svg"><title id="k17f7t">백포트 패치로 생기는 오탐</title><defs><marker id="k17a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k17a7b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="20" width="200" height="56" rx="6" class="bx-plain"/><text x="110" y="44" class="t-c t-s">배너</text><text x="110" y="64" class="t-c t-s t-m">Apache/2.4.37 (Red Hat)</text>
+<rect x="260" y="20" width="200" height="56" rx="6" class="bx-proc"/><text x="360" y="44" class="t-c t-s">플러그인 규칙</text><text x="360" y="64" class="t-c t-s">2.4.52 미만이면 취약</text>
+<rect x="510" y="20" width="200" height="56" rx="6" class="bx-cipher"/><text x="610" y="44" class="t-c t-s t-b">보고: 취약(High)</text><text x="610" y="64" class="t-c t-s">2.4.37 &lt; 2.4.52</text>
+<path d="M210 48 L258 48" class="ln" marker-end="url(#k17a7)"/>
+<path d="M460 48 L508 48" class="ln-bad" marker-end="url(#k17a7b)"/>
+<rect x="10" y="110" width="450" height="56" rx="6" class="bx-key"/><text x="235" y="134" class="t-c t-s">실제: 배포판이 2.4.52의 수정 코드를 2.4.37 패키지에 이식(백포트)</text><text x="235" y="154" class="t-c t-s t-m">rpm -q --changelog httpd | grep CVE-2021-44790</text>
+<rect x="510" y="110" width="200" height="56" rx="6" class="bx-proc"/><text x="610" y="134" class="t-c t-s t-b">판정: 오탐</text><text x="610" y="154" class="t-c t-s">증적을 붙여 예외 처리</text>
+<path d="M460 138 L508 138" class="ln" marker-end="url(#k17a7)"/>
+<text x="360" y="198" class="t-c t-s">버전 번호는 그대로인데 취약점은 고쳐져 있다. 인증 점검은 패키지 판(release)까지 보고 판정하므로 이런 오탐이 줄어든다.</text>
+</svg>
+<figcaption><b>그림 K17-7</b> 백포트(Backport) 패치로 생기는 오탐. CVE-2021-44790은 Apache(Apache HTTP Server) 2.4.52에서 고친 mod_lua 취약점이다. 배포판 패키지의 변경 기록으로 수정 여부를 확인한다.</figcaption>
+</figure>
+
+<div class="tbl-wrap"><table>
+<thead><tr><th>구분</th><th>흔한 원인</th><th>대응</th></tr></thead>
+<tbody>
+<tr><td>오탐(없는데 있다고 함)</td><td>배너 버전만 보고 판정, 백포트 패치, 다른 서비스를 잘못 식별, 모든 경로에 200을 주는 서버</td><td>인증 점검으로 재확인, 패키지 변경 기록·설정으로 증적 확보 후 예외 등록</td></tr>
+<tr><td>미탐(있는데 못 찾음)</td><td>플러그인이 아직 없음(제로데이[Zero-day]), 포트 범위 밖 서비스, 방화벽(Firewall)·IPS가 스캔 차단, 인증 실패, Safe Checks로 빠진 점검</td><td>포트 범위 확대, 스캐너 출발지 예외 허용(점검 기간만), 인증 성공 여부 확인, 다른 도구로 교차 확인</td></tr>
+</tbody></table></div>
+
+<div class="deep"><strong>심화 — CVSS 기본 점수는 "급한 정도"가 아니다</strong>
+<p>CVSS 기본 점수(Base Score)는 취약점 자체의 성질만 본다. 네트워크로 닿는가, 인증이 필요한가, 사용자 동작이 필요한가, 기밀성(Confidentiality)·무결성·가용성(Availability)에 얼마나 영향을 주는가. 실제 공격 코드가 돌고 있는지(위협)와 이 서버가 인터넷에 열려 있는지(환경)는 기본 점수에 들어가지 않는다. 그래서 같은 9.8점이라도 내부망 시험 서버의 것과 인터넷에 열린 결제 서버의 것은 조치 순서가 다르다. CVSS에는 위협·환경 지표로 점수를 고치는 방법이 따로 있고, Tenable은 공격 동향을 반영한 자체 우선순위 지표 VPR(Vulnerability Priority Rating)을 함께 보여 준다. 시험 답안에서는 "위험도 순으로 조치하되 자산 중요도와 노출 여부를 함께 고려한다"고 쓰면 된다.</p>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>Nessus는 취약점 스캐너, Nmap은 포트 스캐너다. Nessus도 포트 스캔(Port Scan)을 하지만 그것은 판정을 위한 앞 단계다.</li>
+<li>Info 항목은 취약점이 아니다. "Critical 0, High 0"이면 일단 양호지만, 인증 실패나 대상 응답 없음 때문에 0일 수 있으므로 스캔 정보 항목을 확인한다.</li>
+<li>취약점 스캐너의 결과는 "가능성"이다. 보고서를 그대로 옮기지 말고 오탐을 걸러 낸 뒤 조치 계획을 세운다.</li>
+</ul>
+</div>
+
+<div class="tip"><strong>답안 쓰는 법</strong>
+서술형 "인증 점검이 비인증 점검보다 정확한 이유": ① 비인증은 배너·응답으로 버전을 추정한다 ② 인증은 대상에 로그인해 설치된 패키지·패치 목록을 직접 읽는다 ③ 따라서 백포트 오탐이 줄고 밖에서 안 보이는 로컬 취약점도 찾는다 ④ 점검 계정은 전용으로 만들고 권한을 최소화한다.
+</div>
+
+<!-- ====================================================== 3 -->
+<h2 id="s3">3. Nikto: 웹 서버 스캐너</h2>
+
+<p><strong>정의.</strong> Nikto는 웹 서버에 미리 정해 둔 수천 개의 경로·파일·메서드 요청을 보내고 응답을 판정해, 기본 설치 파일, 위험한 CGI·관리 페이지, 옛 버전, 설정 오류를 찾는 오픈소스 웹 서버 스캐너다. Perl로 작성되었고 HTTP 처리 라이브러리로 LibWhisker를 쓴다.</p>
+
+<div class="motive"><strong>왜 등장했나</strong>
+웹 서버 침해의 상당수는 코드의 깊은 결함이 아니라 "지워야 할 것을 안 지운" 데서 시작한다. 설치 때 따라온 예제 파일, 열어 둔 상태 페이지, 백업 파일, 켜 둔 TRACE 메서드. 이런 것은 이름이 정해져 있으므로 목록을 만들어 하나씩 요청해 보면 된다. Nikto는 이 목록과 판정 조건을 데이터베이스로 묶었다. 남은 한계: 목록에 있는 이름만 찾는다. 애플리케이션 고유의 로직 취약점(인증 우회[Authentication Bypass], 업무 흐름 조작)은 찾지 못하고, 요청을 수천 번 보내므로 은밀하지 않다.
+</div>
+
+<h3>명령</h3>
+<pre><code>$ nikto -h 192.0.2.10                             # 80번 포트 점검
+$ nikto -h 192.0.2.10 -p 80,8080                  # 여러 포트
+$ nikto -h 192.0.2.10 -p 443 -ssl                 # HTTPS만
+$ nikto -h http://www.example.com/                # URL로 지정
+$ nikto -h 192.0.2.10 -Tuning 1234b               # 점검 범주 선택
+$ nikto -h 192.0.2.10 -o web01.html -Format htm   # 보고서 파일
+$ nikto -h 192.0.2.10 -id admin:Adm1n!pw          # HTTP 기본 인증 계정
+$ nikto -h 192.0.2.10 -evasion 1                  # IDS 회피용 URI 인코딩</code></pre>
+<ul>
+<li><code>-h</code>(-host): 대상. IP, 호스트 이름, URL, 대상 목록 파일을 받는다. <code>-p</code>(-port)를 주지 않으면 80번이다.</li>
+<li><code>-ssl</code>: 지정한 포트를 HTTPS로만 시험한다. 반대는 <code>-nossl</code>.</li>
+<li><code>-o</code>(-output)와 <code>-Format</code>: 결과 파일과 형식(csv, htm, txt, xml 등). 형식을 생략하면 파일 확장자로 정한다.</li>
+<li><code>-id</code>: HTTP 기본 인증이 걸린 영역을 점검할 때 "아이디:패스워드".</li>
+<li><code>-evasion</code>: LibWhisker의 IDS 회피 기법(1 무작위 URI 인코딩, 2 디렉터리 자기 참조 <code>/./</code>, 3 URL 조기 종료, 4 긴 무작위 문자열 앞붙임, 5 가짜 파라미터, 6 TAB을 구분자로, 7 URL 대소문자 바꾸기, 8 윈도우 구분자 <code>\</code>).</li>
+</ul>
+
+<div class="tbl-wrap"><table>
+<thead><tr><th><code>-Tuning</code> 값</th><th>점검 범주</th><th>값</th><th>점검 범주</th></tr></thead>
+<tbody>
+<tr><td class="c">0</td><td>파일 업로드</td><td class="c">7</td><td>원격 파일 열람(서버 전체)</td></tr>
+<tr><td class="c">1</td><td>흥미로운 파일 / 로그에서 본 경로</td><td class="c">8</td><td>명령 실행 / 원격 셸</td></tr>
+<tr><td class="c">2</td><td>설정 오류 / 기본 파일</td><td class="c">9</td><td>SQL 인젝션(SQL Injection)</td></tr>
+<tr><td class="c">3</td><td>정보 노출</td><td class="c">a</td><td>인증 우회</td></tr>
+<tr><td class="c">4</td><td>인젝션(XSS·스크립트·HTML)</td><td class="c">b</td><td>소프트웨어 식별</td></tr>
+<tr><td class="c">5</td><td>원격 파일 열람(웹 루트 안)</td><td class="c">c</td><td>원격 소스 포함</td></tr>
+<tr><td class="c">6</td><td>서비스 거부</td><td class="c">x</td><td>뒤에 오는 범주를 <em>제외</em>(역선택)</td></tr>
+</tbody></table></div>
+<p>예: <code>-Tuning x6</code>은 "서비스 거부만 빼고 전부"다. 운영 서버 점검에서 쓰는 조합이다.</p>
+
+<h3>결과 읽기</h3>
+<pre><code>- Nikto v2.5.0
+---------------------------------------------------------------------------
++ Target IP:          192.0.2.10
++ Target Hostname:    192.0.2.10
++ Target Port:        80
++ Start Time:         2026-12-07 14:20:01 (GMT9)
+---------------------------------------------------------------------------
++ Server: Apache/2.4.29 (Ubuntu)
++ /: The anti-clickjacking X-Frame-Options header is not present.
++ /: The X-Content-Type-Options header is not set.
++ Apache/2.4.29 appears to be outdated (current is at least Apache/2.4.54).
++ OPTIONS: Allowed HTTP Methods: GET, POST, OPTIONS, HEAD, TRACE .
++ /: HTTP TRACE method is active, suggesting the host is vulnerable to XST
++ /backup/: Directory indexing found.
++ /icons/README: Apache default file found.
++ /server-status: This reveals Apache information.
++ 8102 requests: 0 error(s) and 8 item(s) reported on remote host
++ End Time:           2026-12-07 14:21:13 (GMT9) (72 seconds)
+---------------------------------------------------------------------------
++ 1 host(s) tested</code></pre>
+<p>실제 출력은 발견 항목 줄 끝에 참고 URL(<code>See: …</code>)이 붙는다. 예전 판(2.1.x)은 줄 앞에 <code>OSVDB-3233:</code> 같은 취약점 DB 번호를 붙였다. 줄 단위로 읽으면 이렇다.</p>
+<ul>
+<li>2~6행: 대상과 시작 시각. 웹 로그에서 이 시각 전후를 찾으면 스캔 흔적이 나온다.</li>
+<li>8행: <code>Server</code> 응답 헤더의 배너. 제품·버전·OS가 그대로 보인다 → 배너 최소화(<code>ServerTokens Prod</code>, <code>ServerSignature Off</code>).</li>
+<li>9~10행: 보안 헤더(Security Header)가 없다. 클릭재킹(Clickjacking) 방지 헤더 <code>X-Frame-Options</code>(또는 CSP[Content Security Policy]의 <code>frame-ancestors</code>)와 MIME(Multipurpose Internet Mail Extensions) 형식 추측을 막는 <code>X-Content-Type-Options: nosniff</code>를 추가한다.</li>
+<li>11행: 배너 버전이 Nikto DB의 최신 버전보다 낮다. 버전 비교이므로 백포트 오탐 가능성을 확인한다(2절).</li>
+<li>12~13행: OPTIONS 응답에 TRACE가 있고, 실제로 TRACE 요청이 반사된다 → <code>TraceEnable Off</code>.</li>
+<li>14행: <code>/backup/</code>에서 디렉터리 리스팅(Directory Listing)이 된다. 백업 디렉터리라 더 위험하다 → <code>Options -Indexes</code>, 백업 파일은 웹 루트 밖으로.</li>
+<li>15행: Apache 기본 아이콘 디렉터리의 README. 위험 자체는 낮지만 "기본 설치 그대로"라는 신호다 → <code>/icons/</code> 별칭 제거나 접근 제한.</li>
+<li>16행: mod_status 상태 페이지가 열려 있다. 접속 중인 클라이언트 IP와 요청 URL이 노출된다 → 모듈 비활성화나 <code>Require ip</code>로 관리 대역만 허용.</li>
+<li>17행: 요청 수, 오류 수, 발견 항목 수. 항목 8개가 곧 취약점 8개는 아니다. 하나씩 확인해 판정한다.</li>
+</ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 260" role="img" aria-labelledby="k17f8t" xmlns="http://www.w3.org/2000/svg"><title id="k17f8t">Nikto의 판정 흐름</title><defs><marker id="k17a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="10" width="700" height="44" rx="6" class="bx-note"/>
+<text x="20" y="28" class="t-s">DB 한 줄(db_tests, 2.1.x 형식): 시험 번호, 취약점 DB 번호, Tuning 범주, 경로, 메서드, 일치 문자열 … 보고 문구</text>
+<text x="20" y="46" class="t-s t-m">"003584","3233","b","/icons/README","GET","Public Domain Icons", …</text>
+<rect x="10" y="80" width="150" height="54" rx="6" class="bx-proc"/><text x="85" y="103" class="t-c t-s">0. 오류 응답 학습</text><text x="85" y="121" class="t-c t-s">없는 파일 요청</text>
+<rect x="190" y="80" width="150" height="54" rx="6" class="bx-plain"/><text x="265" y="103" class="t-c t-s">1. 요청</text><text x="265" y="121" class="t-c t-s t-m">GET /icons/README</text>
+<rect x="370" y="80" width="150" height="54" rx="6" class="bx-plain"/><text x="445" y="103" class="t-c t-s">2. 응답</text><text x="445" y="121" class="t-c t-s">200 + 본문</text>
+<rect x="550" y="80" width="160" height="54" rx="6" class="bx-key"/><text x="630" y="103" class="t-c t-s">3. 판정</text><text x="630" y="121" class="t-c t-s">일치 문자열이 있나</text>
+<path d="M160 107 L188 107" class="ln" marker-end="url(#k17a8)"/>
+<path d="M340 107 L368 107" class="ln" marker-end="url(#k17a8)"/>
+<path d="M520 107 L548 107" class="ln" marker-end="url(#k17a8)"/>
+<rect x="400" y="168" width="150" height="46" rx="6" class="bx-cipher"/><text x="475" y="196" class="t-c t-s">있다 → + 줄로 보고</text>
+<rect x="570" y="168" width="140" height="46" rx="6" class="bx"/><text x="640" y="196" class="t-c t-s">없다 → 다음 시험</text>
+<path d="M610 134 L520 166" class="ln" marker-end="url(#k17a8)"/>
+<path d="M640 134 L640 166" class="ln" marker-end="url(#k17a8)"/>
+<rect x="10" y="168" width="360" height="74" rx="6" class="bx"/>
+<text x="190" y="190" class="t-c t-s">0단계가 필요한 이유: 어떤 서버는 없는 경로에도</text>
+<text x="190" y="208" class="t-c t-s">200과 "페이지 없음" 화면을 준다. 오류 응답의 모양을</text>
+<text x="190" y="226" class="t-c t-s">먼저 익혀 두지 않으면 모든 시험이 "발견"이 된다(오탐)</text>
+</svg>
+<figcaption><b>그림 K17-8</b> Nikto의 판정 흐름(단순화). DB의 각 줄이 "어디에 무엇을 요청하고, 응답에 무엇이 있으면 발견으로 볼지"를 정하고, 줄 끝에 보고 문구("Apache default file found.")가 있다. <code>-no404</code>는 0단계를 끄는 옵션으로, 요청 수는 줄지만 오탐이 늘어난다.</figcaption>
+</figure>
+
+<h3>Nikto가 남기는 흔적</h3>
+<p>Nikto는 은밀하게 동작하지 않는다. 짧은 시간에 존재하지 않는 경로를 대량으로 요청하고, 기본 User-Agent에 자기 이름을 넣는다. 그래서 점검하는 쪽에서는 웹 로그로 스캔 시간대를 확인할 수 있고, 방어하는 쪽에서는 스캔을 쉽게 알아본다.</p>
+<pre><code>192.0.2.140 - - [07/Dec/2026:14:20:03 +0900] "GET /icons/README HTTP/1.1" 200 5108 "-" "Mozilla/5.00 (Nikto/2.5.0) (Evasions:None) (Test:003584)"
+192.0.2.140 - - [07/Dec/2026:14:20:03 +0900] "GET /admin.php.bak HTTP/1.1" 404 196 "-" "Mozilla/5.00 (Nikto/2.5.0) (Evasions:None) (Test:000127)"
+192.0.2.140 - - [07/Dec/2026:14:20:03 +0900] "TRACE / HTTP/1.1" 200 245 "-" "Mozilla/5.00 (Nikto/2.5.0) (Evasions:None) (Test:000371)"
+192.0.2.140 - - [07/Dec/2026:14:20:04 +0900] "GET /server-status HTTP/1.1" 200 4021 "-" "Mozilla/5.00 (Nikto/2.5.0) (Evasions:None) (Test:001246)"</code></pre>
+<ul>
+<li>User-Agent의 <code>Nikto/2.5.0</code>: 도구와 판. <code>Evasions:None</code>은 회피 기법을 쓰지 않았다는 뜻이고, <code>Test:</code> 뒤 번호는 DB의 시험 번호다(번호는 예시).</li>
+<li>같은 초에 서로 다른 경로를 여러 개 요청하고 대부분 404다. 사람의 탐색이 아니라 자동 스캔이다. 판정 기준은 <a href="k12-web-server-sec.html#s8">K12 8절</a>.</li>
+<li>200이 난 줄(README, TRACE, server-status)이 Nikto 보고서의 발견 항목과 짝이 맞는다. 공격자가 돌린 스캔이었다면 200 응답 경로가 다음 공격의 출발점이 된다.</li>
+</ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 200" role="img" aria-labelledby="k17f9t" xmlns="http://www.w3.org/2000/svg"><title id="k17f9t">Nikto 결과와 웹 서버 조치의 대응</title><defs><marker id="k17a9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="160" y="22" class="t-c t-b">Nikto 발견 항목</text><text x="560" y="22" class="t-c t-b">Apache 조치</text>
+<rect x="10" y="32" width="300" height="28" rx="5" class="bx-cipher"/><text x="20" y="51" class="t-s">Server: Apache/2.4.29 (Ubuntu)</text>
+<rect x="10" y="66" width="300" height="28" rx="5" class="bx-cipher"/><text x="20" y="85" class="t-s">HTTP TRACE method is active</text>
+<rect x="10" y="100" width="300" height="28" rx="5" class="bx-cipher"/><text x="20" y="119" class="t-s">/backup/: Directory indexing found</text>
+<rect x="10" y="134" width="300" height="28" rx="5" class="bx-cipher"/><text x="20" y="153" class="t-s">/server-status: reveals Apache info</text>
+<rect x="10" y="168" width="300" height="28" rx="5" class="bx-cipher"/><text x="20" y="187" class="t-s">X-Frame-Options header is not present</text>
+<rect x="410" y="32" width="300" height="28" rx="5" class="bx-proc"/><text x="420" y="51" class="t-s t-m">ServerTokens Prod / ServerSignature Off</text>
+<rect x="410" y="66" width="300" height="28" rx="5" class="bx-proc"/><text x="420" y="85" class="t-s t-m">TraceEnable Off</text>
+<rect x="410" y="100" width="300" height="28" rx="5" class="bx-proc"/><text x="420" y="119" class="t-s t-m">Options -Indexes</text>
+<rect x="410" y="134" width="300" height="28" rx="5" class="bx-proc"/><text x="420" y="153" class="t-s t-m">mod_status 끄기 또는 Require ip</text>
+<rect x="410" y="168" width="300" height="28" rx="5" class="bx-proc"/><text x="420" y="187" class="t-s t-m">Header always set X-Frame-Options</text>
+<path d="M310 46 L408 46" class="ln" marker-end="url(#k17a9)"/>
+<path d="M310 80 L408 80" class="ln" marker-end="url(#k17a9)"/>
+<path d="M310 114 L408 114" class="ln" marker-end="url(#k17a9)"/>
+<path d="M310 148 L408 148" class="ln" marker-end="url(#k17a9)"/>
+<path d="M310 182 L408 182" class="ln" marker-end="url(#k17a9)"/>
+</svg>
+<figcaption><b>그림 K17-9</b> Nikto 발견 항목과 Apache 조치의 짝. 조치한 뒤에는 같은 Nikto 명령을 다시 돌려 항목이 사라졌는지 확인한다. 지시자의 위치와 문법은 <a href="k12-web-server-sec.html#s7">K12 7절</a>.</figcaption>
+</figure>
+
+<div class="deep"><strong>심화 — "없는 페이지"를 판정하는 일이 어려운 이유</strong>
+<p>웹 스캐너의 판정은 결국 "이 경로가 존재하는가"다. HTTP 명세대로라면 없는 자원에는 404가 오지만, 실제 서버는 사용자 친화적인 오류 화면을 200으로 주거나(소프트 404), 모든 경로를 메인 페이지로 302 넘기거나, 로그인 페이지로 돌려보낸다. 상태 코드(Status Code)만 보면 수천 개 시험이 모두 "발견"이 된다. 그래서 Nikto는 시작할 때 일부러 없는 파일 이름을 확장자별로 요청해 그 서버의 "없음" 응답이 어떤 모양인지(상태 코드, 본문 해시, 리다이렉트 위치) 기억하고, 이후 응답이 그 모양과 같으면 없는 것으로 친다. 이 방법도 본문에 시각·요청 경로 같은 바뀌는 값이 섞이면 흔들린다. 스캐너 결과를 사람이 다시 확인해야 하는 근본 이유다.</p>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>Nikto는 웹 <em>서버</em> 스캐너다. 서버 설정·기본 파일·알려진 경로를 본다. 애플리케이션의 업무 로직이나 입력값 처리를 깊이 진단하는 웹 애플리케이션 스캐너와 구분한다.</li>
+<li><code>-evasion</code>은 IDS 시그니처(Signature)를 피하려는 인코딩일 뿐, 요청 수를 줄이거나 로그를 남기지 않게 하지 않는다.</li>
+<li><code>-Tuning</code>에 값을 주면 <em>그 범주만</em> 점검한다. 특정 범주만 빼려면 <code>x</code>를 앞에 둔다.</li>
+</ul>
+</div>
+
+<div class="tip"><strong>답안 쓰는 법</strong>
+로그에 "Nikto"가 보이는 문제의 서술 골격: ① 자동화된 웹 취약점 스캔(정찰[Reconnaissance] 단계)이다 ② 근거: User-Agent, 짧은 시간의 대량 요청, 404 다수 ③ 200 응답을 받은 경로(노출된 파일·페이지)를 우선 조치 ④ 출발지 차단·WAF 규칙과 함께, 승인된 점검이었는지 확인한다.
+</div>
+
+<!-- ====================================================== 4 -->
+<h2 id="s4">4. 무결성 점검의 원리와 기준선</h2>
+
+<p><strong>정의.</strong> 파일 무결성 점검(File Integrity Checking)은 신뢰할 수 있는 시점에 파일의 속성과, 암호학(Cryptology)의 해시함수(Hash Function)로 계산한 해시값을 기준 데이터베이스(Baseline Database)로 저장해 두고, 이후 같은 값을 다시 계산해 기준과 다른 파일을 보고하는 통제다. 기준이 되는 "깨끗한 상태"를 기준선(Baseline)이라고 한다. 원리와 해시가 믿을 만한 이유는 <a href="../../pilgi/vol2-concepts/s17-logs-audit-tools-concept.html#s9">필기 SECTION 17 9절</a>에 있다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="k17f10t" xmlns="http://www.w3.org/2000/svg"><title id="k17f10t">기준선과 점검의 시간 흐름</title><defs><marker id="k17a10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<path d="M20 90 L700 90" class="ln" marker-end="url(#k17a10)"/>
+<circle cx="70" cy="90" r="7" class="bx-plain"/><circle cx="220" cy="90" r="7" class="bx-key"/><circle cx="380" cy="90" r="7" class="bx-cipher"/><circle cx="540" cy="90" r="7" class="bx-proc"/>
+<text x="70" y="30" class="t-c t-b">t0 설치·패치 완료</text><text x="70" y="50" class="t-c t-s">외부 연결 전</text><text x="70" y="68" class="t-c t-s">깨끗한 상태</text>
+<text x="220" y="30" class="t-c t-b">기준 DB 생성</text><text x="220" y="50" class="t-c t-s t-m">--init</text><text x="220" y="68" class="t-c t-s">서명·외부 보관</text>
+<text x="380" y="30" class="t-c t-b t-bad">t1 침입</text><text x="380" y="50" class="t-c t-s">ls 교체</text><text x="380" y="68" class="t-c t-s">touch로 mtime 복원</text>
+<text x="540" y="30" class="t-c t-b">t2 정기 점검</text><text x="540" y="50" class="t-c t-s t-m">--check</text><text x="540" y="68" class="t-c t-s">기준 DB와 비교</text>
+<rect x="430" y="118" width="270" height="62" rx="6" class="bx-cipher"/><text x="565" y="140" class="t-c t-s">보고: /usr/bin/ls 변경</text><text x="565" y="158" class="t-c t-s">해시·크기·inode·ctime 다름</text><text x="565" y="174" class="t-c t-s">mtime은 같음(되돌렸으므로)</text>
+<path d="M540 97 L540 116" class="ln" marker-end="url(#k17a10)"/>
+<rect x="250" y="206" width="210" height="52" rx="6" class="bx-proc"/><text x="355" y="228" class="t-c t-s">승인된 변경(패치)이면</text><text x="355" y="246" class="t-c t-s">기준 DB 갱신(--update)</text>
+<rect x="490" y="206" width="210" height="52" rx="6" class="bx-cipher"/><text x="595" y="228" class="t-c t-s">승인 기록이 없으면</text><text x="595" y="246" class="t-c t-s">침해사고 대응 절차로</text>
+<path d="M520 180 L400 204" class="ln" marker-end="url(#k17a10)"/>
+<path d="M600 180 L600 204" class="ln" marker-end="url(#k17a10)"/>
+<rect x="20" y="118" width="210" height="62" rx="6" class="bx-key"/><text x="125" y="140" class="t-c t-s">기준을 찍을 때 이미</text><text x="125" y="158" class="t-c t-s">감염되어 있었다면</text><text x="125" y="174" class="t-c t-s">악성 파일이 "정상"이 된다</text>
+</svg>
+<figcaption><b>그림 K17-10</b> 기준선과 점검의 시간 흐름. 무결성 점검이 말할 수 있는 것은 "t0 이후에 바뀌었다"뿐이다. 그 변경이 승인된 것인지는 변경 관리(Change Management) 기록과 맞춰 사람이 판단한다.</figcaption>
+</figure>
+
+<p>공격자는 흔적을 지우려고 속성을 되돌린다. 무결성 점검이 여러 속성을 함께 보는 이유는 공격자가 되돌릴 수 있는 것과 없는 것이 다르기 때문이다.</p>
+<div class="tbl-wrap"><table>
+<thead><tr><th>속성</th><th>공격자가 원래대로 되돌릴 수 있나</th><th>점검에서의 의미</th></tr></thead>
+<tbody>
+<tr><td>권한·소유자·그룹</td><td>있다(<code>chmod</code>, <code>chown</code>)</td><td>SetUID 비트가 새로 붙었는지 같은 변화를 잡는다. 단독으로는 약하다.</td></tr>
+<tr><td>mtime·atime</td><td>있다(<code>touch -d</code>, <code>touch -r</code>)</td><td>mtime이 그대로라고 안 바뀐 것이 아니다.</td></tr>
+<tr><td>ctime(inode 변경 시각)</td><td>사실상 없다(시스템 시계를 돌리지 않는 한)</td><td>내용·권한을 바꾸거나 touch를 하는 순간 커널이 현재 시각으로 적는다. 침입 시각의 단서다.</td></tr>
+<tr><td>크기</td><td>맞출 수는 있다(덧붙이기·잘라내기)</td><td>같아도 내용은 다를 수 있다.</td></tr>
+<tr><td>inode 번호</td><td>제자리에 덮어쓰면 유지, 새 파일로 바꿔치기하면 바뀐다</td><td>바뀌었다면 "파일을 통째로 교체"했다는 단서다.</td></tr>
+<tr><td>암호학적 해시</td><td>사실상 없다(제2 역상 저항성[Second Preimage Resistance])</td><td>내용 변경을 결정적으로 잡는다. MD5(Message-Digest Algorithm 5)·CRC-32(Cyclic Redundancy Check)만 쓰지 말고 SHA-2(Secure Hash Algorithm 2) 계열을 쓴다.</td></tr>
+</tbody></table></div>
+
+<div class="deep"><strong>심화 — 무결성 점검의 신뢰 사슬(Chain of Trust)</strong>
+<p>"해시가 같으니 안전하다"는 판단은 세 가지를 믿을 때만 성립한다. 첫째, 기준 DB가 깨끗할 때 만들어졌다. 둘째, 기준 DB가 그 뒤로 바뀌지 않았다. 셋째, 지금 해시를 계산한 점검 프로그램과 그것이 파일을 읽어 온 경로(라이브러리, 커널)가 정직하다. root를 얻은 침입자는 둘째와 셋째를 모두 공격할 수 있다. 기준 DB를 다시 만들거나, 점검 바이너리를 바꾸거나, 커널 모드(Kernel Mode) 루트킷으로 파일 읽기 결과를 속인다.</p>
+<p>그래서 실무 대책은 신뢰 기반을 점검 대상 밖으로 옮기는 방향이다. 기준 DB와 점검 바이너리를 읽기 전용 매체나 별도 서버에 두고, DB에 서명해 바뀌면 드러나게 하고(Tripwire의 사이트 키·로컬 키), 점검 도구 자신도 점검 대상에 넣고(Tripwire 기본 정책의 첫 규칙이 Tripwire 바이너리다), 결정적인 판단은 깨끗한 매체로 부팅하거나 디스크를 다른 시스템에 붙여서 한다.</p>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>기준 DB는 "깨끗한 상태"에서 만든다. 침해가 의심되는 서버에서 처음으로 <code>--init</code>을 하면 악성 파일이 기준이 된다.</li>
+<li>점검 대상 디렉터리 안에 기준 DB를 두고 쓰기 가능하게 두면, 침입자가 DB까지 고쳐 흔적을 지운다.</li>
+<li>패치 뒤 DB를 갱신하지 않으면 정상 변경이 매일 위반으로 쌓이고, 관리자는 보고서를 읽지 않게 된다. 진짜 위반은 그 사이에 묻힌다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 5 -->
+<h2 id="s5">5. Tripwire 실무</h2>
+
+<p><strong>정의.</strong> Tripwire는 정책 파일(Policy File)에 적은 파일·디렉터리마다 지정한 속성을 기준 데이터베이스에 저장하고, 점검 때 현재 값과 비교해 위반을 보고서로 남기는 파일 무결성 점검 도구다. 정책·설정·데이터베이스·보고서를 서명해 두어 공격자가 몰래 고치지 못하게 한 것이 특징이다. 오픈소스판(Open Source Tripwire)과 상용판이 있고, 이 절은 오픈소스판 2.4를 따른다.</p>
+
+<h3>파일과 키</h3>
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="k17f11t" xmlns="http://www.w3.org/2000/svg"><title id="k17f11t">Tripwire 파일과 키</title><defs><marker id="k17a11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="10" width="330" height="44" rx="6" class="bx-key"/><text x="175" y="30" class="t-c t-s t-b t-m">site.key</text><text x="175" y="46" class="t-c t-s">사이트 키: 정책·설정 서명(여러 서버 공유 가능)</text>
+<rect x="380" y="10" width="330" height="44" rx="6" class="bx-key"/><text x="545" y="30" class="t-c t-s t-b t-m">web01-local.key</text><text x="545" y="46" class="t-c t-s">로컬 키: DB·보고서 서명(서버마다 따로)</text>
+<rect x="10" y="80" width="130" height="44" rx="6" class="bx-plain"/><text x="75" y="107" class="t-c t-s t-m">twcfg.txt</text>
+<rect x="10" y="140" width="130" height="44" rx="6" class="bx-plain"/><text x="75" y="167" class="t-c t-s t-m">twpol.txt</text>
+<rect x="160" y="80" width="180" height="104" rx="6" class="bx-proc"/><text x="250" y="118" class="t-c t-s t-m">twadmin</text><text x="250" y="138" class="t-c t-s t-m">--create-cfgfile</text><text x="250" y="156" class="t-c t-s t-m">--create-polfile</text>
+<rect x="380" y="80" width="130" height="44" rx="6" class="bx-key"/><text x="445" y="107" class="t-c t-s t-m">tw.cfg</text>
+<rect x="380" y="140" width="130" height="44" rx="6" class="bx-key"/><text x="445" y="167" class="t-c t-s t-m">tw.pol</text>
+<path d="M140 102 L158 102" class="ln" marker-end="url(#k17a11)"/>
+<path d="M140 162 L158 162" class="ln" marker-end="url(#k17a11)"/>
+<path d="M340 102 L378 102" class="ln" marker-end="url(#k17a11)"/>
+<path d="M340 162 L378 162" class="ln" marker-end="url(#k17a11)"/>
+<path d="M175 54 L250 78" class="ln-dash"/>
+<rect x="560" y="80" width="150" height="104" rx="6" class="bx-proc"/><text x="635" y="112" class="t-c t-s t-m">tripwire</text><text x="635" y="132" class="t-c t-s t-m">--init</text><text x="635" y="152" class="t-c t-s t-m">--check</text>
+<path d="M510 102 L558 112" class="ln" marker-end="url(#k17a11)"/>
+<path d="M510 162 L558 152" class="ln" marker-end="url(#k17a11)"/>
+<path d="M545 54 L620 78" class="ln-dash"/>
+<rect x="380" y="214" width="300" height="34" rx="6" class="bx-key"/><text x="530" y="236" class="t-c t-s t-m">/var/lib/tripwire/web01.twd (기준 DB)</text>
+<rect x="380" y="256" width="300" height="34" rx="6" class="bx-note"/><text x="530" y="278" class="t-c t-s t-m">/var/lib/tripwire/report/web01-날짜.twr</text>
+<path d="M600 184 L600 212" class="ln" marker-end="url(#k17a11)"/>
+<path d="M700 184 L700 273 L682 273" class="ln" marker-end="url(#k17a11)"/>
+<text x="185" y="226" class="t-c t-s">텍스트 원문(twcfg.txt·twpol.txt)은 서명해 만든 뒤</text>
+<text x="185" y="244" class="t-c t-s">서버에 남겨 두지 않는 것이 권장된다(정책이 노출되면</text>
+<text x="185" y="262" class="t-c t-s">무엇을 감시하지 않는지도 드러난다)</text>
+</svg>
+<figcaption><b>그림 K17-11</b> Tripwire의 파일과 키(경로는 데비안 계열 기본값, 호스트 이름 web01). 정책·설정은 사이트 키로, 기준 DB는 로컬 키로 서명된 이진 파일이다. 키 파일의 개인키(Private Key) 부분은 패스프레이즈(Passphrase)로 암호화(Encryption)되어 있어, 변경 작업마다 패스프레이즈를 묻는다.</figcaption>
+</figure>
+
+<h3>설치부터 정기 점검까지</h3>
+<pre><code># twadmin --generate-keys --site-keyfile /etc/tripwire/site.key
+# twadmin --generate-keys --local-keyfile /etc/tripwire/web01-local.key
+# twadmin --create-cfgfile -S /etc/tripwire/site.key /etc/tripwire/twcfg.txt
+# twadmin --create-polfile -S /etc/tripwire/site.key /etc/tripwire/twpol.txt
+# tripwire --init
+Generating the database...
+Wrote database file: /var/lib/tripwire/web01.twd
+# tripwire --check
+# twprint --print-report --twrfile /var/lib/tripwire/report/web01-20261207-060001.twr
+# tripwire --update --twrfile /var/lib/tripwire/report/web01-20261207-060001.twr
+# tripwire --update-policy /etc/tripwire/twpol.txt</code></pre>
+<ul>
+<li>1~2행: 사이트 키와 로컬 키를 만든다(<code>-m G</code>). 각각 패스프레이즈를 정한다.</li>
+<li>3~4행: 텍스트 설정·정책을 사이트 키로 서명해 <code>tw.cfg</code>, <code>tw.pol</code>을 만든다(<code>-m F</code>, <code>-m P</code>).</li>
+<li>5~7행: 기준 DB 생성(<code>-m i</code>). 정책을 읽고 대상 파일의 속성을 수집해 로컬 키로 서명한다.</li>
+<li>8행: 무결성 점검(<code>-m c</code>). 보고서를 화면에 찍고 <code>.twr</code> 파일로 저장한다. 데비안 패키지는 매일 <code>tripwire --check --quiet --email-report</code>를 cron으로 돌린다.</li>
+<li>9행: 저장된 이진 보고서를 사람이 읽을 형태로 출력(<code>twprint -m r</code>). <code>-t 0~4</code>로 상세 수준을 고른다.</li>
+<li>10행: 보고서에서 승인할 변경을 골라 DB에 반영(<code>-m u</code>). 편집기에 투표 상자(ballot box)가 열린다(아래).</li>
+<li>11행: 정책을 바꿀 때(<code>-m p</code>). 새 정책을 적용하기 전에 현재 파일이 기존 DB와 맞는지부터 확인한다.</li>
+</ul>
+
+<h3>정책 파일 읽기</h3>
+<pre><code>SEC_CRIT      = $(IgnoreNone)-SHa ;  # 바뀌면 안 되는 핵심 파일
+SEC_BIN       = $(ReadOnly) ;        # 바뀌면 안 되는 실행 파일
+SEC_CONFIG    = $(Dynamic) ;         # 가끔 바뀌는 설정 파일
+SEC_LOG       = $(Growing) ;         # 커지기만 하는 로그
+SIG_HI        = 100 ;
+
+(
+  rulename = "Critical system boot files",
+  severity = $(SIG_HI)
+)
+{
+  /boot          -&gt; $(SEC_CRIT) ;
+  /lib/modules   -&gt; $(SEC_CRIT) ;
+}
+(
+  rulename = "Other binaries",
+  severity = 66
+)
+{
+  /usr/bin       -&gt; $(SEC_BIN) ;
+  /usr/sbin      -&gt; $(SEC_BIN) ;
+}
+/var/log         -&gt; $(SEC_LOG) ;
+!/var/log/lastlog ;
+/var/lib/tripwire/report -&gt; $(SEC_CONFIG) (recurse=0) ;</code></pre>
+<ul>
+<li>1~5행: 변수 정의. 오른쪽의 <code>$(ReadOnly)</code> 같은 것은 Tripwire가 미리 정의한 속성 마스크(Property Mask)이고, <code>-SHa</code>는 거기서 SHA·Haval 해시와 atime을 뺀다는 뜻이다.</li>
+<li>7~10행: 규칙 묶음의 속성. <code>rulename</code>은 보고서에 표시될 이름, <code>severity</code>는 심각도(Severity) 숫자다. <code>tripwire --check --severity 100</code>처럼 높은 것만 골라 점검할 수 있다(이름으로는 Low 33, Medium 66, High 100).</li>
+<li>11~14행: <code>경로 -&gt; 마스크 ;</code>가 한 규칙이다. 경로가 디렉터리면 그 아래 전부가 대상이다. 같은 경로에 규칙을 두 번 쓰면 오류로 멈춘다.</li>
+<li>23행: 로그 디렉터리는 Growing. 크기가 줄면(누가 줄을 지우면) 위반이다.</li>
+<li>24행: <code>!</code>는 정지점(Stop Point)으로, 그 경로를 점검에서 뺀다. lastlog는 로그인 때마다 바뀌므로 뺐다. 끝의 세미콜론을 빠뜨리면 문법 오류다.</li>
+<li>25행: <code>recurse=0</code>은 디렉터리 자체의 inode만 보고 안의 파일은 보지 않는다. 보고서가 매번 새로 생기는 디렉터리라서다.</li>
+</ul>
+
+<div class="tbl-wrap"><table>
+<thead><tr><th>미리 정의된 마스크</th><th>값(설명서 원문)</th><th>용도</th></tr></thead>
+<tbody>
+<tr><td><code>ReadOnly</code></td><td><code>+pinugtsdbmCM-rlacSH</code></td><td>널리 읽히지만 바뀌면 안 되는 파일. 크기·mtime·CRC-32·MD5까지 보지만 ctime·atime·SHA는 보지 않는다.</td></tr>
+<tr><td><code>Dynamic</code></td><td><code>+pinugtd-srlbamcCMSH</code></td><td>내용이 자주 바뀌는 파일·사용자 디렉터리. 권한·소유자·inode 위주.</td></tr>
+<tr><td><code>Growing</code></td><td><code>+pinugtdl-srbamcCMSH</code></td><td>커지기만 해야 하는 파일(로그). <code>l</code>이 "크기 증가만 허용".</td></tr>
+<tr><td><code>Device</code></td><td><code>+pugsdr-intlbamcCMSH</code></td><td>장치 파일. 열어 읽지 않는다.</td></tr>
+<tr><td><code>IgnoreAll</code></td><td><code>-pinugtsdrlbamcCMSH</code></td><td>있고 없음만 본다.</td></tr>
+<tr><td><code>IgnoreNone</code></td><td><code>+pinugtsdrbamcCMSH-l</code></td><td>모든 속성. 사용자 마스크의 출발점(예: <code>$(IgnoreNone)-ar</code>).</td></tr>
+</tbody></table></div>
+
+<div class="tbl-wrap"><table>
+<thead><tr><th>글자</th><th>속성</th><th>글자</th><th>속성</th></tr></thead>
+<tbody>
+<tr><td class="c">p</td><td>권한·모드 비트</td><td class="c">m</td><td>수정 시각(mtime)</td></tr>
+<tr><td class="c">i</td><td>inode 번호</td><td class="c">c</td><td>inode 변경 시각(ctime)</td></tr>
+<tr><td class="c">n</td><td>링크 수</td><td class="c">a</td><td>접근 시각(atime)</td></tr>
+<tr><td class="c">u · g</td><td>소유자 UID · 그룹 GID</td><td class="c">l</td><td>커지는 파일(크기 증가만 허용)</td></tr>
+<tr><td class="c">s</td><td>크기</td><td class="c">C</td><td>CRC-32 값</td></tr>
+<tr><td class="c">t</td><td>파일 형식</td><td class="c">M</td><td>MD5 해시</td></tr>
+<tr><td class="c">d · r</td><td>inode가 있는 장치 ID · 장치 파일이 가리키는 장치 ID</td><td class="c">S</td><td>SHA 해시</td></tr>
+<tr><td class="c">b</td><td>할당 블록 수</td><td class="c">H</td><td>Haval 해시</td></tr>
+</tbody></table></div>
+<p>앞에 <code>+</code>를 붙이면 점검, <code>-</code>를 붙이면 제외, 아무것도 없으면 점검이다. 적지 않은 속성은 점검하지 않는다.</p>
+
+<h3>보고서 읽기</h3>
+<pre><code>Open Source Tripwire(R) 2.4.3.7 Integrity Check Report
+
+Report generated by:          root
+Report created on:            Mon 07 Dec 2026 06:00:01 AM KST
+Database last updated on:     Tue 01 Dec 2026 05:58:40 AM KST
+
+===============================================================================
+Report Summary:
+===============================================================================
+Host name:                    web01
+Host IP address:              192.0.2.10
+Policy file used:             /etc/tripwire/tw.pol
+Configuration file used:      /etc/tripwire/tw.cfg
+Database file used:           /var/lib/tripwire/web01.twd
+Command line used:            tripwire --check
+
+===============================================================================
+Rule Summary:
+===============================================================================
+-------------------------------------------------------------------------------
+  Section: Unix File System
+-------------------------------------------------------------------------------
+  Rule Name                       Severity Level    Added    Removed  Modified
+  ---------                       --------------    -----    -------  --------
+  Tripwire Binaries               100               0        0        0
+  Critical system boot files      100               0        0        0
+* Other binaries                  66                1        0        2
+* Critical configuration files    100               0        0        1
+
+Total objects scanned:  31254
+Total violations found:  4
+
+===============================================================================
+Object Summary:
+===============================================================================
+Rule Name: Other binaries (/usr/bin)
+Severity Level: 66
+-------------------------------------------------------------------------------
+Added:
+"/usr/bin/.sshd"
+Modified:
+"/usr/bin/ls"
+"/usr/bin/ps"
+
+Rule Name: Critical configuration files (/etc/passwd)
+Severity Level: 100
+-------------------------------------------------------------------------------
+Modified:
+"/etc/passwd"
+
+===============================================================================
+Object Detail:
+===============================================================================
+Modified object name:  /usr/bin/ls
+
+  Property:            Expected                    Observed
+  -------------        -----------                 -----------
+  Object Type          Regular File                Regular File
+  Mode                 -rwxr-xr-x                  -rwxr-xr-x
+  UID                  root (0)                    root (0)
+* Inode Number         1835227                     1836601
+* Size                 142312                      151832
+  Modify Time          Sat 05 Apr 2025 09:12:44    Sat 05 Apr 2025 09:12:44
+* Blocks               280                         304
+* CRC32                B3xk9Q                      AiF0rE
+* MD5                  CsJ1xmS0W2u7pZ3cLm0XfQ      D9Fo8PqL2vEw6x1RkN4yUg
+
+===============================================================================
+Error Report:
+===============================================================================
+No Errors
+
+-------------------------------------------------------------------------------
+*** End of report ***</code></pre>
+<p>형식은 보고 수준 3 기준이고 일부를 줄였다. 위에서부터 이렇게 읽는다.</p>
+<ul>
+<li><strong>머리(1~4행)</strong>: 기준 DB가 마지막으로 갱신된 때(12월 1일)와 점검 시각(12월 7일). 변경은 이 사이에 일어났다.</li>
+<li><strong>Report Summary</strong>: 어떤 정책·DB·명령으로 돌렸는지. 공격자가 다른 정책 파일을 쓰게 바꿔 두었다면 여기서 드러난다.</li>
+<li><strong>Rule Summary</strong>: 규칙 묶음마다 추가·삭제·변경 개수. 줄 앞의 <code>*</code>는 위반이 있는 묶음이다. "Other binaries"에서 1개 추가, 2개 변경, "Critical configuration files"에서 1개 변경. 합계 Total violations found 4.</li>
+<li><strong>Object Summary</strong>: 위반 파일 이름. 실행 파일 디렉터리에 점으로 시작하는 숨김 파일 <code>.sshd</code>가 생겼고, ls와 ps가 동시에 바뀌었으며, <code>/etc/passwd</code>가 바뀌었다. 패키지 업데이트 기록이 없다면 사용자 모드(User Mode) 루트킷 설치와 계정 추가를 의심한다.</li>
+<li><strong>Object Detail</strong>: 속성마다 기준값(Expected)과 현재값(Observed). <code>*</code>가 다른 속성이다. Modify Time은 같은데 inode·크기·블록·해시가 다르다. mtime을 되돌려 놓은 교체다. inode가 바뀐 것은 파일을 새로 만들어 바꿔치기했다는 뜻이다. 해시는 기본적으로 base64로 찍히고, <code>twprint -h</code>면 16진수로 찍힌다.</li>
+<li><strong>Error Report</strong>: 읽지 못한 파일 등 점검 중 오류. 오류가 많으면 점검이 불완전하다.</li>
+</ul>
+<p><code>tripwire --check</code>의 종료 코드는 변경이 없으면 0이고, 있으면 비트를 더한 값(추가 1, 변경 4 등)이다. 8은 점검 중 오류다. 스크립트에서 <code>$?</code>로 경보 여부를 정할 수 있다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 220" role="img" aria-labelledby="k17f12t" xmlns="http://www.w3.org/2000/svg"><title id="k17f12t">Tripwire 보고서의 구조</title><defs><marker id="k17a12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="20" width="130" height="60" rx="6" class="bx-plain"/><text x="75" y="44" class="t-c t-s t-b">Report Summary</text><text x="75" y="64" class="t-c t-s">무엇으로 돌렸나</text>
+<rect x="152" y="20" width="130" height="60" rx="6" class="bx-key"/><text x="217" y="44" class="t-c t-s t-b">Rule Summary</text><text x="217" y="64" class="t-c t-s">묶음별 개수</text>
+<rect x="294" y="20" width="130" height="60" rx="6" class="bx-cipher"/><text x="359" y="44" class="t-c t-s t-b">Object Summary</text><text x="359" y="64" class="t-c t-s">어느 파일인가</text>
+<rect x="436" y="20" width="130" height="60" rx="6" class="bx-cipher"/><text x="501" y="44" class="t-c t-s t-b">Object Detail</text><text x="501" y="64" class="t-c t-s">어느 속성인가</text>
+<rect x="578" y="20" width="130" height="60" rx="6" class="bx-note"/><text x="643" y="44" class="t-c t-s t-b">Error Report</text><text x="643" y="64" class="t-c t-s">점검이 온전했나</text>
+<path d="M140 50 L150 50" class="ln" marker-end="url(#k17a12)"/>
+<path d="M282 50 L292 50" class="ln" marker-end="url(#k17a12)"/>
+<path d="M424 50 L434 50" class="ln" marker-end="url(#k17a12)"/>
+<path d="M566 50 L576 50" class="ln" marker-end="url(#k17a12)"/>
+<rect x="152" y="110" width="272" height="96" rx="6" class="bx"/>
+<text x="164" y="132" class="t-s t-m">* Other binaries   66   1  0  2</text>
+<text x="164" y="152" class="t-s">별표 = 위반 있음</text>
+<text x="164" y="172" class="t-s">순서: Added · Removed · Modified</text>
+<text x="164" y="192" class="t-s">숫자 66 = 그 묶음의 severity</text>
+<rect x="436" y="110" width="272" height="96" rx="6" class="bx"/>
+<text x="448" y="132" class="t-s t-m">* Size   142312   151832</text>
+<text x="448" y="152" class="t-s">왼쪽 Expected = 기준 DB</text>
+<text x="448" y="172" class="t-s">오른쪽 Observed = 지금 파일</text>
+<text x="448" y="192" class="t-s">별표 = 그 속성이 다름</text>
+<path d="M217 80 L250 108" class="ln-dash"/>
+<path d="M501 80 L540 108" class="ln-dash"/>
+</svg>
+<figcaption><b>그림 K17-12</b> Tripwire 보고서의 다섯 부분. 답안에서는 Rule Summary로 범위를, Object Summary로 대상을, Object Detail로 근거(어느 속성이 바뀌었나)를 쓴다.</figcaption>
+</figure>
+
+<h3>승인된 변경 반영: 투표 상자</h3>
+<pre><code># tripwire --update --twrfile /var/lib/tripwire/report/web01-20261208-061502.twr
+(편집기가 열린다)
+Rule Name: Other binaries (/usr/bin)
+Severity Level: 66
+-------------------------------------------------------------------------------
+Remove the "x" from the adjacent box to prevent updating the database
+with the new values for this object.
+
+Modified:
+[x] "/usr/bin/openssl"
+[ ] "/usr/bin/ls"
+(저장하고 닫으면 로컬 키 패스프레이즈를 묻는다)</code></pre>
+<ul>
+<li><code>[x]</code>로 남긴 항목만 새 값으로 DB에 반영된다. 패치로 바뀐 openssl은 남기고, 승인 기록이 없는 ls는 x를 지워 반영하지 않았다.</li>
+<li><code>-a</code>(<code>--accept-all</code>)는 묻지 않고 전부 반영한다. 보고서를 확인하지 않고 쓰면 침입 흔적까지 기준으로 삼게 된다.</li>
+<li>반영에는 로컬 키 패스프레이즈가 필요하다. root를 얻은 공격자도 패스프레이즈를 모르면 DB를 고칠 수 없다(서명이 깨져 드러난다).</li>
+</ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 200" role="img" aria-labelledby="k17f13t" xmlns="http://www.w3.org/2000/svg"><title id="k17f13t">정책 변경의 두 길</title><defs><marker id="k17a13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="70" width="140" height="56" rx="6" class="bx-plain"/><text x="80" y="94" class="t-c t-s">twpol.txt 수정</text><text x="80" y="112" class="t-c t-s">(감시 대상 추가)</text>
+<rect x="210" y="14" width="250" height="64" rx="6" class="bx-proc"/><text x="335" y="38" class="t-c t-s t-m">tripwire --update-policy</text><text x="335" y="58" class="t-c t-s">현재 파일 ↔ 기존 DB부터 대조</text>
+<rect x="520" y="14" width="190" height="64" rx="6" class="bx-proc"/><text x="615" y="38" class="t-c t-s">불일치가 있으면</text><text x="615" y="58" class="t-c t-s">경고하고 중단(-Z high)</text>
+<rect x="210" y="120" width="250" height="64" rx="6" class="bx-cipher"/><text x="335" y="144" class="t-c t-s t-m">twadmin --create-polfile</text><text x="335" y="164" class="t-c t-s">정책 교체 → DB 재초기화 필요</text>
+<rect x="520" y="120" width="190" height="64" rx="6" class="bx-cipher"/><text x="615" y="144" class="t-c t-s">그 사이 변경이</text><text x="615" y="164" class="t-c t-s">새 기준에 묻힌다</text>
+<path d="M150 90 L208 50" class="ln" marker-end="url(#k17a13)"/>
+<path d="M150 108 L208 150" class="ln" marker-end="url(#k17a13)"/>
+<path d="M460 46 L518 46" class="ln" marker-end="url(#k17a13)"/>
+<path d="M460 152 L518 152" class="ln" marker-end="url(#k17a13)"/>
+</svg>
+<figcaption><b>그림 K17-13</b> 정책을 바꾸는 두 길. 운영 중인 서버의 정책 변경은 <code>--update-policy</code>로 한다. 기존 DB와 현재 파일을 먼저 대조하므로, 마지막 점검 이후의 침입 흔적이 새 기준에 섞이지 않는다.</figcaption>
+</figure>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li><code>tripwire --init</code>은 기준 DB 생성, <code>--check</code>는 점검, <code>--update</code>는 보고서 기반 DB 갱신, <code>--update-policy</code>는 정책 변경이다. 네 모드를 바꿔 놓은 보기가 나온다.</li>
+<li>사이트 키는 정책·설정, 로컬 키는 DB·보고서다. 반대로 쓰면 틀린다.</li>
+<li><code>$(ReadOnly)</code>는 "모든 속성"이 아니다. ctime·atime·SHA는 빠져 있다. 모든 속성은 <code>$(IgnoreNone)</code>이다.</li>
+<li><code>!경로 ;</code>는 제외(정지점)다. 감시 강화가 아니다.</li>
+</ul>
+</div>
+
+<div class="tip"><strong>답안 쓰는 법</strong>
+"Tripwire 운영 절차를 쓰시오": ① 깨끗한 상태에서 키 생성과 정책·설정 서명 ② <code>tripwire --init</code>으로 기준 DB 생성, DB·키를 안전한 곳에 보관 ③ cron으로 <code>tripwire --check</code> 정기 실행, 보고서 메일 ④ 보고서 검토: 승인된 변경이면 <code>tripwire --update</code>, 아니면 침해사고 대응 ⑤ 정책 변경은 <code>--update-policy</code>.
+</div>
+
+<!-- ====================================================== 6 -->
+<h2 id="s6">6. AIDE 실무</h2>
+
+<p><strong>정의.</strong> AIDE는 설정 파일의 규칙(정규식과 속성 그룹)에 맞는 파일의 속성과 해시를 데이터베이스로 만들고, 이후 파일 시스템을 같은 규칙으로 다시 읽어 데이터베이스와 다른 항목을 보고하는 오픈소스 파일 무결성 점검 도구다. Tripwire의 대안으로 만들어졌고, 여러 리눅스 배포판이 기본 저장소에 넣어 두었다. 이름 그대로 호스트 기반 침입 탐지 시스템(HIDS, Host-based IDS)의 한 형태다.</p>
+
+<h3>설정 파일 읽기</h3>
+<pre><code># /etc/aide.conf (레드햇 계열, 일부)
+database_in=file:/var/lib/aide/aide.db.gz
+database_out=file:/var/lib/aide/aide.db.new.gz
+gzip_dbout=yes
+report_url=file:/var/log/aide/aide.log
+report_url=stdout
+
+NORMAL = p+i+n+u+g+s+m+c+sha256
+PERMS  = p+u+g+ftype
+LOG    = p+u+g+n+i+ftype+growing+s
+
+/usr/bin        NORMAL
+/usr/sbin       NORMAL
+/etc/passwd$    NORMAL
+/etc/shadow$    NORMAL
+/etc            PERMS
+/var/log        LOG
+!/var/log/lastlog$
+!/proc
+=/home/         PERMS</code></pre>
+<ul>
+<li>2~3행: 읽을 기준 DB(<code>database_in</code>)와 새로 쓸 DB(<code>database_out</code>). <strong>둘이 다른 파일</strong>이라는 점이 핵심이다. <code>--init</code>은 out에 쓰고, <code>--check</code>는 in을 읽는다.</li>
+<li>4행: 출력 DB를 gzip으로 압축.</li>
+<li>5~6행: 보고서를 어디로 보낼지. 여러 번 쓸 수 있다(파일과 화면 둘 다).</li>
+<li>8~10행: 그룹 정의. 속성 글자를 <code>+</code>로 묶는다. NORMAL은 권한·inode·링크 수·소유자·그룹·크기·mtime·ctime·SHA-256. LOG의 <code>growing</code>은 크기·시각이 커지는 변화와 "기존 길이까지의 해시가 같은" 덧붙이기를 무시한다.</li>
+<li>12~17행: 일반 규칙 <code>정규식 그룹</code>. 실행 파일은 NORMAL로 엄하게, <code>/etc</code> 전체는 자주 바뀌므로 PERMS로 권한·소유자만 보되 passwd·shadow만은 NORMAL로 본다. 정규식은 반드시 <code>/</code>로 시작하고 앞에 <code>^</code>가 붙은 것으로 취급된다. 그래서 <code>/etc/passwd$</code>처럼 끝에 <code>$</code>를 붙여야 그 파일 하나만 맞는다(<code>$</code>가 없으면 <code>/etc/passwd-</code>도 맞는다).</li>
+<li>18~19행: 부정 규칙 <code>!정규식</code>. 맞는 경로와 그 아래를 DB에 넣지 않는다.</li>
+<li>20행: 같음 규칙 <code>=정규식</code>. 끝이 <code>/</code>면 그 디렉터리와 바로 아래 항목만 넣고, 더 깊은 하위는 넣지 않는다.</li>
+</ul>
+
+<div class="tbl-wrap"><table>
+<thead><tr><th>글자</th><th>속성</th><th>글자</th><th>속성</th></tr></thead>
+<tbody>
+<tr><td class="c">p</td><td>권한</td><td class="c">m · a · c</td><td>mtime · atime · ctime</td></tr>
+<tr><td class="c">i</td><td>inode</td><td class="c">s · b</td><td>크기 · 블록 수</td></tr>
+<tr><td class="c">n</td><td>링크 수</td><td class="c">ftype</td><td>파일 형식</td></tr>
+<tr><td class="c">u · g</td><td>소유자 · 그룹</td><td class="c">l</td><td>심볼릭 링크(Symbolic Link)가 가리키는 이름</td></tr>
+<tr><td class="c">md5 · sha256 · sha512 …</td><td>해시(컴파일된 것만)</td><td class="c">acl · xattrs · selinux · caps</td><td>ACL·확장 속성·SELinux(Security-Enhanced Linux) 레이블·파일 capability(지원 시)</td></tr>
+</tbody></table></div>
+<p>미리 정의된 그룹 <code>R</code>은 <code>p+ftype+i+l+n+u+g+s+m+c+md5+X</code>로, 해시가 MD5 하나다. 그래서 실무 설정은 SHA-256·SHA-512를 넣은 그룹을 따로 정의해 쓴다. <code>L</code>은 해시 없이 권한·소유자 위주, <code>&gt;</code>는 커지는 로그 파일용이다.</p>
+
+<h3>초기화, 점검, 갱신</h3>
+<figure class="fig">
+<svg viewBox="0 0 720 230" role="img" aria-labelledby="k17f14t" xmlns="http://www.w3.org/2000/svg"><title id="k17f14t">AIDE 데이터베이스 흐름</title><defs><marker id="k17a14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="20" width="140" height="56" rx="6" class="bx-proc"/><text x="80" y="44" class="t-c t-s t-m">aide --init</text><text x="80" y="64" class="t-c t-s">파일 시스템 읽기</text>
+<rect x="200" y="20" width="160" height="56" rx="6" class="bx-key"/><text x="280" y="44" class="t-c t-s t-m">aide.db.new.gz</text><text x="280" y="64" class="t-c t-s">database_out</text>
+<rect x="410" y="20" width="140" height="56" rx="6" class="bx-plain"/><text x="480" y="44" class="t-c t-s t-m">mv (이름 변경)</text><text x="480" y="64" class="t-c t-s">관리자가 직접</text>
+<rect x="590" y="20" width="120" height="56" rx="6" class="bx-key"/><text x="650" y="44" class="t-c t-s t-m">aide.db.gz</text><text x="650" y="64" class="t-c t-s">database_in</text>
+<path d="M150 48 L198 48" class="ln" marker-end="url(#k17a14)"/>
+<path d="M360 48 L408 48" class="ln" marker-end="url(#k17a14)"/>
+<path d="M550 48 L588 48" class="ln" marker-end="url(#k17a14)"/>
+<rect x="410" y="120" width="140" height="56" rx="6" class="bx-proc"/><text x="480" y="144" class="t-c t-s t-m">aide --check</text><text x="480" y="164" class="t-c t-s">in ↔ 현재 파일</text>
+<rect x="590" y="120" width="120" height="56" rx="6" class="bx-cipher"/><text x="650" y="144" class="t-c t-s">보고서</text><text x="650" y="164" class="t-c t-s">종료 코드</text>
+<path d="M650 76 L560 120" class="ln" marker-end="url(#k17a14)"/>
+<path d="M550 148 L588 148" class="ln" marker-end="url(#k17a14)"/>
+<rect x="10" y="120" width="350" height="56" rx="6" class="bx-proc"/><text x="185" y="144" class="t-c t-s t-m">aide --update</text><text x="185" y="164" class="t-c t-s">점검하면서 새 DB(out)를 쓴다 → 검토 후 다시 mv</text>
+<path d="M410 160 L362 160" class="ln" marker-end="url(#k17a14)"/>
+<path d="M185 120 L280 78" class="ln-dash" marker-end="url(#k17a14)"/>
+<text x="360" y="210" class="t-c t-s">새 DB를 기준으로 "승격"하는 일(mv)은 사람이 결과를 본 뒤에 한다. 이 한 단계가 Tripwire의 투표 상자 역할을 한다.</text>
+</svg>
+<figcaption><b>그림 K17-14</b> AIDE 데이터베이스의 흐름(레드햇 계열 파일 이름). 입력 DB와 출력 DB를 나눠 두어서, 점검 결과를 확인하지 않은 DB가 자동으로 기준이 되지 않는다. 데비안 계열은 설정이 <code>/etc/aide/aide.conf</code>이고 초기화 도우미 <code>aideinit</code>이 생성과 복사를 함께 한다.</figcaption>
+</figure>
+
+<pre><code># aide --init
+Start timestamp: 2026-12-01 05:40:02 +0900 (AIDE 0.18.6)
+AIDE successfully initialized database.
+New AIDE database written to /var/lib/aide/aide.db.new.gz
+# mv /var/lib/aide/aide.db.new.gz /var/lib/aide/aide.db.gz
+# aide --check
+# echo $?
+5
+# aide --update
+# aide --config-check</code></pre>
+<ul>
+<li>1~4행: 초기화. 새 DB가 <code>.new</code> 이름으로 생긴다.</li>
+<li>5행: 이름을 바꿔 기준으로 삼는다. 이 단계를 빠뜨리면 <code>--check</code>가 기준 DB를 찾지 못한다. 기준 DB 사본은 읽기 전용 매체나 다른 서버에도 둔다.</li>
+<li>6~8행: 점검과 종료 코드(아래 그림 K17-16).</li>
+<li>9행: 점검하면서 새 DB를 쓴다(<code>-u</code>). 입력과 출력 DB가 같으면 안 된다.</li>
+<li>10행: 설정 문법만 검사하고 끝낸다(<code>-D</code>). 설정을 고친 뒤 먼저 돌린다.</li>
+</ul>
+
+<h3>보고서 읽기</h3>
+<pre><code>Start timestamp: 2026-12-08 06:25:01 +0900 (AIDE 0.18.6)
+AIDE found differences between database and filesystem!!
+
+Summary:
+  Total number of entries:	45821
+  Added entries:		1
+  Removed entries:		0
+  Changed entries:		3
+
+---------------------------------------------------
+Added entries:
+---------------------------------------------------
+
+f+++++++++++++++++: /usr/bin/.sshd
+
+---------------------------------------------------
+Changed entries:
+---------------------------------------------------
+
+f &gt; ... mci.H     : /etc/passwd
+f &gt; ... .ci.H     : /usr/bin/ls
+f = ... .c..H     : /usr/bin/ps
+
+---------------------------------------------------
+Detailed information about changes:
+---------------------------------------------------
+
+File: /usr/bin/ls
+  Size      : 142312                           | 151832
+  Ctime     : 2025-04-05 09:12:44 +0900        | 2026-12-08 03:14:09 +0900
+  Inode     : 1835227                          | 1836601
+  SHA256    : n4bQgYhMfWWaL+qgxVrQFaO/TxsrC4Is | 0VzE6dQ1p7mD1yJxY2b7kq9Qx3fNw8Rt
+
+File: /usr/bin/ps
+  Ctime     : 2025-04-05 09:12:44 +0900        | 2026-12-08 03:14:11 +0900
+  SHA256    : pQ7Lw0sR9bTzX1mNc4VdK8eHyJ2u | Xr5tGm1aZq9wLk3sPv7nBd0cYe6h
+
+End timestamp: 2026-12-08 06:26:12 +0900 (run time: 1m 11s)</code></pre>
+<p>형식 예다(해시값은 줄였고, 칸 너비는 판에 따라 조금 다르다). 해시는 기본적으로 base64로 찍히고, <code>report_base16=yes</code>면 16진수로 찍힌다.</p>
+<ul>
+<li>2행: 차이가 있다는 한 줄 판정. 차이가 없으면 <code>AIDE found NO differences between database and filesystem. Looks okay!!</code>가 나온다.</li>
+<li>4~8행: 요약. 추가 1, 삭제 0, 변경 3.</li>
+<li>14행: 새 파일. 요약 문자열의 모든 칸이 <code>+</code>다. 실행 파일 디렉터리의 숨김 파일이다.</li>
+<li>20~22행: 변경 파일과 요약 문자열(아래 그림 K17-15). passwd는 커졌고(<code>&gt;</code>) mtime·ctime·inode·해시가 바뀌었다. 계정 추가 도구는 새 파일을 써서 이름을 바꾸므로 inode도 바뀐다. 계정이 하나 늘었다는 뜻이므로 계정 추가 승인 기록과 대조하고 <code>/etc/passwd</code>의 마지막 줄들을 확인한다.</li>
+<li>28~32행: ls의 속성별 비교. 왼쪽이 DB, 오른쪽이 현재다. mtime 줄이 없다는 것은 mtime이 같다는 뜻이다(바뀐 속성만 찍는다). 그런데 ctime이 12월 8일 03:14로 바뀌었다. <strong>침입 시각의 단서</strong>다.</li>
+<li>34~36행: ps는 크기·inode가 그대로인데 해시가 다르다. 크기를 맞춰 제자리에 덮어쓴 것이다. 크기만 보는 점검이었다면 놓쳤다.</li>
+</ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="k17f15t" xmlns="http://www.w3.org/2000/svg"><title id="k17f15t">AIDE 요약 문자열 해독</title>
+<text x="360" y="24" class="t-c t-b t-m" xml:space="preserve">f &gt; ... .ci.H     : /usr/bin/ls</text>
+<rect x="30" y="40" width="34" height="34" rx="4" class="bx-plain"/><text x="47" y="62" class="t-c t-m">f</text>
+<rect x="66" y="40" width="34" height="34" rx="4" class="bx"/><text x="83" y="62" class="t-c t-m"> </text>
+<rect x="102" y="40" width="34" height="34" rx="4" class="bx-cipher"/><text x="119" y="62" class="t-c t-m">&gt;</text>
+<rect x="138" y="40" width="34" height="34" rx="4" class="bx"/><text x="155" y="62" class="t-c t-m"> </text>
+<rect x="174" y="40" width="34" height="34" rx="4" class="bx-proc"/><text x="191" y="62" class="t-c t-m">.</text>
+<rect x="210" y="40" width="34" height="34" rx="4" class="bx-proc"/><text x="227" y="62" class="t-c t-m">.</text>
+<rect x="246" y="40" width="34" height="34" rx="4" class="bx-proc"/><text x="263" y="62" class="t-c t-m">.</text>
+<rect x="282" y="40" width="34" height="34" rx="4" class="bx"/><text x="299" y="62" class="t-c t-m"> </text>
+<rect x="318" y="40" width="34" height="34" rx="4" class="bx-proc"/><text x="335" y="62" class="t-c t-m">.</text>
+<rect x="354" y="40" width="34" height="34" rx="4" class="bx-cipher"/><text x="371" y="62" class="t-c t-m">c</text>
+<rect x="390" y="40" width="34" height="34" rx="4" class="bx-cipher"/><text x="407" y="62" class="t-c t-m">i</text>
+<rect x="426" y="40" width="34" height="34" rx="4" class="bx-proc"/><text x="443" y="62" class="t-c t-m">.</text>
+<rect x="462" y="40" width="34" height="34" rx="4" class="bx-cipher"/><text x="479" y="62" class="t-c t-m">H</text>
+<rect x="498" y="40" width="190" height="34" rx="4" class="bx"/><text x="593" y="62" class="t-c t-s">A X S E C 칸(확장 속성)</text>
+<text x="47" y="92" class="t-c t-s">형식</text><text x="83" y="92" class="t-c t-s">l</text><text x="119" y="92" class="t-c t-s">크기</text><text x="155" y="92" class="t-c t-s">b</text><text x="191" y="92" class="t-c t-s">p</text><text x="227" y="92" class="t-c t-s">u</text><text x="263" y="92" class="t-c t-s">g</text><text x="299" y="92" class="t-c t-s">a</text><text x="335" y="92" class="t-c t-s">m</text><text x="371" y="92" class="t-c t-s">c</text><text x="407" y="92" class="t-c t-s">i</text><text x="443" y="92" class="t-c t-s">n</text><text x="479" y="92" class="t-c t-s">H</text>
+<rect x="30" y="112" width="320" height="124" rx="6" class="bx"/>
+<text x="42" y="134" class="t-s">글자 = 그 속성이 바뀜</text>
+<text x="42" y="154" class="t-s">점(.) = 점검했고 같음</text>
+<text x="42" y="174" class="t-s">빈칸 = 이 규칙에서 점검하지 않음</text>
+<text x="42" y="194" class="t-s">크기 칸: = 같음, &lt; 줄어듦, &gt; 커짐</text>
+<text x="42" y="214" class="t-s">새 파일은 모두 +, 지운 파일은 모두 -</text>
+<rect x="370" y="112" width="318" height="124" rx="6" class="bx-cipher"/>
+<text x="382" y="134" class="t-s t-b">ls 해독</text>
+<text x="382" y="154" class="t-s">일반 파일(f), 크기 커짐(&gt;)</text>
+<text x="382" y="174" class="t-s">권한·소유자·mtime·링크 수는 같음</text>
+<text x="382" y="194" class="t-s">ctime(c)·inode(i)·해시(H) 바뀜</text>
+<text x="382" y="214" class="t-s">→ 새 파일로 바꿔치기, mtime은 되돌림</text>
+</svg>
+<figcaption><b>그림 K17-15</b> AIDE 요약 문자열(YlZbpugamcinHAXSEC 형식)의 해독. 설정 NORMAL은 l·b·a를 점검하지 않으므로 그 칸이 빈칸이다. 확장 속성 칸(A·X·S·E·C)은 컴파일 옵션에 따라 나타난다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 170" role="img" aria-labelledby="k17f16t" xmlns="http://www.w3.org/2000/svg"><title id="k17f16t">AIDE 종료 코드 계산</title>
+<rect x="30" y="20" width="160" height="50" rx="6" class="bx-plain"/><text x="110" y="42" class="t-c t-s">새 파일 있음</text><text x="110" y="60" class="t-c t-b">1</text>
+<rect x="220" y="20" width="160" height="50" rx="6" class="bx"/><text x="300" y="42" class="t-c t-s">지운 파일 있음</text><text x="300" y="60" class="t-c t-b">2</text>
+<rect x="410" y="20" width="160" height="50" rx="6" class="bx-cipher"/><text x="490" y="42" class="t-c t-s">바뀐 파일 있음</text><text x="490" y="60" class="t-c t-b">4</text>
+<text x="205" y="50" class="t-c t-b">+</text><text x="395" y="50" class="t-c t-b">+</text>
+<rect x="600" y="20" width="100" height="50" rx="6" class="bx-key"/><text x="650" y="42" class="t-c t-s">합</text><text x="650" y="60" class="t-c t-b">0 ~ 7</text>
+<text x="360" y="100" class="t-c t-s">예: 추가 1 + 변경 4 = 5 (위 보고서). 삭제만 있으면 2, 셋 다면 7, 차이 없으면 0.</text>
+<text x="360" y="124" class="t-c t-s">14 이상은 오류다: 17 설정 오류, 18 입출력 오류 등.</text>
+<text x="360" y="148" class="t-c t-s">cron 스크립트는 이 값이 0이 아닐 때만 메일을 보내도록 짜면 된다.</text>
+</svg>
+<figcaption><b>그림 K17-16</b> <code>aide --check</code>의 종료 코드. 세 경우가 함께 생길 수 있어 값을 더한다(비트마스크). <code>--update</code>와 두 DB를 비교하는 <code>--compare</code>도 같은 규칙을 따른다.</figcaption>
+</figure>
+
+<div class="deep"><strong>심화 — growing 속성은 무엇을 허용하나</strong>
+<p>로그 파일은 계속 커지므로 크기·mtime·해시가 매번 달라진다. 그렇다고 로그를 점검에서 빼면 공격자가 로그 줄을 지워도 모른다. AIDE 0.18의 <code>growing</code>은 이 둘 사이를 가른다. 새 크기가 옛 크기보다 크면 크기 변화를 무시하고, 해시는 "새 파일의 앞부분을 옛 크기만큼 잘라 계산한 값"이 옛 해시와 같을 때만 무시한다. 즉 끝에 덧붙인 변화만 정상으로 본다. 중간 줄을 지우거나 고치면 앞부분 해시가 달라지고, 줄을 지워 파일이 작아지면 크기 감소로 보고된다. 다만 로그 순환(Log Rotation)으로 파일이 통째로 새로 생기면 inode·크기가 모두 바뀌므로, 순환되는 로그에는 inode 추적(<code>I</code>)이나 압축 파일 추적(<code>compressed</code>) 같은 별도 속성을 함께 쓴다.</p>
+</div>
+
+<h3>Tripwire·AIDE·패키지 검증 비교</h3>
+<div class="tbl-wrap"><table>
+<thead><tr><th>구분</th><th>Tripwire(오픈소스판)</th><th>AIDE</th><th>rpm -Va / dpkg --verify</th></tr></thead>
+<tbody>
+<tr><td>기준값</td><td>정책 파일대로 만든 DB(<code>.twd</code>)</td><td>설정 규칙대로 만든 DB(<code>aide.db.gz</code>)</td><td>패키지에 들어 있던 값</td></tr>
+<tr><td>기준 보호</td><td>사이트 키·로컬 키 서명, 패스프레이즈</td><td>DB 자체 서명 없음 → 외부 보관·읽기 전용 매체로 보호</td><td>패키지 DB(root면 고칠 수 있음)</td></tr>
+<tr><td>설정</td><td><code>twpol.txt</code>: <code>경로 -&gt; 마스크 ;</code></td><td><code>aide.conf</code>: <code>정규식 그룹</code></td><td>없음</td></tr>
+<tr><td>점검 범위</td><td>정책에 적은 모든 경로</td><td>규칙에 맞는 모든 경로</td><td>패키지로 설치된 파일만(웹 소스·추가 스크립트는 못 봄)</td></tr>
+<tr><td>변경 반영</td><td><code>--update</code>(투표 상자)</td><td><code>--update</code> 후 새 DB를 mv</td><td>패키지 업데이트가 자동 반영</td></tr>
+<tr><td>해시</td><td>CRC-32, MD5, SHA, Haval</td><td>MD5·SHA-1(Secure Hash Algorithm 1)·SHA-256·SHA-512 등</td><td>패키지 형식이 정한 해시</td></tr>
+</tbody></table></div>
+<p>패키지 관리자 검증의 출력 해석(<code>S.5....T.</code>)은 <a href="k03-system-hacking.html#s8">K03 8절</a>에 있다.</p>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li><code>aide --init</code>은 <code>aide.db.new.gz</code>를 만든다. 이것을 <code>aide.db.gz</code>로 바꿔야 <code>--check</code>의 기준이 된다. "init 직후 바로 check하면 기준이 없다"는 함정이 나온다.</li>
+<li>규칙의 정규식은 앞이 고정(<code>^</code>)이고 뒤는 열려 있다. 파일 하나만 지정하려면 <code>$</code>를 붙인다.</li>
+<li>종료 코드 5는 "오류 5"가 아니라 추가(1) + 변경(4)이다.</li>
+<li>AIDE 보고서의 해시가 이상한 문자열로 보여도 오류가 아니다. base64다.</li>
+</ul>
+</div>
+
+<div class="tip"><strong>답안 쓰는 법</strong>
+AIDE 보고서를 주고 판단을 묻는 문제의 골격: ① Summary로 추가·삭제·변경 개수 ② 대상 파일의 성격(시스템 실행 파일, 계정 파일, 숨김 파일) ③ 바뀐 속성(해시·inode·ctime)과 그 의미(교체, 시각 위장) ④ ctime으로 추정한 시각을 로그와 대조 ⑤ 조치: 격리, 증거 보존, 신뢰 매체로 재점검, 재설치·패스워드 변경, 기준 DB 재생성.
+</div>
+
+<!-- ====================================================== 7 -->
+<h2 id="s7">7. 루트킷 점검의 원리</h2>
+
+<p><strong>정의.</strong> 루트킷 점검 도구는 시스템 안에서 실행되어, 알려진 루트킷의 파일·문자열 시그니처(Signature)를 찾고, 같은 정보를 서로 다른 경로로 얻어 어긋나는 곳을 찾는 교차 관점 비교(Cross-View Comparison)를 하며, 무차별 모드(Promiscuous Mode) 인터페이스나 백도어(Backdoor) 포트 같은 이상 징후를 점검하는 도구다. 루트킷이 숨는 원리와 손으로 하는 점검 명령은 <a href="k03-system-hacking.html#s8">K03 8절</a>에 있다.</p>
+
+<div class="motive"><strong>왜 별도 도구가 필요한가</strong>
+루트킷은 관리자가 쓰는 바로 그 명령(<code>ls</code>, <code>ps</code>, <code>netstat</code>)을 속인다. 관리자가 자기 눈으로 보는 결과를 믿을 수 없으니, 알려진 루트킷이 남기는 흔적의 목록을 만들어 두고 여러 각도에서 동시에 대조해야 한다. chkrootkit(1997년 첫 공개)과 rkhunter가 이 대조를 스크립트로 묶었다. 남은 한계: 두 도구 모두 의심스러운 시스템 <em>안에서</em> 돈다. 커널까지 장악한 루트킷은 도구가 읽는 결과도 속일 수 있고, 목록에 없는 새 루트킷은 시그니처로 잡히지 않는다. 그래서 결과가 깨끗해도 "감염되지 않았다"의 증명이 되지 못한다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="k17f17t" xmlns="http://www.w3.org/2000/svg"><title id="k17f17t">루트킷 탐지 기법과 도구</title>
+<rect x="10" y="10" width="190" height="30" rx="4" class="bx-note"/><text x="105" y="30" class="t-c t-s t-b">탐지 기법</text>
+<rect x="205" y="10" width="250" height="30" rx="4" class="bx-note"/><text x="330" y="30" class="t-c t-s t-b">무엇을 보나</text>
+<rect x="460" y="10" width="120" height="30" rx="4" class="bx-note"/><text x="520" y="30" class="t-c t-s t-b">chkrootkit</text>
+<rect x="585" y="10" width="120" height="30" rx="4" class="bx-note"/><text x="645" y="30" class="t-c t-s t-b">rkhunter</text>
+<rect x="10" y="46" width="190" height="28" rx="4" class="bx"/><text x="20" y="65" class="t-s">알려진 파일·디렉터리</text>
+<rect x="205" y="46" width="250" height="28" rx="4" class="bx"/><text x="215" y="65" class="t-s">루트킷이 쓰는 고정 경로가 있나</text>
+<text x="520" y="65" class="t-c t-b">●</text><text x="645" y="65" class="t-c t-b">●</text>
+<rect x="10" y="78" width="190" height="28" rx="4" class="bx"/><text x="20" y="97" class="t-s">바이너리 문자열 시그니처</text>
+<rect x="205" y="78" width="250" height="28" rx="4" class="bx"/><text x="215" y="97" class="t-s">명령 파일 안의 루트킷 고유 문자열</text>
+<text x="520" y="97" class="t-c t-b">●</text><text x="645" y="97" class="t-c t-b">●</text>
+<rect x="10" y="110" width="190" height="28" rx="4" class="bx-key"/><text x="20" y="129" class="t-s">속성·해시 비교</text>
+<rect x="205" y="110" width="250" height="28" rx="4" class="bx"/><text x="215" y="129" class="t-s">저장해 둔 값과 해시·권한·크기 비교</text>
+<text x="520" y="129" class="t-c t-s">없음</text><text x="645" y="129" class="t-c t-b">●</text>
+<rect x="10" y="142" width="190" height="28" rx="4" class="bx-proc"/><text x="20" y="161" class="t-s">교차 관점 비교</text>
+<rect x="205" y="142" width="250" height="28" rx="4" class="bx"/><text x="215" y="161" class="t-s">ps ↔ /proc, 링크 수 ↔ 하위 디렉터리</text>
+<text x="520" y="161" class="t-c t-b">●</text><text x="645" y="161" class="t-c t-s">○ 보조 도구</text>
+<rect x="10" y="174" width="190" height="28" rx="4" class="bx-cipher"/><text x="20" y="193" class="t-s">무차별 모드·스니퍼</text>
+<rect x="205" y="174" width="250" height="28" rx="4" class="bx"/><text x="215" y="193" class="t-s">PROMISC 플래그, 패킷 캡처 소켓</text>
+<text x="520" y="193" class="t-c t-b">●</text><text x="645" y="193" class="t-c t-b">●</text>
+<rect x="10" y="206" width="190" height="28" rx="4" class="bx-cipher"/><text x="20" y="225" class="t-s">백도어 포트</text>
+<rect x="205" y="206" width="250" height="28" rx="4" class="bx"/><text x="215" y="225" class="t-s">알려진 백도어 포트에서 대기 중인가</text>
+<text x="520" y="225" class="t-c t-b">●</text><text x="645" y="225" class="t-c t-b">●</text>
+<rect x="10" y="238" width="190" height="28" rx="4" class="bx"/><text x="20" y="257" class="t-s">로그·계정·설정</text>
+<rect x="205" y="238" width="250" height="28" rx="4" class="bx"/><text x="215" y="257" class="t-s">wtmp 삭제 흔적 / UID 0 계정·SSH 설정</text>
+<text x="520" y="257" class="t-c t-s">● 로그</text><text x="645" y="257" class="t-c t-s">● 계정·설정</text>
+<text x="360" y="290" class="t-c t-s">● 기본 수행, ○ 보조 도구가 있어야 하거나 배포판 기본 설정에서 꺼져 있음</text>
+</svg>
+<figcaption><b>그림 K17-17</b> 루트킷 탐지 기법과 두 도구. 가장 큰 차이는 속성·해시 비교다. rkhunter는 <code>--propupd</code>로 저장한 값과 실행 파일을 비교하는 무결성 점검 기능을 함께 갖고, chkrootkit은 저장 기준 없이 그때그때 흔적을 찾는다.</figcaption>
+</figure>
+
+<div class="tbl-wrap"><table>
+<thead><tr><th>구분</th><th>사용자 모드(User Mode) 루트킷</th><th>커널 모드(Kernel Mode) 루트킷</th></tr></thead>
+<tbody>
+<tr><td>숨는 방법</td><td>ls·ps·netstat 등 실행 파일 교체, 공유 라이브러리 선적재로 함수 가로채기</td><td>LKM(Loadable Kernel Module)으로 커널에 들어가 시스템 호출(System Call)이나 /proc 처리를 가로채기</td></tr>
+<tr><td>잘 잡는 방법</td><td>해시 비교(무결성 점검), 바이너리 문자열 시그니처, ps ↔ /proc 비교</td><td>시그니처(알려진 모듈·커널 심벌), 링크 수 비교, 커널 오염(taint) 표시. 결정적으로는 깨끗한 매체로 부팅하거나 메모리 분석</td></tr>
+<tr><td>점검 도구의 한계</td><td>도구가 쓰는 명령도 바뀌었을 수 있다 → 신뢰 경로(Trusted Path) 필요</td><td>도구가 읽는 결과 자체가 거짓일 수 있다 → 시스템 밖에서 점검</td></tr>
+</tbody></table></div>
+
+<!-- ====================================================== 8 -->
+<h2 id="s8">8. chkrootkit 실무</h2>
+
+<p><strong>정의.</strong> chkrootkit은 시스템 명령이 알려진 루트킷에 의해 변조되었는지, 무차별 모드 인터페이스·백도어 포트·로그 삭제 흔적·숨긴 프로세스가 있는지를 로컬에서 점검하는 셸 스크립트와 보조 C 프로그램의 모음이다. root 권한으로 실행한다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="k17f18t" xmlns="http://www.w3.org/2000/svg"><title id="k17f18t">chkrootkit의 구성</title><defs><marker id="k17a18" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="260" y="10" width="200" height="50" rx="6" class="bx-proc"/><text x="360" y="32" class="t-c t-b t-m">chkrootkit</text><text x="360" y="50" class="t-c t-s">셸 스크립트(본체)</text>
+<rect x="10" y="100" width="330" height="140" rx="8" class="bx"/>
+<text x="175" y="122" class="t-c t-s t-b">시스템 명령을 빌려 쓴다</text>
+<text x="175" y="146" class="t-c t-s t-m">awk cut egrep find head id</text>
+<text x="175" y="166" class="t-c t-s t-m">ls netstat(ss) ps strings sed uname</text>
+<rect x="30" y="182" width="290" height="46" rx="5" class="bx-cipher"/><text x="175" y="202" class="t-c t-s">이 명령들이 바뀌었다면 결과도 속는다</text><text x="175" y="220" class="t-c t-s">→ -p 로 신뢰할 수 있는 사본 지정</text>
+<rect x="380" y="100" width="330" height="140" rx="8" class="bx"/>
+<text x="545" y="122" class="t-c t-s t-b">보조 C 프로그램</text>
+<text x="400" y="146" class="t-s"><tspan class="t-m">ifpromisc</tspan>: 무차별 모드·패킷 소켓</text>
+<text x="400" y="166" class="t-s"><tspan class="t-m">chkproc</tspan>: ps에서 숨긴 프로세스</text>
+<text x="400" y="186" class="t-s"><tspan class="t-m">chkdirs</tspan>: 숨긴 디렉터리(링크 수)</text>
+<text x="400" y="206" class="t-s"><tspan class="t-m">chkwtmp · chklastlog · chkutmp</tspan>: 로그 삭제</text>
+<text x="400" y="226" class="t-s"><tspan class="t-m">strings-static</tspan>: 정적 링크된 strings</text>
+<path d="M310 60 L200 98" class="ln" marker-end="url(#k17a18)"/>
+<path d="M410 60 L520 98" class="ln" marker-end="url(#k17a18)"/>
+</svg>
+<figcaption><b>그림 K17-18</b> chkrootkit의 구성. 본체는 셸 스크립트라서 시스템의 기본 명령에 기댄다. 보조 프로그램은 패키지 설치 시 함께 컴파일되어 들어간다(데비안 계열은 <code>/usr/lib/chkrootkit/</code>).</figcaption>
+</figure>
+
+<h3>명령</h3>
+<pre><code># chkrootkit                       # 전체 검사
+# chkrootkit -q                    # 이상이 있는 것만 출력
+# chkrootkit ps ls sniffer         # 지정한 검사만
+# chkrootkit -l                    # 검사 이름 목록
+# chkrootkit -x | egrep '^/'       # 전문가 모드: 바이너리 안의 경로 문자열
+# chkrootkit -p /mnt/usb/bin       # 신뢰할 수 있는 명령 사본으로 검사
+# chkrootkit -r /mnt/evidence      # 분석 서버에 붙인 디스크를 검사
+# chkrootkit -e '/usr/lib/jvm/.java-1.17.0-openjdk-amd64.jinfo'   # 확인된 오탐 제외</code></pre>
+<ul>
+<li><code>-q</code>: 조용한 모드. INFECTED와 경고만 남긴다. cron에서 메일로 받을 때 쓴다.</li>
+<li>검사 이름(<code>ps</code>, <code>ls</code>, <code>sniffer</code>, <code>bindshell</code>, <code>lkm</code>, <code>wted</code> 등)을 인자로 주면 그것만 돈다.</li>
+<li><code>-x</code>: 전문가 모드. 판정 대신 의심 문자열을 쏟아 내고 해석은 사람에게 맡긴다.</li>
+<li><code>-p</code>: 외부 명령을 찾는 경로를 바꾼다. 읽기 전용 매체에 둔 깨끗한 명령을 쓰게 한다.</li>
+<li><code>-r</code>: 루트 디렉터리를 바꾼다. 의심 서버의 디스크를 깨끗한 분석 서버에 붙여 검사한다.</li>
+<li><code>-e</code>: 확인을 마친 오탐 파일을 결과에서 뺀다. 공격자가 같은 이름을 쓰면 숨을 수 있으므로 제외 목록도 주기적으로 다시 확인한다. 옵션은 하나씩 따로 쓴다(<code>-qn</code>이 아니라 <code>-q -n</code>).</li>
+</ul>
+
+<h3>결과 읽기</h3>
+<pre><code># chkrootkit
+ROOTDIR is `/'
+Checking `amd'...                                           not found
+Checking `basename'...                                      not infected
+Checking `chfn'...                                          not infected
+…
+Checking `login'...                                         not infected
+Checking `ls'...                                            INFECTED
+…
+Checking `netstat'...                                       not infected
+…
+Checking `ps'...                                            INFECTED
+…
+Checking `sshd'...                                          not infected
+…
+Checking `bindshell'...                                     WARNING
+
+WARNING: Potential bindshell installed: infected ports: 31337
+
+Checking `lkm'...                                           started
+Searching for Adore LKM... not found
+Searching for sebek LKM (Adore based)... not found
+…
+Searching for for hidden processes with chkproc... WARNING
+
+WARNING: chkproc: Possible LKM Trojan installed:
+You have     1 process hidden for ps command
+
+Searching for for hidden directories using chkdirs... not found
+Checking `lkm'...                                           finished
+…
+Checking `sniffer'...                                       WARNING
+
+WARNING: Output from ifpromisc:
+lo: not promisc and no packet sniffer sockets
+eth0: PROMISC PACKET SNIFFER(/usr/sbin/tcpdump[2210])</code></pre>
+<p>chkrootkit 0.58의 형식이다(<code>…</code>는 생략, "for"가 두 번 찍히는 것은 원래 출력 그대로다). 옛 판은 <code>Checking `lkm'... You have 1 process hidden for ps command</code>처럼 한 줄에 결과를 붙여 찍었고, 교재 예시에는 이 형식이 많다.</p>
+<ul>
+<li>3~5행: <code>not found</code>는 그 명령이 이 시스템에 없다는 뜻이고, <code>not infected</code>는 알려진 루트킷 시그니처가 없다는 뜻이다.</li>
+<li>7행·11행: ls와 ps가 <code>INFECTED</code>. 알려진 루트킷이 바꾼 명령의 특징(문자열 등)이 나왔다. 프로세스와 파일을 숨기는 사용자 모드 루트킷의 전형적 교체 대상이다.</li>
+<li>9행: netstat은 바뀌지 않았다. 공격자가 모든 명령을 바꾸지는 않는다. 그래서 바뀌지 않은 도구로 교차 확인할 여지가 남는다.</li>
+<li>15~17행: 알려진 백도어 포트 목록 가운데 31337번에서 대기 중인 소켓이 있다.</li>
+<li>19~28행: LKM 검사. 알려진 커널 루트킷 이름은 없지만, <code>chkproc</code>이 ps에서 숨긴 프로세스 1개를 찾았다. 메시지가 "Possible LKM Trojan"이라도, ps 자체가 INFECTED인 이 경우는 교체된 ps가 숨긴 것으로 보는 편이 자연스럽다. 그 PID를 <code>/proc</code>에서 직접 확인한다(K03 8절).</li>
+<li>31~35행: eth0가 무차별 모드이고 tcpdump가 패킷 소켓을 열고 있다. 관리자가 돌린 것이 아니라면 스니퍼(Sniffer)다. 단, systemd-networkd·NetworkManager·dhclient 같은 정상 네트워크 관리자도 패킷 소켓을 열어 <code>PACKET SNIFFER</code>로 표시되므로, 프로세스 이름을 보고 오탐을 가른다(<code>-s</code>로 정상 관리자를 걸러 낼 수 있다).</li>
+</ul>
+
+<div class="tbl-wrap"><table>
+<thead><tr><th>메시지</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><td><code>INFECTED</code></td><td>알려진 루트킷이 변조한 것으로 보이는 명령</td></tr>
+<tr><td><code>not infected</code></td><td>알려진 시그니처가 없음(감염되지 않았다는 증명은 아님)</td></tr>
+<tr><td><code>not tested</code></td><td>검사하지 않음: 다른 OS용 검사, 필요한 외부 프로그램 없음, <code>-r</code> 같은 옵션 때문에 불가</td></tr>
+<tr><td><code>not found</code></td><td>검사할 명령이 시스템에 없음</td></tr>
+<tr><td><code>INFECTED but disabled</code></td><td>감염되었지만 사용 중이 아님(실행 중이 아니거나 inetd.conf에서 주석 처리)</td></tr>
+<tr><td><code>WARNING</code></td><td>도구형 검사(bindshell, lkm, sniffer 등)에서 의심 항목 발견. 아래 줄에 내용</td></tr>
+</tbody></table></div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="k17f19t" xmlns="http://www.w3.org/2000/svg"><title id="k17f19t">점검을 어디서 믿고 하느냐</title>
+<rect x="10" y="10" width="225" height="230" rx="8" class="bx-cipher"/>
+<rect x="247" y="10" width="225" height="230" rx="8" class="bx-key"/>
+<rect x="484" y="10" width="225" height="230" rx="8" class="bx-proc"/>
+<text x="122" y="34" class="t-c t-b">① 그대로 실행</text>
+<text x="359" y="34" class="t-c t-b">② -p 신뢰 명령</text>
+<text x="596" y="34" class="t-c t-b">③ -r 디스크 분석</text>
+<text x="122" y="56" class="t-c t-s t-m">chkrootkit</text>
+<text x="359" y="56" class="t-c t-s t-m">chkrootkit -p /mnt/usb/bin</text>
+<text x="596" y="56" class="t-c t-s t-m">chkrootkit -r /mnt/evidence</text>
+<rect x="25" y="72" width="195" height="40" rx="5" class="bx"/><text x="122" y="96" class="t-c t-s">명령: 감염 서버의 것</text>
+<rect x="25" y="120" width="195" height="40" rx="5" class="bx"/><text x="122" y="144" class="t-c t-s">커널: 감염 서버의 것</text>
+<rect x="262" y="72" width="195" height="40" rx="5" class="bx-proc"/><text x="359" y="96" class="t-c t-s">명령: USB의 깨끗한 사본</text>
+<rect x="262" y="120" width="195" height="40" rx="5" class="bx"/><text x="359" y="144" class="t-c t-s">커널: 감염 서버의 것</text>
+<rect x="499" y="72" width="195" height="40" rx="5" class="bx-proc"/><text x="596" y="96" class="t-c t-s">명령: 분석 서버의 것</text>
+<rect x="499" y="120" width="195" height="40" rx="5" class="bx-proc"/><text x="596" y="144" class="t-c t-s">커널: 분석 서버의 것</text>
+<text x="122" y="184" class="t-c t-s">빠르지만 가장 쉽게 속는다</text>
+<text x="122" y="204" class="t-c t-s">(교체된 ps·find를 그대로 씀)</text>
+<text x="359" y="184" class="t-c t-s">사용자 모드 루트킷은 피하지만</text>
+<text x="359" y="204" class="t-c t-s">커널 루트킷에는 여전히 속는다</text>
+<text x="596" y="184" class="t-c t-s">파일은 믿을 수 있지만</text>
+<text x="596" y="204" class="t-c t-s">실행 중 상태는 못 본다</text>
+<text x="596" y="224" class="t-c t-s">(sniffer·bindshell 등 not tested)</text>
+</svg>
+<figcaption><b>그림 K17-19</b> 점검의 신뢰 기반을 어디에 두느냐. ③에서는 포트·프로세스·인터페이스처럼 살아 있는 시스템에서만 볼 수 있는 검사가 수행되지 않는다. 그래서 실제 대응에서는 ①·②로 실행 중 상태를 먼저 기록하고 ③으로 파일을 확정한다.</figcaption>
+</figure>
+
+<div class="deep"><strong>심화 — chkdirs가 숨긴 디렉터리를 찾는 원리</strong>
+<p>전통적인 유닉스 파일 시스템에서 디렉터리의 링크 수는 2에 하위 디렉터리 수를 더한 값이다. 자기 이름 항목 하나, 자기 안의 <code>.</code> 하나, 그리고 하위 디렉터리마다 그 안의 <code>..</code>가 하나씩 이 디렉터리를 가리키기 때문이다. 하위 디렉터리가 3개면 링크 수는 5다. 링크 수는 inode에 적힌 값이라 <code>stat</code>으로 읽고, 하위 디렉터리 목록은 <code>readdir</code>로 읽는다. 커널 루트킷이 디렉터리 읽기 경로를 가로채 어떤 하위 디렉터리를 목록에서 빼면, inode의 링크 수는 그대로인데 목록의 개수는 하나 줄어 두 값이 어긋난다. chkdirs는 이 어긋남을 찾는다. 같은 원리로 chkproc은 ps가 보여 주는 프로세스와 <code>/proc</code> 나열, PID를 하나씩 직접 시험한 결과를 맞춰 본다. 다만 링크 수를 이 규칙대로 유지하지 않는 파일 시스템(btrfs 등)에서는 이 비교가 의미가 없어서, 스크립트는 링크 수가 1 이하인 디렉터리는 검사 목록에서 뺀다.</p>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li><code>not infected</code>는 "깨끗하다"가 아니라 "알려진 흔적이 없다"이다. 새 루트킷과 커널 루트킷은 놓칠 수 있다.</li>
+<li><code>-r</code>은 결과를 다른 디렉터리에 쓰는 옵션이 아니다. 검사할 루트 디렉터리를 바꾸는 옵션이다. 결과 저장은 리다이렉션(<code>&gt; 파일</code>)으로 한다.</li>
+<li>PACKET SNIFFER 경고는 정상 네트워크 관리 데몬 때문에 자주 뜬다. 무조건 침해로 쓰지 말고 프로세스를 확인했다고 답안에 쓴다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 9 -->
+<h2 id="s9">9. rkhunter 실무</h2>
+
+<p><strong>정의.</strong> rkhunter(Rootkit Hunter)는 알려진 루트킷·악성코드(Malware)의 파일과 문자열을 찾고, 주요 명령 파일의 해시·권한·inode·크기 같은 속성을 미리 저장한 값과 비교하며, 시작 파일·계정·SSH 설정·네트워크 포트와 인터페이스를 점검하는 셸 스크립트 기반 루트킷 점검 도구다. 결과는 화면과 로그 파일 <code>/var/log/rkhunter.log</code>에 남는다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 230" role="img" aria-labelledby="k17f20t" xmlns="http://www.w3.org/2000/svg"><title id="k17f20t">rkhunter 운영 흐름</title><defs><marker id="k17a20" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k17a20d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="20" width="150" height="56" rx="6" class="bx-proc"/><text x="85" y="44" class="t-c t-s t-m">--update</text><text x="85" y="64" class="t-c t-s">시그니처 데이터 갱신</text>
+<rect x="190" y="20" width="160" height="56" rx="6" class="bx-proc"/><text x="270" y="44" class="t-c t-s t-m">--propupd</text><text x="270" y="64" class="t-c t-s">깨끗할 때 속성 저장</text>
+<rect x="380" y="20" width="150" height="56" rx="6" class="bx-key"/><text x="455" y="44" class="t-c t-s t-m">rkhunter.dat</text><text x="455" y="64" class="t-c t-s">저장된 속성</text>
+<rect x="560" y="20" width="150" height="56" rx="6" class="bx-proc"/><text x="635" y="44" class="t-c t-s t-m">--check</text><text x="635" y="64" class="t-c t-s">점검(cron: --cronjob)</text>
+<path d="M350 48 L378 48" class="ln" marker-end="url(#k17a20)"/>
+<path d="M530 48 L558 48" class="ln" marker-end="url(#k17a20)"/>
+<rect x="400" y="110" width="310" height="44" rx="6" class="bx-cipher"/><text x="555" y="137" class="t-c t-s">[ Warning ] → /var/log/rkhunter.log 확인</text>
+<path d="M635 76 L635 108" class="ln" marker-end="url(#k17a20)"/>
+<rect x="400" y="176" width="145" height="46" rx="6" class="bx-proc"/><text x="472" y="196" class="t-c t-s">오탐·정상 변경</text><text x="472" y="214" class="t-c t-s">허용 목록·propupd</text>
+<rect x="565" y="176" width="145" height="46" rx="6" class="bx-cipher"/><text x="637" y="196" class="t-c t-s">설명할 수 없는 변경</text><text x="637" y="214" class="t-c t-s">침해사고 대응</text>
+<path d="M500 154 L480 174" class="ln" marker-end="url(#k17a20)"/>
+<path d="M610 154 L630 174" class="ln" marker-end="url(#k17a20)"/>
+<path d="M400 198 L270 198 L270 78" class="ln-dash" marker-end="url(#k17a20d)"/>
+<text x="140" y="150" class="t-c t-s">패키지를 정상 업데이트한 뒤에만</text>
+<text x="140" y="168" class="t-c t-s">propupd로 기준을 다시 찍는다</text>
+</svg>
+<figcaption><b>그림 K17-20</b> rkhunter의 운영 흐름. <code>--propupd</code>는 "지금 파일이 정상"이라고 선언하는 명령이다. 침해가 의심될 때 실행하면 교체된 바이너리가 기준이 되어 이후 경고가 사라진다.</figcaption>
+</figure>
+
+<h3>명령</h3>
+<pre><code># rkhunter --update                        # 시그니처 데이터 파일 갱신
+# rkhunter --propupd                       # 속성 기준값 저장(rkhunter.dat)
+# rkhunter --check --sk                    # 점검, 섹션마다 Enter 대기 생략
+# rkhunter -c --sk --rwo                   # 경고만 출력
+# rkhunter --cronjob --report-warnings-only   # cron용: --check --nocolors --sk 포함
+# rkhunter --list tests                    # 검사 이름
+# rkhunter --config-check                  # 설정 파일 문법 확인
+# rkhunter --versioncheck                  # 프로그램 새 판 확인</code></pre>
+<ul>
+<li><code>--update</code>는 프로그램이 아니라 <em>데이터 파일</em>(백도어 포트 목록, 루트킷 정보, 언어 파일 등)을 갱신한다. 프로그램 판은 <code>--versioncheck</code>.</li>
+<li><code>--propupd</code>에 파일·디렉터리·패키지 이름을 주면 그 항목만 다시 저장한다(예: <code>rkhunter --propupd /usr/sbin/sshd</code>. 패키지 이름은 <code>PKGMGR</code>로 패키지 관리자를 쓸 때만 통한다).</li>
+<li><code>--sk</code>(<code>--skip-keypress</code>): 검사 묶음마다 Enter를 기다리지 않는다. <code>--rwo</code>(<code>--report-warnings-only</code>): 경고만 출력.</li>
+<li>경고나 오류가 있으면 0이 아닌 종료 코드를 돌려준다.</li>
+</ul>
+
+<h3>설정 파일</h3>
+<pre><code># /etc/rkhunter.conf (일부, 지역 설정은 rkhunter.conf.local에 둘 수 있다)
+LOGFILE=/var/log/rkhunter.log
+MAIL-ON-WARNING=root
+HASH_CMD=SHA256
+PKGMGR=DPKG
+ALLOW_SSH_ROOT_USER=no
+ALLOW_SSH_PROT_V1=0
+DISABLE_TESTS=suspscan hidden_ports hidden_procs deleted_files packet_cap_apps apps
+SCRIPTWHITELIST=/usr/bin/egrep
+ALLOWHIDDENDIR=/etc/.java
+ALLOWPROMISCIF=eth1</code></pre>
+<ul>
+<li>3행: 경고가 있으면 root에게 메일.</li>
+<li>4~5행: 속성 비교에 쓸 해시(기본 SHA256)와, 해시 기준값을 패키지 관리자 DB에서 가져올지. <code>PKGMGR=NONE</code>(기본)이면 <code>--propupd</code> 때 계산한 값을 쓴다.</li>
+<li>6~7행: SSH 설정 점검의 기대값. sshd_config의 <code>PermitRootLogin</code>이 이 값과 다르면 경고한다. SSH 프로토콜 1 허용도 점검한다.</li>
+<li>8행: 끌 검사. 데비안 계열 기본 설정은 오탐이 많거나 보조 도구가 필요한 검사 몇 가지를 꺼 둔다. 숨긴 프로세스 검사(<code>hidden_procs</code>)가 꺼져 있다는 사실을 알고 결과를 읽는다.</li>
+<li>9~11행: 허용 목록(Allowlist). 정상인데 스크립트로 된 명령, 정상 숨김 디렉터리, 무차별 모드가 정상인 인터페이스(IDS 수집 포트 등). 허용 목록에 넣는 것은 공격자에게 숨을 자리를 주는 일이기도 하므로 근거를 남긴다.</li>
+</ul>
+
+<h3>결과 읽기</h3>
+<pre><code># rkhunter --check --sk
+[ Rootkit Hunter version 1.4.6 ]
+
+Checking system commands...
+
+  Performing 'strings' command checks
+    Checking 'strings' command                               [ OK ]
+
+  Performing 'shared libraries' checks
+    Checking for preloading variables                        [ None found ]
+    Checking for preloaded libraries                         [ None found ]
+    Checking LD_LIBRARY_PATH variable                        [ Not found ]
+
+  Performing file properties checks
+    Checking for prerequisites                               [ OK ]
+    /usr/bin/ls                                              [ Warning ]
+    /usr/bin/ps                                              [ Warning ]
+    /usr/bin/ssh                                             [ OK ]
+…
+Checking the network...
+
+  Performing checks on the network ports
+    Checking for backdoor ports                              [ Warning ]
+
+  Performing checks on the network interfaces
+    Checking for promiscuous interfaces                      [ Warning ]
+
+Checking the local host...
+…
+  Performing group and account checks
+    Checking for passwd file                                 [ Found ]
+    Checking for root equivalent (UID 0) accounts            [ Warning ]
+…
+  Performing system configuration file checks
+    Checking for an SSH configuration file                   [ Found ]
+    Checking if SSH root access is allowed                   [ Warning ]
+    Checking if SSH protocol v1 is allowed                   [ Not set ]
+…
+System checks summary
+=====================
+
+File properties checks...
+    Files checked: 142
+    Suspect files: 2
+
+Rootkit checks...
+    Rootkits checked : 498
+    Possible rootkits: 0
+
+Applications checks...
+    All checks skipped
+
+The system checks took: 1 minute and 22 seconds
+
+All results have been written to the log file: /var/log/rkhunter.log
+
+One or more warnings have been found while checking the system.
+Please check the log file (/var/log/rkhunter.log)</code></pre>
+<p>형식 예다(<code>…</code>는 생략, 개수는 예시). 결과 표기는 <code>[ OK ]</code>, <code>[ Warning ]</code>, <code>[ Found ]</code>, <code>[ Not found ]</code>, <code>[ None found ]</code>, <code>[ Skipped ]</code>, <code>[ Not set ]</code> 등이고 화면에서는 색으로도 구분된다. <code>Found</code>는 맥락에 따라 정상(설정 파일을 찾음)일 수도 있다. 판단의 기준은 언제나 <code>Warning</code>이다.</p>
+<ul>
+<li>file properties: ls와 ps의 속성이 <code>--propupd</code> 때 저장한 값과 다르다.</li>
+<li>Possible rootkits 0: 알려진 루트킷의 고정 파일·문자열은 찾지 못했다. 그런데 속성 비교 경고가 있으므로 "목록에 없는 루트킷이거나 직접 바꾼 바이너리"를 의심한다. 시그니처 검사와 속성 검사가 서로 다른 것을 본다는 점이 여기서 드러난다.</li>
+<li>backdoor ports·promiscuous: 백도어 포트에서 대기 중인 프로세스, 무차별 모드 인터페이스.</li>
+<li>root equivalent (UID 0): root 말고 UID가 0인 계정이 있다. 백도어 계정의 전형이다.</li>
+<li>SSH root access: sshd_config의 PermitRootLogin이 기대값(no)과 다르다.</li>
+</ul>
+
+<p>화면에는 무엇이 경고인지만 나오고, 자세한 내용은 로그에 있다.</p>
+<pre><code># grep -A5 Warning /var/log/rkhunter.log
+[06:40:13] Warning: The file properties have changed:
+[06:40:13]          File: /usr/bin/ls
+[06:40:13]          Current hash: 9f2c4d0b…e71a
+[06:40:13]          Stored hash : 4ab1e8c3…0d55
+[06:40:13]          Current inode: 1836601    Stored inode: 1835227
+[06:40:13]          Current size: 151832    Stored size: 142312
+[06:40:51] Warning: Network TCP port 31337 is being used by /usr/bin/.sshd. Possible rootkit: Historical backdoor port
+[06:40:51]          Use the 'lsof -i' or 'netstat -an' command to check this.
+[06:40:52] Warning: Account 'sysbak' is root equivalent (UID = 0)
+[06:40:53] Warning: The SSH and rkhunter configuration options should be the same:
+[06:40:53]          SSH configuration option 'PermitRootLogin': yes
+[06:40:53]          Rkhunter configuration option 'ALLOW_SSH_ROOT_USER': no</code></pre>
+<ul>
+<li>1~6행: 해시·inode·크기가 모두 저장값과 다르다. AIDE·Tripwire 결과와 같은 결론(새 파일로 교체).</li>
+<li>7~8행: TCP 31337을 <code>/usr/bin/.sshd</code>가 쓰고 있다. 포트 번호가 rkhunter의 "역사적 백도어 포트" 목록에 있다. 프로세스 경로까지 나왔으므로 그 파일을 증거로 보존한다.</li>
+<li>9행: UID 0 계정 <code>sysbak</code>. <code>/etc/passwd</code>가 바뀐 이유가 이것이다.</li>
+<li>10~12행: 원격 root 로그인이 허용되어 있다. 침입 경로였는지, 공격자가 지속성(Persistence)을 위해 바꿨는지 설정 파일의 ctime으로 확인한다.</li>
+</ul>
+
+<div class="tbl-wrap"><table>
+<thead><tr><th>구분</th><th>chkrootkit</th><th>rkhunter</th></tr></thead>
+<tbody>
+<tr><td>형태</td><td>셸 스크립트 + 보조 C 프로그램</td><td>셸 스크립트(일부 Perl 보조 스크립트)</td></tr>
+<tr><td>저장된 기준</td><td>없음(매번 흔적 탐색)</td><td>있음(<code>--propupd</code> → <code>rkhunter.dat</code>)</td></tr>
+<tr><td>결과 표기</td><td><code>INFECTED</code>, <code>not infected</code>, <code>WARNING</code></td><td><code>[ OK ]</code>, <code>[ Warning ]</code> 등</td></tr>
+<tr><td>로그</td><td>화면(리다이렉션으로 저장)</td><td><code>/var/log/rkhunter.log</code></td></tr>
+<tr><td>추가 점검</td><td>wtmp·lastlog 삭제 흔적, 숨긴 디렉터리</td><td>UID 0 계정, SSH 설정, 시작 파일, 숨김 파일</td></tr>
+<tr><td>신뢰 경로 옵션</td><td><code>-p</code>(명령 경로), <code>-r</code>(루트 변경)</td><td><code>--bindir</code>(명령 경로)</td></tr>
+</tbody></table></div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li><code>--update</code>와 <code>--propupd</code>를 헷갈리는 보기가 나온다. update = 시그니처 데이터 갱신(인터넷 필요), propupd = 내 시스템 파일의 속성(해시·권한 등) 저장.</li>
+<li>침해가 의심되는 상태에서 <code>--propupd</code>를 돌리면 증거가 사라진다. 경고가 사라졌다고 해결된 것이 아니다.</li>
+<li>패키지 업데이트마다 자동으로 <code>--propupd</code>를 하게 설정할 수 있지만(데비안 <code>APT_AUTOGEN</code>), 설치와 갱신 사이에 파일을 바꿔치기당하면 그것도 기준이 된다. 보안이 중요한 서버는 자동 갱신을 끄고 사람이 확인한다.</li>
+</ul>
+</div>
+
+<div class="tip"><strong>답안 쓰는 법</strong>
+"chkrootkit과 rkhunter의 결과가 깨끗한데도 침해를 의심해야 하는 경우"를 묻는 서술형: ① 두 도구 모두 알려진 시그니처에 기댄다(새 루트킷 미탐) ② 감염된 시스템 안에서 실행되어 커널 루트킷에 속을 수 있다 ③ 기준값(<code>--propupd</code>)을 침해 뒤에 찍었으면 비교가 무의미하다 ④ 따라서 네트워크 이상 트래픽·로그 등 외부 증거와 함께 판단하고, 신뢰 매체로 부팅해 다시 점검한다.
+</div>
+
+<!-- ====================================================== 10 -->
+<h2 id="s10">10. 결과를 엮어 판단하기: 침해 의심 서버 하나</h2>
+
+<p>실기 실무형 문제는 도구 하나의 결과가 아니라 여러 결과를 주고 "무슨 일이 언제 일어났고 무엇을 해야 하는가"를 묻는다. 지금까지 본 결과를 한 서버(web01, 192.0.2.10)의 사건으로 엮어 본다.</p>
+
+<pre><code>[웹 로그]   203.0.113.50 - - [07/Dec/2026:14:20:03 +0900] "GET /upload/ HTTP/1.1" 200 812 "-" "Mozilla/5.00 (Nikto/2.5.0) (Evasions:None) (Test:000521)"
+[웹 로그]   203.0.113.50 - - [08/Dec/2026:02:51:40 +0900] "POST /upload/img.php HTTP/1.1" 200 38 "-" "curl/8.5.0"
+[AIDE]      Ctime : 2026-12-08 03:14:09 +0900  (/usr/bin/ls),  03:14:11 (/usr/bin/ps)
+[AIDE]      f+++++++++++++++++: /usr/bin/.sshd      (종료 코드 5)
+[rkhunter]  Network TCP port 31337 is being used by /usr/bin/.sshd
+[rkhunter]  Account 'sysbak' is root equivalent (UID = 0)
+[chkrootkit] eth0: PROMISC PACKET SNIFFER(/usr/sbin/tcpdump[2210])</code></pre>
+
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="k17f21t" xmlns="http://www.w3.org/2000/svg"><title id="k17f21t">도구 결과로 재구성한 침해 타임라인</title><defs><marker id="k17a21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<path d="M20 120 L700 120" class="ln" marker-end="url(#k17a21)"/>
+<circle cx="60" cy="120" r="7" class="bx-note"/><circle cx="185" cy="120" r="7" class="bx-cipher"/><circle cx="310" cy="120" r="7" class="bx-cipher"/><circle cx="435" cy="120" r="7" class="bx-cipher"/><circle cx="560" cy="120" r="7" class="bx-key"/><circle cx="665" cy="120" r="7" class="bx-proc"/>
+<rect x="10" y="14" width="110" height="84" rx="6" class="bx-note"/><text x="65" y="34" class="t-c t-s t-b">12-07 14:20</text><text x="65" y="54" class="t-c t-s">Nikto 스캔</text><text x="65" y="72" class="t-c t-s">/upload/ 200</text><text x="65" y="90" class="t-c t-s">웹 로그</text>
+<rect x="130" y="14" width="110" height="84" rx="6" class="bx-cipher"/><text x="185" y="34" class="t-c t-s t-b">12-08 02:51</text><text x="185" y="54" class="t-c t-s">웹셸 업로드·실행</text><text x="185" y="72" class="t-c t-s">POST img.php</text><text x="185" y="90" class="t-c t-s">웹 로그</text>
+<rect x="255" y="14" width="110" height="84" rx="6" class="bx-cipher"/><text x="310" y="34" class="t-c t-s t-b">03:14</text><text x="310" y="54" class="t-c t-s">ls·ps 교체</text><text x="310" y="72" class="t-c t-s">UID 0 계정 추가</text><text x="310" y="90" class="t-c t-s">AIDE ctime</text>
+<rect x="380" y="14" width="110" height="84" rx="6" class="bx-cipher"/><text x="435" y="34" class="t-c t-s t-b">03:15 이후</text><text x="435" y="54" class="t-c t-s">.sshd 31337 대기</text><text x="435" y="72" class="t-c t-s">tcpdump 스니핑</text><text x="435" y="90" class="t-c t-s">루트킷 점검 도구</text>
+<rect x="505" y="14" width="110" height="84" rx="6" class="bx-key"/><text x="560" y="34" class="t-c t-s t-b">06:25</text><text x="560" y="54" class="t-c t-s">AIDE 정기 점검</text><text x="560" y="72" class="t-c t-s">종료 코드 5</text><text x="560" y="90" class="t-c t-s">경보 메일</text>
+<rect x="625" y="14" width="85" height="84" rx="6" class="bx-proc"/><text x="667" y="34" class="t-c t-s t-b">09:00</text><text x="667" y="54" class="t-c t-s">대응 착수</text><text x="667" y="72" class="t-c t-s">격리·보존</text>
+<rect x="10" y="150" width="340" height="108" rx="6" class="bx"/>
+<text x="22" y="172" class="t-s t-b">공격 단계로 읽기</text>
+<text x="22" y="192" class="t-s">정찰(스캔) → 초기 침투(업로드 취약점·웹셸)</text>
+<text x="22" y="212" class="t-s">→ 권한 상승(웹 계정 → root, 경로 미상)</text>
+<text x="22" y="232" class="t-s">→ 은닉(루트킷) → 지속성(백도어·UID 0 계정)</text>
+<text x="22" y="252" class="t-s">→ 추가 수집(스니핑)</text>
+<rect x="370" y="150" width="340" height="108" rx="6" class="bx"/>
+<text x="382" y="172" class="t-s t-b">도구가 준 근거</text>
+<text x="382" y="192" class="t-s">웹 로그: 출발지·시각·업로드 경로</text>
+<text x="382" y="212" class="t-s">AIDE: 바뀐 파일과 ctime(시각)</text>
+<text x="382" y="232" class="t-s">rkhunter: 백도어 포트·프로세스·계정</text>
+<text x="382" y="252" class="t-s">chkrootkit: 교체된 명령·스니퍼</text>
+</svg>
+<figcaption><b>그림 K17-21</b> 도구 결과로 재구성한 침해 타임라인(시간 축은 비례하지 않음). 권한 상승(Privilege Escalation) 경로는 이 증거만으로는 알 수 없다. 모르는 것은 "추가 분석 필요"로 쓰는 것이 정확한 답이다.</figcaption>
+</figure>
+
+<h3>판단</h3>
+<ul>
+<li><strong>침해 여부</strong>: 침해다. 승인 기록 없는 시스템 명령 교체(해시·inode 변경), 실행 파일 디렉터리의 숨김 실행 파일, 백도어 포트 대기, UID 0 계정 추가가 서로 독립된 세 도구에서 일관되게 나왔다.</li>
+<li><strong>침입 경로</strong>: 업로드 디렉터리. 스캔으로 <code>/upload/</code>가 열려 있음을 확인한 같은 출발지(203.0.113.50)가 다음 날 새벽 그 아래 PHP 파일에 POST를 보냈다.</li>
+<li><strong>시각</strong>: 루트킷 설치는 12월 8일 03:14 전후(ctime). 웹셸 실행(02:51)과 23분 차이다.</li>
+<li><strong>범위</strong>: 스니퍼가 돌았으므로 이 서버를 지나간 평문 인증 정보(같은 세그먼트[Segment] 포함)가 새었다고 가정한다.</li>
+</ul>
+
+<h3>대응 순서와 점검 도구의 자리</h3>
+<ol class="steps">
+<li><strong>격리</strong>: 네트워크에서 분리하되 전원은 끄지 않는다(메모리·연결 상태 보존). 31337 포트와 203.0.113.50을 경계에서 차단.</li>
+<li><strong>휘발성 증거 수집</strong>: 실행 중 프로세스, 네트워크 연결, 메모리를 먼저 뜬다. 신뢰할 수 있는 정적 바이너리(외부 매체)로 실행한다. 점검 도구를 돌리는 일 자체가 파일 접근 시각(atime)을 바꾸므로, 증거 보존 단계보다 앞서 무작정 실행하지 않는다.</li>
+<li><strong>디스크 이미지 확보</strong>: 이미지의 해시를 기록하고 원본 대신 사본으로 분석한다(디지털 포렌식[Digital Forensics] 절차, <a href="../../pilgi/vol2-concepts/s28-bcp-incident-concept.html">필기 SECTION 28</a>).</li>
+<li><strong>신뢰 경로로 재점검</strong>: 이미지를 분석 서버에 붙여 <code>chkrootkit -r</code>, 외부에 보관해 둔 기준 DB로 AIDE를 돌려 변경 파일 목록을 확정한다.</li>
+<li><strong>근절과 복구</strong>: 루트킷이 설치된 시스템은 파일 몇 개를 바꿔 끼워 고치지 않는다. 신뢰할 수 있는 매체로 재설치하고, 업로드 취약점을 고친 애플리케이션과 검증된 데이터만 복원한다. 모든 계정·키·인증 정보를 교체한다.</li>
+<li><strong>기준선 재생성</strong>: 재설치가 끝난 깨끗한 상태에서 <code>aide --init</code>·<code>rkhunter --propupd</code>를 새로 하고, DB를 외부에 보관한다.</li>
+<li><strong>재발 방지</strong>: 업로드 디렉터리 실행 금지, 정기 취약점 스캔(Nessus·Nikto)으로 노출 경로 점검, 무결성 점검 경보를 실시간 알림으로.</li>
+</ol>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>"루트킷 감염 → 교체된 ls·ps를 패키지에서 다시 설치"는 불충분한 답이다. root를 뺏긴 시스템은 무엇이 더 바뀌었는지 알 수 없으므로 재설치가 원칙이다.</li>
+<li>사고가 나자마자 <code>aide --init</code>이나 <code>rkhunter --propupd</code>를 돌리는 것은 증거를 지우는 행동이다. 기준선 재생성은 복구가 끝난 뒤에 한다.</li>
+<li>점검 도구의 결과는 단서다. 시각과 출발지는 로그로, 행위는 메모리·디스크 분석으로 확정한다.</li>
+</ul>
+</div>
+
+<div class="tip"><strong>답안 쓰는 법</strong>
+실무형 서술의 골격: <em>판단(침해 여부) → 근거(도구별 결과 한 줄씩) → 경로·시각 → 영향 범위 → 조치(격리, 증거 보존, 근절·복구, 기준선 재생성, 재발 방지)</em>. 도구 결과를 옮겨 적을 때는 "AIDE에서 /usr/bin/ls의 해시·inode·ctime 변경"처럼 <strong>도구 이름 + 대상 + 바뀐 속성</strong>으로 쓴다.
+</div>
+
+<!-- ====================================================== 11 -->
+<h2 id="s11">11. 한눈에 정리</h2>
+
+<div class="key"><strong>핵심</strong>
+<ul>
+<li><strong>무엇과 비교하나</strong>: 취약점 스캐너(Nessus·OpenVAS·Nikto) = 응답 ↔ 알려진 취약점, 무결성 점검(Tripwire·AIDE) = 현재 ↔ 과거 기준, 루트킷 점검(chkrootkit·rkhunter) = 현재 ↔ 악성 흔적.</li>
+<li><strong>Nessus</strong>: <code>nessusd</code>, 웹 UI 8834/tcp, 플러그인(NASL)·피드, 인증 점검이 정확(백포트 오탐 감소), 위험도 = CVSS 구간(Critical 9.0~10.0, High 7.0~8.9, Medium 4.0~6.9, Low 0.1~3.9, Info), Safe Checks.</li>
+<li><strong>Nikto</strong>: <code>nikto -h 대상 -p 포트 [-ssl] [-Tuning 범주] [-o 파일 -Format 형식]</code>, 결과는 <code>+</code> 줄, User-Agent에 Nikto, <code>-Tuning x6</code> = DoS만 제외.</li>
+<li><strong>Tripwire</strong>: 사이트 키(정책·설정) / 로컬 키(DB·보고서), <code>--init · --check · --update · --update-policy</code>, <code>twprint --print-report</code>, 정책 <code>경로 -&gt; 마스크 ;</code>, 정지점 <code>!경로 ;</code>, ReadOnly에는 ctime·SHA가 없다.</li>
+<li><strong>AIDE</strong>: <code>aide --init</code> → <code>aide.db.new.gz</code>를 <code>aide.db.gz</code>로 mv → <code>aide --check</code>, 종료 코드 = 추가 1 + 삭제 2 + 변경 4, 요약 문자열 <code>YlZbpugamcinHAXSEC</code>, 규칙은 <code>^</code>가 붙은 정규식.</li>
+<li><strong>chkrootkit</strong>: <code>INFECTED / not infected / not tested / not found</code>, <code>-q</code>(이상만), <code>-x</code>(전문가), <code>-p</code>(신뢰 명령), <code>-r</code>(루트 변경), chkproc·chkdirs·ifpromisc.</li>
+<li><strong>rkhunter</strong>: <code>--update</code>(데이터) ≠ <code>--propupd</code>(속성 기준), <code>--check --sk --rwo</code>, <code>--cronjob</code>, 로그 <code>/var/log/rkhunter.log</code>, 설정 <code>/etc/rkhunter.conf</code>.</li>
+<li><strong>공통 원칙</strong>: 기준은 깨끗할 때 찍고 외부에 둔다. 점검 도구도 속을 수 있다. 결과가 깨끗해도 증명은 아니다. 침해 뒤에는 기준을 다시 찍지 않고, 재설치 후에 다시 찍는다.</li>
+</ul>
+</div>
+
+<div class="tbl-wrap"><table>
+<thead><tr><th>상황</th><th>쓰는 명령</th></tr></thead>
+<tbody>
+<tr><td>Tripwire 기준 DB 만들기 / 점검 / 보고서 보기</td><td><code>tripwire --init</code> / <code>tripwire --check</code> / <code>twprint --print-report --twrfile 파일.twr</code></td></tr>
+<tr><td>Tripwire 승인 변경 반영 / 정책 변경</td><td><code>tripwire --update --twrfile 파일.twr</code> / <code>tripwire --update-policy twpol.txt</code></td></tr>
+<tr><td>AIDE 기준 만들기 / 점검 / 갱신</td><td><code>aide --init</code> 후 mv / <code>aide --check</code> / <code>aide --update</code> 후 mv</td></tr>
+<tr><td>chkrootkit 이상만 / 신뢰 명령 / 붙인 디스크</td><td><code>chkrootkit -q</code> / <code>chkrootkit -p 경로</code> / <code>chkrootkit -r 마운트지점</code></td></tr>
+<tr><td>rkhunter 기준 저장 / 점검 / 경고만</td><td><code>rkhunter --propupd</code> / <code>rkhunter --check --sk</code> / <code>rkhunter -c --sk --rwo</code></td></tr>
+<tr><td>Nikto HTTPS 점검 / DoS 빼고 / HTML 보고서</td><td><code>nikto -h 대상 -p 443 -ssl</code> / <code>-Tuning x6</code> / <code>-o r.html -Format htm</code></td></tr>
+<tr><td>Nessus 데몬 / 플러그인 갱신</td><td><code>systemctl start nessusd</code> / <code>/opt/nessus/sbin/nessuscli update --plugins-only</code></td></tr>
+</tbody></table></div>
+
+<p>문제편: <a href="../problems/k17-check-tools-problems.html">K17 시스템 점검 도구 — 문제편</a></p>
+
+</body>
+</html>

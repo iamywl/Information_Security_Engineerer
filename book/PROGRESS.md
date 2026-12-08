@@ -56,11 +56,11 @@
 | 13 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 14 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 15 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | 원어 병기 4회 |
-| 16 | 3종 완(qa d) | d(sweep) | - | - | |
-| 17 | 3종 완(qa d) | d(sweep) | - | - | |
-| 18 | 3종 완(qa d) | d(sweep) | - | - | |
-| 19 | 3종 완(qa d) | d(sweep) | - | - | |
-| 20 | 3종 완(qa d) | d(sweep) | - | - | |
+| 16 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
+| 17 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
+| 18 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
+| 19 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
+| 20 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
 | 21 | 3종 완(qa d) | d(sweep) | - | - | |
 | 22 | 3종 완(qa d) | d(sweep) | - | - | |
 | 23 | 3종 완(qa d) | d(sweep) | - | - | |
@@ -141,3 +141,7 @@
 - [기준] KISA 주요정보통신기반시설 기술적 취약점 분석·평가 상세가이드 2026판(U-xx 항목 재편) — s15 검수는 원문 대조, s14(윈도 W-xx)는 기억 근거. P4에서 s14·s15·s17 기준값을 2026판으로 교차 확인 (s15-review.md)
 - [교차] 참조 모니터 요건 "변조 방지(Tamper Resistance)" vs "부정 조작 불가(Tamperproof)" — s12 기준으로 s02·s08·s11 용례 통일 확인(P4) (s12-fix.md)
 - [GLOSSARY] 보안 경계: Security Boundary(s14 UAC·프로세스) vs Security Perimeter 구분 행 필요 (s14-fix.md)
+- [GLOSSARY] 패스워드/비밀번호 — 본문은 기존 "패스워드" 유지, KISA·법령 항목명은 원문 "비밀번호"(공식 항목명 규칙). GLOSSARY에 행 추가 (s15-fix.md)
+- [GLOSSARY] 매체 접근 제어(Medium Access Control) 행 — check_terms "접근 제어" 오탐 원인 (s18-review.md)
+- [GLOSSARY] 반환 주소 vs 리턴 주소 주표기(s16 검수자는 리턴 주소 권고), 섀도 스택 행 추가 (s16-review.md)
+- [GLOSSARY+원고] chattr 속성은 확장 속성(xattr)이 아니라 파일 속성(inode 플래그) — 결정: "파일 속성(File Attribute)"으로. s17은 반영 중, s15 원고와 GLOSSARY "확장 속성" 행은 P4에서 정정 (s17-review.md)

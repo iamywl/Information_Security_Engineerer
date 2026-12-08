@@ -36,7 +36,7 @@
 <ul>
 <li>표현 = 변환(암호화[Encryption]·압축·코드), 세션 = 대화(동기점·세션 관리). 전송 = 종단 간(End-to-End)·포트, 네트워크 = 라우팅·IP, 데이터 링크 = MAC·FCS(Frame Check Sequence).</li>
 <li>허브(Hub) 1계층(도메인 분리 없음), 스위치(Switch)·브리지(Bridge) 2계층(충돌 도메인[Collision Domain] 분리), 라우터(Router) 3계층(브로드캐스트 도메인[Broadcast Domain] 분리).</li>
-<li>MSS(Maximum Segment Size) = 1500 − 20 − 20 = <b>1460</b>. 프레임(Frame) 64~1518바이트. EtherType 0x0800 IPv4, 0x0806 ARP(Address Resolution Protocol), 0x86DD IPv6(Internet Protocol version 6).</li>
+<li>MSS(Maximum Segment Size) = 1500 − 20 − 20 = <b>1460</b>. 프레임(Frame) 64~1518바이트(802.1Q 태그가 붙으면 1522). EtherType 0x0800 IPv4, 0x0806 ARP(Address Resolution Protocol), 0x86DD IPv6(Internet Protocol version 6).</li>
 </ul></div>
 
 <h2>2. 헤더 핵심 필드</h2>
@@ -114,7 +114,7 @@
 <rect class="bx-note" x="624.4" y="144" width="85.6" height="32" rx="0"/>
 <text class="t-c t-s" x="667.2" y="165">목적지 128</text>
 </svg>
-<figcaption><b>그림 2</b> 필드 순서와 단위. ×4·×8은 값에 곱해 바이트로 바꾸는 단위다. TCP(Transmission Control Protocol) 플래그는 헤더 바이트 13.</figcaption>
+<figcaption><b>그림 2</b> 필드 순서와 단위. ×4·×8은 값에 곱해 바이트로 바꾸는 단위다. TCP(Transmission Control Protocol) 플래그는 헤더 바이트 13의 8비트로, 그림의 U A P R S F 앞에 CWR·ECE가 더 있다.</figcaption>
 </figure>
 
 <div class="tbl-wrap">
@@ -254,14 +254,15 @@
 </figure>
 
 <div class="cards">
-<div class="card"><h4>ARP 계열</h4><ul>
+<div class="card"><h4>ARP 계열 · DHCP</h4><ul>
 <li>ARP: IP → MAC. 요청 <b>브로드캐스트</b>, 응답 <b>유니캐스트(Unicast)</b></li>
 <li>타입 0x0806, 28바이트, opcode 1·2, 라우터 못 넘음</li>
 <li>RARP(Reverse Address Resolution Protocol): MAC → IP (opcode 3·4) → BOOTP·DHCP로 대체</li>
 <li>GARP(Gratuitous ARP): 자기 주소 알림 · 인증(Authentication) 없음 → 스푸핑(Spoofing)</li>
+<li>DHCP: <b>Discover → Offer → Request → Ack</b>(DORA), 서버 UDP(User Datagram Protocol) 67 · 클라이언트 68, Discover·Request는 브로드캐스트 · 인증 없음 → 가짜 DHCP 서버 · 주소 고갈</li>
 </ul></div>
 <div class="card"><h4>라우팅 프로토콜</h4><ul>
-<li>RIP: 거리 벡터(Distance Vector), <b>UDP(User Datagram Protocol) 520</b>, 홉 최대 15(16=무한), 30초</li>
+<li>RIP: 거리 벡터(Distance Vector), <b>UDP 520</b>, 홉 최대 15(16=무한), 30초</li>
 <li>OSPF(Open Shortest Path First): 링크 상태(Link State), <b>IP 89</b>, 다익스트라, area 0</li>
 <li>EIGRP: 하이브리드, IP 88 · BGP: 경로 벡터, <b>TCP 179</b>, AS 간</li>
 <li>최장 프리픽스 일치 · 0.0.0.0/0 = 기본 경로(Default Route)</li>
@@ -303,7 +304,7 @@
 
 <h2>8. 시험 함정 TOP 10</h2>
 <div class="trap"><strong>1. 표현 계층과 세션 계층</strong>암호화·압축·코드 변환은 표현(6), 동기점·대화 제어는 세션(5).</div>
-<div class="trap"><strong>2. 장비와 도메인</strong>스위치는 브로드캐스트 도메인을 나누지 못한다(VLAN[Virtual LAN] 제외). 허브는 아무것도 나누지 않는다.</div>
+<div class="trap"><strong>2. 장비와 도메인</strong>스위치는 브로드캐스트 도메인을 나누지 못한다(LAN[Local Area Network]을 VLAN[Virtual LAN]으로 나눈 경우 제외). 허브는 아무것도 나누지 않는다.</div>
 <div class="trap"><strong>3. 단위 혼동</strong>IHL·데이터 오프셋은 ×4, 단편 오프셋은 ×8, 16진수 00 54는 84바이트.</div>
 <div class="trap"><strong>4. 단편 데이터 8의 배수</strong>MTU 1000이면 980이 아니라 976. 마지막 단편만 MF(More Fragments)=0, 모든 단편의 식별자는 같다.</div>
 <div class="trap"><strong>5. 사설 IP(Private IP Address) 172 범위</strong>172.16~172.31만 사설. 172.32, 192.169, 169.254는 RFC 1918 사설이 아니다.</div>
@@ -311,6 +312,6 @@
 <div class="trap"><strong>7. ack 번호</strong>"마지막으로 받은 번호"가 아니라 "다음에 받을 번호". SYN·FIN은 +1, 순수 ACK는 0.</div>
 <div class="trap"><strong>8. TIME_WAIT과 CLOSE_WAIT</strong>TIME_WAIT은 먼저 닫은 쪽, CLOSE_WAIT은 상대 FIN을 받고 자기 응용이 아직 안 닫은 쪽.</div>
 <div class="trap"><strong>9. ICMP 번호</strong>Echo Request 8, Reply 0. traceroute는 11/0, 포트 도달 불가(Port Unreachable) 3/3, 단편화 필요(Fragmentation Needed) 3/4.</div>
-<div class="trap"><strong>10. 전송 방식</strong>RIP UDP 520, OSPF IP 89(포트 아님), BGP TCP 179. ARP 응답은 유니캐스트, UDP도 체크섬이 있다.</div>
+<div class="trap"><strong>10. 전송 방식</strong>RIP UDP 520, OSPF IP 89(포트 아님), BGP TCP 179. ARP 응답은 유니캐스트, UDP도 체크섬이 있다. 체크섬은 오류 검출용이지 위조를 막는 무결성(Integrity) 장치가 아니다.</div>
 </body>
 </html>

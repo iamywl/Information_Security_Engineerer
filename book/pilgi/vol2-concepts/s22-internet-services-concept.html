@@ -69,7 +69,7 @@
 <text x="620" y="274" class="t-c t-sk">Options -Indexes</text><text x="620" y="294" class="t-c t-sk">ServerTokens Prod</text><text x="620" y="314" class="t-c t-sk">FollowSymLinks 제거</text><text x="620" y="334" class="t-c t-sk">LimitRequestBody</text>
 <text x="360" y="362" class="t-c t-s">파랑 = 포트, 주황 = 주요 위협, 초록 = 대표 대응. 이 장은 이 표를 왼쪽부터 한 칸씩 풀어 간다.</text>
 </svg>
-<figcaption><b>그림 22-1</b> 이 장의 지도. 서비스마다 포트 → 위협 → 대응을 세로로 읽는다.</figcaption>
+<figcaption><b>그림 22-1</b> 이 장의 지도. 서비스마다 포트 → 위협 → 대응을 세로로 읽는다. 네트워크 관리(SNMP)와 원격 접속(텔넷·SSH)은 15절에서 따로 다룬다.</figcaption>
 </figure>
 
 <p>이 장에서 다루는 서비스는 모두 클라이언트–서버 구조의 응용 계층 프로토콜이다. 보안 관점에서 공통된 약점은 세 가지다.</p>
@@ -89,13 +89,15 @@
 <tr><td>IMAP</td><td class="c">143</td><td class="c">TCP</td><td>IMAPS(993)</td></tr>
 <tr><td>DNS</td><td class="c">53</td><td class="c">UDP·TCP</td><td>DNSSEC(DNS Security Extensions, 무결성[Integrity]·출처 인증), DoT(DNS over TLS, 853), DoH(DNS over HTTPS, 443)</td></tr>
 <tr><td>HTTP</td><td class="c">80</td><td class="c">TCP</td><td>HTTPS(443)</td></tr>
+<tr><td>SNMP(15절)</td><td class="c">161(요청), 162(통지)</td><td class="c">UDP</td><td>SNMPv3 authPriv(같은 포트)</td></tr>
+<tr><td>텔넷(15절)</td><td class="c">23</td><td class="c">TCP</td><td>SSH(22)로 대체</td></tr>
 </tbody>
 </table>
 
 <div class="tip"><strong>암기 요령</strong>
 <ul>
 <li>"보안 버전은 앞자리가 9"인 짝이 많다: POP3 110 → 995, IMAP 143 → 993, FTP 21 → 990(암묵적 FTPS의 데이터 포트는 989). 예외는 SMTPS 465와 HTTPS 443이다. 465는 사용자가 메일을 <strong>제출</strong>하는 포트이고(RFC 8314), 서버 간 중계(25)에는 암묵적 TLS 포트가 따로 없어 STARTTLS만 쓴다.</li>
-<li>DNS는 UDP와 TCP를 <strong>둘 다</strong> 쓴다. 일반 질의는 UDP, 영역 전송은 TCP다. 응답이 512바이트(EDNS0이면 협상한 크기)를 넘으면 서버가 잘라서 TC(Truncated, 잘림) 플래그를 세워 답하고, 클라이언트가 같은 질의를 TCP 53으로 다시 보낸다. 지금은 TCP 지원이 모든 DNS 구현의 필수 사항이다.</li>
+<li>DNS는 UDP와 TCP를 <strong>둘 다</strong> 쓴다. 일반 질의는 UDP, 영역 전송은 TCP다(IXFR은 응답이 작으면 UDP로도 할 수 있다). 응답이 512바이트(EDNS0이면 협상한 크기)를 넘으면 서버가 잘라서 TC(Truncated, 잘림) 플래그를 세워 답하고, 클라이언트가 같은 질의를 TCP 53으로 다시 보낸다. 지금은 TCP 지원이 모든 DNS 구현의 필수 사항이다.</li>
 </ul>
 </div>
 
@@ -124,7 +126,7 @@ FTP(File Transfer Protocol)는 1970년대 초에 만들어진 파일 전송 프�
 <text x="360" y="162" class="t-c t-s">파일 내용, LIST 결과 — 전송이 끝나면 닫힌다</text>
 <text x="360" y="206" class="t-c t-s">두 연결 모두 기본은 평문이다. 데이터 연결을 누가 여느냐가 능동/수동 모드의 차이다.</text>
 </svg>
-<figcaption><b>그림 22-2</b> FTP는 명령과 데이터를 서로 다른 TCP 연결로 나른다(대역 외 제어, out-of-band control).</figcaption>
+<figcaption><b>그림 22-2</b> FTP는 명령과 데이터를 서로 다른 TCP 연결로 나른다(대역 외[Out-of-Band] 제어).</figcaption>
 </figure>
 
 <p>제어 연결은 클라이언트가 서버의 <strong>TCP 21</strong>번으로 열고 로그아웃할 때까지 유지한다. 데이터 연결은 파일을 받거나(RETR), 올리거나(STOR), 목록을 볼(LIST) 때마다 새로 열고 전송이 끝나면 닫는다. 데이터 연결을 여는 방법이 두 가지이며, 이것이 능동 모드와 수동 모드다.</p>
@@ -259,7 +261,7 @@ FTP(File Transfer Protocol)는 1970년대 초에 만들어진 파일 전송 프�
 <tr><th>데이터 연결을 여는 쪽</th><td><strong>서버</strong>(포트 20) → 클라이언트(PORT로 알린 포트)</td><td><strong>클라이언트</strong>(임의 포트) → 서버(227 응답으로 알린 임의 포트)</td></tr>
 <tr><th>서버의 데이터 포트</th><td>20</td><td>1024 이상의 임의 포트(설정한 범위 안)</td></tr>
 <tr><th>방화벽 문제</th><td>클라이언트 쪽: 바깥→안 연결 허용 필요, NAT 뒤에서 실패</td><td>서버 쪽: 수동 포트 범위 전체를 열어야 함</td></tr>
-<tr><th>오늘날</th><td>서버 간 전송 등 제한적 사용</td><td>웹 브라우저·대부분의 클라이언트 기본값</td></tr>
+<tr><th>오늘날</th><td>서버 간 전송 등 제한적 사용</td><td>대부분의 FTP 클라이언트 기본값(주요 웹 브라우저는 몇 해 전 FTP 지원 자체를 없앴다)</td></tr>
 </tbody>
 </table>
 </div>
@@ -461,6 +463,7 @@ pasv_enable=YES                ← 수동 모드 허용
 pasv_min_port=50000            ← 수동 모드 포트 범위 시작
 pasv_max_port=50100            ← 수동 모드 포트 범위 끝(방화벽에 이 범위만 연다)
 chroot_local_user=YES          ← 로컬 사용자를 자기 홈 디렉터리에 가둔다
+                                 (가둘 홈은 사용자에게 쓰기 권한이 없어야 로그인된다. 쓰기는 하위 디렉터리에서)
 chroot_list_enable=YES         ← 예외 목록 사용
 chroot_list_file=/etc/vsftpd/chroot_list  ← (chroot_local_user=YES이면) 가두지 않을 사용자
 ftpd_banner=Authorized users only.        ← 접속 배너(버전 정보 대신 경고문)
@@ -899,7 +902,8 @@ SPF는 "어느 IP에서 왔나"만 본다. 전달 과정에서 IP가 바뀌면 �
 
 v=1               ← DKIM 버전
 a=rsa-sha256      ← 서명 알고리즘(RSA + SHA-256)
-c=relaxed/relaxed ← 정규화(canonicalization) 방식: 헤더/본문. relaxed는 공백·대소문자 차이를 허용
+c=relaxed/relaxed ← 정규화(canonicalization) 방식: 헤더/본문. relaxed는 연속 공백·줄 끝 공백 차이(헤더는 필드 이름의 대소문자 차이까지)를
+                    같은 것으로 본다. 헤더 값·본문의 대소문자가 바뀌면 서명은 깨진다. 생략하면 simple/simple
 d=example.com     ← 서명한 도메인(SDID). DMARC 정렬 검사에 쓰인다
 s=sel1            ← 선택자(selector). 공개키 위치 = sel1._domainkey.example.com
 h=…               ← 서명에 포함한 헤더 목록(From은 반드시 포함)
@@ -944,9 +948,10 @@ SPF는 봉투 도메인을, DKIM은 서명 도메인을 검사한다. 정작 사
 
 v=DMARC1     ← 버전(맨 앞 필수). 레코드 위치는 항상 _dmarc.도메인
 p=quarantine ← 실패 메일 처리: none(관찰만) / quarantine(스팸함 격리) / reject(거부)
-sp=reject    ← 하위 도메인(sub.example.com)에 적용할 정책
+sp=reject    ← 실제로 존재하는 하위 도메인(sub.example.com)에 적용할 정책.
+                존재하지 않는 하위 도메인은 np 태그(없으면 sp, 그것도 없으면 p)를 따른다
 pct=100      ← (옛 표준) 정책을 적용할 실패 메일의 비율(%). 현행 표준에서 삭제되어
-                지금은 무시되는 태그다. 단계적 도입은 t=y(정책을 한 단계 낮춰 적용하는 시험 모드)로 바꿨다
+                지금은 무시되는 태그다(rf·ri도 함께 삭제). 단계적 도입은 t=y(정책을 한 단계 낮춰 적용하는 시험 모드)로 바꿨다
 adkim=s      ← DKIM 정렬 모드 s(strict, 완전 일치) — d=가 정확히 example.com이어야 함
 aspf=r       ← SPF 정렬 모드 r(relaxed, 기본) — mail.example.com처럼 같은 조직 도메인이면 인정
 rua=         ← 집계(aggregate) 보고서 받을 주소 — 하루 단위 통계(XML)
@@ -970,7 +975,7 @@ ruf=         ← 실패(forensic) 보고서 받을 주소 — 실패 메일 건�
 <li>DKIM 서명은 <strong>메일 서버(도메인)</strong>가 붙인다. 사용자 개인의 공개키 인증서(Public-key Certificate)로 서명하는 PGP·S/MIME과 구별한다. DKIM은 본문을 <strong>암호화하지 않는다</strong>.</li>
 <li>DMARC는 SPF와 DKIM이 <strong>둘 다</strong> 통과할 필요가 없다. 둘 중 하나라도 "통과 + 정렬"이면 통과다.</li>
 <li><code>-all</code>은 fail, <code>~all</code>은 softfail. 기호와 결과를 바꾼 보기가 나온다. <code>p=none</code>은 차단하지 않고 보고만 받는 모니터링 단계다.</li>
-<li>DMARC는 오랫동안 표준이 아닌 정보 문서 RFC 7489로 남아 있다가 2026년에 표준 문서 RFC 9989로 대체되었다. 이때 <code>pct</code> 태그가 삭제되었다. 기출문제와 옛 교재는 RFC 7489와 <code>pct</code>를 기준으로 쓴 것이 많으므로, 문제에 <code>pct</code>가 나오면 "정책 적용 비율"로 읽으면 된다.</li>
+<li>DMARC는 오랫동안 표준이 아닌 정보 문서 RFC 7489로 남아 있다가 2026년에 표준 문서 RFC 9989로 대체되었다. 이때 <code>pct</code>(정책 적용 비율), <code>rf</code>(실패 보고서[Failure Report] 형식), <code>ri</code>(집계 보고 주기) 세 태그가 삭제되고 <code>np</code>(존재하지 않는 하위 도메인 정책), <code>psd</code>, <code>t</code>(시험 모드)가 추가되었다. 삭제된 태그가 레코드에 남아 있어도 받는 쪽은 모르는 태그로 보고 무시하므로 레코드가 무효가 되지는 않는다. 기출문제와 옛 교재는 RFC 7489 기준이 많으므로, 문제에 <code>pct</code>가 나오면 "정책 적용 비율", <code>ri</code>가 나오면 "집계 보고 주기(초 단위)"로 읽는다.</li>
 </ul>
 </div>
 
@@ -1060,12 +1065,12 @@ EXPN staff
 <pre><code># /var/log/maillog (Debian 계열은 /var/log/mail.log)
 Mar  4 09:12:08 mx sendmail[2345]: 524091C8002345: from=&lt;kim@example.com&gt;, size=1834, class=0, nrcpts=1, msgid=&lt;20250304001205.A1@mail.example.com&gt;, proto=ESMTP, daemon=MTA, relay=mail.example.com [203.0.113.25]
 Mar  4 09:12:09 mx sendmail[2346]: 524091C8002345: to=&lt;lee@example.net&gt;, delay=00:00:01, xdelay=00:00:00, mailer=local, pri=31834, dsn=2.0.0, stat=Sent
-Mar  4 09:20:11 mx sendmail[2401]: 524099B1002401: ruleset=check_rcpt, arg1=&lt;victim@example.org&gt;, relay=[198.51.100.66], reject=550 5.7.1 &lt;victim@example.org&gt;... Relaying denied
+Mar  4 09:20:11 mx sendmail[2401]: 524099B1002401: ruleset=check_rcpt, arg1=&lt;victim@example.org&gt;, relay=[198.51.100.66], reject=550 5.7.1 &lt;victim@example.org&gt;... Relaying denied. IP name lookup failed [198.51.100.66]
 Mar  4 09:20:12 mx sendmail[2401]: 524099B1002401: lost input channel from [198.51.100.66] to MTA after rcpt</code></pre>
 <ul>
 <li>1행: 큐 ID <code>524091C8002345</code>로 메일 하나를 추적한다. <code>from=</code>은 봉투 발신자, <code>nrcpts=1</code>은 수신자 수, <code>relay=</code>는 이 메일을 넘겨준 상대 서버와 IP다.</li>
 <li>2행: 같은 큐 ID의 배달 결과. <code>mailer=local</code>은 로컬 메일함(MDA)으로 배달, <code>stat=Sent</code>는 성공. 실패면 <code>stat=Deferred</code>(일시, 재시도)나 <code>User unknown</code> 등이 남는다.</li>
-<li>3행: 외부 IP 198.51.100.66이 외부 도메인(example.org) 앞으로 보내려다 <code>check_rcpt</code> 규칙에서 <strong>Relaying denied</strong>로 거부되었다. 릴레이 제한이 제대로 동작한 기록이며, 같은 IP의 반복 기록은 오픈 릴레이 탐색 시도다.</li>
+<li>3행: 외부 IP 198.51.100.66이 외부 도메인(example.org) 앞으로 보내려다 <code>check_rcpt</code> 규칙에서 <strong>Relaying denied</strong>로 거부되었다. <code>relay=[198.51.100.66]</code>처럼 이름 없이 IP만 보이는 것은 역방향 DNS 이름이 없는 접속이라는 뜻이고, 이때 sendmail은 거부 문구 뒤에 <code>IP name lookup failed [IP]</code>를 덧붙인다(이름이 확인되는 접속이면 <code>Relaying denied</code>로 끝난다). 릴레이 제한이 제대로 동작한 기록이며, 같은 IP의 반복 기록은 오픈 릴레이 탐색 시도다.</li>
 <li>4행: 거부당한 상대가 RCPT 단계 뒤 연결을 끊었다.</li>
 </ul>
 
@@ -1393,7 +1398,7 @@ ftp     IN  CNAME www.example.com.      ; 별칭 → 정식 이름
 
 <h3>영역 전송(Zone Transfer)과 정보 수집</h3>
 
-<p><strong>영역 전송</strong>은 2차 네임서버가 1차 네임서버의 영역 데이터 전체(AXFR) 또는 바뀐 부분(IXFR)을 TCP 53으로 복제해 가는 절차다.</p>
+<p><strong>영역 전송</strong>은 2차 네임서버가 1차 네임서버의 영역 데이터 전체(AXFR) 또는 바뀐 부분(IXFR)을 TCP 53으로 복제해 가는 절차다(IXFR은 응답이 작으면 UDP로도 할 수 있다).</p>
 
 <div class="motive"><strong>왜 등장했나 — 그리고 무엇이 남았나</strong>
 네임서버가 하나뿐이면 그 서버가 멈출 때 도메인 전체가 사라진다. 그래서 영역마다 2차(secondary, slave) 서버를 두고 1차(primary, master)의 영역 데이터를 통째로 복사해 가는 영역 전송(AXFR)을 만들었다. 초기 서버는 이 요청을 누구에게나 허용했다. 공격자는 <code>dig axfr</code> 한 줄로 회사의 모든 호스트 이름과 IP(vpn, db, dev, admin …)를 얻어 공격 지도를 그렸다. 대응은 <strong>allow-transfer로 2차 서버 IP만 허용</strong>하고, 더 나아가 TSIG(Transaction Signature, 공유 비밀키[Shared Secret] HMAC[Keyed-Hash Message Authentication Code])로 전송 요청과 응답을 인증하는 것이다.
@@ -1481,9 +1486,9 @@ dev.example.com.  3600 IN A    203.0.113.77
 </ul>
 </div>
 
-<p>DoT(DNS over TLS)는 DNS 메시지를 TCP 853의 TLS 연결에 실어, DoH(DNS over HTTPS)는 HTTPS(443) 요청·응답에 실어 보내는 방식이다. 둘이 암호화하는 구간은 <strong>스텁 리졸버(PC)와 재귀 리졸버 사이</strong>뿐이다. 재귀 리졸버가 루트·TLD·권한 서버에 묻는 구간은 여전히 평문이고, 리졸버 운영자는 질의 내용을 모두 본다. 채널을 암호화한 것이지 데이터의 출처를 증명한 것이 아니므로, 리졸버가 이미 오염된 캐시에서 답하면 DoT·DoH는 그 거짓 답을 안전하게 배달할 뿐이다. 응답의 진위는 DNSSEC이 맡는다. DoH는 일반 웹 트래픽과 같은 443번을 쓰므로 포트만으로는 구별·차단하기 어렵고, 기업 보안 장비의 DNS 감시를 우회하는 통로가 될 수 있다.</p>
+<p>DoT(DNS over TLS)는 DNS 메시지를 TCP 853의 TLS 연결에 실어, DoH(DNS over HTTPS)는 HTTPS(443) 요청·응답에 실어 보내는 방식이다. 둘이 암호화하는 구간은 <strong>스텁 리졸버(PC)와 재귀 리졸버 사이</strong>뿐이다. 재귀 리졸버가 루트·TLD·권한 서버에 묻는 구간은 대부분 여전히 평문이고, 리졸버 운영자는 질의 내용을 모두 본다. 채널을 암호화한 것이지 데이터의 출처를 증명한 것이 아니므로, 리졸버가 이미 오염된 캐시에서 답하면 DoT·DoH는 그 거짓 답을 안전하게 배달할 뿐이다. 응답의 진위는 DNSSEC이 맡는다. DoH는 일반 웹 트래픽과 같은 443번을 쓰므로 포트만으로는 구별·차단하기 어렵고, 기업 보안 장비의 DNS 감시를 우회하는 통로가 될 수 있다.</p>
 
-<div class="deep"><strong>심화 — 카민스키 공격은 왜 TTL을 무력화하는가</strong>
+<div class="deep"><strong>심화 — 카민스키 공격(Kaminsky Attack)은 왜 TTL을 무력화하는가</strong>
 <p>고전적 포이즈닝은 www.example.com 한 이름을 노린다. 한 번 실패해 진짜 답이 캐시에 들어가면 TTL이 끝날 때까지 그 이름으로는 다시 경주할 수 없다. 카민스키 공격(Kaminsky Attack)은 <code>a1.example.com</code>, <code>a2.example.com</code>처럼 <strong>존재하지 않는 하위 이름</strong>을 묻게 만든다. 이런 이름은 캐시에 없으므로 리졸버는 매번 권한 서버로 새 질의를 보내고, 공격자는 매번 새 경주를 할 수 있다.</p>
 <p>위조 응답에는 답 대신 "example.com의 네임서버는 ns.attacker.example이고 그 주소는 공격자 IP"라는 권한 구역(NS)과 추가 구역(글루 A 레코드)을 넣는다. example.com의 권한 서버가 example.com에 관한 정보를 주는 것이므로, 리졸버의 "질의한 영역 범위 안의 정보만 받는다"는 검사(bailiwick 검사)를 통과한다. 한 번 성공하면 이름 하나가 아니라 <strong>도메인 전체</strong>의 위임이 공격자 서버로 바뀐다.</p>
 <p>시도 한 번의 성공 확률은 대략 (진짜 응답보다 먼저 보낸 위조 패킷 수) ÷ (ID 공간 × 포트 공간)이다. 포트 무작위화는 분모를 키울 뿐 시도 횟수 제한이 없으면 확률은 0이 되지 않는다. 질의 이름의 대소문자를 무작위로 섞어 보내고 응답이 같은 대소문자를 돌려주는지 확인하는 0x20 인코딩도 분모를 키우는 같은 계열의 완화책이다. 출처를 전자서명으로 증명하는 DNSSEC만이 분모 싸움에서 벗어난다.</p>
@@ -1590,7 +1595,7 @@ example.com.  86400 IN DS 31589 13 2 4A9F…   ← 키 태그, 알고리즘, 해
 
 <div class="deep"><strong>심화 — DS의 정확한 입력과 루트 KSK의 교체</strong>
 <p>DS의 다이제스트는 "KSK 공개키"만이 아니라 <strong>소유자 이름(example.com.)‖DNSKEY 레코드의 데이터</strong>(플래그, 프로토콜, 알고리즘, 공개키)를 이어 붙인 것의 해시다. 이름을 함께 넣으므로 같은 키를 다른 도메인의 DS에 그대로 옮겨 붙일 수 없다. 리졸버는 DS의 키 태그와 알고리즘으로 후보 DNSKEY를 고른 뒤 같은 방식으로 해시해 비교한다.</p>
-<p>사슬의 맨 위인 루트 KSK는 부모가 없으므로 리졸버에 <strong>신뢰 앵커</strong>(Trust Anchor)로 미리 설정해 둔다. 이 키가 바뀌면 모든 검증 리졸버의 설정이 함께 바뀌어야 하므로, 루트 KSK 교체(KSK 롤오버)는 새 키를 오랫동안 미리 게시해 리졸버가 자동 갱신하게 하는 절차로 진행한다. 첫 교체는 2018년에 있었다.</p>
+<p>사슬의 맨 위인 루트 KSK는 부모가 없으므로 리졸버에 <strong>신뢰 앵커</strong>(Trust Anchor)로 미리 설정해 둔다. 이 키가 바뀌면 모든 검증 리졸버의 설정이 함께 바뀌어야 하므로, 루트 KSK 교체(KSK 롤오버)는 새 키를 오랫동안 미리 게시해 리졸버가 자동 갱신하게 하는 절차로 진행한다. 첫 교체는 2018년 10월(KSK-2010 → KSK-2017), 두 번째 교체는 2026년 10월 11일(KSK-2017 → KSK-2024)에 있었다.</p>
 </div>
 
 <!-- ====================================================== 13 -->
@@ -1741,6 +1746,7 @@ ServerTokens Prod               ← 응답 헤더 Server: 에 "Apache"만 표시
 ServerSignature Off             ← 오류 페이지·디렉터리 목록 하단의 서버 서명 줄 제거
 TraceEnable Off                 ← TRACE 메서드 거부(XST, 교차 사이트 추적 방지)
 Timeout 60                      ← 요청 수신·응답 대기 제한(초). 느린 연결 공격 완화
+                                   (본격 대응은 mod_reqtimeout의 RequestReadTimeout, SECTION 19·23)
 
 &lt;Directory /&gt;                   ← 파일 시스템 루트: 기본은 모두 거부
     Options None
@@ -2020,7 +2026,7 @@ Server: Apache                                            ← ServerTokens Prod<
 </table>
 </div>
 
-<p>v1·v2c의 위험은 세 가지로 정리된다. 첫째, 커뮤니티 스트링이 패킷마다 <strong>평문</strong>으로 실려 같은 구간에서 스니핑(Sniffing)하면 그대로 보인다. 둘째, 기본값(<code>public</code>·<code>private</code>)이나 짧은 문자열은 사전 공격(Dictionary Attack)으로 쉽게 맞혀진다. 틀린 문자열에는 에이전트가 아무 응답도 하지 않으므로, 공격자는 응답이 돌아오는 문자열이 나올 때까지 대입한다. 셋째, 읽기 커뮤니티만 알아도 OS 버전, 실행 중인 프로세스, 인터페이스와 경로표가 새고, 쓰기 커뮤니티를 알면 SetRequest로 설정을 바꿀 수 있다. 여기에 GetBulk의 큰 응답 때문에 인터넷에 열린 에이전트는 반사·증폭 공격의 반사판이 된다(<a href="s19-network-attacks-concept.html#s7">SECTION 19의 7절</a>).</p>
+<p>v1·v2c의 위험은 세 가지로 정리된다. 첫째, 커뮤니티 스트링이 패킷마다 <strong>평문</strong>으로 실려 같은 구간에서 스니핑(Sniffing)하면 그대로 보인다. 둘째, 기본값(<code>public</code>·<code>private</code>)이나 짧은 문자열은 사전 공격(Dictionary Attack)으로 쉽게 맞혀진다. 틀린 문자열에는 에이전트가 아무 응답도 하지 않으므로, 공격자는 응답이 돌아오는 문자열이 나올 때까지 대입한다(설정에 따라 에이전트가 관리자에게 authenticationFailure 트랩을 보내므로, 이 트랩이 쏟아지면 대입 시도의 단서다). 셋째, 읽기 커뮤니티만 알아도 OS 버전, 실행 중인 프로세스, 인터페이스와 경로표가 새고, 쓰기 커뮤니티를 알면 SetRequest로 설정을 바꿀 수 있다. 여기에 GetBulk의 큰 응답 때문에 인터넷에 열린 에이전트는 반사·증폭 공격의 반사판이 된다(<a href="s19-network-attacks-concept.html#s7">SECTION 19의 7절</a>).</p>
 
 <p><strong>SNMPv3</strong>는 메시지 형식에 보안 틀을 넣은 버전으로, 두 모델이 일을 나눈다.</p>
 
@@ -2068,12 +2074,14 @@ Server: Apache                                            ← ServerTokens Prod<
 <rect x="480" y="306" width="220" height="50" rx="6" class="bx-proc"/><text x="590" y="327" class="t-c t-b">authPriv (권장)</text><text x="590" y="346" class="t-c t-s">인증 있음 · 암호화 있음</text>
 <text x="360" y="378" class="t-c t-s">noAuthPriv는 없다: 암호화를 쓰려면 인증이 먼저 있어야 한다</text>
 </svg>
-<figcaption><b>그림 22-41</b> 위: v1·v2c는 커뮤니티 스트링과 PDU가 모두 평문이고, v3(authPriv)는 HMAC으로 메시지 전체를 인증하고 scopedPDU만 암호화한다. 아래: v3 수신 처리는 USM을 통과한 뒤 VACM이 접근 범위를 판단한다. 처리 순서는 단순화했다.</figcaption>
+<figcaption><b>그림 22-41</b> 위: v1·v2c는 커뮤니티 스트링과 PDU가 모두 평문이고, v3(authPriv)는 HMAC으로 메시지 전체를 인증하고 scopedPDU만 암호화한다. 아래: v3 수신 처리는 USM을 통과한 뒤 VACM이 접근 범위를 판단한다. 처리 순서는 단순화했다. USM 단계의 실패는 Report로, VACM 거부는 Response의 오류 상태(authorizationError)로 돌아온다. 허용된 뷰 밖의 OID를 읽은 경우에는 오류 대신 noSuchObject 값이 온다.</figcaption>
 </figure>
 
 <div class="deep"><strong>심화 — 같은 비밀번호인데 장비마다 키가 다른 이유(키 지역화)</strong>
 <p>USM은 사용자가 정한 비밀번호를 그대로 키로 쓰지 않는다. 먼저 비밀번호를 되풀이해 이어 붙인 1MB(1,048,576바이트)를 해시해 사용자 키 Ku를 만든다. 계산을 일부러 무겁게 해 사전 대입을 늦추려는 것이다. 다음으로 Ku를 에이전트의 엔진 ID와 섞어 다시 해시한다: Kul = H(Ku ‖ 엔진 ID ‖ Ku). 실제 HMAC과 암호화에 쓰이는 것은 이 <strong>지역화 키</strong>(Localized Key)다. 관리자가 장비 수백 대에 같은 비밀번호를 쓰더라도, 한 장비가 털려 그 장비의 지역화 키가 새어도 엔진 ID가 다른 장비의 키는 계산할 수 없다. 처음 통신할 때 관리자가 Report를 통해 에이전트의 엔진 ID와 시각부터 알아내는 것(발견 절차)도 이 키를 만들고 시각 창을 맞추기 위해서다. 한계도 있다. 비밀번호 자체가 약하면 도청한 메시지의 HMAC을 놓고 오프라인 사전 대입을 할 수 있고, 사용자 이름과 엔진 ID는 authPriv에서도 평문이다.</p>
 </div>
+
+<p><strong>RMON</strong>(Remote Network Monitoring, 원격 네트워크 감시)은 SNMP의 MIB를 확장한 표준이다(mib-2 아래 16번 가지, 1.3.6.1.2.1.16). 장비 한 대의 상태를 묻는 MIB-II와 달리, 구간(세그먼트[Segment])에 둔 <strong>프로브</strong>(Probe)가 그 구간을 지나는 트래픽의 통계·이력·경보·호스트별 사용량을 스스로 모아 두고, 관리자는 필요할 때 SNMP로 가져간다. 관리자가 계속 폴링(Polling)하지 않아도 되므로 관리 트래픽이 준다. RMON1은 데이터 링크 계층(MAC 수준)까지, RMON2는 네트워크 계층부터 응용 계층까지의 트래픽을 분석한다.</p>
 
 <h3>SNMP 보안 대책</h3>
 
@@ -2106,7 +2114,7 @@ Server: Apache                                            ← ServerTokens Prod<
 <thead><tr><th>서비스</th><th class="c">포트</th><th>인증과 전송</th><th>문제</th><th>대체·대책</th></tr></thead>
 <tbody>
 <tr><td>텔넷(Telnet)</td><td class="c">TCP 23</td><td>계정·패스워드·명령·출력 모두 평문</td><td>스니핑으로 계정 탈취, 세션 하이재킹(Session Hijacking)</td><td>중지, SSH로 대체</td></tr>
-<tr><td>rlogin · rsh · rexec (r 계열)</td><td class="c">TCP 513 · 514 · 512</td><td>/etc/hosts.equiv·~/.rhosts의 신뢰 관계로 패스워드 없이 접속. 전송은 평문</td><td>신뢰의 근거가 출발지 IP와 사용자 이름뿐 → IP 스푸핑(IP Spoofing)으로 우회</td><td>중지, SSH 공개키 인증(<a href="s15-unix-linux-security-concept.html#s9">SECTION 15의 9절</a>)</td></tr>
+<tr><td>rlogin · rsh · rexec (r 계열)</td><td class="c">rlogin TCP 513 · rsh 514 · rexec 512</td><td>/etc/hosts.equiv·~/.rhosts의 신뢰 관계로 패스워드 없이 접속. 전송은 평문</td><td>신뢰의 근거가 출발지 IP와 사용자 이름뿐 → IP 스푸핑(IP Spoofing)으로 우회</td><td>중지, SSH 공개키 인증(<a href="s15-unix-linux-security-concept.html#s9">SECTION 15의 9절</a>)</td></tr>
 <tr><td>SSH(Secure Shell)</td><td class="c">TCP 22</td><td>서버 인증, 키 교환, 암호화·무결성 보호 뒤에 사용자 인증</td><td>약한 패스워드 무차별 대입 공격(Brute-force Attack), 호스트 키 확인 생략</td><td>root 직접 로그인 금지, 공개키 인증, 접속 주소 제한</td></tr>
 <tr><td>RDP(Remote Desktop Protocol, 원격 데스크톱)</td><td class="c">TCP 3389</td><td>윈도우 화면 원격 제어. 보통 TLS로 보호</td><td>인터넷 노출 시 무차별 대입, 랜섬웨어(Ransomware) 침투 경로</td><td>VPN 뒤에 두기, NLA(Network Level Authentication), 계정 잠금(Account Lockout)</td></tr>
 </tbody>
@@ -2155,7 +2163,7 @@ X11Forwarding no               ← 쓰지 않는 전달 기능은 끈다</code><
 <h2 id="s16">16. 한눈에 정리</h2>
 
 <figure class="fig">
-<svg viewBox="0 0 720 230" role="img" aria-labelledby="f42t" xmlns="http://www.w3.org/2000/svg"><title id="f42t">이 장의 포트 번호 한 장 정리</title><defs></defs>
+<svg viewBox="0 0 720 290" role="img" aria-labelledby="f42t" xmlns="http://www.w3.org/2000/svg"><title id="f42t">이 장의 포트 번호 한 장 정리</title><defs></defs>
 <rect x="10" y="10" width="132" height="50" rx="6" class="bx-plain"/><text x="76" y="32" class="t-c t-b">20 / 21</text><text x="76" y="50" class="t-c t-s">FTP 데이터/제어</text>
 <rect x="150" y="10" width="132" height="50" rx="6" class="bx-proc"/><text x="216" y="32" class="t-c t-b">22</text><text x="216" y="50" class="t-c t-s">SSH · SFTP</text>
 <rect x="290" y="10" width="132" height="50" rx="6" class="bx-plain"/><text x="356" y="32" class="t-c t-b">25</text><text x="356" y="50" class="t-c t-s">SMTP 서버 간</text>
@@ -2171,9 +2179,13 @@ X11Forwarding no               ← 쓰지 않는 전달 기능은 끈다</code><
 <rect x="290" y="130" width="132" height="50" rx="6" class="bx-proc"/><text x="356" y="152" class="t-c t-b">990</text><text x="356" y="170" class="t-c t-s">FTPS 암묵적</text>
 <rect x="430" y="130" width="132" height="50" rx="6" class="bx-proc"/><text x="496" y="152" class="t-c t-b">993</text><text x="496" y="170" class="t-c t-s">IMAPS</text>
 <rect x="570" y="130" width="132" height="50" rx="6" class="bx-proc"/><text x="636" y="152" class="t-c t-b">995</text><text x="636" y="170" class="t-c t-s">POP3S</text>
-<text x="360" y="210" class="t-c t-s">파랑 = 평문 원형, 초록 = 암호화 버전, 보라 = UDP를 쓰는 서비스, 노랑 = 인증 제출</text>
+<rect x="84" y="190" width="132" height="50" rx="6" class="bx-plain"/><text x="150" y="212" class="t-c t-b">23</text><text x="150" y="230" class="t-c t-s">텔넷</text>
+<rect x="224" y="190" width="132" height="50" rx="6" class="bx-plain"/><text x="290" y="212" class="t-c t-b">512 ~ 514</text><text x="290" y="230" class="t-c t-s">r 계열</text>
+<rect x="364" y="190" width="132" height="50" rx="6" class="bx-note"/><text x="430" y="212" class="t-c t-b">161</text><text x="430" y="230" class="t-c t-s">SNMP 요청 (UDP)</text>
+<rect x="504" y="190" width="132" height="50" rx="6" class="bx-note"/><text x="570" y="212" class="t-c t-b">162</text><text x="570" y="230" class="t-c t-s">SNMP 통지 (UDP)</text>
+<text x="360" y="270" class="t-c t-s">파랑 = 평문 원형, 초록 = 암호화 버전, 보라 = UDP를 쓰는 서비스, 노랑 = 인증 제출</text>
 </svg>
-<figcaption><b>그림 22-42</b> 이 장의 포트 15개. 평문 원형과 TLS 버전을 짝으로 외운다.</figcaption>
+<figcaption><b>그림 22-42</b> 이 장의 주요 포트. 평문 원형과 TLS 버전을 짝으로 외운다. 맨 아랫줄은 15절의 원격 접속·네트워크 관리 포트로, 텔넷·r 계열은 SSH(22)로 바꾸고 SNMP는 같은 포트에서 v3 authPriv로 보호한다.</figcaption>
 </figure>
 
 <div class="key"><strong>핵심 정리</strong>
@@ -2183,9 +2195,9 @@ X11Forwarding no               ← 쓰지 않는 전달 기능은 끈다</code><
 <li><strong>vsftpd</strong>: anonymous_enable=NO, chroot_local_user=YES, port_promiscuous=NO, xferlog_enable=YES, ssl_enable=YES. <strong>ftpusers = 금지 목록</strong>, user_list는 userlist_deny에 따라 금지/허용.</li>
 <li><strong>메일</strong>: MUA(작성·읽기) → MTA(서버 간 중계 25, 제출 587·암묵적 TLS 제출 465) → MDA(메일함 배달) → POP3 110/IMAP 143(가져오기). VRFY·EXPN은 계정 정보 노출 → novrfy·noexpn.</li>
 <li><strong>오픈 릴레이</strong>: 외부 → 외부 메일 중계 거부. sendmail access 파일(RELAY/OK/REJECT/DISCARD) + makemap.</li>
-<li><strong>SPF</strong>(봉투 도메인의 허가 IP, TXT v=spf1, -all/~all) · <strong>DKIM</strong>(도메인 개인키 서명, 선택자._domainkey) · <strong>DMARC</strong>(From: 정렬 + 정책 p=none/quarantine/reject + 보고 rua/ruf, 현행 RFC 9989에서 pct 삭제) · <strong>RBL</strong>(IP 평판, 역순 IP 질의).</li>
+<li><strong>SPF</strong>(봉투 도메인의 허가 IP, TXT v=spf1, -all/~all) · <strong>DKIM</strong>(도메인 개인키 서명, 선택자._domainkey) · <strong>DMARC</strong>(From: 정렬 + 정책 p=none/quarantine/reject + 보고 rua/ruf, 현행 RFC 9989에서 pct·rf·ri 삭제, 시험 모드는 t=y) · <strong>RBL</strong>(IP 평판, 역순 IP 질의).</li>
 <li><strong>PGP</strong>: 서명 → 압축(ZIP) → 세션키 암호화 → Radix-64, 신뢰의 웹. <strong>S/MIME</strong>: MIME + X.509. <strong>PEM</strong>: IETF, CA 계층, 구현 복잡.</li>
-<li><strong>DNS</strong>: PC→캐시 DNS 재귀, 캐시 DNS→루트·TLD·권한 반복. UDP 53, 영역 전송은 TCP 53(AXFR/IXFR). SOA serial을 올려야 2차가 갱신.</li>
+<li><strong>DNS</strong>: PC→캐시 DNS 재귀, 캐시 DNS→루트·TLD·권한 반복. UDP 53, 영역 전송은 TCP 53(AXFR/IXFR, IXFR은 작으면 UDP도 가능). SOA serial을 올려야 2차가 갱신.</li>
 <li><strong>DNS 위협</strong>: 영역 전송 정보 유출 → allow-transfer. 캐시 포이즈닝 → 포트·ID 무작위화, DNSSEC. DoT·DoH는 PC–리졸버 구간 암호화일 뿐 진위 증명은 못 한다. 열린 리졸버 → allow-recursion. 버전 → version 옵션.</li>
 <li><strong>DNSSEC</strong>: RRSIG(서명), DNSKEY(공개키, ZSK·KSK), DS(부모에 있는 자식 KSK 해시), NSEC/NSEC3(부재 증명). 무결성·출처 인증만, 기밀성 없음.</li>
 <li><strong>Apache</strong>: -Indexes(리스팅), ServerTokens Prod + ServerSignature Off(배너), -FollowSymLinks(링크), LimitRequestBody(바이트, 초과 시 413), AllowOverride None, TraceEnable Off, 비특권 User.</li>

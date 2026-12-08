@@ -10,7 +10,7 @@
 
 <p class="book-head">2권 개념+문제집 · PART 04 시스템 보안 · SECTION 14</p>
 <h1>윈도우 서버 보안</h1>
-<p class="lead">윈도우 서버의 보안은 "누가 로그온했는가(인증) → 그 사람이 이 객체에 무엇을 할 수 있는가(접근 통제) → 무엇을 했는가(감사)"의 세 고리로 움직인다. 이 장은 그 고리를 만드는 구성 요소(LSA·SAM·SRM, 접근 토큰, SID)를 먼저 그림으로 잡고, 패스워드 해시와 NTLM·Kerberos 인증의 메시지 흐름, NTFS·공유 권한의 판정 규칙, 기본 공유와 널 세션, 레지스트리, 이벤트 로그를 차례로 다룬다. 마지막으로 서버 취약점 점검 기준과 점검 명령을 실제 출력과 함께 정리한다. 필기에서는 구성 요소의 이름과 역할을 바꿔 놓은 보기가, 실기에서는 SID·공유 목록·보안 정책·이벤트 로그를 주고 판정하게 하는 문제가 나온다.</p>
+<p class="lead">윈도우 서버의 보안은 "누가 로그온했는가(인증[Authentication]) → 그 사람이 이 객체에 무엇을 할 수 있는가(접근통제[Access Control]) → 무엇을 했는가(감사[Audit])"의 세 고리로 움직인다. 이 장은 그 고리를 만드는 구성 요소(LSA[Local Security Authority]·SAM[Security Account Manager]·SRM[Security Reference Monitor], 접근 토큰[Access Token], SID[Security Identifier])를 먼저 그림으로 잡고, 패스워드 해시와 NTLM(NT LAN Manager)·Kerberos 인증의 메시지 흐름, NTFS(New Technology File System)·공유 권한의 판정 규칙, 기본 공유와 널 세션(Null Session), 레지스트리(Registry), 이벤트 로그를 차례로 다룬다. 마지막으로 서버 취약점(Vulnerability) 점검 기준과 점검 명령을 실제 출력과 함께 정리한다. 필기에서는 구성 요소의 이름과 역할을 바꿔 놓은 보기가, 실기에서는 SID·공유 목록·보안 정책(Security Policy)·이벤트 로그를 주고 판정하게 하는 문제가 나온다.</p>
 
 <nav class="toc">
 <strong>이 장의 순서</strong>
@@ -36,7 +36,7 @@
 <h2 id="s1">1. 윈도우의 구조와 보안 설계</h2>
 
 <div class="motive"><strong>왜 이런 구조가 되었나</strong>
-MS-DOS와 윈도우 9x는 한 사람이 쓰는 PC를 전제로 만들어졌다. 사용자 구분이 없었고, 응용 프로그램이 메모리와 하드웨어에 직접 손댈 수 있었으며, 파일 시스템(FAT)에는 "이 파일은 누구의 것인가"를 적을 자리도 없었다. 여러 사람이 동시에 쓰는 서버에는 맞지 않았다. 윈도우 NT 계열(현재의 윈도우 서버와 윈도우 10·11의 뿌리)은 처음부터 미국 TCSEC의 C2 등급 요구 사항, 곧 <strong>식별·인증, 임의적 접근통제(DAC), 감사, 객체 재사용 방지</strong>를 충족하도록 다시 설계되었다. 그 결과가 ① 커널 모드와 사용자 모드의 분리, ② 모든 자원을 "객체"로 다루고 객체마다 보안 정보를 붙이는 방식, ③ 모든 접근을 한 곳(보안 참조 모니터)에서 검사하는 구조다. 남은 문제는 이 구조가 "운영체제가 살아 있을 때만" 지켜진다는 점이며, 이것이 4절의 저장 데이터 암호화로 이어진다.
+MS-DOS와 윈도우 9x는 한 사람이 쓰는 PC를 전제로 만들어졌다. 사용자 구분이 없었고, 응용 프로그램이 메모리와 하드웨어에 직접 손댈 수 있었으며, 파일 시스템(FAT[File Allocation Table])에는 "이 파일은 누구의 것인가"를 적을 자리도 없었다. 여러 사람이 동시에 쓰는 서버에는 맞지 않았다. 윈도우 NT 계열(현재의 윈도우 서버와 윈도우 10·11의 뿌리)은 처음부터 미국 TCSEC(Trusted Computer System Evaluation Criteria)의 C2 등급 요구 사항, 곧 <strong>식별(Identification)·인증, 임의적 접근통제(DAC, Discretionary Access Control), 감사, 객체 재사용(Object Reuse) 방지</strong>를 충족하도록 다시 설계되었다. 그 결과가 ① 커널 모드(Kernel Mode)와 사용자 모드(User Mode)의 분리, ② 모든 자원을 "객체(Object)"로 다루고 객체마다 보안 정보를 붙이는 방식, ③ 모든 접근을 한 곳(보안 참조 모니터[Reference Monitor])에서 검사하는 구조다. 남은 문제는 이 구조가 "운영체제가 살아 있을 때만" 지켜진다는 점이며, 이것이 4절의 저장 데이터 암호화(Encryption)로 이어진다.
 </div>
 <figure class="fig">
 <svg viewBox="0 0 720 400" role="img" aria-labelledby="f1t" xmlns="http://www.w3.org/2000/svg"><title id="f1t">윈도우 계층 구조</title><defs></defs>
@@ -90,7 +90,7 @@ MS-DOS와 윈도우 9x는 한 사람이 쓰는 PC를 전제로 만들어졌다. 
 </svg>
 <figcaption><b>그림 14-1</b> 윈도우 NT 계열의 계층 구조. 아래에서 위로 하드웨어 → HAL → 마이크로커널 → 관리자 모듈 → (모드 경계) → 사용자 모드. 관리자 모듈의 구성은 대표적인 것만 그렸다(단순화).</figcaption>
 </figure>
-<p>윈도우는 커널 모드와 사용자 모드 두 층으로 나뉜다. 응용 프로그램은 사용자 모드에서 돌며, 파일·메모리·장치가 필요하면 반드시 시스템 호출로 커널 모드의 관리자 모듈에 요청해야 한다. 이 "반드시 거쳐야 하는 문"이 보안 검사를 걸 자리가 된다.</p>
+<p>윈도우는 커널 모드와 사용자 모드 두 층으로 나뉜다. 응용 프로그램은 사용자 모드에서 돌며, 파일·메모리·장치가 필요하면 반드시 시스템 호출(System Call)로 커널 모드의 관리자 모듈에 요청해야 한다. 이 "반드시 거쳐야 하는 문"이 보안 검사를 걸 자리가 된다.</p>
 
 <div class="tbl-wrap"><table>
 <thead><tr><th>계층</th><th>구성 요소</th><th>하는 일</th></tr></thead>
@@ -99,13 +99,13 @@ MS-DOS와 윈도우 9x는 한 사람이 쓰는 PC를 전제로 만들어졌다. 
 <tr><th>마이크로커널</th><td>커널</td><td>스레드 스케줄링, 인터럽트·예외 처리, 다중 프로세서 동기화. 가장 기본적인 일만 한다.</td></tr>
 <tr><th rowspan="7">관리자 모듈<br>(Executive)</th><td>입출력 관리자</td><td>응용 프로그램의 입출력 요청을 장치 드라이버로 전달하고 결과를 돌려준다.</td></tr>
 <tr><td>객체 관리자</td><td>파일·프로세스·스레드·포트 같은 자원을 객체로 만들고 이름과 핸들을 관리한다.</td></tr>
-<tr><td><strong>보안 참조 모니터(SRM)</strong></td><td>주체의 접근 토큰과 객체의 접근 제어 목록(ACL)을 비교해 접근 허용 여부를 결정하고, 감사 메시지를 만든다.</td></tr>
+<tr><td><strong>보안 참조 모니터(SRM, Security Reference Monitor)</strong></td><td>주체(Subject)의 접근 토큰과 객체의 접근통제 목록(ACL, Access Control List)을 비교해 접근 허용 여부를 결정하고, 감사 메시지를 만든다.</td></tr>
 <tr><td>프로세스 관리자</td><td>프로세스와 스레드의 생성·종료.</td></tr>
-<tr><td>가상 메모리 관리자</td><td>프로세스마다 가상 주소 공간을 주고 페이징을 처리한다. 해제한 메모리를 다른 프로세스에 주기 전에 지우는 것(객체 재사용 방지)도 여기서 한다.</td></tr>
+<tr><td>가상 메모리 관리자</td><td>프로세스마다 가상 주소 공간을 주고 페이징(Paging)을 처리한다. 해제한 메모리를 다른 프로세스에 주기 전에 지우는 것(객체 재사용 방지)도 여기서 한다.</td></tr>
 <tr><td>LPC 관리자</td><td>같은 컴퓨터 안 프로세스 사이의 메시지 전달(Local Procedure Call).</td></tr>
 <tr><td>PnP·전원 관리자</td><td>장치 연결 감지와 드라이버 적재, 전원 상태 관리.</td></tr>
 <tr><th rowspan="2">사용자 모드</th><td>환경 서브시스템</td><td>Win32 API를 제공해 응용 프로그램이 커널 기능을 쓰게 한다(csrss.exe).</td></tr>
-<tr><td>보안 서브시스템</td><td>로그온 처리(Winlogon), 인증과 보안 정책(LSA, lsass.exe), 계정 데이터베이스(SAM). 5절에서 자세히 본다.</td></tr>
+<tr><td>보안 서브시스템(Security Subsystem)</td><td>로그온 처리(Winlogon), 인증과 보안 정책(LSA, lsass.exe), 계정 데이터베이스(SAM). 5절에서 자세히 본다.</td></tr>
 </tbody>
 </table></div>
 
@@ -169,7 +169,7 @@ MS-DOS와 윈도우 9x는 한 사람이 쓰는 PC를 전제로 만들어졌다. 
 <h2 id="s2">2. 파일 시스템: FAT와 NTFS</h2>
 
 <div class="motive"><strong>왜 NTFS가 등장했나</strong>
-FAT(File Allocation Table)는 플로피 디스크 시절 한 사람용 PC를 위해 만든 단순한 파일 시스템이다. 파일마다 이름, 시각, 시작 위치, 크기만 적는다. "누구의 파일인가", "누가 읽을 수 있는가", "누가 고쳤는가"를 적을 칸이 없으므로, 그 위에서는 어떤 운영체제도 파일 단위 접근 통제를 할 수 없다. 정전이 나면 파일 할당 표가 어긋나 디스크 전체를 검사해야 했다. NTFS(New Technology File System)는 파일마다 보안 정보와 여러 속성을 담는 레코드를 두고, 변경 내역을 로그로 남겨 복구하도록 설계되었다. 남은 문제는 NTFS의 권한도 "윈도우가 그 디스크를 관리할 때만" 효력이 있다는 점이다(4절).
+FAT(File Allocation Table)는 플로피 디스크 시절 한 사람용 PC를 위해 만든 단순한 파일 시스템이다. 파일마다 이름, 시각, 시작 위치, 크기만 적는다. "누구의 파일인가", "누가 읽을 수 있는가", "누가 고쳤는가"를 적을 칸이 없으므로, 그 위에서는 어떤 운영체제도 파일 단위 접근통제를 할 수 없다. 정전이 나면 파일 할당 표가 어긋나 디스크 전체를 검사해야 했다. NTFS(New Technology File System)는 파일마다 보안 정보와 여러 속성을 담는 레코드를 두고, 변경 내역을 로그로 남겨 복구하도록 설계되었다. 남은 문제는 NTFS의 권한도 "윈도우가 그 디스크를 관리할 때만" 효력이 있다는 점이다(4절).
 </div>
 
 <h3>FAT: 시작 위치와 크기만 적는 구조</h3>
@@ -224,7 +224,7 @@ FAT(File Allocation Table)는 플로피 디스크 시절 한 사람용 PC를 위
 <path d="M371 196 L371 226 L587 226 L587 198" class="ln" marker-end="url(#ah3)"/>
 <text x="20" y="250" class="t-s">읽는 순서: 클러스터 5 → 6 → 9 (EOF = 끝). 4KB 클러스터 3개에 9,000바이트가 담긴다. 0 = 빈 클러스터</text>
 <text x="20" y="272" class="t-s">크기 칸이 4바이트이므로 한 파일은 최대 4GB−1바이트</text>
-<text x="20" y="294" class="t-sb">소유자·접근 권한·감사 설정을 적을 칸이 없다 → 파일 단위 접근 통제 불가</text>
+<text x="20" y="294" class="t-sb">소유자·접근 권한·감사 설정을 적을 칸이 없다 → 파일 단위 접근통제 불가</text>
 </svg>
 <figcaption><b>그림 14-3</b> FAT는 디렉터리 엔트리의 시작 클러스터에서 출발해 할당 표를 따라가며 파일을 읽는다. 값은 예시다.</figcaption>
 </figure>
@@ -284,12 +284,12 @@ FAT(File Allocation Table)는 플로피 디스크 시절 한 사람용 PC를 위
 <path d="M145 222 L145 287 L330 287" class="ln" marker-end="url(#ah4)"/>
 <text x="153" y="250" class="t-s">보안 ID로 공유 보안 서술자를 참조</text>
 </svg>
-<figcaption><b>그림 14-4</b> NTFS의 중심은 MFT다. 파일의 모든 것(이름, 시각, 보안 정보, 데이터)이 "속성"으로 레코드에 들어간다. NTFS 3.0부터는 보안 서술자를 $Secure 파일에 모아 두고 레코드에는 그 ID를 적는다(단순화).</figcaption>
+<figcaption><b>그림 14-4</b> NTFS의 중심은 MFT(Master File Table)다. 파일의 모든 것(이름, 시각, 보안 정보, 데이터)이 "속성"으로 레코드에 들어간다. NTFS 3.0부터는 보안 서술자를 $Secure 파일에 모아 두고 레코드에는 그 ID를 적는다(단순화).</figcaption>
 </figure>
 <ul>
 <li><strong>MFT</strong>: 파일·폴더마다 레코드 하나. 작은 파일은 데이터까지 레코드 안에 들어가고(상주), 큰 파일은 데이터가 있는 클러스터 위치 목록을 적는다.</li>
 <li><strong>속성 기반</strong>: 이름, 시각, 보안 정보, 데이터가 모두 속성이다. 데이터 속성($DATA)을 이름 붙여 여러 개 둘 수 있는데, 이것이 4절의 ADS다.</li>
-<li><strong>시각 4종(MACB)</strong>: 수정(Modified), 접근(Accessed), MFT 변경(Changed), 생성(Born). 침해사고 분석에서 타임라인을 만드는 재료다.</li>
+<li><strong>시각 4종(MACB)</strong>: 수정(Modified), 접근(Accessed), MFT 변경(Changed), 생성(Born). 침해사고(Security Incident) 분석에서 타임라인을 만드는 재료다.</li>
 </ul>
 <figure class="fig">
 <svg viewBox="0 0 720 250" role="img" aria-labelledby="f5t" xmlns="http://www.w3.org/2000/svg"><title id="f5t">정전 시 FAT와 NTFS의 복구 차이</title><defs><marker id="ah5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ahb5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -329,11 +329,11 @@ FAT(File Allocation Table)는 플로피 디스크 시절 한 사람용 PC를 위
 <div class="tbl-wrap"><table>
 <thead><tr><th>구분</th><th>FAT32</th><th>NTFS</th></tr></thead>
 <tbody>
-<tr><th>접근 통제</th><td>없음. 누구나 모든 파일을 읽고 고칠 수 있다.</td><td>파일·폴더마다 DACL(접근 권한)</td></tr>
-<tr><th>감사</th><td>없음</td><td>SACL로 접근 시도를 보안 로그에 기록</td></tr>
-<tr><th>암호화·압축</th><td>없음</td><td>EFS(파일 단위 암호화), 압축. 둘은 함께 쓸 수 없다.</td></tr>
+<tr><th>접근통제</th><td>없음. 누구나 모든 파일을 읽고 고칠 수 있다.</td><td>파일·폴더마다 DACL(Discretionary ACL, 접근 권한)</td></tr>
+<tr><th>감사</th><td>없음</td><td>SACL(System ACL)로 접근 시도를 보안 로그에 기록</td></tr>
+<tr><th>암호화·압축</th><td>없음</td><td>EFS(Encrypting File System, 파일 단위 암호화), 압축. 둘은 함께 쓸 수 없다.</td></tr>
 <tr><th>복구</th><td>장애 시 전체 검사</td><td>저널링($LogFile)으로 메타데이터 복구</td></tr>
-<tr><th>기타</th><td>한 파일 4GB 미만. 구조가 단순해 USB 메모리 등 이동식 매체에 널리 쓰인다.</td><td>디스크 할당량(쿼터), 대체 데이터 스트림(ADS), 하드 링크, 변경 저널($UsnJrnl)</td></tr>
+<tr><th>기타</th><td>한 파일 4GB 미만. 구조가 단순해 USB 메모리 등 이동식 매체에 널리 쓰인다.</td><td>디스크 할당량(쿼터), 대체 데이터 스트림(ADS, Alternate Data Stream), 하드 링크, 변경 저널($UsnJrnl)</td></tr>
 </tbody>
 </table></div>
 
@@ -352,7 +352,7 @@ FAT(File Allocation Table)는 플로피 디스크 시절 한 사람용 PC를 위
 <h2 id="s3">3. NTFS 접근 권한과 공유 권한</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-여러 사람이 쓰는 서버에서는 "인사팀 폴더는 인사팀만", "보고서는 모두 읽되 작성자만 수정" 같은 규칙이 필요하다. 윈도우는 객체(파일, 폴더, 레지스트리 키, 프린터, 서비스…)마다 <strong>보안 서술자</strong>를 붙이고, 그 안의 접근 제어 목록(ACL)에 "어떤 SID에게 어떤 권한을 허용·거부하는가"를 적는다. 소유자가 직접 권한을 정할 수 있으므로 SECTION 10의 <strong>임의적 접근통제(DAC)</strong>에 해당한다. 사람이 많아지면 개인마다 권한을 주는 것이 관리 불가능해지므로 그룹에 권한을 주고, 그룹이 겹칠 때의 판정 규칙(누적, 거부 우선)이 생겼다.
+여러 사람이 쓰는 서버에서는 "인사팀 폴더는 인사팀만", "보고서는 모두 읽되 작성자만 수정" 같은 규칙이 필요하다. 윈도우는 객체(파일, 폴더, 레지스트리 키, 프린터, 서비스…)마다 <strong>보안 서술자</strong>를 붙이고, 그 안의 접근통제 목록(ACL)에 "어떤 SID에게 어떤 권한을 허용·거부하는가"를 적는다. 소유자가 직접 권한을 정할 수 있으므로 SECTION 10의 <strong>임의적 접근통제(DAC)</strong>에 해당한다. 사람이 많아지면 개인마다 권한을 주는 것이 관리 불가능해지므로 그룹에 권한을 주고, 그룹이 겹칠 때의 판정 규칙(누적, 거부 우선)이 생겼다.
 </div>
 
 <h3>보안 서술자와 ACE</h3>
@@ -408,11 +408,11 @@ FAT(File Allocation Table)는 플로피 디스크 시절 한 사람용 PC를 위
 <text x="595" y="185.5" class="t-c t-s">→ 쓰기 시도가 거부되면</text>
 <text x="595" y="200.5" class="t-c t-s">보안 로그에 기록</text>
 </svg>
-<figcaption><b>그림 14-6</b> 객체마다 붙는 보안 서술자. 접근 통제는 DACL, 감사는 SACL이 맡는다. ACE 값은 예시다.</figcaption>
+<figcaption><b>그림 14-6</b> 객체마다 붙는 보안 서술자. 접근통제는 DACL, 감사는 SACL이 맡는다. ACE 값은 예시다.</figcaption>
 </figure>
 <ul>
 <li><strong>DACL</strong>(Discretionary ACL): 접근 허용·거부를 정한다. 소유자는 DACL을 바꿀 수 있다(임의적).</li>
-<li><strong>SACL</strong>(System ACL): 어떤 접근 시도를 감사 로그로 남길지 정한다. 감사 정책의 "개체 액세스 감사"를 켜야 실제로 기록된다(12절).</li>
+<li><strong>SACL</strong>(System ACL): 어떤 접근 시도를 감사 로그(Audit Log)로 남길지 정한다. 감사 정책의 "개체 액세스 감사"를 켜야 실제로 기록된다(12절).</li>
 <li>DACL이 아예 없으면(NULL DACL) 모두에게 모든 접근이 허용되고, DACL은 있는데 ACE가 하나도 없으면 아무도 접근할 수 없다. "목록에 없으면 거부"(묵시적 거부)가 기본이다.</li>
 </ul>
 
@@ -797,7 +797,7 @@ NTFS 권한은 SRM이 검사할 때만 의미가 있다. 디스크를 떼어 다
 <text x="620" y="250" class="t-c t-s">데이터는 대칭키,</text>
 <text x="620" y="270" class="t-c t-s">대칭키는 공개키로</text>
 </svg>
-<figcaption><b>그림 14-13</b> EFS는 파일마다 무작위 대칭키(FEK)로 내용을 암호화하고, FEK를 사용자의 공개키와 복구 에이전트의 공개키로 각각 감싸 파일에 붙인다.</figcaption>
+<figcaption><b>그림 14-13</b> EFS는 파일마다 무작위 대칭키(Symmetric Key, FEK: File Encryption Key)로 내용을 암호화하고, FEK를 사용자의 공개키(Public Key)와 복구 에이전트(DRA, Data Recovery Agent)의 공개키로 각각 감싸 파일에 붙인다.</figcaption>
 </figure>
 <figure class="fig">
 <svg viewBox="0 0 720 260" role="img" aria-labelledby="f14t" xmlns="http://www.w3.org/2000/svg"><title id="f14t">EFS 복호화: 키를 가진 사람만 열 수 있다</title><defs><marker id="ah14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ahb14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -836,7 +836,7 @@ NTFS 권한은 SRM이 검사할 때만 의미가 있다. 디스크를 떼어 다
 <path d="M170 222 L200 222" class="ln" marker-end="url(#ah14)"/>
 <path d="M320 222 L350 222" class="ln" marker-end="url(#ah14)"/>
 </svg>
-<figcaption><b>그림 14-14</b> EFS는 같은 서버의 다른 사용자(관리자 포함)로부터 파일 내용을 지킨다. 복구 에이전트는 개인키를 잃었을 때를 대비한 예비 경로다.</figcaption>
+<figcaption><b>그림 14-14</b> EFS는 같은 서버의 다른 사용자(관리자 포함)로부터 파일 내용을 지킨다. 복구 에이전트는 개인키(Private Key)를 잃었을 때를 대비한 예비 경로다.</figcaption>
 </figure>
 <pre><code>C:\&gt; cipher /e D:\HR
 C:\&gt; cipher D:\HR
@@ -847,7 +847,7 @@ C:\&gt; cipher /w:D:\</code></pre>
 <ul>
 <li><code>cipher /e 폴더</code>: 폴더에 암호화 속성을 켠다. 이후 그 폴더에 만드는 파일은 자동으로 암호화된다(<code>/d</code>는 해제).</li>
 <li>옵션 없는 <code>cipher</code>: 파일마다 E(암호화됨)·U(암호화 안 됨)를 보여 준다(출력은 단순화).</li>
-<li><code>cipher /w:드라이브</code>: 사용하지 않는 디스크 공간을 덮어써, 암호화 이전에 남아 있던 평문 조각을 지운다.</li>
+<li><code>cipher /w:드라이브</code>: 사용하지 않는 디스크 공간을 덮어써, 암호화 이전에 남아 있던 평문(Plaintext) 조각을 지운다.</li>
 </ul>
 
 <h3>BitLocker</h3>
@@ -907,7 +907,7 @@ C:\&gt; manage-bde -on D: -RecoveryPassword</code></pre>
 <thead><tr><th>구분</th><th>EFS</th><th>BitLocker</th></tr></thead>
 <tbody>
 <tr><th>단위</th><td>파일·폴더</td><td>볼륨(드라이브) 전체</td></tr>
-<tr><th>키</th><td>파일마다 FEK, 사용자 공개키로 보호</td><td>볼륨마다 FVEK, VMK를 TPM·PIN·복구 암호 등으로 보호</td></tr>
+<tr><th>키</th><td>파일마다 FEK, 사용자 공개키로 보호</td><td>볼륨마다 FVEK, VMK를 TPM(Trusted Platform Module)·PIN·복구 암호 등으로 보호</td></tr>
 <tr><th>막는 위협</th><td>같은 시스템의 다른 사용자(관리자 포함)가 내용을 보는 것</td><td>디스크 도난·분실, 오프라인 부팅 공격</td></tr>
 <tr><th>부팅 후</th><td>소유자만 평문으로 본다</td><td>권한 있는 모든 사용자에게 평문처럼 보인다</td></tr>
 <tr><th>조건</th><td>NTFS 전용. 압축과 함께 쓸 수 없다</td><td>TPM 권장(없으면 USB 시동 키·암호 사용)</td></tr>
@@ -916,8 +916,8 @@ C:\&gt; manage-bde -on D: -RecoveryPassword</code></pre>
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
-<li>"BitLocker는 사용자별 인증서로 파일을 암호화한다" → 틀림. 그것은 EFS다. BitLocker는 볼륨 단위다.</li>
-<li>EFS 파일을 FAT32 USB로 복사하면 <strong>복호화된 평문</strong>이 저장된다(경고가 뜬다). 암호화 상태는 NTFS 안에서만 유지된다.</li>
+<li>"BitLocker는 사용자별 인증서(Public-key Certificate)로 파일을 암호화한다" → 틀림. 그것은 EFS다. BitLocker는 볼륨 단위다.</li>
+<li>EFS 파일을 FAT32 USB로 복사하면 <strong>복호화(Decryption)된 평문</strong>이 저장된다(경고가 뜬다). 암호화 상태는 NTFS 안에서만 유지된다.</li>
 <li>로컬 계정이라면 관리자가 사용자의 패스워드를 강제로 재설정해도 EFS 파일은 열리지 않는다. 개인키가 원래 패스워드로 보호되어 있기 때문이다. 복구 에이전트가 필요한 이유다.</li>
 </ul>
 </div>
@@ -974,7 +974,7 @@ PS C:\Data&gt; Remove-Item .\list.txt -Stream scan.exe   ← 스트림만 삭제
 <h2 id="s5">5. 인증 구조: Winlogon, LSA, SAM, SRM</h2>
 
 <div class="motive"><strong>왜 여러 구성 요소로 나눴나</strong>
-로그온을 처리하는 코드, 계정 정보를 보관하는 코드, 매번의 접근을 검사하는 코드를 한 덩어리로 두면 어느 한 곳의 결함이 전체를 무너뜨린다. 윈도우는 이를 <strong>로그온 화면(Winlogon) → 판정(LSA) → 보관(SAM, 도메인은 AD) → 집행(SRM)</strong>으로 나눴다. 또 가짜 로그온 화면으로 패스워드를 가로채는 트로이 목마를 막으려고, 응용 프로그램이 가로챌 수 없는 키 조합 <strong>Ctrl+Alt+Del</strong>(보안 주의 시퀀스, SAS)을 눌러야 진짜 로그온 화면이 뜨도록 했다. 이것이 신뢰 경로(trusted path)다.
+로그온을 처리하는 코드, 계정 정보를 보관하는 코드, 매번의 접근을 검사하는 코드를 한 덩어리로 두면 어느 한 곳의 결함이 전체를 무너뜨린다. 윈도우는 이를 <strong>로그온 화면(Winlogon) → 판정(LSA) → 보관(SAM, 도메인은 AD) → 집행(SRM)</strong>으로 나눴다. 또 가짜 로그온 화면으로 패스워드를 가로채는 트로이 목마(Trojan Horse)를 막으려고, 응용 프로그램이 가로챌 수 없는 키 조합 <strong>Ctrl+Alt+Del</strong>(보안 주의 시퀀스, SAS)을 눌러야 진짜 로그온 화면이 뜨도록 했다. 이것이 신뢰 경로(trusted path)다.
 </div>
 <figure class="fig">
 <svg viewBox="0 0 720 380" role="img" aria-labelledby="f17t" xmlns="http://www.w3.org/2000/svg"><title id="f17t">윈도우 인증 구성 요소의 관계</title><defs><marker id="ah17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ahd17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -1028,7 +1028,7 @@ PS C:\Data&gt; Remove-Item .\list.txt -Stream scan.exe   ← 스트림만 삭제
 <path d="M480 150 L615 150 L615 190" class="ln-dash" marker-end="url(#ahd17)"/>
 <text x="560" y="166" class="t-c t-s">LSA가 기록</text>
 </svg>
-<figcaption><b>그림 14-17</b> ① Winlogon이 받은 자격 증명을 LSA에 넘기고, ② LSA는 로컬 계정이면 SAM, 도메인 계정이면 도메인 컨트롤러로 검증한 뒤 ③ 접근 토큰을 만든다. ④ 이후의 객체 접근은 SRM이 토큰으로 검사하고 ⑤ 감사 메시지를 만든다(단순화).</figcaption>
+<figcaption><b>그림 14-17</b> ① Winlogon이 받은 자격 증명을 LSA에 넘기고, ② LSA는 로컬 계정이면 SAM, 도메인 계정이면 도메인 컨트롤러(DC, Domain Controller)로 검증한 뒤 ③ 접근 토큰을 만든다. ④ 이후의 객체 접근은 SRM이 토큰으로 검사하고 ⑤ 감사 메시지를 만든다(단순화).</figcaption>
 </figure>
 <div class="tbl-wrap"><table>
 <thead><tr><th>구성 요소</th><th>실체</th><th>하는 일</th></tr></thead>
@@ -1121,7 +1121,7 @@ PS C:\Data&gt; Remove-Item .\list.txt -Stream scan.exe   ← 스트림만 삭제
 <ul>
 <li>LSA = 판정(검증, 토큰 생성, 감사 기록), SAM = 보관(계정·해시), SRM = 집행(접근 허용 결정, 감사 메시지 생성). "SAM이 로그온을 검증하고 토큰을 만든다"는 보기는 틀린다.</li>
 <li>접근 토큰에는 <strong>패스워드도 해시도 들어 있지 않다</strong>. SID, 그룹 SID, 특권이 들어 있다.</li>
-<li>SAM 파일 접근 통제의 양호 기준: <strong>Administrators와 SYSTEM 그룹만</strong> 권한 보유. Users·Everyone이 있으면 취약.</li>
+<li>SAM 파일 접근통제의 양호 기준: <strong>Administrators와 SYSTEM 그룹만</strong> 권한 보유. Users·Everyone이 있으면 취약.</li>
 <li>도메인 계정은 SAM이 아니라 도메인 컨트롤러의 AD 데이터베이스(NTDS.dit)에 저장된다.</li>
 </ul>
 </div>
@@ -1131,10 +1131,10 @@ PS C:\Data&gt; Remove-Item .\list.txt -Stream scan.exe   ← 스트림만 삭제
 
 <div class="motive"><strong>LM → NTLM → NTLMv2: 무엇이 문제였고 무엇이 고쳐졌나</strong>
 <ul>
-<li><strong>LM(LAN Manager)</strong>: 1980년대 OS/2·LAN Manager 시절의 방식이다. 패스워드를 대문자로 바꾸고 7자씩 잘라 DES로 처리했다. 당시의 DES 하드웨어·소프트웨어를 그대로 쓰려는 선택이었지만, 그 결과 14자 패스워드가 "대소문자 구분 없는 7자 패스워드 두 개"로 쪼개졌다.</li>
-<li><strong>NTLM</strong>: 윈도우 NT는 대소문자를 구분하고 길이 제한이 사실상 없는 MD4 해시(NT 해시)를 도입했다. 그러나 여전히 <strong>솔트가 없고</strong>, 네트워크 응답 계산(NTLMv1)은 DES 세 번으로 약했다.</li>
-<li><strong>NTLMv2</strong>: 응답 계산을 HMAC-MD5로 바꾸고 클라이언트 난수와 시각을 섞어, 같은 시도 값에 대해서도 응답이 매번 달라지게 했다.</li>
-<li><strong>남은 문제</strong>: 셋 모두 "패스워드 해시 = 응답을 만드는 재료"라는 구조는 같다. 해시만 훔치면 패스워드를 몰라도 인증된다(Pass the Hash). 그리고 서버가 진짜인지 클라이언트가 확인하지 못한다. 도메인 환경의 기본이 Kerberos로 바뀐 이유다(7절).</li>
+<li><strong>LM(LAN Manager)</strong>: 1980년대 OS/2·LAN Manager 시절의 방식이다. 패스워드를 대문자로 바꾸고 7자씩 잘라 DES(Data Encryption Standard)로 처리했다. 당시의 DES 하드웨어·소프트웨어를 그대로 쓰려는 선택이었지만, 그 결과 14자 패스워드가 "대소문자 구분 없는 7자 패스워드 두 개"로 쪼개졌다.</li>
+<li><strong>NTLM</strong>: 윈도우 NT는 대소문자를 구분하고 길이 제한이 사실상 없는 MD4 해시(NT 해시)를 도입했다. 그러나 여전히 <strong>솔트(Salt)가 없고</strong>, 네트워크 응답 계산(NTLMv1)은 DES 세 번으로 약했다.</li>
+<li><strong>NTLMv2</strong>: 응답 계산을 HMAC-MD5(Keyed-Hash Message Authentication Code, Message-Digest Algorithm 5)로 바꾸고 클라이언트 난수와 시각을 섞어, 같은 시도 값에 대해서도 응답이 매번 달라지게 했다.</li>
+<li><strong>남은 문제</strong>: 셋 모두 "패스워드 해시 = 응답을 만드는 재료"라는 구조는 같다. 해시만 훔치면 패스워드를 몰라도 인증된다(Pass the Hash[PtH]). 그리고 서버가 진짜인지 클라이언트가 확인하지 못한다. 도메인 환경의 기본이 Kerberos로 바뀐 이유다(7절).</li>
 </ul>
 </div>
 
@@ -1175,13 +1175,13 @@ PS C:\Data&gt; Remove-Item .\list.txt -Stream scan.exe   ← 스트림만 삭제
 <path d="M530 338 L420 360" class="ln" marker-end="url(#ah20)"/>
 <text x="360" y="412" class="t-c t-sb">"welcome1"도 ①에서 같아지므로 같은 해시. 두 조각은 서로 독립 → 7자 문제 두 개</text>
 </svg>
-<figcaption><b>그림 14-20</b> LM 해시는 패스워드를 대문자로 바꿔 7바이트씩 나누고, 각 조각을 DES 키로 삼아 고정 문자열 "KGS!@#$%"를 암호화한다. 값은 직접 계산해 검산한 것이다.</figcaption>
+<figcaption><b>그림 14-20</b> LM 해시(LAN Manager Hash)는 패스워드를 대문자로 바꿔 7바이트씩 나누고, 각 조각을 DES 키로 삼아 고정 문자열 "KGS!@#$%"를 암호화한다. 값은 직접 계산해 검산한 것이다.</figcaption>
 </figure>
 <ul>
 <li><strong>대소문자 무시</strong>: 시도해야 할 문자 종류가 크게 줄어든다.</li>
 <li><strong>7자씩 분리</strong>: 두 조각을 따로 공격할 수 있다. 뒤 조각에 "1" 한 글자만 들어간 위 예에서, 뒤 절반은 순식간에 찾아진다.</li>
 <li><strong>7자 이하 패스워드</strong>는 뒤 조각이 모두 0x00이므로 뒤 절반이 항상 <code>AAD3B435B51404EE</code>가 된다. 해시만 봐도 "7자 이하"임이 드러난다. 패스워드가 비어 있거나 LM 해시를 저장하지 않으면 전체가 <code>AAD3B435B51404EEAAD3B435B51404EE</code>로 표시된다.</li>
-<li><strong>솔트 없음</strong>: 같은 패스워드는 어디서나 같은 해시이므로 미리 계산한 표(레인보우 테이블)로 찾을 수 있다.</li>
+<li><strong>솔트 없음</strong>: 같은 패스워드는 어디서나 같은 해시이므로 미리 계산한 표(레인보 테이블[Rainbow Table])로 찾을 수 있다.</li>
 <li>15자 이상이면 LM 해시를 만들 수 없다. 윈도우 비스타·서버 2008부터는 기본적으로 LM 해시를 저장하지 않는다.</li>
 </ul>
 
@@ -1228,7 +1228,7 @@ PS C:\Data&gt; Remove-Item .\list.txt -Stream scan.exe   ← 스트림만 삭제
 </svg>
 <figcaption><b>그림 14-21</b> NT 해시 = MD4(UTF-16LE로 바꾼 패스워드). "Welcome1"의 NT 해시는 CF3A5525EE9414229E66279623ED5C58이다. 세 서버의 관리자 패스워드가 같으면 해시도 같다(값은 직접 계산해 검산).</figcaption>
 </figure>
-<h3>NTLM 시도-응답 인증의 메시지 흐름</h3>
+<h3>NTLM 챌린지-응답 인증의 메시지 흐름</h3>
 <figure class="fig">
 <svg viewBox="0 0 720 470" role="img" aria-labelledby="f22t" xmlns="http://www.w3.org/2000/svg"><title id="f22t">NTLM 인증 메시지 순서</title><defs><marker id="ah22" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ahd22" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
 <rect x="15.0" y="14" width="150" height="40" rx="6" class="bx-plain"/>
@@ -1352,7 +1352,7 @@ C:\&gt; reg query HKLM\SYSTEM\CurrentControlSet\Control\Lsa /v NoLMHash
 <ul>
 <li>LM은 <strong>DES</strong>, NTLM(NT 해시)은 <strong>MD4</strong>, NTLMv2 응답은 <strong>HMAC-MD5</strong>. "LM은 MD4"라는 보기는 틀린다.</li>
 <li>안전성: LM &lt; NTLM &lt; NTLMv2 &lt; Kerberos.</li>
-<li>NTLM은 시도-응답 방식이다. 패스워드 평문은 네트워크로 나가지 않는다. 그러나 해시만 있으면 응답을 만들 수 있다.</li>
+<li>NTLM은 챌린지-응답(Challenge-Response) 방식이다. 패스워드 평문은 네트워크로 나가지 않는다. 그러나 해시만 있으면 응답을 만들 수 있다.</li>
 <li>NT 해시에는 솔트가 없다. "계정마다 다른 솔트를 섞는다"는 보기는 틀린다.</li>
 </ul>
 </div>
@@ -1361,7 +1361,7 @@ C:\&gt; reg query HKLM\SYSTEM\CurrentControlSet\Control\Lsa /v NoLMHash
 <h2 id="s7">7. 도메인 인증 Kerberos와 자격 증명 재사용 공격</h2>
 
 <div class="motive"><strong>왜 Kerberos로 바꿨나</strong>
-NTLM은 서버마다 시도-응답을 따로 해야 하고, 도메인 계정이면 서버가 매번 도메인 컨트롤러에 물어야 한다. 클라이언트는 상대 서버가 진짜인지 확인할 수 없다. 윈도우 2000부터 Active Directory 도메인의 기본 인증은 Kerberos다. 양쪽이 모두 믿는 KDC(도메인 컨트롤러)가 티켓을 발급하므로 한 번 로그온으로 여러 서버를 쓰고(SSO), 서버도 자기 키로 티켓을 풀어 스스로 검증하며, 상호 인증이 가능하다. Kerberos의 일반 원리는 SECTION 09에서 다뤘으므로 여기서는 윈도우 도메인에서의 모습만 본다. NTLM은 IP 주소로 접속하거나 워크그룹 환경일 때 등 Kerberos를 쓸 수 없는 경우의 대체 수단으로 남아 있다.
+NTLM은 서버마다 챌린지-응답을 따로 해야 하고, 도메인 계정이면 서버가 매번 도메인 컨트롤러에 물어야 한다. 클라이언트는 상대 서버가 진짜인지 확인할 수 없다. 윈도우 2000부터 Active Directory 도메인의 기본 인증은 Kerberos다. 양쪽이 모두 믿는 KDC(도메인 컨트롤러)가 티켓을 발급하므로 한 번 로그온으로 여러 서버를 쓰고(SSO), 서버도 자기 키로 티켓을 풀어 스스로 검증하며, 상호 인증(Mutual Authentication)이 가능하다. Kerberos의 일반 원리는 SECTION 09에서 다뤘으므로 여기서는 윈도우 도메인에서의 모습만 본다. NTLM은 IP 주소(Internet Protocol Address)로 접속하거나 워크그룹 환경일 때 등 Kerberos를 쓸 수 없는 경우의 대체 수단으로 남아 있다.
 </div>
 <figure class="fig">
 <svg viewBox="0 0 720 500" role="img" aria-labelledby="f24t" xmlns="http://www.w3.org/2000/svg"><title id="f24t">윈도우 도메인의 Kerberos 메시지 순서</title><defs><marker id="ah24" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ahd24" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -1396,11 +1396,11 @@ NTLM은 서버마다 시도-응답을 따로 해야 하고, 도메인 계정이�
 <text x="360" y="462.5" class="t-c t-s">TCP/UDP 88 · 시각 허용 오차 기본 5분 · 사용자 티켓 최대 수명 기본 10시간</text>
 <text x="360" y="477.5" class="t-c t-s">패스워드도 NT 해시도 서비스 서버로 가지 않는다</text>
 </svg>
-<figcaption><b>그림 14-24</b> 윈도우 도메인에서는 도메인 컨트롤러가 KDC다. TGT는 krbtgt 계정의 키로, 서비스 티켓은 서비스 계정(여기서는 SRV01 컴퓨터 계정)의 키로 암호화된다. PAC에는 사용자의 SID와 그룹 SID가 들어 있다(단순화).</figcaption>
+<figcaption><b>그림 14-24</b> 윈도우 도메인에서는 도메인 컨트롤러가 KDC다. TGT(Ticket-Granting Ticket)는 krbtgt 계정의 키로, 서비스 티켓은 서비스 계정(여기서는 SRV01 컴퓨터 계정)의 키로 암호화된다. PAC(Privilege Attribute Certificate)에는 사용자의 SID와 그룹 SID가 들어 있다(단순화).</figcaption>
 </figure>
 <ul>
-<li><strong>사전 인증</strong>: AS-REQ에 kim의 키(패스워드에서 유도)로 암호화한 현재 시각을 넣는다. 아무나 AS-REQ를 보내 kim용 응답을 받아 오프라인 크래킹하는 것을 막는다. 시각을 쓰므로 시계가 5분 넘게 어긋나면 실패한다.</li>
-<li><strong>krbtgt</strong>: TGT를 암호화하는 키를 가진 도메인 계정(RID 502). 이 계정의 해시가 새면 아무 TGT나 위조할 수 있다(골든 티켓).</li>
+<li><strong>사전 인증(Pre-authentication)</strong>: AS-REQ에 kim의 키(패스워드에서 유도)로 암호화한 현재 시각을 넣는다. 아무나 AS-REQ를 보내 kim용 응답을 받아 오프라인 크래킹하는 것을 막는다. 시각을 쓰므로 시계가 5분 넘게 어긋나면 실패한다.</li>
+<li><strong>krbtgt</strong>: TGT를 암호화하는 키를 가진 도메인 계정(RID[Relative Identifier] 502). 이 계정의 해시가 새면 아무 TGT나 위조할 수 있다(골든 티켓).</li>
 <li><strong>PAC</strong>(Privilege Attribute Certificate): 티켓 안에 들어 있는 사용자 SID, 그룹 SID 목록. 서버는 이것으로 접근 토큰을 만든다.</li>
 <li>관련 이벤트(도메인 컨트롤러 보안 로그): 4768 TGT 요청, 4769 서비스 티켓 요청, 4771 사전 인증 실패, 4776 NTLM 자격 증명 확인.</li>
 </ul>
@@ -1511,7 +1511,7 @@ NTLM은 서버마다 시도-응답을 따로 해야 하고, 도메인 계정이�
 </figure>
 <div class="trap"><strong>시험 함정</strong>
 <ul>
-<li>Pass the Hash는 해시를 <strong>깨지 않는다</strong>. 그래서 "패스워드를 길고 복잡하게"는 대응이 되지 않는다. 레인보우 테이블(해시 → 평문 찾기)과 구별한다.</li>
+<li>Pass the Hash는 해시를 <strong>깨지 않는다</strong>. 그래서 "패스워드를 길고 복잡하게"는 대응이 되지 않는다. 레인보 테이블(해시 → 평문 찾기)과 구별한다.</li>
 <li>Pass the Ticket은 Kerberos <strong>티켓</strong>을, Pass the Hash는 NTLM <strong>해시</strong>를 재사용한다.</li>
 <li>Kerberos는 시각을 쓰므로 시간 동기화가 필요하다(윈도우 도메인 기본 허용 오차 5분). 포트는 88.</li>
 <li>윈도우 도메인에서 KDC 역할은 <strong>도메인 컨트롤러</strong>가 한다.</li>
@@ -1697,7 +1697,7 @@ opsadmin       True    S-1-5-21-3874928736-367528774-1298825141-1002</code></pre
 <h3>UAC (User Account Control, 사용자 계정 컨트롤)</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-윈도우 XP까지는 대부분의 사용자가 관리자 계정으로 일했다. 웹 브라우저, 메일 첨부 파일, 내려받은 프로그램까지 모두 관리자 토큰으로 실행되었으므로, 악성코드 하나가 곧바로 시스템 전체를 장악했다. 윈도우 비스타의 UAC는 관리자라도 평소에는 <strong>표준 사용자 수준의 토큰</strong>으로 일하게 하고, 관리자 권한이 필요한 순간에만 사용자 동의를 받아 높은 토큰을 쓰게 했다. 최소 권한 원칙의 적용이다. 다만 UAC는 "동의 없이 몰래 권한이 올라가는 것"을 막는 장치이지, 사용자가 동의해 버린 악성코드까지 막지는 못한다.
+윈도우 XP까지는 대부분의 사용자가 관리자 계정으로 일했다. 웹 브라우저, 메일 첨부 파일, 내려받은 프로그램까지 모두 관리자 토큰으로 실행되었으므로, 악성코드(Malware) 하나가 곧바로 시스템 전체를 장악했다. 윈도우 비스타의 UAC(User Account Control)는 관리자라도 평소에는 <strong>표준 사용자 수준의 토큰</strong>으로 일하게 하고, 관리자 권한이 필요한 순간에만 사용자 동의를 받아 높은 토큰을 쓰게 했다. 최소 권한(Least Privilege) 원칙의 적용이다. 다만 UAC는 "동의 없이 몰래 권한이 올라가는 것"을 막는 장치이지, 사용자가 동의해 버린 악성코드까지 막지는 못한다.
 </div>
 <figure class="fig">
 <svg viewBox="0 0 720 330" role="img" aria-labelledby="f30t" xmlns="http://www.w3.org/2000/svg"><title id="f30t">UAC의 분할 토큰</title><defs><marker id="ah30" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ahd30" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -1744,7 +1744,7 @@ opsadmin       True    S-1-5-21-3874928736-367528774-1298825141-1002</code></pre
 <h2 id="s9">9. 계정 정책과 보안 옵션</h2>
 
 <div class="motive"><strong>왜 정책으로 강제하나</strong>
-패스워드 추측 공격의 비용은 "후보의 수 × 시도할 수 있는 횟수"로 정해진다. 사용자에게 맡기면 짧고 쉬운 패스워드를 오래 쓴다. 그래서 운영체제가 패스워드의 <strong>복잡도·길이·수명</strong>(후보 수를 늘림)과 <strong>계정 잠금</strong>(시도 횟수를 제한)을 강제한다. 남는 문제는 정책이 패스워드 자체의 유출(피싱, 해시 탈취)은 막지 못한다는 점이며, 이는 다중 인증과 7절의 대책이 맡는다.
+패스워드 추측 공격의 비용은 "후보의 수 × 시도할 수 있는 횟수"로 정해진다. 사용자에게 맡기면 짧고 쉬운 패스워드를 오래 쓴다. 그래서 운영체제가 패스워드의 <strong>복잡도·길이·수명</strong>(후보 수를 늘림)과 <strong>계정 잠금(Account Lockout)</strong>(시도 횟수를 제한)을 강제한다. 남는 문제는 정책이 패스워드 자체의 유출(피싱[Phishing], 해시 탈취)은 막지 못한다는 점이며, 이는 다중 요소 인증(MFA, Multi-Factor Authentication, 다중 인증)과 7절의 대책이 맡는다.
 </div>
 
 <h3>패스워드 정책과 계정 잠금 정책</h3>
@@ -1909,7 +1909,7 @@ Lockout observation window (minutes):                 30</code></pre>
 <text x="535" y="185.5" class="t-c t-s">gpresult /r</text>
 <text x="535" y="200.5" class="t-c t-s">이 컴퓨터·사용자에 적용된 GPO 확인</text>
 </svg>
-<figcaption><b>그림 14-33</b> 도메인에 가입한 서버는 로컬 정책 위에 그룹 정책(GPO)이 차례로 덮인다. 로컬에서 고쳐도 GPO가 다시 덮어쓰면 소용이 없으므로 점검 결과는 적용 결과(gpresult, secedit 내보내기)로 확인한다.</figcaption>
+<figcaption><b>그림 14-33</b> 도메인에 가입한 서버는 로컬 정책 위에 그룹 정책(GPO, Group Policy Object)이 차례로 덮인다. 로컬에서 고쳐도 GPO가 다시 덮어쓰면 소용이 없으므로 점검 결과는 적용 결과(gpresult, secedit 내보내기)로 확인한다.</figcaption>
 </figure>
 <h3>주요 보안 옵션</h3>
 <div class="tbl-wrap"><table>
@@ -1942,7 +1942,7 @@ Lockout observation window (minutes):                 30</code></pre>
 <h2 id="s10">10. 공유 자원과 널 세션</h2>
 
 <div class="motive"><strong>왜 공유가 공격 통로가 되나</strong>
-윈도우 네트워크는 사무실 LAN에서 파일과 프린터를 쉽게 나누어 쓰도록 만들어졌다. 관리자가 원격에서 모든 디스크를 다룰 수 있도록 드라이브마다 숨은 관리 공유를 자동으로 만들고, 컴퓨터끼리 목록 정보를 인증 없이 주고받는 익명 연결(널 세션)도 허용했다. 사무실 안에서는 편의였지만 인터넷과 연결되자 이것이 그대로 정찰과 침투의 통로가 되었다. 2017년 워너크라이(WannaCry) 랜섬웨어는 SMBv1의 취약점(MS17-010)을 이용해 TCP 445로 퍼졌다.
+윈도우 네트워크는 사무실 LAN에서 파일과 프린터를 쉽게 나누어 쓰도록 만들어졌다. 관리자가 원격에서 모든 디스크를 다룰 수 있도록 드라이브마다 숨은 관리 공유를 자동으로 만들고, 컴퓨터끼리 목록 정보를 인증 없이 주고받는 익명 연결(널 세션)도 허용했다. 사무실 안에서는 편의였지만 인터넷과 연결되자 이것이 그대로 정찰과 침투의 통로가 되었다. 2017년 워너크라이(WannaCry) 랜섬웨어(Ransomware)는 SMBv1의 취약점(MS17-010)을 이용해 TCP(Transmission Control Protocol) 445로 퍼졌다.
 </div>
 
 <h3>윈도우 파일 공유가 쓰는 포트</h3>
@@ -1980,7 +1980,7 @@ Lockout observation window (minutes):                 30</code></pre>
 <rect x="480" y="214" width="220" height="40" rx="6" class="bx-note"/>
 <text x="590" y="238" class="t-c t-s">Kerberos TCP/UDP 88</text>
 </svg>
-<figcaption><b>그림 14-34</b> 공유를 쓰지 않는 서버는 NetBIOS 바인딩을 끄고(139 닫힘), 외부 방화벽에서 135~139, 445를 막는다.</figcaption>
+<figcaption><b>그림 14-34</b> 공유를 쓰지 않는 서버는 NetBIOS 바인딩(Binding)을 끄고(139 닫힘), 외부 방화벽(Firewall)에서 135~139, 445를 막는다.</figcaption>
 </figure>
 <p>NetBIOS 바인딩 해제: 네트워크 어댑터 속성 → 인터넷 프로토콜 버전 4(TCP/IPv4) → 고급 → WINS 탭 → 「NetBIOS over TCP/IP 사용 안 함」. 원격 컴퓨터의 NetBIOS 이름 테이블은 <code>nbtstat -A IP주소</code>(대문자 A, IP로 조회) 또는 <code>nbtstat -a 컴퓨터이름</code>(소문자 a)으로 본다. 이름 테이블에는 컴퓨터 이름, 작업 그룹·도메인, 로그온한 사용자 이름이 나올 수 있어 정찰에 쓰인다.</p>
 
@@ -1989,7 +1989,7 @@ EnableSMB1Protocol
 ------------------
               True
 PS C:\&gt; Set-SmbServerConfiguration -EnableSMB1Protocol $false</code></pre>
-<p>첫 명령은 SMB 서버의 SMBv1 사용 여부를 확인하고, 둘째 명령은 끈다. 워너크라이 이후 SMBv1은 사용하지 않는 것이 원칙이다.</p>
+<p>첫 명령은 SMB(Server Message Block) 서버의 SMBv1 사용 여부를 확인하고, 둘째 명령은 끈다. 워너크라이 이후 SMBv1은 사용하지 않는 것이 원칙이다.</p>
 
 <h3>기본 공유 (관리 목적 공유)</h3>
 <figure class="fig">
@@ -2161,8 +2161,8 @@ C:\&gt; reg query HKLM\SYSTEM\CurrentControlSet\Control\Lsa /v RestrictAnonymous
 <ul>
 <li>IPC$는 <strong>제거 대상이 아니다</strong>. 제거 대상은 C$·D$ 같은 드라이브 공유와 ADMIN$이다. IPC$는 널 세션 제한(RestrictAnonymous)으로 보호한다.</li>
 <li>널 세션에 쓰이는 공유는 IPC$, 막는 값은 <code>HKLM\SYSTEM\CurrentControlSet\Control\Lsa</code>의 <strong>RestrictAnonymous</strong>. 기본 공유 재생성 방지는 <code>…\Services\LanmanServer\Parameters</code>의 <strong>AutoShareServer = 0</strong>. 두 경로를 바꿔 놓은 보기가 나온다.</li>
-<li>$ 공유는 "숨김"일 뿐 접근 통제가 아니다.</li>
-<li><code>nbtstat -A</code>는 IP로, <code>-a</code>는 이름으로 조회한다. NetBIOS: UDP 137·138, TCP 139 / SMB: TCP 445.</li>
+<li>$ 공유는 "숨김"일 뿐 접근통제가 아니다.</li>
+<li><code>nbtstat -A</code>는 IP로, <code>-a</code>는 이름으로 조회한다. NetBIOS: UDP(User Datagram Protocol) 137·138, TCP 139 / SMB: TCP 445.</li>
 </ul>
 </div>
 
@@ -2170,7 +2170,7 @@ C:\&gt; reg query HKLM\SYSTEM\CurrentControlSet\Control\Lsa /v RestrictAnonymous
 <h2 id="s11">11. 레지스트리</h2>
 
 <div class="motive"><strong>왜 레지스트리가 생겼나</strong>
-윈도우 3.x 시절에는 설정이 win.ini, system.ini와 프로그램마다 흩어진 수많은 .ini 텍스트 파일에 있었다. 사용자별 설정을 나누기 어렵고, 접근 통제도 없었으며, 원격 관리도 불가능했다. 레지스트리는 운영체제와 응용 프로그램의 설정을 <strong>계층형 데이터베이스</strong> 하나로 모으고, 키마다 ACL을 붙여 보안 객체로 관리한다. 그 대가로 레지스트리는 공격자가 노리는 곳이 되었다. 자동 실행 등록, 보안 설정 해제, 계정 해시가 모두 이 안에 있다.
+윈도우 3.x 시절에는 설정이 win.ini, system.ini와 프로그램마다 흩어진 수많은 .ini 텍스트 파일에 있었다. 사용자별 설정을 나누기 어렵고, 접근통제도 없었으며, 원격 관리도 불가능했다. 레지스트리는 운영체제와 응용 프로그램의 설정을 <strong>계층형 데이터베이스</strong> 하나로 모으고, 키마다 ACL을 붙여 보안 객체로 관리한다. 그 대가로 레지스트리는 공격자가 노리는 곳이 되었다. 자동 실행 등록, 보안 설정 해제, 계정 해시가 모두 이 안에 있다.
 </div>
 <figure class="fig">
 <svg viewBox="0 0 720 400" role="img" aria-labelledby="f39t" xmlns="http://www.w3.org/2000/svg"><title id="f39t">레지스트리 루트 키와 하이브 파일</title><defs><marker id="ah39" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -2347,7 +2347,7 @@ C:\&gt; sc config RemoteRegistry start= disabled</code></pre>
 <h2 id="s12">12. 이벤트 로그와 감사 정책</h2>
 
 <div class="motive"><strong>왜 감사가 필요한가</strong>
-접근 통제는 "막는" 장치이고, 막지 못한 일이나 허용된 사람이 한 일은 기록으로만 알 수 있다. 책임 추적성(SECTION 08)은 "누가 언제 무엇을 했는지"를 나중에 증명할 수 있어야 성립한다. 윈도우는 SRM과 LSA가 만든 감사 기록을 <strong>보안 로그</strong>에 남긴다. 그러나 무엇을 남길지는 관리자가 <strong>감사 정책</strong>으로 정해야 하며, 정하지 않으면 사고가 나도 남는 것이 없다. 반대로 전부 켜면 로그가 넘쳐 중요한 기록이 덮어쓰인다.
+접근통제는 "막는" 장치이고, 막지 못한 일이나 허용된 사람이 한 일은 기록으로만 알 수 있다. 책임추적성(Accountability, SECTION 08)은 "누가 언제 무엇을 했는지"를 나중에 증명할 수 있어야 성립한다. 윈도우는 SRM과 LSA가 만든 감사 기록을 <strong>보안 로그</strong>에 남긴다. 그러나 무엇을 남길지는 관리자가 <strong>감사 정책</strong>으로 정해야 하며, 정하지 않으면 사고가 나도 남는 것이 없다. 반대로 전부 켜면 로그가 넘쳐 중요한 기록이 덮어쓰인다.
 </div>
 <figure class="fig">
 <svg viewBox="0 0 720 310" role="img" aria-labelledby="f42t" xmlns="http://www.w3.org/2000/svg"><title id="f42t">윈도우 이벤트 로그의 흐름</title><defs><marker id="ah42" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -2506,7 +2506,7 @@ C:\&gt; sc config RemoteRegistry start= disabled</code></pre>
     패키지 이름(NTLM 전용): NTLM V1</code></pre>
 <ul>
 <li>로그온 유형 3: 네트워크(SMB 등)로 들어왔다. 계정은 로컬 계정 backup(계정 도메인이 컴퓨터 이름 SRV01).</li>
-<li>워크스테이션 이름 KALI, 원본 주소 203.0.113.50: 외부 주소에서, 모의해킹용 리눅스에서 흔한 이름의 장비가 접속했다.</li>
+<li>워크스테이션 이름 KALI, 원본 주소 203.0.113.50: 외부 주소에서, 모의 해킹(Penetration Testing)용 리눅스에서 흔한 이름의 장비가 접속했다.</li>
 <li>인증 패키지 NTLM, 패키지 이름 NTLM V1: 약한 NTLMv1 응답이 받아들여졌다. LAN Manager 인증 수준을 5로 올리면 거부된다.</li>
 <li>로그온 ID 0x5A21F3: 같은 세션의 다른 이벤트(4672, 4634 로그오프 등)를 이 값으로 묶어 본다. 출력 형식은 단순화했다.</li>
 </ul>
@@ -2580,7 +2580,7 @@ C:\&gt; sc config RemoteRegistry start= disabled</code></pre>
 <text x="360" y="287" class="t-c t-s">→ 뒷문 계정 생성·관리자 그룹 추가(4720·4732) → 원격 데스크톱(유형 10) → 로그 삭제(1102)</text>
 <text x="360" y="302" class="t-c t-s">대응: 잠금 임계값 5 이하, backup 계정 패스워드 변경, helpdesk 삭제, 445·3389 외부 차단, 로그를 외부 서버로 전송</text>
 </svg>
-<figcaption><b>그림 14-45</b> 개별 이벤트는 뜻이 없고 시간순으로 이어야 이야기가 된다. 하위 상태 코드로 공격 단계를 나눠 읽을 수 있다. 시각과 계정은 예시다.</figcaption>
+<figcaption><b>그림 14-45</b> 개별 이벤트는 뜻이 없고 시간순으로 이어야 이야기가 된다. 하위 상태 코드(Status Code)로 공격 단계를 나눠 읽을 수 있다. 시각과 계정은 예시다.</figcaption>
 </figure>
 <pre><code>C:\&gt; wevtutil qe Security /q:"*[System[(EventID=4625)]]" /c:5 /rd:true /f:text
 PS C:\&gt; Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624,4625} -MaxEvents 50
@@ -2594,7 +2594,7 @@ C:\&gt; wevtutil cl Security</code></pre>
 <li><code>wevtutil cl Security</code>: 보안 로그를 지운다. 지우는 순간 <strong>1102</strong>가 남으므로, 1102를 발견하면 누가 왜 지웠는지부터 확인한다.</li>
 </ul>
 
-<div class="tip"><strong>로그 관리 실무</strong> 보안 로그의 최대 크기를 넉넉히 잡고, 꽉 찼을 때의 동작(필요하면 덮어쓰기 / 보관 / 덮어쓰지 않음)을 정한다. 공격자가 관리자 권한을 얻으면 로그를 지울 수 있으므로 중요한 서버의 로그는 별도 로그 서버나 SIEM으로 실시간 전송한다. 시각이 맞지 않으면 여러 서버의 로그를 이어 붙일 수 없으므로 시간 동기화도 로그 관리의 일부다.</div>
+<div class="tip"><strong>로그 관리 실무</strong> 보안 로그의 최대 크기를 넉넉히 잡고, 꽉 찼을 때의 동작(필요하면 덮어쓰기 / 보관 / 덮어쓰지 않음)을 정한다. 공격자가 관리자 권한을 얻으면 로그를 지울 수 있으므로 중요한 서버의 로그는 별도 로그 서버나 SIEM(Security Information and Event Management)으로 실시간 전송한다. 시각이 맞지 않으면 여러 서버의 로그를 이어 붙일 수 없으므로 시간 동기화도 로그 관리의 일부다.</div>
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
@@ -2611,7 +2611,7 @@ C:\&gt; wevtutil cl Security</code></pre>
 <h2 id="s13">13. 서버 취약점 점검과 점검 명령</h2>
 
 <div class="motive"><strong>왜 점검 기준이 있나</strong>
-앞 절의 설정은 하나하나는 단순하지만 서버 수백 대에 빠짐없이 적용하고 유지하는 것은 별개의 문제다. 그래서 "무엇을, 어떤 값이면 양호로 보는가"를 항목별로 정한 점검 기준(주요정보통신기반시설 기술적 취약점 분석·평가 가이드의 윈도우 서버 항목 등)을 두고, 정기적으로 같은 기준으로 판정한다. 실기 문제는 대부분 이 판정을 묻는다. 판정은 반드시 <strong>값</strong>으로 쓴다("강하게" 대신 "8자 이상").
+앞 절의 설정은 하나하나는 단순하지만 서버 수백 대에 빠짐없이 적용하고 유지하는 것은 별개의 문제다. 그래서 "무엇을, 어떤 값이면 양호로 보는가"를 항목별로 정한 점검 기준(주요정보통신기반시설[CII, Critical Information Infrastructure] 기술적 취약점 분석·평가 가이드의 윈도우 서버 항목 등)을 두고, 정기적으로 같은 기준으로 판정한다. 실기 문제는 대부분 이 판정을 묻는다. 판정은 반드시 <strong>값</strong>으로 쓴다("강하게" 대신 "8자 이상").
 </div>
 <figure class="fig">
 <svg viewBox="0 0 720 300" role="img" aria-labelledby="f46t" xmlns="http://www.w3.org/2000/svg"><title id="f46t">윈도우 서버 취약점 점검의 다섯 분야</title><defs></defs>
@@ -2672,7 +2672,7 @@ C:\&gt; wevtutil cl Security</code></pre>
 <tr><td>하드디스크 기본 공유</td><td><code>net share</code>, AutoShareServer</td><td>C$·D$·ADMIN$ 없음, AutoShareServer = 0</td><td><code>net share C$ /delete</code> + 레지스트리</td></tr>
 <tr><td>NetBIOS 바인딩</td><td>어댑터 → TCP/IPv4 → 고급 → WINS</td><td>NetBIOS over TCP/IP 사용 안 함</td><td>WINS 탭에서 설정</td></tr>
 <tr><td>익명 열거</td><td><code>RestrictAnonymous</code></td><td>1</td><td>보안 옵션 「SAM 계정과 공유의 익명 열거 허용 안 함」</td></tr>
-<tr><td>SAM 파일 접근 통제</td><td><code>icacls %SystemRoot%\System32\config\SAM</code></td><td>Administrators, SYSTEM만</td><td>나머지 그룹 권한 제거</td></tr>
+<tr><td>SAM 파일 접근통제</td><td><code>icacls %SystemRoot%\System32\config\SAM</code></td><td>Administrators, SYSTEM만</td><td>나머지 그룹 권한 제거</td></tr>
 <tr><td>Remote Registry</td><td><code>sc query RemoteRegistry</code></td><td>중지, 사용 안 함</td><td><code>sc stop</code>, <code>sc config … start= disabled</code></td></tr>
 <tr><td>자동 로그온</td><td>Winlogon의 <code>AutoAdminLogon</code></td><td>0 또는 값 없음</td><td>0으로 두고 DefaultPassword 삭제</td></tr>
 <tr><td>감사 정책</td><td><code>auditpol /get /category:*</code></td><td>로그온·계정 관리 등 필요한 항목의 성공·실패 감사</td><td>감사 정책 설정</td></tr>
@@ -2764,7 +2764,7 @@ PS C:\&gt; Get-HotFix | Sort-Object InstalledOn -Descending | Select -First 3</c
 <path d="M350 275 L370 275" class="ln" marker-end="url(#ah48)"/>
 <text x="360" y="344" class="t-c t-sb">증거 보존이 먼저: 명령 출력은 파일로 남기고, 로그는 지우기 전에 복사해 둔다</text>
 </svg>
-<figcaption><b>그림 14-48</b> 사람 → 열린 통로 → 프로세스 → 계정 → 지속성 → 시간순 기록의 순서로 넓혀 간다.</figcaption>
+<figcaption><b>그림 14-48</b> 사람 → 열린 통로 → 프로세스 → 계정 → 지속성(Persistence) → 시간순 기록의 순서로 넓혀 간다.</figcaption>
 </figure>
 <pre><code>C:\&gt; netstat -ano | findstr LISTENING
   TCP    0.0.0.0:135       0.0.0.0:0     LISTENING    912
@@ -2782,7 +2782,7 @@ Administrator
 opsadmin
 helpdesk</code></pre>
 <ul>
-<li><code>netstat -ano</code>: <code>-a</code> 모든 연결과 대기 포트, <code>-n</code> 주소·포트를 숫자로, <code>-o</code> 소유 프로세스의 PID. 135(RPC), 445(SMB), 3389(RDP)는 윈도우 서버의 흔한 포트이고 PID 4는 커널(System)이다.</li>
+<li><code>netstat -ano</code>: <code>-a</code> 모든 연결과 대기 포트, <code>-n</code> 주소·포트를 숫자로, <code>-o</code> 소유 프로세스의 PID. 135(RPC), 445(SMB), 3389(RDP, Remote Desktop Protocol)는 윈도우 서버의 흔한 포트이고 PID 4는 커널(System)이다.</li>
 <li>용도를 모르는 8443의 PID 3956을 <code>tasklist</code>로 찾으니 <code>svch0st.exe</code>(svchost 흉내, o 대신 0)다. 실행 파일 경로를 확인하고 격리한다. 관리자 권한의 <code>netstat -anob</code>는 포트마다 실행 파일 이름을 바로 보여 준다.</li>
 <li>관리자 그룹에 예상하지 못한 helpdesk가 있다. 12절의 4720·4732 이벤트로 언제 누가 만들었는지 확인한다.</li>
 </ul>
@@ -2808,7 +2808,7 @@ helpdesk</code></pre>
 </tbody>
 </table></div>
 
-<div class="tip"><strong>포트 한 줄 암기</strong> RPC 135 · NetBIOS 137(UDP 이름)·138(UDP 데이터그램)·139(TCP 세션) · SMB 445 · Kerberos 88 · RDP 3389.</div>
+<div class="tip"><strong>포트 한 줄 암기</strong> RPC 135 · NetBIOS 137(UDP 이름)·138(UDP 데이터그램[Datagram])·139(TCP 세션) · SMB 445 · Kerberos 88 · RDP 3389.</div>
 
 <!-- ====================================================== 14 -->
 <h2 id="s14">14. 한눈에 정리</h2>
@@ -2827,7 +2827,7 @@ helpdesk</code></pre>
 <div class="key"><strong>계정과 권한</strong>
 <ul>
 <li>SID: S-1-5-21-(컴퓨터·도메인 식별자)-RID. 500 Administrator, 501 Guest, 502 krbtgt, 512 Domain Admins, 1000 이상 생성 계정. 이름이 아니라 RID로 판단.</li>
-<li>접근 토큰: 사용자 SID, 그룹 SID, 특권, 무결성 수준. 패스워드·해시 없음. 그룹 변경은 재로그온 뒤 반영.</li>
+<li>접근 토큰: 사용자 SID, 그룹 SID, 특권, 무결성(Integrity) 수준. 패스워드·해시 없음. 그룹 변경은 재로그온 뒤 반영.</li>
 <li>UAC: 관리자에게 토큰 둘(전체 / 필터링), 평소 필터링 토큰, 필요할 때 동의.</li>
 <li>NTFS 권한: 누적 → 거부 우선 → 명시(파일) &gt; 상속(폴더) → 묵시적 거부. 공유 + NTFS = 더 제한적인 쪽, 로컬은 NTFS만.</li>
 <li>복사·다른 볼륨 이동 = 대상 폴더 권한 상속, 같은 볼륨 이동 = 유지, FAT32 = 권한·EFS·ADS 소멸.</li>

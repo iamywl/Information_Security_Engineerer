@@ -10,7 +10,7 @@
 
 <p class="book-head">2권 개념+문제집 · PART 03 접근통제 · SECTION 08</p>
 <h1>접근통제 개요</h1>
-<p class="lead">접근통제는 "누가, 무엇에, 어떤 방식으로 접근해도 되는가"를 정하고 그대로 강제하는 일이다. 암호가 데이터 자체를 지킨다면 접근통제는 데이터로 가는 길목을 지킨다. 이 장에서는 주체·객체·접근이라는 기본 틀, 로그인 한 번이 거치는 네 단계(식별·인증·인가·책임추적성), 최소 권한을 비롯한 기본 원칙, 정책·모델·메커니즘의 관계, 통제의 유형, 접근 제어 행렬과 ACL·권한 목록 같은 구현 수단, RADIUS·TACACS+·Diameter로 대표되는 중앙집중 관리, 계정과 권한의 수명 주기를 그림 중심으로 정리한다. 인증 기법의 세부는 SECTION 09, 정책 모델(MAC·DAC·RBAC, BLP 등)은 SECTION 10, 접근통제를 노리는 공격은 SECTION 11에서 이어진다.</p>
+<p class="lead">접근통제(Access Control)는 "누가, 무엇에, 어떤 방식으로 접근해도 되는가"를 정하고 그대로 강제하는 일이다. 암호가 데이터 자체를 지킨다면 접근통제는 데이터로 가는 길목을 지킨다. 이 장에서는 주체·객체·접근이라는 기본 틀, 로그인 한 번이 거치는 네 단계(식별·인증·인가·책임추적성[Accountability]), 최소 권한(Least Privilege)을 비롯한 기본 원칙, 정책·모델·메커니즘의 관계, 통제의 유형, 접근통제 행렬(ACM, Access Control Matrix)과 ACL·자격 목록(Capability List) 같은 구현 수단, RADIUS(Remote Authentication Dial-In User Service)·TACACS+(Terminal Access Controller Access-Control System Plus)·Diameter로 대표되는 중앙집중 관리, 계정과 권한의 수명 주기를 그림 중심으로 정리한다. 인증 기법의 세부는 SECTION 09, 정책 모델(MAC·DAC·RBAC, BLP 등)은 SECTION 10, 접근통제를 노리는 공격은 SECTION 11에서 이어진다.</p>
 
 <nav class="toc">
 <strong>이 장의 순서</strong>
@@ -31,7 +31,7 @@
 <h2 id="s1">1. 접근통제란</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-초기의 컴퓨터는 한 번에 한 사람이 쓰는 기계였다. 기계실 문만 잠그면 보안이 끝났다. 1960년대에 여러 사용자가 한 대의 컴퓨터를 동시에 나눠 쓰는 시분할 시스템이 나오자 사정이 달라졌다. 같은 디스크에 내 파일과 남의 파일이 함께 놓였고, 한 사용자의 프로그램이 다른 사용자의 자료를 읽거나 지울 수 있었다. 문을 잠그는 것으로는 "방 안에 함께 있는 사람"을 막을 수 없다. 그래서 시스템 안에서 요청 하나하나를 검사해 허용할지 거부할지 정하는 장치가 필요해졌고, 이것이 접근통제다. 네트워크로 연결된 뒤에는 방 밖의 사람까지 요청을 보내게 되었으므로 검사의 중요성은 더 커졌다.
+초기의 컴퓨터는 한 번에 한 사람이 쓰는 기계였다. 기계실 문만 잠그면 보안이 끝났다. 1960년대에 여러 사용자가 한 대의 컴퓨터를 동시에 나눠 쓰는 시분할 시스템이 나오자 사정이 달라졌다. 같은 디스크에 내 파일과 남의 파일이 함께 놓였고, 한 사용자의 프로그램이 다른 사용자의 자료를 읽거나 지울 수 있었다. 문을 잠그는 것으로는 "방 안에 함께 있는 사람"을 막을 수 없다. 그래서 시스템 안에서 요청 하나하나를 검사해 허용할지 거부할지 정하는 장치가 필요해졌고, 이것이 접근통제(Access Control)다. 네트워크로 연결된 뒤에는 방 밖의 사람까지 요청을 보내게 되었으므로 검사의 중요성은 더 커졌다.
 </div>
 <figure class="fig">
 <svg viewBox="0 0 720 240" role="img" aria-labelledby="f1t" xmlns="http://www.w3.org/2000/svg"><title id="f1t">접근통제의 기본 모델</title><defs><marker id="m1a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m1b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="m1d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -56,9 +56,9 @@
 <path d="M360 160 L360 195" class="ln-bad" marker-end="url(#m1b)"/>
 <text x="360" y="214" class="t-c t-sb">규칙에 맞지 않으면 거부하고 기록</text>
 </svg>
-<figcaption><b>그림 8-1</b> 접근통제의 기본 모델. 주체의 모든 요청은 정책에 비추어 검사된 뒤에만 객체에 닿는다.</figcaption>
+<figcaption><b>그림 8-1</b> 접근통제의 기본 모델. 주체(Subject)의 모든 요청은 정책에 비추어 검사된 뒤에만 객체(Object)에 닿는다.</figcaption>
 </figure>
-<p>접근통제(access control, 접근제어)는 <strong>주체가 객체에 접근하는 것을 정책에 따라 허용하거나 거부하는 기능</strong>이다. 목적은 두 가지다. 인가받지 않은 사용자가 자원에 접근하지 못하게 하고, 인가받은 사용자라도 허가된 범위를 넘어서 쓰지 못하게 한다. 뒤쪽이 더 놓치기 쉽다. 접근통제는 외부인을 막는 장치이기도 하지만, 내부 사용자의 권한을 업무 범위로 한정하는 장치이기도 하다.</p>
+<p>접근통제(access control, 접근제어)는 <strong>주체가 객체에 접근하는 것을 정책에 따라 허용하거나 거부하는 기능</strong>이다. 목적은 두 가지다. 인가(Authorization)받지 않은 사용자가 자원에 접근하지 못하게 하고, 인가받은 사용자라도 허가된 범위를 넘어서 쓰지 못하게 한다. 뒤쪽이 더 놓치기 쉽다. 접근통제는 외부인을 막는 장치이기도 하지만, 내부 사용자의 권한을 업무 범위로 한정하는 장치이기도 하다.</p>
 
 <table>
 <thead><tr><th>요소</th><th>뜻</th><th>예</th></tr></thead>
@@ -87,17 +87,17 @@
 </svg>
 <figcaption><b>그림 8-2</b> 주체와 객체는 개체의 종류가 아니라 한 번의 접근에서 맡는 역할이다.</figcaption>
 </figure>
-<p>사용자는 시스템을 직접 만지지 못한다. 사용자가 실행한 <strong>프로세스가 사용자의 신분(UID 등)을 물려받아</strong> 대신 접근한다. 그래서 운영체제가 실제로 검사하는 주체는 프로세스이고, 프로세스는 사용자에게 실행당할 때는 객체가 된다. 악성코드가 위험한 이유도 여기에 있다. 사용자가 실행한 악성 프로그램은 그 사용자의 권한을 그대로 가진 주체로 동작한다.</p>
+<p>사용자는 시스템을 직접 만지지 못한다. 사용자가 실행한 <strong>프로세스가 사용자의 신분(UID 등)을 물려받아</strong> 대신 접근한다. 그래서 운영체제가 실제로 검사하는 주체는 프로세스이고, 프로세스는 사용자에게 실행당할 때는 객체가 된다. 악성코드(Malware)가 위험한 이유도 여기에 있다. 사용자가 실행한 악성 프로그램은 그 사용자의 권한을 그대로 가진 주체로 동작한다.</p>
 
 <h3>접근의 종류</h3>
 <div class="tbl-wrap">
 <table>
 <thead><tr><th>접근 유형</th><th>뜻</th><th>정보의 흐름</th><th>침해되면</th></tr></thead>
 <tbody>
-<tr><th>읽기(read)</th><td>객체의 내용을 본다. 복사·인쇄도 읽기에서 나온다.</td><td>객체 → 주체</td><td>기밀성</td></tr>
-<tr><th>쓰기(write)</th><td>객체의 내용을 바꾼다(수정·덮어쓰기).</td><td>주체 → 객체</td><td>무결성</td></tr>
+<tr><th>읽기(read)</th><td>객체의 내용을 본다. 복사·인쇄도 읽기에서 나온다.</td><td>객체 → 주체</td><td>기밀성(Confidentiality)</td></tr>
+<tr><th>쓰기(write)</th><td>객체의 내용을 바꾼다(수정·덮어쓰기).</td><td>주체 → 객체</td><td>무결성(Integrity)</td></tr>
 <tr><th>추가(append)</th><td>기존 내용은 보지도 바꾸지도 않고 끝에 덧붙이기만 한다. 로그 파일에 쓴다.</td><td>주체 → 객체</td><td>무결성</td></tr>
-<tr><th>실행(execute)</th><td>객체를 프로그램으로 실행한다. 내용을 읽을 수 없어도 실행은 가능하게 할 수 있다.</td><td>객체의 기능을 호출</td><td>무결성·가용성</td></tr>
+<tr><th>실행(execute)</th><td>객체를 프로그램으로 실행한다. 내용을 읽을 수 없어도 실행은 가능하게 할 수 있다.</td><td>객체의 기능을 호출</td><td>무결성·가용성(Availability)</td></tr>
 <tr><th>삭제(delete)</th><td>객체를 없앤다.</td><td>—</td><td>가용성·무결성</td></tr>
 <tr><th>생성(create)</th><td>새 객체를 만든다. 만든 주체가 보통 소유자가 된다.</td><td>—</td><td>—</td></tr>
 <tr><th>검색(search)</th><td>디렉터리 안을 지나가거나 목록에서 찾는다.</td><td>객체 → 주체</td><td>기밀성</td></tr>
@@ -106,7 +106,7 @@
 </table>
 </div>
 
-<p>읽기와 쓰기를 정보의 흐름 방향으로 보는 관점은 SECTION 10의 보안 모델에서 그대로 쓰인다. 읽기는 정보가 객체에서 주체로 흘러나오는 것이고, 쓰기는 주체에서 객체로 흘러들어가는 것이다. 기밀성 모델은 흘러나오는 방향을, 무결성 모델은 흘러들어가는 방향을 제한한다.</p>
+<p>읽기와 쓰기를 정보의 흐름 방향으로 보는 관점은 SECTION 10의 보안 모델(Security Model)에서 그대로 쓰인다. 읽기는 정보가 객체에서 주체로 흘러나오는 것이고, 쓰기는 주체에서 객체로 흘러들어가는 것이다. 기밀성 모델은 흘러나오는 방향을, 무결성 모델은 흘러들어가는 방향을 제한한다.</p>
 <figure class="fig">
 <svg viewBox="0 0 720 250" role="img" aria-labelledby="f3t" xmlns="http://www.w3.org/2000/svg"><title id="f3t">접근통제가 없을 때와 있을 때</title><defs><marker id="m3a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m3b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="m3d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
 <text x="180" y="20" class="t-c t-b">통제가 없을 때</text>
@@ -153,7 +153,7 @@
 <tr><th>기밀성</th><td>읽기 접근을 제한해 노출을 막는다.</td><td>급여 DB는 인사팀만 조회</td></tr>
 <tr><th>무결성</th><td>쓰기·삭제 접근을 제한해 무단 변경을 막는다.</td><td>회계 전표는 담당자만 입력, 승인자만 확정</td></tr>
 <tr><th>가용성</th><td>자원을 독점하거나 망가뜨리는 접근을 제한한다.</td><td>일반 사용자는 서비스 중지 명령을 실행할 수 없음, 사용량 할당</td></tr>
-<tr><th>책임추적성</th><td>누가 접근했는지 기록해 나중에 책임을 묻는다.</td><td>관리자 명령 로그</td></tr>
+<tr><th>책임추적성(Accountability)</th><td>누가 접근했는지 기록해 나중에 책임을 묻는다.</td><td>관리자 명령 로그</td></tr>
 </tbody>
 </table>
 
@@ -191,14 +191,14 @@
 <text x="516" y="190" class="t-s">④ 기록</text>
 <text x="360" y="290" class="t-c t-s">완전 중재: 모든 접근이 거친다 · 격리: 변조할 수 없다 · 검증 가능: 작아서 분석·시험할 수 있다</text>
 </svg>
-<figcaption><b>그림 8-4</b> 참조 모니터는 주체와 객체 사이의 모든 접근을 중재하는 추상 개념이고, 이를 하드웨어·펌웨어·소프트웨어로 구현한 것이 보안 커널이다.</figcaption>
+<figcaption><b>그림 8-4</b> 참조 모니터는 주체와 객체 사이의 모든 접근을 중재하는 추상 개념이고, 이를 하드웨어·펌웨어·소프트웨어로 구현한 것이 보안 커널(Security Kernel)이다.</figcaption>
 </figure>
 <table>
 <thead><tr><th>용어</th><th>뜻</th></tr></thead>
 <tbody>
 <tr><th>참조 모니터<br>(reference monitor)</th><td>주체가 객체에 접근할 때마다 권한을 확인해 허용·거부를 결정하는 <strong>추상적 개념(추상 기계)</strong>. 제품이나 코드의 이름이 아니다.</td></tr>
-<tr><th>보안 커널<br>(security kernel)</th><td>참조 모니터 개념을 <strong>실제로 구현한</strong> 하드웨어·펌웨어·소프트웨어. TCB의 핵심 부분이다.</td></tr>
-<tr><th>TCB<br>(Trusted Computing Base)</th><td>시스템의 보안 정책을 집행하는 데 관여하는 모든 보호 메커니즘(하드웨어·펌웨어·소프트웨어)의 총합. TCB 안쪽은 믿고, 바깥쪽은 믿지 않는다.</td></tr>
+<tr><th>보안 커널<br>(security kernel)</th><td>참조 모니터 개념을 <strong>실제로 구현한</strong> 하드웨어·펌웨어·소프트웨어. TCB(Trusted Computing Base)의 핵심 부분이다.</td></tr>
+<tr><th>TCB<br>(Trusted Computing Base)</th><td>시스템의 보안 정책(Security Policy)을 집행하는 데 관여하는 모든 보호 메커니즘(하드웨어·펌웨어·소프트웨어)의 총합. TCB 안쪽은 믿고, 바깥쪽은 믿지 않는다.</td></tr>
 <tr><th>보안 경계<br>(security perimeter)</th><td>TCB의 안과 밖을 나누는 가상의 경계.</td></tr>
 </tbody>
 </table>
@@ -209,7 +209,7 @@
 <tbody>
 <tr><th>완전 중재(완전성)<br>complete mediation</th><td>모든 접근 요청이 <strong>예외 없이, 매번</strong> 참조 모니터를 거친다. 우회 경로가 없어야 한다.</td><td>검사를 거치지 않는 뒷문 하나로 전체가 무너진다.</td></tr>
 <tr><th>격리(분리성)<br>isolation, tamper-proof</th><td>참조 모니터 자신이 주체에 의해 <strong>변조되거나 무력화되지 않는다</strong>.</td><td>공격자가 검사 코드나 규칙을 고쳐 스스로에게 권한을 준다.</td></tr>
-<tr><th>검증 가능성<br>verifiability</th><td>옳게 동작하는지 분석하고 시험할 수 있을 만큼 <strong>작고 단순</strong>하다.</td><td>복잡해서 결함이 있는지조차 확인할 수 없다.</td></tr>
+<tr><th>검증 가능성(Verifiability)<br>verifiability</th><td>옳게 동작하는지 분석하고 시험할 수 있을 만큼 <strong>작고 단순</strong>하다.</td><td>복잡해서 결함이 있는지조차 확인할 수 없다.</td></tr>
 </tbody>
 </table>
 
@@ -258,22 +258,22 @@
 <text x="360.0" y="191.5" class="t-c t-b">앞 단계가 무너지면 뒤 단계는 의미가 없다</text>
 <text x="360.0" y="208.5" class="t-c t-s">식별이 없으면 인증할 대상이 없고, 인증이 없으면 인가를 믿을 수 없고, 식별이 개인별이 아니면 책임을 물을 수 없다</text>
 </svg>
-<figcaption><b>그림 8-5</b> 접근통제의 네 단계와 각 단계가 답하는 질문. 식별 → 인증 → 인가 → 책임추적성 순서는 그대로 시험에 나온다.</figcaption>
+<figcaption><b>그림 8-5</b> 접근통제의 네 단계와 각 단계가 답하는 질문. 식별(Identification) → 인증(Authentication) → 인가 → 책임추적성 순서는 그대로 시험에 나온다.</figcaption>
 </figure>
 <div class="tbl-wrap">
 <table>
 <thead><tr><th>단계</th><th>하는 일</th><th>수단</th><th>요구 조건</th></tr></thead>
 <tbody>
-<tr><th>식별<br>(identification)</th><td>주체가 자신이 누구인지 시스템에 <strong>밝힌다(주장한다)</strong>.</td><td>사용자 ID, 계정명, 사번, 이메일 주소, 스마트카드의 일련번호, 프로세스 ID</td><td>유일해야 한다. 여러 사람이 공유하지 않는다. 직책이나 권한을 드러내지 않는 것이 좋다. 책임추적의 근거가 된다.</td></tr>
-<tr><th>인증<br>(authentication)</th><td>주장한 신원이 사실인지 <strong>증명·검증한다</strong>.</td><td>지식(패스워드·PIN), 소유(OTP 토큰·스마트카드), 존재(지문·홍채), 행위(서명·키 입력 리듬)</td><td>본인만 제시할 수 있어야 한다. 둘 이상의 서로 다른 유형을 조합하면 다중 인증이다(SECTION 09).</td></tr>
-<tr><th>인가<br>(authorization)</th><td>인증된 주체에게 <strong>허용된 접근 범위를 확인하고 그만큼만 허용</strong>한다. 권한 부여라고도 한다.</td><td>접근 제어 목록(ACL), 권한 목록, 보안 레이블, 역할, 접근 제어 행렬</td><td>최소 권한, 알 필요성에 따라 부여한다. 요청마다 검사한다.</td></tr>
-<tr><th>책임추적성<br>(accountability)</th><td>주체가 한 행위를 <strong>기록해 나중에 그 주체에게 책임을 물을 수 있게</strong> 한다. 감사(audit)라고도 묶어 부른다.</td><td>감사 로그, 감사 추적(audit trail), 시각 동기화, 로그 검토</td><td>식별자가 개인별로 유일해야 한다. 로그가 위·변조되지 않아야 한다.</td></tr>
+<tr><th>식별<br>(identification)</th><td>주체가 자신이 누구인지 시스템에 <strong>밝힌다(주장한다)</strong>.</td><td>사용자 ID, 계정명, 사번, 이메일 주소, 스마트카드(Smart Card)의 일련번호, 프로세스 ID</td><td>유일해야 한다. 여러 사람이 공유하지 않는다. 직책이나 권한을 드러내지 않는 것이 좋다. 책임추적의 근거가 된다.</td></tr>
+<tr><th>인증<br>(authentication)</th><td>주장한 신원이 사실인지 <strong>증명·검증한다</strong>.</td><td>지식(패스워드·PIN), 소유(OTP 토큰·스마트카드), 존재(지문·홍채), 행위(서명·키 입력 리듬)</td><td>본인만 제시할 수 있어야 한다. 둘 이상의 서로 다른 유형을 조합하면 다중 요소 인증(MFA, Multi-Factor Authentication, 다중 인증)이다(SECTION 09).</td></tr>
+<tr><th>인가<br>(authorization)</th><td>인증된 주체에게 <strong>허용된 접근 범위를 확인하고 그만큼만 허용</strong>한다. 권한 부여라고도 한다.</td><td>접근통제 목록(ACL, Access Control List), 자격 목록(Capability List, 권한 목록), 보안 레이블(Security Label), 역할, 접근통제 행렬(ACM, Access Control Matrix)</td><td>최소 권한(Least Privilege), 알 필요성(Need-to-Know)에 따라 부여한다. 요청마다 검사한다.</td></tr>
+<tr><th>책임추적성<br>(accountability)</th><td>주체가 한 행위를 <strong>기록해 나중에 그 주체에게 책임을 물을 수 있게</strong> 한다. 감사(audit)라고도 묶어 부른다.</td><td>감사 로그(Audit Log), 감사 추적(audit trail), 시각 동기화, 로그 검토</td><td>식별자가 개인별로 유일해야 한다. 로그가 위·변조되지 않아야 한다.</td></tr>
 </tbody>
 </table>
 </div>
 
 <h3>로그인 한 번이 네 단계를 지나는 과정</h3>
-<p>사용자 kim이 서버 web01에 SSH로 접속해 파일 두 개를 열어 보는 장면을 따라간다. 화면에서는 몇 초 만에 끝나는 일이지만 서버 안에서는 네 단계가 차례로 일어난다.</p>
+<p>사용자 kim이 서버 web01에 SSH(Secure Shell)로 접속해 파일 두 개를 열어 보는 장면을 따라간다. 화면에서는 몇 초 만에 끝나는 일이지만 서버 안에서는 네 단계가 차례로 일어난다.</p>
 <figure class="fig">
 <svg viewBox="0 0 720 435" role="img" aria-labelledby="f6t" xmlns="http://www.w3.org/2000/svg"><title id="f6t">로그인 한 번이 지나는 네 단계</title><defs><marker id="m6a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m6b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="m6d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
 <rect x="40.0" y="8" width="140" height="30" rx="6" class="bx-plain"/>
@@ -312,8 +312,8 @@
 <ol class="steps">
 <li><strong>식별</strong>: kim이 계정명을 입력한다. 서버는 계정 목록에 kim이 있는지 찾는다. 이 시점에서는 kim이라고 "주장"했을 뿐이다.</li>
 <li><strong>인증</strong>: kim이 패스워드를 입력한다. 서버는 입력값을 해시해 저장된 해시와 비교한다. 같으면 주장이 사실로 확인되고 kim의 신분(UID)을 가진 셸 프로세스가 만들어진다.</li>
-<li><strong>인가</strong>: 셸이 <code>report.txt</code>를 열려 한다. 커널은 파일의 소유자와 권한 비트를 프로세스의 UID와 비교한다. 소유자가 kim이고 읽기 권한이 있으므로 허용한다. <code>/etc/shadow</code>는 소유자가 root이고 기타 사용자에게 권한이 없으므로 거부한다. 같은 사용자, 같은 세션이어도 <strong>객체마다, 요청마다</strong> 결과가 다르다.</li>
-<li><strong>책임추적성</strong>: 로그인 성공, 파일 접근 거부, 권한 상승 시도가 시각·계정·출발지와 함께 기록된다.</li>
+<li><strong>인가</strong>: 셸이 <code>report.txt</code>를 열려 한다. 커널(Kernel)은 파일의 소유자와 권한 비트를 프로세스의 UID와 비교한다. 소유자가 kim이고 읽기 권한이 있으므로 허용한다. <code>/etc/shadow</code>는 소유자가 root이고 기타 사용자에게 권한이 없으므로 거부한다. 같은 사용자, 같은 세션이어도 <strong>객체마다, 요청마다</strong> 결과가 다르다.</li>
+<li><strong>책임추적성</strong>: 로그인 성공, 파일 접근 거부, 권한 상승(Privilege Escalation) 시도가 시각·계정·출발지와 함께 기록된다.</li>
 </ol>
 
 <p>실제 로그는 다음과 같은 모양이다. 실기 시험에서는 이런 로그를 주고 어떤 일이 있었는지 서술하게 한다.</p>
@@ -392,7 +392,7 @@ Dec  7 09:13:40 web01 sudo:      kim : user NOT in sudoers ; TTY=pts/0 ; PWD=/ho
 <text x="270.0" y="116.0" class="t-c t-sk">→ 남이 나로 로그인</text>
 <path d="M270 136 L270 166" class="ln" marker-end="url(#m8a)"/>
 <rect x="195" y="166" width="150" height="56" rx="6" class="bx-proc"/>
-<text x="270.0" y="191.0" class="t-c t-sk">다중 인증(MFA)</text>
+<text x="270.0" y="191.0" class="t-c t-sk">다중 요소 인증(MFA)</text>
 <text x="270.0" y="207.0" class="t-c t-sk">패스워드 정책</text>
 <rect x="375" y="8" width="150" height="32" rx="6" class="bx"/>
 <text x="450.0" y="29.0" class="t-c t-b">인가의 실패</text>
@@ -454,8 +454,8 @@ Dec  7 09:13:40 web01 sudo:      kim : user NOT in sudoers ; TTY=pts/0 ; PWD=/ho
 </figure>
 <ul>
 <li><strong>감사 추적(audit trail)</strong>: 한 주체의 행위나 한 객체에 일어난 일을 시간순으로 따라갈 수 있게 남긴 기록의 연속.</li>
-<li><strong>부인 방지와의 관계</strong>: 책임추적성은 "누가 했는지 밝힐 수 있음"이고 부인 방지는 "했다는 사실을 부정할 수 없음"이다. 로그는 책임추적의 수단이고, 제3자에게 증명하려면 전자서명 같은 암호학적 수단이 더해져야 한다.</li>
-<li><strong>로그의 접근통제</strong>: 감사 기록도 객체다. 감사 대상인 관리자가 자기 기록을 지울 수 있으면 책임추적성이 성립하지 않는다. 로그 관리 권한을 시스템 관리 권한과 분리한다(직무 분리).</li>
+<li><strong>부인방지(Non-repudiation)와의 관계</strong>: 책임추적성은 "누가 했는지 밝힐 수 있음"이고 부인방지는 "했다는 사실을 부정할 수 없음"이다. 로그는 책임추적의 수단이고, 제3자에게 증명하려면 전자서명(Digital Signature) 같은 암호학(Cryptology)적 수단이 더해져야 한다.</li>
+<li><strong>로그의 접근통제</strong>: 감사 기록도 객체다. 감사 대상인 관리자가 자기 기록을 지울 수 있으면 책임추적성이 성립하지 않는다. 로그 관리 권한을 시스템 관리 권한과 분리한다(직무 분리[SoD, Separation of Duties]).</li>
 </ul>
 
 <div class="trap"><strong>시험 함정</strong>
@@ -464,7 +464,7 @@ Dec  7 09:13:40 web01 sudo:      kim : user NOT in sudoers ; TTY=pts/0 ; PWD=/ho
 <li><strong>ID 입력은 식별, 패스워드 입력은 인증</strong>이다. "사용자 ID를 입력하는 것은 인증 단계다"는 틀리다.</li>
 <li>교재에 따라 <strong>식별·인증·인가의 3단계</strong>로 쓰고 책임추적성(감사)을 별도로 두기도 한다. 3단계로 묻든 4단계로 묻든 앞의 세 단계 순서는 같다.</li>
 <li>책임추적성의 전제는 <strong>유일한 식별자</strong>다. 공용 계정을 쓰면 인증과 인가가 정상이어도 책임추적성이 깨진다.</li>
-<li>Authentication(인증)과 Authorization(인가)을 영문으로 주고 뜻을 맞바꾼 보기에 주의한다. HTTP 401은 이름과 달리 인증 실패, 403이 인가 실패다.</li>
+<li>Authentication(인증)과 Authorization(인가)을 영문으로 주고 뜻을 맞바꾼 보기에 주의한다. HTTP(HyperText Transfer Protocol) 401은 이름과 달리 인증 실패, 403이 인가 실패다.</li>
 <li>인증은 한 번, 인가는 매번이다. 로그인에 성공했다고 모든 자원에 대한 검사가 끝난 것이 아니다.</li>
 </ul>
 </div>
@@ -480,7 +480,7 @@ Dec  7 09:13:40 web01 sudo:      kim : user NOT in sudoers ; TTY=pts/0 ; PWD=/ho
 
 <h3>최소 권한</h3>
 <div class="motive"><strong>왜 등장했나</strong>
-권한을 넉넉히 주면 관리자는 편하다. 권한이 모자라 업무가 막혔다는 불만이 없기 때문이다. 그러나 그 계정이 탈취되거나 그 사용자가 실수하면 넉넉히 준 만큼 피해가 커진다. 웹 서버 프로세스를 root로 돌리다가 웹 취약점 하나로 서버 전체를 내준 사고가 대표적이다. 최소 권한(least privilege)은 "업무에 꼭 필요한 만큼만, 필요한 기간에만" 준다는 원칙으로, 침해를 막지는 못해도 침해의 범위를 좁힌다.
+권한을 넉넉히 주면 관리자는 편하다. 권한이 모자라 업무가 막혔다는 불만이 없기 때문이다. 그러나 그 계정이 탈취되거나 그 사용자가 실수하면 넉넉히 준 만큼 피해가 커진다. 웹 서버 프로세스를 root로 돌리다가 웹 취약점(Vulnerability) 하나로 서버 전체를 내준 사고가 대표적이다. 최소 권한(least privilege)은 "업무에 꼭 필요한 만큼만, 필요한 기간에만" 준다는 원칙으로, 침해를 막지는 못해도 침해의 범위를 좁힌다.
 </div>
 <figure class="fig">
 <svg viewBox="0 0 720 235" role="img" aria-labelledby="f10t" xmlns="http://www.w3.org/2000/svg"><title id="f10t">최소 권한: 과다 부여와의 비교</title><defs><marker id="m10a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m10b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="m10d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -511,7 +511,7 @@ Dec  7 09:13:40 web01 sudo:      kim : user NOT in sudoers ; TTY=pts/0 ; PWD=/ho
 <ul>
 <li>사용자뿐 아니라 <strong>프로세스·서비스 계정</strong>에도 적용한다. 웹 서버는 전용의 낮은 권한 계정으로 실행한다.</li>
 <li>관리자도 평소에는 일반 계정을 쓰고 필요할 때만 권한을 올린다(<code>sudo</code>, 사용 시간에만 발급하는 임시 권한).</li>
-<li>최소 권한은 한 번 정하면 끝나는 것이 아니다. 업무가 바뀌면 권한도 줄여야 하며, 이것이 8절의 권한 누적 문제로 이어진다.</li>
+<li>최소 권한은 한 번 정하면 끝나는 것이 아니다. 업무가 바뀌면 권한도 줄여야 하며, 이것이 8절의 권한 누적(Privilege Creep) 문제로 이어진다.</li>
 </ul>
 
 <h3>알 필요성</h3>
@@ -572,7 +572,7 @@ Dec  7 09:13:40 web01 sudo:      kim : user NOT in sudoers ; TTY=pts/0 ; PWD=/ho
 
 <h3>직무 분리</h3>
 <div class="motive"><strong>왜 등장했나</strong>
-한 사람이 거래의 처음부터 끝까지 혼자 처리할 수 있으면 부정을 저질러도 걸릴 곳이 없다. 가짜 거래처를 등록하고, 그 거래처에 발주하고, 스스로 승인해 대금을 보내는 식이다. 회계 분야에서 오래 써 온 해법은 일을 여러 단계로 나누어 서로 다른 사람에게 맡기는 것이다. 직무 분리(separation of duties, SoD)는 이 내부 통제 원칙을 정보 시스템의 권한에 옮긴 것이다. 부정을 저지르려면 두 사람 이상이 공모해야 하므로 어려워지고, 한 사람의 실수도 다음 단계에서 걸러진다.
+한 사람이 거래의 처음부터 끝까지 혼자 처리할 수 있으면 부정을 저질러도 걸릴 곳이 없다. 가짜 거래처를 등록하고, 그 거래처에 발주하고, 스스로 승인해 대금을 보내는 식이다. 회계 분야에서 오래 써 온 해법은 일을 여러 단계로 나누어 서로 다른 사람에게 맡기는 것이다. 직무 분리(separation of duties, SoD)는 이 내부 통제 원칙을 정보 시스템의 권한에 옮긴 것이다. 부정을 저지르려면 두 사람 이상이 공모(Collusion)해야 하므로 어려워지고, 한 사람의 실수도 다음 단계에서 걸러진다.
 </div>
 <figure class="fig">
 <svg viewBox="0 0 720 250" role="img" aria-labelledby="f12t" xmlns="http://www.w3.org/2000/svg"><title id="f12t">직무 분리 전과 후</title><defs><marker id="m12a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m12b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="m12d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -604,7 +604,7 @@ Dec  7 09:13:40 web01 sudo:      kim : user NOT in sudoers ; TTY=pts/0 ; PWD=/ho
 <tbody>
 <tr><td>개발자 ↔ 운영자</td><td>개발자가 검증되지 않은 코드나 뒷문을 운영 환경에 직접 올린다.</td></tr>
 <tr><td>시스템 관리자 ↔ 보안 감사자(로그 관리자)</td><td>관리자가 자신의 행위 기록을 지운다.</td></tr>
-<tr><td>권한 신청자 ↔ 권한 승인자</td><td>스스로에게 권한을 준다.</td></tr>
+<tr><td>권한 신청자(Supplicant) ↔ 권한 승인자</td><td>스스로에게 권한을 준다.</td></tr>
 <tr><td>보안 관리자 ↔ 시스템 관리자</td><td>보안 설정을 임의로 끄고 작업한다.</td></tr>
 <tr><td>DB 관리자 ↔ 응용 업무 담당자</td><td>업무 화면을 거치지 않고 데이터를 직접 고친다.</td></tr>
 </tbody>
@@ -616,7 +616,7 @@ Dec  7 09:13:40 web01 sudo:      kim : user NOT in sudoers ; TTY=pts/0 ; PWD=/ho
 <tbody>
 <tr><th>직무 순환<br>(job rotation)</th><td>일정 기간마다 담당자를 바꾼다. 후임자가 전임자의 부정이나 오류를 발견한다. 한 사람에게 지식이 몰리는 것도 막는다.</td><td>탐지(·억제)</td></tr>
 <tr><th>강제 휴가<br>(mandatory vacation)</th><td>일정 기간 연속으로 자리를 비우게 한다. 그동안 대행자가 업무를 보면서 숨겨 온 부정이 드러난다.</td><td>탐지(·억제)</td></tr>
-<tr><th>이중 통제<br>(dual control)</th><td>하나의 중요한 작업을 <strong>두 사람이 동시에</strong> 참여해야만 수행할 수 있게 한다. 금고의 두 열쇠, 루트 키 복구 시 두 관리자의 승인.</td><td>예방</td></tr>
+<tr><th>이중 통제<br>(dual control)</th><td>하나의 중요한 작업을 <strong>두 사람이 동시에</strong> 참여해야만 수행할 수 있게 한다. 금고의 두 열쇠, 루트 키 복구(Key Recovery) 시 두 관리자의 승인.</td><td>예방</td></tr>
 </tbody>
 </table>
 <figure class="fig">
@@ -635,7 +635,7 @@ Dec  7 09:13:40 web01 sudo:      kim : user NOT in sudoers ; TTY=pts/0 ; PWD=/ho
 <path d="M440 82 L540 82" class="ln" marker-end="url(#m13a)"/>
 <text x="360" y="165" class="t-c t-s">직무 분리는 일을 단계로 나누어 맡기고, 이중 통제는 한 단계를 두 사람이 함께 수행한다</text>
 </svg>
-<figcaption><b>그림 8-13</b> 이중 통제. 한 사람이 가진 것만으로는 작업이 시작되지 않는다. 비밀 분산(SECTION 07)이 이를 암호학적으로 구현한 것이다.</figcaption>
+<figcaption><b>그림 8-13</b> 이중 통제. 한 사람이 가진 것만으로는 작업이 시작되지 않는다. 비밀 분산(Secret Sharing, SECTION 07)이 이를 암호학적으로 구현한 것이다.</figcaption>
 </figure>
 <h3>기본 거부</h3>
 <div class="motive"><strong>왜 등장했나</strong>
@@ -665,9 +665,9 @@ Dec  7 09:13:40 web01 sudo:      kim : user NOT in sudoers ; TTY=pts/0 ; PWD=/ho
 <text x="535.0" y="231.5" class="t-c t-b">기본 허용 = 개방 정책 = 블랙리스트</text>
 <text x="535.0" y="248.5" class="t-c t-s">금지 목록에 없으면 허용한다. 빠뜨리면 뚫린다</text>
 </svg>
-<figcaption><b>그림 8-14</b> 방화벽 규칙을 위에서부터 차례로 비교하는 예. 어느 허용 규칙에도 맞지 않는 패킷은 마지막의 기본 거부에 걸린다.</figcaption>
+<figcaption><b>그림 8-14</b> 방화벽(Firewall) 규칙을 위에서부터 차례로 비교하는 예. 어느 허용 규칙에도 맞지 않는 패킷(Packet)은 마지막의 기본 거부에 걸린다.</figcaption>
 </figure>
-<p>기본 거부는 방화벽과 라우터 ACL에서 가장 눈에 띈다. 실기 시험에 자주 나오는 두 가지 형태다.</p>
+<p>기본 거부는 방화벽과 라우터(Router) ACL에서 가장 눈에 띈다. 실기 시험에 자주 나오는 두 가지 형태다.</p>
 <pre><code># (1) 리눅스 iptables: 기본 정책을 DROP으로 두고 필요한 것만 연다
 iptables -P INPUT DROP
 iptables -A INPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
@@ -684,14 +684,14 @@ access-list 101 permit tcp 10.1.1.0 0.0.0.255 host 10.2.2.10 eq 22
 <tr><th><code>-P INPUT DROP</code></th><td>INPUT 체인의 기본 정책(policy)을 폐기로 정한다. 아래 규칙 어디에도 맞지 않는 패킷은 버려진다.</td></tr>
 <tr><th><code>--state ESTABLISHED,RELATED</code></th><td>이미 맺어진 연결에 속하거나 그와 관련된 패킷은 허용한다. 내부에서 나간 요청의 응답이 들어올 수 있게 한다.</td></tr>
 <tr><th><code>-s 10.1.1.0/24 --dport 22</code></th><td>관리망 10.1.1.0/24에서 오는 SSH만 허용한다.</td></tr>
-<tr><th><code>--dport 443</code></th><td>HTTPS는 출발지를 가리지 않고 허용한다.</td></tr>
-<tr><th><code>permit … eq 443</code></th><td>어디서 오든 10.2.2.10의 TCP 443으로 가는 패킷을 허용한다.</td></tr>
+<tr><th><code>--dport 443</code></th><td>HTTPS(HTTP over TLS)는 출발지를 가리지 않고 허용한다.</td></tr>
+<tr><th><code>permit … eq 443</code></th><td>어디서 오든 10.2.2.10의 TCP(Transmission Control Protocol) 443으로 가는 패킷을 허용한다.</td></tr>
 <tr><th><code>0.0.0.255</code></th><td>와일드카드 마스크. 0인 비트는 일치해야 하고 1인 비트는 무시한다. 10.1.1.0~10.1.1.255를 뜻한다.</td></tr>
 <tr><th>암묵적 deny</th><td>Cisco ACL은 목록 끝에 <code>deny ip any any</code>가 자동으로 붙는다. 설정에 보이지 않지만 동작한다. 허용 규칙을 하나도 쓰지 않은 ACL을 인터페이스에 걸면 모든 트래픽이 막힌다.</td></tr>
 </tbody>
 </table>
 
-<p>관련된 개념으로 <strong>고장 시 안전(fail-secure, fail-closed)</strong>이 있다. 접근통제 장치가 고장 나거나 판정할 수 없는 상황이 되면 허용이 아니라 거부 상태로 떨어져야 한다는 것이다. 인증 서버와 연결이 끊겼을 때 "일단 통과시키는" 설정은 이 원칙에 어긋난다. 다만 사람의 생명이 걸린 물리적 출입문은 화재 시 열리도록(fail-safe, fail-open) 설계한다. 두 용어의 방향이 반대이므로 구분해 둔다.</p>
+<p>관련된 개념으로 <strong>고장 시 안전(fail-secure, fail-closed)</strong>이 있다. 접근통제 장치가 고장 나거나 판정할 수 없는 상황이 되면 허용이 아니라 거부 상태로 떨어져야 한다는 것이다. 인증 서버(AS, Authentication Server)와 연결이 끊겼을 때 "일단 통과시키는" 설정은 이 원칙에 어긋난다. 다만 사람의 생명이 걸린 물리적 출입문은 화재 시 열리도록(fail-safe, fail-open) 설계한다. 두 용어의 방향이 반대이므로 구분해 둔다.</p>
 
 <h3>입력 통제와 출력 통제</h3>
 <div class="motive"><strong>왜 등장했나</strong>
@@ -728,7 +728,7 @@ access-list 101 permit tcp 10.1.1.0 0.0.0.255 host 10.2.2.10 eq 22
 <thead><tr><th>구분</th><th>목적</th><th>수단</th></tr></thead>
 <tbody>
 <tr><th>입력 통제</th><td>인가된 사람이 넣은, 정확하고 완전한 자료만 시스템에 들어오게 한다.</td><td>입력자 인증, 입력값 검증(형식·범위·한계·중복·검사 숫자), 일괄 처리 건수·합계 대조, 입력 내역 기록, 원시 문서 보관</td></tr>
-<tr><th>출력 통제</th><td>처리 결과가 인가된 사람에게만, 필요한 만큼만 전달되게 한다.</td><td>출력 권한 확인, 개인정보 마스킹, 출력물에 보안 등급·출력자 표시(워터마크), 배포 대장, 인쇄 보안(본인 확인 후 출력), 정보 유출 방지(DLP), 폐기 절차</td></tr>
+<tr><th>출력 통제</th><td>처리 결과가 인가된 사람에게만, 필요한 만큼만 전달되게 한다.</td><td>출력 권한 확인, 개인정보 마스킹(Masking), 출력물에 보안 등급·출력자 표시(워터마크), 배포 대장, 인쇄 보안(본인 확인 후 출력), 정보 유출 방지(DLP, Data Loss Prevention), 폐기 절차</td></tr>
 </tbody>
 </table>
 <p>미국 표준 기술 연구소(NIST)가 정리한 접근통제 시스템의 요구사항에서도 첫 항목이 <strong>입력의 신뢰성</strong>이다. 접근통제는 사용자 신원과 자원 속성이 올바르게 입력된다는 전제에서 동작하므로, 그 앞단의 인증이 무너지면 접근통제도 함께 무너진다는 뜻이다. 여덟 항목을 표로 정리한다.</p>
@@ -755,7 +755,7 @@ access-list 101 permit tcp 10.1.1.0 0.0.0.255 host 10.2.2.10 eq 22
 <li>직무 분리가 막지 못하는 것은 <strong>공모(collusion)</strong>다. 공모를 드러내는 수단이 직무 순환과 강제 휴가다.</li>
 <li><strong>직무 분리 ≠ 이중 통제</strong>. 직무 분리는 서로 다른 단계를 다른 사람이 맡고, 이중 통제는 같은 작업에 두 사람이 동시에 필요하다.</li>
 <li><strong>최소 권한은 기능(할 수 있는 일), 알 필요성은 정보(볼 수 있는 것)</strong>에 초점이 있다. 등급이 충분해도 알 필요성이 없으면 접근할 수 없다.</li>
-<li>화이트리스트 = 기본 거부 = 폐쇄 정책, 블랙리스트 = 기본 허용 = 개방 정책. 짝을 바꾼 보기가 나온다.</li>
+<li>화이트리스트(Whitelist) = 기본 거부 = 폐쇄 정책, 블랙리스트(Blacklist) = 기본 허용 = 개방 정책. 짝을 바꾼 보기가 나온다.</li>
 <li>Cisco ACL의 끝에는 암묵적 <code>deny any</code>가 있다. 특정 호스트 하나만 막으려고 <code>deny</code> 한 줄만 쓰면 나머지도 전부 막힌다. 뒤에 <code>permit any</code>를 써야 한다.</li>
 <li>"최대 권한 정책"은 오타가 아니다. 데이터 공유를 극대화하는 정책을 가리키며 최소 권한 정책(need-to-know)의 반대 개념으로 출제된다.</li>
 </ul>
@@ -777,7 +777,7 @@ access-list 101 permit tcp 10.1.1.0 0.0.0.255 host 10.2.2.10 eq 22
 <text x="360.0" y="151.5" class="t-c t-s">BLP · Biba · Clark-Wilson · 만리장성(Brewer-Nash)</text>
 <rect x="110" y="200" width="500" height="56" rx="6" class="bx-proc"/>
 <text x="360.0" y="224.5" class="t-c t-b">접근통제 메커니즘 (Mechanism) — 어떻게 강제할 것인가</text>
-<text x="360.0" y="241.5" class="t-c t-s">ACL · 권한 목록(CL) · 보안 레이블(SL)</text>
+<text x="360.0" y="241.5" class="t-c t-s">ACL · 자격 목록(CL) · 보안 레이블(SL)</text>
 <path d="M360 76 L360 110" class="ln" marker-end="url(#m16a)"/>
 <path d="M360 166 L360 200" class="ln" marker-end="url(#m16a)"/>
 <text x="98" y="53" class="t-e t-sk">요구사항</text>
@@ -792,9 +792,9 @@ access-list 101 permit tcp 10.1.1.0 0.0.0.255 host 10.2.2.10 eq 22
 <table>
 <thead><tr><th>구성 요소</th><th>뜻</th><th>종류</th></tr></thead>
 <tbody>
-<tr><th>접근통제 정책<br>(policy)</th><td>어떤 주체가 어떤 객체에 어떤 조건에서 접근할 수 있는지를 정한 <strong>상위 수준의 규칙</strong>. 조직의 보안 요구사항을 표현한다.</td><td>임의적 접근통제(DAC), 강제적 접근통제(MAC), 역할 기반 접근통제(RBAC)</td></tr>
-<tr><th>접근통제 메커니즘<br>(mechanism)</th><td>정책을 시스템에서 <strong>실제로 집행하는 하위 수준의 수단</strong>. 요청을 가로채 검사하고 허용·거부한다.</td><td>접근 제어 목록(ACL), 권한 목록(CL), 보안 레이블(SL)</td></tr>
-<tr><th>보안 모델<br>(security model)</th><td>정책을 <strong>정형적(수학적)으로 표현</strong>한 것. 시스템이 정책을 만족함을 분석·증명하는 틀이다.</td><td>벨-라파둘라(BLP), 비바(Biba), 클락-윌슨, 만리장성 모델</td></tr>
+<tr><th>접근통제 정책<br>(policy)</th><td>어떤 주체가 어떤 객체에 어떤 조건에서 접근할 수 있는지를 정한 <strong>상위 수준의 규칙</strong>. 조직의 보안 요구사항을 표현한다.</td><td>임의적 접근통제(DAC, Discretionary Access Control), 강제적 접근통제(MAC, Mandatory Access Control), 역할 기반 접근통제(RBAC, Role-Based Access Control)</td></tr>
+<tr><th>접근통제 메커니즘<br>(mechanism)</th><td>정책을 시스템에서 <strong>실제로 집행하는 하위 수준의 수단</strong>. 요청을 가로채 검사하고 허용·거부한다.</td><td>접근통제 목록(ACL), 자격 목록(CL), 보안 레이블(SL)</td></tr>
+<tr><th>보안 모델<br>(security model)</th><td>정책을 <strong>정형적(수학적)으로 표현</strong>한 것. 시스템이 정책을 만족함을 분석·증명하는 틀이다.</td><td>벨-라파듈라(BLP, Bell-LaPadula Model), 비바(Biba), 클락-윌슨, 만리장성 모델(Chinese Wall Model)</td></tr>
 </tbody>
 </table>
 
@@ -829,7 +829,7 @@ access-list 101 permit tcp 10.1.1.0 0.0.0.255 host 10.2.2.10 eq 22
 <text x="490" y="56" class="t-c t-s">④ 허용된 요청만 전달</text>
 <text x="360" y="245" class="t-c t-s">결정(PDP)과 집행(PEP)을 나누면 정책을 한곳에서 바꿔 모든 집행점에 적용할 수 있다</text>
 </svg>
-<figcaption><b>그림 8-17</b> 정책 결정과 집행을 분리한 구조(XACML의 용어, 단순화). PEP는 메커니즘, PDP가 참조하는 규칙이 정책에 해당한다.</figcaption>
+<figcaption><b>그림 8-17</b> 정책 결정과 집행을 분리한 구조(XACML, eXtensible Access Control Markup Language의 용어, 단순화). PEP(Policy Enforcement Point)는 메커니즘, PDP(Policy Decision Point)가 참조하는 규칙이 정책에 해당한다.</figcaption>
 </figure>
 <h3>세 가지 정책 미리 보기</h3>
 <p>정책의 세부 규칙은 SECTION 10에서 다룬다. 여기서는 "권한을 누가 정하는가"로만 구분해 둔다. 6절의 구현 수단이 어느 정책과 짝이 되는지 이해하는 데 필요하다.</p>
@@ -839,7 +839,7 @@ access-list 101 permit tcp 10.1.1.0 0.0.0.255 host 10.2.2.10 eq 22
 <text x="125.0" y="49.5" class="t-c t-b">DAC 임의적 접근통제</text>
 <text x="125.0" y="66.5" class="t-c t-s">객체의 소유자가 정한다</text>
 <text x="125.0" y="83.5" class="t-c t-s">신원(ID) 기반</text>
-<text x="125.0" y="100.5" class="t-c t-s">구현: ACL, 권한 목록</text>
+<text x="125.0" y="100.5" class="t-c t-s">구현: ACL, 자격 목록</text>
 <rect x="255" y="15" width="210" height="110" rx="6" class="bx-key"/>
 <text x="360.0" y="49.5" class="t-c t-b">MAC 강제적 접근통제</text>
 <text x="360.0" y="66.5" class="t-c t-s">시스템(관리자)이 정한다</text>
@@ -856,7 +856,7 @@ access-list 101 permit tcp 10.1.1.0 0.0.0.255 host 10.2.2.10 eq 22
 </figure>
 <div class="trap"><strong>시험 함정</strong>
 <ul>
-<li><strong>정책(MAC·DAC·RBAC) / 메커니즘(ACL·CL·SL) / 모델(BLP·Biba·클락-윌슨·만리장성)</strong>의 세 묶음을 섞어 놓고 고르게 하는 문제가 자주 나온다. "ACL은 접근통제 정책이다", "BLP는 접근통제 메커니즘이다"는 틀리다.</li>
+<li><strong>정책(MAC·DAC·RBAC) / 메커니즘(ACL·CL·SL) / 모델(BLP·Biba·클락-윌슨·만리장성)</strong>의 세 묶음을 섞어 놓고 고르게 하는 문제가 자주 나온다. "ACL은 접근통제 정책(Access Control Policy)이다", "BLP는 접근통제 메커니즘(Access Control Mechanism)이다"는 틀리다.</li>
 <li>정책은 "무엇을", 메커니즘은 "어떻게"다. 설명을 맞바꾼 보기를 조심한다.</li>
 <li>보안 모델은 제품이나 구현이 아니라 정책의 <strong>정형적 표현</strong>이다.</li>
 <li>참조 모니터는 메커니즘이 만족해야 할 조건을 정한 개념이고, 정책의 내용은 정하지 않는다.</li>
@@ -867,7 +867,7 @@ access-list 101 permit tcp 10.1.1.0 0.0.0.255 host 10.2.2.10 eq 22
 <h2 id="s5">5. 접근통제의 유형</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-접근통제를 로그인 화면과 파일 권한으로만 생각하면 빈틈이 생긴다. 서버실 문이 열려 있으면 디스크를 떼어 가면 되고, 퇴직자 계정을 지우는 절차가 없으면 아무리 강한 인증도 소용없다. 통제를 <strong>무엇으로 구현하는가</strong>(관리적·기술적·물리적)와 <strong>언제 작동하는가</strong>(예방·탐지·교정 등)의 두 축으로 나누어 보면 어느 칸이 비었는지 드러난다. SECTION 01에서 본 보안 통제의 분류를 접근통제에 적용한 것이다.
+접근통제를 로그인 화면과 파일 권한으로만 생각하면 빈틈이 생긴다. 서버실 문이 열려 있으면 디스크를 떼어 가면 되고, 퇴직자 계정을 지우는 절차가 없으면 아무리 강한 인증도 소용없다. 통제를 <strong>무엇으로 구현하는가</strong>(관리적·기술적·물리적)와 <strong>언제 작동하는가</strong>(예방·탐지·교정 등)의 두 축으로 나누어 보면 어느 칸이 비었는지 드러난다. SECTION 01에서 본 보안 통제(Security Control)의 분류를 접근통제에 적용한 것이다.
 </div>
 
 <h3>구현 수단에 따른 분류</h3>
@@ -882,14 +882,14 @@ access-list 101 permit tcp 10.1.1.0 0.0.0.255 host 10.2.2.10 eq 22
 <rect x="280" y="150" width="160" height="60" rx="6" class="bx-plain"/>
 <text x="360.0" y="185.0" class="t-c t-b">정보 자산</text>
 </svg>
-<figcaption><b>그림 8-19</b> 세 종류의 통제가 자산을 겹겹이 둘러싼다. 관리적 통제는 나머지 두 통제를 어떻게 운영할지 정하는 바탕이다.</figcaption>
+<figcaption><b>그림 8-19</b> 세 종류의 통제가 자산(Asset)을 겹겹이 둘러싼다. 관리적 통제(Administrative Control)는 나머지 두 통제를 어떻게 운영할지 정하는 바탕이다.</figcaption>
 </figure>
 <table>
 <thead><tr><th>유형</th><th>뜻</th><th>예</th></tr></thead>
 <tbody>
 <tr><th>관리적 통제<br>(administrative)</th><td>정책·절차·사람에 대한 통제. 문서와 조직 운영으로 구현한다.</td><td>보안 정책·지침, 보안 교육, 신원 조회, 직무 분리, 직무 순환, 계정 신청·승인 절차, 접근 권한 검토, 보안 서약서, 징계 규정</td></tr>
-<tr><th>기술적 통제<br>(technical, 논리적 logical)</th><td>하드웨어·소프트웨어로 구현하는 통제.</td><td>패스워드·생체 인증, ACL, 방화벽, 암호화, IDS/IPS, 스마트카드, 안티바이러스, 감사 로그, 세션 시간 제한</td></tr>
-<tr><th>물리적 통제<br>(physical)</th><td>시설과 장비에 대한 물리적 접근을 제한하는 통제.</td><td>울타리, 경비원, 잠금장치, 출입 통제 게이트(맨트랩), CCTV, 케이블 보호, 서버 랙 잠금, 매체 금고</td></tr>
+<tr><th>기술적 통제<br>(technical, 논리적 logical)</th><td>하드웨어·소프트웨어로 구현하는 통제.</td><td>패스워드·생체 인증(Biometric Authentication), ACL, 방화벽, 암호화(Encryption), IDS(Intrusion Detection System)/IPS(Intrusion Prevention System), 스마트카드, 안티바이러스, 감사 로그, 세션 시간 제한</td></tr>
+<tr><th>물리적 통제<br>(physical)</th><td>시설과 장비에 대한 물리적 접근을 제한하는 통제.</td><td>울타리, 경비원, 잠금장치, 출입 통제 게이트(맨트랩[Mantrap]), CCTV(Closed-Circuit Television), 케이블 보호, 서버 랙 잠금, 매체 금고</td></tr>
 </tbody>
 </table>
 
@@ -929,7 +929,7 @@ access-list 101 permit tcp 10.1.1.0 0.0.0.255 host 10.2.2.10 eq 22
 <rect x="110" y="195" width="500" height="40" rx="6" class="bx-key"/>
 <text x="360.0" y="220.0" class="t-c t-sk">보완(Compensating): 본래 통제를 쓸 수 없을 때의 대체 통제</text>
 </svg>
-<figcaption><b>그림 8-20</b> 통제가 작동하는 시점. 억제와 예방은 사고 전에, 탐지·교정·복구는 사고 후에 작동한다. 보완 통제는 시점과 무관하게 빈자리를 메운다.</figcaption>
+<figcaption><b>그림 8-20</b> 통제가 작동하는 시점. 억제와 예방은 사고 전에, 탐지·교정·복구는 사고 후에 작동한다. 보완 통제(Compensating Control)는 시점과 무관하게 빈자리를 메운다.</figcaption>
 </figure>
 <table>
 <thead><tr><th>기능</th><th>뜻</th><th>구분 요령</th></tr></thead>
@@ -949,9 +949,9 @@ access-list 101 permit tcp 10.1.1.0 0.0.0.255 host 10.2.2.10 eq 22
 <table>
 <thead><tr><th>기능 ╲ 수단</th><th>관리적</th><th>기술적(논리적)</th><th>물리적</th></tr></thead>
 <tbody>
-<tr><th>예방</th><td>보안 정책, 직무 분리, 채용 시 신원 조회, 보안 교육, 계정 승인 절차</td><td>패스워드·다중 인증, ACL, 방화벽, IPS, 암호화, 제한된 인터페이스</td><td>잠금장치, 맨트랩, 울타리, 출입 카드, 경비원</td></tr>
-<tr><th>탐지</th><td>직무 순환, 강제 휴가, 보안 감사, 접근 권한 검토</td><td>IDS, 감사 로그, 무결성 점검 도구, 로그인 실패 경보</td><td>CCTV 녹화, 동작 감지기, 침입 경보, 순찰</td></tr>
-<tr><th>교정</th><td>사고 대응 절차, 징계, 권한 재조정</td><td>침해 계정 잠금, 세션 강제 종료, 악성코드 격리, 패치</td><td>파손된 잠금장치 교체, 소화 설비 작동</td></tr>
+<tr><th>예방</th><td>보안 정책, 직무 분리, 채용 시 신원 조회, 보안 교육, 계정 승인 절차</td><td>패스워드·다중 요소 인증, ACL, 방화벽, IPS, 암호화, 제한된 인터페이스</td><td>잠금장치, 맨트랩, 울타리, 출입 카드, 경비원</td></tr>
+<tr><th>탐지</th><td>직무 순환, 강제 휴가, 보안 감사, 접근 권한 검토</td><td>IDS, 감사 로그, 무결성 점검 도구(Integrity Checker), 로그인 실패 경보</td><td>CCTV 녹화, 동작 감지기, 침입 경보, 순찰</td></tr>
+<tr><th>교정</th><td>사고 대응 절차, 징계, 권한 재조정</td><td>침해 계정 잠금(Account Lockout), 세션 강제 종료, 악성코드 격리, 패치</td><td>파손된 잠금장치 교체, 소화 설비 작동</td></tr>
 <tr><th>억제</th><td>처벌 규정, 보안 서약서, 감사한다는 사실의 공지</td><td>로그인 경고 배너</td><td>"촬영 중" 표지, 조명, 높은 담장, 경비견</td></tr>
 <tr><th>복구</th><td>업무 연속성 계획, 재해 복구 계획</td><td>백업 복원, 이중화 시스템 전환, 시스템 이미지 재설치</td><td>대체 사이트, 예비 전원, 설비 재구축</td></tr>
 <tr><th>보완</th><td>인원이 적어 직무 분리를 못 할 때 상급자의 사후 검토</td><td>패치할 수 없는 구형 장비를 별도 망으로 분리하고 감시 강화</td><td>출입 인식기가 고장 난 동안 경비원이 신분증 대조</td></tr>
@@ -961,10 +961,10 @@ access-list 101 permit tcp 10.1.1.0 0.0.0.255 host 10.2.2.10 eq 22
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
-<li><strong>기술적 통제 = 논리적 통제</strong>다. 같은 것을 다른 이름으로 부른다. "논리적 통제의 예로 옳지 않은 것"에서 경비원·잠금장치(물리적)나 보안 교육(관리적)을 고르게 한다.</li>
+<li><strong>기술적 통제(Technical Control) = 논리적 통제</strong>다. 같은 것을 다른 이름으로 부른다. "논리적 통제의 예로 옳지 않은 것"에서 경비원·잠금장치(물리적)나 보안 교육(관리적)을 고르게 한다.</li>
 <li>같은 수단도 쓰임에 따라 칸이 달라진다. <strong>CCTV</strong>는 녹화·감시하면 탐지, 표지를 붙여 알리면 억제다. <strong>경비원</strong>은 출입을 막으면 예방, 순찰로 발견하면 탐지, 존재 자체로는 억제다.</li>
 <li><strong>감사 로그와 IDS는 탐지</strong>, 방화벽·IPS·암호화는 예방이다. 백업은 복구다.</li>
-<li><strong>직무 분리는 관리적 예방 통제</strong>, 직무 순환·강제 휴가는 관리적 탐지 통제다.</li>
+<li><strong>직무 분리는 관리적 예방 통제(Preventive Control)</strong>, 직무 순환·강제 휴가는 관리적 탐지 통제(Detective Control)다.</li>
 <li>교정과 복구를 하나로 묶어 예방·탐지·교정의 3분류로 묻기도 한다. 그때는 백업 복원도 교정에 넣는다.</li>
 <li>보안 정책 문서와 교육은 내용이 기술적이어도 <strong>관리적</strong> 통제다.</li>
 </ul>
@@ -973,19 +973,19 @@ access-list 101 permit tcp 10.1.1.0 0.0.0.255 host 10.2.2.10 eq 22
 <!-- ====================================================== 6 -->
 <h2 id="s6">6. 접근통제 구현 수단</h2>
 
-<p>정책이 정해지면 시스템은 "주체 S가 객체 O에 동작 A를 해도 되는가"라는 질문에 답할 자료를 어딘가에 저장해 두어야 한다. 그 자료를 어떤 모양으로 저장하느냐가 메커니즘의 차이다. 이 절에서는 같은 예를 접근 제어 행렬, 접근 제어 목록, 권한 목록의 세 가지로 그려 비교한다. 예로 쓸 상황은 다음과 같다.</p>
+<p>정책이 정해지면 시스템은 "주체 S가 객체 O에 동작 A를 해도 되는가"라는 질문에 답할 자료를 어딘가에 저장해 두어야 한다. 그 자료를 어떤 모양으로 저장하느냐가 메커니즘의 차이다. 이 절에서는 같은 예를 접근통제 행렬, 접근통제 목록, 자격 목록의 세 가지로 그려 비교한다. 예로 쓸 상황은 다음과 같다.</p>
 <ul>
 <li>주체: kim(인사팀), lee(영업팀), park(시스템 관리자)</li>
 <li>객체: <code>급여.xlsx</code>, <code>공지.txt</code>, <code>백업.sh</code></li>
 <li>권한: r(읽기), w(쓰기), x(실행), 소유(권한을 남에게 줄 수 있음)</li>
 </ul>
 
-<h3>접근 제어 행렬</h3>
+<h3>접근통제 행렬</h3>
 <div class="motive"><strong>왜 등장했나</strong>
-초기 운영체제는 보호 방식이 시스템마다 달라 서로 비교하거나 분석하기 어려웠다. 1971년 램슨(Lampson)은 모든 보호 상태를 "주체를 행으로, 객체를 열로 놓은 표" 하나로 나타낼 수 있음을 보였다. 접근 제어 행렬(access control matrix, ACM)은 구현 방법이 아니라 <strong>권한 상태 전체를 빠짐없이 적는 개념적 표</strong>다. 뒤에 나오는 ACL과 권한 목록은 이 표를 저장하는 두 가지 방법이다.
+초기 운영체제는 보호 방식이 시스템마다 달라 서로 비교하거나 분석하기 어려웠다. 1971년 램슨(Lampson)은 모든 보호 상태를 "주체를 행으로, 객체를 열로 놓은 표" 하나로 나타낼 수 있음을 보였다. 접근통제 행렬(access control matrix, ACM)은 구현 방법이 아니라 <strong>권한 상태 전체를 빠짐없이 적는 개념적 표</strong>다. 뒤에 나오는 ACL과 자격 목록은 이 표를 저장하는 두 가지 방법이다.
 </div>
 <figure class="fig">
-<svg viewBox="0 0 720 240" role="img" aria-labelledby="f21t" xmlns="http://www.w3.org/2000/svg"><title id="f21t">접근 제어 행렬</title><defs><marker id="m21a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m21b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="m21d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<svg viewBox="0 0 720 240" role="img" aria-labelledby="f21t" xmlns="http://www.w3.org/2000/svg"><title id="f21t">접근통제 행렬</title><defs><marker id="m21a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m21b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="m21d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
 <rect x="60" y="25" width="140" height="40" rx="0" class="bx"/>
 <text x="130.0" y="50.0" class="t-c">주체 ╲ 객체</text>
 <rect x="200" y="25" width="165" height="40" rx="0" class="bx"/>
@@ -1019,15 +1019,15 @@ access-list 101 permit tcp 10.1.1.0 0.0.0.255 host 10.2.2.10 eq 22
 <rect x="530" y="145" width="165" height="40" rx="0" class="bx-proc"/>
 <text x="612.5" y="170.0" class="t-c">소유, r, x</text>
 <text x="360" y="208" class="t-c t-sk">칸 M[s, o] = 주체 s가 객체 o에 대해 가진 권한의 집합</text>
-<text x="360" y="228" class="t-c t-s">행을 떼어 내면 한 주체의 권한 목록, 열을 떼어 내면 한 객체의 접근 제어 목록(ACL)이 된다</text>
+<text x="360" y="228" class="t-c t-s">행을 떼어 내면 한 주체의 자격 목록, 열을 떼어 내면 한 객체의 접근통제 목록(ACL)이 된다</text>
 </svg>
-<figcaption><b>그림 8-21</b> 세 주체와 세 객체의 접근 제어 행렬. 빈 칸(—)은 권한이 없음을 뜻한다.</figcaption>
+<figcaption><b>그림 8-21</b> 세 주체와 세 객체의 접근통제 행렬. 빈 칸(—)은 권한이 없음을 뜻한다.</figcaption>
 </figure>
-<p>접근 제어 행렬은 이해하기 쉽지만 그대로 저장하기에는 낭비가 크다. 사용자 1만 명, 파일 100만 개인 시스템이라면 칸이 100억 개이고 그 대부분은 비어 있다(희소 행렬). 주체나 객체가 하나 늘 때마다 행이나 열 전체를 새로 만들어야 한다. 그래서 실제 시스템은 비어 있지 않은 칸만 골라 저장한다. 열 단위로 모으면 ACL, 행 단위로 모으면 권한 목록이다.</p>
+<p>접근통제 행렬은 이해하기 쉽지만 그대로 저장하기에는 낭비가 크다. 사용자 1만 명, 파일 100만 개인 시스템이라면 칸이 100억 개이고 그 대부분은 비어 있다(희소 행렬). 주체나 객체가 하나 늘 때마다 행이나 열 전체를 새로 만들어야 한다. 그래서 실제 시스템은 비어 있지 않은 칸만 골라 저장한다. 열 단위로 모으면 ACL, 행 단위로 모으면 자격 목록이다.</p>
 
-<h3>접근 제어 목록(ACL)</h3>
+<h3>접근통제 목록(ACL)</h3>
 <figure class="fig">
-<svg viewBox="0 0 720 228" role="img" aria-labelledby="f22t" xmlns="http://www.w3.org/2000/svg"><title id="f22t">접근 제어 목록: 행렬을 열 단위로 저장</title><defs><marker id="m22a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m22b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="m22d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<svg viewBox="0 0 720 228" role="img" aria-labelledby="f22t" xmlns="http://www.w3.org/2000/svg"><title id="f22t">접근통제 목록: 행렬을 열 단위로 저장</title><defs><marker id="m22a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m22b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="m22d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
 <rect x="30" y="25" width="150" height="40" rx="6" class="bx"/>
 <text x="105.0" y="50.0" class="t-c t-b">급여.xlsx</text>
 <path d="M180 45 L220 45" class="ln" marker-end="url(#m22a)"/>
@@ -1054,9 +1054,9 @@ access-list 101 permit tcp 10.1.1.0 0.0.0.255 host 10.2.2.10 eq 22
 <text x="290.0" y="180.0" class="t-c t-sk">park: 소유,r,x</text>
 <text x="360" y="218" class="t-c t-s">객체마다 "누가 무엇을 할 수 있는가"를 적어 객체에 붙여 둔다</text>
 </svg>
-<figcaption><b>그림 8-22</b> 그림 8-21의 행렬을 열 단위로 잘라 객체마다 매단 접근 제어 목록. 빈 칸은 저장하지 않는다.</figcaption>
+<figcaption><b>그림 8-22</b> 그림 8-21의 행렬을 열 단위로 잘라 객체마다 매단 접근통제 목록. 빈 칸은 저장하지 않는다.</figcaption>
 </figure>
-<p>접근 제어 목록(access control list, ACL)은 <strong>객체를 기준으로</strong> 그 객체에 접근할 수 있는 주체와 권한을 나열한 것이다. 파일 시스템, 라우터·방화벽의 필터 규칙이 모두 이 방식이다. 유닉스의 소유자·그룹·기타 권한 비트는 항목을 세 개로 고정한 가장 단순한 ACL이다.</p>
+<p>접근통제 목록(access control list, ACL)은 <strong>객체를 기준으로</strong> 그 객체에 접근할 수 있는 주체와 권한을 나열한 것이다. 파일 시스템, 라우터·방화벽의 필터 규칙이 모두 이 방식이다. 유닉스의 소유자·그룹·기타 권한 비트는 항목을 세 개로 고정한 가장 단순한 ACL이다.</p>
 <figure class="fig">
 <svg viewBox="0 0 720 160" role="img" aria-labelledby="f23t" xmlns="http://www.w3.org/2000/svg"><title id="f23t">유닉스 권한 비트는 세 항목짜리 ACL</title><defs><marker id="m23a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m23b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="m23d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
 <text x="360" y="22" class="t-c t-m">-rw-r-----  1 kim hr  20480 Dec  7 09:00 salary.xlsx</text>
@@ -1100,12 +1100,12 @@ other::---</code></pre>
 </table>
 <p>확장 ACL이 설정된 파일은 <code>ls -l</code>에서 권한 문자열 끝에 <code>+</code>가 붙는다(<code>-rw-r-----+</code>).</p>
 
-<h3>권한 목록(capability list)</h3>
+<h3>자격 목록(capability list)</h3>
 <div class="motive"><strong>왜 등장했나</strong>
-ACL은 접근할 때마다 객체에 붙은 목록을 찾아 주체의 이름을 검색해야 한다. 주체가 많으면 목록이 길어지고, 객체가 여러 시스템에 흩어져 있으면 모든 시스템이 사용자 목록을 알고 있어야 한다. 반대로 주체가 "나는 이 객체에 이 동작을 할 수 있다"는 <strong>증표</strong>를 들고 다니게 하면 객체 쪽은 증표가 진짜인지만 확인하면 된다. 영화관이 관객 명단을 대조하지 않고 표만 확인하는 것과 같다. 이 증표가 권한(capability)이고, 한 주체가 가진 증표의 묶음이 권한 목록이다.
+ACL은 접근할 때마다 객체에 붙은 목록을 찾아 주체의 이름을 검색해야 한다. 주체가 많으면 목록이 길어지고, 객체가 여러 시스템에 흩어져 있으면 모든 시스템이 사용자 목록을 알고 있어야 한다. 반대로 주체가 "나는 이 객체에 이 동작을 할 수 있다"는 <strong>증표</strong>를 들고 다니게 하면 객체 쪽은 증표가 진짜인지만 확인하면 된다. 영화관이 관객 명단을 대조하지 않고 표만 확인하는 것과 같다. 이 증표가 권한(capability)이고, 한 주체가 가진 증표의 묶음이 자격 목록이다.
 </div>
 <figure class="fig">
-<svg viewBox="0 0 720 228" role="img" aria-labelledby="f24t" xmlns="http://www.w3.org/2000/svg"><title id="f24t">권한 목록: 행렬을 행 단위로 저장</title><defs><marker id="m24a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m24b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="m24d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<svg viewBox="0 0 720 228" role="img" aria-labelledby="f24t" xmlns="http://www.w3.org/2000/svg"><title id="f24t">자격 목록: 행렬을 행 단위로 저장</title><defs><marker id="m24a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m24b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="m24d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
 <rect x="20" y="25" width="110" height="40" rx="6" class="bx-plain"/>
 <text x="75.0" y="50.0" class="t-c t-b">kim</text>
 <path d="M130 45 L160 45" class="ln" marker-end="url(#m24a)"/>
@@ -1132,37 +1132,37 @@ ACL은 접근할 때마다 객체에 붙은 목록을 찾아 주체의 이름을
 <text x="612.5" y="180.0" class="t-c t-sk">백업.sh: 소유,r,x</text>
 <text x="360" y="218" class="t-c t-s">주체마다 "내가 무엇에 무엇을 할 수 있는가"를 적어 주체가 지니고 다닌다</text>
 </svg>
-<figcaption><b>그림 8-24</b> 같은 행렬을 행 단위로 잘라 주체마다 매단 권한 목록. 항목 하나하나가 객체 이름과 권한을 묶은 증표(티켓)다.</figcaption>
+<figcaption><b>그림 8-24</b> 같은 행렬을 행 단위로 잘라 주체마다 매단 자격 목록. 항목 하나하나가 객체 이름과 권한을 묶은 증표(티켓)다.</figcaption>
 </figure>
-<p>권한 목록(capability list, CL)은 <strong>주체를 기준으로</strong> 그 주체가 접근할 수 있는 객체와 권한을 나열한 것이다. 권한은 위조되면 안 되므로 운영체제 커널이 보호하는 영역에 두거나, 암호학적으로 서명해 발급한다. 커버로스의 티켓, 웹 서비스의 액세스 토큰, 프로세스가 가진 파일 디스크립터가 권한의 성격을 가진다.</p>
+<p>자격 목록(capability list, CL)은 <strong>주체를 기준으로</strong> 그 주체가 접근할 수 있는 객체와 권한을 나열한 것이다. 권한은 위조되면 안 되므로 운영체제 커널이 보호하는 영역에 두거나, 암호학적으로 서명해 발급한다. 커버로스의 티켓, 웹 서비스의 액세스 토큰, 프로세스가 가진 파일 디스크립터가 권한의 성격을 가진다.</p>
 
 <h3>세 가지의 비교</h3>
 <figure class="fig">
-<svg viewBox="0 0 720 250" role="img" aria-labelledby="f25t" xmlns="http://www.w3.org/2000/svg"><title id="f25t">ACL과 권한 목록이 잘 답하는 질문</title><defs><marker id="m25a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m25b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="m25d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="f25t" xmlns="http://www.w3.org/2000/svg"><title id="f25t">ACL과 자격 목록이 잘 답하는 질문</title><defs><marker id="m25a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m25b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="m25d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
 <text x="185" y="24" class="t-c t-b">질문 ①  급여.xlsx에 누가 접근할 수 있나</text>
 <rect x="30" y="40" width="310" height="54" rx="6" class="bx-proc"/>
 <text x="185.0" y="64.0" class="t-c t-sk">ACL: 급여.xlsx의 목록 1개만 읽는다</text>
 <text x="185.0" y="80.0" class="t-c t-sk">→ kim, park</text>
 <rect x="30" y="104" width="310" height="54" rx="6" class="bx-cipher"/>
-<text x="185.0" y="128.0" class="t-c t-sk">권한 목록: 주체 3명의 목록을 모두 뒤진다</text>
+<text x="185.0" y="128.0" class="t-c t-sk">자격 목록: 주체 3명의 목록을 모두 뒤진다</text>
 <text x="185.0" y="144.0" class="t-c t-sk">주체가 1만 명이면 목록 1만 개</text>
 <path d="M360 10 L360 170" class="ln-dash"/>
 <text x="535" y="24" class="t-c t-b">질문 ②  퇴사한 lee의 권한을 다 회수하려면</text>
 <rect x="380" y="40" width="310" height="54" rx="6" class="bx-proc"/>
-<text x="535.0" y="64.0" class="t-c t-sk">권한 목록: lee의 목록 1개를 지운다</text>
+<text x="535.0" y="64.0" class="t-c t-sk">자격 목록: lee의 목록 1개를 지운다</text>
 <text x="535.0" y="80.0" class="t-c t-sk">→ 끝</text>
 <rect x="380" y="104" width="310" height="54" rx="6" class="bx-cipher"/>
 <text x="535.0" y="128.0" class="t-c t-sk">ACL: 객체 3개의 목록을 모두 뒤진다</text>
 <text x="535.0" y="144.0" class="t-c t-sk">객체가 100만 개면 목록 100만 개</text>
 <rect x="20" y="182" width="680" height="54" rx="6" class="bx-key"/>
-<text x="360.0" y="205.5" class="t-c t-b">ACL은 객체 중심의 질문에, 권한 목록은 주체 중심의 질문에 강하다</text>
+<text x="360.0" y="205.5" class="t-c t-b">ACL은 객체 중심의 질문에, 자격 목록은 주체 중심의 질문에 강하다</text>
 <text x="360.0" y="222.5" class="t-c t-s">실제 OS: 열 때는 ACL로 검사하고, 연 뒤에는 파일 디스크립터(권한 구실)로 접근한다</text>
 </svg>
 <figcaption><b>그림 8-25</b> 같은 예에 두 질문을 던졌을 때의 작업량. 어느 방식이 유리한지는 질문이 객체 중심인지 주체 중심인지에 달려 있다.</figcaption>
 </figure>
 <div class="tbl-wrap">
 <table>
-<thead><tr><th>구분</th><th>접근 제어 행렬</th><th>접근 제어 목록(ACL)</th><th>권한 목록(CL)</th></tr></thead>
+<thead><tr><th>구분</th><th>접근통제 행렬</th><th>접근통제 목록(ACL)</th><th>자격 목록(CL)</th></tr></thead>
 <tbody>
 <tr><th>기준</th><td>주체 × 객체 전체</td><td><strong>객체</strong> 기준(행렬의 열)</td><td><strong>주체</strong> 기준(행렬의 행)</td></tr>
 <tr><th>저장 위치</th><td>개념적 표</td><td>객체에 붙인다</td><td>주체가 가진다</td></tr>
@@ -1172,14 +1172,14 @@ ACL은 접근할 때마다 객체에 붙은 목록을 찾아 주체의 이름을
 <tr><th>권한 위임</th><td>—</td><td>소유자가 목록에 항목을 추가</td><td>증표를 넘겨주면 된다(통제가 어렵다)</td></tr>
 <tr><th>약점</th><td>대부분 빈 칸, 크기가 주체 수 × 객체 수</td><td>주체가 많으면 목록이 길어진다 → 그룹으로 묶는다</td><td>증표의 위조·복제·유출을 막아야 한다</td></tr>
 <tr><th>어울리는 환경</th><td>분석·설명용</td><td>주체 수가 적당한 중앙집중 시스템, DAC</td><td>객체가 여러 시스템에 흩어진 분산 환경</td></tr>
-<tr><th>예</th><td>—</td><td>파일 권한, NTFS ACL, 라우터 ACL</td><td>커버로스 티켓, 액세스 토큰, 파일 디스크립터</td></tr>
+<tr><th>예</th><td>—</td><td>파일 권한, NTFS(New Technology File System) ACL, 라우터 ACL</td><td>커버로스 티켓, 액세스 토큰, 파일 디스크립터</td></tr>
 </tbody>
 </table>
 </div>
 
 <h3>보안 레이블</h3>
 <div class="motive"><strong>왜 등장했나</strong>
-ACL과 권한 목록은 누군가가 항목을 추가하면 권한이 생긴다. 소유자가 실수로, 또는 악성코드가 소유자의 권한으로 비밀 파일의 ACL에 "모든 사용자 읽기"를 넣으면 그대로 공개된다. 군과 정부처럼 정보의 등급이 법으로 정해진 곳에서는 이런 임의 변경이 있어서는 안 된다. 그래서 주체와 객체에 <strong>소유자가 바꿀 수 없는 등급표</strong>를 붙이고, 시스템이 두 등급표를 비교해 기계적으로 결정하는 방식이 나왔다. 이것이 보안 레이블(security label)이고 강제적 접근통제(MAC)의 메커니즘이다.
+ACL과 자격 목록은 누군가가 항목을 추가하면 권한이 생긴다. 소유자가 실수로, 또는 악성코드가 소유자의 권한으로 비밀 파일의 ACL에 "모든 사용자 읽기"를 넣으면 그대로 공개된다. 군과 정부처럼 정보의 등급이 법으로 정해진 곳에서는 이런 임의 변경이 있어서는 안 된다. 그래서 주체와 객체에 <strong>소유자가 바꿀 수 없는 등급표</strong>를 붙이고, 시스템이 두 등급표를 비교해 기계적으로 결정하는 방식이 나왔다. 이것이 보안 레이블(security label)이고 강제적 접근통제(MAC)의 메커니즘이다.
 </div>
 <figure class="fig">
 <svg viewBox="0 0 720 280" role="img" aria-labelledby="f26t" xmlns="http://www.w3.org/2000/svg"><title id="f26t">보안 레이블의 비교</title><defs><marker id="m26a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m26b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="m26d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -1208,7 +1208,7 @@ ACL과 권한 목록은 누군가가 항목을 추가하면 권한이 생긴다.
 <path d="M430 139 L490 206" class="ln-bad" marker-end="url(#m26b)"/>
 <text x="360" y="266" class="t-c t-s">주체의 레이블 = 허가 등급(clearance), 객체의 레이블 = 분류 등급(classification). 소유자가 바꿀 수 없다</text>
 </svg>
-<figcaption><b>그림 8-26</b> 보안 레이블에 의한 판정. 등급이 같거나 높고 범주를 포함해야 읽을 수 있다(자세한 규칙은 SECTION 10의 벨-라파둘라 모델).</figcaption>
+<figcaption><b>그림 8-26</b> 보안 레이블에 의한 판정. 등급이 같거나 높고 범주를 포함해야 읽을 수 있다(자세한 규칙은 SECTION 10의 벨-라파듈라 모델[BLP, Bell-LaPadula Model]).</figcaption>
 </figure>
 <ul>
 <li>레이블은 <strong>등급(계층적)</strong>과 <strong>범주(비계층적)</strong>의 두 부분으로 이루어진다. 등급은 1급비밀 &gt; 2급비밀 &gt; 3급비밀 &gt; 일반처럼 순서가 있고, 범주는 인사·재무·작전처럼 순서가 없는 구획이다.</li>
@@ -1252,8 +1252,8 @@ ACL과 권한 목록은 누군가가 항목을 추가하면 권한이 생긴다.
 <thead><tr><th>구분</th><th>내용 의존 접근통제<br>(content-dependent)</th><th>문맥 의존 접근통제<br>(context-dependent)</th></tr></thead>
 <tbody>
 <tr><th>판단 근거</th><td>객체가 담고 있는 <strong>데이터의 값</strong></td><td>요청이 이루어지는 <strong>상황</strong>: 시간, 위치, 단말, 이전에 한 접근의 순서와 횟수</td></tr>
-<tr><th>예</th><td>급여가 1억 원을 넘는 레코드는 관리자만 조회, 주민등록번호가 들어 있는 메일은 외부 발송 차단</td><td>업무 시간에만 로그인 허용, 사내망에서만 관리자 화면 접근, 연결 요청(SYN) 없이 들어온 응답 패킷 차단, 짧은 시간에 대량 조회 시 차단</td></tr>
-<tr><th>구현</th><td>DB 뷰, 행·열 수준 보안, 내용 필터링 게이트웨이</td><td>시간대·접속지 제한, 상태 기반 검사(stateful inspection) 방화벽, 적응형 인증</td></tr>
+<tr><th>예</th><td>급여가 1억 원을 넘는 레코드는 관리자만 조회, 주민등록번호가 들어 있는 메일은 외부 발송 차단</td><td>업무 시간에만 로그인 허용, 사내망에서만 관리자 화면 접근, 연결 요청(SYN[Synchronize]) 없이 들어온 응답 패킷 차단, 짧은 시간에 대량 조회 시 차단</td></tr>
+<tr><th>구현</th><td>DB 뷰, 행·열 수준 보안, 내용 필터링 게이트웨이</td><td>시간대·접속지 제한, 상태 검사(stateful inspection) 방화벽, 적응형 인증</td></tr>
 <tr><th>부담</th><td>접근할 때마다 내용을 들여다봐야 하므로 처리 부하가 크다.</td><td>상태(이력)를 기억해 두어야 한다.</td></tr>
 </tbody>
 </table>
@@ -1300,10 +1300,10 @@ GRANT SELECT ON emp_sales TO lee;</code></pre>
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
-<li><strong>ACL은 객체 기준(열), 권한 목록은 주체 기준(행)</strong>이다. 둘을 맞바꾼 보기가 가장 흔하다.</li>
-<li>"특정 객체에 대한 권한을 가진 주체를 알기 쉽다 / 회수하기 쉽다"는 ACL, "특정 주체가 가진 권한을 알기 쉽다"는 권한 목록의 특징이다.</li>
-<li>접근 제어 행렬은 구현 방식이 아니라 개념적 모델이다. 실제 저장은 ACL이나 권한 목록으로 한다. 약점은 희소성(빈 칸)과 크기다.</li>
-<li><strong>보안 레이블은 MAC</strong>, ACL과 권한 목록은 주로 <strong>DAC</strong>의 메커니즘이다.</li>
+<li><strong>ACL은 객체 기준(열), 자격 목록은 주체 기준(행)</strong>이다. 둘을 맞바꾼 보기가 가장 흔하다.</li>
+<li>"특정 객체에 대한 권한을 가진 주체를 알기 쉽다 / 회수하기 쉽다"는 ACL, "특정 주체가 가진 권한을 알기 쉽다"는 자격 목록의 특징이다.</li>
+<li>접근통제 행렬은 구현 방식이 아니라 개념적 모델이다. 실제 저장은 ACL이나 자격 목록으로 한다. 약점은 희소성(빈 칸)과 크기다.</li>
+<li><strong>보안 레이블은 MAC</strong>, ACL과 자격 목록은 주로 <strong>DAC</strong>의 메커니즘이다.</li>
 <li>내용 의존은 <strong>객체 안의 값</strong>, 문맥 의존은 <strong>접근 상황(시간·위치·순서)</strong>이다. "업무 시간에만 접근 허용"을 내용 의존이라 한 보기는 틀리다.</li>
 <li>DB 뷰는 내용 의존 통제이면서 제한된 인터페이스의 예로도 분류된다. 문제의 초점이 "값에 따른 제한"인지 "보이는 범위의 축소"인지 보고 고른다.</li>
 <li><code>getfacl</code> 출력의 <code>mask</code>는 지명 사용자·지명 그룹·소유 그룹 항목의 상한이다. 소유자(<code>user::</code>)와 기타(<code>other::</code>)에는 적용되지 않는다.</li>
@@ -1375,15 +1375,15 @@ GRANT SELECT ON emp_sales TO lee;</code></pre>
 <tbody>
 <tr><th>방식</th><td>하나의 개체(서버·부서)가 모든 접근 요청을 판정하고 계정을 관리한다.</td><td>자원에 가까운 부서 관리자나 자원 소유자가 각자 관리한다.</td><td>핵심 자원(로그인, 메일, VPN 등)은 중앙에서, 부서 파일·공유 폴더는 소유자가 관리한다.</td></tr>
 <tr><th>장점</th><td>정책이 일관된다. 계정 생성·회수가 한 번에 끝난다. 감사 기록이 한곳에 모인다.</td><td>현장 사정을 아는 사람이 빠르게 처리한다. 중앙 서버 장애의 영향을 받지 않는다.</td><td>두 방식의 장점을 취한다. 실제 조직 대부분이 이 형태다.</td></tr>
-<tr><th>단점</th><td><strong>단일 장애점</strong>이 된다. 중앙에 부하와 권한이 집중된다. 변경 처리가 느릴 수 있다.</td><td>부서마다 기준이 달라진다. 권한이 겹치거나 빠진다. 퇴직자 계정이 일부 시스템에 남는다.</td><td>경계가 불명확하면 책임 소재가 흐려진다.</td></tr>
-<tr><th>예</th><td>RADIUS, TACACS+, Diameter, 디렉터리 서비스 기반 통합 계정</td><td>시스템별 로컬 계정, 워크그룹, 부서별 파일 서버</td><td>도메인 로그인 + 폴더 공유 권한은 소유자가 설정</td></tr>
+<tr><th>단점</th><td><strong>단일 장애점(SPOF, Single Point of Failure)</strong>이 된다. 중앙에 부하와 권한이 집중된다. 변경 처리가 느릴 수 있다.</td><td>부서마다 기준이 달라진다. 권한이 겹치거나 빠진다. 퇴직자 계정이 일부 시스템에 남는다.</td><td>경계가 불명확하면 책임 소재가 흐려진다.</td></tr>
+<tr><th>예</th><td>RADIUS(Remote Authentication Dial-In User Service), TACACS+(Terminal Access Controller Access-Control System Plus), Diameter, 디렉터리 서비스 기반 통합 계정</td><td>시스템별 로컬 계정, 워크그룹, 부서별 파일 서버</td><td>도메인 로그인 + 폴더 공유 권한은 소유자가 설정</td></tr>
 </tbody>
 </table>
 </div>
 
 <h3>AAA</h3>
 <div class="motive"><strong>왜 등장했나</strong>
-1990년대 초 인터넷 접속은 전화선과 모뎀으로 이루어졌다. 통신사는 여러 지역에 접속 서버(NAS)를 수십~수백 대 두었는데, 가입자 계정을 장비마다 따로 넣어야 했다. 가입자가 늘거나 해지할 때마다 모든 장비를 고쳐야 했고, 누가 얼마나 썼는지 요금을 매길 자료도 장비마다 흩어졌다. 그래서 접속 장비는 사용자가 낸 정보를 뒤쪽의 서버 한 대에 물어보기만 하고, <strong>인증(Authentication)·인가(Authorization)·계정 관리(Accounting)</strong>를 서버가 맡는 구조가 만들어졌다. 이것이 AAA이고, 중앙집중형 접근통제의 대표적인 구현이다.
+1990년대 초 인터넷 접속은 전화선과 모뎀으로 이루어졌다. 통신사는 여러 지역에 접속 서버(NAS, Network Access Server)를 수십~수백 대 두었는데, 가입자 계정을 장비마다 따로 넣어야 했다. 가입자가 늘거나 해지할 때마다 모든 장비를 고쳐야 했고, 누가 얼마나 썼는지 요금을 매길 자료도 장비마다 흩어졌다. 그래서 접속 장비는 사용자가 낸 정보를 뒤쪽의 서버 한 대에 물어보기만 하고, <strong>인증(Authentication)·인가(Authorization)·계정 관리(Accounting)</strong>를 서버가 맡는 구조가 만들어졌다. 이것이 AAA(Authentication, Authorization, Accounting)이고, 중앙집중형 접근통제의 대표적인 구현이다.
 </div>
 <figure class="fig">
 <svg viewBox="0 0 720 228" role="img" aria-labelledby="f30t" xmlns="http://www.w3.org/2000/svg"><title id="f30t">AAA의 구조</title><defs><marker id="m30a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m30b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="m30d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -1421,7 +1421,7 @@ GRANT SELECT ON emp_sales TO lee;</code></pre>
 <thead><tr><th>기능</th><th>하는 일</th><th>예</th></tr></thead>
 <tbody>
 <tr><th>인증<br>(Authentication)</th><td>접속하려는 사용자의 신원을 확인한다.</td><td>ID·패스워드, 인증서, OTP 검증</td></tr>
-<tr><th>인가<br>(Authorization)</th><td>인증된 사용자에게 허용할 서비스와 권한 수준을 정한다.</td><td>할당할 VLAN·IP, 접속 가능 시간, 실행 가능한 명령어 등급</td></tr>
+<tr><th>인가<br>(Authorization)</th><td>인증된 사용자에게 허용할 서비스와 권한 수준을 정한다.</td><td>할당할 VLAN(Virtual LAN)·IP, 접속 가능 시간, 실행 가능한 명령어 등급</td></tr>
 <tr><th>계정 관리<br>(Accounting)</th><td>사용자가 쓴 자원을 기록한다. 과금, 감사, 용량 계획의 근거가 된다.</td><td>접속 시작·종료 시각, 송수신 바이트, 실행한 명령</td></tr>
 </tbody>
 </table>
@@ -1490,8 +1490,8 @@ GRANT SELECT ON emp_sales TO lee;</code></pre>
 <figcaption><b>그림 8-32</b> RADIUS 패킷 구조. 헤더 20바이트 뒤에 속성(유형-길이-값)이 이어진다. 보호되는 것은 패스워드 속성뿐이다.</figcaption>
 </figure>
 <ul>
-<li><strong>전송</strong>: UDP. 인증·인가는 1812번, 계정 관리는 1813번 포트(초기 구현은 1645·1646). UDP이므로 재전송은 클라이언트가 직접 처리한다.</li>
-<li><strong>보호 범위</strong>: 클라이언트와 서버가 미리 나눠 가진 <strong>공유 비밀(shared secret)</strong>로 <strong>패스워드 속성만</strong> 숨긴다. 사용자 이름, 인가 속성, 계정 관리 정보는 평문으로 지나간다.</li>
+<li><strong>전송</strong>: UDP(User Datagram Protocol). 인증·인가는 1812번, 계정 관리는 1813번 포트(초기 구현은 1645·1646). UDP이므로 재전송은 클라이언트가 직접 처리한다.</li>
+<li><strong>보호 범위</strong>: 클라이언트와 서버가 미리 나눠 가진 <strong>공유 비밀(shared secret)</strong>로 <strong>패스워드 속성만</strong> 숨긴다. 사용자 이름, 인가 속성, 계정 관리 정보는 평문(Plaintext)으로 지나간다.</li>
 <li><strong>기능 결합</strong>: 인증과 인가를 한 번에 처리한다. 인증만 따로, 인가만 따로 요청할 수 없다.</li>
 <li><strong>구조</strong>: 클라이언트-서버. 요청은 항상 클라이언트(NAS)가 시작한다.</li>
 </ul>
@@ -1634,7 +1634,7 @@ aaa accounting commands 15 default start-stop group tacacs+</code></pre>
 <tr><th>만든 곳</th><td>Livingston사 개발, IETF 표준(RFC 2865·2866)</td><td>시스코(RFC 8907로 문서화)</td><td>IETF 표준(RFC 6733)</td></tr>
 <tr><th>전송 계층</th><td><strong>UDP</strong></td><td><strong>TCP</strong></td><td>TCP 또는 SCTP</td></tr>
 <tr><th>포트</th><td>1812(인증·인가), 1813(계정 관리)</td><td>49</td><td>3868</td></tr>
-<tr><th>보호 범위</th><td><strong>패스워드만</strong> 숨김</td><td>헤더를 뺀 <strong>본문 전체</strong> 암호화</td><td>TLS·IPsec으로 전송 구간 전체 보호</td></tr>
+<tr><th>보호 범위</th><td><strong>패스워드만</strong> 숨김</td><td>헤더를 뺀 <strong>본문 전체</strong> 암호화</td><td>TLS(Transport Layer Security)·IPsec(Internet Protocol Security)으로 전송 구간 전체 보호</td></tr>
 <tr><th>AAA 기능</th><td>인증과 인가가 <strong>결합</strong>, 계정 관리는 분리</td><td>인증·인가·계정 관리가 <strong>모두 분리</strong></td><td>기본 프로토콜 위에 응용별로 정의</td></tr>
 <tr><th>구조</th><td>클라이언트-서버(요청은 클라이언트만)</td><td>클라이언트-서버</td><td>피어 투 피어(서버도 요청 가능)</td></tr>
 <tr><th>신뢰성</th><td>응용이 재전송 처리</td><td>TCP가 보장</td><td>TCP·SCTP가 보장, 장애 시 대체 경로 전환</td></tr>
@@ -1662,7 +1662,7 @@ RADIUS는 "<strong>U</strong>DP·<strong>U</strong>ser 패스워드만" — 이�
 <h2 id="s8">8. 계정·권한 수명 주기 관리</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-접근통제를 잘 설계해 놓아도 시간이 지나면 현실과 어긋난다. 사람은 입사하고, 부서를 옮기고, 휴직하고, 퇴직한다. 계정과 권한이 이 변화를 따라가지 못하면 퇴직자의 계정이 살아 있고, 부서를 세 번 옮긴 직원이 세 부서의 권한을 다 갖게 된다. 실제 침해 사고의 상당수는 새로운 공격 기법이 아니라 이렇게 방치된 계정에서 시작한다. 그래서 계정과 권한을 <strong>만들 때부터 없앨 때까지</strong> 하나의 주기로 관리하고, 주기적으로 현실과 대조하는 절차가 필요하다.
+접근통제를 잘 설계해 놓아도 시간이 지나면 현실과 어긋난다. 사람은 입사하고, 부서를 옮기고, 휴직하고, 퇴직한다. 계정과 권한이 이 변화를 따라가지 못하면 퇴직자의 계정이 살아 있고, 부서를 세 번 옮긴 직원이 세 부서의 권한을 다 갖게 된다. 실제 침해사고(Security Incident)의 상당수는 새로운 공격 기법이 아니라 이렇게 방치된 계정에서 시작한다. 그래서 계정과 권한을 <strong>만들 때부터 없앨 때까지</strong> 하나의 주기로 관리하고, 주기적으로 현실과 대조하는 절차가 필요하다.
 </div>
 <figure class="fig">
 <svg viewBox="0 0 720 268" role="img" aria-labelledby="f36t" xmlns="http://www.w3.org/2000/svg"><title id="f36t">계정과 권한의 수명 주기</title><defs><marker id="m36a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m36b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="m36d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -1708,7 +1708,7 @@ RADIUS는 "<strong>U</strong>DP·<strong>U</strong>ser 패스워드만" — 이�
 <tr><th>생성(프로비저닝)</th><td>개인별 유일한 ID를 발급한다. 직무에 필요한 최소 권한만 준다. 초기 패스워드는 첫 로그인 때 바꾸게 한다.</td><td>공용 계정, 과다 권한, 추측 가능한 초기 패스워드.</td></tr>
 <tr><th>사용·모니터링</th><td>접속 기록과 권한 사용 내역을 남기고 검토한다. 특권 계정의 사용은 따로 감시한다.</td><td>오남용을 알아채지 못한다.</td></tr>
 <tr><th>변경</th><td>전보·승진·직무 변경 시 <strong>옛 권한을 먼저 회수</strong>하고 새 권한을 준다.</td><td>권한 누적.</td></tr>
-<tr><th>정지</th><td>휴직, 장기 출장, 일정 기간 미사용 계정은 잠근다. 로그인 실패가 반복되는 계정도 잠근다.</td><td>휴면 계정이 공격 통로가 된다.</td></tr>
+<tr><th>정지</th><td>휴직, 장기 출장, 일정 기간 미사용 계정은 잠근다. 로그인 실패가 반복되는 계정도 잠근다.</td><td>휴면 계정(Dormant Account)이 공격 통로가 된다.</td></tr>
 <tr><th>삭제·회수</th><td>퇴직·계약 종료 <strong>즉시</strong> 계정을 정지·삭제하고, 출입증·인증 토큰·공유 패스워드를 회수·변경한다.</td><td>퇴직자·외주 인력의 계정으로 침입.</td></tr>
 </tbody>
 </table>
@@ -1831,7 +1831,7 @@ Account expires                                         : never
 <tr><th><code>awk -F: '$3 == 0 …' /etc/passwd</code></th><td>UID(세 번째 필드)가 0인 계정을 찾는다. UID 0은 이름과 무관하게 root 권한을 가진다. root 말고 <code>backup2</code>가 나왔다면 누군가 만든 관리자 권한 계정이므로 조사 대상이다.</td></tr>
 <tr><th><code>lastlog -b 90</code></th><td>마지막 로그인이 90일보다 오래된 계정을 보여 준다. 휴면 계정 후보다.</td></tr>
 <tr><th><code>chage -l choi</code></th><td>패스워드와 계정의 만료 정보를 보여 준다. 둘 다 <code>never</code>이면 기한 없이 살아 있는 계정이다.</td></tr>
-<tr><th><code>passwd -l choi</code></th><td>패스워드를 잠근다(<code>/etc/shadow</code>의 해시 앞에 <code>!</code>가 붙는다). SSH 공개키 등 다른 인증 수단은 막지 못한다.</td></tr>
+<tr><th><code>passwd -l choi</code></th><td>패스워드를 잠근다(<code>/etc/shadow</code>의 해시 앞에 <code>!</code>가 붙는다). SSH 공개키(Public Key) 등 다른 인증 수단은 막지 못한다.</td></tr>
 <tr><th><code>usermod -e 1 choi</code></th><td>계정 만료일을 1970년 1월 2일로 설정해 계정 자체를 만료시킨다. 인증 수단과 무관하게 로그인이 막힌다.</td></tr>
 <tr><th><code>userdel -r jung</code></th><td>계정을 삭제하고 홈 디렉터리와 메일함도 함께 지운다. 조사나 증거 보존이 필요하면 삭제 전에 자료를 보관한다.</td></tr>
 </tbody>
@@ -1862,10 +1862,10 @@ Account expires                                         : never
 <li><strong>원칙</strong>: 최소 권한(기능), 알 필요성(정보), 직무 분리(예방, 공모에 약함), 직무 순환·강제 휴가(탐지), 이중 통제(두 사람이 동시에), 기본 거부(화이트리스트·폐쇄 정책), 입력 통제·출력 통제.</li>
 <li><strong>구성 요소</strong>: 정책(무엇을: DAC·MAC·RBAC) / 메커니즘(어떻게: ACL·CL·SL) / 보안 모델(정형화: BLP·Biba·클락-윌슨·만리장성).</li>
 <li><strong>유형</strong>: 수단은 관리적·기술적(논리적)·물리적, 기능은 예방·탐지·교정·억제·복구·보완. 로그·IDS·CCTV는 탐지, 백업은 복구, 경고문은 억제.</li>
-<li><strong>구현 수단</strong>: 접근 제어 행렬(주체 × 객체, 희소) → 열로 자르면 ACL(객체 기준), 행으로 자르면 권한 목록(주체 기준). 보안 레이블은 MAC. 내용 의존은 데이터 값, 문맥 의존은 시간·위치·순서.</li>
+<li><strong>구현 수단</strong>: 접근통제 행렬(주체 × 객체, 희소) → 열로 자르면 ACL(객체 기준), 행으로 자르면 자격 목록(주체 기준). 보안 레이블은 MAC. 내용 의존은 데이터 값, 문맥 의존은 시간·위치·순서.</li>
 <li><strong>관리 방식</strong>: 중앙집중형(일관성, 단일 장애점) / 분산형(신속, 비일관) / 혼합형.</li>
 <li><strong>AAA</strong> = Authentication·Authorization·Accounting. RADIUS: UDP 1812/1813, 패스워드만 암호화, 인증+인가 결합. TACACS+: TCP 49, 본문 전체 암호화, 셋 다 분리. Diameter: TCP/SCTP 3868, TLS·IPsec, 피어 구조, RADIUS의 후속.</li>
-<li><strong>수명 주기</strong>: 신청·승인 → 생성 → 사용 → 변경 → 정지 → 삭제. 전보 때 옛 권한을 회수하지 않으면 권한 누적. 정기 접근 권한 검토로 퇴직자·휴면·고아 계정과 과다 권한을 찾는다.</li>
+<li><strong>수명 주기</strong>: 신청·승인 → 생성 → 사용 → 변경 → 정지 → 삭제. 전보 때 옛 권한을 회수하지 않으면 권한 누적. 정기 접근 권한 검토로 퇴직자·휴면·고아 계정(Orphaned Account)과 과다 권한을 찾는다.</li>
 </ul>
 </div>
 

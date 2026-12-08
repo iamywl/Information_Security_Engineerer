@@ -10,7 +10,7 @@
 
 <p class="book-head">2권 개념+문제집 · PART 05 네트워크 보안 · SECTION 18</p>
 <h1>네트워크 기초</h1>
-<p class="lead">네트워크 공격과 보안 장비는 모두 "정상 패킷이 어떻게 생겼는가"를 알아야 이해된다. SYN 플러딩은 3-way handshake의 빈틈을, 티어드롭은 IP 단편 오프셋을, ARP 스푸핑은 ARP에 인증이 없다는 점을 노린다. 이 장에서는 OSI·TCP/IP 계층 모델에서 출발해 IP·TCP·UDP·ICMP·ARP 헤더를 필드 단위로 그리고, 서브넷 계산과 순서 번호 계산을 실제 숫자로 따라간다. 마지막으로 netstat·tcpdump 출력을 한 줄씩 읽는 법을 익힌다. 공격 기법은 SECTION 19, 방화벽·IDS 같은 장비는 SECTION 20, IPsec·TLS·무선 보안은 SECTION 21에서 다룬다.</p>
+<p class="lead">네트워크 공격과 보안 장비는 모두 "정상 패킷(Packet)이 어떻게 생겼는가"를 알아야 이해된다. SYN Flood는 3-way handshake(Three-Way Handshake)의 빈틈을, 티어드롭은 IP 단편 오프셋(Fragment Offset)을, ARP 스푸핑(ARP Spoofing)은 ARP(Address Resolution Protocol)에 인증(Authentication)이 없다는 점을 노린다. 이 장에서는 OSI·TCP/IP 계층 모델에서 출발해 IP·TCP(Transmission Control Protocol)·UDP(User Datagram Protocol)·ICMP(Internet Control Message Protocol)·ARP 헤더를 필드 단위로 그리고, 서브넷 계산과 순서 번호(Sequence Number) 계산을 실제 숫자로 따라간다. 마지막으로 netstat·tcpdump 출력을 한 줄씩 읽는 법을 익힌다. 공격 기법은 SECTION 19, 방화벽(Firewall)·IDS 같은 장비는 SECTION 20, IPsec(Internet Protocol Security)·TLS(Transport Layer Security)·무선 보안은 SECTION 21에서 다룬다.</p>
 
 <nav class="toc">
 <strong>이 장의 순서</strong>
@@ -35,7 +35,7 @@
 <h2 id="s1">1. 계층 모델: OSI 7계층과 TCP/IP 4계층</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-1970년대까지 네트워크는 제조사마다 자기 방식으로 만들어졌다. IBM 장비와 DEC 장비는 케이블부터 응용까지 전부 달라 서로 통신할 수 없었다. 통신 기능을 <strong>층(layer)으로 쪼개고 층 사이의 약속(인터페이스)만 표준화</strong>하면, 한 층을 바꿔도 나머지는 그대로 쓸 수 있고 서로 다른 회사의 제품도 섞어 쓸 수 있다. ISO가 1984년에 만든 OSI 참조 모델이 이 생각을 7개 층으로 정리했다. 그러나 실제 인터넷은 그보다 먼저 쓰이던 TCP/IP가 차지했고, OSI는 "설명과 분류의 기준"으로 남았다. 시험은 OSI 계층 번호로 묻고, 실무는 TCP/IP로 돌아간다. 둘의 대응을 정확히 외워야 하는 이유다.
+1970년대까지 네트워크는 제조사마다 자기 방식으로 만들어졌다. IBM 장비와 DEC 장비는 케이블부터 응용까지 전부 달라 서로 통신할 수 없었다. 통신 기능을 <strong>층(layer)으로 쪼개고 층 사이의 약속(인터페이스)만 표준화</strong>하면, 한 층을 바꿔도 나머지는 그대로 쓸 수 있고 서로 다른 회사의 제품도 섞어 쓸 수 있다. ISO가 1984년에 만든 OSI 참조 모델(Open Systems Interconnection Reference Model)이 이 생각을 7개 층으로 정리했다. 그러나 실제 인터넷은 그보다 먼저 쓰이던 TCP/IP가 차지했고, OSI는 "설명과 분류의 기준"으로 남았다. 시험은 OSI 계층 번호로 묻고, 실무는 TCP/IP로 돌아간다. 둘의 대응을 정확히 외워야 하는 이유다.
 </div>
 
 <figure class="fig">
@@ -72,7 +72,7 @@
 <text x="360" y="366" class="t-c t-s">ARP는 IP 주소(3계층)로 MAC 주소(2계층)를 찾으므로 교재에 따라 2계층 또는 3계층으로 분류한다.</text>
 <text x="360" y="384" class="t-c t-s">상위 3개 층을 TCP/IP는 응용 계층 하나로, 하위 2개 층은 네트워크 접근(링크) 계층 하나로 묶는다.</text>
 </svg>
-<figcaption><b>그림 18-1</b> OSI 7계층과 TCP/IP 4계층. 위 세 층과 아래 두 층이 각각 하나로 묶인다.</figcaption>
+<figcaption><b>그림 18-1</b> OSI 7계층과 TCP/IP 4계층(TCP/IP Model). 위 세 층과 아래 두 층이 각각 하나로 묶인다.</figcaption>
 </figure>
 
 <p>OSI(Open Systems Interconnection) 모델에서 각 층은 바로 아래 층의 서비스를 이용해 바로 위 층에 서비스를 제공한다. 송신 측의 n계층은 수신 측의 n계층과 같은 규칙(프로토콜)으로 대화한다고 보며, 이를 <strong>동등 계층(peer) 통신</strong>이라 한다. 1~3계층은 네트워크 장비가 함께 처리하는 "전달" 층이고, 4계층부터는 양 끝 호스트만 처리하는 <strong>종단 간(end-to-end)</strong> 층이다.</p>
@@ -81,13 +81,13 @@
 <table>
 <thead><tr><th>계층</th><th>핵심 기능</th><th>주소·식별자</th><th>PDU</th><th>대표 장비</th></tr></thead>
 <tbody>
-<tr><th>7 응용</th><td>사용자 응용에 네트워크 서비스 제공</td><td>—</td><td rowspan="3">메시지(데이터)</td><td rowspan="3">게이트웨이, L7 스위치, 웹 방화벽</td></tr>
-<tr><th>6 표현</th><td>코드 변환, 암호화·복호화, 압축</td><td>—</td></tr>
+<tr><th>7 응용</th><td>사용자 응용에 네트워크 서비스 제공</td><td>—</td><td rowspan="3">메시지(데이터)</td><td rowspan="3">게이트웨이, L7 스위치(Switch), 웹 방화벽(Web Application Firewall)</td></tr>
+<tr><th>6 표현</th><td>코드 변환, 암호화(Encryption)·복호화(Decryption), 압축</td><td>—</td></tr>
 <tr><th>5 세션</th><td>세션 설정·유지·해제, 동기점(체크포인트), 대화 방식(반이중·전이중)</td><td>—</td></tr>
-<tr><th>4 전송</th><td>종단 간 신뢰성, 분할·재조립, 흐름 제어, 오류 복구, 다중화</td><td>포트 번호</td><td>세그먼트(TCP)<br>데이터그램(UDP)</td><td>L4 스위치(부하 분산)</td></tr>
-<tr><th>3 네트워크</th><td>논리 주소 지정, 경로 선택(라우팅), 단편화</td><td>IP 주소</td><td>패킷(데이터그램)</td><td>라우터, L3 스위치</td></tr>
-<tr><th>2 데이터 링크</th><td>인접 노드 간 프레임 전달, 오류 검출(CRC), 매체 접근 제어</td><td>MAC 주소</td><td>프레임</td><td>스위치, 브리지, NIC</td></tr>
-<tr><th>1 물리</th><td>비트를 신호로 변환, 커넥터·전압·케이블 규격</td><td>—</td><td>비트</td><td>허브, 리피터, 케이블</td></tr>
+<tr><th>4 전송</th><td>종단 간 신뢰성, 분할·재조립, 흐름 제어(Flow Control), 오류 복구, 다중화</td><td>포트 번호</td><td>세그먼트(Segment, TCP)<br>데이터그램(Datagram, UDP)</td><td>L4 스위치(부하 분산)</td></tr>
+<tr><th>3 네트워크</th><td>논리 주소 지정, 경로 선택(라우팅), 단편화(Fragmentation)</td><td>IP 주소(Internet Protocol Address)</td><td>패킷(데이터그램)</td><td>라우터(Router), L3 스위치</td></tr>
+<tr><th>2 데이터 링크</th><td>인접 노드 간 프레임(Frame) 전달, 오류 검출(CRC[Cyclic Redundancy Check]), 매체 접근 제어</td><td>MAC 주소(Media Access Control Address)</td><td>프레임</td><td>스위치, 브리지(Bridge), NIC(Network Interface Card)</td></tr>
+<tr><th>1 물리</th><td>비트를 신호로 변환, 커넥터·전압·케이블 규격</td><td>—</td><td>비트</td><td>허브(Hub), 리피터, 케이블</td></tr>
 </tbody>
 </table>
 </div>
@@ -135,20 +135,20 @@
 <rect x="254" y="200" width="212" height="52" rx="6" class="bx-plain"/><text x="360" y="222" class="t-c t-s">충돌 도메인 4 · 브로드캐스트 1</text><text x="360" y="242" class="t-c t-s">MAC 테이블 보고 해당 포트로만</text>
 <rect x="494" y="200" width="212" height="52" rx="6" class="bx-proc"/><text x="600" y="222" class="t-c t-s">브로드캐스트 도메인 2</text><text x="600" y="242" class="t-c t-s">브로드캐스트를 넘기지 않는다</text>
 </svg>
-<figcaption><b>그림 18-2</b> 점선 사각형이 각 장비가 만드는 도메인이다. 허브는 아무것도 나누지 않고, 스위치는 충돌 도메인을, 라우터는 브로드캐스트 도메인을 나눈다.</figcaption>
+<figcaption><b>그림 18-2</b> 점선 사각형이 각 장비가 만드는 도메인이다. 허브는 아무것도 나누지 않고, 스위치는 충돌 도메인을, 라우터는 브로드캐스트 도메인(Broadcast Domain)을 나눈다.</figcaption>
 </figure>
 
-<p><strong>충돌 도메인(collision domain)</strong>은 두 장치가 동시에 신호를 보내면 충돌이 일어나는 범위다. 허브는 받은 신호를 모든 포트로 복사하므로 허브에 연결된 전체가 하나의 충돌 도메인이다. 스위치는 프레임의 목적지 MAC을 보고 해당 포트로만 보내므로 <strong>포트마다</strong> 충돌 도메인이 나뉜다. 그러나 목적지가 FF:FF:FF:FF:FF:FF인 브로드캐스트 프레임은 스위치도 모든 포트로 보낸다. 브로드캐스트가 퍼지는 범위가 <strong>브로드캐스트 도메인</strong>이며, 이것을 나누는 장비는 라우터(또는 VLAN)다.</p>
+<p><strong>충돌 도메인(collision domain)</strong>은 두 장치가 동시에 신호를 보내면 충돌이 일어나는 범위다. 허브는 받은 신호를 모든 포트로 복사하므로 허브에 연결된 전체가 하나의 충돌 도메인이다. 스위치는 프레임의 목적지 MAC을 보고 해당 포트로만 보내므로 <strong>포트마다</strong> 충돌 도메인이 나뉜다. 그러나 목적지가 FF:FF:FF:FF:FF:FF인 브로드캐스트(Broadcast) 프레임은 스위치도 모든 포트로 보낸다. 브로드캐스트가 퍼지는 범위가 <strong>브로드캐스트 도메인</strong>이며, 이것을 나누는 장비는 라우터(또는 VLAN[Virtual LAN])다.</p>
 
-<p>보안 관점에서 이 차이는 스니핑과 직결된다. 허브 환경에서는 랜카드를 무차별 모드(promiscuous mode)로 두기만 해도 남의 패킷이 보인다. 스위치 환경에서는 그렇지 않으므로 공격자는 스위치를 속이는 별도 기법(ARP 스푸핑, MAC 플러딩 등, SECTION 19)을 쓴다.</p>
+<p>보안 관점에서 이 차이는 스니핑(Sniffing)과 직결된다. 허브 환경에서는 랜카드를 무차별 모드(promiscuous mode)로 두기만 해도 남의 패킷이 보인다. 스위치 환경에서는 그렇지 않으므로 공격자는 스위치를 속이는 별도 기법(ARP 스푸핑, MAC 플러딩[MAC Flooding] 등, SECTION 19)을 쓴다.</p>
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
-<li><strong>PDU 이름</strong>: 4계층 세그먼트, 3계층 패킷, 2계층 프레임, 1계층 비트. "3계층 PDU = 프레임" 같은 엇갈린 보기가 나온다. UDP의 PDU는 데이터그램이라 부르며, IP 패킷도 데이터그램이라 부르므로 문맥으로 구분한다.</li>
+<li><strong>PDU(Protocol Data Unit) 이름</strong>: 4계층 세그먼트, 3계층 패킷, 2계층 프레임, 1계층 비트. "3계층 PDU = 프레임" 같은 엇갈린 보기가 나온다. UDP의 PDU는 데이터그램이라 부르며, IP 패킷도 데이터그램이라 부르므로 문맥으로 구분한다.</li>
 <li><strong>장비 계층</strong>: 허브·리피터 1계층, 스위치·브리지 2계층, 라우터 3계층. "스위치는 브로드캐스트 도메인을 분리한다"는 틀린 말이다(VLAN 기능을 쓰는 경우는 예외로 문제에서 따로 밝힌다).</li>
 <li><strong>표현 계층</strong>이 암호화·압축·코드 변환을 맡는다. 세션 계층은 동기점과 대화 제어다. 둘을 바꿔 놓은 보기에 주의한다.</li>
 <li>TCP/IP 모델을 교재에 따라 <strong>4계층</strong>(네트워크 접근·인터넷·전송·응용) 또는 <strong>5계층</strong>(물리·데이터 링크를 나눔)으로 그린다. 문제에서 몇 계층 모델인지 먼저 확인한다.</li>
-<li>ARP는 교재마다 2계층 또는 3계층으로 분류한다. ICMP와 IGMP는 IP 위에 실리지만 3계층 프로토콜이다.</li>
+<li>ARP는 교재마다 2계층 또는 3계층으로 분류한다. ICMP와 IGMP(Internet Group Management Protocol)는 IP 위에 실리지만 3계층 프로토콜이다.</li>
 </ul>
 </div>
 
@@ -160,7 +160,7 @@
 <h2 id="s2">2. 캡슐화와 이더넷 프레임</h2>
 
 <div class="motive"><strong>왜 이렇게 설계했나</strong>
-계층을 나눴으면 각 층이 자기 정보를 전달할 방법이 필요하다. 해법은 봉투 속에 봉투를 넣는 것이다. 각 층은 위에서 받은 것을 통째로 데이터로 보고 앞에 자기 헤더를 붙인다. 전송 계층은 포트 번호를, 네트워크 계층은 IP 주소를, 데이터 링크 계층은 MAC 주소를 적는다. 받는 쪽은 바깥 봉투부터 하나씩 열어 자기 층의 헤더만 읽고 나머지는 위로 넘긴다. 덕분에 라우터는 IP 헤더까지만, 스위치는 이더넷 헤더까지만 보면 된다. 그 대신 헤더마다 오버헤드가 붙고, 보안 장비가 상위 계층 내용을 보려면 봉투를 더 깊이 열어야 하는 부담(심층 패킷 검사, SECTION 20)이 생긴다.
+계층을 나눴으면 각 층이 자기 정보를 전달할 방법이 필요하다. 해법은 봉투 속에 봉투를 넣는 것이다. 각 층은 위에서 받은 것을 통째로 데이터로 보고 앞에 자기 헤더를 붙인다. 전송 계층은 포트 번호를, 네트워크 계층은 IP 주소를, 데이터 링크 계층은 MAC 주소를 적는다. 받는 쪽은 바깥 봉투부터 하나씩 열어 자기 층의 헤더만 읽고 나머지는 위로 넘긴다. 덕분에 라우터는 IP 헤더까지만, 스위치는 이더넷(Ethernet) 헤더까지만 보면 된다. 그 대신 헤더마다 오버헤드가 붙고, 보안 장비가 상위 계층 내용을 보려면 봉투를 더 깊이 열어야 하는 부담(심층 패킷 검사, SECTION 20)이 생긴다.
 </div>
 
 <figure class="fig">
@@ -190,10 +190,10 @@
 <path d="M150 40 V258" class="ln" marker-end="url(#m18-encap)"/>
 <text x="360" y="292" class="t-c t-s">송신: 위에서 아래로 헤더를 붙인다(캡슐화). 수신: 아래에서 위로 헤더를 떼어 낸다(역캡슐화).</text>
 </svg>
-<figcaption><b>그림 18-3</b> 캡슐화. 각 층은 위층에서 받은 것 전체를 데이터로 취급하고 앞에 자기 헤더를 붙인다. 이더넷만 뒤에 트레일러(FCS)를 붙인다.</figcaption>
+<figcaption><b>그림 18-3</b> 캡슐화(Encapsulation). 각 층은 위층에서 받은 것 전체를 데이터로 취급하고 앞에 자기 헤더를 붙인다. 이더넷만 뒤에 트레일러(FCS[Frame Check Sequence])를 붙인다.</figcaption>
 </figure>
 
-<p>옵션이 없는 TCP/IPv4 패킷이 이더넷으로 나갈 때 헤더 오버헤드는 이더넷 14 + IP 20 + TCP 20 + FCS 4 = 58바이트다. 이더넷이 한 프레임에 실을 수 있는 최대 데이터(MTU)는 1,500바이트이므로, 여기서 IP 헤더 20과 TCP 헤더 20을 빼면 TCP가 한 세그먼트에 실을 수 있는 데이터는 1,460바이트다. 이 값을 <strong>MSS(Maximum Segment Size)</strong>라 하며 연결 설정 때 TCP 옵션으로 알린다.</p>
+<p>옵션이 없는 TCP/IPv4 패킷이 이더넷으로 나갈 때 헤더 오버헤드는 이더넷 14 + IP 20 + TCP 20 + FCS 4 = 58바이트다. 이더넷이 한 프레임에 실을 수 있는 최대 데이터(MTU[Maximum Transmission Unit])는 1,500바이트이므로, 여기서 IP 헤더 20과 TCP 헤더 20을 빼면 TCP가 한 세그먼트에 실을 수 있는 데이터는 1,460바이트다. 이 값을 <strong>MSS(Maximum Segment Size)</strong>라 하며 연결 설정 때 TCP 옵션으로 알린다.</p>
 
 <p class="eq">MSS = MTU − IP 헤더 − TCP 헤더 = 1500 − 20 − 20 = 1460바이트</p>
 
@@ -228,7 +228,7 @@
 <text x="635" y="262" class="t-c t-s">1~4(7)계층 모두</text>
 <text x="360" y="290" class="t-c t-s">라우터를 지날 때마다 이더넷 헤더(MAC)는 새로 쓰이고, IP 헤더의 주소는 그대로 간다(NAT 제외). TTL은 1씩 준다.</text>
 </svg>
-<figcaption><b>그림 18-4</b> 중간 장비는 자기 계층까지만 역캡슐화한다. 전송 계층 이상은 양 끝 호스트끼리의 대화다.</figcaption>
+<figcaption><b>그림 18-4</b> 중간 장비는 자기 계층까지만 역캡슐화(Decapsulation)한다. 전송 계층 이상은 양 끝 호스트끼리의 대화다.</figcaption>
 </figure>
 
 <h3>이더넷 프레임과 MAC 주소</h3>
@@ -261,17 +261,17 @@
 </figure>
 
 <ul>
-<li><strong>프리앰블과 SFD</strong>: 수신 측이 비트 동기를 맞추는 신호다. 보통 프레임 길이에 넣지 않으며 캡처 도구에도 보이지 않는다.</li>
-<li><strong>최소 데이터 46바이트</strong>: 헤더 14 + 데이터 46 + FCS 4 = 최소 프레임 64바이트. 충돌을 감지할 수 있을 만큼 프레임이 길어야 한다는 CSMA/CD의 요구에서 나왔다. 데이터가 모자라면 패딩을 채운다.</li>
+<li><strong>프리앰블(Preamble)과 SFD(Start Frame Delimiter)</strong>: 수신 측이 비트 동기를 맞추는 신호다. 보통 프레임 길이에 넣지 않으며 캡처 도구에도 보이지 않는다.</li>
+<li><strong>최소 데이터 46바이트</strong>: 헤더 14 + 데이터 46 + FCS 4 = 최소 프레임 64바이트. 충돌을 감지할 수 있을 만큼 프레임이 길어야 한다는 CSMA/CD의 요구에서 나왔다. 데이터가 모자라면 패딩(Padding)을 채운다.</li>
 <li><strong>FCS(Frame Check Sequence)</strong>: CRC-32 값. 오류를 <strong>검출</strong>만 하고 고치지는 않는다. 오류 프레임은 버린다.</li>
-<li><strong>MAC 주소</strong>: 랜카드에 새겨진 물리 주소지만 운영체제에서 바꿀 수 있다(MAC 스푸핑이 가능한 이유). 첫 바이트의 최하위 비트가 1이면 멀티캐스트, 48비트가 모두 1이면 브로드캐스트다.</li>
+<li><strong>MAC 주소</strong>: 랜카드에 새겨진 물리 주소지만 운영체제에서 바꿀 수 있다(MAC 스푸핑[Spoofing]이 가능한 이유). 첫 바이트의 최하위 비트가 1이면 멀티캐스트(Multicast), 48비트가 모두 1이면 브로드캐스트다.</li>
 </ul>
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
 <li>이더넷 MTU 1500은 <strong>IP 패킷(헤더 포함)</strong>의 최대 크기다. 프레임 최대 크기 1518과 혼동하지 않는다.</li>
 <li>MSS는 TCP <strong>데이터</strong>만의 최대 크기(보통 1460)다. TCP 헤더를 포함하지 않는다.</li>
-<li>FCS는 2계층 트레일러다. IP 체크섬(헤더만), TCP·UDP 체크섬(헤더+데이터)과 범위가 다르다.</li>
+<li>FCS는 2계층 트레일러다. IP 체크섬(Checksum, 헤더만), TCP·UDP 체크섬(헤더+데이터)과 범위가 다르다.</li>
 </ul>
 </div>
 
@@ -279,7 +279,7 @@
 <h2 id="s3">3. IPv4 헤더와 단편화</h2>
 
 <div class="motive"><strong>왜 이렇게 설계했나</strong>
-IP의 목표는 서로 다른 수많은 네트워크를 하나로 잇는 것이었다. 그래서 설계자들은 IP에 꼭 필요한 일만 맡겼다. "어디서 어디로(주소)", "얼마나 더 갈 수 있나(TTL)", "안에 무엇이 들었나(프로토콜)", "중간 네트워크의 MTU가 작으면 어떻게 자르나(단편화)"이다. 전달을 보장하지 않고(<strong>비신뢰성</strong>), 연결을 맺지 않으며(<strong>비연결성</strong>), 순서도 맞추지 않는다. 이것을 최선형(best effort) 전달이라 한다. 신뢰성은 위층 TCP에 넘겼다. 단순한 덕분에 라우터가 빨라졌지만, 헤더 내용을 아무도 검증하지 않는다는 약점이 남았다. 출발지 주소를 마음대로 적는 IP 스푸핑, 단편 오프셋을 겹치게 조작하는 공격(SECTION 19)이 모두 여기서 나온다.
+IP의 목표는 서로 다른 수많은 네트워크를 하나로 잇는 것이었다. 그래서 설계자들은 IP에 꼭 필요한 일만 맡겼다. "어디서 어디로(주소)", "얼마나 더 갈 수 있나(TTL[Time To Live])", "안에 무엇이 들었나(프로토콜)", "중간 네트워크의 MTU가 작으면 어떻게 자르나(단편화)"이다. 전달을 보장하지 않고(<strong>비신뢰성</strong>), 연결을 맺지 않으며(<strong>비연결성</strong>), 순서도 맞추지 않는다. 이것을 최선형(best effort) 전달이라 한다. 신뢰성은 위층 TCP에 넘겼다. 단순한 덕분에 라우터가 빨라졌지만, 헤더 내용을 아무도 검증하지 않는다는 약점이 남았다. 출발지 주소를 마음대로 적는 IP 스푸핑(IP Spoofing), 단편 오프셋을 겹치게 조작하는 공격(SECTION 19)이 모두 여기서 나온다.
 </div>
 
 <figure class="fig">
@@ -351,24 +351,24 @@ IP의 목표는 서로 다른 수많은 네트워크를 하나로 잇는 것이�
 <thead><tr><th>필드</th><th class="c">비트</th><th>내용</th></tr></thead>
 <tbody>
 <tr><th>버전(Version)</th><td class="c">4</td><td>IPv4면 4.</td></tr>
-<tr><th>IHL(Header Length)</th><td class="c">4</td><td>헤더 길이. <strong>4바이트 단위</strong>. 최솟값 5(20바이트), 최댓값 15(60바이트).</td></tr>
-<tr><th>서비스 유형(TOS)</th><td class="c">8</td><td>우선순위·QoS. 지금은 앞 6비트 DSCP + 뒤 2비트 ECN으로 쓴다.</td></tr>
+<tr><th>IHL(Header Length)</th><td class="c">4</td><td>헤더 길이(IHL, Internet Header Length). <strong>4바이트 단위</strong>. 최솟값 5(20바이트), 최댓값 15(60바이트).</td></tr>
+<tr><th>서비스 유형(TOS)</th><td class="c">8</td><td>우선순위·QoS(Quality of Service). 지금은 앞 6비트 DSCP(Differentiated Services Code Point) + 뒤 2비트 ECN(Explicit Congestion Notification)으로 쓴다.</td></tr>
 <tr><th>전체 길이(Total Length)</th><td class="c">16</td><td>헤더 + 데이터의 바이트 수. 최대 65,535.</td></tr>
 <tr><th>식별자(Identification)</th><td class="c">16</td><td>단편들이 같은 원래 패킷에서 나왔음을 표시. 단편은 모두 같은 값을 가진다.</td></tr>
 <tr><th>플래그(Flags)</th><td class="c">3</td><td>예약(0) · DF(Don't Fragment) · MF(More Fragments).</td></tr>
 <tr><th>단편 오프셋(Fragment Offset)</th><td class="c">13</td><td>이 단편의 데이터가 원래 데이터의 어디서 시작하는지. <strong>8바이트 단위</strong>.</td></tr>
 <tr><th>TTL(Time To Live)</th><td class="c">8</td><td>라우터를 하나 지날 때마다 1 감소, 0이 되면 폐기하고 ICMP Time Exceeded를 보낸다. 경로 루프 방지.</td></tr>
-<tr><th>프로토콜(Protocol)</th><td class="c">8</td><td>데이터 부분에 든 상위 프로토콜. 1 ICMP, 2 IGMP, 6 TCP, 17 UDP, 50 ESP, 51 AH, 89 OSPF.</td></tr>
+<tr><th>프로토콜(Protocol)</th><td class="c">8</td><td>데이터 부분에 든 상위 프로토콜. 1 ICMP, 2 IGMP, 6 TCP, 17 UDP, 50 ESP(Encapsulating Security Payload), 51 AH(Authentication Header), 89 OSPF(Open Shortest Path First).</td></tr>
 <tr><th>헤더 체크섬</th><td class="c">16</td><td><strong>헤더만</strong> 검사한다. TTL이 바뀌므로 라우터마다 다시 계산한다.</td></tr>
 <tr><th>출발지·목적지 주소</th><td class="c">32+32</td><td>IPv4 주소.</td></tr>
-<tr><th>옵션</th><td class="c">가변</td><td>소스 라우팅, 경로 기록, 타임스탬프 등. 소스 라우팅은 공격에 악용되므로 보통 차단한다.</td></tr>
+<tr><th>옵션</th><td class="c">가변</td><td>소스 라우팅, 경로 기록, 타임스탬프(Timestamp) 등. 소스 라우팅은 공격에 악용되므로 보통 차단한다.</td></tr>
 </tbody>
 </table>
 </div>
 
 <h3>16진수 덤프로 IP 헤더 읽기</h3>
 
-<p>패킷 캡처 도구는 헤더를 16진수로 보여 준다. 실기에서는 이 덤프에서 필드를 직접 읽어 내야 한다. 아래는 웹 서버에 접속하려는 TCP SYN 패킷의 IP 헤더 20바이트다.</p>
+<p>패킷 캡처 도구는 헤더를 16진수로 보여 준다. 실기에서는 이 덤프에서 필드를 직접 읽어 내야 한다. 아래는 웹 서버에 접속하려는 TCP SYN(Synchronize) 패킷의 IP 헤더 20바이트다.</p>
 
 <figure class="fig">
 <svg viewBox="0 0 720 262" role="img" aria-labelledby="t18-hex" xmlns="http://www.w3.org/2000/svg"><title id="t18-hex">IPv4 헤더 20바이트 16진수 덤프를 필드별로 해석</title>
@@ -430,18 +430,18 @@ IP의 목표는 서로 다른 수많은 네트워크를 하나로 잇는 것이�
     192.168.0.10.51514 &gt; 192.168.0.20.80: Flags [S], cksum 0x1bec (correct), seq 1000, win 64240, options [mss 1460,sackOK,TS val 123456 ecr 0,nop,wscale 7], length 0</code></pre>
 
 <ul>
-<li>1행 괄호 안이 IP 헤더다. <code>tos 0x0</code>(②), <code>ttl 64</code>(⑥), <code>id 7238</code>(④), <code>offset 0, flags [DF]</code>(⑤), <code>proto TCP (6)</code>(⑦), <code>length 60</code>(③, 전체 길이).</li>
-<li>2행은 TCP 정보다. <code>192.168.0.10.51514</code>는 "IP 주소.포트" 형식이다. 출발지 포트 51514, 목적지 포트 80. <code>Flags [S]</code>는 SYN, <code>seq 1000</code>은 초기 순서 번호, <code>win 64240</code>은 윈도우 크기, <code>mss 1460</code>은 MSS 옵션, 마지막 <code>length 0</code>은 TCP 데이터 길이다.</li>
+<li>1행 괄호 안이 IP 헤더다. <code>tos 0x0</code>(②), <code>ttl 64</code>(⑥), <code>id 7238</code>(④), <code>offset 0, flags [DF]</code>(⑤), <code>proto TCP (6)</code>(⑦), <code>length 60</code>(③, 전체 길이[Total Length]).</li>
+<li>2행은 TCP 정보다. <code>192.168.0.10.51514</code>는 "IP 주소.포트" 형식이다. 출발지 포트 51514, 목적지 포트 80. <code>Flags [S]</code>는 SYN, <code>seq 1000</code>은 초기 순서 번호(ISN, Initial Sequence Number), <code>win 64240</code>은 윈도우 크기(Window Size), <code>mss 1460</code>은 MSS 옵션, 마지막 <code>length 0</code>은 TCP 데이터 길이다.</li>
 <li><code>-nn</code>은 주소와 포트를 이름으로 바꾸지 않게 하는 옵션이다. 붙이지 않으면 <code>80</code> 대신 <code>http</code>가 찍힌다.</li>
 </ul>
 
 <h3>TTL과 운영체제 추정</h3>
-<p>TTL 초깃값은 운영체제마다 관례가 있다. 리눅스·유닉스 계열은 보통 64, 윈도우는 128, 다수의 네트워크 장비는 255를 쓴다. 받은 패킷의 TTL이 57이면 64에서 출발해 라우터 7개를 지났다고 추정할 수 있다. 이것이 수동적 OS 핑거프린팅의 단서가 된다. 초깃값은 설정으로 바꿀 수 있으므로 단정은 하지 않는다.</p>
+<p>TTL 초깃값은 운영체제마다 관례가 있다. 리눅스·유닉스 계열은 보통 64, 윈도우는 128, 다수의 네트워크 장비는 255를 쓴다. 받은 패킷의 TTL이 57이면 64에서 출발해 라우터 7개를 지났다고 추정할 수 있다. 이것이 수동적 OS 핑거프린팅(OS Fingerprinting)의 단서가 된다. 초깃값은 설정으로 바꿀 수 있으므로 단정은 하지 않는다.</p>
 
 <h3>단편화(fragmentation)</h3>
 
 <div class="motive"><strong>왜 필요했나</strong>
-IP 패킷은 길이가 최대 65,535바이트인데, 실제 링크가 한 번에 실을 수 있는 크기(MTU)는 이더넷 1,500처럼 그보다 작고 링크마다 다르다. 출발지는 중간 경로의 MTU를 모른다. 그래서 IPv4는 MTU가 작은 링크를 만난 <strong>라우터가 패킷을 잘라 보내고 목적지 호스트가 다시 붙이도록</strong> 했다. 식별자·플래그·오프셋 세 필드가 이 일을 한다. 그러나 라우터가 자르는 일은 부담이 크고, 단편 하나만 잃어도 전체를 다시 보내야 하며, 오프셋을 조작한 단편이 재조립 코드의 버그를 건드리거나(티어드롭) 방화벽 검사를 피하는 데 쓰였다. IPv6는 그래서 중간 라우터의 단편화를 없앴다.
+IP 패킷은 길이가 최대 65,535바이트인데, 실제 링크가 한 번에 실을 수 있는 크기(MTU)는 이더넷 1,500처럼 그보다 작고 링크마다 다르다. 출발지는 중간 경로의 MTU를 모른다. 그래서 IPv4는 MTU가 작은 링크를 만난 <strong>라우터가 패킷을 잘라 보내고 목적지 호스트가 다시 붙이도록</strong> 했다. 식별자·플래그·오프셋 세 필드가 이 일을 한다. 그러나 라우터가 자르는 일은 부담이 크고, 단편 하나만 잃어도 전체를 다시 보내야 하며, 오프셋을 조작한 단편이 재조립 코드의 버그를 건드리거나(티어드롭) 방화벽 검사를 피하는 데 쓰였다. IPv6(Internet Protocol version 6)는 그래서 중간 라우터의 단편화를 없앴다.
 </div>
 
 <figure class="fig">
@@ -498,7 +498,7 @@ IP 패킷은 길이가 최대 65,535바이트인데, 실제 링크가 한 번에
 <div class="trap"><strong>시험 함정</strong>
 <ul>
 <li><strong>단위 세 가지</strong>: IHL은 4바이트 단위, 단편 오프셋은 8바이트 단위, 전체 길이는 1바이트 단위. IHL이 5면 20바이트, 오프셋이 185면 1480바이트 위치다.</li>
-<li>IP 헤더 체크섬은 <strong>헤더만</strong> 검사한다. 데이터 무결성은 TCP·UDP 체크섬이 맡는다. IPv6에는 헤더 체크섬이 아예 없다.</li>
+<li>IP 헤더 체크섬은 <strong>헤더만</strong> 검사한다. 데이터 무결성(Integrity)은 TCP·UDP 체크섬이 맡는다. IPv6에는 헤더 체크섬이 아예 없다.</li>
 <li>IPv4에서 재조립은 <strong>최종 목적지 호스트</strong>만 한다. 중간 라우터는 자르기만 하고 붙이지 않는다.</li>
 <li>TTL은 시간(초)이라는 이름이지만 실제로는 <strong>홉 수</strong>로 동작한다.</li>
 <li>프로토콜 번호(IP 헤더, 6=TCP·17=UDP·1=ICMP)와 포트 번호(TCP·UDP 헤더)는 다른 필드다. "TCP의 프로토콜 번호 = 6"과 "포트 6"을 섞지 않는다.</li>
@@ -511,7 +511,7 @@ IP 패킷은 길이가 최대 65,535바이트인데, 실제 링크가 한 번에
 <h3>클래스 기반 주소</h3>
 
 <div class="motive"><strong>왜 등장했고 왜 버려졌나</strong>
-초기 IP 주소는 앞 8비트가 네트워크, 뒤 24비트가 호스트로 고정이었다. 네트워크가 256개밖에 만들어지지 않았다. 1981년 첫 몇 비트로 크기를 구분하는 <strong>클래스 방식</strong>이 도입되어 큰 기관에는 A, 중간에는 B, 작은 곳에는 C를 나눠 주었다. 문제는 크기가 세 가지뿐이라는 점이었다. 호스트 300대가 필요한 기관은 C(254대)로는 모자라 B(65,534대)를 받았고, 남는 6만여 개 주소가 낭비되었다. 1990년대 초 B 클래스가 바닥나기 시작하자 서브넷팅, CIDR, 사설 IP와 NAT가 차례로 등장했고 근본 해결책으로 IPv6가 설계되었다.
+초기 IP 주소는 앞 8비트가 네트워크, 뒤 24비트가 호스트로 고정이었다. 네트워크가 256개밖에 만들어지지 않았다. 1981년 첫 몇 비트로 크기를 구분하는 <strong>클래스 방식</strong>이 도입되어 큰 기관에는 A, 중간에는 B, 작은 곳에는 C를 나눠 주었다. 문제는 크기가 세 가지뿐이라는 점이었다. 호스트 300대가 필요한 기관은 C(254대)로는 모자라 B(65,534대)를 받았고, 남는 6만여 개 주소가 낭비되었다. 1990년대 초 B 클래스가 바닥나기 시작하자 서브넷팅(Subnetting), CIDR(Classless Inter-Domain Routing), 사설 IP(Private IP Address)와 NAT(Network Address Translation)가 차례로 등장했고 근본 해결책으로 IPv6가 설계되었다.
 </div>
 
 <figure class="fig">
@@ -550,7 +550,7 @@ IP 패킷은 길이가 최대 65,535바이트인데, 실제 링크가 한 번에
 <table>
 <thead><tr><th>클래스</th><th class="c">첫 옥텟</th><th class="c">네트워크 수</th><th class="c">네트워크당 호스트 수</th><th>비고</th></tr></thead>
 <tbody>
-<tr><th>A</th><td class="c">1 ~ 126</td><td class="c">126 (2<sup>7</sup> − 2)</td><td class="c">16,777,214 (2<sup>24</sup> − 2)</td><td>0은 "이 네트워크", 127은 루프백으로 빠진다</td></tr>
+<tr><th>A</th><td class="c">1 ~ 126</td><td class="c">126 (2<sup>7</sup> − 2)</td><td class="c">16,777,214 (2<sup>24</sup> − 2)</td><td>0은 "이 네트워크", 127은 루프백(Loopback)으로 빠진다</td></tr>
 <tr><th>B</th><td class="c">128 ~ 191</td><td class="c">16,384 (2<sup>14</sup>)</td><td class="c">65,534 (2<sup>16</sup> − 2)</td><td></td></tr>
 <tr><th>C</th><td class="c">192 ~ 223</td><td class="c">2,097,152 (2<sup>21</sup>)</td><td class="c">254 (2<sup>8</sup> − 2)</td><td></td></tr>
 <tr><th>D</th><td class="c">224 ~ 239</td><td class="c" colspan="2">멀티캐스트</td><td>224.0.0.x는 같은 링크 안 제어용(예: 224.0.0.5 OSPF)</td></tr>
@@ -565,12 +565,12 @@ IP 패킷은 길이가 최대 65,535바이트인데, 실제 링크가 한 번에
 <table>
 <thead><tr><th>주소</th><th>용도</th></tr></thead>
 <tbody>
-<tr><th>10.0.0.0/8</th><td rowspan="3"><strong>사설 IP</strong>(RFC 1918). 인터넷에서 라우팅되지 않는다. 내부망에서 자유롭게 쓰고 밖으로 나갈 때 NAT로 공인 IP로 바꾼다.<br>10.0.0.0 ~ 10.255.255.255 (A 1개) / 172.16.0.0 ~ 172.31.255.255 (B 16개) / 192.168.0.0 ~ 192.168.255.255 (C 256개)</td></tr>
+<tr><th>10.0.0.0/8</th><td rowspan="3"><strong>사설 IP</strong>(RFC 1918). 인터넷에서 라우팅되지 않는다. 내부망에서 자유롭게 쓰고 밖으로 나갈 때 NAT로 공인 IP(Public IP Address)로 바꾼다.<br>10.0.0.0 ~ 10.255.255.255 (A 1개) / 172.16.0.0 ~ 172.31.255.255 (B 16개) / 192.168.0.0 ~ 192.168.255.255 (C 256개)</td></tr>
 <tr><th>172.16.0.0/12</th></tr>
 <tr><th>192.168.0.0/16</th></tr>
 <tr><th>127.0.0.0/8</th><td>루프백. 127.0.0.1은 자기 자신. 패킷이 랜카드 밖으로 나가지 않는다.</td></tr>
-<tr><th>169.254.0.0/16</th><td>링크 로컬(APIPA). DHCP 서버를 찾지 못했을 때 운영체제가 스스로 붙이는 주소.</td></tr>
-<tr><th>0.0.0.0</th><td>"이 호스트(주소 미정)". 서버 설정에서는 "모든 인터페이스", 라우팅 테이블에서 0.0.0.0/0은 기본 경로.</td></tr>
+<tr><th>169.254.0.0/16</th><td>링크 로컬(APIPA[Automatic Private IP Addressing]). DHCP(Dynamic Host Configuration Protocol) 서버를 찾지 못했을 때 운영체제가 스스로 붙이는 주소.</td></tr>
+<tr><th>0.0.0.0</th><td>"이 호스트(주소 미정)". 서버 설정에서는 "모든 인터페이스", 라우팅 테이블(Routing Table)에서 0.0.0.0/0은 기본 경로(Default Route).</td></tr>
 <tr><th>255.255.255.255</th><td>제한된(limited) 브로드캐스트. 라우터를 넘지 않는다.</td></tr>
 <tr><th>호스트 부분 전부 1</th><td>지정(directed) 브로드캐스트. 예: 192.168.10.255는 192.168.10.0/24 전체. 스머프 공격이 이것을 악용했다(SECTION 19).</td></tr>
 <tr><th>호스트 부분 전부 0</th><td>네트워크 주소 자체. 호스트에 붙이지 않는다.</td></tr>
@@ -589,7 +589,7 @@ IP 패킷은 길이가 최대 65,535바이트인데, 실제 링크가 한 번에
 <h3>서브넷팅</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-B 클래스 하나(호스트 6만 5천 대)를 받은 대학이 이를 한 네트워크로 쓰면 브로드캐스트 하나가 6만 대에 퍼지고 관리도 안 된다. 그렇다고 학과마다 클래스를 따로 받으면 주소가 더 낭비된다. 서브넷팅은 <strong>호스트 부분의 앞 몇 비트를 빌려 네트워크 번호로 쓰는</strong> 방식이다. 바깥에서는 여전히 하나의 B 네트워크로 보이고, 안에서는 여러 작은 네트워크로 나뉜다. 어디까지가 네트워크인지는 <strong>서브넷 마스크</strong>로 표시한다. 마스크의 1인 비트가 네트워크 부분, 0인 비트가 호스트 부분이다.
+B 클래스 하나(호스트 6만 5천 대)를 받은 대학이 이를 한 네트워크로 쓰면 브로드캐스트 하나가 6만 대에 퍼지고 관리도 안 된다. 그렇다고 학과마다 클래스를 따로 받으면 주소가 더 낭비된다. 서브넷팅은 <strong>호스트 부분의 앞 몇 비트를 빌려 네트워크 번호로 쓰는</strong> 방식이다. 바깥에서는 여전히 하나의 B 네트워크로 보이고, 안에서는 여러 작은 네트워크로 나뉜다. 어디까지가 네트워크인지는 <strong>서브넷 마스크(Subnet Mask)</strong>로 표시한다. 마스크의 1인 비트가 네트워크 부분, 0인 비트가 호스트 부분이다.
 </div>
 
 <figure class="fig">
@@ -776,7 +776,7 @@ B 클래스 하나(호스트 6만 5천 대)를 받은 대학이 이를 한 네�
 
 <p>서브넷 문제는 다음 순서로 풀면 틀리지 않는다.</p>
 <ol class="steps">
-<li><strong>프리픽스 길이 n</strong>을 확인한다. /26이면 네트워크 26비트, 호스트 32 − 26 = 6비트.</li>
+<li><strong>프리픽스 길이(Prefix Length) n</strong>을 확인한다. /26이면 네트워크 26비트, 호스트 32 − 26 = 6비트.</li>
 <li><strong>마스크</strong>를 쓴다. 26 = 8+8+8+2이므로 마지막 옥텟은 앞 2비트가 1 = 128 + 64 = 192. 마스크 255.255.255.192.</li>
 <li><strong>블록 크기</strong> = 256 − 마스크의 마지막 비(非)255 옥텟 = 256 − 192 = 64. 서브넷은 0, 64, 128, 192에서 시작한다.</li>
 <li>주어진 주소가 속한 블록을 찾는다. 77은 64 ≤ 77 &lt; 128이므로 <strong>네트워크 주소 192.168.10.64</strong>.</li>
@@ -827,7 +827,7 @@ B 클래스 하나(호스트 6만 5천 대)를 받은 대학이 이를 한 네�
 <h3>CIDR와 경로 요약</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-서브넷팅은 기관 내부의 문제를 풀었지만 인터넷 전체의 두 문제는 남았다. B 클래스는 계속 고갈되고, C 클래스를 여러 개씩 나눠 주자 인터넷 백본 라우터의 라우팅 테이블이 폭증했다. 1993년의 <strong>CIDR(Classless Inter-Domain Routing)</strong>은 클래스 개념을 버리고 "주소/프리픽스 길이"로만 네트워크를 표시한다. 필요한 만큼만 주소를 나눠 줄 수 있고(예: /22 = 1,024개), 연속된 네트워크 여러 개를 라우팅 테이블 항목 하나로 묶을 수 있다(경로 요약, 슈퍼네팅). 그래도 주소의 절대 수 부족은 해결하지 못했다. 이것은 NAT와 IPv6의 몫이다.
+서브넷팅은 기관 내부의 문제를 풀었지만 인터넷 전체의 두 문제는 남았다. B 클래스는 계속 고갈되고, C 클래스를 여러 개씩 나눠 주자 인터넷 백본 라우터의 라우팅 테이블이 폭증했다. 1993년의 <strong>CIDR(Classless Inter-Domain Routing)</strong>은 클래스 개념을 버리고 "주소/프리픽스 길이"로만 네트워크를 표시한다. 필요한 만큼만 주소를 나눠 줄 수 있고(예: /22 = 1,024개), 연속된 네트워크 여러 개를 라우팅 테이블 항목 하나로 묶을 수 있다(경로 요약[Route Summarization], 슈퍼네팅). 그래도 주소의 절대 수 부족은 해결하지 못했다. 이것은 NAT와 IPv6의 몫이다.
 </div>
 
 <figure class="fig">
@@ -1045,7 +1045,7 @@ B 클래스 하나(호스트 6만 5천 대)를 받은 대학이 이를 한 네�
 <h3>NAT와 PAT</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-CIDR로도 IPv4 주소 43억 개의 한계는 바뀌지 않는다. NAT(Network Address Translation)는 내부망에 사설 IP를 쓰고, 인터넷으로 나가는 경계에서 <strong>공인 IP로 바꿔</strong> 내보낸다. 특히 포트 번호까지 바꾸는 <strong>PAT(Port Address Translation, NAPT)</strong>는 공인 IP 하나로 수백 대가 동시에 인터넷을 쓰게 해 주었다. 부수 효과로 내부 주소 구조가 밖에 드러나지 않고, 변환표에 없는 외부발 연결은 들어올 곳이 없어 일종의 방어막이 된다. 대신 종단 간 주소가 깨져 IPsec AH(IP 헤더까지 무결성 보호, SECTION 21)나 외부에서 내부로 접속하는 서비스가 어려워진다.
+CIDR로도 IPv4 주소 43억 개의 한계는 바뀌지 않는다. NAT(Network Address Translation)는 내부망에 사설 IP를 쓰고, 인터넷으로 나가는 경계에서 <strong>공인 IP로 바꿔</strong> 내보낸다. 특히 포트 번호까지 바꾸는 <strong>PAT(Port Address Translation, NAPT[Network Address Port Translation])</strong>는 공인 IP 하나로 수백 대가 동시에 인터넷을 쓰게 해 주었다. 부수 효과로 내부 주소 구조가 밖에 드러나지 않고, 변환표에 없는 외부발 연결은 들어올 곳이 없어 일종의 방어막이 된다. 대신 종단 간 주소가 깨져 IPsec AH(IP 헤더까지 무결성 보호, SECTION 21)나 외부에서 내부로 접속하는 서비스가 어려워진다.
 </div>
 
 <figure class="fig">
@@ -1101,7 +1101,7 @@ CIDR로도 IPv4 주소 43억 개의 한계는 바뀌지 않는다. NAT(Network A
 <h2 id="s5">5. IPv6 개요</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-NAT는 시간을 벌었을 뿐 주소 부족을 없애지는 못했다. 1990년대 중반 IETF는 주소를 <strong>128비트</strong>로 늘린 IPv6를 설계하면서, IPv4를 쓰며 드러난 불편도 함께 정리했다. 라우터 부담을 덜려고 헤더를 40바이트 고정 길이로 만들고 체크섬과 라우터 단편화를 뺐다. 옵션은 필요할 때만 붙이는 <strong>확장 헤더</strong>로 옮겼다. 주소 자동 설정을 기본 기능으로 넣고, IPsec을 표준 구성 요소로 정의했다(초기에는 구현 필수였으나 이후 권고로 완화). 남은 과제는 전환이다. IPv4와 직접 호환되지 않아 듀얼 스택, 터널링, 변환 기술을 함께 써야 한다.
+NAT는 시간을 벌었을 뿐 주소 부족을 없애지는 못했다. 1990년대 중반 IETF는 주소를 <strong>128비트</strong>로 늘린 IPv6를 설계하면서, IPv4를 쓰며 드러난 불편도 함께 정리했다. 라우터 부담을 덜려고 헤더를 40바이트 고정 길이로 만들고 체크섬과 라우터 단편화를 뺐다. 옵션은 필요할 때만 붙이는 <strong>확장 헤더(Extension Header)</strong>로 옮겼다. 주소 자동 설정을 기본 기능으로 넣고, IPsec을 표준 구성 요소로 정의했다(초기에는 구현 필수였으나 이후 권고로 완화). 남은 과제는 전환이다. IPv4와 직접 호환되지 않아 듀얼 스택(Dual Stack), 터널링(Tunneling), 변환 기술을 함께 써야 한다.
 </div>
 
 <figure class="fig">
@@ -1162,9 +1162,9 @@ NAT는 시간을 벌었을 뿐 주소 부족을 없애지는 못했다. 1990년�
 <tr><th>단편화</th><td>송신 호스트와 라우터</td><td><strong>송신 호스트만</strong>(단편 확장 헤더). 라우터는 ICMPv6 Packet Too Big을 보낸다. 최소 MTU 1280.</td></tr>
 <tr><th>TTL</th><td>TTL</td><td>홉 제한(Hop Limit)</td></tr>
 <tr><th>프로토콜 필드</th><td>프로토콜</td><td>다음 헤더(Next Header). 6 TCP, 17 UDP, 58 ICMPv6, 43 라우팅, 44 단편, 50 ESP, 51 AH</td></tr>
-<tr><th>주소 해석</th><td>ARP(브로드캐스트)</td><td>NDP(ICMPv6 이웃 요청·광고, 멀티캐스트)</td></tr>
-<tr><th>브로드캐스트</th><td>있음</td><td><strong>없음</strong>. 멀티캐스트와 애니캐스트로 대신한다.</td></tr>
-<tr><th>주소 설정</th><td>수동 또는 DHCP</td><td>수동, DHCPv6, 상태 비저장 자동 설정(SLAAC)</td></tr>
+<tr><th>주소 해석</th><td>ARP(브로드캐스트)</td><td>NDP(Neighbor Discovery Protocol, ICMPv6 이웃 요청·광고, 멀티캐스트)</td></tr>
+<tr><th>브로드캐스트</th><td>있음</td><td><strong>없음</strong>. 멀티캐스트와 애니캐스트(Anycast)로 대신한다.</td></tr>
+<tr><th>주소 설정</th><td>수동 또는 DHCP</td><td>수동, DHCPv6, 상태 비저장 자동 설정(SLAAC[Stateless Address Autoconfiguration])</td></tr>
 </tbody>
 </table>
 </div>
@@ -1209,7 +1209,7 @@ NAT는 시간을 벌었을 뿐 주소 부족을 없애지는 못했다. 1990년�
 <tr><th>링크 로컬</th><td>fe80::/10</td><td>같은 링크 안에서만 유효. 인터페이스마다 자동 생성된다.</td></tr>
 <tr><th>고유 로컬</th><td>fc00::/7</td><td>IPv4 사설 IP에 해당하는 내부용 주소.</td></tr>
 <tr><th>멀티캐스트</th><td>ff00::/8</td><td>그룹 전체에 전달. 브로드캐스트 역할도 맡는다(ff02::1 = 링크의 모든 노드).</td></tr>
-<tr><th>애니캐스트</th><td>(유니캐스트 대역 사용)</td><td>같은 주소를 가진 여러 노드 중 <strong>가장 가까운 하나</strong>에 전달.</td></tr>
+<tr><th>애니캐스트</th><td>(유니캐스트[Unicast] 대역 사용)</td><td>같은 주소를 가진 여러 노드 중 <strong>가장 가까운 하나</strong>에 전달.</td></tr>
 <tr><th>루프백 · 미지정</th><td>::1 · ::</td><td>IPv4의 127.0.0.1과 0.0.0.0에 해당.</td></tr>
 </tbody>
 </table>
@@ -1230,7 +1230,7 @@ NAT는 시간을 벌었을 뿐 주소 부족을 없애지는 못했다. 1990년�
 <h2 id="s6">6. TCP: 헤더, 연결 설정과 종료, 상태 전이, 윈도우</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-IP는 패킷을 잃어버리거나, 순서를 바꾸거나, 두 번 배달할 수 있다. 파일 전송이나 원격 접속처럼 한 바이트도 틀리면 안 되는 응용이 이 문제를 각자 풀게 할 수는 없었다. TCP(Transmission Control Protocol)는 IP 위에서 <strong>신뢰성 있는 바이트 스트림</strong>을 만든다. 보내는 모든 바이트에 번호(순서 번호)를 매기고, 받는 쪽은 어디까지 받았는지(확인 응답)를 알리고, 응답이 없으면 다시 보낸다. 상대가 받을 수 있는 만큼만 보내도록 윈도우로 조절하고(흐름 제어), 망이 막히면 스스로 속도를 줄인다(혼잡 제어). 이 모든 것은 양 끝이 상태를 공유해야 가능하므로 시작 전에 연결을 맺는다(3-way handshake). 대가는 지연과 상태 유지 비용이다. 그 상태 테이블이 SYN 플러딩의 표적이 되고, 예측 가능한 순서 번호는 세션 하이재킹의 단서가 된다(SECTION 19).
+IP는 패킷을 잃어버리거나, 순서를 바꾸거나, 두 번 배달할 수 있다. 파일 전송이나 원격 접속처럼 한 바이트도 틀리면 안 되는 응용이 이 문제를 각자 풀게 할 수는 없었다. TCP(Transmission Control Protocol)는 IP 위에서 <strong>신뢰성 있는 바이트 스트림</strong>을 만든다. 보내는 모든 바이트에 번호(순서 번호)를 매기고, 받는 쪽은 어디까지 받았는지(확인 응답)를 알리고, 응답이 없으면 다시 보낸다. 상대가 받을 수 있는 만큼만 보내도록 윈도우로 조절하고(흐름 제어), 망이 막히면 스스로 속도를 줄인다(혼잡 제어[Congestion Control]). 이 모든 것은 양 끝이 상태를 공유해야 가능하므로 시작 전에 연결을 맺는다(3-way handshake). 대가는 지연과 상태 유지 비용이다. 그 상태 테이블(State Table)이 SYN Flood의 표적이 되고, 예측 가능한 순서 번호는 세션 하이재킹(Session Hijacking)의 단서가 된다(SECTION 19).
 </div>
 
 <figure class="fig">
@@ -1259,7 +1259,7 @@ IP는 패킷을 잃어버리거나, 순서를 바꾸거나, 두 번 배달할 �
 <text x="380" y="120" class="t-c t-s">32비트 · 이 세그먼트 첫 데이터 바이트의 번호</text>
 <text x="52" y="155" class="t-s t-e">8</text>
 <rect x="60" y="128" width="640" height="44" rx="0" class="bx-key"/>
-<text x="380" y="148" class="t-c">확인 응답 번호(Acknowledgment Number)</text>
+<text x="380" y="148" class="t-c">확인 번호(Acknowledgment Number)</text>
 <text x="380" y="164" class="t-c t-s">32비트 · 다음에 받기를 기대하는 바이트 번호</text>
 <text x="52" y="199" class="t-s t-e">12</text>
 <rect x="60" y="172" width="80" height="44" rx="0" class="bx-plain"/>
@@ -1309,10 +1309,10 @@ IP는 패킷을 잃어버리거나, 순서를 바꾸거나, 두 번 배달할 �
 <tbody>
 <tr><th>출발지·목적지 포트</th><td class="c">16+16</td><td>응용 프로세스 식별. 0 ~ 65535.</td></tr>
 <tr><th>순서 번호(Sequence Number)</th><td class="c">32</td><td>이 세그먼트가 싣는 <strong>첫 데이터 바이트의 번호</strong>. 연결 시작 값(ISN)은 무작위로 정한다.</td></tr>
-<tr><th>확인 응답 번호(Acknowledgment Number)</th><td class="c">32</td><td><strong>다음에 받기를 기대하는 바이트 번호</strong>. 그 앞까지는 모두 받았다는 뜻(누적 확인 응답). ACK 플래그가 1일 때만 유효.</td></tr>
+<tr><th>확인 번호(Acknowledgment Number)</th><td class="c">32</td><td><strong>다음에 받기를 기대하는 바이트 번호</strong>. 그 앞까지는 모두 받았다는 뜻(누적 확인 응답). ACK(Acknowledgment) 플래그가 1일 때만 유효.</td></tr>
 <tr><th>데이터 오프셋(헤더 길이)</th><td class="c">4</td><td>4바이트 단위. 5(20바이트) ~ 15(60바이트).</td></tr>
 <tr><th>예약</th><td class="c">4</td><td>0으로 둔다.</td></tr>
-<tr><th>플래그</th><td class="c">8</td><td>CWR·ECE(혼잡 알림), URG, ACK, PSH, RST, SYN, FIN.</td></tr>
+<tr><th>플래그</th><td class="c">8</td><td>CWR·ECE(혼잡 알림), URG(Urgent), ACK, PSH(Push), RST(Reset), SYN, FIN(Finish).</td></tr>
 <tr><th>윈도우 크기</th><td class="c">16</td><td>수신 측이 지금 더 받을 수 있는 바이트 수(흐름 제어). 최대 65,535이며 윈도우 확장 옵션으로 늘린다.</td></tr>
 <tr><th>체크섬</th><td class="c">16</td><td>의사 헤더(출발지·목적지 IP, 프로토콜, 길이) + TCP 헤더 + 데이터 전체를 검사. <strong>필수</strong>.</td></tr>
 <tr><th>긴급 포인터</th><td class="c">16</td><td>URG가 1일 때 긴급 데이터의 끝 위치.</td></tr>
@@ -1356,7 +1356,7 @@ IP는 패킷을 잃어버리거나, 순서를 바꾸거나, 두 번 배달할 �
 <thead><tr><th>플래그</th><th>뜻</th></tr></thead>
 <tbody>
 <tr><th>SYN (Synchronize)</th><td>연결 설정 요청. 순서 번호 초깃값을 동기화한다.</td></tr>
-<tr><th>ACK (Acknowledgment)</th><td>확인 응답 번호가 유효함. 연결이 맺어진 뒤에는 첫 SYN을 뺀 모든 세그먼트에 켜진다.</td></tr>
+<tr><th>ACK (Acknowledgment)</th><td>확인 번호(Acknowledgment Number)가 유효함. 연결이 맺어진 뒤에는 첫 SYN을 뺀 모든 세그먼트에 켜진다.</td></tr>
 <tr><th>FIN (Finish)</th><td>더 보낼 데이터가 없다. 정상 종료 요청(한 방향씩 닫는다).</td></tr>
 <tr><th>RST (Reset)</th><td>연결을 즉시 끊는다. 존재하지 않는 연결이나 닫힌 포트로 온 세그먼트에 대한 응답.</td></tr>
 <tr><th>PSH (Push)</th><td>버퍼에 모으지 말고 응용 계층으로 바로 넘긴다.</td></tr>
@@ -1397,16 +1397,16 @@ IP는 패킷을 잃어버리거나, 순서를 바꾸거나, 두 번 배달할 �
 
 <ol class="steps">
 <li><strong>SYN</strong>: 클라이언트가 ISN 1000을 골라 <code>seq=1000</code>으로 보낸다. ACK 플래그는 꺼져 있다. 상태 CLOSED → SYN_SENT.</li>
-<li><strong>SYN+ACK</strong>: 서버는 자기 ISN 5000을 <code>seq=5000</code>에 싣고, 클라이언트의 SYN을 받았다는 뜻으로 <code>ack=1001</code>을 보낸다. 서버 상태 LISTEN → SYN_RECEIVED. 이 시점에 서버는 연결 정보를 백로그 큐에 보관한다(반쯤 열린 연결).</li>
+<li><strong>SYN+ACK</strong>: 서버는 자기 ISN 5000을 <code>seq=5000</code>에 싣고, 클라이언트의 SYN을 받았다는 뜻으로 <code>ack=1001</code>을 보낸다. 서버 상태 LISTEN → SYN_RECEIVED. 이 시점에 서버는 연결 정보를 백로그 큐(Backlog Queue)에 보관한다(반쯤 열린 연결).</li>
 <li><strong>ACK</strong>: 클라이언트가 <code>seq=1001, ack=5001</code>로 답한다. 양쪽 모두 ESTABLISHED. 이 ACK에 바로 데이터를 실어 보낼 수도 있다.</li>
 </ol>
 
-<p>3단계의 ACK가 오지 않으면 서버의 백로그 큐에 SYN_RECEIVED 상태가 쌓인다. 출발지를 위조한 SYN을 대량으로 보내 이 큐를 가득 채우는 것이 SYN 플러딩이고, 대응책인 SYN 쿠키는 큐에 저장하지 않고 상태 정보를 서버 ISN 안에 암호학적으로 넣어 두는 기법이다(SECTION 19).</p>
+<p>3단계의 ACK가 오지 않으면 서버의 백로그 큐에 SYN_RECEIVED 상태가 쌓인다. 출발지를 위조한 SYN을 대량으로 보내 이 큐를 가득 채우는 것이 SYN Flood 공격이고, 대응책인 SYN 쿠키(SYN Cookie)는 큐에 저장하지 않고 상태 정보를 서버 ISN 안에 암호학(Cryptology)적으로 넣어 두는 기법이다(SECTION 19).</p>
 
 <h3>데이터 전송과 순서 번호·확인 응답 계산</h3>
 
 <figure class="fig">
-<svg viewBox="0 0 720 356" role="img" aria-labelledby="t18-data" xmlns="http://www.w3.org/2000/svg"><title id="t18-data">데이터를 주고받으며 순서 번호와 확인 응답 번호가 늘어나는 과정</title><defs><marker id="m18-dt" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<svg viewBox="0 0 720 356" role="img" aria-labelledby="t18-data" xmlns="http://www.w3.org/2000/svg"><title id="t18-data">데이터를 주고받으며 순서 번호와 확인 번호가 늘어나는 과정</title><defs><marker id="m18-dt" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
 <rect x="100" y="10" width="160" height="30" rx="6" class="bx-plain"/><text x="180" y="30" class="t-c t-b">클라이언트</text>
 <rect x="460" y="10" width="160" height="30" rx="6" class="bx-proc"/><text x="540" y="30" class="t-c t-b">서버</text>
 <path d="M180 40 V300 M540 40 V300" class="ln-thin"/>
@@ -1424,7 +1424,7 @@ IP는 패킷을 잃어버리거나, 순서를 바꾸거나, 두 번 배달할 �
 <rect x="40" y="312" width="640" height="36" rx="6" class="bx-key"/>
 <text x="360" y="335" class="t-c">다음 seq = 내 seq + 보낸 데이터 길이 · ack = 받은 seq + 받은 데이터 길이</text>
 </svg>
-<figcaption><b>그림 18-20</b> 서버는 응답 데이터에 확인 응답을 함께 싣는다(피기배킹). 데이터가 없는 순수 ACK는 순서 번호를 늘리지 않는다.</figcaption>
+<figcaption><b>그림 18-20</b> 서버는 응답 데이터에 확인 응답을 함께 싣는다(피기배킹[Piggybacking]). 데이터가 없는 순수 ACK는 순서 번호를 늘리지 않는다.</figcaption>
 </figure>
 
 <ul>
@@ -1470,9 +1470,9 @@ TCP 연결은 양방향이다. 한쪽이 "나는 다 보냈다(FIN)"고 해도 �
 <figcaption><b>그림 18-21</b> 4-way handshake. FIN도 순서 번호 1을 쓰므로 FIN의 seq가 1401이면 그 확인 응답은 1402다.</figcaption>
 </figure>
 
-<p><strong>TIME_WAIT</strong>은 최대 세그먼트 수명(MSL)의 2배 동안 유지된다. 이유는 두 가지다. ① 마지막 ACK가 유실되면 서버가 FIN을 다시 보내는데, 그때 다시 ACK로 답해야 한다. ② 같은 주소·포트 쌍으로 곧바로 새 연결을 열면, 망에 남아 있던 이전 연결의 지연 세그먼트가 새 연결의 데이터로 섞일 수 있다. MSL은 원래 표준에서 2분이지만 구현마다 다르며, 리눅스는 TIME_WAIT를 60초로 둔다.</p>
+<p><strong>TIME_WAIT</strong>은 최대 세그먼트 수명(MSL, Maximum Segment Lifetime)의 2배 동안 유지된다. 이유는 두 가지다. ① 마지막 ACK가 유실되면 서버가 FIN을 다시 보내는데, 그때 다시 ACK로 답해야 한다. ② 같은 주소·포트 쌍으로 곧바로 새 연결을 열면, 망에 남아 있던 이전 연결의 지연 세그먼트가 새 연결의 데이터로 섞일 수 있다. MSL은 원래 표준에서 2분이지만 구현마다 다르며, 리눅스는 TIME_WAIT를 60초로 둔다.</p>
 
-<p>netstat에서 <strong>CLOSE_WAIT</strong>이 계속 쌓이면 상대는 닫았는데 <strong>우리 쪽 응용이 소켓을 닫지 않는</strong> 것이다. 프로그램 버그의 신호다. 반대로 TIME_WAIT이 많은 것은 짧은 연결을 많이 맺고 먼저 끊는 쪽(예: 프록시, 클라이언트)에서 정상적으로 나타난다.</p>
+<p>netstat에서 <strong>CLOSE_WAIT</strong>이 계속 쌓이면 상대는 닫았는데 <strong>우리 쪽 응용이 소켓(Socket)을 닫지 않는</strong> 것이다. 프로그램 버그의 신호다. 반대로 TIME_WAIT이 많은 것은 짧은 연결을 많이 맺고 먼저 끊는 쪽(예: 프록시[Proxy], 클라이언트)에서 정상적으로 나타난다.</p>
 
 <h3>TCP 상태 전이</h3>
 
@@ -1515,7 +1515,7 @@ TCP 연결은 양방향이다. 한쪽이 "나는 다 보냈다(FIN)"고 해도 �
 <tbody>
 <tr><th>LISTEN</th><td>연결 요청을 기다림</td><td>서버</td></tr>
 <tr><th>SYN_SENT</th><td>SYN을 보내고 SYN+ACK를 기다림</td><td>클라이언트</td></tr>
-<tr><th>SYN_RECEIVED</th><td>SYN을 받고 SYN+ACK를 보낸 뒤 ACK를 기다림(netstat은 SYN_RECV). 많이 쌓이면 SYN 플러딩 의심</td><td>서버</td></tr>
+<tr><th>SYN_RECEIVED</th><td>SYN을 받고 SYN+ACK를 보낸 뒤 ACK를 기다림(netstat은 SYN_RECV). 많이 쌓이면 SYN Flood 의심</td><td>서버</td></tr>
 <tr><th>ESTABLISHED</th><td>연결 수립, 데이터 교환 중</td><td>양쪽</td></tr>
 <tr><th>FIN_WAIT_1 / FIN_WAIT_2</th><td>FIN을 보내고 ACK를 기다림 / ACK는 받았고 상대 FIN을 기다림</td><td>먼저 닫는 쪽</td></tr>
 <tr><th>CLOSE_WAIT</th><td>상대 FIN을 받음. 우리 응용이 close()하기를 기다림</td><td>나중에 닫는 쪽</td></tr>
@@ -1527,7 +1527,7 @@ TCP 연결은 양방향이다. 한쪽이 "나는 다 보냈다(FIN)"고 해도 �
 </div>
 
 <h3>정상적인 포트의 응답</h3>
-<p>포트 스캔을 이해하려면 먼저 정상 응답을 알아야 한다. TCP 표준은 열린 포트와 닫힌 포트가 SYN에 다르게 답하도록 정해 두었다. 스캐너는 바로 이 차이를 읽는다(스캔 기법은 SECTION 19).</p>
+<p>포트 스캔(Port Scan)을 이해하려면 먼저 정상 응답을 알아야 한다. TCP 표준은 열린 포트와 닫힌 포트가 SYN에 다르게 답하도록 정해 두었다. 스캐너는 바로 이 차이를 읽는다(스캔 기법은 SECTION 19).</p>
 
 <figure class="fig">
 <svg viewBox="0 0 720 220" role="img" aria-labelledby="t18-port" xmlns="http://www.w3.org/2000/svg"><title id="t18-port">열린 TCP 포트, 닫힌 TCP 포트, 닫힌 UDP 포트가 보이는 정상 응답</title><defs><marker id="m18-pt" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m18-ptb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -1558,7 +1558,7 @@ TCP 연결은 양방향이다. 한쪽이 "나는 다 보냈다(FIN)"고 해도 �
 <h3>윈도우: 흐름 제어와 혼잡 제어</h3>
 
 <div class="motive"><strong>왜 필요했나</strong>
-세그먼트 하나를 보내고 ACK를 기다린 뒤 다음을 보내면(정지-대기 방식) 왕복 시간 동안 회선이 놀게 된다. 그렇다고 마구 보내면 받는 쪽 버퍼가 넘친다. <strong>슬라이딩 윈도우</strong>는 "ACK 없이 연달아 보낼 수 있는 양"을 수신 측이 알려 주게 하여 두 문제를 함께 푼다. 이후 1986년 인터넷 혼잡 붕괴를 겪으면서, 수신 측 여유뿐 아니라 망의 여유도 고려하는 <strong>혼잡 윈도우</strong>가 추가되었다. 실제로 보낼 수 있는 양은 두 윈도우 중 작은 값이다.
+세그먼트 하나를 보내고 ACK를 기다린 뒤 다음을 보내면(정지-대기 방식) 왕복 시간 동안 회선이 놀게 된다. 그렇다고 마구 보내면 받는 쪽 버퍼가 넘친다. <strong>슬라이딩 윈도우(Sliding Window)</strong>는 "ACK 없이 연달아 보낼 수 있는 양"을 수신 측이 알려 주게 하여 두 문제를 함께 푼다. 이후 1986년 인터넷 혼잡 붕괴를 겪으면서, 수신 측 여유뿐 아니라 망의 여유도 고려하는 <strong>혼잡 윈도우(cwnd, Congestion Window)</strong>가 추가되었다. 실제로 보낼 수 있는 양은 두 윈도우 중 작은 값이다.
 </div>
 
 <figure class="fig">
@@ -1586,8 +1586,8 @@ TCP 연결은 양방향이다. 한쪽이 "나는 다 보냈다(FIN)"고 해도 �
 <thead><tr><th>구분</th><th>흐름 제어(flow control)</th><th>혼잡 제어(congestion control)</th></tr></thead>
 <tbody>
 <tr><th>보호 대상</th><td>수신 호스트의 버퍼</td><td>네트워크(라우터 큐)</td></tr>
-<tr><th>윈도우</th><td>수신 윈도우(rwnd). TCP 헤더의 윈도우 필드로 수신 측이 알린다.</td><td>혼잡 윈도우(cwnd). 송신 측이 스스로 계산하며 헤더에 실리지 않는다.</td></tr>
-<tr><th>주요 기법</th><td>슬라이딩 윈도우, 윈도우 0 통보와 윈도우 탐색(probe)</td><td>느린 시작(slow start, cwnd를 지수적으로 키움) → 혼잡 회피(선형 증가) → 손실 시 감소(AIMD). 빠른 재전송(중복 ACK 3개), 빠른 회복</td></tr>
+<tr><th>윈도우</th><td>수신 윈도우(rwnd, Receive Window). TCP 헤더의 윈도우 필드로 수신 측이 알린다.</td><td>혼잡 윈도우(cwnd). 송신 측이 스스로 계산하며 헤더에 실리지 않는다.</td></tr>
+<tr><th>주요 기법</th><td>슬라이딩 윈도우, 윈도우 0 통보와 윈도우 탐색(probe)</td><td>느린 시작(slow start, cwnd를 지수적으로 키움) → 혼잡 회피(선형 증가) → 손실 시 감소(AIMD[Additive Increase Multiplicative Decrease]). 빠른 재전송(중복 ACK 3개), 빠른 회복</td></tr>
 </tbody>
 </table>
 </div>
@@ -1599,7 +1599,7 @@ TCP 연결은 양방향이다. 한쪽이 "나는 다 보냈다(FIN)"고 해도 �
 <li>TIME_WAIT은 <strong>먼저 닫은 쪽</strong>에 생긴다. 서버가 먼저 끊으면 서버에 생긴다.</li>
 <li>TCP 헤더의 윈도우는 <strong>수신</strong> 윈도우다. 혼잡 윈도우는 헤더에 없다.</li>
 <li>TCP 헤더 길이 필드(데이터 오프셋)와 IP의 IHL은 둘 다 4바이트 단위다. TCP에는 "전체 길이" 필드가 없다(세그먼트 길이는 IP 전체 길이 − IP 헤더 − TCP 헤더로 구한다).</li>
-<li>닫힌 TCP 포트는 SYN에 <strong>RST</strong>로, 닫힌 UDP 포트는 <strong>ICMP 포트 도달 불가</strong>로 답한다.</li>
+<li>닫힌 TCP 포트는 SYN에 <strong>RST</strong>로, 닫힌 UDP 포트는 <strong>ICMP 포트 도달 불가(Port Unreachable)</strong>로 답한다.</li>
 </ul>
 </div>
 
@@ -1607,7 +1607,7 @@ TCP 연결은 양방향이다. 한쪽이 "나는 다 보냈다(FIN)"고 해도 �
 <h2 id="s7">7. UDP</h2>
 
 <div class="motive"><strong>왜 따로 있나</strong>
-TCP의 신뢰성은 공짜가 아니다. 연결을 맺는 데 왕복 한 번이 들고, 잃어버린 패킷을 다시 보내느라 늦어진다. DNS 질의처럼 한 번 묻고 한 번 답하면 끝나는 통신, 음성·영상처럼 늦게 온 데이터는 쓸모가 없는 통신에는 이 비용이 오히려 해가 된다. UDP(User Datagram Protocol)는 IP에 <strong>포트 번호와 체크섬만 덧붙인</strong> 얇은 층이다. 연결도, 순서도, 재전송도 없다. 필요한 기능은 응용이 직접 만든다(QUIC처럼). 연결 확인이 없다는 점은 출발지를 위조하기 쉽다는 뜻이기도 하여, 작은 질의로 큰 응답을 끌어내는 반사·증폭 공격(DNS·NTP·SSDP 등, SECTION 19)에 쓰인다.
+TCP의 신뢰성은 공짜가 아니다. 연결을 맺는 데 왕복 한 번이 들고, 잃어버린 패킷을 다시 보내느라 늦어진다. DNS(Domain Name System) 질의처럼 한 번 묻고 한 번 답하면 끝나는 통신, 음성·영상처럼 늦게 온 데이터는 쓸모가 없는 통신에는 이 비용이 오히려 해가 된다. UDP(User Datagram Protocol)는 IP에 <strong>포트 번호와 체크섬만 덧붙인</strong> 얇은 층이다. 연결도, 순서도, 재전송도 없다. 필요한 기능은 응용이 직접 만든다(QUIC처럼). 연결 확인이 없다는 점은 출발지를 위조하기 쉽다는 뜻이기도 하여, 작은 질의로 큰 응답을 끌어내는 반사·증폭 공격(Amplification Attack, DNS·NTP[Network Time Protocol]·SSDP 등, SECTION 19)에 쓰인다.
 </div>
 
 <figure class="fig">
@@ -1651,7 +1651,7 @@ TCP의 신뢰성은 공짜가 아니다. 연결을 맺는 데 왕복 한 번이 
 <tr><th>헤더 크기</th><td>20 ~ 60바이트</td><td>8바이트 고정</td></tr>
 <tr><th>데이터 단위</th><td>바이트 스트림(경계 없음)</td><td>메시지(데이터그램 경계 유지)</td></tr>
 <tr><th>전송 방식</th><td>유니캐스트만</td><td>유니캐스트, 브로드캐스트, 멀티캐스트</td></tr>
-<tr><th>대표 응용</th><td>HTTP, FTP, SMTP, SSH, Telnet</td><td>DNS 질의, DHCP, SNMP, TFTP, NTP, syslog, 스트리밍·VoIP</td></tr>
+<tr><th>대표 응용</th><td>HTTP(HyperText Transfer Protocol), FTP, SMTP(Simple Mail Transfer Protocol), SSH(Secure Shell), Telnet</td><td>DNS 질의, DHCP, SNMP(Simple Network Management Protocol), TFTP(Trivial File Transfer Protocol), NTP, syslog, 스트리밍·VoIP</td></tr>
 </tbody>
 </table>
 </div>
@@ -1667,7 +1667,7 @@ TCP의 신뢰성은 공짜가 아니다. 연결을 맺는 데 왕복 한 번이 
 <h2 id="s8">8. ICMP</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-IP는 최선형 전달이라 패킷을 버려도 아무에게도 알리지 않는다. 그러면 송신자는 목적지가 없는지, 경로가 끊겼는지, 패킷이 너무 큰지 알 수 없다. ICMP(Internet Control Message Protocol)는 라우터와 호스트가 <strong>오류와 진단 정보를 송신자에게 돌려주는</strong> 통로다. IP 위에(프로토콜 번호 1) 실리지만 IP의 일부로 취급되는 3계층 프로토콜이다. 오류를 알릴 뿐 고치지는 않는다. 진단에 유용한 만큼 정찰(ping 스윕, OS 탐지)과 공격(스머프, ICMP 리다이렉트, 터널링)에도 쓰여, 방화벽에서 타입별로 허용 여부를 정한다.
+IP는 최선형 전달(Best Effort)이라 패킷을 버려도 아무에게도 알리지 않는다. 그러면 송신자는 목적지가 없는지, 경로가 끊겼는지, 패킷이 너무 큰지 알 수 없다. ICMP(Internet Control Message Protocol)는 라우터와 호스트가 <strong>오류와 진단 정보를 송신자에게 돌려주는</strong> 통로다. IP 위에(프로토콜 번호 1) 실리지만 IP의 일부로 취급되는 3계층 프로토콜이다. 오류를 알릴 뿐 고치지는 않는다. 진단에 유용한 만큼 정찰(ping 스윕[Ping Sweep], OS 탐지)과 공격(스머프, ICMP 리다이렉트[ICMP Redirect], 터널링)에도 쓰여, 방화벽에서 타입별로 허용 여부를 정한다.
 </div>
 
 <figure class="fig">
@@ -1711,7 +1711,7 @@ IP는 최선형 전달이라 패킷을 버려도 아무에게도 알리지 않�
 <thead><tr><th class="c">타입</th><th>이름</th><th>주요 코드</th><th>구분</th></tr></thead>
 <tbody>
 <tr><td class="c"><strong>0</strong></td><td>Echo Reply (에코 응답)</td><td>0</td><td>질의 응답</td></tr>
-<tr><td class="c"><strong>3</strong></td><td>Destination Unreachable (목적지 도달 불가)</td><td>0 네트워크 도달 불가 · 1 호스트 도달 불가 · 2 프로토콜 도달 불가 · <strong>3 포트 도달 불가</strong> · <strong>4 단편화 필요하나 DF 설정</strong> · 13 관리적으로 금지됨(필터링)</td><td>오류</td></tr>
+<tr><td class="c"><strong>3</strong></td><td>Destination Unreachable (목적지 도달 불가)</td><td>0 네트워크 도달 불가 · 1 호스트 도달 불가 · 2 프로토콜 도달 불가 · <strong>3 포트 도달 불가</strong> · <strong>4 단편화 필요(Fragmentation Needed)하나 DF 설정</strong> · 13 관리적으로 금지됨(필터링)</td><td>오류</td></tr>
 <tr><td class="c">4</td><td>Source Quench (발신 억제)</td><td>0 — 지금은 폐기된 메시지</td><td>오류</td></tr>
 <tr><td class="c"><strong>5</strong></td><td>Redirect (경로 재지정)</td><td>0 네트워크 · 1 호스트용 더 나은 게이트웨이 안내</td><td>오류</td></tr>
 <tr><td class="c"><strong>8</strong></td><td>Echo Request (에코 요청)</td><td>0</td><td>질의</td></tr>
@@ -1740,7 +1740,7 @@ rtt min/avg/max/mdev = 0.398/0.405/0.412/0.005 ms</code></pre>
 <li><code>-c 3</code>: 세 번만 보낸다(리눅스 ping은 기본으로 무한 반복, 윈도우는 기본 4번이며 횟수 옵션이 <code>-n</code>).</li>
 <li><code>56(84) bytes</code>: ICMP 데이터 56바이트. ICMP 헤더 8을 더하면 64, IP 헤더 20을 더하면 84바이트 패킷이다. 응답 줄의 <code>64 bytes</code>는 ICMP 메시지 크기다.</li>
 <li><code>icmp_seq</code>: ICMP 헤더의 순서 번호. 빠진 번호가 있으면 그 요청이나 응답이 손실된 것이다.</li>
-<li><code>ttl=64</code>: 응답 패킷의 TTL. 같은 LAN이라 줄지 않았고, 초깃값 64를 쓰는 리눅스류 장비로 추정된다.</li>
+<li><code>ttl=64</code>: 응답 패킷의 TTL. 같은 LAN(Local Area Network)이라 줄지 않았고, 초깃값 64를 쓰는 리눅스류 장비로 추정된다.</li>
 <li><code>time</code>: 왕복 시간(RTT). 마지막 줄은 최소/평균/최대/표준편차.</li>
 </ul>
 
@@ -1932,7 +1932,7 @@ Interface: 192.168.0.10 --- 0x4
 <thead><tr><th>프로토콜</th><th>묻는 것 → 얻는 것</th><th>설명</th></tr></thead>
 <tbody>
 <tr><th>ARP</th><td>IP → MAC</td><td>요청은 브로드캐스트, 응답은 유니캐스트. opcode 1·2.</td></tr>
-<tr><th>RARP</th><td>MAC → IP</td><td>디스크가 없는 단말이 부팅할 때 자기 IP를 서버에 묻던 방식. opcode 3·4. 같은 LAN에 RARP 서버가 있어야 하고 IP 외 정보(마스크, 게이트웨이)를 줄 수 없어 BOOTP를 거쳐 <strong>DHCP</strong>로 대체되었다.</td></tr>
+<tr><th>RARP</th><td>MAC → IP</td><td>디스크가 없는 단말이 부팅할 때 자기 IP를 서버에 묻던 방식. opcode 3·4. 같은 LAN에 RARP(Reverse Address Resolution Protocol) 서버가 있어야 하고 IP 외 정보(마스크, 게이트웨이)를 줄 수 없어 BOOTP를 거쳐 <strong>DHCP</strong>로 대체되었다.</td></tr>
 <tr><th>GARP(Gratuitous ARP)</th><td>자기 IP → 자기 MAC 알림</td><td>묻는 사람 없이 자기 IP에 대한 ARP를 브로드캐스트한다. IP 충돌 확인, 이중화 장비 전환 시 다른 장치의 캐시 갱신에 쓴다. 공격자도 같은 방식으로 캐시를 오염시킨다.</td></tr>
 <tr><th>프록시 ARP</th><td>남의 IP → 라우터 MAC</td><td>라우터가 다른 네트워크에 있는 호스트 대신 자기 MAC으로 답한다. 게이트웨이 설정이 없는 호스트도 통신할 수 있게 한다.</td></tr>
 </tbody>
@@ -1941,7 +1941,7 @@ Interface: 192.168.0.10 --- 0x4
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
-<li>ARP 요청은 <strong>브로드캐스트</strong>, 응답은 <strong>유니캐스트</strong>다. 둘 다 브로드캐스트라는 보기는 틀리다(GARP는 예외적으로 브로드캐스트로 알린다).</li>
+<li>ARP 요청은 <strong>브로드캐스트</strong>, 응답은 <strong>유니캐스트</strong>다. 둘 다 브로드캐스트라는 보기는 틀리다(GARP[Gratuitous ARP]는 예외적으로 브로드캐스트로 알린다).</li>
 <li>ARP는 IP 헤더 없이 이더넷 프레임(타입 0x0806)에 직접 실린다. 그래서 <strong>라우터를 넘지 못한다.</strong> 같은 브로드캐스트 도메인 안에서만 동작한다.</li>
 <li>RARP는 MAC으로 IP를 얻는다. "IP로 MAC을 얻는다"고 바꿔 놓은 보기에 주의한다.</li>
 <li>ARP에는 인증이 없고, 많은 구현이 요청하지 않은 응답도 받아들인다. 이것이 ARP 스푸핑의 근본 원인이다.</li>
@@ -1952,7 +1952,7 @@ Interface: 192.168.0.10 --- 0x4
 <h2 id="s10">10. 라우팅과 라우팅 프로토콜</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-라우터는 패킷을 받을 때마다 "어느 인터페이스로, 어느 다음 라우터에게 넘길지"를 라우팅 테이블에서 찾는다. 네트워크가 작을 때는 관리자가 표를 직접 입력했다(정적 라우팅). 망이 커지고 링크가 수시로 끊기자 사람이 따라갈 수 없었다. <strong>라우터끼리 경로 정보를 주고받아 표를 스스로 만들고 고치는</strong> 동적 라우팅 프로토콜이 나왔다. 초기의 거리 벡터 방식(RIP)은 단순했지만 장애 소식이 늦게 퍼지고 경로가 무한히 늘어나는 문제가 있었다. 이를 해결하려고 전체 지도를 공유하는 링크 상태 방식(OSPF)이, 기관(AS) 사이의 정책을 표현하려고 BGP가 나왔다. 그러나 라우팅 프로토콜끼리 주고받는 정보를 믿는 구조라 인증이 없으면 거짓 경로 광고로 트래픽을 빼돌릴 수 있다(BGP 하이재킹).
+라우터는 패킷을 받을 때마다 "어느 인터페이스로, 어느 다음 라우터에게 넘길지"를 라우팅 테이블에서 찾는다. 네트워크가 작을 때는 관리자가 표를 직접 입력했다(정적 라우팅[Static Routing]). 망이 커지고 링크가 수시로 끊기자 사람이 따라갈 수 없었다. <strong>라우터끼리 경로 정보를 주고받아 표를 스스로 만들고 고치는</strong> 동적 라우팅(Dynamic Routing) 프로토콜이 나왔다. 초기의 거리 벡터(Distance Vector) 방식(RIP[Routing Information Protocol])은 단순했지만 장애 소식이 늦게 퍼지고 경로가 무한히 늘어나는 문제가 있었다. 이를 해결하려고 전체 지도를 공유하는 링크 상태(Link State) 방식(OSPF)이, 자율 시스템(AS, Autonomous System) 사이의 정책을 표현하려고 BGP(Border Gateway Protocol)가 나왔다. 그러나 라우팅 프로토콜끼리 주고받는 정보를 믿는 구조라 인증이 없으면 거짓 경로 광고로 트래픽을 빼돌릴 수 있다(BGP 하이재킹).
 </div>
 
 <figure class="fig">
@@ -2042,14 +2042,14 @@ Interface: 192.168.0.10 --- 0x4
 <tbody>
 <tr><th>RIP v1</th><td>거리 벡터</td><td>UDP 520, 브로드캐스트</td><td>홉 수. <strong>최대 15, 16 = 도달 불가</strong>. 30초 주기 갱신. 클래스풀(마스크 미전송), 인증 없음.</td></tr>
 <tr><th>RIP v2</th><td>거리 벡터</td><td>UDP 520, 멀티캐스트 224.0.0.9</td><td>마스크 전송(VLSM·CIDR 지원), 인증 지원.</td></tr>
-<tr><th>OSPF</th><td>링크 상태</td><td>IP 프로토콜 89, 멀티캐스트 224.0.0.5/6</td><td>대역폭 기반 비용. 다익스트라 SPF. 영역(area)으로 계층화(백본 area 0). 빠른 수렴, VLSM, 인증 지원.</td></tr>
+<tr><th>OSPF</th><td>링크 상태</td><td>IP 프로토콜 89, 멀티캐스트 224.0.0.5/6</td><td>대역폭 기반 비용. 다익스트라 SPF(Shortest Path First). 영역(area)으로 계층화(백본 area 0). 빠른 수렴, VLSM, 인증 지원.</td></tr>
 <tr><th>EIGRP</th><td>하이브리드(개선된 거리 벡터)</td><td>IP 프로토콜 88</td><td>대역폭·지연 등 복합 메트릭, DUAL 알고리즘. 시스코가 개발.</td></tr>
 <tr><th>BGP</th><td>경로 벡터</td><td><strong>TCP 179</strong></td><td>AS 사이 라우팅. 경로 속성(AS_PATH 등)과 정책으로 결정. 인터넷 백본의 표준.</td></tr>
 </tbody>
 </table>
 </div>
 
-<p>거리 벡터의 <strong>무한 카운트(count to infinity)</strong> 문제는 링크가 끊겼을 때 이웃끼리 서로 낡은 경로를 주고받으며 홉 수를 1씩 키워 가는 현상이다. 대책은 다음과 같다. <strong>최대 홉 제한</strong>(RIP은 16을 무한대로 본다), <strong>스플릿 호라이즌</strong>(배운 인터페이스로는 그 경로를 다시 광고하지 않음), <strong>포이즌 리버스</strong>(배운 쪽으로 거리 16을 광고해 확실히 끊음), <strong>홀드다운 타이머</strong>(끊긴 경로에 대한 새 정보를 잠시 무시), <strong>트리거 업데이트</strong>(주기를 기다리지 않고 즉시 알림).</p>
+<p>거리 벡터의 <strong>무한 카운트(count to infinity)</strong> 문제는 링크가 끊겼을 때 이웃끼리 서로 낡은 경로를 주고받으며 홉 수를 1씩 키워 가는 현상이다. 대책은 다음과 같다. <strong>최대 홉 제한</strong>(RIP은 16을 무한대로 본다), <strong>스플릿 호라이즌</strong>(Split Horizon, 배운 인터페이스로는 그 경로를 다시 광고하지 않음), <strong>포이즌 리버스</strong>(Poison Reverse, 배운 쪽으로 거리 16을 광고해 확실히 끊음), <strong>홀드다운 타이머</strong>(Holddown Timer, 끊긴 경로에 대한 새 정보를 잠시 무시), <strong>트리거 업데이트</strong>(Triggered Update, 주기를 기다리지 않고 즉시 알림).</p>
 
 <pre><code>$ route -n
 Kernel IP routing table
@@ -2103,31 +2103,31 @@ IP 주소는 호스트까지만 데려다준다. 한 서버에서 웹·메일·S
 <table>
 <thead><tr><th class="c">포트</th><th class="c">전송</th><th>서비스</th><th class="c">포트</th><th class="c">전송</th><th>서비스</th></tr></thead>
 <tbody>
-<tr><td class="c">20 / 21</td><td class="c">TCP</td><td>FTP 데이터 / 제어</td><td class="c">161 / 162</td><td class="c">UDP</td><td>SNMP 요청 / 트랩</td></tr>
-<tr><td class="c">22</td><td class="c">TCP</td><td>SSH, SFTP, SCP</td><td class="c">179</td><td class="c">TCP</td><td>BGP</td></tr>
-<tr><td class="c">23</td><td class="c">TCP</td><td>Telnet</td><td class="c">389</td><td class="c">TCP</td><td>LDAP</td></tr>
-<tr><td class="c">25</td><td class="c">TCP</td><td>SMTP</td><td class="c">443</td><td class="c">TCP</td><td>HTTPS</td></tr>
-<tr><td class="c">53</td><td class="c">UDP/TCP</td><td>DNS</td><td class="c">445</td><td class="c">TCP</td><td>SMB(윈도우 파일 공유)</td></tr>
+<tr><td class="c">20 / 21</td><td class="c">TCP</td><td>FTP 데이터 / 제어</td><td class="c">161 / 162</td><td class="c">UDP</td><td>SNMP 요청 / 트랩(Trap)</td></tr>
+<tr><td class="c">22</td><td class="c">TCP</td><td>SSH, SFTP(SSH File Transfer Protocol), SCP</td><td class="c">179</td><td class="c">TCP</td><td>BGP</td></tr>
+<tr><td class="c">23</td><td class="c">TCP</td><td>Telnet</td><td class="c">389</td><td class="c">TCP</td><td>LDAP(Lightweight Directory Access Protocol)</td></tr>
+<tr><td class="c">25</td><td class="c">TCP</td><td>SMTP</td><td class="c">443</td><td class="c">TCP</td><td>HTTPS(HTTP over TLS)</td></tr>
+<tr><td class="c">53</td><td class="c">UDP/TCP</td><td>DNS</td><td class="c">445</td><td class="c">TCP</td><td>SMB(Server Message Block, 윈도우 파일 공유)</td></tr>
 <tr><td class="c">67 / 68</td><td class="c">UDP</td><td>DHCP 서버 / 클라이언트</td><td class="c">465 / 587</td><td class="c">TCP</td><td>SMTPS / 메일 제출(submission)</td></tr>
 <tr><td class="c">69</td><td class="c">UDP</td><td>TFTP</td><td class="c">514</td><td class="c">UDP</td><td>syslog (TCP 514는 rsh)</td></tr>
 <tr><td class="c">80</td><td class="c">TCP</td><td>HTTP</td><td class="c">520</td><td class="c">UDP</td><td>RIP</td></tr>
 <tr><td class="c">88</td><td class="c">UDP/TCP</td><td>Kerberos</td><td class="c">636</td><td class="c">TCP</td><td>LDAPS</td></tr>
-<tr><td class="c">110</td><td class="c">TCP</td><td>POP3</td><td class="c">993 / 995</td><td class="c">TCP</td><td>IMAPS / POP3S</td></tr>
+<tr><td class="c">110</td><td class="c">TCP</td><td>POP3(Post Office Protocol version 3)</td><td class="c">993 / 995</td><td class="c">TCP</td><td>IMAPS / POP3S</td></tr>
 <tr><td class="c">123</td><td class="c">UDP</td><td>NTP</td><td class="c">1433</td><td class="c">TCP</td><td>MS-SQL</td></tr>
 <tr><td class="c">137 ~ 139</td><td class="c">UDP/TCP</td><td>NetBIOS 이름(137)·데이터그램(138)·세션(139)</td><td class="c">1521</td><td class="c">TCP</td><td>Oracle 리스너</td></tr>
-<tr><td class="c">143</td><td class="c">TCP</td><td>IMAP</td><td class="c">3306</td><td class="c">TCP</td><td>MySQL</td></tr>
-<tr><td class="c">512 / 513</td><td class="c">TCP</td><td>rexec / rlogin</td><td class="c">3389</td><td class="c">TCP</td><td>RDP(원격 데스크톱)</td></tr>
+<tr><td class="c">143</td><td class="c">TCP</td><td>IMAP(Internet Message Access Protocol)</td><td class="c">3306</td><td class="c">TCP</td><td>MySQL</td></tr>
+<tr><td class="c">512 / 513</td><td class="c">TCP</td><td>rexec / rlogin</td><td class="c">3389</td><td class="c">TCP</td><td>RDP(Remote Desktop Protocol, 원격 데스크톱)</td></tr>
 </tbody>
 </table>
 </div>
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
-<li>FTP는 <strong>21이 제어, 20이 데이터</strong>(능동 모드)다. 수동 모드에서는 데이터 연결에 서버가 알려 준 임시 포트를 쓴다.</li>
-<li>SNMP 에이전트 질의는 161, 에이전트가 관리자에게 보내는 <strong>트랩은 162</strong>다.</li>
+<li>FTP는 <strong>21이 제어, 20이 데이터</strong>(능동 모드[Active Mode])다. 수동 모드(Passive Mode)에서는 데이터 연결(Data Connection)에 서버가 알려 준 임시 포트를 쓴다.</li>
+<li>SNMP 에이전트(Agent) 질의는 161, 에이전트가 관리자에게 보내는 <strong>트랩은 162</strong>다.</li>
 <li>DHCP는 서버 67, 클라이언트 68. TFTP는 UDP 69로 인증이 없다.</li>
-<li>514는 UDP면 syslog, TCP면 rsh다. r-계열(512·513·514)은 평문·주소 기반 신뢰라 비활성화 대상이다.</li>
-<li>Telnet(23)·FTP(21)·POP3(110)·IMAP(143)·HTTP(80)는 평문이다. 암호화 대체는 SSH(22), SFTP·FTPS, POP3S(995), IMAPS(993), HTTPS(443).</li>
+<li>514는 UDP면 syslog, TCP면 rsh다. r-계열(512·513·514)은 평문(Plaintext)·주소 기반 신뢰라 비활성화 대상이다.</li>
+<li>Telnet(23)·FTP(21)·POP3(110)·IMAP(143)·HTTP(80)는 평문이다. 암호화 대체는 SSH(22), SFTP·FTPS(FTP over SSL[Secure Sockets Layer]/TLS), POP3S(995), IMAPS(993), HTTPS(443).</li>
 </ul>
 </div>
 
@@ -2151,7 +2151,7 @@ tcp6       0      0 :::80                   :::*                    LISTEN      
 <li>1행: <code>0.0.0.0:22 LISTEN</code> — 모든 인터페이스의 22번에서 sshd가 접속을 기다린다. 외부에 열려 있다.</li>
 <li>2행: <code>127.0.0.1:3306</code> — MySQL이 루프백에서만 기다린다. 외부에서 접속할 수 없으므로 안전한 설정이다.</li>
 <li>3행: 192.168.0.10이 임시 포트 51514에서 이 서버 22번에 SSH로 접속해 있다.</li>
-<li>4행: <code>SYN_RECV</code> — SYN을 받고 SYN+ACK를 보냈으나 ACK를 아직 못 받았다. 이런 줄이 서로 다른 출발지로 수백 개 쌓이면 SYN 플러딩을 의심한다.</li>
+<li>4행: <code>SYN_RECV</code> — SYN을 받고 SYN+ACK를 보냈으나 ACK를 아직 못 받았다. 이런 줄이 서로 다른 출발지로 수백 개 쌓이면 SYN Flood를 의심한다.</li>
 <li>5행: 이 서버가 외부 443에 접속했다가 <strong>먼저</strong> 끊었다(TIME_WAIT).</li>
 <li>6행: <code>:::80</code> — IPv6 모든 주소의 80번. 리눅스 기본 설정에서는 IPv4 접속도 함께 받는다.</li>
 <li><code>Recv-Q</code>·<code>Send-Q</code>: 응용이 아직 읽지 않은 / 상대가 아직 ACK하지 않은 바이트 수. 계속 크면 처리 지연의 신호다.</li>
@@ -2264,7 +2264,7 @@ eth0: flags=4419&lt;UP,BROADCAST,RUNNING,PROMISC,MULTICAST&gt;  mtu 1500
         ether 08:00:27:aa:bb:01  txqueuelen 1000  (Ethernet)</code></pre>
 
 <ul>
-<li><code>PROMISC</code>: 무차별 모드. 자기 MAC이 아닌 프레임도 받아들인다. 스니퍼(tcpdump 등)가 돌고 있다는 신호다. 평소에는 <code>flags=4163&lt;UP,BROADCAST,RUNNING,MULTICAST&gt;</code>이다.</li>
+<li><code>PROMISC</code>: 무차별 모드. 자기 MAC이 아닌 프레임도 받아들인다. 스니퍼(Sniffer, tcpdump 등)가 돌고 있다는 신호다. 평소에는 <code>flags=4163&lt;UP,BROADCAST,RUNNING,MULTICAST&gt;</code>이다.</li>
 <li><code>mtu 1500</code>, <code>inet</code>(IPv4 주소·마스크·브로드캐스트), <code>inet6 fe80::…</code>(링크 로컬 IPv6), <code>ether</code>(MAC 주소).</li>
 <li>최신 리눅스에서는 <code>ip addr</code>, <code>ip link</code>가 같은 일을 한다. 윈도우는 <code>ipconfig /all</code>.</li>
 </ul>
@@ -2272,7 +2272,7 @@ eth0: flags=4419&lt;UP,BROADCAST,RUNNING,PROMISC,MULTICAST&gt;  mtu 1500
 <div class="tip"><strong>실무 요령 — 패킷 출력을 읽는 순서</strong>
 <ul>
 <li>① 누가 누구에게(출발지 &gt; 목적지, 포트로 서비스 추정) → ② 무슨 플래그(S, S., ., P., F., R) → ③ seq·ack 관계 → ④ 길이와 내용.</li>
-<li>같은 출발지에서 여러 목적지 포트로 <code>[S]</code>만 이어지면 스캔, 서로 다른 출발지에서 <code>[S]</code>만 대량이면 SYN 플러딩, 같은 IP에 대해 서로 다른 MAC의 ARP Reply가 오가면 ARP 스푸핑을 의심한다(SECTION 19).</li>
+<li>같은 출발지에서 여러 목적지 포트로 <code>[S]</code>만 이어지면 스캔, 서로 다른 출발지에서 <code>[S]</code>만 대량이면 SYN Flood, 같은 IP에 대해 서로 다른 MAC의 ARP Reply가 오가면 ARP 스푸핑을 의심한다(SECTION 19).</li>
 </ul>
 </div>
 

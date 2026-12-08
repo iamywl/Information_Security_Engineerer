@@ -10,7 +10,7 @@
 
 <p class="book-head">2권 개념+문제집 · PART 02 암호학 · SECTION 05</p>
 <h1>해시함수와 응용</h1>
-<p class="lead">암호화가 "남이 읽지 못하게" 하는 기술이라면 해시함수는 "바뀌지 않았음을 확인하는" 기술이다. 이 장에서는 일방향 해시함수가 갖춰야 할 세 가지 성질과 생일 공격, 두 가지 내부 구조(Merkle–Damgård, 스펀지)를 먼저 잡고, MD5에서 SHA-3까지 알고리즘의 제원과 교체 이유를 정리한다. 이어서 해시만으로는 막을 수 없는 위조를 공유 키로 막는 메시지 인증 코드(MAC)를 HMAC·CMAC 중심으로 살피고, MAC이 끝내 풀지 못하는 부인방지 문제를 짚어 다음 장의 전자서명으로 넘어간다. 출력 길이와 블록 크기, 약한·강한 충돌 내성의 구분, 해시·MAC·전자서명이 제공하는 서비스의 차이는 그대로 시험의 정답이 된다.</p>
+<p class="lead">암호화(Encryption)가 "남이 읽지 못하게" 하는 기술이라면 해시함수(Hash Function)는 "바뀌지 않았음을 확인하는" 기술이다. 이 장에서는 일방향 해시함수가 갖춰야 할 세 가지 성질과 생일 공격(Birthday Attack), 두 가지 내부 구조(Merkle–Damgård, 스펀지)를 먼저 잡고, MD5(Message-Digest Algorithm 5)에서 SHA-3(Secure Hash Algorithm 3)까지 알고리즘의 제원과 교체 이유를 정리한다. 이어서 해시만으로는 막을 수 없는 위조를 공유 키로 막는 메시지 인증 코드(MAC, Message Authentication Code)를 HMAC(Keyed-Hash Message Authentication Code)·CMAC(Cipher-based MAC) 중심으로 살피고, MAC이 끝내 풀지 못하는 부인방지(Non-repudiation, 부인 봉쇄) 문제를 짚어 다음 장의 전자서명(Digital Signature, 디지털 서명)으로 넘어간다. 출력 길이와 블록 크기, 약한·강한 충돌 내성의 구분, 해시·MAC·전자서명이 제공하는 서비스의 차이는 그대로 시험의 정답이 된다.</p>
 
 <nav class="toc">
 <strong>이 장의 순서</strong>
@@ -33,7 +33,7 @@
 <h2 id="s1">1. 일방향 해시함수란</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-대칭키든 공개키든 암호화는 "남이 읽지 못하게" 하는 기술이다. 그런데 파일을 내려받았을 때 알고 싶은 것은 "누가 읽었는가"가 아니라 "한 글자라도 바뀌지 않았는가"다. 원본 전체를 따로 보관해 놓고 대조하면 되지만, 4GB 파일을 지키려고 4GB 사본을 안전한 곳에 또 둘 수는 없다. 그래서 큰 데이터를 <strong>짧은 고정 길이 값 하나로 대표</strong>시키고 그 값만 안전하게 보관·전달하는 방법이 필요했다. 이것이 일방향 해시함수다. 오류 검출용 체크섬이나 CRC도 짧은 값을 만들지만, 일부러 같은 값이 나오게 조작하는 공격자를 막도록 설계된 것은 아니다.
+대칭키(Symmetric Key)든 공개키(Public Key)든 암호화는 "남이 읽지 못하게" 하는 기술이다. 그런데 파일을 내려받았을 때 알고 싶은 것은 "누가 읽었는가"가 아니라 "한 글자라도 바뀌지 않았는가"다. 원본 전체를 따로 보관해 놓고 대조하면 되지만, 4GB 파일을 지키려고 4GB 사본을 안전한 곳에 또 둘 수는 없다. 그래서 큰 데이터를 <strong>짧은 고정 길이 값 하나로 대표</strong>시키고 그 값만 안전하게 보관·전달하는 방법이 필요했다. 이것이 일방향 해시함수다. 오류 검출용 체크섬(Checksum)이나 CRC(Cyclic Redundancy Check)도 짧은 값을 만들지만, 일부러 같은 값이 나오게 조작하는 공격자를 막도록 설계된 것은 아니다.
 </div>
 <figure class="fig">
 <svg viewBox="0 0 720 280" role="img" aria-labelledby="f1t" xmlns="http://www.w3.org/2000/svg"><title id="f1t">임의 길이 입력을 고정 길이 출력으로</title><defs><marker id="ah1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -73,7 +73,7 @@
 <figcaption><b>그림 5-1</b> 일방향 해시함수는 어떤 길이의 입력이든 정해진 길이의 해시값으로 바꾼다. 값은 SHA-256의 실제 결과다(가운데 생략).</figcaption>
 </figure>
 
-<p>일방향 해시함수(one-way hash function)는 임의 길이의 메시지를 받아 <strong>고정 길이의 해시값</strong>을 내는 함수다. 해시값은 메시지 다이제스트(message digest), 지문(fingerprint), 해시 코드라고도 부른다. 암호화와 달리 <strong>키가 없고</strong>, 해시값에서 원문으로 돌아가는 복호화 과정도 없다.</p>
+<p>일방향 해시함수(one-way hash function)는 임의 길이의 메시지를 받아 <strong>고정 길이의 해시값</strong>을 내는 함수다. 해시값은 메시지 다이제스트(message digest), 지문(fingerprint), 해시 코드라고도 부른다. 암호화와 달리 <strong>키가 없고</strong>, 해시값에서 원문으로 돌아가는 복호화(Decryption) 과정도 없다.</p>
 
 <table>
 <thead><tr><th>성질</th><th>뜻</th></tr></thead>
@@ -87,9 +87,9 @@
 </tbody>
 </table>
 
-<h3>눈사태 효과</h3>
+<h3>쇄도 효과</h3>
 <figure class="fig">
-<svg viewBox="0 0 720 240" role="img" aria-labelledby="f2t" xmlns="http://www.w3.org/2000/svg"><title id="f2t">눈사태 효과</title><defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<svg viewBox="0 0 720 240" role="img" aria-labelledby="f2t" xmlns="http://www.w3.org/2000/svg"><title id="f2t">쇄도 효과</title><defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
 <text x="95" y="24" class="t-c t-b">입력</text>
 <text x="540" y="24" class="t-c t-b">SHA-256 출력 (256비트)</text>
 <rect x="20" y="40" width="150" height="44" rx="6" class="bx-plain"/>
@@ -113,10 +113,10 @@
 <text x="540" y="114" class="t-c t-bad">256비트 중 128비트가 달라짐 (50%)</text>
 <text x="360" y="226" class="t-c t-s">입력은 글자 하나의 1비트만 다르다('1'과 '9'). 출력은 절반가량이 뒤집혀 전혀 닮지 않는다.</text>
 </svg>
-<figcaption><b>그림 5-2</b> 눈사태 효과(avalanche effect). 입력이 1비트만 달라도 출력은 절반가량의 비트가 바뀐다. 두 해시값은 실제 SHA-256 결과이며 256비트 중 128비트가 다르다.</figcaption>
+<figcaption><b>그림 5-2</b> 쇄도 효과(Avalanche Effect, 눈사태 효과). 입력이 1비트만 달라도 출력은 절반가량의 비트가 바뀐다. 두 해시값은 실제 SHA-256 결과이며 256비트 중 128비트가 다르다.</figcaption>
 </figure>
 
-<p>좋은 해시함수는 입력의 작은 변화가 출력 전체로 퍼진다. 출력만 보고는 두 입력이 비슷했는지 알 수 없고, 원하는 출력에 조금씩 다가가는 식의 탐색도 할 수 없다. 블록 암호에서 배운 <strong>확산</strong>이 해시함수에도 똑같이 요구되는 것이다.</p>
+<p>좋은 해시함수는 입력의 작은 변화가 출력 전체로 퍼진다. 출력만 보고는 두 입력이 비슷했는지 알 수 없고, 원하는 출력에 조금씩 다가가는 식의 탐색도 할 수 없다. 블록 암호(Block Cipher)에서 배운 <strong>확산</strong>(Diffusion)이 해시함수에도 똑같이 요구되는 것이다.</p>
 
 <h3>무결성 검증 흐름</h3>
 <figure class="fig">
@@ -173,13 +173,13 @@ PS&gt; Get-FileHash msg.txt -Algorithm SHA256  # PowerShell</code></pre>
 <ul>
 <li><code>sha256sum 파일</code>: "해시값, 공백 두 칸, 파일명" 형식으로 출력한다. <code>md5sum</code>, <code>sha1sum</code>, <code>sha512sum</code>도 사용법이 같다.</li>
 <li><code>-c</code>(check): 해시값 목록 파일을 읽어 각 파일을 다시 계산하고 <code>OK</code> 또는 <code>FAILED</code>를 표시한다.</li>
-<li><code>certutil -hashfile 파일 알고리즘</code>: 윈도우 기본 도구다. 알고리즘을 생략하면 SHA-1로 계산한다.</li>
+<li><code>certutil -hashfile 파일 알고리즘</code>: 윈도우 기본 도구다. 알고리즘을 생략하면 SHA-1(Secure Hash Algorithm 1)로 계산한다.</li>
 </ul>
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
 <li>해시함수는 <strong>키를 쓰지 않는다.</strong> "해시함수의 키 길이"를 묻는 선지는 틀린 말이다. 키를 쓰는 것은 MAC이다.</li>
-<li>해시는 <strong>암호화가 아니다.</strong> 복호화가 없으므로 기밀성을 제공한다고 말하지 않는다. 제공하는 서비스는 무결성이다.</li>
+<li>해시는 <strong>암호화가 아니다.</strong> 복호화가 없으므로 기밀성(Confidentiality)을 제공한다고 말하지 않는다. 제공하는 서비스는 무결성이다.</li>
 <li>"해시값이 같으면 원문도 같다"는 수학적으로 참이 아니다. 입력은 무한하고 출력은 유한하므로 <strong>충돌은 반드시 존재한다.</strong> 안전한 해시란 충돌이 없는 것이 아니라 충돌을 <strong>찾기 어려운</strong> 것이다.</li>
 <li>그림 5-3에서 해시값까지 같은 경로로 받으면 소용없다. 공격자가 파일과 해시값을 함께 바꾸면 되기 때문이다(7절).</li>
 </ul>
@@ -287,8 +287,8 @@ PS&gt; Get-FileHash msg.txt -Algorithm SHA256  # PowerShell</code></pre>
 <ul>
 <li><strong>약한 충돌 내성 = 제2 역상 저항성, 강한 충돌 내성 = 충돌 저항성.</strong> 이름과 정의를 서로 바꿔 낸다. 판별 기준은 "메시지 하나가 <strong>주어졌는가</strong>"다. 주어졌으면 약한 쪽, 둘 다 공격자가 고르면 강한 쪽이다.</li>
 <li>공격이 쉬운 쪽이 "강한" 충돌 내성이다. 강하다는 말은 공격이 강하다는 뜻이 아니라 요구 조건이 강하다는 뜻이다.</li>
-<li>전수 조사 비용은 역상·제2 역상이 2<sup>n</sup>, 충돌이 2<sup>n/2</sup>이다. 충돌만 절반 비트인 이유가 다음 절의 생일 역설이다.</li>
-<li>MD5·SHA-1에서 깨진 것은 <strong>충돌 저항성</strong>이다. "MD5 해시값에서 원문을 계산해 낼 수 있게 되었다"는 틀린 설명이다(짧은 패스워드가 뚫리는 것은 사전·레인보 테이블 때문이지 역상 공격이 아니다).</li>
+<li>전수 조사(Brute-force Attack, 무차별 대입 공격) 비용은 역상·제2 역상이 2<sup>n</sup>, 충돌이 2<sup>n/2</sup>이다. 충돌만 절반 비트인 이유가 다음 절의 생일 역설(Birthday Paradox)이다.</li>
+<li>MD5·SHA-1에서 깨진 것은 <strong>충돌 저항성</strong>이다. "MD5 해시값에서 원문을 계산해 낼 수 있게 되었다"는 틀린 설명이다(짧은 패스워드가 뚫리는 것은 사전·레인보 테이블—Rainbow Table, 레인보우 테이블— 때문이지 역상 공격이 아니다).</li>
 </ul>
 </div>
 
@@ -454,7 +454,7 @@ n비트 해시값의 경우의 수는 2<sup>n</sup>이다. 그러면 충돌을 �
 <ul>
 <li>충돌은 <strong>반으로 접는다</strong>: n비트 해시 → 충돌 2<sup>n/2</sup>. 160비트면 2<sup>80</sup>, 256비트면 2<sup>128</sup>.</li>
 <li>생일 공격 = <strong>충돌 저항성(강한 충돌 내성)</strong>에 대한 공격. 제2 역상(약한 충돌 내성)에는 생일 공격의 이득이 없어 2<sup>n</sup>이 그대로 든다.</li>
-<li>같은 강도의 대칭키와 맞추려면 해시 출력은 키 길이의 <strong>두 배</strong>: AES-128 ↔ SHA-256, AES-256 ↔ SHA-512.</li>
+<li>같은 강도의 대칭키와 맞추려면 해시 출력은 키 길이의 <strong>두 배</strong>: AES(Advanced Encryption Standard)-128 ↔ SHA-256, AES-256 ↔ SHA-512.</li>
 </ul>
 </div>
 
@@ -464,7 +464,7 @@ n비트 해시값의 경우의 수는 2<sup>n</sup>이다. 그러면 충돌을 �
 <h3>Merkle–Damgård 반복 구조</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-"임의 길이 입력"을 한 번에 처리하는 함수를 직접 설계하고 안전성을 따지기는 어렵다. 그래서 <strong>고정 길이 입력만 받는 작은 압축 함수</strong> f를 하나 잘 만들고, 메시지를 블록으로 잘라 f를 반복 적용하는 방법을 쓴다. 머클(Merkle)과 담고르(Damgård)는 "압축 함수 f가 충돌 저항성을 가지면 전체 해시함수도 충돌 저항성을 가진다"는 것을 각각 증명했다. 설계 문제가 압축 함수 하나로 줄어든 것이다. MD5, SHA-1, SHA-2, RIPEMD-160, HAS-160이 모두 이 구조다.
+"임의 길이 입력"을 한 번에 처리하는 함수를 직접 설계하고 안전성을 따지기는 어렵다. 그래서 <strong>고정 길이 입력만 받는 작은 압축 함수</strong> f를 하나 잘 만들고, 메시지를 블록으로 잘라 f를 반복 적용하는 방법을 쓴다. 머클(Merkle)과 담고르(Damgård)는 "압축 함수 f가 충돌 저항성을 가지면 전체 해시함수도 충돌 저항성을 가진다"는 것을 각각 증명했다. 설계 문제가 압축 함수 하나로 줄어든 것이다. MD5, SHA-1, SHA-2(Secure Hash Algorithm 2), RIPEMD-160(RACE Integrity Primitives Evaluation Message Digest 160), HAS-160(Hash Algorithm Standard 160)이 모두 이 구조다.
 </div>
 <figure class="fig">
 <svg viewBox="0 0 720 294" role="img" aria-labelledby="f10t" xmlns="http://www.w3.org/2000/svg"><title id="f10t">Merkle–Damgård 패딩과 길이 덧붙이기</title><defs></defs>
@@ -498,7 +498,7 @@ n비트 해시값의 경우의 수는 2<sup>n</sup>이다. 그러면 충돌을 �
 <text x="360" y="260" class="t-c t-s">1비트와 길이 칸 64비트가 들어갈 자리가 없으면 블록이 하나 더 생긴다.</text>
 <text x="360" y="280" class="t-c t-s">규칙: (메시지 + 1 + 0…0)의 길이를 512로 나눈 나머지가 448이 되게 맞춘 뒤 길이 64비트를 붙인다.</text>
 </svg>
-<figcaption><b>그림 5-10</b> 패딩의 실제 모습(블록 512비트, 길이 칸 64비트인 MD5·SHA-1·SHA-256 기준). 1비트 하나를 붙이고 0으로 채운 뒤 원래 메시지의 비트 길이를 적는다.</figcaption>
+<figcaption><b>그림 5-10</b> 패딩(Padding)의 실제 모습(블록 512비트, 길이 칸 64비트인 MD5·SHA-1·SHA-256 기준). 1비트 하나를 붙이고 0으로 채운 뒤 원래 메시지의 비트 길이를 적는다.</figcaption>
 </figure>
 
 <p>패딩은 메시지 길이가 블록 크기의 배수가 되도록 맞추는 과정이다. 순서는 ① 비트 1 하나, ② 필요한 만큼의 비트 0, ③ <strong>원래 메시지의 길이</strong>(비트 단위)다. 길이를 끝에 적는 것을 <strong>길이 덧붙이기</strong>(MD 강화, Merkle–Damgård strengthening)라고 한다. 길이가 다른 두 메시지가 패딩 뒤에 같은 블록 열이 되는 일을 막아 충돌 저항성 증명이 성립하게 해 준다. 메시지가 마침 블록 크기의 배수여도 패딩은 <strong>반드시</strong> 붙인다.</p>
@@ -538,7 +538,7 @@ n비트 해시값의 경우의 수는 2<sup>n</sup>이다. 그러면 충돌을 �
 <text x="667.5" y="197" class="t-c">H(M)</text>
 <text x="360" y="240" class="t-c t-s">CV = 연쇄 변수. 앞 블록의 결과가 다음 압축 함수의 입력이 된다. 마지막 블록(M3)에 패딩과 길이가 들어 있다.</text>
 </svg>
-<figcaption><b>그림 5-11</b> 압축 함수 f를 블록 수만큼 반복한다. 처음에는 알고리즘이 정한 고정 초깃값 IV를 쓴다.</figcaption>
+<figcaption><b>그림 5-11</b> 압축 함수 f를 블록 수만큼 반복한다. 처음에는 알고리즘이 정한 고정 초깃값 IV(Initialization Vector)를 쓴다.</figcaption>
 </figure>
 
 <table>
@@ -546,7 +546,7 @@ n비트 해시값의 경우의 수는 2<sup>n</sup>이다. 그러면 충돌을 �
 <tbody>
 <tr><th>패딩</th><td>메시지 끝을 1 0 0 … 0으로 채워 블록 크기에 맞춘다.</td></tr>
 <tr><th>길이 덧붙이기</th><td>마지막 블록 끝에 원래 메시지의 비트 길이를 넣는다(MD5·SHA-1·SHA-256은 64비트 칸, SHA-384·SHA-512는 128비트 칸).</td></tr>
-<tr><th>초깃값 IV</th><td>첫 압축 함수에 넣는 연쇄 변수의 시작값. 알고리즘 표준에 적힌 <strong>공개된 고정 상수</strong>다(운용 모드의 IV와 달리 매번 바꾸지 않는다).</td></tr>
+<tr><th>초깃값 IV</th><td>첫 압축 함수에 넣는 연쇄 변수(Chaining Variable)의 시작값. 알고리즘 표준에 적힌 <strong>공개된 고정 상수</strong>다(운용 모드—Mode of Operation—의 IV와 달리 매번 바꾸지 않는다).</td></tr>
 <tr><th>압축 함수 f</th><td>연쇄 변수(n비트)와 메시지 블록(b비트)을 받아 새 연쇄 변수(n비트)를 낸다. b &gt; n이므로 "압축"이다.</td></tr>
 <tr><th>연쇄 변수 CV</th><td>블록 사이에 넘겨주는 중간 결과(chaining variable). 마지막 CV가 그대로 해시값이 된다.</td></tr>
 </tbody>
@@ -575,12 +575,12 @@ n비트 해시값의 경우의 수는 2<sup>n</sup>이다. 그러면 충돌을 �
 <figcaption><b>그림 5-12</b> 압축 함수의 전형적인 형태(Davies–Meyer). 단순화한 그림이다. MD5·SHA-1·SHA-2는 ⊕ 자리에 워드 단위 덧셈(2<sup>32</sup> 또는 2<sup>64</sup>으로 나눈 나머지)을 쓴다.</figcaption>
 </figure>
 
-<p>압축 함수의 속은 블록 암호와 비슷하다. 연쇄 변수를 "평문", 메시지 블록을 "키"처럼 넣고 라운드를 반복한다. 블록 암호는 키를 알면 복호화되므로 그대로는 일방향이 아니다. 그래서 마지막에 <strong>처리 전의 연쇄 변수를 다시 더해</strong> 되돌릴 수 없게 만든다.</p>
+<p>압축 함수의 속은 블록 암호와 비슷하다. 연쇄 변수를 "평문", 메시지 블록을 "키"처럼 넣고 라운드(Round)를 반복한다. 블록 암호는 키를 알면 복호화되므로 그대로는 일방향이 아니다. 그래서 마지막에 <strong>처리 전의 연쇄 변수를 다시 더해</strong> 되돌릴 수 없게 만든다.</p>
 
 <h3>길이 확장 공격</h3>
 
 <div class="motive"><strong>무엇이 문제였나</strong>
-Merkle–Damgård 구조는 <strong>해시값이 곧 마지막 내부 상태</strong>다. 해시값을 아는 사람은 거기서부터 계산을 "이어서" 할 수 있다. 평소에는 문제가 아니지만, 비밀값을 메시지 앞에 붙여 H(비밀값 ‖ 메시지)를 인증 태그로 쓰는 순진한 설계에서는 치명적이다. 이 약점이 HMAC의 이중 해시 구조(8절)와 스펀지 구조가 나온 이유 가운데 하나다.
+Merkle–Damgård 구조(Merkle-Damgård Construction, MD 구조)는 <strong>해시값이 곧 마지막 내부 상태</strong>(Internal State)다. 해시값을 아는 사람은 거기서부터 계산을 "이어서" 할 수 있다. 평소에는 문제가 아니지만, 비밀값을 메시지 앞에 붙여 H(비밀값 ‖ 메시지)를 인증 태그(Authentication Tag)로 쓰는 순진한 설계에서는 치명적이다. 이 약점이 HMAC의 이중 해시 구조(8절)와 스펀지 구조(Sponge Construction)가 나온 이유 가운데 하나다.
 </div>
 <figure class="fig">
 <svg viewBox="0 0 720 332" role="img" aria-labelledby="f13t" xmlns="http://www.w3.org/2000/svg"><title id="f13t">길이 확장 공격</title><defs><marker id="ah13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ahb13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -689,7 +689,7 @@ Merkle–Damgård 구조는 <strong>해시값이 곧 마지막 내부 상태</st
 <text x="590" y="232" class="t-c t-b">짜내기: r 부분을 출력</text>
 <text x="360" y="254" class="t-c t-s">초기 상태는 모두 0. c 부분에는 입력도 출력도 직접 닿지 않아 내부 상태 일부가 끝까지 숨겨진다.</text>
 </svg>
-<figcaption><b>그림 5-14</b> 스펀지 구조(sponge construction). 흡수 단계에서 메시지 블록을 빨아들이고, 짜내기 단계에서 출력을 필요한 만큼 뽑아낸다.</figcaption>
+<figcaption><b>그림 5-14</b> 스펀지 구조(sponge construction). 흡수 단계(Absorbing)에서 메시지 블록을 빨아들이고, 짜내기 단계(Squeezing)에서 출력을 필요한 만큼 뽑아낸다.</figcaption>
 </figure>
 
 <table>
@@ -697,7 +697,7 @@ Merkle–Damgård 구조는 <strong>해시값이 곧 마지막 내부 상태</st
 <tbody>
 <tr><th>반복하는 부품</th><td>압축 함수 f (입력 두 개 → 출력 하나)</td><td>순열 함수 f (상태 전체를 섞는 고정 폭 치환·전치)</td></tr>
 <tr><th>내부 상태</th><td>해시값과 같은 크기(연쇄 변수)</td><td>r + c비트. 해시값보다 크다.</td></tr>
-<tr><th>출력</th><td>마지막 연쇄 변수 전체</td><td>상태의 r 부분만. 길이를 늘릴 수 있다(XOF).</td></tr>
+<tr><th>출력</th><td>마지막 연쇄 변수 전체</td><td>상태의 r 부분만. 길이를 늘릴 수 있다(XOF, Extendable-Output Function).</td></tr>
 <tr><th>길이 확장 공격</th><td>취약</td><td>안전</td></tr>
 <tr><th>대표</th><td>MD5, SHA-1, SHA-2, RIPEMD-160, HAS-160</td><td>SHA-3(Keccak), SHAKE128/256</td></tr>
 </tbody>
@@ -707,7 +707,7 @@ Merkle–Damgård 구조는 <strong>해시값이 곧 마지막 내부 상태</st
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
-<li>해시함수의 IV는 <strong>고정된 공개 상수</strong>다. CBC 모드의 IV처럼 매번 새로 뽑는 값이 아니다.</li>
+<li>해시함수의 IV는 <strong>고정된 공개 상수</strong>다. CBC(Cipher Block Chaining) 모드의 IV처럼 매번 새로 뽑는 값이 아니다.</li>
 <li>패딩에 넣는 길이는 "패딩된 길이"가 아니라 <strong>원래 메시지의 길이</strong>다.</li>
 <li>SHA-3는 Merkle–Damgård 구조가 아니다. "SHA-2와 SHA-3는 같은 구조에 출력 길이만 다르다"는 틀린 설명이다.</li>
 <li>스펀지의 두 단계는 <strong>흡수(absorbing) → 짜내기(squeezing)</strong> 순서다. 안전성을 정하는 것은 r이 아니라 <strong>c</strong>다.</li>
@@ -718,7 +718,7 @@ Merkle–Damgård 구조는 <strong>해시값이 곧 마지막 내부 상태</st
 <h2 id="s5">5. 해시 알고리즘</h2>
 
 <div class="motive"><strong>왜 여러 알고리즘이 생겼나</strong>
-해시 알고리즘의 역사는 "충돌이 발견되면 더 긴 출력, 더 복잡한 라운드로 갈아탄다"의 반복이다. MD4가 깨져 MD5가 나왔고, 128비트가 짧아 160비트 SHA-1이 표준이 되었으며, SHA-1에 대한 공격이 나오자 SHA-2로 옮겨 갔다. 계보가 같은 알고리즘이 연달아 무너지자 구조가 전혀 다른 SHA-3를 공모로 뽑았다. 한편 미국 표준에만 의존하지 않으려고 유럽(RIPEMD-160, Whirlpool)과 한국(HAS-160, LSH)이 자체 알고리즘을 만들었다.
+해시 알고리즘의 역사는 "충돌이 발견되면 더 긴 출력, 더 복잡한 라운드로 갈아탄다"의 반복이다. MD4가 깨져 MD5가 나왔고, 128비트가 짧아 160비트 SHA-1이 표준이 되었으며, SHA-1에 대한 공격이 나오자 SHA-2로 옮겨 갔다. 계보가 같은 알고리즘이 연달아 무너지자 구조가 전혀 다른 SHA-3를 공모로 뽑았다. 한편 미국 표준에만 의존하지 않으려고 유럽(RIPEMD-160, Whirlpool)과 한국(HAS-160, LSH: Lightweight Secure Hash)이 자체 알고리즘을 만들었다.
 </div>
 <figure class="fig">
 <svg viewBox="0 0 720 304" role="img" aria-labelledby="f15t" xmlns="http://www.w3.org/2000/svg"><title id="f15t">해시 알고리즘의 계보</title><defs><marker id="ah15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ahd15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -771,7 +771,7 @@ Merkle–Damgård 구조는 <strong>해시값이 곧 마지막 내부 상태</st
 
 <h3>MD4와 MD5</h3>
 <p>MD(Message Digest) 계열은 RSA의 공동 발명자 리베스트(Rivest)가 만들었다. MD4(1990)는 32비트 연산만으로 빠르게 동작하도록 설계한 128비트 해시이고, MD5(1991, RFC 1321)는 MD4의 안전성을 보강한 후속작이다. 둘 다 512비트 블록을 처리해 <strong>128비트</strong> 해시값을 낸다. MD5는 4라운드에 라운드마다 16단계, 모두 64단계를 거친다.</p>
-<p>2004년 왕샤오윈(Xiaoyun Wang) 연구진이 MD5의 충돌 쌍을 실제로 제시했고, 지금은 일반 PC에서 몇 초 안에 충돌을 만든다. 2008년에는 MD5 충돌로 <strong>위조 인증 기관(CA) 인증서</strong>를 만든 실험이 공개되었고, 2012년에 발견된 악성코드 Flame은 MD5 충돌로 위조한 코드 서명 인증서를 사용했다. MD5는 전자서명·인증서·무결성 보증 용도로 써서는 안 된다.</p>
+<p>2004년 왕샤오윈(Xiaoyun Wang) 연구진이 MD5의 충돌 쌍을 실제로 제시했고, 지금은 일반 PC에서 몇 초 안에 충돌을 만든다. 2008년에는 MD5 충돌로 <strong>위조 인증기관(CA, Certification Authority) 인증서</strong>를 만든 실험이 공개되었고, 2012년에 발견된 악성코드(Malware) Flame은 MD5 충돌로 위조한 코드 서명(Code Signing) 인증서를 사용했다. MD5는 전자서명·인증서·무결성 보증 용도로 써서는 안 된다.</p>
 
 <h3>SHA-1</h3>
 <p>SHA(Secure Hash Algorithm)는 미국 NIST가 FIPS 180으로 제정한 표준 해시다. 1993년의 첫 판(SHA-0)에서 약점이 발견되어 1995년에 고친 것이 SHA-1이다. 512비트 블록, <strong>160비트</strong> 출력, 80단계이며, 최대 메시지 길이는 2<sup>64</sup>비트 미만이다. 2005년에 2<sup>80</sup>보다 적은 계산으로 충돌을 찾는 이론적 공격이 발표되었고, 2017년에는 해시값이 같은 PDF 파일 두 개가 실제로 공개되었다(SHAttered). 인증서와 전자서명에서는 이미 퇴출되었다.</p>
@@ -779,7 +779,7 @@ Merkle–Damgård 구조는 <strong>해시값이 곧 마지막 내부 상태</st
 <h3>SHA-2 계열</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-SHA-1의 160비트는 충돌 강도가 80비트에 그친다. AES가 128·192·256비트 키를 쓰기 시작하자 그에 맞는 강도의 해시가 필요했다. 충돌 강도는 출력의 절반이므로 해시 출력은 256·384·512비트가 되어야 한다. 2002년 FIPS 180-2로 SHA-256·384·512가 나왔고 SHA-224가 뒤에 추가되었다. 구조는 SHA-1과 같은 Merkle–Damgård지만 출력이 길고 라운드 함수가 훨씬 복잡해 SHA-1에 쓰인 공격이 통하지 않는다.
+SHA-1의 160비트는 충돌 강도가 80비트에 그친다. AES(Advanced Encryption Standard)가 128·192·256비트 키를 쓰기 시작하자 그에 맞는 강도의 해시가 필요했다. 충돌 강도는 출력의 절반이므로 해시 출력은 256·384·512비트가 되어야 한다. 2002년 FIPS 180-2로 SHA-256·384·512가 나왔고 SHA-224가 뒤에 추가되었다. 구조는 SHA-1과 같은 Merkle–Damgård지만 출력이 길고 라운드 함수가 훨씬 복잡해 SHA-1에 쓰인 공격이 통하지 않는다.
 </div>
 <figure class="fig">
 <svg viewBox="0 0 720 286" role="img" aria-labelledby="f16t" xmlns="http://www.w3.org/2000/svg"><title id="f16t">SHA-2 계열의 두 갈래</title><defs><marker id="ah16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -939,8 +939,8 @@ SHA-1의 160비트는 충돌 강도가 80비트에 그친다. AES가 128·192·2
 <thead><tr><th>알고리즘</th><th>배경과 특징</th></tr></thead>
 <tbody>
 <tr><th>RIPEMD-160</th><td>유럽의 RIPE 프로젝트에서 나온 RIPEMD를 1996년에 보강한 160비트 해시. 512비트 블록을 <strong>서로 다른 두 줄(병렬 라인)</strong>로 동시에 처리한 뒤 합친다(각 80단계). 128비트였던 원래 RIPEMD는 충돌이 발견되었다. 비트코인 주소 생성에 쓰인다.</td></tr>
-<tr><th>HAS-160</th><td><strong>국산</strong> 160비트 해시. 1998년 한국정보통신기술협회(TTA) 표준으로 제정되었고, 국산 전자서명 알고리즘 <strong>KCDSA</strong>와 함께 쓰도록 만들었다. 512비트 블록, 80단계로 SHA-1과 제원이 비슷하다.</td></tr>
-<tr><th>LSH</th><td><strong>국산</strong> 해시함수. 2014년 국가보안기술연구소가 개발했다. 워드 크기에 따라 LSH-256(블록 1024비트)과 LSH-512(블록 2048비트)로 나뉘고 출력은 224·256·384·512비트다. 덧셈·회전·XOR만 쓰는 ARX 연산으로 소프트웨어 속도가 빠르다. 국내 암호모듈 검증(KCMVP) 대상 알고리즘이다.</td></tr>
+<tr><th>HAS-160</th><td><strong>국산</strong> 160비트 해시. 1998년 한국정보통신기술협회(TTA) 표준으로 제정되었고, 국산 전자서명 알고리즘 <strong>KCDSA</strong>(Korean Certificate-based Digital Signature Algorithm)와 함께 쓰도록 만들었다. 512비트 블록, 80단계로 SHA-1과 제원이 비슷하다.</td></tr>
+<tr><th>LSH</th><td><strong>국산</strong> 해시함수. 2014년 국가보안기술연구소가 개발했다. 워드 크기에 따라 LSH-256(블록 1024비트)과 LSH-512(블록 2048비트)로 나뉘고 출력은 224·256·384·512비트다. 덧셈·회전·XOR만 쓰는 ARX(Addition-Rotation-XOR) 연산으로 소프트웨어 속도가 빠르다. 국내 암호모듈 검증(KCMVP, Korea Cryptographic Module Validation Program) 대상 알고리즘이다.</td></tr>
 <tr><th>Whirlpool</th><td>레이먼(Rijmen)과 바헤투(Barreto)가 2000년에 발표한 <strong>512비트</strong> 해시. AES와 닮은 전용 블록 암호를 압축 함수로 쓴다(블록 512비트, 10라운드). 유럽 NESSIE 프로젝트가 선정했고 ISO/IEC 10118-3에 수록되었다.</td></tr>
 <tr><th>Tiger</th><td>64비트 프로세서에서 빠르도록 설계한 192비트 해시.</td></tr>
 </tbody>
@@ -972,7 +972,7 @@ SHA-1의 160비트는 충돌 강도가 80비트에 그친다. AES가 128·192·2
 <li>SHA-384의 블록 크기는 <strong>1024비트</strong>, SHA-224의 블록 크기는 <strong>512비트</strong>다. 출력 길이로 블록 크기를 추측하면 틀린다. 기준은 "출력이 256 이하면 512, 넘으면 1024"다.</li>
 <li>MD5·SHA-1·SHA-256의 블록 크기가 모두 512비트라고 해서 출력 길이도 같은 것은 아니다. 블록 크기와 출력 길이는 별개의 값이다.</li>
 <li>SHA-3는 SHA-2가 깨져서 나온 것이 아니다. SHA-2는 지금도 안전하며 둘을 함께 쓴다.</li>
-<li>국산 해시는 <strong>HAS-160과 LSH</strong>다. SEED·ARIA·HIGHT·LEA는 국산 <strong>블록 암호</strong>이고, KCDSA는 국산 <strong>전자서명</strong>이다. 선지에 섞어 낸다.</li>
+<li>국산 해시는 <strong>HAS-160과 LSH</strong>다. SEED·ARIA·HIGHT·LEA(Lightweight Encryption Algorithm)는 국산 <strong>블록 암호</strong>이고, KCDSA는 국산 <strong>전자서명</strong>이다. 선지에 섞어 낸다.</li>
 <li>Whirlpool은 해시함수다. 이름이 비슷한 블록 암호가 아니며 출력이 512비트로 길다.</li>
 </ul>
 </div>
@@ -1003,7 +1003,7 @@ SHA-1의 160비트는 충돌 강도가 80비트에 그친다. AES가 128·192·2
 <text x="120.0" y="121" class="t-c">패스워드 저장</text>
 <text x="120.0" y="139" class="t-c">원문 대신 해시값 보관</text>
 <rect x="500" y="100" width="200" height="50" rx="6" class="bx-plain"/>
-<text x="600.0" y="121" class="t-c">의사 난수 · 키 유도</text>
+<text x="600.0" y="121" class="t-c">의사난수 · 키 유도</text>
 <text x="600.0" y="139" class="t-c">예측할 수 없는 값 생성</text>
 <path d="M270 125 L220 125" class="ln" marker-end="url(#ah20)"/>
 <path d="M450 125 L500 125" class="ln" marker-end="url(#ah20)"/>
@@ -1020,12 +1020,12 @@ SHA-1의 160비트는 충돌 강도가 80비트에 그친다. AES가 128·192·2
 </figure>
 
 <h3>무결성 점검</h3>
-<p>1절의 파일 검증이 대표적이다. 시스템 관리에서는 <strong>Tripwire</strong> 같은 파일 무결성 점검 도구가 같은 원리를 쓴다. 깨끗한 상태에서 주요 시스템 파일의 해시값을 데이터베이스로 만들어 두고, 주기적으로 다시 계산해 달라진 파일을 찾아낸다. 침입자가 바꿔 놓은 실행 파일이나 설정 파일이 여기서 드러난다. 디지털 포렌식에서 증거 이미지의 해시값을 수집 시점에 기록해 두는 것도 "수집 후 변경되지 않았음"을 보이기 위해서다.</p>
+<p>1절의 파일 검증이 대표적이다. 시스템 관리에서는 <strong>Tripwire</strong> 같은 파일 무결성 점검 도구(Integrity Checker)가 같은 원리를 쓴다. 깨끗한 상태에서 주요 시스템 파일의 해시값을 데이터베이스로 만들어 두고, 주기적으로 다시 계산해 달라진 파일을 찾아낸다. 침입자가 바꿔 놓은 실행 파일이나 설정 파일이 여기서 드러난다. 디지털 포렌식(Digital Forensics)에서 증거 이미지의 해시값을 수집 시점에 기록해 두는 것도 "수집 후 변경되지 않았음"을 보이기 위해서다.</p>
 
 <h3>패스워드 저장</h3>
 
 <div class="motive"><strong>왜 해시로 저장하나</strong>
-패스워드를 평문으로 저장하면 DB가 유출되는 순간 모든 계정이 넘어간다. 암호화해서 저장해도 복호화 키가 서버에 함께 있으므로 같이 털린다. 서버가 로그인을 처리하는 데는 패스워드 원문이 필요 없고 "입력한 값이 가입 때의 값과 같은가"만 알면 된다. 그래서 되돌릴 수 없는 해시값만 저장한다. 그런데 사람이 고르는 패스워드는 가짓수가 적어서, 공격자가 흔한 패스워드의 해시값을 미리 계산해 두면 해시만으로는 막지 못한다. 이 구멍을 메우는 것이 솔트와 키 스트레칭이다.
+패스워드를 평문으로 저장하면 DB가 유출되는 순간 모든 계정이 넘어간다. 암호화해서 저장해도 복호화 키가 서버에 함께 있으므로 같이 털린다. 서버가 로그인을 처리하는 데는 패스워드 원문이 필요 없고 "입력한 값이 가입 때의 값과 같은가"만 알면 된다. 그래서 되돌릴 수 없는 해시값만 저장한다. 그런데 사람이 고르는 패스워드는 가짓수가 적어서, 공격자가 흔한 패스워드의 해시값을 미리 계산해 두면 해시만으로는 막지 못한다. 이 구멍을 메우는 것이 솔트(Salt, 소금)와 키 스트레칭(Key Stretching)이다.
 </div>
 <figure class="fig">
 <svg viewBox="0 0 720 316" role="img" aria-labelledby="f21t" xmlns="http://www.w3.org/2000/svg"><title id="f21t">패스워드의 저장과 검증</title><defs><marker id="ah21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -1161,7 +1161,7 @@ SHA-1의 160비트는 충돌 강도가 80비트에 그친다. AES가 128·192·2
 <tbody>
 <tr><th>전수 조사(무차별 대입)</th><td>가능한 모든 문자 조합을 해시해 비교한다.</td><td>긴 패스워드, 키 스트레칭, 로그인 시도 횟수 제한</td></tr>
 <tr><th>사전 공격</th><td>자주 쓰는 단어·유출된 패스워드 목록을 해시해 비교한다.</td><td>복잡도 정책, 솔트, 키 스트레칭</td></tr>
-<tr><th>레인보 테이블</th><td>미리 계산해 압축 저장한 표에서 해시값을 역으로 찾는다. 시간–메모리 절충(TMTO) 기법이다.</td><td><strong>솔트</strong>(표를 솔트마다 새로 만들어야 하므로 무력화)</td></tr>
+<tr><th>레인보 테이블</th><td>미리 계산해 압축 저장한 표에서 해시값을 역으로 찾는다. 시간–메모리 절충(TMTO, Time-Memory Trade-Off) 기법이다.</td><td><strong>솔트</strong>(표를 솔트마다 새로 만들어야 하므로 무력화)</td></tr>
 </tbody>
 </table>
 
@@ -1205,10 +1205,10 @@ SHA-1의 160비트는 충돌 강도가 80비트에 그친다. AES가 128·192·2
 <table>
 <thead><tr><th>함수</th><th>특징</th></tr></thead>
 <tbody>
-<tr><th>PBKDF2</th><td>PKCS #5(RFC 8018)의 패스워드 기반 키 유도 함수. 의사 난수 함수(보통 HMAC)를 <strong>반복 횟수 c</strong>만큼 되풀이한다. 입력은 패스워드, 솔트, 반복 횟수, 출력 길이.</td></tr>
-<tr><th>bcrypt</th><td>블록 암호 Blowfish의 키 스케줄을 이용한다. <strong>비용 인자</strong>(cost)가 1 늘면 계산량이 2배가 된다. 솔트를 자체 포함한다.</td></tr>
+<tr><th>PBKDF2</th><td>PKCS(Public-Key Cryptography Standards) #5(RFC 8018)의 패스워드 기반 키 유도 함수(KDF, Key Derivation Function). 의사난수 함수(보통 HMAC)를 <strong>반복 횟수 c</strong>(Iteration Count)만큼 되풀이한다. 입력은 패스워드, 솔트, 반복 횟수, 출력 길이.</td></tr>
+<tr><th>bcrypt</th><td>블록 암호 Blowfish의 키 스케줄(Key Schedule)을 이용한다. <strong>비용 인자</strong>(Cost Factor)가 1 늘면 계산량이 2배가 된다. 솔트를 자체 포함한다.</td></tr>
 <tr><th>scrypt</th><td>계산뿐 아니라 <strong>메모리</strong>도 많이 쓰게 해 GPU·전용 칩 공격의 이점을 줄인다.</td></tr>
-<tr><th>Argon2</th><td>2015년 패스워드 해싱 공모(PHC) 우승작. 시간·메모리·병렬도를 조절한다.</td></tr>
+<tr><th>Argon2</th><td>2015년 패스워드 해싱 공모(PHC, Password Hashing Competition) 우승작. 시간·메모리·병렬도를 조절한다.</td></tr>
 </tbody>
 </table>
 
@@ -1278,9 +1278,9 @@ SHA-1의 160비트는 충돌 강도가 80비트에 그친다. AES가 128·192·2
 
 <p>공개키 연산은 느리고 한 번에 처리할 수 있는 입력 길이도 키 길이로 제한된다. 긴 문서를 통째로 서명하는 대신 해시값에 서명하면 빠르고 서명 길이도 일정하다. 이 구조에서는 "해시값이 같으면 서명도 같다"가 성립하므로, 해시의 <strong>충돌 저항성</strong>이 무너지면 서명을 다른 문서에 옮겨 붙일 수 있다(그림 5-8). MD5·SHA-1이 인증서에서 퇴출된 이유다.</p>
 
-<h3>의사 난수 생성과 키 유도</h3>
+<h3>의사난수 생성과 키 유도</h3>
 <figure class="fig">
-<svg viewBox="0 0 720 202" role="img" aria-labelledby="f26t" xmlns="http://www.w3.org/2000/svg"><title id="f26t">해시로 만드는 의사 난수</title><defs><marker id="ah26" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<svg viewBox="0 0 720 202" role="img" aria-labelledby="f26t" xmlns="http://www.w3.org/2000/svg"><title id="f26t">해시로 만드는 의사난수</title><defs><marker id="ah26" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
 <rect x="20" y="76" width="120" height="40" rx="6" class="bx-key"/>
 <text x="80.0" y="101" class="t-c">시드 (비밀)</text>
 <path d="M140 96 L190 44" class="ln" marker-end="url(#ah26)"/>
@@ -1312,10 +1312,10 @@ SHA-1의 160비트는 충돌 강도가 80비트에 그친다. AES가 128·192·2
 <text x="605.0" y="149" class="t-c">난수 블록 3</text>
 <text x="360" y="190" class="t-c t-s">출력을 아무리 모아도 시드를 거꾸로 구할 수 없고(일방향성), 다음 출력도 예측할 수 없다.</text>
 </svg>
-<figcaption><b>그림 5-26</b> 해시 기반 의사 난수 생성의 개념. 비밀 시드에 카운터를 붙여 해시한다(단순화).</figcaption>
+<figcaption><b>그림 5-26</b> 해시 기반 의사난수 생성의 개념. 비밀 시드에 카운터를 붙여 해시한다(단순화).</figcaption>
 </figure>
 
-<p>해시의 출력은 입력을 모르면 예측할 수 없고 출력에서 입력을 거꾸로 구할 수도 없다. 이 성질로 의사 난수 생성기(PRNG)를 만든다. 같은 원리로 하나의 비밀값에서 용도별 키 여러 개를 뽑아내는 것이 <strong>키 유도 함수</strong>(KDF)다. TLS가 마스터 비밀에서 암호화 키와 MAC 키를 만들 때, 패스워드에서 암호화 키를 만들 때(PBKDF2) 쓴다.</p>
+<p>해시의 출력은 입력을 모르면 예측할 수 없고 출력에서 입력을 거꾸로 구할 수도 없다. 이 성질로 의사난수 생성기(PRNG, Pseudorandom Number Generator)를 만든다. 같은 원리로 하나의 비밀값에서 용도별 키 여러 개를 뽑아내는 것이 <strong>키 유도 함수</strong>(KDF)다. TLS(Transport Layer Security)가 마스터 비밀에서 암호화 키와 MAC 키를 만들 때, 패스워드에서 암호화 키를 만들 때(PBKDF2[Password-Based Key Derivation Function 2]) 쓴다.</p>
 
 <h3>블록체인의 연결</h3>
 <figure class="fig">
@@ -1356,7 +1356,7 @@ SHA-1의 160비트는 충돌 강도가 80비트에 그친다. AES가 128·192·2
 <figcaption><b>그림 5-27</b> 각 블록은 앞 블록의 해시값을 품는다. 블록 해시 = SHA-256(이전 해시 ‖ 거래)로 계산한 실제 값의 앞 32비트를 적었다(블록 구조는 단순화).</figcaption>
 </figure>
 
-<p>블록체인은 각 블록에 <strong>바로 앞 블록의 해시값</strong>을 넣어 사슬로 엮는다. 중간의 한 블록을 고치면 그 블록의 해시값이 달라지고, 다음 블록에 적힌 값과 어긋나며, 이 어긋남이 끝까지 이어진다. 블록 안의 많은 거래는 <strong>머클 트리</strong>(해시 트리)로 묶어 루트 해시 하나로 대표한다. 작업 증명(PoW)은 "해시값이 정해진 값보다 작아지는 입력을 찾아라"라는 문제로, 역상 저항성 때문에 무작정 대입할 수밖에 없다는 점을 이용한다.</p>
+<p>블록체인(Blockchain)은 각 블록에 <strong>바로 앞 블록의 해시값</strong>을 넣어 사슬로 엮는다. 중간의 한 블록을 고치면 그 블록의 해시값이 달라지고, 다음 블록에 적힌 값과 어긋나며, 이 어긋남이 끝까지 이어진다. 블록 안의 많은 거래는 <strong>머클 트리(Merkle Tree)</strong>(해시 트리)로 묶어 루트 해시 하나로 대표한다. 작업 증명(PoW, Proof of Work)은 "해시값이 정해진 값보다 작아지는 입력을 찾아라"라는 문제로, 역상 저항성 때문에 무작정 대입할 수밖에 없다는 점을 이용한다.</p>
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
@@ -1445,11 +1445,11 @@ SHA-1의 160비트는 충돌 강도가 80비트에 그친다. AES가 128·192·2
 <figcaption><b>그림 5-29</b> MAC의 동작. 송신자와 수신자가 같은 키로 같은 계산을 하고 결과를 비교한다.</figcaption>
 </figure>
 
-<p>메시지 인증 코드(MAC, Message Authentication Code)는 <strong>메시지와 공유 키</strong>를 입력으로 받아 고정 길이의 값을 내는 함수다. 이 값을 인증 태그(tag) 또는 MAC 값이라 하고, 암호학적 체크섬(cryptographic checksum), 키 있는 해시(keyed hash)라고도 부른다. 수신자는 받은 메시지로 태그를 다시 계산해 받은 태그와 비교한다. 같으면 두 가지가 확인된다.</p>
+<p>메시지 인증 코드(MAC, Message Authentication Code)는 <strong>메시지와 공유 키</strong>를 입력으로 받아 고정 길이의 값을 내는 함수다. 이 값을 인증 태그(tag) 또는 MAC 값이라 하고, 암호학(Cryptology)적 체크섬(cryptographic checksum), 키 있는 해시(keyed hash)라고도 부른다. 수신자는 받은 메시지로 태그를 다시 계산해 받은 태그와 비교한다. 같으면 두 가지가 확인된다.</p>
 
 <ul>
 <li><strong>무결성</strong>: 메시지가 도중에 바뀌지 않았다. 바뀌었다면 태그가 달라진다.</li>
-<li><strong>메시지 인증(출처 인증)</strong>: 키를 가진 상대가 만든 메시지다. 키가 없는 제3자는 올바른 태그를 만들 수 없다.</li>
+<li><strong>메시지 인증(Message Authentication, 출처 인증)</strong>: 키를 가진 상대가 만든 메시지다. 키가 없는 제3자는 올바른 태그를 만들 수 없다.</li>
 </ul>
 
 <table>
@@ -1465,9 +1465,9 @@ SHA-1의 160비트는 충돌 강도가 80비트에 그친다. AES가 128·192·2
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
-<li>MAC은 <strong>대칭키</strong>(공유 키) 기술이다. 공개키·개인키를 쓰는 것은 전자서명이다.</li>
+<li>MAC은 <strong>대칭키</strong>(공유 키) 기술이다. 공개키·개인키(Private Key)를 쓰는 것은 전자서명이다.</li>
 <li>MAC은 <strong>기밀성을 제공하지 않는다.</strong> 메시지를 숨기려면 따로 암호화해야 한다.</li>
-<li>MAC도 대칭키이므로 <strong>키 배송 문제</strong>를 그대로 안고 있다.</li>
+<li>MAC도 대칭키이므로 <strong>키 배송 문제(Key Distribution Problem, 키 분배 문제)</strong>를 그대로 안고 있다.</li>
 <li>"해시함수는 무결성과 인증을 모두 제공한다"는 틀린 설명이다. 키가 없는 해시는 인증을 제공하지 못한다.</li>
 </ul>
 </div>
@@ -1606,12 +1606,12 @@ SHA2-256(stdin)= ac9aed571cc779c8d006354c1495a817f6772882753ab047215ffe3db5ebc31
 <li>메시지가 한 글자 달라지면 태그 전체가 달라진다. 키가 없는 공격자는 둘째 값을 만들어 낼 수 없다.</li>
 </ul>
 
-<p>HMAC은 사용한 해시의 이름을 붙여 HMAC-SHA256, HMAC-SHA1처럼 부른다. 태그 길이는 해시의 출력 길이와 같고, 앞부분만 잘라 쓰기도 한다(IPsec의 HMAC-SHA1-96은 96비트). IPsec, TLS, SSH의 메시지 인증과 일회용 패스워드(OTP) 생성, API 요청 서명 등에 널리 쓰인다. 안쪽 결과를 키와 함께 한 번 더 해시하기 때문에 해시의 내부 상태가 드러나지 않아 <strong>길이 확장 공격이 통하지 않는다.</strong></p>
+<p>HMAC은 사용한 해시의 이름을 붙여 HMAC-SHA256, HMAC-SHA1처럼 부른다. 태그 길이는 해시의 출력 길이와 같고, 앞부분만 잘라 쓰기도 한다(IPsec—Internet Protocol Security—의 HMAC-SHA1-96은 96비트). IPsec, TLS, SSH(Secure Shell)의 메시지 인증과 일회용 패스워드(OTP, One-Time Password) 생성, API 요청 서명 등에 널리 쓰인다. 안쪽 결과를 키와 함께 한 번 더 해시하기 때문에 해시의 내부 상태가 드러나지 않아 <strong>길이 확장 공격이 통하지 않는다.</strong></p>
 
 <h3>CBC-MAC</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-해시함수가 널리 쓰이기 전부터 금융권에는 DES 장비가 깔려 있었다. 새 부품 없이 <strong>이미 있는 블록 암호</strong>로 인증값을 만들 방법이 필요했고, CBC 모드의 "앞 블록의 결과가 뒤로 계속 섞여 들어가는" 성질을 그대로 이용했다. 마지막 암호문 블록은 모든 평문 블록과 키의 영향을 받으므로 이것을 태그로 쓴다. DES 기반의 이 방식이 FIPS 113(데이터 인증 알고리즘)으로 표준화되었다.
+해시함수가 널리 쓰이기 전부터 금융권에는 DES(Data Encryption Standard) 장비가 깔려 있었다. 새 부품 없이 <strong>이미 있는 블록 암호</strong>로 인증값을 만들 방법이 필요했고, CBC 모드의 "앞 블록의 결과가 뒤로 계속 섞여 들어가는" 성질을 그대로 이용했다. 마지막 암호문(Ciphertext) 블록은 모든 평문 블록과 키의 영향을 받으므로 이것을 태그로 쓴다. DES 기반의 이 방식이 FIPS 113(데이터 인증 알고리즘)으로 표준화되었다.
 </div>
 <figure class="fig">
 <svg viewBox="0 0 720 282" role="img" aria-labelledby="f33t" xmlns="http://www.w3.org/2000/svg"><title id="f33t">CBC-MAC</title><defs><marker id="ah33" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -1769,7 +1769,7 @@ CBC-MAC은 길이가 서로 다른 메시지를 함께 다루면 그림 5-34처�
 <h3>암호화와 MAC의 결합 순서</h3>
 
 <div class="motive"><strong>왜 문제가 되나</strong>
-암호화는 기밀성만, MAC은 무결성과 인증만 준다. 실제 통신은 둘 다 필요하므로 암호화와 MAC을 함께 쓴다. 그런데 "어느 것을 먼저 하느냐"에 따라 안전성이 달라진다. 복호화를 먼저 하고 나서 MAC을 검사하는 구조에서는, 조작된 암호문을 복호화하는 동안의 반응(오류 종류, 걸린 시간)이 공격자에게 정보를 준다. 패딩 오라클 공격이 그렇게 성립했다.
+암호화는 기밀성만, MAC은 무결성과 인증만 준다. 실제 통신은 둘 다 필요하므로 암호화와 MAC을 함께 쓴다. 그런데 "어느 것을 먼저 하느냐"에 따라 안전성이 달라진다. 복호화를 먼저 하고 나서 MAC을 검사하는 구조에서는, 조작된 암호문을 복호화하는 동안의 반응(오류 종류, 걸린 시간)이 공격자에게 정보를 준다. 패딩 오라클 공격(Padding Oracle Attack)이 그렇게 성립했다.
 </div>
 <figure class="fig">
 <svg viewBox="0 0 720 368" role="img" aria-labelledby="f36t" xmlns="http://www.w3.org/2000/svg"><title id="f36t">암호화와 MAC의 세 가지 결합 순서</title><defs><marker id="ah36" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -1844,8 +1844,8 @@ CBC-MAC은 길이가 서로 다른 메시지를 함께 다루면 그림 5-34처�
 <table>
 <thead><tr><th>방식</th><th>MAC의 대상</th><th>수신자의 순서</th><th>평가</th><th>사용 예</th></tr></thead>
 <tbody>
-<tr><th>Encrypt-then-MAC (EtM)</th><td>암호문</td><td>태그 검증 → 통과하면 복호화</td><td><strong>가장 안전.</strong> 조작된 암호문은 복호화 전에 걸러진다.</td><td>IPsec ESP</td></tr>
-<tr><th>MAC-then-Encrypt (MtE)</th><td>평문</td><td>복호화 → 태그 검증</td><td>복호화 과정이 공격에 노출된다(패딩 오라클).</td><td>TLS 1.2 이하의 CBC 암호 스위트</td></tr>
+<tr><th>Encrypt-then-MAC (EtM)</th><td>암호문</td><td>태그 검증 → 통과하면 복호화</td><td><strong>가장 안전.</strong> 조작된 암호문은 복호화 전에 걸러진다.</td><td>IPsec ESP(Encapsulating Security Payload)</td></tr>
+<tr><th>MAC-then-Encrypt (MtE)</th><td>평문</td><td>복호화 → 태그 검증</td><td>복호화 과정이 공격에 노출된다(패딩 오라클).</td><td>TLS 1.2 이하의 CBC 암호 스위트(Cipher Suite, 암호 모음)</td></tr>
 <tr><th>Encrypt-and-MAC (E&amp;M)</th><td>평문</td><td>복호화 → 태그 검증</td><td>태그가 암호화되지 않아, 같은 평문이면 같은 태그가 보인다.</td><td>SSH</td></tr>
 </tbody>
 </table>
@@ -1853,7 +1853,7 @@ CBC-MAC은 길이가 서로 다른 메시지를 함께 다루면 그림 5-34처�
 <h3>인증 암호: GCM과 CCM</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-암호화와 MAC을 개발자가 직접 조립하면 순서를 틀리거나, 키를 하나로 돌려쓰거나, 태그 검증을 빠뜨리는 실수가 잦았다. 그래서 <strong>키 하나를 넣으면 암호문과 인증 태그가 함께 나오는</strong> 일체형 운용 모드를 표준으로 만들었다. 이것이 인증 암호(AE, Authenticated Encryption)이고, 암호화하지 않는 머리말(연관 데이터)까지 함께 인증하면 AEAD라고 한다. TLS 1.3은 AEAD 방식만 허용한다.
+암호화와 MAC을 개발자가 직접 조립하면 순서를 틀리거나, 키를 하나로 돌려쓰거나, 태그 검증을 빠뜨리는 실수가 잦았다. 그래서 <strong>키 하나를 넣으면 암호문과 인증 태그가 함께 나오는</strong> 일체형 운용 모드를 표준으로 만들었다. 이것이 인증 암호(AE, Authenticated Encryption)이고, 암호화하지 않는 머리말(연관 데이터)까지 함께 인증하면 AEAD(Authenticated Encryption with Associated Data)라고 한다. TLS 1.3은 AEAD 방식만 허용한다.
 </div>
 <figure class="fig">
 <svg viewBox="0 0 720 316" role="img" aria-labelledby="f37t" xmlns="http://www.w3.org/2000/svg"><title id="f37t">GCM과 CCM의 개요</title><defs><marker id="ah37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -1913,7 +1913,7 @@ CBC-MAC은 길이가 서로 다른 메시지를 함께 다루면 그림 5-34처�
 <tr><th>결합 방식</th><td>Encrypt-then-MAC 형태</td><td>MAC-then-Encrypt 형태</td></tr>
 <tr><th>처리</th><td>한 번에 처리, 병렬화 가능, 빠르다</td><td>블록마다 암호 연산 두 번, 순차 처리</td></tr>
 <tr><th>표준</th><td>NIST SP 800-38D</td><td>NIST SP 800-38C</td></tr>
-<tr><th>사용 예</th><td>TLS 1.2/1.3, IPsec, SSH</td><td>무선랜 WPA2(CCMP), 저전력 무선(블루투스 LE, 지그비)</td></tr>
+<tr><th>사용 예</th><td>TLS 1.2/1.3, IPsec, SSH</td><td>무선랜 WPA2(Wi-Fi Protected Access 2; CCMP, Counter Mode with CBC-MAC Protocol), 저전력 무선(블루투스 LE, 지그비)</td></tr>
 </tbody>
 </table>
 
@@ -1924,15 +1924,15 @@ CBC-MAC은 길이가 서로 다른 메시지를 함께 다루면 그림 5-34처�
 <li>HMAC은 블록 암호를 쓰지 않는다. 블록 암호를 쓰는 MAC은 CBC-MAC, CMAC, GMAC이다.</li>
 <li>CBC-MAC은 CBC 암호화와 달리 <strong>IV가 0으로 고정</strong>이고 <strong>마지막 블록만</strong> 출력한다. 암호문 전체를 내보내지 않는다.</li>
 <li>가장 안전한 결합 순서는 <strong>Encrypt-then-MAC</strong>이다. MAC-then-Encrypt와 이름이 비슷해 뒤바꿔 고르기 쉽다.</li>
-<li>GCM과 CCM은 "암호화만" 하는 모드가 아니다. 기밀성과 무결성·인증을 <strong>함께</strong> 제공한다. 그래도 부인방지는 제공하지 않는다.</li>
+<li>GCM(Galois/Counter Mode)과 CCM은 "암호화만" 하는 모드가 아니다. 기밀성과 무결성·인증을 <strong>함께</strong> 제공한다. 그래도 부인방지는 제공하지 않는다.</li>
 </ul>
 </div>
 
 <div class="tip"><strong>실무</strong>
 <ul>
-<li>태그를 비교할 때는 첫 불일치에서 멈추는 일반 문자열 비교를 쓰지 않는다. 걸린 시간으로 "몇 번째 바이트까지 맞았는지"가 새어 나간다(타이밍 공격). 항상 같은 시간이 걸리는 비교 함수를 쓴다.</li>
+<li>태그를 비교할 때는 첫 불일치에서 멈추는 일반 문자열 비교를 쓰지 않는다. 걸린 시간으로 "몇 번째 바이트까지 맞았는지"가 새어 나간다(타이밍 공격, Timing Attack). 항상 같은 시간이 걸리는 비교 함수를 쓴다.</li>
 <li>암호화 키와 MAC 키는 따로 둔다. 인증 암호(GCM 등)를 쓰면 이 문제를 모드가 대신 처리한다.</li>
-<li>GCM은 같은 키로 같은 nonce를 두 번 쓰면 기밀성과 인증이 함께 무너진다. nonce는 절대 재사용하지 않는다.</li>
+<li>GCM은 같은 키로 같은 논스(Nonce)를 두 번 쓰면 기밀성과 인증이 함께 무너진다. 논스는 절대 재사용하지 않는다.</li>
 </ul>
 </div>
 
@@ -2002,8 +2002,8 @@ MAC은 공격자가 메시지를 <strong>고치거나 새로 만드는 것</stro
 <text x="585.0" y="144" class="t-c t-s">현재 시각과 차이가 크면 거부</text>
 <text x="585.0" y="160" class="t-c t-s">부담: 시계 동기화 필요</text>
 <rect x="20" y="204" width="130" height="60" rx="6" class="bx-proc"/>
-<text x="85.0" y="230" class="t-c">비표</text>
-<text x="85.0" y="248" class="t-c">(nonce)</text>
+<text x="85.0" y="230" class="t-c">논스</text>
+<text x="85.0" y="248" class="t-c">(논스)</text>
 <rect x="165" y="204" width="90" height="36" rx="0" class="bx-key"/>
 <text x="210.0" y="227" class="t-c">R = 8f3a</text>
 <rect x="255" y="204" width="110" height="36" rx="0" class="bx-plain"/>
@@ -2023,7 +2023,7 @@ MAC은 공격자가 메시지를 <strong>고치거나 새로 만드는 것</stro
 <tbody>
 <tr><th>순서 번호</th><td>메시지마다 1씩 증가하는 번호를 넣는다. 이미 처리한 번호가 다시 오면 버린다.</td><td>통신 상대마다 마지막 번호를 기억해야 한다.</td></tr>
 <tr><th>타임스탬프</th><td>보낸 시각을 넣는다. 수신 시각과 차이가 허용 범위를 넘으면 버린다.</td><td>양쪽 시계를 맞춰야 한다. 허용 범위 안의 빠른 재전송은 막지 못한다.</td></tr>
-<tr><th>비표(nonce)</th><td>수신자가 먼저 일회용 난수를 보내고, 송신자는 그 값을 넣어 MAC을 계산한다(시도–응답).</td><td>통신량이 늘어난다. 난수는 예측할 수 없어야 한다.</td></tr>
+<tr><th>논스(Nonce, 비표; number used once)</th><td>수신자가 먼저 일회용 난수를 보내고, 송신자는 그 값을 넣어 MAC을 계산한다(시도–응답).</td><td>통신량이 늘어난다. 난수는 예측할 수 없어야 한다.</td></tr>
 </tbody>
 </table>
 
@@ -2060,7 +2060,7 @@ MAC은 공격자가 메시지를 <strong>고치거나 새로 만드는 것</stro
 <table>
 <thead><tr><th>공격</th><th>내용</th><th>대책</th></tr></thead>
 <tbody>
-<tr><th>재전송 공격</th><td>정상 (메시지, 태그) 쌍을 저장했다가 다시 보낸다.</td><td>순서 번호, 타임스탬프, 비표</td></tr>
+<tr><th>재전송 공격</th><td>정상 (메시지, 태그) 쌍을 저장했다가 다시 보낸다.</td><td>순서 번호(Sequence Number, 시퀀스 번호), 타임스탬프(Timestamp), 논스</td></tr>
 <tr><th>키 전수 조사</th><td>(메시지, 태그) 쌍을 놓고 모든 키를 시험한다.</td><td>충분히 긴 키, 예측할 수 없는 난수 키(패스워드를 그대로 키로 쓰지 않는다)</td></tr>
 <tr><th>태그 추측</th><td>태그를 무작위로 붙여 검증을 시도한다.</td><td>충분히 긴 태그, 실패 횟수 제한</td></tr>
 <tr><th>길이 확장 공격</th><td>H(K ‖ M) 식의 자작 MAC에서 메시지 뒤에 데이터를 덧붙인다.</td><td>HMAC 사용</td></tr>
@@ -2072,8 +2072,8 @@ MAC은 공격자가 메시지를 <strong>고치거나 새로 만드는 것</stro
 <div class="trap"><strong>시험 함정</strong>
 <ul>
 <li>재전송 공격은 MAC을 <strong>위조하지 않는다.</strong> 정상 태그를 그대로 쓴다. 그래서 "MAC을 쓰면 재전송 공격을 막을 수 있다"는 틀린 설명이다.</li>
-<li>재전송 공격의 대책 세 가지는 <strong>순서 번호, 타임스탬프, 비표</strong>다. 암호화를 추가하는 것은 대책이 아니다. 암호문도 그대로 다시 보낼 수 있기 때문이다.</li>
-<li>타임스탬프는 <strong>시계 동기화</strong>가, 순서 번호는 <strong>상태 저장</strong>이, 비표는 <strong>추가 통신</strong>이 필요하다. 방법과 부담의 짝을 바꿔 낸다.</li>
+<li>재전송 공격의 대책 세 가지는 <strong>순서 번호, 타임스탬프, 논스</strong>다. 암호화를 추가하는 것은 대책이 아니다. 암호문도 그대로 다시 보낼 수 있기 때문이다.</li>
+<li>타임스탬프는 <strong>시계 동기화</strong>가, 순서 번호는 <strong>상태 저장</strong>이, 논스는 <strong>추가 통신</strong>이 필요하다. 방법과 부담의 짝을 바꿔 낸다.</li>
 </ul>
 </div>
 
@@ -2192,7 +2192,7 @@ MAC은 둘 사이에서는 잘 작동한다. 밥은 태그가 맞으면 "키를 
 <text x="635.0" y="173" class="t-c">개인키 · 공개키</text>
 <text x="360" y="216" class="t-c t-s">아래로 갈수록 제공하는 서비스가 하나씩 늘어난다. 기밀성은 셋 다 제공하지 않으므로 암호화를 따로 해야 한다.</text>
 </svg>
-<figcaption><b>그림 5-43</b> 세 기술이 제공하는 보안 서비스. 키를 쓰는 방식이 달라질 때마다 서비스가 하나씩 늘어난다.</figcaption>
+<figcaption><b>그림 5-43</b> 세 기술이 제공하는 보안 서비스(Security Service). 키를 쓰는 방식이 달라질 때마다 서비스가 하나씩 늘어난다.</figcaption>
 </figure>
 
 <div class="tbl-wrap">
@@ -2206,7 +2206,7 @@ MAC은 둘 사이에서는 잘 작동한다. 밥은 태그가 맞으면 "키를 
 <tr><th>기밀성</th><td class="c">×</td><td class="c">×</td><td class="c">×</td></tr>
 <tr><th>키</th><td>없음</td><td>공유 키(대칭키)</td><td>개인키로 생성, 공개키로 검증</td></tr>
 <tr><th>속도</th><td>빠르다</td><td>빠르다</td><td>느리다(공개키 연산)</td></tr>
-<tr><th>대표</th><td>SHA-256, SHA-3, LSH</td><td>HMAC, CMAC, GMAC</td><td>RSA 서명, DSA, ECDSA, KCDSA</td></tr>
+<tr><th>대표</th><td>SHA-256, SHA-3, LSH</td><td>HMAC, CMAC, GMAC</td><td>RSA 서명, DSA(Digital Signature Algorithm), ECDSA(Elliptic Curve Digital Signature Algorithm), KCDSA</td></tr>
 </tbody>
 </table>
 </div>
@@ -2216,7 +2216,7 @@ MAC은 둘 사이에서는 잘 작동한다. 밥은 태그가 맞으면 "키를 
 <li><strong>MAC은 부인방지를 제공하지 않는다.</strong> 이 장에서 가장 자주 나오는 선지다. 이유까지 쓸 수 있어야 한다: 송신자와 수신자가 같은 키를 공유하므로 둘 다 같은 태그를 만들 수 있다.</li>
 <li>해시가 제공하는 것은 무결성 하나뿐이다. "해시함수 = 무결성 + 인증"으로 쓰면 틀린다.</li>
 <li>전자서명도 기밀성은 제공하지 않는다. 메시지를 숨기려면 암호화를 따로 한다.</li>
-<li>"인증"이라는 말이 붙었다고 MAC이 사용자 인증(로그인) 기술인 것은 아니다. MAC의 인증은 <strong>메시지의 출처</strong>에 대한 인증이다.</li>
+<li>"인증"이라는 말이 붙었다고 MAC이 사용자 인증(로그인, User Authentication) 기술인 것은 아니다. MAC의 인증은 <strong>메시지의 출처</strong>에 대한 인증이다.</li>
 </ul>
 </div>
 
@@ -2225,7 +2225,7 @@ MAC은 둘 사이에서는 잘 작동한다. 밥은 태그가 맞으면 "키를 
 
 <div class="key"><strong>해시함수와 응용 핵심</strong>
 <ul>
-<li><strong>일방향 해시함수</strong>: 임의 길이 입력 → 고정 길이 출력. 키 없음. 복호화 없음. 제공하는 서비스는 무결성. 입력 1비트가 바뀌면 출력의 절반가량이 바뀐다(눈사태 효과).</li>
+<li><strong>일방향 해시함수</strong>: 임의 길이 입력 → 고정 길이 출력. 키 없음. 복호화 없음. 제공하는 서비스는 무결성. 입력 1비트가 바뀌면 출력의 절반가량이 바뀐다(쇄도 효과).</li>
 <li><strong>세 가지 성질</strong>: 역상 저항성(해시값 → 입력 못 찾음), 제2 역상 저항성 = 약한 충돌 내성(주어진 메시지의 짝 못 찾음), 충돌 저항성 = 강한 충돌 내성(아무 쌍도 못 찾음). 충돌 저항성이 제2 역상 저항성을 포함한다.</li>
 <li><strong>생일 공격</strong>: n비트 해시의 충돌은 약 2<sup>n/2</sup>번. 역상·제2 역상은 2<sup>n</sup>. 23명이면 생일이 같은 쌍이 있을 확률 50% 초과. 충돌 강도는 출력 길이의 절반.</li>
 <li><strong>Merkle–Damgård</strong>: 패딩(1 0 … 0) + 길이 덧붙이기 → 블록 분할 → 고정 IV에서 시작해 압축 함수 반복 → 마지막 연쇄 변수가 해시값. 길이 확장 공격에 취약. MD5, SHA-1, SHA-2.</li>
@@ -2233,12 +2233,12 @@ MAC은 둘 사이에서는 잘 작동한다. 밥은 태그가 맞으면 "키를 
 <li><strong>제원</strong>: MD5 128 / SHA-1 160 / SHA-224·256은 블록 512, 64라운드 / SHA-384·512는 블록 1024, 80라운드 / RIPEMD-160·HAS-160은 160 / Whirlpool 512. MD5·SHA-1은 충돌 발견으로 사용 금지.</li>
 <li><strong>국산 해시</strong>: HAS-160(160비트, KCDSA용), LSH(224~512비트, 2014).</li>
 <li><strong>패스워드 저장</strong>: 솔트(사용자마다 다른 난수, 공개 저장, 레인보 테이블 무력화) + 키 스트레칭(반복으로 전수 조사 지연). PBKDF2, bcrypt, scrypt, Argon2. <code>/etc/shadow</code>의 <code>$6$</code> = SHA-512.</li>
-<li><strong>응용</strong>: 무결성 점검(Tripwire), 전자서명 전처리(충돌 저항성 필요), 의사 난수·키 유도, 블록체인(앞 블록의 해시 포함).</li>
+<li><strong>응용</strong>: 무결성 점검(Tripwire), 전자서명 전처리(충돌 저항성 필요), 의사난수·키 유도, 블록체인(앞 블록의 해시 포함).</li>
 <li><strong>MAC</strong>: 메시지 + 공유 키 → 태그. 무결성 + 메시지 인증. 기밀성·부인방지는 없음. 키 배송 문제 있음.</li>
 <li><strong>HMAC</strong> = H( (K<sup>+</sup> ⊕ opad) ‖ H( (K<sup>+</sup> ⊕ ipad) ‖ M ) ). ipad 0x36, opad 0x5C, 해시 두 번, 키 하나. 길이 확장 공격에 안전.</li>
 <li><strong>블록 암호 기반 MAC</strong>: CBC-MAC(IV 0, 마지막 블록만, 가변 길이에 취약) → CMAC(마지막 블록에 보조 키 K1/K2).</li>
 <li><strong>결합 순서</strong>: Encrypt-then-MAC(IPsec, 가장 안전), MAC-then-Encrypt(TLS 1.2 이하), Encrypt-and-MAC(SSH). <strong>인증 암호</strong>: GCM = CTR + GHASH, CCM = CBC-MAC + CTR.</li>
-<li><strong>재전송 공격</strong>의 대책: 순서 번호, 타임스탬프, 비표.</li>
+<li><strong>재전송 공격</strong>의 대책: 순서 번호, 타임스탬프, 논스.</li>
 <li><strong>서비스 비교</strong>: 해시 = 무결성 / MAC = 무결성 + 인증 / 전자서명 = 무결성 + 인증 + 부인방지. MAC이 부인방지를 못 하는 이유는 키를 둘이 공유하기 때문이다.</li>
 </ul>
 </div>

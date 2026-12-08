@@ -10,7 +10,7 @@
 
 <p class="book-head">2권 개념+문제집 · PART 05 네트워크 보안 · SECTION 20</p>
 <h1>네트워크 보안 장비</h1>
-<p class="lead">네트워크 보안 장비는 "어디에 놓여서, 패킷의 어느 부분까지 보고, 무엇을 할 수 있는가"로 구분된다. 방화벽은 정해진 규칙으로 통과 여부를 가르고, IDS는 지나가는 트래픽을 보고 경보를 울리며, IPS는 그 자리에서 끊는다. WAF는 HTTP만 깊게 보고, NAC는 단말이 망에 붙는 순간을 통제하며, ESM·SIEM은 이 모든 장비의 로그를 모아 한 사건으로 엮는다. 이 장은 방화벽의 동작 방식과 구축 형태, iptables 규칙 해석, IDS의 탐지 원리와 오탐·미탐, Snort 룰 문법을 그림과 실제 규칙으로 정리한다. 실기에서는 iptables 규칙과 Snort 룰을 읽고 쓰는 문제가 거의 매번 나온다. 프로토콜 헤더와 포트는 SECTION 18, 공격 기법은 SECTION 19, VPN은 SECTION 21에서 다룬다.</p>
+<p class="lead">네트워크 보안 장비는 "어디에 놓여서, 패킷(Packet)의 어느 부분까지 보고, 무엇을 할 수 있는가"로 구분된다. 방화벽(Firewall)은 정해진 규칙으로 통과 여부를 가르고, IDS(Intrusion Detection System)는 지나가는 트래픽을 보고 경보를 울리며, IPS(Intrusion Prevention System)는 그 자리에서 끊는다. WAF(Web Application Firewall)는 HTTP(HyperText Transfer Protocol)만 깊게 보고, NAC(Network Access Control)는 단말이 망에 붙는 순간을 통제하며, ESM(Enterprise Security Management)·SIEM(Security Information and Event Management)은 이 모든 장비의 로그를 모아 한 사건으로 엮는다. 이 장은 방화벽의 동작 방식과 구축 형태, iptables 규칙 해석, IDS의 탐지 원리와 오탐(False Positive)·미탐(False Negative), Snort 룰 문법을 그림과 실제 규칙으로 정리한다. 실기에서는 iptables 규칙과 Snort 룰을 읽고 쓰는 문제가 거의 매번 나온다. 프로토콜 헤더와 포트는 SECTION 18, 공격 기법은 SECTION 19, VPN(Virtual Private Network)은 SECTION 21에서 다룬다.</p>
 
 <nav class="toc">
 <strong>이 장의 순서</strong>
@@ -58,13 +58,13 @@
 <rect x="490" y="230" width="100" height="50" rx="6" class="bx-proc"/><text x="540" y="251" class="t-c t-b">NIDS</text><text x="540" y="270" class="t-c t-s">탐지 · 경보</text>
 <text x="655" y="240" class="t-c t-s">업무망 ↔ 인터넷망</text><text x="655" y="258" class="t-c t-s">망분리(15절)</text>
 </svg>
-<figcaption><b>그림 20-1</b> 대표적인 배치. 트래픽은 라우터 → 방화벽 → IPS를 차례로 통과하고(인라인), NIDS는 미러 포트로 복사본만 받는다. 공개 서버는 DMZ에 두고 WAF가 HTTP를 검사한다.</figcaption>
+<figcaption><b>그림 20-1</b> 대표적인 배치. 트래픽은 라우터(Router) → 방화벽 → IPS를 차례로 통과하고(인라인[In-line]), NIDS(Network-based IDS)는 미러 포트로 복사본만 받는다. 공개 서버는 DMZ(DeMilitarized Zone, 비무장지대)에 두고 WAF가 HTTP를 검사한다.</figcaption>
 </figure>
 
 <p>보안 장비는 한 대로 모든 위협을 막지 못한다. 그래서 바깥에서 안쪽으로 여러 겹을 쌓는 <strong>심층 방어(defense in depth)</strong>를 쓴다. 장비를 구분하는 기준은 세 가지다.</p>
 
 <ul>
-<li><strong>놓이는 방식</strong>: 트래픽이 반드시 장비를 지나가는 <strong>인라인(in-line)</strong>(방화벽, IPS, WAF)과, 복사본만 받는 <strong>수동(passive, out-of-band)</strong>(NIDS)으로 나뉜다. 인라인이어야 차단할 수 있다.</li>
+<li><strong>놓이는 방식</strong>: 트래픽이 반드시 장비를 지나가는 <strong>인라인(in-line, 방화벽·IPS·WAF)</strong>과, 복사본만 받는 <strong>수동(passive, out-of-band, NIDS)</strong>으로 나뉜다. 인라인이어야 차단할 수 있다.</li>
 <li><strong>보는 깊이</strong>: IP·포트 같은 헤더만 보는가, 연결 상태까지 기억하는가, 데이터(페이로드)의 내용까지 보는가.</li>
 <li><strong>하는 일</strong>: 허용·차단(통제), 탐지·경보, 접속 단말 관리, 로그 통합 분석.</li>
 </ul>
@@ -97,13 +97,13 @@
 <thead><tr><th>장비</th><th>위치</th><th>주된 일</th><th>보는 것</th><th>대응</th></tr></thead>
 <tbody>
 <tr><td>방화벽</td><td>경계, 인라인</td><td>정책에 따른 허용·차단</td><td>IP·포트·상태(방식에 따라 응용 명령)</td><td>차단</td></tr>
-<tr><td>IDS</td><td>미러 포트·TAP(수동), 호스트</td><td>침입 탐지·경보</td><td>헤더+페이로드, 호스트 로그</td><td>경보(차단은 제한적)</td></tr>
+<tr><td>IDS</td><td>미러 포트·TAP(Test Access Point, 수동), 호스트</td><td>침입 탐지·경보</td><td>헤더+페이로드, 호스트 로그</td><td>경보(차단은 제한적)</td></tr>
 <tr><td>IPS</td><td>인라인</td><td>탐지 즉시 차단</td><td>헤더+페이로드</td><td>패킷 폐기, 세션 차단</td></tr>
-<tr><td>WAF</td><td>웹 서버 앞, 인라인·리버스 프록시</td><td>웹 공격 차단</td><td>HTTP 요청·응답</td><td>요청 차단, 응답 마스킹</td></tr>
+<tr><td>WAF</td><td>웹 서버 앞, 인라인·리버스 프록시(Reverse Proxy)</td><td>웹 공격 차단</td><td>HTTP 요청·응답</td><td>요청 차단, 응답 마스킹</td></tr>
 <tr><td>NAC</td><td>내부망 접속 지점</td><td>단말 접속 통제</td><td>단말 인증, 보안 상태</td><td>격리, 치료 유도</td></tr>
-<tr><td>UTM</td><td>경계</td><td>여러 기능 통합</td><td>모듈에 따라</td><td>모듈에 따라</td></tr>
+<tr><td>UTM(Unified Threat Management)</td><td>경계</td><td>여러 기능 통합</td><td>모듈에 따라</td><td>모듈에 따라</td></tr>
 <tr><td>ESM·SIEM</td><td>관제 센터</td><td>로그 통합·상관분석</td><td>각 장비·서버 로그</td><td>경보, 대응 지시</td></tr>
-<tr><td>허니팟</td><td>DMZ·내부(유인)</td><td>공격 유인·관찰</td><td>공격자 행위 전부</td><td>기록·분석</td></tr>
+<tr><td>허니팟(Honeypot)</td><td>DMZ·내부(유인)</td><td>공격 유인·관찰</td><td>공격자 행위 전부</td><td>기록·분석</td></tr>
 </tbody>
 </table>
 
@@ -114,18 +114,18 @@
 <h2 id="s2">2. 방화벽의 기능과 정책</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-인터넷 초기에는 망에 연결된 모든 호스트가 외부에 그대로 노출되어 있었다. 호스트마다 패치하고 서비스를 정리해야 했지만, 수백 대를 빈틈없이 관리하기는 불가능했다. 방화벽은 "내부와 외부가 만나는 지점 하나에서 통제한다"는 생각에서 나왔다. 관리 지점을 경계(choke point) 한 곳으로 모으면, 내부 호스트가 다 완벽하지 않아도 허용한 통로로만 공격이 들어온다. 남은 문제는 "허용한 통로로 들어오는 공격"과 "경계를 거치지 않는 공격"(내부자, 무선 AP 등 우회 경로)이며, 이것이 IDS·IPS·WAF·NAC로 이어진다.</div>
+인터넷 초기에는 망에 연결된 모든 호스트가 외부에 그대로 노출되어 있었다. 호스트마다 패치하고 서비스를 정리해야 했지만, 수백 대를 빈틈없이 관리하기는 불가능했다. 방화벽은 "내부와 외부가 만나는 지점 하나에서 통제한다"는 생각에서 나왔다. 관리 지점을 경계(choke point) 한 곳으로 모으면, 내부 호스트가 다 완벽하지 않아도 허용한 통로로만 공격이 들어온다. 남은 문제는 "허용한 통로로 들어오는 공격"과 "경계를 거치지 않는 공격"(내부자, 무선 AP[Access Point] 등 우회 경로)이며, 이것이 IDS·IPS·WAF·NAC로 이어진다.</div>
 
-<p>방화벽(firewall)은 신뢰하는 망과 신뢰하지 않는 망 사이에서 <strong>미리 정한 보안 정책(규칙)</strong>에 따라 트래픽을 허용하거나 차단하는 시스템이다. 교재에서 꼽는 기능은 다음 다섯 가지다.</p>
+<p>방화벽(firewall)은 신뢰하는 망과 신뢰하지 않는 망 사이에서 <strong>미리 정한 보안 정책(Security Policy, 규칙)</strong>에 따라 트래픽을 허용하거나 차단하는 시스템이다. 교재에서 꼽는 기능은 다음 다섯 가지다.</p>
 
 <table>
 <thead><tr><th>기능</th><th>내용</th></tr></thead>
 <tbody>
-<tr><th>접근 통제</th><td>IP 주소, 포트, 프로토콜, 사용자 등을 기준으로 통과 여부를 결정한다. 방화벽의 핵심 기능.</td></tr>
-<tr><th>식별·인증</th><td>사용자나 호스트를 인증한 뒤 통과시킨다. 주로 애플리케이션 게이트웨이 방식에서 제공한다.</td></tr>
+<tr><th>접근통제</th><td>IP 주소, 포트, 프로토콜, 사용자 등을 기준으로 통과 여부를 결정한다. 방화벽의 핵심 기능.</td></tr>
+<tr><th>식별·인증</th><td>사용자나 호스트를 인증한 뒤 통과시킨다. 주로 애플리케이션 게이트웨이(Application Gateway) 방식에서 제공한다.</td></tr>
 <tr><th>감사·로그</th><td>허용·차단 기록, 정책 변경 이력, 관리자 접속 기록을 남긴다.</td></tr>
 <tr><th>프록시</th><td>클라이언트 대신 서버에 접속해 요청을 중계한다. 내부 호스트가 외부에 직접 노출되지 않는다.</td></tr>
-<tr><th>NAT</th><td>사설 IP를 공인 IP로 바꿔 내부 주소 체계를 숨긴다(5절).</td></tr>
+<tr><th>NAT</th><td>사설 IP(Private IP Address)를 공인 IP(Public IP Address)로 바꿔 내부 주소 체계를 숨긴다(5절).</td></tr>
 </tbody>
 </table>
 
@@ -152,7 +152,7 @@
 <figcaption><b>그림 20-3</b> 첫 일치(first match) 원칙. 203.0.113.0/24를 막으려던 2번 규칙은 1번 아래에 있어서 웹 서버로 가는 A를 막지 못한다.</figcaption>
 </figure>
 
-<p>방화벽 규칙(ACL)은 위에서 아래로 차례로 비교하고, <strong>처음 조건이 맞는 규칙의 동작을 적용한 뒤 비교를 멈춘다</strong>. 그래서 같은 규칙들이라도 순서가 바뀌면 결과가 달라진다. 원칙은 두 가지다.</p>
+<p>방화벽 규칙(ACL, Access Control List)은 위에서 아래로 차례로 비교하고, <strong>처음 조건이 맞는 규칙의 동작을 적용한 뒤 비교를 멈춘다</strong>. 그래서 같은 규칙들이라도 순서가 바뀌면 결과가 달라진다. 원칙은 두 가지다.</p>
 <ul>
 <li><strong>구체적인 규칙을 위에, 일반적인 규칙을 아래에.</strong> 특정 대역 차단(2번)은 넓은 허용(1번)보다 위에 있어야 효과가 있다.</li>
 <li><strong>마지막 줄은 "나머지 전부 거부".</strong> 어떤 규칙에도 맞지 않는 트래픽의 처리를 명시한다.</li>
@@ -182,7 +182,7 @@
 <thead><tr><th>구분</th><th>기본 거부(default deny)</th><th>기본 허용(default allow)</th></tr></thead>
 <tbody>
 <tr><th>원칙</th><td>명시적으로 허용한 것만 통과</td><td>명시적으로 거부한 것만 차단</td></tr>
-<tr><th>다른 이름</th><td>화이트리스트, positive 모델</td><td>블랙리스트, negative 모델</td></tr>
+<tr><th>다른 이름</th><td>화이트리스트(Whitelist), positive 모델</td><td>블랙리스트(Blacklist), negative 모델</td></tr>
 <tr><th>보안성</th><td>높다. 모르는 위협도 막힌다</td><td>낮다. 모르는 위협은 통과</td></tr>
 <tr><th>편의성</th><td>낮다. 서비스마다 규칙을 추가해야 한다</td><td>높다</td></tr>
 </tbody>
@@ -190,25 +190,25 @@
 
 <h3>방화벽이 막지 못하는 것</h3>
 <ul>
-<li><strong>허용한 통로로 오는 공격</strong>: 웹 서버를 위해 80번을 열면 그 안에 담긴 SQL 인젝션은 패킷 필터가 보지 못한다(→ IPS, WAF).</li>
-<li><strong>방화벽을 거치지 않는 경로</strong>: 내부자, 무단 무선 AP, 테더링, USB(→ NAC, 매체 제어, 망분리).</li>
-<li><strong>암호화된 트래픽의 내용</strong>: 복호화하지 않으면 내용 검사를 할 수 없다.</li>
-<li><strong>악성코드 자체</strong>: 일반 방화벽은 파일 내용을 검사하지 않는다(→ UTM의 안티바이러스 모듈).</li>
-<li><strong>방화벽 자신의 장애</strong>: 모든 트래픽이 지나가므로 병목과 단일 장애점(SPOF)이 된다. 이중화로 보완한다.</li>
+<li><strong>허용한 통로로 오는 공격</strong>: 웹 서버를 위해 80번을 열면 그 안에 담긴 SQL 인젝션(SQL Injection)은 패킷 필터가 보지 못한다(→ IPS, WAF).</li>
+<li><strong>방화벽을 거치지 않는 경로</strong>: 내부자, 무단 무선 AP, 테더링, USB(→ NAC, 매체 제어, 망분리[Network Separation]).</li>
+<li><strong>암호화(Encryption)된 트래픽의 내용</strong>: 복호화(Decryption)하지 않으면 내용 검사를 할 수 없다.</li>
+<li><strong>악성코드(Malware) 자체</strong>: 일반 방화벽은 파일 내용을 검사하지 않는다(→ UTM의 안티바이러스 모듈).</li>
+<li><strong>방화벽 자신의 장애</strong>: 모든 트래픽이 지나가므로 병목과 단일 장애점(SPOF, Single Point of Failure)이 된다. 이중화로 보완한다.</li>
 </ul>
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
 <li>"방화벽은 내부자 공격을 막는다", "방화벽만 있으면 바이러스도 막힌다"는 틀린 선지의 단골이다.</li>
 <li>규칙 순서 문제에서 넓은 허용이 위에 있으면 아래의 좁은 거부는 영원히 적용되지 않는다(가려진 규칙, shadowed rule).</li>
-<li>기본 거부 = 화이트리스트 = 더 안전. "블랙리스트가 더 안전하다"는 거짓이다.</li>
+<li>기본 거부(Default Deny) = 화이트리스트 = 더 안전. "블랙리스트가 더 안전하다"는 거짓이다.</li>
 </ul>
 </div>
 
 <!-- ====================================================== 3 -->
 <h2 id="s3">3. 방화벽의 동작 방식</h2>
 
-<p>방화벽은 "패킷의 어디까지 보고 판단하는가"에 따라 다섯 가지로 나뉜다. 세대 순서로 보면 패킷 필터링 → 애플리케이션 게이트웨이 → 서킷 게이트웨이 → 상태 검사 → 하이브리드이며, 앞 방식의 약점이 다음 방식을 낳았다.</p>
+<p>방화벽은 "패킷의 어디까지 보고 판단하는가"에 따라 다섯 가지로 나뉜다. 세대 순서로 보면 패킷 필터링(Packet Filtering) → 애플리케이션 게이트웨이 → 서킷 게이트웨이(Circuit-level Gateway) → 상태 검사(Stateful Inspection) → 하이브리드이며, 앞 방식의 약점이 다음 방식을 낳았다.</p>
 
 <h3>3.1 패킷 필터링 (Packet Filtering)</h3>
 
@@ -225,10 +225,10 @@
 <rect x="20" y="124" width="330" height="80" rx="6" class="bx-plain"/><text x="185" y="146" class="t-c t-b">판단할 수 있는 것</text><text x="185" y="168" class="t-c t-s">특정 출발지 IP 대역 차단, 특정 포트 차단</text><text x="185" y="188" class="t-c t-s">ICMP 차단, 내부 주소로 위장한 외부 패킷 차단</text>
 <rect x="370" y="124" width="330" height="80" rx="6" class="bx-cipher"/><text x="535" y="146" class="t-c t-b">판단할 수 없는 것</text><text x="535" y="168" class="t-c t-s">허용 포트(80) 안에 담긴 SQL 인젝션</text><text x="535" y="188" class="t-c t-s">이 패킷이 정상 연결의 응답인지 여부</text>
 </svg>
-<figcaption><b>그림 20-5</b> 패킷 필터링은 3계층(IP)과 4계층(TCP·UDP) 헤더의 몇 개 필드만 비교한다. 페이로드의 공격 문자열은 보이지 않는다.</figcaption>
+<figcaption><b>그림 20-5</b> 패킷 필터링은 3계층(IP)과 4계층(TCP[Transmission Control Protocol]·UDP[User Datagram Protocol]) 헤더의 몇 개 필드만 비교한다. 페이로드의 공격 문자열은 보이지 않는다.</figcaption>
 </figure>
 
-<p>패킷 필터링 방화벽은 각 패킷의 <strong>출발지·목적지 IP, 프로토콜, 출발지·목적지 포트, TCP 플래그</strong>를 규칙과 비교한다. OSI 3·4계층에서 동작한다. 스크리닝 라우터가 이 방식이다.</p>
+<p>패킷 필터링 방화벽은 각 패킷의 <strong>출발지·목적지 IP, 프로토콜, 출발지·목적지 포트, TCP 플래그</strong>를 규칙과 비교한다. OSI(Open Systems Interconnection Reference Model) 3·4계층에서 동작한다. 스크리닝 라우터(Screening Router)가 이 방식이다.</p>
 
 <figure class="fig">
 <svg viewBox="0 0 720 300" role="img" aria-labelledby="f20-6t" xmlns="http://www.w3.org/2000/svg"><title id="f20-6t">상태 없는 필터의 응답 허용 문제</title><defs><marker id="ah20-6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ah20-6b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -247,7 +247,7 @@
 <figcaption><b>그림 20-6</b> 상태를 기억하지 못하는 필터의 고질적인 약점. 응답을 위해 연 높은 포트 대역이 공격 통로가 된다.</figcaption>
 </figure>
 
-<p>클라이언트는 접속할 때마다 1024 이상의 임의 포트(임시 포트, ephemeral port)를 쓴다. 상태가 없는 필터는 어떤 포트로 응답이 올지 모르므로 높은 포트 대역 전체를 열어 두어야 한다. 공격자는 출발지 포트를 80이나 53으로 위조해 이 규칙을 통과한다. TCP의 경우 "ACK 플래그가 있는 패킷만 응답으로 허용"하는 규칙으로 일부 보완하지만, ACK 플래그도 위조할 수 있다(ACK 스캔, SECTION 19).</p>
+<p>클라이언트는 접속할 때마다 1024 이상의 임의 포트(임시 포트, ephemeral port)를 쓴다. 상태가 없는 필터는 어떤 포트로 응답이 올지 모르므로 높은 포트 대역 전체를 열어 두어야 한다. 공격자는 출발지 포트를 80이나 53으로 위조해 이 규칙을 통과한다. TCP의 경우 "ACK(Acknowledgment) 플래그가 있는 패킷만 응답으로 허용"하는 규칙으로 일부 보완하지만, ACK 플래그도 위조할 수 있다(ACK 스캔[ACK Scan], SECTION 19).</p>
 
 <table>
 <thead><tr><th>장점</th><th>단점</th></tr></thead>
@@ -262,7 +262,7 @@
 <ul>
 <li>페이로드를 보지 못해 응용 계층 공격을 막지 못한다.</li>
 <li>연결 상태를 모르므로 응답용 포트를 넓게 열어야 한다.</li>
-<li>IP 스푸핑에 약하고, 사용자 인증이 없다.</li>
+<li>IP 스푸핑(IP Spoofing)에 약하고, 사용자 인증(User Authentication)이 없다.</li>
 <li>로그가 빈약하고 규칙이 많아지면 관리가 어렵다.</li>
 </ul>
 </td></tr>
@@ -272,7 +272,7 @@
 <h3>3.2 상태 검사 (Stateful Inspection)</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-패킷 필터의 약점은 패킷을 하나하나 따로 본다는 데 있었다. 상태 검사 방화벽(체크포인트가 처음 상용화)은 <strong>연결의 첫 패킷만 규칙으로 판단하고, 허용된 연결을 상태 테이블에 기억</strong>한다. 이후 패킷은 테이블의 연결에 속하는지로 판단하므로 응답 포트 대역을 열 필요가 없고, 연결에 속하지 않는 위조 ACK는 버린다. 헤더 기반이라 속도는 패킷 필터와 비슷하다. 다만 데이터 내용은 여전히 보지 않으므로 응용 계층 공격은 IPS·WAF의 몫으로 남는다.</div>
+패킷 필터의 약점은 패킷을 하나하나 따로 본다는 데 있었다. 상태 검사 방화벽(체크포인트가 처음 상용화)은 <strong>연결의 첫 패킷만 규칙으로 판단하고, 허용된 연결을 상태 테이블(State Table)에 기억</strong>한다. 이후 패킷은 테이블의 연결에 속하는지로 판단하므로 응답 포트 대역을 열 필요가 없고, 연결에 속하지 않는 위조 ACK는 버린다. 헤더 기반이라 속도는 패킷 필터와 비슷하다. 다만 데이터 내용은 여전히 보지 않으므로 응용 계층 공격은 IPS·WAF의 몫으로 남는다.</div>
 
 <figure class="fig">
 <svg viewBox="0 0 720 300" role="img" aria-labelledby="f20-7t" xmlns="http://www.w3.org/2000/svg"><title id="f20-7t">상태 테이블 등록과 대조</title><defs><marker id="ah20-7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ah20-7d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -315,9 +315,9 @@
 </figure>
 
 <ul>
-<li><strong>상태 테이블(state table, 연결 추적 테이블)</strong>에는 프로토콜, 양쪽 IP·포트, TCP 상태(SYN_SENT, ESTABLISHED 등), 순서 번호 범위, 만료 시간이 들어간다.</li>
-<li>FTP처럼 제어 연결 안에서 데이터 연결의 포트를 알려 주는 프로토콜은, 제어 연결의 내용(PORT·PASV 응답)을 읽어 데이터 연결을 미리 허용한다. 이를 위해 응용 계층 정보를 일부 참조하므로 "모든 계층의 정보를 참조한다"고 설명하기도 한다.</li>
-<li>약점: 테이블 크기에 한계가 있어 SYN 플러딩처럼 가짜 연결을 대량으로 만들면 테이블이 가득 찬다(상태 테이블 고갈). 이를 막기 위해 미완성 연결의 수와 시간을 제한한다.</li>
+<li><strong>상태 테이블(state table, 연결 추적[Connection Tracking] 테이블)</strong>에는 프로토콜, 양쪽 IP·포트, TCP 상태(SYN_SENT, ESTABLISHED 등), 순서 번호(Sequence Number) 범위, 만료 시간이 들어간다.</li>
+<li>FTP(File Transfer Protocol)처럼 제어 연결(Control Connection) 안에서 데이터 연결(Data Connection)의 포트를 알려 주는 프로토콜은, 제어 연결의 내용(PORT·PASV 응답)을 읽어 데이터 연결을 미리 허용한다. 이를 위해 응용 계층 정보를 일부 참조하므로 "모든 계층의 정보를 참조한다"고 설명하기도 한다.</li>
+<li>약점: 테이블 크기에 한계가 있어 SYN Flood처럼 가짜 연결을 대량으로 만들면 테이블이 가득 찬다(상태 테이블 고갈). 이를 막기 위해 미완성 연결의 수와 시간을 제한한다.</li>
 </ul>
 
 <h3>3.3 애플리케이션 게이트웨이 (Application Gateway, 프록시 방화벽)</h3>
@@ -346,7 +346,7 @@
 <tbody>
 <tr><td>
 <ul>
-<li>응용 계층 명령·데이터까지 검사한다(OSI 7계층).</li>
+<li>응용 계층 명령·데이터까지 검사한다(OSI 7계층[OSI, Open Systems Interconnection Reference Model]).</li>
 <li>사용자 인증, 상세 로깅이 가능하다.</li>
 <li>외부와 내부가 직접 연결되지 않아 내부 구조가 숨겨진다.</li>
 </ul>
@@ -385,7 +385,7 @@
 <h3>3.5 하이브리드와 차세대 방화벽</h3>
 
 <p><strong>하이브리드 방식</strong>은 위 방식들을 섞는다. 대부분의 트래픽은 빠른 패킷 필터링·상태 검사로 처리하고, 보안이 중요한 서비스(예: 메일, 파일 전송)만 애플리케이션 게이트웨이로 보낸다. 서비스별로 속도와 보안 수준을 고를 수 있지만 구성과 관리가 복잡하다.</p>
-<p><strong>차세대 방화벽(NGFW, Next-Generation Firewall)</strong>은 상태 검사에 포트가 아닌 <strong>응용 프로그램 식별</strong>, 사용자 식별, 침입 방지(IPS), TLS 복호화 검사를 결합한 장비를 가리키는 업계 용어다. 80번 포트를 쓰는 메신저나 P2P를 "포트"가 아니라 "앱"으로 구분해 통제한다.</p>
+<p><strong>차세대 방화벽(NGFW, Next-Generation Firewall)</strong>은 상태 검사에 포트가 아닌 <strong>응용 프로그램 식별</strong>, 사용자 식별, 침입 방지(IPS), TLS(Transport Layer Security) 복호화 검사를 결합한 장비를 가리키는 업계 용어다. 80번 포트를 쓰는 메신저나 P2P를 "포트"가 아니라 "앱"으로 구분해 통제한다.</p>
 
 <figure class="fig">
 <svg viewBox="0 0 720 280" role="img" aria-labelledby="f20-11t" xmlns="http://www.w3.org/2000/svg"><title id="f20-11t">방화벽 방식별 속도와 검사 깊이</title><defs><marker id="ah20-11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -463,7 +463,7 @@
 <rect x="600" y="85" width="100" height="50" rx="6" class="bx-plain"/><text x="650" y="115" class="t-c t-b">내부망</text>
 <path d="M120 110 L228 110" class="ln" marker-end="url(#ah20-13)"/><path d="M490 110 L598 110" class="ln" marker-end="url(#ah20-13)"/>
 </svg>
-<figcaption><b>그림 20-13</b> 배스천 호스트. 외부에 노출되는 것을 전제로 철저히 강화한 호스트이며, 다른 구축 형태의 핵심 부품이다.</figcaption>
+<figcaption><b>그림 20-13</b> 배스천 호스트(Bastion Host). 외부에 노출되는 것을 전제로 철저히 강화한 호스트이며, 다른 구축 형태의 핵심 부품이다.</figcaption>
 </figure>
 
 <p>배스천 호스트는 내부망을 지키는 관문으로서 <strong>외부에 노출되어 공격을 직접 받는 위치</strong>에 두는, 보안을 극도로 강화한 호스트다. 이름은 성곽의 돌출 보루(bastion)에서 왔다. 그 자체가 하나의 구축 형태라기보다, 듀얼홈드·스크린드 호스트·스크린드 서브넷에 들어가는 부품이다. 배스천 호스트가 뚫리면 내부망이 위험해지므로 로그 감시가 필수다.</p>
@@ -482,10 +482,10 @@
 <rect x="600" y="85" width="100" height="50" rx="6" class="bx-plain"/><text x="650" y="115" class="t-c t-b">내부망</text>
 <path d="M120 110 L218 110" class="ln" marker-end="url(#ah20-14)"/><path d="M500 110 L598 110" class="ln" marker-end="url(#ah20-14)"/>
 </svg>
-<figcaption><b>그림 20-14</b> 듀얼홈드 게이트웨이. 두 네트워크 카드 사이의 라우팅(IP 포워딩)을 끄므로, 패킷이 그대로 건너가지 못하고 반드시 프록시를 거친다.</figcaption>
+<figcaption><b>그림 20-14</b> 듀얼홈드 게이트웨이(Dual-homed Gateway). 두 네트워크 카드 사이의 라우팅(IP 포워딩)을 끄므로, 패킷이 그대로 건너가지 못하고 반드시 프록시를 거친다.</figcaption>
 </figure>
 
-<p>네트워크 인터페이스를 두 개(외부용, 내부용) 가진 배스천 호스트다. 커널의 IP 포워딩을 꺼서 두 망 사이의 <strong>직접 라우팅을 차단</strong>하고, 모든 서비스는 프록시(애플리케이션 게이트웨이)가 중계한다. 구조가 단순하고 정보 흐름을 완전히 통제하지만, 이 호스트 하나가 뚫리면(또는 누군가 포워딩을 켜면) 내부가 그대로 열리고, 모든 트래픽이 프록시를 지나므로 성능 부담이 크다.</p>
+<p>네트워크 인터페이스를 두 개(외부용, 내부용) 가진 배스천 호스트다. 커널(Kernel)의 IP 포워딩을 꺼서 두 망 사이의 <strong>직접 라우팅을 차단</strong>하고, 모든 서비스는 프록시(애플리케이션 게이트웨이)가 중계한다. 구조가 단순하고 정보 흐름을 완전히 통제하지만, 이 호스트 하나가 뚫리면(또는 누군가 포워딩을 켜면) 내부가 그대로 열리고, 모든 트래픽이 프록시를 지나므로 성능 부담이 크다.</p>
 
 <h3>4.4 스크린드 호스트 게이트웨이 (Screened Host Gateway)</h3>
 
@@ -504,7 +504,7 @@
 <text x="445" y="214" class="t-c t-sb">직접 접근은 라우터가 차단</text>
 <text x="360" y="252" class="t-c t-s">라우터(1차, 패킷 필터) + 배스천 호스트(2차, 프록시)의 두 겹. 라우터 규칙이 뚫리면 직접 경로가 열린다.</text>
 </svg>
-<figcaption><b>그림 20-15</b> 스크린드 호스트 게이트웨이. 라우터는 외부에서 오는 트래픽을 배스천 호스트로만 보내고, 내부 호스트는 배스천 호스트를 거쳐서만 외부와 통신한다.</figcaption>
+<figcaption><b>그림 20-15</b> 스크린드 호스트 게이트웨이(Screened Host Gateway). 라우터는 외부에서 오는 트래픽을 배스천 호스트로만 보내고, 내부 호스트는 배스천 호스트를 거쳐서만 외부와 통신한다.</figcaption>
 </figure>
 
 <p>스크리닝 라우터와 내부망 안의 배스천 호스트를 함께 쓴다. 라우터에서 1차로 패킷을 거르고, 배스천 호스트에서 2차로 응용 계층을 통제하므로 두 겹 방어가 된다. 듀얼홈드보다 유연하고(라우터 규칙으로 일부 서비스는 직접 허용 가능) 안전하지만, 스크리닝 라우터의 규칙이 변조되면 배스천 호스트를 건너뛰고 내부로 직접 들어갈 수 있다. 라우터 뒤에 듀얼홈드 게이트웨이를 두는 변형도 있다.</p>
@@ -525,10 +525,10 @@
 <path d="M90 120 L113 120" class="ln" marker-end="url(#ah20-16)"/><path d="M225 120 L248 120" class="ln" marker-end="url(#ah20-16)"/><path d="M470 120 L493 120" class="ln" marker-end="url(#ah20-16)"/><path d="M605 120 L628 120" class="ln" marker-end="url(#ah20-16)"/>
 <text x="360" y="252" class="t-c t-s">외부 라우터는 인터넷 ↔ DMZ만, 내부 라우터는 DMZ ↔ 내부망만 허용 → 인터넷에서 내부망으로 직접 가는 길이 없다</text>
 </svg>
-<figcaption><b>그림 20-16</b> 스크린드 서브넷 게이트웨이. 두 라우터(또는 방화벽) 사이에 공개 서버를 모은 완충 지대(DMZ)를 둔다. 가장 안전하지만 가장 비싸고 복잡하다.</figcaption>
+<figcaption><b>그림 20-16</b> 스크린드 서브넷 게이트웨이(Screened Subnet Gateway). 두 라우터(또는 방화벽) 사이에 공개 서버를 모은 완충 지대(DMZ)를 둔다. 가장 안전하지만 가장 비싸고 복잡하다.</figcaption>
 </figure>
 
-<p>외부 라우터와 내부 라우터 사이에 별도의 서브넷을 만들고 여기에 배스천 호스트와 외부에 공개할 서버(웹, 메일, 외부용 DNS)를 둔다. 이 서브넷을 <strong>DMZ(DeMilitarized Zone, 비무장지대·경계망)</strong>라 한다. DMZ의 서버가 뚫려도 공격자는 내부 라우터를 한 번 더 넘어야 한다. 실무에서는 라우터 두 대 대신 인터페이스 세 개를 가진 방화벽 한 대(외부·DMZ·내부, 3-leg 또는 multi-homed 구성)로 DMZ를 만드는 경우가 많다.</p>
+<p>외부 라우터와 내부 라우터 사이에 별도의 서브넷을 만들고 여기에 배스천 호스트와 외부에 공개할 서버(웹, 메일, 외부용 DNS[Domain Name System])를 둔다. 이 서브넷을 <strong>DMZ(DeMilitarized Zone, 비무장지대·경계망)</strong>라 한다. DMZ의 서버가 뚫려도 공격자는 내부 라우터를 한 번 더 넘어야 한다. 실무에서는 라우터 두 대 대신 인터페이스 세 개를 가진 방화벽 한 대(외부·DMZ·내부, 3-leg 또는 multi-homed 구성)로 DMZ를 만드는 경우가 많다.</p>
 
 <div class="tbl-wrap">
 <table>
@@ -536,7 +536,7 @@
 <tbody>
 <tr><td>스크리닝 라우터</td><td>패킷 필터 라우터 1대</td><td>저렴, 빠름, 사용자 투명</td><td>응용 계층 통제·인증·로그 부족, 뚫리면 전체 노출</td></tr>
 <tr><td>배스천 호스트</td><td>강화된 호스트 1대(프록시)</td><td>응용 계층 통제, 상세 로그</td><td>호스트가 뚫리면 내부 노출</td></tr>
-<tr><td>듀얼홈드 게이트웨이</td><td>NIC 2개 호스트, 포워딩 OFF</td><td>정보 흐름 완전 통제, 단순</td><td>단일 장애점, 성능 부담, 서비스마다 프록시</td></tr>
+<tr><td>듀얼홈드 게이트웨이</td><td>NIC(Network Interface Card) 2개 호스트, 포워딩 OFF</td><td>정보 흐름 완전 통제, 단순</td><td>단일 장애점, 성능 부담, 서비스마다 프록시</td></tr>
 <tr><td>스크린드 호스트</td><td>스크리닝 라우터 + 내부 배스천 호스트</td><td>2단계 방어, 유연</td><td>라우터 규칙 변조 시 배스천 우회</td></tr>
 <tr><td>스크린드 서브넷</td><td>외부 라우터 + DMZ(배스천) + 내부 라우터</td><td>가장 안전, 공개 서버 분리</td><td>비용·복잡도 최대, 처리 속도 저하</td></tr>
 </tbody>
@@ -546,7 +546,7 @@
 <div class="trap"><strong>시험 함정</strong>
 <ul>
 <li>"스크린드 호스트 = 라우터 + 배스천 호스트", "스크린드 서브넷 = 라우터 두 대 사이의 DMZ". 둘을 바꿔 놓은 설명이 자주 나온다.</li>
-<li>듀얼홈드에서 꺼야 하는 것은 <strong>IP 포워딩(라우팅)</strong>이다. "NAT를 켠다", "프록시를 끈다"는 틀리다.</li>
+<li>듀얼홈드에서 꺼야 하는 것은 <strong>IP 포워딩(라우팅)</strong>이다. "NAT(Network Address Translation)를 켠다", "프록시를 끈다"는 틀리다.</li>
 <li>DMZ에는 외부 공개 서버를 둔다. 내부 DB 서버, 인사 시스템을 DMZ에 두는 것은 잘못된 설계다.</li>
 <li>가장 안전한 형태를 물으면 스크린드 서브넷, 가장 단순·저렴한 형태를 물으면 스크리닝 라우터다.</li>
 </ul>
@@ -556,7 +556,7 @@
 <h2 id="s5">5. NAT</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-IPv4 주소가 모자라자 내부망은 사설 IP(10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16)를 쓰고, 경계에서 공인 IP로 바꿔 내보내는 NAT(Network Address Translation)가 표준이 되었다. 주소 절약이 원래 목적이지만 부수 효과로 <strong>내부 주소 체계가 외부에 드러나지 않고</strong>, 내부에서 먼저 연결하지 않은 외부 접속은 기본적으로 들어올 수 없게 된다. 그래서 방화벽의 기본 기능으로 들어갔다. 다만 NAT 자체는 접근 통제 정책이 아니며, 포트 포워딩(DNAT)으로 연 서비스는 그대로 공격받는다.</div>
+IPv4 주소가 모자라자 내부망은 사설 IP(10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16)를 쓰고, 경계에서 공인 IP로 바꿔 내보내는 NAT(Network Address Translation)가 표준이 되었다. 주소 절약이 원래 목적이지만 부수 효과로 <strong>내부 주소 체계가 외부에 드러나지 않고</strong>, 내부에서 먼저 연결하지 않은 외부 접속은 기본적으로 들어올 수 없게 된다. 그래서 방화벽의 기본 기능으로 들어갔다. 다만 NAT 자체는 접근통제 정책(Access Control Policy)이 아니며, 포트 포워딩(DNAT[Destination NAT])으로 연 서비스는 그대로 공격받는다.</div>
 
 <figure class="fig">
 <svg viewBox="0 0 720 310" role="img" aria-labelledby="f20-17t" xmlns="http://www.w3.org/2000/svg"><title id="f20-17t">SNAT와 DNAT의 주소 변환</title><defs><marker id="ah20-17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -576,16 +576,16 @@ IPv4 주소가 모자라자 내부망은 사설 IP(10.0.0.0/8, 172.16.0.0/12, 19
 <rect x="422" y="248" width="166" height="44" rx="5" class="bx"/><text x="505" y="266" class="t-c t-s t-m">src 198.51.100.77</text><text x="505" y="284" class="t-c t-s t-m">dst 203.0.113.1:80</text>
 <rect x="132" y="248" width="166" height="44" rx="5" class="bx-key"/><text x="215" y="266" class="t-c t-s t-m">src 198.51.100.77</text><text x="215" y="284" class="t-c t-s t-m">dst 192.168.20.10:80</text>
 </svg>
-<figcaption><b>그림 20-17</b> SNAT와 DNAT. 노란 상자가 변환 뒤의 헤더다. 응답 패킷은 NAT 테이블을 거꾸로 적용해 원래 주소로 돌아간다.</figcaption>
+<figcaption><b>그림 20-17</b> SNAT(Source NAT)와 DNAT. 노란 상자가 변환 뒤의 헤더다. 응답 패킷은 NAT 테이블을 거꾸로 적용해 원래 주소로 돌아간다.</figcaption>
 </figure>
 
 <table>
 <thead><tr><th>종류</th><th>바꾸는 것</th><th>쓰임</th><th>iptables</th></tr></thead>
 <tbody>
 <tr><td>SNAT(Source NAT)</td><td>출발지 주소</td><td>내부 → 외부 접속</td><td>nat 테이블 POSTROUTING, <code>-j SNAT --to-source</code></td></tr>
-<tr><td>MASQUERADE</td><td>출발지 주소(인터페이스의 현재 IP로)</td><td>공인 IP가 유동(DHCP·PPPoE)일 때</td><td>POSTROUTING, <code>-j MASQUERADE</code></td></tr>
+<tr><td>MASQUERADE</td><td>출발지 주소(인터페이스의 현재 IP로)</td><td>공인 IP가 유동(DHCP[Dynamic Host Configuration Protocol]·PPPoE[PPP over Ethernet])일 때</td><td>POSTROUTING, <code>-j MASQUERADE</code></td></tr>
 <tr><td>DNAT(Destination NAT)</td><td>목적지 주소·포트</td><td>외부 → 내부 서버 공개(포트 포워딩)</td><td>nat 테이블 PREROUTING, <code>-j DNAT --to-destination</code></td></tr>
-<tr><td>PAT(NAPT)</td><td>주소 + 포트</td><td>공인 IP 하나를 여러 내부 호스트가 공유</td><td>SNAT·MASQUERADE가 포트까지 바꿔 구현</td></tr>
+<tr><td>PAT(Port Address Translation, NAPT[Network Address Port Translation])</td><td>주소 + 포트</td><td>공인 IP 하나를 여러 내부 호스트가 공유</td><td>SNAT·MASQUERADE가 포트까지 바꿔 구현</td></tr>
 </tbody>
 </table>
 
@@ -630,7 +630,7 @@ iptables는 리눅스 커널의 패킷 필터(Netfilter)를 설정하는 명령�
 <tbody>
 <tr><td><code>filter</code> (기본)</td><td>허용·차단. <code>-t</code>를 생략하면 이 테이블</td><td>INPUT, FORWARD, OUTPUT</td></tr>
 <tr><td><code>nat</code></td><td>주소 변환</td><td>PREROUTING(DNAT), POSTROUTING(SNAT), OUTPUT</td></tr>
-<tr><td><code>mangle</code></td><td>TOS·TTL·마크 등 헤더 값 수정</td><td>다섯 체인 모두</td></tr>
+<tr><td><code>mangle</code></td><td>TOS(Type of Service)·TTL(Time To Live)·마크 등 헤더 값 수정</td><td>다섯 체인 모두</td></tr>
 <tr><td><code>raw</code></td><td>연결 추적 제외(NOTRACK) 등</td><td>PREROUTING, OUTPUT</td></tr>
 </tbody>
 </table>
@@ -688,12 +688,12 @@ iptables는 리눅스 커널의 패킷 필터(Netfilter)를 설정하는 명령�
 <tr><td><code>-s</code> / <code>-d</code></td><td>출발지 / 목적지 주소(대역). 앞에 <code>!</code>를 붙이면 부정</td></tr>
 <tr><td><code>-i</code> / <code>-o</code></td><td>들어온 / 나갈 인터페이스</td></tr>
 <tr><td><code>--sport</code> / <code>--dport</code></td><td>출발지 / 목적지 포트. <code>-p tcp</code>나 <code>-p udp</code>가 있어야 쓸 수 있다. 범위는 <code>1024:65535</code></td></tr>
-<tr><td><code>--syn</code></td><td>SYN만 켜지고 ACK·RST·FIN은 꺼진 TCP 패킷(연결 시작). <code>--tcp-flags SYN,RST,ACK,FIN SYN</code>과 같다</td></tr>
+<tr><td><code>--syn</code></td><td>SYN만 켜지고 ACK·RST(Reset)·FIN(Finish)은 꺼진 TCP 패킷(연결 시작). <code>--tcp-flags SYN,RST,ACK,FIN SYN</code>과 같다</td></tr>
 <tr><td><code>--tcp-flags 검사할플래그 켜져야할플래그</code></td><td>앞 목록의 플래그를 검사해 뒤 목록만 켜져 있으면 일치</td></tr>
 <tr><td><code>-m 모듈</code></td><td>확장 조건: <code>conntrack</code>(<code>state</code>), <code>multiport</code>, <code>limit</code>, <code>connlimit</code>, <code>recent</code>, <code>string</code> 등</td></tr>
 <tr><th rowspan="5">타깃(-j)</th><td><code>ACCEPT</code></td><td>허용. 이 체인의 비교를 끝낸다</td></tr>
 <tr><td><code>DROP</code></td><td>조용히 버린다. 상대는 응답을 받지 못하고 시간 초과까지 기다린다</td></tr>
-<tr><td><code>REJECT</code></td><td>버리고 오류를 돌려준다. 기본은 ICMP port unreachable, <code>--reject-with tcp-reset</code>이면 RST</td></tr>
+<tr><td><code>REJECT</code></td><td>버리고 오류를 돌려준다. 기본은 ICMP(Internet Control Message Protocol) port unreachable, <code>--reject-with tcp-reset</code>이면 RST</td></tr>
 <tr><td><code>LOG</code></td><td>커널 로그에 기록하고 <strong>다음 규칙으로 계속 진행</strong>(비종료 타깃)</td></tr>
 <tr><td><code>RETURN</code></td><td>사용자 체인에서 호출한 체인으로 돌아간다</td></tr>
 </tbody>
@@ -743,10 +743,10 @@ iptables는 리눅스 커널의 패킷 필터(Netfilter)를 설정하는 명령�
 <li>INPUT의 기본 정책을 DROP으로 한다. 아래 규칙 어디에도 맞지 않는 수신 패킷은 버려진다(기본 거부).</li>
 <li>이 서버는 라우터가 아니므로 거쳐 가는 패킷도 모두 버린다.</li>
 <li>서버가 내보내는 패킷은 모두 허용한다(보안 수준이 높은 곳은 OUTPUT도 DROP으로 두고 필요한 것만 연다).</li>
-<li>루프백(lo) 인터페이스는 허용한다. 막으면 자기 자신과의 통신(로컬 DB 접속 등)이 끊긴다.</li>
+<li>루프백(Loopback, lo) 인터페이스는 허용한다. 막으면 자기 자신과의 통신(로컬 DB 접속 등)이 끊긴다.</li>
 <li>이미 성립된 연결과 그에 딸린 연결의 패킷은 허용한다. 서버가 먼저 보낸 요청의 응답이 여기로 들어온다. 상태 없는 필터처럼 높은 포트를 열 필요가 없다.</li>
 <li>어떤 연결에도 속하지 않는 비정상 패킷(INVALID)은 버린다.</li>
-<li>관리망 192.168.10.0/24에서 오는 SSH(22)만 허용한다.</li>
+<li>관리망 192.168.10.0/24에서 오는 SSH(Secure Shell, 22)만 허용한다.</li>
 <li>웹(80, 443)은 출발지와 관계없이 허용한다. multiport 모듈로 포트 여러 개를 한 줄에 쓴다.</li>
 <li>ping 요청은 초당 1개(처음 5개까지는 한꺼번에)만 허용한다. 넘치는 ping은 이 규칙에 맞지 않아 아래로 내려가 결국 DROP된다(ICMP 플러딩 완화).</li>
 <li>여기까지 온 패킷은 모두 버려질 패킷이다. 기록만 하고 다음으로 넘어가며(LOG는 비종료), 체인 끝에 도달해 기본 정책 DROP이 적용된다.</li>
@@ -831,7 +831,7 @@ iptables -A INPUT -p tcp --dport 22 -m conntrack --ctstate NEW -m recent --updat
 iptables -A INPUT -p tcp --dport 80 -m string --string "/etc/passwd" --algo bm -j DROP</code></pre>
 
 <ul>
-<li><strong>(가)</strong> <code>--tcp-flags 검사목록 켜진목록</code>. 첫 줄은 모든 플래그(ALL)를 검사해 하나도 켜지지 않은(NONE) NULL 스캔, 둘째 줄은 FIN·PSH·URG만 켜진 XMAS 스캔, 셋째 줄은 SYN과 FIN이 함께 켜진 비정상 패킷을 버린다. 넷째 줄은 새 연결인데 SYN 패킷이 아닌 것(<code>! --syn</code>), 예컨대 연결 없이 들어온 ACK를 버린다. 스캔 기법은 SECTION 19.</li>
+<li><strong>(가)</strong> <code>--tcp-flags 검사목록 켜진목록</code>. 첫 줄은 모든 플래그(ALL)를 검사해 하나도 켜지지 않은(NONE) NULL 스캔(NULL Scan), 둘째 줄은 FIN·PSH(Push)·URG(Urgent)만 켜진 XMAS 스캔(Xmas Scan), 셋째 줄은 SYN과 FIN이 함께 켜진 비정상 패킷을 버린다. 넷째 줄은 새 연결인데 SYN 패킷이 아닌 것(<code>! --syn</code>), 예컨대 연결 없이 들어온 ACK를 버린다. 스캔 기법은 SECTION 19.</li>
 <li><strong>(나)</strong> connlimit은 출발지 IP별(기본 /32) 동시 연결 수를 센다. 30개까지는 통과하고 31번째부터 이 규칙에 걸린다.</li>
 <li><strong>(다)</strong> recent 모듈은 출발지 IP 목록(이름 SSH)을 커널에 유지한다. 첫 줄이 새 연결마다 기록(<code>--set</code>)하고, 둘째 줄이 최근 60초 동안 4번 이상 기록된 IP의 새 연결을 버린다. 즉 1~3번째 시도는 통과하고 4번째부터 막힌다.</li>
 <li><strong>(라)</strong> string 모듈은 페이로드에서 문자열을 찾는다(<code>--algo bm</code>은 Boyer-Moore 알고리즘). 패킷 단위 비교라 분할·인코딩으로 쉽게 우회되므로 IPS·WAF를 대신하지 못한다.</li>
@@ -889,7 +889,7 @@ num   pkts bytes target     prot opt in     out     source               destina
 <h2 id="s7">7. 침입 탐지 시스템(IDS)</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-방화벽은 "허용한 통로"를 지나는 공격과 내부에서 일어나는 공격을 보지 못한다(2절). 침입 탐지 시스템(IDS, Intrusion Detection System)은 통과가 허용된 트래픽과 호스트의 활동을 <strong>지켜보다가 공격의 흔적을 찾아 경보</strong>를 울린다. 방화벽이 출입문의 자물쇠라면 IDS는 CCTV다. 다만 IDS는 대개 복사본을 보는 수동 장비라 공격 패킷이 이미 목적지에 도착한 뒤에 경보가 나고, 경보의 상당수가 오탐이라 사람이 분석해야 한다. 탐지 즉시 차단하려는 요구가 IPS(9절)를, 경보 홍수를 줄이려는 요구가 SIEM(13절)을 낳았다.</div>
+방화벽은 "허용한 통로"를 지나는 공격과 내부에서 일어나는 공격을 보지 못한다(2절). 침입 탐지 시스템(IDS, Intrusion Detection System)은 통과가 허용된 트래픽과 호스트의 활동을 <strong>지켜보다가 공격의 흔적을 찾아 경보</strong>를 울린다. 방화벽이 출입문의 자물쇠라면 IDS는 CCTV(Closed-Circuit Television)다. 다만 IDS는 대개 복사본을 보는 수동 장비라 공격 패킷이 이미 목적지에 도착한 뒤에 경보가 나고, 경보의 상당수가 오탐이라 사람이 분석해야 한다. 탐지 즉시 차단하려는 요구가 IPS(9절)를, 경보 홍수를 줄이려는 요구가 SIEM(13절)을 낳았다.</div>
 
 <figure class="fig">
 <svg viewBox="0 0 720 170" role="img" aria-labelledby="f20-23t" xmlns="http://www.w3.org/2000/svg"><title id="f20-23t">IDS의 처리 단계</title><defs><marker id="ah20-23" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -907,8 +907,8 @@ num   pkts bytes target     prot opt in     out     source               destina
 <table>
 <thead><tr><th>기준</th><th>종류</th></tr></thead>
 <tbody>
-<tr><th>정보 출처(설치 위치)</th><td>호스트 기반(HIDS), 네트워크 기반(NIDS), 둘을 합친 하이브리드</td></tr>
-<tr><th>탐지 방법</th><td>오용 탐지(misuse, 시그니처·지식 기반), 이상 탐지(anomaly, 행위·통계 기반)</td></tr>
+<tr><th>정보 출처(설치 위치)</th><td>호스트 기반(HIDS, Host-based IDS), 네트워크 기반(NIDS), 둘을 합친 하이브리드</td></tr>
+<tr><th>탐지 방법</th><td>오용 탐지(Misuse Detection, misuse, 시그니처[Signature]·지식 기반), 이상 탐지(Anomaly Detection, anomaly, 행위·통계 기반)</td></tr>
 <tr><th>대응 방식</th><td>수동 대응(경보·기록), 능동 대응(세션 강제 종료, 방화벽 규칙 추가 요청)</td></tr>
 </tbody>
 </table>
@@ -945,7 +945,7 @@ num   pkts bytes target     prot opt in     out     source               destina
 <tr><th>원리</th><td>알려진 공격 패턴(시그니처)과 일치하는지 비교</td><td>정상 행위의 기준(프로파일)에서 벗어나는지 판단</td></tr>
 <tr><th>기법</th><td>패턴 매칭, 전문가 시스템, 상태 전이 분석, 페트리넷</td><td>통계적 분석, 신경망·머신러닝, 데이터 마이닝, 면역 시스템 모방</td></tr>
 <tr><th>오탐(FP)</th><td><strong>낮다</strong></td><td><strong>높다</strong></td></tr>
-<tr><th>미탐(FN)</th><td>신종 공격에 대해 <strong>높다</strong></td><td>상대적으로 <strong>낮다</strong>(제로데이 탐지 가능)</td></tr>
+<tr><th>미탐(FN)</th><td>신종 공격에 대해 <strong>높다</strong></td><td>상대적으로 <strong>낮다</strong>(제로데이[Zero-day] 탐지 가능)</td></tr>
 <tr><th>유지보수</th><td>새 공격마다 시그니처 갱신 필요</td><td>학습 기간 필요, 정상 행위가 바뀌면 재학습</td></tr>
 <tr><th>대표</th><td>Snort, Suricata의 룰</td><td>트래픽 급증 탐지, UEBA</td></tr>
 </tbody>
@@ -970,15 +970,15 @@ num   pkts bytes target     prot opt in     out     source               destina
 <text x="515" y="112" class="t-c t-s">로그 · 파일 · 프로세스 감시</text>
 <text x="120" y="215" class="t-c t-s">구간 전체 패킷 감시</text>
 </svg>
-<figcaption><b>그림 20-25</b> HIDS는 서버마다 에이전트로 설치해 그 호스트 안을 보고, NIDS는 네트워크 구간의 패킷을 본다. 둘의 경보는 관리 콘솔로 모인다.</figcaption>
+<figcaption><b>그림 20-25</b> HIDS는 서버마다 에이전트(Agent)로 설치해 그 호스트 안을 보고, NIDS는 네트워크 구간의 패킷을 본다. 둘의 경보는 관리 콘솔로 모인다.</figcaption>
 </figure>
 
 <div class="tbl-wrap">
 <table>
 <thead><tr><th>구분</th><th>HIDS (Host-based)</th><th>NIDS (Network-based)</th></tr></thead>
 <tbody>
-<tr><th>정보 출처</th><td>시스템 로그, 감사 기록, 파일 무결성, 프로세스, 레지스트리</td><td>네트워크 패킷</td></tr>
-<tr><th>강점</th><td>공격의 <strong>성공 여부</strong> 확인, 암호화 통신도 복호화된 뒤 호스트에서 확인, 내부자·로컬 공격 탐지</td><td>구간 전체를 센서 하나로 감시, 호스트에 부담 없음, 공격자에게 잘 드러나지 않음, 스캔·DoS 같은 네트워크 공격 탐지</td></tr>
+<tr><th>정보 출처</th><td>시스템 로그, 감사 기록, 파일 무결성(Integrity), 프로세스, 레지스트리(Registry)</td><td>네트워크 패킷</td></tr>
+<tr><th>강점</th><td>공격의 <strong>성공 여부</strong> 확인, 암호화 통신도 복호화된 뒤 호스트에서 확인, 내부자·로컬 공격 탐지</td><td>구간 전체를 센서 하나로 감시, 호스트에 부담 없음, 공격자에게 잘 드러나지 않음, 스캔·DoS(Denial of Service) 같은 네트워크 공격 탐지</td></tr>
 <tr><th>약점</th><td>호스트마다 설치·관리, 호스트 자원 사용, 호스트가 장악되면 HIDS도 무력화, OS 의존</td><td><strong>암호화 트래픽 내용을 못 봄</strong>, 고속망에서 패킷 누락, 성공 여부를 알기 어려움, 호스트 내부 행위는 못 봄</td></tr>
 <tr><th>예</th><td>Tripwire(무결성, SECTION 17), OSSEC</td><td>Snort, Suricata</td></tr>
 </tbody>
@@ -1008,7 +1008,7 @@ num   pkts bytes target     prot opt in     out     source               destina
 <text x="600" y="130" class="t-c t-s">모든 패킷이 장비를 통과</text><text x="600" y="150" class="t-c t-s">그 자리에서 차단 가능</text>
 <text x="600" y="200" class="t-c t-sb">장애 · 지연이 곧</text><text x="600" y="218" class="t-c t-sb">서비스 장애</text>
 </svg>
-<figcaption><b>그림 20-26</b> 수집 방식 세 가지. SPAN과 TAP은 복사본을 받으므로 장비가 멈춰도 서비스는 영향을 받지 않지만, 차단은 할 수 없다.</figcaption>
+<figcaption><b>그림 20-26</b> 수집 방식 세 가지. SPAN(Switched Port Analyzer)과 TAP은 복사본을 받으므로 장비가 멈춰도 서비스는 영향을 받지 않지만, 차단은 할 수 없다.</figcaption>
 </figure>
 
 <h3>7.4 오탐과 미탐</h3>
@@ -1037,7 +1037,7 @@ num   pkts bytes target     prot opt in     out     source               destina
 <thead><tr><th>용어</th><th>뜻</th><th>나쁜 결과</th></tr></thead>
 <tbody>
 <tr><td>오탐 (False Positive, 긍정 오류)</td><td>정상 행위를 공격으로 판단해 경보</td><td>관리자 피로, 진짜 경보를 놓침, IPS라면 정상 서비스 차단</td></tr>
-<tr><td>미탐 (False Negative, 부정 오류)</td><td>공격을 정상으로 판단해 놓침</td><td>침해 사고로 직결. 보안상 더 치명적</td></tr>
+<tr><td>미탐 (False Negative, 부정 오류)</td><td>공격을 정상으로 판단해 놓침</td><td>침해사고로 직결. 보안상 더 치명적</td></tr>
 <tr><td>정탐 (True Positive)</td><td>공격을 공격으로 판단</td><td>—</td></tr>
 <tr><td>정상 판정 (True Negative)</td><td>정상을 정상으로 판단</td><td>—</td></tr>
 </tbody>
@@ -1083,13 +1083,13 @@ Snort는 오픈소스 NIDS·IPS로, 오용 탐지의 표준처럼 쓰인다. 탐
 <text x="360" y="138" class="t-c t-s">탐지 엔진은 전처리기가 재조립 · 정규화한 데이터와 룰을 비교한다.</text>
 <text x="360" y="158" class="t-c t-s">그래서 패킷을 잘게 쪼개거나 URL을 인코딩해 시그니처를 피하는 우회가 어려워진다.</text>
 </svg>
-<figcaption><b>그림 20-29</b> Snort의 처리 흐름. 포트 스캔 탐지처럼 룰 한 줄로 표현하기 어려운 탐지는 전처리기가 맡는다.</figcaption>
+<figcaption><b>그림 20-29</b> Snort의 처리 흐름. 포트 스캔(Port Scan) 탐지처럼 룰 한 줄로 표현하기 어려운 탐지는 전처리기가 맡는다.</figcaption>
 </figure>
 
 <table>
 <thead><tr><th>동작 모드</th><th>하는 일</th><th>명령 예</th></tr></thead>
 <tbody>
-<tr><td>스니퍼</td><td>패킷을 화면에 출력</td><td><code>snort -v</code> (헤더), <code>-vd</code>(+데이터), <code>-vde</code>(+링크 계층)</td></tr>
+<tr><td>스니퍼(Sniffer)</td><td>패킷을 화면에 출력</td><td><code>snort -v</code> (헤더), <code>-vd</code>(+데이터), <code>-vde</code>(+링크 계층)</td></tr>
 <tr><td>패킷 로거</td><td>패킷을 디스크에 기록</td><td><code>snort -dev -l ./log</code></td></tr>
 <tr><td>NIDS</td><td>룰로 탐지해 경보</td><td><code>snort -c /etc/snort/snort.conf -i eth0 -A fast</code></td></tr>
 <tr><td>인라인(IPS)</td><td>트래픽 경로에 서서 drop 룰로 차단</td><td><code>snort -Q -c snort.conf</code> (DAQ 인라인 설정 필요)</td></tr>
@@ -1340,8 +1340,8 @@ include $RULE_PATH/local.rules</code></pre>
 <li>5: ICMP 유형 8(Echo Request)인데 데이터가 800바이트를 넘는 큰 ping. 보통 ping의 데이터는 수십 바이트다.</li>
 <li>6: FIN·PSH·URG만 켜진 XMAS 스캔 패킷.</li>
 <li>7: 출발지 IP와 목적지 IP가 같은 SYN 패킷. 랜드(LAND) 공격의 특징이다.</li>
-<li>8: 16진수 0x90(x86의 NOP 명령) 8바이트가 연속된 패킷. 버퍼 오버플로 공격 코드의 NOP 썰매(SECTION 16)다.</li>
-<li>9: 외부에서 SMB(445)로 오는 요청을 차단한다. drop은 인라인(IPS) 모드에서만 실제로 차단되고, IDS 모드에서는 경보만 남는다.</li>
+<li>8: 16진수 0x90(x86의 NOP 명령) 8바이트가 연속된 패킷. 버퍼 오버플로(Buffer Overflow) 공격 코드의 NOP 썰매(NOP Sled, SECTION 16)다.</li>
+<li>9: 외부에서 SMB(Server Message Block, 445)로 오는 요청을 차단한다. drop은 인라인(IPS) 모드에서만 실제로 차단되고, IDS 모드에서는 경보만 남는다.</li>
 </ul>
 
 <h3>8.8 경보 읽기</h3>
@@ -1409,7 +1409,7 @@ IDS는 복사본을 보므로 경보가 울릴 때 공격 패킷은 이미 서�
 </table>
 </div>
 
-<p>IPS는 설치 위치에 따라 네트워크 기반(NIPS)과 호스트 기반(HIPS)으로 나뉜다. HIPS는 서버 커널 수준에서 시스템 호출이나 파일 접근을 감시해, 버퍼 오버플로로 셸을 띄우는 것 같은 행위를 막는다. 차단 방식으로는 해당 패킷 폐기, 세션 차단(양쪽에 RST), 출발지 IP를 일정 시간 차단하는 방식이 있다.</p>
+<p>IPS는 설치 위치에 따라 네트워크 기반(NIPS)과 호스트 기반(HIPS)으로 나뉜다. HIPS는 서버 커널 수준에서 시스템 호출(System Call)이나 파일 접근을 감시해, 버퍼 오버플로로 셸을 띄우는 것 같은 행위를 막는다. 차단 방식으로는 해당 패킷 폐기, 세션 차단(양쪽에 RST), 출발지 IP를 일정 시간 차단하는 방식이 있다.</p>
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
@@ -1423,7 +1423,7 @@ IDS는 복사본을 보므로 경보가 울릴 때 공격 패킷은 이미 서�
 <h2 id="s10">10. 웹 방화벽(WAF)</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-웹 서비스는 80·443번 포트를 반드시 열어야 하므로 네트워크 방화벽은 웹 공격을 통과시킨다. 범용 IPS는 수많은 프로토콜을 다루느라 HTTP를 깊게 보기 어렵고, 암호화된 HTTPS는 아예 보지 못한다. 웹 방화벽(WAF, Web Application Firewall)은 <strong>HTTP·HTTPS만 전문으로</strong> 해석한다. 웹 서버 앞에서 TLS를 풀고, URL·파라미터·쿠키·헤더·본문을 디코딩한 뒤 SQL 인젝션, XSS, 파일 업로드 같은 공격을 막고, 응답에서 개인정보가 새어 나가는 것도 가린다. 근본 해결은 여전히 안전한 코딩(SECTION 24)이며, WAF는 패치가 나오기 전의 시간을 벌어 주는 보완책이다.</div>
+웹 서비스는 80·443번 포트를 반드시 열어야 하므로 네트워크 방화벽은 웹 공격을 통과시킨다. 범용 IPS는 수많은 프로토콜을 다루느라 HTTP를 깊게 보기 어렵고, 암호화된 HTTPS(HTTP over TLS)는 아예 보지 못한다. 웹 방화벽(WAF, Web Application Firewall)은 <strong>HTTP·HTTPS만 전문으로</strong> 해석한다. 웹 서버 앞에서 TLS를 풀고, URL·파라미터·쿠키(Cookie)·헤더·본문을 디코딩한 뒤 SQL 인젝션, XSS(Cross-Site Scripting), 파일 업로드 같은 공격을 막고, 응답에서 개인정보가 새어 나가는 것도 가린다. 근본 해결은 여전히 안전한 코딩(SECTION 24)이며, WAF는 패치가 나오기 전의 시간을 벌어 주는 보완책이다.</div>
 
 <figure class="fig">
 <svg viewBox="0 0 720 240" role="img" aria-labelledby="f20-37t" xmlns="http://www.w3.org/2000/svg"><title id="f20-37t">WAF의 요청과 응답 검사</title><defs><marker id="ah20-37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -1443,7 +1443,7 @@ IDS는 복사본을 보므로 경보가 울릴 때 공격 패킷은 이미 서�
 <table>
 <thead><tr><th>구분</th><th>내용</th></tr></thead>
 <tbody>
-<tr><th>주요 기능</th><td>웹 공격 차단(OWASP Top 10 유형), 정보 유출 방지(응답 마스킹), 부정 로그인 방지(무차별 대입·계정 도용 대응), 웹 사이트 위·변조 방지</td></tr>
+<tr><th>주요 기능</th><td>웹 공격 차단(OWASP[Open Worldwide Application Security Project] Top 10 유형), 정보 유출 방지(Data Loss Prevention, 응답 마스킹), 부정 로그인 방지(무차별 대입·계정 도용 대응), 웹 사이트 위·변조 방지</td></tr>
 <tr><th>탐지 모델</th><td>네거티브(블랙리스트, 알려진 공격 패턴 차단)와 포지티브(화이트리스트, 허용된 URL·파라미터 형식만 통과)</td></tr>
 <tr><th>배치 형태</th><td>네트워크 인라인, 리버스 프록시, 호스트 기반(웹 서버 모듈, 예: ModSecurity), 클라우드(DNS를 바꿔 트래픽을 WAF 서비스로 우회)</td></tr>
 <tr><th>한계</th><td>업무 로직 결함(권한 검사 누락 등)은 패턴으로 잡기 어렵다. 정상 요청을 막는 오탐 튜닝이 필요하다.</td></tr>
@@ -1453,8 +1453,8 @@ IDS는 복사본을 보므로 경보가 울릴 때 공격 패킷은 이미 서�
 <div class="trap"><strong>시험 함정</strong>
 <ul>
 <li>WAF는 7계층(HTTP) 장비다. "IP·포트 기반으로 웹 서버를 보호하는 장비"라는 설명은 네트워크 방화벽이다.</li>
-<li>WAF가 HTTPS 공격을 보려면 인증서·개인키를 갖고 복호화해야 한다. "암호화된 요청도 복호화 없이 검사한다"는 틀리다.</li>
-<li>WAF는 시큐어 코딩을 대체하지 않는다.</li>
+<li>WAF가 HTTPS 공격을 보려면 인증서·개인키(Private Key)를 갖고 복호화해야 한다. "암호화된 요청도 복호화 없이 검사한다"는 틀리다.</li>
+<li>WAF는 시큐어 코딩(Secure Coding)을 대체하지 않는다.</li>
 </ul>
 </div>
 
@@ -1486,9 +1486,9 @@ IDS는 복사본을 보므로 경보가 울릴 때 공격 패킷은 이미 서�
 <table>
 <thead><tr><th>구분</th><th>내용</th></tr></thead>
 <tbody>
-<tr><th>핵심 기능</th><td>접근 제어·인증, 단말 보안 상태(무결성) 검사, 정책 위반 단말 격리·치료, IP·MAC 등 단말 자산 관리, 접속 이력 기록</td></tr>
+<tr><th>핵심 기능</th><td>접근통제·인증, 단말 보안 상태(무결성) 검사, 정책 위반 단말 격리·치료, IP·MAC(Media Access Control) 등 단말 자산 관리, 접속 이력 기록</td></tr>
 <tr><th>에이전트</th><td>에이전트 방식(단말에 설치, 상세 검사 가능) / 비에이전트 방식(설치 없이 네트워크에서 판별, 프린터·IoT 등에 적용)</td></tr>
-<tr><th>통제 방식</th><td>802.1X 포트 인증, VLAN 할당, ARP 제어(ARP 응답을 조작해 미허가 단말의 통신을 막음), DHCP 기반 IP 할당 통제, 게이트웨이(인라인) 방식</td></tr>
+<tr><th>통제 방식</th><td>802.1X 포트 인증, VLAN(Virtual LAN) 할당, ARP(Address Resolution Protocol) 제어(ARP 응답을 조작해 미허가 단말의 통신을 막음), DHCP 기반 IP 할당 통제, 게이트웨이(인라인) 방식</td></tr>
 </tbody>
 </table>
 
@@ -1499,7 +1499,7 @@ IDS는 복사본을 보므로 경보가 울릴 때 공격 패킷은 이미 서�
 <h2 id="s12">12. UTM (Unified Threat Management)</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-방화벽, VPN, IPS, 안티바이러스, 스팸 차단, 웹 필터를 따로 사면 장비 수만큼 비용·공간·관리 인력이 든다. 중소 규모 조직은 이것을 감당하기 어려웠다. UTM은 <strong>여러 보안 기능을 장비 하나에 통합</strong>해 하나의 콘솔로 관리한다. 대신 모든 트래픽이 한 장비에 몰리므로 기능을 다 켜면 성능이 떨어지고, 장비가 멈추면 모든 보안 기능이 함께 멈춘다(단일 장애점).</div>
+방화벽, VPN, IPS, 안티바이러스, 스팸(Spam) 차단, 웹 필터를 따로 사면 장비 수만큼 비용·공간·관리 인력이 든다. 중소 규모 조직은 이것을 감당하기 어려웠다. UTM은 <strong>여러 보안 기능을 장비 하나에 통합</strong>해 하나의 콘솔로 관리한다. 대신 모든 트래픽이 한 장비에 몰리므로 기능을 다 켜면 성능이 떨어지고, 장비가 멈추면 모든 보안 기능이 함께 멈춘다(단일 장애점).</div>
 
 <figure class="fig">
 <svg viewBox="0 0 720 240" role="img" aria-labelledby="f20-39t" xmlns="http://www.w3.org/2000/svg"><title id="f20-39t">UTM의 통합 기능</title><defs><marker id="ah20-39" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -1523,7 +1523,7 @@ IDS는 복사본을 보므로 경보가 울릴 때 공격 패킷은 이미 서�
 <h2 id="s13">13. ESM과 SIEM</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-방화벽, IDS, IPS, 백신, 서버가 저마다 다른 형식의 로그와 경보를 하루 수백만 건씩 쏟아내자, 장비별 콘솔을 따로 보는 방식으로는 공격의 전체 그림을 볼 수 없게 되었다. 방화벽의 차단 기록 하나, IDS 경보 하나, 서버 로그인 성공 하나는 각각 사소하지만 같은 IP로 몇 분 안에 이어지면 침해 사고다. <strong>ESM(Enterprise Security Management)</strong>은 이기종 보안 장비를 하나의 콘솔에서 통합 관리하고 이벤트를 상관분석하는 데서 출발했다. 이후 분석 대상이 보안 장비를 넘어 서버·네트워크·애플리케이션 로그 전부로 넓어지고, 빅데이터 기술로 장기 보관과 대용량 검색이 가능해진 것이 <strong>SIEM(Security Information and Event Management)</strong>이다. 경보에 대한 대응 절차까지 자동화하는 SOAR가 그 다음 흐름이다.</div>
+방화벽, IDS, IPS, 백신, 서버가 저마다 다른 형식의 로그와 경보를 하루 수백만 건씩 쏟아내자, 장비별 콘솔을 따로 보는 방식으로는 공격의 전체 그림을 볼 수 없게 되었다. 방화벽의 차단 기록 하나, IDS 경보 하나, 서버 로그인 성공 하나는 각각 사소하지만 같은 IP로 몇 분 안에 이어지면 침해사고다. <strong>ESM(Enterprise Security Management)</strong>은 이기종 보안 장비를 하나의 콘솔에서 통합 관리하고 이벤트를 상관분석하는 데서 출발했다. 이후 분석 대상이 보안 장비를 넘어 서버·네트워크·애플리케이션 로그 전부로 넓어지고, 빅데이터 기술로 장기 보관과 대용량 검색이 가능해진 것이 <strong>SIEM(Security Information and Event Management)</strong>이다. 경보에 대한 대응 절차까지 자동화하는 SOAR(Security Orchestration, Automation and Response)가 그 다음 흐름이다.</div>
 
 <figure class="fig">
 <svg viewBox="0 0 720 240" role="img" aria-labelledby="f20-40t" xmlns="http://www.w3.org/2000/svg"><title id="f20-40t">ESM의 3계층 구조</title><defs><marker id="ah20-40" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -1551,7 +1551,7 @@ IDS는 복사본을 보므로 경보가 울릴 때 공격 패킷은 이미 서�
 <path d="M30 140 L690 140" class="ln" marker-end="url(#ah20-41)"/><text x="690" y="132" class="t-e t-s">시간</text>
 <circle cx="80" cy="140" r="6" class="bx-key"/><circle cx="210" cy="140" r="6" class="bx-key"/><circle cx="340" cy="140" r="6" class="bx-key"/><circle cx="470" cy="140" r="6" class="bx-key"/><circle cx="600" cy="140" r="6" class="bx-key"/>
 <path d="M80 146 L80 168 M210 146 L210 168 M340 146 L340 168 M470 146 L470 168 M600 146 L600 168" class="ln-dash"/>
-<rect x="20" y="170" width="680" height="64" rx="8" class="bx-cipher"/><text x="360" y="194" class="t-c t-b">상관분석: 스캔 → 무차별 대입 → 로그인 성공 → 지속성 확보 → 대량 유출</text><text x="360" y="220" class="t-c t-s">하나하나는 "낮음~중간" 이벤트 다섯 개를 하나의 침해 사고(위험도 높음)로 묶어 경보</text>
+<rect x="20" y="170" width="680" height="64" rx="8" class="bx-cipher"/><text x="360" y="194" class="t-c t-b">상관분석: 스캔 → 무차별 대입 → 로그인 성공 → 지속성 확보 → 대량 유출</text><text x="360" y="220" class="t-c t-s">하나하나는 "낮음~중간" 이벤트 다섯 개를 하나의 침해사고(위험도 높음)로 묶어 경보</text>
 <text x="360" y="262" class="t-c t-s">전제: 정규화(장비마다 다른 로그를 공통 필드로 변환)와 장비 간 시각 동기화(NTP)</text>
 <text x="360" y="284" class="t-c t-s">SIEM 처리 흐름: 수집 → 정규화 → 상관분석 → 경보 · 대시보드 → 장기 보관(포렌식 · 컴플라이언스)</text>
 </svg>
@@ -1565,7 +1565,7 @@ IDS는 복사본을 보므로 경보가 울릴 때 공격 패킷은 이미 서�
 <tr><th>출발점</th><td>이기종 <strong>보안 장비</strong>의 통합 관리</td><td>보안 정보(로그)와 이벤트의 통합 분석</td></tr>
 <tr><th>수집 대상</th><td>방화벽·IDS·IPS·백신 등 보안 장비 이벤트 중심</td><td>보안 장비 + 서버·DB·네트워크 장비·애플리케이션 로그 전반</td></tr>
 <tr><th>저장·분석</th><td>관계형 DB, 정형 데이터, 실시간 관제 중심</td><td>빅데이터 저장소, 비정형 포함 대용량, 장기 보관·검색</td></tr>
-<tr><th>강점</th><td>장비 정책 일괄 관리, 실시간 통합 관제</td><td>장기간 상관분석, 지능형 지속 위협(APT) 추적, 포렌식, 컴플라이언스 보고</td></tr>
+<tr><th>강점</th><td>장비 정책 일괄 관리, 실시간 통합 관제</td><td>장기간 상관분석, 지능형 지속 위협(APT, Advanced Persistent Threat) 추적, 포렌식, 컴플라이언스 보고</td></tr>
 <tr><th>구성</th><td>에이전트 – 매니저 – 콘솔</td><td>수집기 – 정규화·저장 – 상관분석 엔진 – 대시보드</td></tr>
 </tbody>
 </table>
@@ -1578,7 +1578,7 @@ ESM = 보안 장비를 모아 "관리"하는 것, SIEM = 모든 로그를 모아
 <h2 id="s14">14. 허니팟과 허니넷</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-IDS의 경보는 대부분 정상 트래픽 속에서 공격을 골라내는 일이라 오탐에 시달린다. 허니팟(honeypot)은 발상을 뒤집는다. <strong>정상 사용자가 접근할 이유가 전혀 없는</strong> 가짜 시스템을 만들어 두면, 거기에 오는 접속은 거의 전부 공격이나 탐색이다. 공격자를 끌어들여 진짜 자산에서 주의를 돌리고, 공격 도구와 기법을 관찰해 새 시그니처를 만들고, 내부에 둔 허니팟은 내부 확산의 조기 경보 장치가 된다. 허니팟이 공격의 발판이 되지 않도록 통제하는 장치를 붙여 여러 대를 망으로 구성한 것이 허니넷이다.</div>
+IDS의 경보는 대부분 정상 트래픽 속에서 공격을 골라내는 일이라 오탐에 시달린다. 허니팟(honeypot)은 발상을 뒤집는다. <strong>정상 사용자가 접근할 이유가 전혀 없는</strong> 가짜 시스템을 만들어 두면, 거기에 오는 접속은 거의 전부 공격이나 탐색이다. 공격자를 끌어들여 진짜 자산에서 주의를 돌리고, 공격 도구와 기법을 관찰해 새 시그니처를 만들고, 내부에 둔 허니팟은 내부 확산의 조기 경보 장치가 된다. 허니팟이 공격의 발판이 되지 않도록 통제하는 장치를 붙여 여러 대를 망으로 구성한 것이 허니넷(Honeynet)이다.</div>
 
 <figure class="fig">
 <svg viewBox="0 0 720 230" role="img" aria-labelledby="f20-42t" xmlns="http://www.w3.org/2000/svg"><title id="f20-42t">저상호작용과 고상호작용 허니팟</title><defs></defs>
@@ -1609,7 +1609,7 @@ IDS의 경보는 대부분 정상 트래픽 속에서 공격을 골라내는 일
 <text x="20" y="238" class="t-s">데이터 통제: 허니팟에서 밖으로 나가는 연결 수 · 속도를 제한해 2차 공격의 발판이 되지 않게 한다.</text>
 <text x="20" y="257" class="t-s">데이터 수집: 패킷 · 키 입력 · 세션을 공격자 모르게 기록한다(허니팟 자체 로그는 지워질 수 있으므로 밖에서).</text>
 </svg>
-<figcaption><b>그림 20-43</b> 허니넷. 허니월(Honeywall)은 IP 주소 없이 브리지로 동작해 공격자 눈에 띄지 않으면서 통제와 수집을 맡는다(단순화).</figcaption>
+<figcaption><b>그림 20-43</b> 허니넷. 허니월(Honeywall)은 IP 주소 없이 브리지(Bridge)로 동작해 공격자 눈에 띄지 않으면서 통제와 수집을 맡는다(단순화).</figcaption>
 </figure>
 
 <table>

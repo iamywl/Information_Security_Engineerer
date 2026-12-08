@@ -10,7 +10,7 @@
 
 <p class="book-head">2권 개념+문제집 · PART 02 암호학 · SECTION 06</p>
 <h1>전자서명과 PKI</h1>
-<p class="lead">전자서명은 "이 문서를 누가 만들었고, 그 뒤로 바뀌지 않았다"는 사실을 제3자에게까지 증명하는 기술이다. 공개키 암호의 키 사용 방향을 뒤집어 개인키로 서명하고 공개키로 검증한다. 그런데 검증에 쓰는 공개키가 정말 그 사람의 것인지는 서명만으로 알 수 없다. 이 빈틈을 메우는 것이 인증서와 공개키 기반 구조(PKI)다. 이 장에서는 서명의 생성·검증 흐름과 알고리즘(RSA, ElGamal, Schnorr, DSA, ECDSA, KCDSA)을 작은 수로 따라가 보고, 인증서의 발급·검증·폐지 확인 절차를 단계별로 정리한다. 서명과 암호화의 키 방향, X.509 필드, CRL과 OCSP의 차이, PKCS 번호는 필기와 실기에 모두 나온다.</p>
+<p class="lead">전자서명(Digital Signature)은 "이 문서를 누가 만들었고, 그 뒤로 바뀌지 않았다"는 사실을 제3자에게까지 증명하는 기술이다. 공개키 암호(Public-key Cryptography)의 키 사용 방향을 뒤집어 개인키(Private Key)로 서명하고 공개키(Public Key)로 검증한다. 그런데 검증에 쓰는 공개키가 정말 그 사람의 것인지는 서명만으로 알 수 없다. 이 빈틈을 메우는 것이 인증서(Public-key Certificate)와 공개키 기반 구조(PKI, Public Key Infrastructure)다. 이 장에서는 서명의 생성·검증 흐름과 알고리즘인 RSA, ElGamal, Schnorr, DSA(Digital Signature Algorithm), ECDSA(Elliptic Curve Digital Signature Algorithm), KCDSA(Korean Certificate-based Digital Signature Algorithm)를 작은 수로 따라가 보고, 인증서의 발급·검증·폐지 확인 절차를 단계별로 정리한다. 서명과 암호화(Encryption)의 키 방향, X.509 필드, CRL(Certificate Revocation List)과 OCSP(Online Certificate Status Protocol)의 차이, PKCS(Public-Key Cryptography Standards) 번호는 필기와 실기에 모두 나온다.</p>
 
 <nav class="toc">
 <strong>이 장의 순서</strong>
@@ -34,7 +34,7 @@
 <h2 id="s1">1. 전자서명이 필요한 이유와 제공 서비스</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-메시지 인증 코드(MAC)는 무결성과 메시지 인증을 제공하지만, 송신자와 수신자가 <strong>같은 키</strong>를 갖는다는 한계가 있다. 수신자도 똑같은 MAC을 만들 수 있으므로, 분쟁이 생겼을 때 "이 메시지는 상대가 만든 것"이라고 제3자(법원, 중재자)에게 증명할 길이 없다. 송신자는 "내가 보낸 적 없다"고 부인할 수 있고, 수신자는 메시지를 지어낼 수 있다. 전자상거래와 전자문서에는 종이 문서의 도장·서명처럼 <strong>한 사람만 만들 수 있고 누구나 확인할 수 있는</strong> 표식이 필요했다. 공개키 암호에서 개인키는 한 사람만 갖는다는 점을 이용한 것이 전자서명(digital signature)이다.
+메시지 인증 코드(MAC, Message Authentication Code)는 무결성(Integrity)과 메시지 인증을 제공하지만, 송신자와 수신자가 <strong>같은 키</strong>를 갖는다는 한계가 있다. 수신자도 똑같은 MAC을 만들 수 있으므로, 분쟁이 생겼을 때 "이 메시지는 상대가 만든 것"이라고 제3자(법원, 중재자)에게 증명할 길이 없다. 송신자는 "내가 보낸 적 없다"고 부인(Repudiation)할 수 있고, 수신자는 메시지를 지어낼 수 있다. 전자상거래와 전자문서에는 종이 문서의 도장·서명처럼 <strong>한 사람만 만들 수 있고 누구나 확인할 수 있는</strong> 표식이 필요했다. 공개키 암호에서 개인키는 한 사람만 갖는다는 점을 이용한 것이 전자서명(digital signature)이다.
 </div>
 
 <figure class="fig">
@@ -47,7 +47,7 @@
 <rect x="30" y="86" width="90" height="28" rx="6" class="bx-key"/><text x="75.0" y="104.3" class="t-c t-s">공유키 K</text>
 <rect x="240" y="86" width="90" height="28" rx="6" class="bx-key"/><text x="285.0" y="104.3" class="t-c t-s">공유키 K</text>
 <rect x="20" y="128" width="320" height="48" rx="6" class="bx-cipher"/><text x="180.0" y="148.8" class="t-c t-s">밥도 K로 같은 MAC을 만들 수 있다</text><text x="180.0" y="163.8" class="t-c t-s">→ 누가 만들었는지 제3자가 가릴 수 없다</text>
-<rect x="20" y="190" width="320" height="34" rx="6" class="bx"/><text x="180.0" y="211.3" class="t-c t-s">무결성 O · 인증 O(둘 사이) · 부인 방지 X</text>
+<rect x="20" y="190" width="320" height="34" rx="6" class="bx"/><text x="180.0" y="211.3" class="t-c t-s">무결성 O · 인증 O(둘 사이) · 부인방지 X</text>
 <path d="M360 10 L360 235" class="ln-dash"/>
 <text x="550" y="22" class="t-c t-b">전자서명: 서명자만 가진 키</text>
 <rect x="390" y="36" width="110" height="40" rx="6" class="bx-plain"/><text x="445.0" y="61.0" class="t-c">앨리스</text>
@@ -57,12 +57,12 @@
 <rect x="385" y="86" width="120" height="28" rx="6" class="bx-key"/><text x="445.0" y="104.3" class="t-c t-s">앨리스 개인키</text>
 <rect x="595" y="86" width="120" height="28" rx="6" class="bx-plain"/><text x="655.0" y="104.3" class="t-c t-s">앨리스 공개키</text>
 <rect x="390" y="128" width="320" height="48" rx="6" class="bx-proc"/><text x="550.0" y="148.8" class="t-c t-s">개인키는 앨리스만 가진다</text><text x="550.0" y="163.8" class="t-c t-s">→ 공개키로 누구나(제3자도) 검증한다</text>
-<rect x="390" y="190" width="320" height="34" rx="6" class="bx"/><text x="550.0" y="211.3" class="t-c t-s">무결성 O · 인증 O · 부인 방지 O</text>
+<rect x="390" y="190" width="320" height="34" rx="6" class="bx"/><text x="550.0" y="211.3" class="t-c t-s">무결성 O · 인증 O · 부인방지 O</text>
 </svg>
 <figcaption><b>그림 6-1</b> MAC은 두 사람이 같은 키를 가지므로 작성자를 제3자에게 증명할 수 없다. 전자서명은 서명자만 가진 개인키로 만든다.</figcaption>
 </figure>
 
-<p>전자서명은 공개키 암호의 키 쌍을 <strong>암호화와 반대 방향</strong>으로 쓴다. 암호화는 받는 사람의 공개키로 잠그고 받는 사람의 개인키로 연다. 서명은 보내는 사람의 개인키로 만들고 보내는 사람의 공개키로 확인한다.</p>
+<p>전자서명은 공개키 암호의 키 쌍(Key Pair)을 <strong>암호화와 반대 방향</strong>으로 쓴다. 암호화는 받는 사람의 공개키로 잠그고 받는 사람의 개인키로 연다. 서명은 보내는 사람의 개인키로 만들고 보내는 사람의 공개키로 확인한다.</p>
 
 <figure class="fig">
 <svg viewBox="0 0 720 262" role="img" aria-labelledby="f2t" xmlns="http://www.w3.org/2000/svg"><title id="f2t">암호화와 전자서명의 키 사용 방향</title><defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -80,7 +80,7 @@
 <path d="M210 98 L210 84" class="ln" marker-end="url(#ah2)"/>
 <rect x="450" y="98" width="120" height="26" rx="6" class="bx-key"/><text x="510.0" y="115.3" class="t-c t-s">수신자 개인키</text>
 <path d="M510 98 L510 84" class="ln" marker-end="url(#ah2)"/>
-<text x="15" y="152" class="t-b">전자서명: 한 사람만 만들고, 누구나 확인한다 (인증·부인 방지)</text>
+<text x="15" y="152" class="t-b">전자서명: 한 사람만 만들고, 누구나 확인한다 (인증·부인방지)</text>
 <rect x="15" y="170" width="90" height="40" rx="6" class="bx-plain"/><text x="60.0" y="195.0" class="t-c">메시지 M</text>
 <path d="M105 190 L145 190" class="ln" marker-end="url(#ah2)"/>
 <rect x="145" y="170" width="130" height="40" rx="6" class="bx-proc"/><text x="210.0" y="195.0" class="t-c">서명 생성 S</text>
@@ -104,18 +104,18 @@
 <tbody>
 <tr><th>무결성</th><td class="c">O</td><td>메시지가 1비트라도 바뀌면 해시값이 달라져 검증이 실패한다.</td></tr>
 <tr><th>메시지 인증(출처 인증)</th><td class="c">O</td><td>서명자의 공개키로 검증된다는 것은 대응하는 개인키로 만들었다는 뜻이다.</td></tr>
-<tr><th>부인 방지</th><td class="c">O</td><td>개인키는 서명자만 가지므로 서명 사실을 부인할 수 없다. 제3자도 공개키로 확인할 수 있다.</td></tr>
-<tr><th>기밀성</th><td class="c">X</td><td>서명은 메시지를 숨기지 않는다. 공개키는 누구나 가지므로 누구나 서명을 풀어 볼 수 있다. 기밀성이 필요하면 따로 암호화한다.</td></tr>
+<tr><th>부인방지</th><td class="c">O</td><td>개인키는 서명자만 가지므로 서명 사실을 부인할 수 없다. 제3자도 공개키로 확인할 수 있다.</td></tr>
+<tr><th>기밀성</th><td class="c">X</td><td>서명은 메시지를 숨기지 않는다. 공개키는 누구나 가지므로 누구나 서명을 풀어 볼 수 있다. 기밀성(Confidentiality)이 필요하면 따로 암호화한다.</td></tr>
 </tbody>
 </table>
 
 <table>
-<thead><tr><th>구분</th><th>해시 함수</th><th>MAC</th><th>전자서명</th></tr></thead>
+<thead><tr><th>구분</th><th>해시함수</th><th>MAC</th><th>전자서명</th></tr></thead>
 <tbody>
-<tr><th>쓰는 키</th><td>없음</td><td>공유 비밀키(대칭)</td><td>개인키로 생성, 공개키로 검증</td></tr>
+<tr><th>쓰는 키</th><td>없음</td><td>공유 비밀(Shared Secret)키(Secret Key, 대칭)</td><td>개인키로 생성, 공개키로 검증</td></tr>
 <tr><th>무결성</th><td class="c">O</td><td class="c">O</td><td class="c">O</td></tr>
 <tr><th>인증</th><td class="c">X</td><td class="c">O (키를 가진 둘 사이)</td><td class="c">O</td></tr>
-<tr><th>부인 방지</th><td class="c">X</td><td class="c">X</td><td class="c">O</td></tr>
+<tr><th>부인방지</th><td class="c">X</td><td class="c">X</td><td class="c">O</td></tr>
 <tr><th>제3자 검증</th><td class="c">—</td><td class="c">불가(키를 알려 주면 위조 가능)</td><td class="c">가능</td></tr>
 <tr><th>속도</th><td>빠름</td><td>빠름</td><td>느림(공개키 연산)</td></tr>
 </tbody>
@@ -125,7 +125,7 @@
 <ul>
 <li>"전자서명은 기밀성을 제공한다"는 틀린 보기다. 서명은 메시지를 감추지 않는다.</li>
 <li>서명 생성에 쓰는 키는 <strong>송신자의 개인키</strong>, 검증에 쓰는 키는 <strong>송신자의 공개키</strong>다. "수신자의 공개키로 서명"처럼 암호화와 섞어 놓은 보기가 단골이다.</li>
-<li>MAC은 무결성과 인증까지만 준다. 부인 방지는 전자서명만 준다.</li>
+<li>MAC은 무결성과 인증까지만 준다. 부인방지(Non-repudiation)는 전자서명만 준다.</li>
 </ul>
 </div>
 
@@ -142,7 +142,7 @@
 <rect x="151" y="16" width="134" height="34" rx="6" class="bx-key"/><text x="218.0" y="38.0" class="t-c t-b">서명자 인증</text>
 <rect x="151" y="56" width="134" height="66" rx="6" class="bx"/><text x="218.0" y="78.3" class="t-c t-s">누가 서명했는지</text><text x="218.0" y="93.3" class="t-c t-s">누구나 확인할 수</text><text x="218.0" y="108.3" class="t-c t-s">있어야 한다</text>
 <rect x="151" y="128" width="134" height="44" rx="6" class="bx-proc"/><text x="218.0" y="146.8" class="t-c t-s">공개키로</text><text x="218.0" y="161.8" class="t-c t-s">누구나 검증</text>
-<rect x="292" y="16" width="134" height="34" rx="6" class="bx-key"/><text x="359.0" y="38.0" class="t-c t-b">부인 방지</text>
+<rect x="292" y="16" width="134" height="34" rx="6" class="bx-key"/><text x="359.0" y="38.0" class="t-c t-b">부인방지</text>
 <rect x="292" y="56" width="134" height="66" rx="6" class="bx"/><text x="359.0" y="78.3" class="t-c t-s">서명자가 서명한</text><text x="359.0" y="93.3" class="t-c t-s">사실을 나중에</text><text x="359.0" y="108.3" class="t-c t-s">부인할 수 없다</text>
 <rect x="292" y="128" width="134" height="44" rx="6" class="bx-proc"/><text x="359.0" y="146.8" class="t-c t-s">개인키의 유일성</text><text x="359.0" y="161.8" class="t-c t-s">+ 인증서</text>
 <rect x="433" y="16" width="134" height="34" rx="6" class="bx-key"/><text x="500.0" y="38.0" class="t-c t-b">변경 불가</text>
@@ -161,8 +161,8 @@
 <tbody>
 <tr><th>위조 불가<br>(unforgeable)</th><td>합법적인 서명자 외에는 유효한 서명을 만들 수 없어야 한다.</td><td>개인키가 유출되거나 알고리즘이 약할 때</td></tr>
 <tr><th>서명자 인증<br>(authentic)</th><td>서명이 누구의 것인지 누구든지 검증할 수 있어야 한다.</td><td>공개키의 주인을 확인할 수 없을 때(인증서가 필요한 이유)</td></tr>
-<tr><th>부인 방지<br>(non-repudiation)</th><td>서명자는 서명한 뒤에 그 사실을 부인할 수 없어야 한다.</td><td>개인키를 여럿이 공유하거나 백업·위탁했을 때</td></tr>
-<tr><th>변경 불가<br>(unalterable)</th><td>서명한 문서의 내용을 바꿀 수 없어야 한다. 바꾸면 검증이 실패한다.</td><td>해시 함수의 충돌이 쉽게 찾아질 때</td></tr>
+<tr><th>부인방지<br>(non-repudiation)</th><td>서명자는 서명한 뒤에 그 사실을 부인할 수 없어야 한다.</td><td>개인키를 여럿이 공유하거나 백업·위탁했을 때</td></tr>
+<tr><th>변경 불가<br>(unalterable)</th><td>서명한 문서의 내용을 바꿀 수 없어야 한다. 바꾸면 검증이 실패한다.</td><td>해시함수(Hash Function)의 충돌이 쉽게 찾아질 때</td></tr>
 <tr><th>재사용 불가<br>(not reusable)</th><td>한 문서의 서명을 다른 문서의 서명으로 쓸 수 없어야 한다.</td><td>서명이 문서 내용과 무관하게 만들어질 때(스캔한 도장 이미지)</td></tr>
 </tbody>
 </table>
@@ -196,7 +196,7 @@
 <h3>서명 방식 ② 부가형 — 해시값에 서명</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-공개키 연산은 대칭키나 해시보다 수백 배 이상 느리다. 메시지 전체에 서명하면 메시지 길이만큼 느려지고 서명도 메시지만큼 길어진다. 그래서 메시지를 먼저 해시 함수에 넣어 <strong>짧은 고정 길이 해시값</strong>을 만들고 그 해시값에만 서명한다. 메시지가 아무리 길어도 공개키 연산은 한 번이고 서명 길이도 일정하다. 대신 안전성의 일부가 해시 함수로 넘어간다. 해시가 충돌하면 서명도 위조된다(5절).
+공개키 연산은 대칭키(Symmetric Key)나 해시보다 수백 배 이상 느리다. 메시지 전체에 서명하면 메시지 길이만큼 느려지고 서명도 메시지만큼 길어진다. 그래서 메시지를 먼저 해시함수에 넣어 <strong>짧은 고정 길이 해시값</strong>을 만들고 그 해시값에만 서명한다. 메시지가 아무리 길어도 공개키 연산은 한 번이고 서명 길이도 일정하다. 대신 안전성의 일부가 해시함수로 넘어간다. 해시가 충돌하면 서명도 위조된다(5절).
 </div>
 
 <figure class="fig">
@@ -243,7 +243,7 @@
 <table>
 <thead><tr><th>단계</th><th>송신자(서명 생성)</th><th>수신자(서명 검증)</th></tr></thead>
 <tbody>
-<tr><th class="c">1</th><td>메시지 M을 해시해 h = H(M)을 구한다.</td><td>받은 메시지 M을 같은 해시 함수로 해시해 h′를 구한다.</td></tr>
+<tr><th class="c">1</th><td>메시지 M을 해시해 h = H(M)을 구한다.</td><td>받은 메시지 M을 같은 해시함수로 해시해 h′를 구한다.</td></tr>
 <tr><th class="c">2</th><td>h를 <strong>자신의 개인키</strong>로 서명해 σ를 만든다.</td><td>받은 σ를 <strong>송신자의 공개키</strong>로 풀어 h를 얻는다.</td></tr>
 <tr><th class="c">3</th><td>M과 σ를 함께 보낸다.</td><td>h′ = h이면 유효, 다르면 변조 또는 위조로 판정한다.</td></tr>
 </tbody>
@@ -256,14 +256,14 @@
 <tr><th>보내는 것</th><td>서명</td><td>메시지 + 서명</td></tr>
 <tr><th>검증</th><td>서명에서 메시지를 복원해 형식 확인</td><td>해시값 비교(원본 메시지가 필요)</td></tr>
 <tr><th>속도·크기</th><td>메시지가 길면 느리고 서명이 길다</td><td>공개키 연산 1회, 서명 길이 일정</td></tr>
-<tr><th>추가 요소</th><td>여분(redundancy) 형식</td><td>해시 함수(충돌 저항성 필요)</td></tr>
+<tr><th>추가 요소</th><td>여분(redundancy) 형식</td><td>충돌 저항성(Collision Resistance)이 필요한 해시함수</td></tr>
 <tr><th>알고리즘</th><td>RSA, Rabin</td><td>RSA(해시 후 서명), ElGamal, Schnorr, DSA, ECDSA, KCDSA</td></tr>
 <tr><th>실제 사용</th><td>드묾</td><td>대부분</td></tr>
 </tbody>
 </table>
 
 <h3>서명과 암호화를 함께 쓸 때</h3>
-<p>서명은 기밀성을 주지 않는다. 내용도 숨기려면 서명한 결과를 다시 암호화한다. 이때 서명에는 <strong>송신자</strong>의 키 쌍, 암호화에는 <strong>수신자</strong>의 키 쌍을 쓴다. 실제로는 메시지를 대칭키로 암호화하고 그 대칭키만 수신자 공개키로 암호화한다(하이브리드, 전자봉투).</p>
+<p>서명은 기밀성을 주지 않는다. 내용도 숨기려면 서명한 결과를 다시 암호화한다. 이때 서명에는 <strong>송신자</strong>의 키 쌍, 암호화에는 <strong>수신자</strong>의 키 쌍을 쓴다. 실제로는 메시지를 대칭키로 암호화하고 그 대칭키만 수신자 공개키로 암호화한다(하이브리드 방식, 전자봉투: Digital Envelope).</p>
 
 <figure class="fig">
 <svg viewBox="0 0 720 292" role="img" aria-labelledby="f6t" xmlns="http://www.w3.org/2000/svg"><title id="f6t">서명 후 암호화</title><defs><marker id="ah6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -296,22 +296,22 @@
 <path d="M225 230 L225 216" class="ln" marker-end="url(#ah6)"/>
 <rect x="455" y="230" width="120" height="26" rx="6" class="bx-plain"/><text x="515.0" y="247.3" class="t-c t-s">송신자 공개키</text>
 <path d="M515 230 L515 216" class="ln" marker-end="url(#ah6)"/>
-<text x="360" y="280" class="t-c t-s">기밀성은 암호화가, 인증·무결성·부인 방지는 서명이 맡는다.</text>
+<text x="360" y="280" class="t-c t-s">기밀성은 암호화가, 인증·무결성·부인방지는 서명이 맡는다.</text>
 </svg>
 <figcaption><b>그림 6-6</b> 서명 후 암호화. 네 단계에 쓰이는 키가 모두 다르다. ①④는 송신자의 키 쌍, ②③은 수신자의 키 쌍이다.</figcaption>
 </figure>
 
 <div class="tip"><strong>암기 요령</strong>
 <ul>
-<li>"<strong>서명은 내 개인키, 암호화는 네 공개키</strong>." 나만 할 수 있어야 하는 일(서명, 복호화)에는 개인키가, 누구나 할 수 있어야 하는 일(검증, 암호화)에는 공개키가 쓰인다.</li>
-<li>다섯 요건은 "위·인·부·변·재"(위조 불가, 서명자 인증, 부인 방지, 변경 불가, 재사용 불가)로 묶어 외운다.</li>
+<li>"<strong>서명은 내 개인키, 암호화는 네 공개키</strong>." 나만 할 수 있어야 하는 일(서명, 복호화[Decryption])에는 개인키가, 누구나 할 수 있어야 하는 일(검증, 암호화)에는 공개키가 쓰인다.</li>
+<li>다섯 요건은 "위·인·부·변·재"(위조 불가, 서명자 인증, 부인방지, 변경 불가, 재사용 불가)로 묶어 외운다.</li>
 </ul>
 </div>
 
 <!-- ====================================================== 3 -->
 <h2 id="s3">3. 서명 알고리즘</h2>
 
-<p>서명 알고리즘은 기반이 되는 수학 문제에 따라 세 갈래로 나뉜다. 소인수분해 문제(RSA, Rabin), 이산대수 문제(ElGamal, Schnorr, DSA, KCDSA), 타원곡선 이산대수 문제(ECDSA, EC-KCDSA)다.</p>
+<p>서명 알고리즘은 기반이 되는 수학 문제에 따라 세 갈래로 나뉜다. 소인수분해 문제(IFP, Integer Factorization Problem; RSA, Rabin), 이산대수 문제(DLP, Discrete Logarithm Problem; ElGamal, Schnorr, DSA, KCDSA), 타원곡선 이산대수 문제(ECDLP, Elliptic Curve Discrete Logarithm Problem; ECDSA, Elliptic Curve KCDSA인 EC-KCDSA)다.</p>
 
 <h3>RSA 서명</h3>
 
@@ -344,7 +344,7 @@
 <rect x="614" y="196" width="90" height="44" rx="6" class="bx-proc"/><text x="659.0" y="222.3" class="t-c t-s">일치 → 유효</text>
 <text x="360" y="262" class="t-c t-s">검산: 7^3 = 343 = 55 × 6 + 13</text>
 </svg>
-<figcaption><b>그림 6-7</b> RSA 서명의 작은 수 예제. 해시값 13은 설명을 위해 정한 값이다. 실제로는 2048비트 이상의 n과 패딩을 쓴다.</figcaption>
+<figcaption><b>그림 6-7</b> RSA 서명의 작은 수 예제. 해시값 13은 설명을 위해 정한 값이다. 실제로는 2048비트 이상의 n과 패딩(Padding)을 쓴다.</figcaption>
 </figure>
 
 <table>
@@ -358,7 +358,7 @@
 
 <ul>
 <li>RSA 암호화는 C = M<sup>e</sup>, 복호화는 M = C<sup>d</sup>다. 서명은 지수의 순서만 바꾼 S = h<sup>d</sup>, h = S<sup>e</sup>다.</li>
-<li>공개 지수 e는 보통 65537처럼 작게 잡으므로 <strong>검증이 빠르고 서명 생성이 느리다</strong>.</li>
+<li>공개 지수(Public Exponent) e는 보통 65537처럼 작게 잡으므로 <strong>검증이 빠르고 서명 생성이 느리다</strong>.</li>
 <li>암호화와 서명에 같은 알고리즘을 쓸 수 있고, 메시지 복원형도 가능하다.</li>
 </ul>
 
@@ -376,10 +376,10 @@
 <text x="360" y="164" class="t-c t-s">검증: 41^3 mod 55 = 6  →  개인키 없이 만든 서명이 검증을 통과한다</text>
 <rect x="15" y="184" width="690" height="48" rx="6" class="bx-proc"/><text x="360.0" y="204.8" class="t-c t-s">대책: 메시지가 아니라 해시값에 서명하고, 서명 전에 정해진 형식의 패딩을 붙인다.</text><text x="360.0" y="219.8" class="t-c t-s">PKCS #1 v1.5 서명 패딩, RSA-PSS(확률적 서명 방식)</text>
 </svg>
-<figcaption><b>그림 6-8</b> 패딩 없는 RSA 서명은 두 서명을 곱해 새 메시지의 서명을 만들 수 있다(존재적 위조). 키는 그림 6-7과 같다.</figcaption>
+<figcaption><b>그림 6-8</b> 패딩 없는 RSA 서명은 두 서명을 곱해 새 메시지의 서명을 만들 수 있다(존재적 위조, Existential Forgery). 키는 그림 6-7과 같다.</figcaption>
 </figure>
 
-<p>RSA는 (M1·M2)<sup>d</sup> = M1<sup>d</sup>·M2<sup>d</sup>가 성립한다. 이 곱셈 성질(준동형) 때문에 수식 그대로의 RSA("교과서 RSA") 서명은 위조에 약하다. 실제 표준은 해시값 앞에 고정 형식의 패딩을 붙이거나(PKCS #1 v1.5), 난수(salt)를 섞어 매번 다른 서명이 나오게 한다(RSA-PSS). 뒤에 나오는 은닉 서명은 이 곱셈 성질을 거꾸로 유용하게 쓴 것이다.</p>
+<p>RSA는 (M1·M2)<sup>d</sup> = M1<sup>d</sup>·M2<sup>d</sup>가 성립한다. 이 곱셈 성질(준동형) 때문에 수식 그대로의 RSA("교과서 RSA") 서명은 위조에 약하다. 실제 표준은 해시값 앞에 고정 형식의 패딩을 붙이거나(PKCS #1 v1.5), 난수(salt)를 섞어 매번 다른 서명이 나오게 한다(RSA-PSS, RSA Probabilistic Signature Scheme). 뒤에 나오는 은닉 서명(Blind Signature)은 이 곱셈 성질을 거꾸로 유용하게 쓴 것이다.</p>
 
 <h3>ElGamal 서명</h3>
 
@@ -415,7 +415,7 @@ RSA는 소인수분해 문제에 기대고 있고 당시 특허로 묶여 있었
 <li>안전성: 이산대수 문제(y = g<sup>x</sup> mod p에서 x를 구하기 어렵다).</li>
 <li>서명은 (r, s) 한 쌍이고 <strong>부가형</strong>만 가능하다. 서명 길이는 p의 두 배다.</li>
 <li>난수 k는 <strong>서명마다 새로</strong> 뽑아야 한다. 같은 k를 두 번 쓰면 개인키가 드러난다(그림 6-12).</li>
-<li>ElGamal 암호와 ElGamal 서명은 같은 키 쌍 구조를 쓰지만 서로 다른 알고리즘이다. RSA처럼 "순서만 바꾼 것"이 아니다.</li>
+<li>ElGamal 암호(ElGamal Cryptosystem)와 ElGamal 서명은 같은 키 쌍 구조를 쓰지만 서로 다른 알고리즘이다. RSA처럼 "순서만 바꾼 것"이 아니다.</li>
 </ul>
 
 <h3>Schnorr 서명</h3>
@@ -445,13 +445,13 @@ ElGamal 서명은 모든 계산을 큰 소수 p 크기로 하기 때문에 서�
 <rect x="370" y="244" width="335" height="32" rx="6" class="bx"/><text x="537.5" y="264.3" class="t-c t-s">g^s·y^(−e) = g^(k+xe)·g^(−xe) = g^k = r</text>
 <path d="M360 72 L360 280" class="ln-dash"/>
 </svg>
-<figcaption><b>그림 6-10</b> Schnorr 서명(단순화). 18^4 mod 23 = 4이고 4의 역원은 6이다. s의 부호 규약(k + xe, k − xe)은 문헌마다 다르다.</figcaption>
+<figcaption><b>그림 6-10</b> Schnorr 서명(Schnorr Signature, 단순화). 18^4 mod 23 = 4이고 4의 역원은 6이다. s의 부호 규약(k + xe, k − xe)은 문헌마다 다르다.</figcaption>
 </figure>
 
 <ul>
 <li>이산대수 문제 기반. 소수 위수 q인 부분군을 써서 서명 길이를 줄였다.</li>
 <li>해시에 메시지와 r을 함께 넣는다(H(M ∥ r)). 서명 식에 역원 계산이 없어 단순하다.</li>
-<li>g<sup>k</sup>는 메시지와 무관하므로 미리 계산해 둘 수 있다. 스마트카드처럼 느린 장치에 유리하다.</li>
+<li>g<sup>k</sup>는 메시지와 무관하므로 미리 계산해 둘 수 있다. 스마트카드(Smart Card)처럼 느린 장치에 유리하다.</li>
 </ul>
 
 <h3>DSS와 DSA</h3>
@@ -492,7 +492,7 @@ ElGamal 서명은 모든 계산을 큰 소수 p 크기로 하기 때문에 서�
 <tr><th>용도</th><td><strong>전자서명 전용</strong>. 암호화·키 교환 불가</td></tr>
 <tr><th>서명 크기</th><td>(r, s) 각각 q 길이. q가 160비트면 서명은 320비트로, 같은 보안 수준의 RSA 서명보다 훨씬 짧다.</td></tr>
 <tr><th>속도</th><td>서명 생성은 빠르고(g<sup>k</sup>는 사전 계산 가능) <strong>검증은 RSA보다 느리다</strong>(거듭제곱 2회).</td></tr>
-<tr><th>해시</th><td>SHA 계열(초기 SHA-1, 이후 SHA-2)</td></tr>
+<tr><th>해시</th><td>SHA 계열: 초기 SHA-1(Secure Hash Algorithm 1), 이후 SHA-2(Secure Hash Algorithm 2)</td></tr>
 <tr><th>주의</th><td>서명마다 난수 k가 필요하다. k가 재사용되거나 예측되면 개인키가 노출된다.</td></tr>
 </tbody>
 </table>
@@ -556,14 +556,14 @@ RSA와 DSA는 안전성을 높이려면 키를 2048비트, 3072비트로 계속 
 
 <ul>
 <li>짧은 키와 짧은 서명으로 같은 안전성을 낸다. 저장 공간·통신량·전력이 제한된 환경에 적합하다.</li>
-<li>TLS 인증서, 모바일 기기, 블록체인(거래 서명) 등에 널리 쓰인다.</li>
+<li>TLS(Transport Layer Security) 인증서, 모바일 기기, 블록체인(Blockchain, 거래 서명) 등에 널리 쓰인다.</li>
 <li>DSA와 마찬가지로 난수 k의 품질이 안전성을 좌우한다.</li>
 </ul>
 
 <h3>국산 서명 알고리즘: KCDSA와 EC-KCDSA</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-1990년대 후반 전자상거래와 공인인증 체계를 준비하면서 국내 기술로 만든 서명 표준이 필요했다. 국내 암호 전문가들이 한국정보보호센터(현 KISA)와 함께 이산대수 기반의 KCDSA(Korean Certificate-based Digital Signature Algorithm)를 개발했고, 한국정보통신기술협회(TTA) 표준으로 제정됐다. 이름 그대로 <strong>인증서 정보를 서명 계산에 넣는</strong> 것이 특징이다. 타원곡선 위로 옮긴 것이 EC-KCDSA다.
+1990년대 후반 전자상거래와 공인인증 체계를 준비하면서 국내 기술로 만든 서명 표준이 필요했다. 국내 암호 전문가들이 한국정보보호센터(현 KISA[Korea Internet & Security Agency])와 함께 이산대수 기반의 KCDSA(Korean Certificate-based Digital Signature Algorithm)를 개발했고, 한국정보통신기술협회(TTA) 표준으로 제정됐다. 이름 그대로 <strong>인증서 정보를 서명 계산에 넣는</strong> 것이 특징이다. 타원곡선 위로 옮긴 것이 EC-KCDSA다.
 </div>
 
 <figure class="fig">
@@ -604,7 +604,7 @@ RSA와 DSA는 안전성을 높이려면 키를 2048비트, 3072비트로 계속 
 <table>
 <thead><tr><th>알고리즘</th><th>기반 문제</th><th>용도</th><th>서명 형태</th><th>특징</th></tr></thead>
 <tbody>
-<tr><th>RSA</th><td>소인수분해</td><td>암호화·서명·키 전송</td><td>값 1개(n 길이)<br>복원형·부가형</td><td>가장 널리 쓰인다. 검증이 빠르고 생성이 느리다. 패딩(PKCS #1 v1.5, PSS) 필수</td></tr>
+<tr><th>RSA</th><td>소인수분해</td><td>암호화·서명·키 전송(Key Transport)</td><td>값 1개(n 길이)<br>복원형·부가형</td><td>가장 널리 쓰인다. 검증이 빠르고 생성이 느리다. 패딩(PKCS #1 v1.5, PSS) 필수</td></tr>
 <tr><th>Rabin</th><td>소인수분해(제곱근)</td><td>암호화·서명</td><td>값 1개</td><td>검증이 제곱 한 번으로 매우 빠르다. 안전성이 소인수분해와 동등함이 증명됨</td></tr>
 <tr><th>ElGamal</th><td>이산대수</td><td>서명(암호는 별도 알고리즘)</td><td>(r, s), p 길이의 2배<br>부가형</td><td>난수 k 사용. DSA·Schnorr·KCDSA의 원형</td></tr>
 <tr><th>Schnorr</th><td>이산대수</td><td>서명·신원 확인</td><td>(e, s), 짧다</td><td>위수 q인 부분군 사용. 식이 단순하고 사전 계산 가능</td></tr>
@@ -621,15 +621,15 @@ RSA와 DSA는 안전성을 높이려면 키를 2048비트, 3072비트로 계속 
 <li>DSA는 <strong>이산대수</strong> 기반이고 <strong>서명 전용</strong>이다. "DSA는 소인수분해 기반" "DSA로 키를 암호화한다"는 틀린 보기다.</li>
 <li>DSS는 표준, DSA는 알고리즘이다. 둘을 같은 층위의 알고리즘 이름으로 나열한 보기에 주의한다.</li>
 <li>RSA는 검증이 빠르고, DSA는 서명 생성이 빠르다. 속도를 맞바꾼 보기가 나온다.</li>
-<li>KCDSA는 이산대수, EC-KCDSA는 타원곡선 이산대수 기반이다. 국산 대칭키(SEED, ARIA, HIGHT, LEA)와 섞어 "국산 전자서명 알고리즘이 아닌 것"을 고르게 한다.</li>
-<li>ECC는 "키가 짧아도 안전하다"는 것이지 "키가 짧아서 약하다"가 아니다.</li>
+<li>KCDSA는 이산대수, EC-KCDSA는 타원곡선 이산대수 기반이다. 국산 대칭키 SEED, ARIA, HIGHT, LEA(Lightweight Encryption Algorithm)와 섞어 "국산 전자서명 알고리즘이 아닌 것"을 고르게 한다.</li>
+<li>ECC(Elliptic Curve Cryptography)는 "키가 짧아도 안전하다"는 것이지 "키가 짧아서 약하다"가 아니다.</li>
 </ul>
 </div>
 
 <!-- ====================================================== 4 -->
 <h2 id="s4">4. 특수 전자서명</h2>
 
-<p>일반 전자서명은 "서명자가 내용을 보고 서명하고, 누구나 검증한다"는 모델이다. 전자화폐, 전자투표, 전자결제처럼 익명성이나 역할 분담이 필요한 곳에서는 이 모델을 조금씩 바꾼 특수 서명을 쓴다.</p>
+<p>일반 전자서명은 "서명자가 내용을 보고 서명하고, 누구나 검증한다"는 모델이다. 전자화폐(Electronic Cash), 전자투표(Electronic Voting), 전자결제처럼 익명성이나 역할 분담이 필요한 곳에서는 이 모델을 조금씩 바꾼 특수 서명을 쓴다.</p>
 
 <h3>은닉 서명(blind signature)</h3>
 
@@ -667,7 +667,7 @@ RSA와 DSA는 안전성을 높이려면 키를 2048비트, 3072비트로 계속 
 <h3>이중 서명(dual signature)</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-신용카드 온라인 결제에는 고객, 상점, 은행(지불 게이트웨이)이 참여한다. 상점은 주문 내용만 알면 되고 카드 번호는 볼 필요가 없다. 은행은 결제 정보만 알면 되고 무엇을 샀는지는 알 필요가 없다. 그렇다고 두 정보를 따로 서명해 보내면 "이 결제가 이 주문에 대한 것"이라는 <strong>연결</strong>이 사라져, 상점이 결제 정보를 다른 주문에 붙일 수 있다. SET(Secure Electronic Transaction)의 이중 서명은 두 정보를 서로에게 숨기면서도 하나의 서명으로 묶는다.
+신용카드 온라인 결제에는 고객, 상점, 은행(지불 게이트웨이, Payment Gateway)이 참여한다. 상점은 주문 내용만 알면 되고 카드 번호는 볼 필요가 없다. 은행은 결제 정보만 알면 되고 무엇을 샀는지는 알 필요가 없다. 그렇다고 두 정보를 따로 서명해 보내면 "이 결제가 이 주문에 대한 것"이라는 <strong>연결</strong>이 사라져, 상점이 결제 정보를 다른 주문에 붙일 수 있다. SET(Secure Electronic Transaction)의 이중 서명(Dual Signature)은 두 정보를 서로에게 숨기면서도 하나의 서명으로 묶는다.
 </div>
 
 <figure class="fig">
@@ -703,7 +703,7 @@ RSA와 DSA는 안전성을 높이려면 키를 2048비트, 3072비트로 계속 
 </figure>
 
 <ul>
-<li>고객은 주문 정보(OI)와 지불 정보(PI)를 각각 해시하고, 두 해시값을 이어 붙여 다시 해시한 값(POMD)에 <strong>고객의 개인키</strong>로 한 번 서명한다.</li>
+<li>고객은 주문 정보(OI, Order Information)와 지불 정보(PI, Payment Information)를 각각 해시하고, 두 해시값을 이어 붙여 다시 해시한 값(POMD)에 <strong>고객의 개인키</strong>로 한 번 서명한다.</li>
 <li>상점은 OI 원문과 PI의 해시값만, 지불 게이트웨이는 PI 원문과 OI의 해시값만 받는다. 양쪽 모두 같은 서명 DS를 검증할 수 있다.</li>
 <li>효과: 상점은 카드 정보를, 은행은 구매 내역을 알 수 없다. 동시에 주문과 결제가 한 거래임이 증명된다.</li>
 </ul>
@@ -754,13 +754,13 @@ RSA와 DSA는 안전성을 높이려면 키를 2048비트, 3072비트로 계속 
 <tbody>
 <tr><th>은닉 서명<br>(blind)</th><td>서명자가 메시지 내용을 모르는 채 서명한다. 사용자의 익명성 보장</td><td>전자화폐, 전자투표</td></tr>
 <tr><th>이중 서명<br>(dual)</th><td>두 메시지를 서로 다른 수신자에게 숨기면서 하나의 서명으로 연결한다</td><td>SET 전자결제(주문 정보와 지불 정보)</td></tr>
-<tr><th>부인 방지 서명<br>(undeniable)</th><td><strong>서명자의 협력 없이는 검증할 수 없다</strong>. 서명자와 확인 프로토콜을 수행해야 하며, 위조된 서명임을 밝히는 부인 프로토콜도 있다</td><td>서명의 무단 복제·유포 방지(소프트웨어 정품 확인 등)</td></tr>
+<tr><th>부인방지 서명<br>(undeniable)</th><td><strong>서명자의 협력 없이는 검증할 수 없다</strong>. 서명자와 확인 프로토콜을 수행해야 하며, 위조된 서명임을 밝히는 부인 프로토콜도 있다</td><td>서명의 무단 복제·유포 방지(소프트웨어 정품 확인 등)</td></tr>
 <tr><th>위임 서명<br>(proxy)</th><td>원서명자가 지정한 대리인이 원서명자를 대신해 서명한다. 검증자는 위임 사실을 확인할 수 있다</td><td>부재 중 결재 대행, 권한 위임</td></tr>
 <tr><th>그룹 서명<br>(group)</th><td>그룹 구성원 누구나 그룹을 대표해 서명한다. 검증자는 그룹의 서명임만 알고 서명자는 모른다. 그룹 관리자는 필요하면 서명자를 추적한다</td><td>조직 명의 서명, 익명 인증</td></tr>
-<tr><th>링 서명<br>(ring)</th><td>그룹 서명과 비슷하나 관리자가 없고 서명자를 추적할 수 없다</td><td>익명 제보, 익명성 중심 암호화폐</td></tr>
+<tr><th>링 서명<br>(ring)</th><td>그룹 서명(Group Signature)과 비슷하나 관리자가 없고 서명자를 추적할 수 없다</td><td>익명 제보, 익명성 중심 암호화폐</td></tr>
 <tr><th>다중 서명<br>(multi)</th><td>여러 서명자가 같은 문서에 서명해 하나의 서명을 만든다</td><td>공동 결재, 계약서, 공동 계좌</td></tr>
 <tr><th>수신자 지정 서명<br>(nominative)</th><td>지정된 검증자만 서명을 확인할 수 있고, 필요하면 그 검증자가 제3자에게 유효함을 증명한다</td><td>개인 정보가 담긴 문서의 서명</td></tr>
-<tr><th>일회용 서명<br>(one-time)</th><td>키 쌍 하나로 한 번만 서명한다. 해시 함수만으로 구성할 수 있다(Lamport)</td><td>해시 기반 서명의 구성 요소</td></tr>
+<tr><th>일회용 서명<br>(one-time)</th><td>키 쌍 하나로 한 번만 서명한다. 해시함수만으로 구성할 수 있다(Lamport)</td><td>해시 기반 서명의 구성 요소</td></tr>
 <tr><th>실패 중단 서명<br>(fail-stop)</th><td>서명이 위조됐을 때 서명자가 위조임을 증명할 수 있다</td><td>계산 능력이 큰 공격자 대비</td></tr>
 </tbody>
 </table>
@@ -769,9 +769,9 @@ RSA와 DSA는 안전성을 높이려면 키를 2048비트, 3072비트로 계속 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
 <li>은닉 서명은 <strong>서명자가</strong> 내용을 모르는 것이다. "검증자가 내용을 모른다"가 아니다. 보호되는 것은 서명을 받는 사용자의 익명성이다.</li>
-<li>이중 서명은 "두 사람이 서명"이 아니다. 고객 <strong>한 사람이</strong> 두 문서의 해시를 묶어 한 번 서명한다. 여러 사람이 서명하는 것은 다중 서명이다.</li>
-<li>부인 방지 서명(undeniable signature)은 일반 서명의 부인 방지 성질과 다른 개념이다. "서명자의 도움이 있어야 검증 가능"이 핵심이다.</li>
-<li>그룹 서명은 관리자가 서명자를 추적할 수 있고, 링 서명은 추적할 수 없다.</li>
+<li>이중 서명은 "두 사람이 서명"이 아니다. 고객 <strong>한 사람이</strong> 두 문서의 해시를 묶어 한 번 서명한다. 여러 사람이 서명하는 것은 다중 서명(Multisignature)이다.</li>
+<li>부인방지 서명(Undeniable Signature)은 일반 서명의 부인방지 성질과 다른 개념이다. "서명자의 도움이 있어야 검증 가능"이 핵심이다.</li>
+<li>그룹 서명은 관리자가 서명자를 추적할 수 있고, 링 서명(Ring Signature)은 추적할 수 없다.</li>
 </ul>
 </div>
 
@@ -782,12 +782,12 @@ RSA와 DSA는 안전성을 높이려면 키를 2048비트, 3072비트로 계속 
 <table>
 <thead><tr><th>기준</th><th>유형</th><th>내용</th></tr></thead>
 <tbody>
-<tr><th rowspan="3">공격자가 가진 정보</th><td>키 단독 공격(key-only)</td><td>공개키만 안다. 가장 약한 공격</td></tr>
-<tr><td>알려진 메시지 공격(known-message)</td><td>정상적인 (메시지, 서명) 쌍 몇 개를 안다</td></tr>
-<tr><td>선택 메시지 공격(chosen-message)</td><td>공격자가 고른 메시지에 대해 서명자의 서명을 받아 볼 수 있다. 이전 결과를 보고 다음 메시지를 고르면 적응적 선택 메시지 공격이며 가장 강한 공격이다</td></tr>
-<tr><th rowspan="4">위조의 수준</th><td>완전 파괴(total break)</td><td>개인키를 알아낸다</td></tr>
-<tr><td>일반적 위조(universal forgery)</td><td>개인키는 모르지만 임의의 메시지에 서명할 수 있다</td></tr>
-<tr><td>선택적 위조(selective forgery)</td><td>공격자가 미리 정한 특정 메시지의 서명을 만든다</td></tr>
+<tr><th rowspan="3">공격자가 가진 정보</th><td>키 단독 공격(Key-only Attack)</td><td>공개키만 안다. 가장 약한 공격</td></tr>
+<tr><td>알려진 메시지 공격(Known-message Attack)</td><td>정상적인 (메시지, 서명) 쌍 몇 개를 안다</td></tr>
+<tr><td>선택 메시지 공격(Chosen-message Attack)</td><td>공격자가 고른 메시지에 대해 서명자의 서명을 받아 볼 수 있다. 이전 결과를 보고 다음 메시지를 고르면 적응적 선택 메시지 공격이며 가장 강한 공격이다</td></tr>
+<tr><th rowspan="4">위조의 수준</th><td>완전 파괴(Total Break)</td><td>개인키를 알아낸다</td></tr>
+<tr><td>일반적 위조(Universal Forgery)</td><td>개인키는 모르지만 임의의 메시지에 서명할 수 있다</td></tr>
+<tr><td>선택적 위조(Selective Forgery)</td><td>공격자가 미리 정한 특정 메시지의 서명을 만든다</td></tr>
 <tr><td>존재적 위조(existential forgery)</td><td>의미가 없더라도 유효한 (메시지, 서명) 쌍을 하나라도 만든다. 가장 약한 위조</td></tr>
 </tbody>
 </table>
@@ -808,10 +808,10 @@ RSA와 DSA는 안전성을 높이려면 키를 2048비트, 3072비트로 계속 
 <rect x="455" y="104" width="250" height="50" rx="6" class="bx-cipher"/><text x="580.0" y="125.8" class="t-c t-s">② M' + σ를 제시한다</text><text x="580.0" y="140.8" class="t-c t-s">→ 해시가 같으므로 검증 통과</text>
 <rect x="15" y="184" width="690" height="60" rx="6" class="bx"/><text x="360.0" y="203.3" class="t-c t-s">해시 출력이 n비트면 충돌 쌍은 약 2^(n/2)번의 시도로 찾을 수 있다(생일 역설).</text><text x="360.0" y="218.3" class="t-c t-s">공격자는 두 문서에 띄어쓰기·동의어 같은 사소한 변형을 여러 개 만들어 해시가 같은 쌍을 찾는다.</text><text x="360.0" y="233.3" class="t-c t-s">MD5, SHA-1을 서명에 쓰지 않고 SHA-256 이상을 쓰는 이유다.</text>
 </svg>
-<figcaption><b>그림 6-18</b> 해시 충돌(생일 공격)을 이용한 위조. 서명은 해시값에 대한 것이므로 해시값이 같은 다른 문서에도 그대로 유효하다.</figcaption>
+<figcaption><b>그림 6-18</b> 해시 충돌(생일 공격, Birthday Attack)을 이용한 위조. 서명은 해시값에 대한 것이므로 해시값이 같은 다른 문서에도 그대로 유효하다.</figcaption>
 </figure>
 
-<h3>중간자 공격과 공개키의 진위</h3>
+<h3>중간자 공격(Man-in-the-Middle Attack)과 공개키의 진위</h3>
 
 <div class="motive"><strong>왜 인증서가 필요한가</strong>
 전자서명의 안전성은 "검증에 쓰는 공개키가 진짜 그 사람의 것"이라는 전제 위에 있다. 공개키는 숨길 필요가 없지만 <strong>바꿔치기당해서는 안 된다</strong>. 공격자가 자기 공개키를 앨리스의 것이라고 속여 전달하면, 공격자가 만든 서명이 "앨리스의 서명"으로 검증된다. 수학적으로는 아무 문제 없는 서명이 사람을 속이게 된다. 해결책은 믿을 수 있는 제3자가 "이 공개키는 이 사람의 것"이라고 서명해 주는 것이다. 이 보증서가 인증서이고, 이를 발급·관리하는 체계가 PKI다.
@@ -835,7 +835,7 @@ RSA와 DSA는 안전성을 높이려면 키를 2048비트, 3072비트로 계속 
 <path d="M360 266 L610 266" class="ln-bad" marker-end="url(#ahb19)"/>
 <rect x="510.0" y="288" width="200" height="42" rx="6" class="bx-cipher"/><text x="610.0" y="305.8" class="t-c t-s">PK_M으로 검증 → 유효</text><text x="610.0" y="320.8" class="t-c t-s">"앨리스가 보냈다"고 믿는다</text>
 </svg>
-<figcaption><b>그림 6-19</b> 공개키 바꿔치기(중간자 공격). 서명 알고리즘은 깨지지 않았지만 공개키의 주인을 확인할 수 없어 속는다.</figcaption>
+<figcaption><b>그림 6-19</b> 공개키 바꿔치기(중간자 공격[Man-in-the-Middle Attack, MITM]). 서명 알고리즘은 깨지지 않았지만 공개키의 주인을 확인할 수 없어 속는다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -853,7 +853,7 @@ RSA와 DSA는 안전성을 높이려면 키를 2048비트, 3072비트로 계속 
 <rect x="485" y="130" width="205" height="34" rx="6" class="bx-note"/><text x="587.5" y="151.3" class="t-c t-s">발행자: CA + CA의 전자서명</text>
 <rect x="15" y="200" width="690" height="52" rx="6" class="bx"/><text x="360.0" y="222.8" class="t-c t-s">검증자는 CA의 공개키로 인증서의 서명을 검증한다. 성공하면 "이 공개키는 밥의 것"임을 믿는다.</text><text x="360.0" y="237.8" class="t-c t-s">공개키를 사람마다 따로 확인하는 대신 CA의 공개키 하나만 안전하게 갖고 있으면 된다.</text>
 </svg>
-<figcaption><b>그림 6-20</b> 인증서는 신원과 공개키를 묶어 CA가 서명한 문서다. 공개키의 진위 문제를 "CA의 공개키 하나를 믿는 문제"로 줄여 준다.</figcaption>
+<figcaption><b>그림 6-20</b> 인증서는 신원과 공개키를 묶어 CA(Certification Authority, 인증기관)가 서명한 문서다. 공개키의 진위 문제를 "CA의 공개키 하나를 믿는 문제"로 줄여 준다.</figcaption>
 </figure>
 
 <table>
@@ -863,15 +863,15 @@ RSA와 DSA는 안전성을 높이려면 키를 2048비트, 3072비트로 계속 
 <tr><th>해시 충돌 이용</th><td>같은 해시값을 갖는 두 문서 중 하나에 서명을 받아 다른 문서에 붙인다</td><td>충돌 저항성이 있는 해시(SHA-2 이상), 충분한 출력 길이</td></tr>
 <tr><th>RSA 곱셈 성질 이용<br>(선택 메시지)</th><td>여러 서명을 곱해 새 메시지의 서명을 만든다</td><td>해시 후 서명, 패딩(PSS 등)</td></tr>
 <tr><th>난수 k 재사용·예측</th><td>ElGamal 계열에서 k가 같거나 예측되면 개인키가 계산된다</td><td>안전한 난수 발생기, 서명마다 새 k</td></tr>
-<tr><th>재전송 공격</th><td>정상 서명된 메시지를 그대로 다시 보낸다(서명은 유효하다)</td><td>타임스탬프, 일련번호, 일회용 값(nonce)을 메시지에 포함</td></tr>
-<tr><th>개인키 탈취</th><td>저장된 개인키를 훔친다</td><td>개인키 암호화 저장, 스마트카드·HSM 사용, 유출 시 인증서 폐지</td></tr>
+<tr><th>재전송 공격</th><td>정상 서명된 메시지를 그대로 다시 보낸다(서명은 유효하다)</td><td>타임스탬프(Timestamp), 일련번호, 논스(Nonce, 일회용 값)를 메시지에 포함</td></tr>
+<tr><th>개인키 탈취</th><td>저장된 개인키를 훔친다</td><td>개인키 암호화 저장, 스마트카드·HSM(Hardware Security Module) 사용, 유출 시 인증서 폐지</td></tr>
 </tbody>
 </table>
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
 <li>공개키는 <strong>기밀성</strong>이 아니라 <strong>무결성·진위(인증)</strong>가 지켜져야 한다. "공개키는 공개되므로 보호할 필요가 없다"는 틀린 말이다.</li>
-<li>전자서명만으로는 재전송 공격을 막지 못한다. 서명은 "누가 만들었나"를 증명할 뿐 "지금 새로 보낸 것인가"는 증명하지 않는다.</li>
+<li>전자서명만으로는 재전송 공격(Replay Attack)을 막지 못한다. 서명은 "누가 만들었나"를 증명할 뿐 "지금 새로 보낸 것인가"는 증명하지 않는다.</li>
 <li>존재적 위조가 가장 약한 위조, 완전 파괴가 가장 강한 위조다. 공격은 키 단독이 가장 약하고 적응적 선택 메시지가 가장 강하다.</li>
 </ul>
 </div>
@@ -911,7 +911,7 @@ RSA와 DSA는 안전성을 높이려면 키를 2048비트, 3072비트로 계속 
 <path d="M120 270 L120 298 L610 298 L610 270" class="ln" marker-end="url(#ah21)"/>
 <text x="360" y="291" class="t-c t-s">서명한 문서 + 인증서</text>
 </svg>
-<figcaption><b>그림 6-21</b> PKI의 구성 요소와 정보의 흐름. RA와 VA는 CA의 업무 일부를 나눠 맡는다.</figcaption>
+<figcaption><b>그림 6-21</b> PKI의 구성 요소와 정보의 흐름. RA(Registration Authority)와 VA는 CA의 업무 일부를 나눠 맡는다.</figcaption>
 </figure>
 
 <div class="tbl-wrap">
@@ -919,11 +919,11 @@ RSA와 DSA는 안전성을 높이려면 키를 2048비트, 3072비트로 계속 
 <thead><tr><th>구성 요소</th><th>역할</th></tr></thead>
 <tbody>
 <tr><th>정책승인기관<br>PAA</th><td>PKI 전체의 정책과 절차를 수립하고 승인한다. 하위 기관의 정책 준수를 감독한다. 계층 구조의 최상위(루트)에 해당한다.</td></tr>
-<tr><th>정책인증기관<br>PCA</th><td>PAA가 승인한 정책을 특정 도메인(조직)에 맞게 세부화하고, 그 도메인의 CA를 인증한다.</td></tr>
-<tr><th>인증기관<br>CA</th><td><strong>인증서를 발급·갱신·폐지</strong>한다. 인증서와 CRL에 자신의 개인키로 서명한다. 다른 CA와 상호 인증을 맺기도 한다. PKI의 핵심이며 CA의 개인키가 PKI 전체의 신뢰 근원이다.</td></tr>
+<tr><th>정책인증기관<br>PCA</th><td>PAA(Policy Approving Authority)가 승인한 정책을 특정 도메인(조직)에 맞게 세부화하고, 그 도메인의 CA를 인증한다.</td></tr>
+<tr><th>인증기관<br>CA</th><td><strong>인증서를 발급·갱신·폐지</strong>한다. 인증서와 CRL에 자신의 개인키로 서명한다. 다른 CA와 상호 인증(Cross-certification, 교차 인증)을 맺기도 한다. PKI의 핵심이며 CA의 개인키가 PKI 전체의 신뢰 근원이다.</td></tr>
 <tr><th>등록기관<br>RA</th><td>사용자의 <strong>신원을 확인</strong>하고 발급 요청을 CA에 전달한다. CA와 사용자 사이의 창구다. <strong>인증서를 발급(서명)하지는 않는다</strong>. RA가 없으면 CA가 이 일을 직접 한다.</td></tr>
-<tr><th>검증기관<br>VA</th><td>인증서가 유효한지(폐지되지 않았는지) 신뢰 당사자의 질의에 답한다. OCSP 응답자가 대표적이다. CA가 겸하거나 위임한다.</td></tr>
-<tr><th>저장소<br>(디렉터리)</th><td>인증서, CRL, 상호 인증서 쌍을 보관하고 누구나 조회할 수 있게 한다. X.500 디렉터리 구조를 따르며 접근 프로토콜로 <strong>LDAP</strong>을 쓴다.</td></tr>
+<tr><th>검증기관<br>VA</th><td>인증서가 유효한지(폐지되지 않았는지) 신뢰 당사자(Relying Party)의 질의에 답한다. OCSP 응답자가 대표적이다. CA가 겸하거나 위임한다.</td></tr>
+<tr><th>저장소<br>(디렉터리)</th><td>인증서, CRL, 상호 인증서 쌍을 보관하고 누구나 조회할 수 있게 한다. X.500 디렉터리 구조를 따르며 접근 프로토콜로 <strong>LDAP(Lightweight Directory Access Protocol)</strong>을 쓴다.</td></tr>
 <tr><th>사용자<br>(end entity)</th><td>인증서를 발급받아 서명·복호화에 쓰는 가입자(소유자)와, 남의 인증서를 믿고 검증·암호화에 쓰는 신뢰 당사자(relying party)가 있다. 사람뿐 아니라 서버·장비도 포함된다.</td></tr>
 </tbody>
 </table>
@@ -958,8 +958,8 @@ RSA와 DSA는 안전성을 높이려면 키를 2048비트, 3072비트로 계속 
 </figure>
 
 <ul>
-<li><strong>키 쌍 생성</strong>: 서명용 키는 사용자 쪽에서 만드는 것이 원칙이다. CA가 서명용 개인키를 알면 부인 방지가 성립하지 않는다.</li>
-<li><strong>발급 요청(CSR)</strong>: 사용자는 자신의 이름과 공개키를 담은 요청서를 <strong>자기 개인키로 서명</strong>해 낸다(PKCS #10). 이 서명으로 "해당 개인키를 실제로 갖고 있다"는 소유 증명(POP, Proof of Possession)이 된다.</li>
+<li><strong>키 쌍 생성</strong>: 서명용 키는 사용자 쪽에서 만드는 것이 원칙이다. CA가 서명용 개인키를 알면 부인방지가 성립하지 않는다.</li>
+<li><strong>발급 요청(CSR, Certificate Signing Request)</strong>: 사용자는 자신의 이름과 공개키를 담은 요청서를 <strong>자기 개인키로 서명</strong>해 낸다(PKCS #10). 이 서명으로 "해당 개인키를 실제로 갖고 있다"는 소유 증명(POP, Proof of Possession)이 된다.</li>
 <li><strong>국내 관행</strong>: 은행 창구 등 RA에서 대면으로 신원을 확인하면 참조번호와 인가코드를 받는다. 사용자는 이 두 값으로 CA에 접속해 본인임을 증명하고 인증서를 내려받는다.</li>
 <li><strong>수명 주기</strong>: 발급 → 사용 → 갱신(유효기간 만료 전) 또는 재발급 → 폐지 또는 만료. 폐지는 9절에서 다룬다.</li>
 </ul>
@@ -980,7 +980,7 @@ Certificate Request:
 <tbody>
 <tr><td><code>req -new</code></td><td>새 인증서 서명 요청(CSR)을 만든다.</td></tr>
 <tr><td><code>-newkey rsa:2048</code></td><td>RSA 2048비트 키 쌍을 새로 만든다.</td></tr>
-<tr><td><code>-nodes</code></td><td>개인키 파일을 암호화하지 않고 저장한다(no DES). 서버 자동 기동용이며, 파일 권한 관리가 필요하다.</td></tr>
+<tr><td><code>-nodes</code></td><td>개인키 파일을 암호화하지 않고 저장한다(옵션 이름은 no DES[Data Encryption Standard]에서 왔다. 'nodes'가 아니다). 서버 자동 기동용이며, 파일 권한 관리가 필요하다.</td></tr>
 <tr><td><code>-keyout</code> / <code>-out</code></td><td>개인키는 server.key에, CSR은 server.csr에 저장한다. CA에는 <strong>CSR만</strong> 보낸다.</td></tr>
 <tr><td><code>Subject</code></td><td>인증서의 주체가 될 이름(DN). CN에 서버의 도메인 이름을 넣는다.</td></tr>
 <tr><td><code>Signature Algorithm</code></td><td>CSR은 신청자의 개인키로 서명되어 있다(소유 증명). CA의 서명이 아니다.</td></tr>
@@ -992,14 +992,14 @@ Certificate Request:
 <li>인증서를 <strong>발급(서명)하는 곳은 CA</strong>, 신원을 <strong>확인·등록하는 곳은 RA</strong>다. "RA가 인증서를 발급한다" "RA가 CRL을 발행한다"는 틀린 보기다.</li>
 <li>인증서와 CRL을 보관·공개하는 곳은 저장소(디렉터리)이고 접근 프로토콜은 LDAP이다.</li>
 <li>CSR에는 <strong>공개키</strong>가 들어간다. 개인키는 어디에도 보내지 않는다.</li>
-<li>서명용 키와 암호화용 키를 따로 둘 때, 암호화용 개인키는 복구를 위해 백업·위탁할 수 있지만 <strong>서명용 개인키는 백업·위탁하지 않는다</strong>(부인 방지).</li>
+<li>서명용 키와 암호화용 키를 따로 둘 때, 암호화용 개인키는 복구를 위해 백업·위탁할 수 있지만 <strong>서명용 개인키는 백업·위탁하지 않는다</strong>(부인방지).</li>
 </ul>
 </div>
 
 <!-- ====================================================== 7 -->
 <h2 id="s7">7. PKI 신뢰 모델</h2>
 
-<p>신뢰 모델은 "여러 CA가 있을 때 누구를 출발점으로 믿고, 어떤 경로로 상대의 인증서까지 도달하는가"를 정한 구조다. 검증의 출발점이 되는 CA를 신뢰 앵커(trust anchor)라 한다.</p>
+<p>신뢰 모델은 "여러 CA가 있을 때 누구를 출발점으로 믿고, 어떤 경로로 상대의 인증서까지 도달하는가"를 정한 구조다. 검증의 출발점이 되는 CA를 신뢰 앵커(Trust Anchor)라 한다.</p>
 
 <h3>계층형 구조</h3>
 
@@ -1032,7 +1032,7 @@ CA가 하나뿐이면 구조는 단순하지만, 전 세계 또는 한 나라의
 <h3>네트워크형 구조</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-서로 다른 기업, 서로 다른 나라의 PKI는 공통의 상위 루트를 두기 어렵다. 누가 최상위가 될지 합의할 수 없기 때문이다. 네트워크형(mesh)은 독립된 CA들이 대등한 관계에서 서로에게 인증서를 발급해 주는 <strong>상호 인증(cross-certification)</strong>으로 연결한다. 루트 하나에 모든 위험이 몰리지 않는 대신 경로를 찾는 일이 어려워진다.
+서로 다른 기업, 서로 다른 나라의 PKI는 공통의 상위 루트를 두기 어렵다. 누가 최상위가 될지 합의할 수 없기 때문이다. 네트워크형(mesh)은 독립된 CA들이 대등한 관계에서 서로에게 인증서를 발급해 주는 <strong>상호 인증(Cross-certification, 교차 인증)</strong>으로 연결한다. 여기서 말하는 상호 인증은 CA끼리 서로의 공개키에 서명해 주는 일이며, 통신 상대를 서로 확인하는 상호 인증(Mutual Authentication)과는 다른 개념이다. 루트 하나에 모든 위험이 몰리지 않는 대신 경로를 찾는 일이 어려워진다.
 </div>
 
 <figure class="fig">
@@ -1058,10 +1058,10 @@ CA가 하나뿐이면 구조는 단순하지만, 전 세계 또는 한 나라의
 <figcaption><b>그림 6-24</b> 네트워크형 구조. CA끼리 양방향으로 인증서를 발급한다(상호 인증서 쌍). 사용자는 자기 CA를 신뢰 앵커로 삼는다.</figcaption>
 </figure>
 
-<h3>혼합형 구조와 브리지 CA</h3>
+<h3>혼합형 구조와 브리지 CA(Bridge CA)</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-현실에서는 조직 내부는 계층형으로 운영하고, 조직과 조직 사이는 상호 인증으로 잇는 <strong>혼합형</strong>이 된다. 그런데 n개 조직이 모두 서로 직접 상호 인증을 맺으면 n(n−1)/2쌍의 관계를 관리해야 한다. 브리지 CA는 가운데에서 각 조직의 루트 CA와 한 번씩만 상호 인증을 맺어 n쌍으로 줄인다. 브리지 CA는 사용자에게 인증서를 발급하지 않고 누구의 신뢰 앵커도 아니다. 신뢰 도메인을 잇는 다리 역할만 한다.
+현실에서는 조직 내부는 계층형으로 운영하고, 조직과 조직 사이는 상호 인증으로 잇는 <strong>혼합형</strong>이 된다. 그런데 n개 조직이 모두 서로 직접 상호 인증을 맺으면 n(n−1)/2쌍의 관계를 관리해야 한다. 브리지 CA(Bridge CA)는 가운데에서 각 조직의 루트 CA와 한 번씩만 상호 인증을 맺어 n쌍으로 줄인다. 브리지 CA는 사용자에게 인증서를 발급하지 않고 누구의 신뢰 앵커도 아니다. 신뢰 도메인을 잇는 다리 역할만 한다.
 </div>
 
 <figure class="fig">
@@ -1095,7 +1095,7 @@ CA가 하나뿐이면 구조는 단순하지만, 전 세계 또는 한 나라의
 <tr><th>계층형<br>(hierarchical)</th><td>루트 CA 아래로 나무 모양. 상위가 하위를 인증하는 단방향</td><td>인증 경로가 하나로 정해져 탐색·검증이 쉽다.<br>정책을 일관되게 적용하기 쉽다.<br>국가 단위 PKI에 적합</td><td>루트 CA에 위험이 집중된다(단일 실패점).<br>독립된 조직 사이에는 공통 루트를 두기 어렵다.</td></tr>
 <tr><th>네트워크형<br>(mesh)</th><td>대등한 CA들이 양방향 상호 인증</td><td>CA 하나가 손상돼도 영향이 그 주변에 한정된다.<br>기존 CA를 그대로 두고 연결할 수 있어 유연하다.</td><td>인증 경로가 여러 개여서 탐색이 복잡하고 경로가 길어질 수 있다.<br>정책이 서로 달라 조정이 어렵다. CA가 늘면 상호 인증 수가 급증한다.</td></tr>
 <tr><th>혼합형<br>(hybrid)</th><td>도메인 내부는 계층형, 도메인 사이는 상호 인증</td><td>두 모델의 장점을 취한다. 조직별 독립성을 유지한다.</td><td>도메인이 많아지면 상호 인증 관리 부담이 커진다.</td></tr>
-<tr><th>브리지 CA</th><td>중앙의 브리지 CA가 각 도메인의 루트와 상호 인증</td><td>상호 인증 관계가 n쌍으로 줄어든다. 새 도메인 추가가 쉽다.</td><td>브리지의 정책 대응(policy mapping)이 복잡하다. 브리지가 손상되면 도메인 간 연결이 끊긴다.</td></tr>
+<tr><th>브리지 CA</th><td>중앙의 브리지 CA가 각 도메인의 루트와 상호 인증</td><td>상호 인증 관계가 n쌍으로 줄어든다. 새 도메인 추가가 쉽다.</td><td>브리지의 정책 대응(Policy Mappings)이 복잡하다. 브리지가 손상되면 도메인 간 연결이 끊긴다.</td></tr>
 <tr><th>웹 모델<br>(신뢰 목록)</th><td>브라우저·운영체제에 여러 루트 CA 인증서를 미리 넣어 둔다</td><td>사용자가 아무 설정 없이 쓸 수 있다.</td><td>목록의 루트 중 하나만 손상돼도 위험하다. 사용자가 목록을 직접 판단하기 어렵다.</td></tr>
 <tr><th>사용자 중심<br>(PGP 신뢰망)</th><td>CA 없이 사용자끼리 서로의 공개키에 서명</td><td>중앙 기관이 필요 없다.</td><td>규모가 커지면 신뢰 판단이 어렵고 폐지 처리가 약하다.</td></tr>
 </tbody>
@@ -1107,7 +1107,7 @@ CA가 하나뿐이면 구조는 단순하지만, 전 세계 또는 한 나라의
 <li>계층형은 <strong>단방향</strong>(상위 → 하위) 인증, 네트워크형은 <strong>양방향</strong>(상호) 인증이다.</li>
 <li>"인증 경로 탐색이 쉽다"는 계층형, "유연하지만 경로 탐색이 복잡하다"는 네트워크형의 설명이다. 맞바꾼 보기가 나온다.</li>
 <li>루트 CA의 인증서는 <strong>자체 서명(self-signed)</strong>이다. 발행자와 주체가 같다. 서명 검증만으로는 믿을 근거가 되지 않으므로 안전한 경로로 미리 설치돼 있어야 한다.</li>
-<li>PGP는 CA 기반 PKI가 아니라 사용자끼리 보증하는 신뢰망(web of trust)을 쓴다.</li>
+<li>PGP(Pretty Good Privacy)는 CA 기반 PKI가 아니라 사용자끼리 보증하는 신뢰의 웹(Web of Trust, 신뢰망)을 쓴다.</li>
 </ul>
 </div>
 
@@ -1200,10 +1200,10 @@ CA가 하나뿐이면 구조는 단순하지만, 전 세계 또는 한 나라의
 <table>
 <thead><tr><th>확장</th><th>내용</th></tr></thead>
 <tbody>
-<tr><th>키 용도<br>(Key Usage)</th><td>이 공개키를 어디에 쓸 수 있는지 비트로 표시한다: digitalSignature(전자서명), nonRepudiation(부인 방지), keyEncipherment(키 암호화), dataEncipherment(데이터 암호화), keyAgreement(키 합의), <strong>keyCertSign</strong>(인증서 서명, CA용), <strong>cRLSign</strong>(CRL 서명) 등</td></tr>
+<tr><th>키 용도<br>(Key Usage)</th><td>이 공개키를 어디에 쓸 수 있는지 비트로 표시한다: digitalSignature(전자서명), nonRepudiation(부인방지), keyEncipherment(키 암호화), dataEncipherment(데이터 암호화), keyAgreement(키 합의), <strong>keyCertSign</strong>(인증서 서명, CA용), <strong>cRLSign</strong>(CRL 서명) 등</td></tr>
 <tr><th>확장 키 용도<br>(Extended Key Usage)</th><td>응용 수준의 용도: 서버 인증(serverAuth), 클라이언트 인증(clientAuth), 코드 서명(codeSigning), 전자우편 보호(emailProtection), 타임스탬프(timeStamping), OCSP 서명(OCSPSigning)</td></tr>
-<tr><th>기본 제약<br>(Basic Constraints)</th><td><strong>주체가 CA인지 여부</strong>(cA = TRUE/FALSE)와, CA라면 그 아래에 둘 수 있는 CA 단계 수(pathLenConstraint). 일반 사용자 인증서로 다른 인증서를 발급하지 못하게 막는다</td></tr>
-<tr><th>주체 대체 이름<br>(Subject Alternative Name)</th><td>DN 외의 이름: DNS 이름, IP 주소, 전자우편 주소, URI. 서버 인증서의 호스트 이름 확인은 이 확장을 기준으로 한다. 한 인증서에 여러 도메인을 넣을 수 있다</td></tr>
+<tr><th>기본 제약<br>(Basic Constraints)</th><td><strong>주체가 CA인지 여부</strong>(cA = TRUE/FALSE)와, CA라면 그 아래에 둘 수 있는 CA 단계 수(pathLenConstraint). 일반 사용자 인증(User Authentication)서로 다른 인증서를 발급하지 못하게 막는다</td></tr>
+<tr><th>주체 대체 이름<br>(Subject Alternative Name)</th><td>DN 외의 이름: DNS(Domain Name System) 이름, IP 주소(Internet Protocol Address), 전자우편 주소, URI. 서버 인증서의 호스트 이름 확인은 이 확장을 기준으로 한다. 한 인증서에 여러 도메인을 넣을 수 있다</td></tr>
 <tr><th>CRL 배포 지점<br>(CRL Distribution Points)</th><td>이 인증서의 폐지 여부가 실릴 <strong>CRL을 받을 위치(URL)</strong></td></tr>
 <tr><th>기관 정보 접근<br>(Authority Information Access)</th><td><strong>OCSP 응답자의 주소</strong>와 발행 CA 인증서를 받을 위치</td></tr>
 <tr><th>기관 키 식별자<br>(Authority Key Identifier)</th><td>이 인증서에 서명한 CA 키의 식별자. CA가 키를 여러 개 가질 때 상위 인증서를 찾는 데 쓴다</td></tr>
@@ -1255,9 +1255,9 @@ Certificate:
 <tbody>
 <tr><td><code>Version: 3 (0x2)</code></td><td>X.509 v3. 괄호 안의 실제 저장 값은 2다.</td></tr>
 <tr><td><code>Signature Algorithm</code></td><td>CA가 SHA-256으로 해시하고 RSA로 서명했다. 같은 값이 끝부분에 한 번 더 나온다.</td></tr>
-<tr><td><code>Issuer</code> / <code>Subject</code></td><td>Example CA G2가 www.example.com에 발급했다. 둘이 다르므로 자체 서명 인증서가 아니다.</td></tr>
+<tr><td><code>Issuer</code> / <code>Subject</code></td><td>Example CA G2가 www.example.com에 발급했다. 둘이 다르므로 자체 서명 인증서(Self-signed Certificate)가 아니다.</td></tr>
 <tr><td><code>Validity</code></td><td>이 기간 밖에서는 무효다. 서버 시각이 틀려도 검증이 실패한다.</td></tr>
-<tr><td><code>Basic Constraints: critical CA:FALSE</code></td><td>최종 개체(서버) 인증서다. 이 키로 다른 인증서를 발급할 수 없다.</td></tr>
+<tr><td><code>Basic Constraints: critical CA:FALSE</code></td><td>최종 개체(End Entity, 서버) 인증서다. 이 키로 다른 인증서를 발급할 수 없다.</td></tr>
 <tr><td><code>Key Usage</code></td><td>전자서명과 키 암호화에만 쓸 수 있다. keyCertSign이 없다.</td></tr>
 <tr><td><code>Subject Alternative Name</code></td><td>두 도메인 이름에 유효하다. 브라우저는 접속한 주소가 이 목록에 있는지 확인한다.</td></tr>
 <tr><td><code>CRL Distribution Points</code></td><td>폐지 목록을 받을 주소</td></tr>
@@ -1340,10 +1340,10 @@ server.crt: OK</code></pre>
 <div class="trap"><strong>시험 함정</strong>
 <ul>
 <li>인증서의 서명은 <strong>발행 CA의 개인키</strong>로 만들고 <strong>발행 CA의 공개키</strong>로 검증한다. "주체의 개인키로 서명" "주체의 공개키로 검증"은 틀린 보기다.</li>
-<li>X.509 인증서에 <strong>개인키는 포함되지 않는다</strong>. 포함 항목이 아닌 것을 고르는 문제의 단골 오답이다.</li>
+<li>X.509 인증서(X.509 Certificate)에 <strong>개인키는 포함되지 않는다</strong>. 포함 항목이 아닌 것을 고르는 문제의 단골 오답이다.</li>
 <li>확장 필드는 <strong>v3</strong>에서, 고유 식별자는 v2에서 추가됐다.</li>
 <li>기본 제약(Basic Constraints)은 "CA인가"를, 키 용도(Key Usage)는 "키를 어디에 쓰는가"를 나타낸다. 둘을 바꿔 놓은 보기에 주의한다.</li>
-<li>CRL 배포 지점은 CRL의 위치, 기관 정보 접근(AIA)은 OCSP의 위치를 알려 준다.</li>
+<li>CRL 배포 지점(CDP, CRL Distribution Points)은 CRL의 위치, 기관 정보 접근(AIA, Authority Information Access)은 OCSP의 위치를 알려 준다.</li>
 </ul>
 </div>
 
@@ -1368,7 +1368,7 @@ server.crt: OK</code></pre>
 </table>
 <p><strong>유효기간 만료는 폐지 사유가 아니다.</strong> 만료된 인증서는 저절로 무효가 되므로 CRL에 올릴 필요가 없다.</p>
 
-<h3>CRL(인증서 폐지 목록)</h3>
+<h3>CRL(인증서 폐지 목록, Certificate Revocation List)</h3>
 
 <figure class="fig">
 <svg viewBox="0 0 720 264" role="img" aria-labelledby="f30t" xmlns="http://www.w3.org/2000/svg"><title id="f30t">CRL의 구조와 주기 발행의 한계</title><defs><marker id="ah30" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ahb30" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -1436,7 +1436,7 @@ Revoked Certificates:
 <h3>델타 CRL</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-CRL을 자주 발행하면 폐지 정보는 빨리 퍼지지만, 수만 건이 담긴 목록 전체를 매번 다시 내려받아야 한다. 델타 CRL은 전체 목록(기준 CRL)은 드물게 내고, 그 사이에는 <strong>기준 CRL 이후에 바뀐 부분만</strong> 담은 작은 목록을 자주 낸다. 여전히 "발행 주기" 자체는 남는다.
+CRL을 자주 발행하면 폐지 정보는 빨리 퍼지지만, 수만 건이 담긴 목록 전체를 매번 다시 내려받아야 한다. 델타 CRL(Delta CRL)은 전체 목록(기준 CRL)은 드물게 내고, 그 사이에는 <strong>기준 CRL 이후에 바뀐 부분만</strong> 담은 작은 목록을 자주 낸다. 여전히 "발행 주기" 자체는 남는다.
 </div>
 
 <figure class="fig">
@@ -1459,7 +1459,7 @@ CRL을 자주 발행하면 폐지 정보는 빨리 퍼지지만, 수만 건이 �
 <figcaption><b>그림 6-31</b> 델타 CRL은 기준 CRL 이후의 변경분을 누적해 담는다. 검증자는 기준 CRL에 가장 최근의 델타 CRL 하나를 더해 본다.</figcaption>
 </figure>
 
-<h3>OCSP(온라인 인증서 상태 프로토콜)</h3>
+<h3>OCSP(Online Certificate Status Protocol, 온라인 인증서 상태 프로토콜)</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
 CRL은 아무리 쪼개도 "목록을 통째로 받아 그 안에서 찾는" 방식이다. 인증서 한 장의 상태만 궁금한데 전체 목록을 받아야 하고, 발행 주기만큼 정보가 늦다. 온라인 뱅킹이나 대금 결제처럼 지금 이 순간의 상태가 필요한 곳에는 맞지 않는다. OCSP(Online Certificate Status Protocol, RFC 6960)는 검증자가 <strong>인증서 한 장의 일련번호를 보내 묻고</strong>, 서버가 그 인증서의 현재 상태를 서명해 답하는 질의·응답 프로토콜이다.
@@ -1474,14 +1474,14 @@ CRL은 아무리 쪼개도 "목록을 통째로 받아 그 안에서 찾는" 방
 <rect x="335.0" y="8" width="170" height="36" rx="6" class="bx-proc"/><text x="420.0" y="31.0" class="t-c t-b">OCSP 응답자</text>
 <rect x="545.0" y="8" width="170" height="36" rx="6" class="bx"/><text x="630.0" y="31.0" class="t-c t-b">CA(폐지 정보)</text>
 <rect x="35.0" y="58" width="190" height="42" rx="6" class="bx"/><text x="130.0" y="75.8" class="t-c t-s">인증서의 AIA 확장에서</text><text x="130.0" y="90.8" class="t-c t-s">OCSP 서버 주소를 읽는다</text>
-<text x="275.0" y="133" class="t-c t-s">① 요청: 발행자 해시 + 일련번호 (+nonce)</text>
+<text x="275.0" y="133" class="t-c t-s">① 요청: 발행자 해시 + 일련번호 (+논스)</text>
 <path d="M130 140 L420 140" class="ln" marker-end="url(#ah32)"/>
 <text x="525.0" y="179" class="t-c t-s">② 폐지 정보 조회</text>
 <path d="M420 186 L630 186" class="ln-dash" marker-end="url(#ahd32)"/>
 <rect x="335.0" y="208" width="170" height="42" rx="6" class="bx-proc"/><text x="420.0" y="225.8" class="t-c t-s">③ 상태 판정 후</text><text x="420.0" y="240.8" class="t-c t-s">응답자 개인키로 서명</text>
 <text x="275.0" y="283" class="t-c t-s">④ 응답: good / revoked / unknown + 서명</text>
 <path d="M420 290 L130 290" class="ln" marker-end="url(#ah32)"/>
-<rect x="20.0" y="312" width="220" height="30" rx="6" class="bx-proc"/><text x="130.0" y="331.3" class="t-c t-s">⑤ 응답 서명·nonce·유효 시각 확인</text>
+<rect x="20.0" y="312" width="220" height="30" rx="6" class="bx-proc"/><text x="130.0" y="331.3" class="t-c t-s">⑤ 응답 서명·논스·유효 시각 확인</text>
 </svg>
 <figcaption><b>그림 6-32</b> OCSP의 질의·응답. 요청은 인증서 전체가 아니라 발행자를 가리키는 해시값과 일련번호로 대상 인증서를 지정한다.</figcaption>
 </figure>
@@ -1489,10 +1489,10 @@ CRL은 아무리 쪼개도 "목록을 통째로 받아 그 안에서 찾는" 방
 <table>
 <thead><tr><th>항목</th><th>내용</th></tr></thead>
 <tbody>
-<tr><th>요청</th><td>발행자 이름의 해시, 발행자 공개키의 해시, 대상 인증서의 일련번호. 재전송 공격을 막는 nonce를 넣을 수 있다.</td></tr>
+<tr><th>요청</th><td>발행자 이름의 해시, 발행자 공개키의 해시, 대상 인증서의 일련번호. 재전송 공격을 막는 논스를 넣을 수 있다.</td></tr>
 <tr><th>응답 상태</th><td><strong>good</strong>(폐지되지 않음), <strong>revoked</strong>(폐지됨, 폐지 시각과 사유 포함), <strong>unknown</strong>(응답자가 그 인증서를 모름)</td></tr>
 <tr><th>응답의 서명</th><td>응답은 반드시 서명된다. 서명자는 해당 CA 자신이거나, CA가 OCSP 서명 용도(OCSPSigning)로 인증서를 발급해 위임한 응답자다.</td></tr>
-<tr><th>전송</th><td>보통 HTTP 위에서 주고받는다. 응답자의 주소는 인증서의 기관 정보 접근(AIA) 확장에 있다.</td></tr>
+<tr><th>전송</th><td>보통 HTTP(HyperText Transfer Protocol) 위에서 주고받는다. 응답자의 주소는 인증서의 기관 정보 접근(AIA) 확장에 있다.</td></tr>
 <tr><th>장점</th><td>실시간에 가까운 상태 확인. 한 건만 주고받으므로 통신량이 작다.</td></tr>
 <tr><th>한계</th><td>검증할 때마다 온라인 접속이 필요하다. 응답자에 부하가 몰리고, 응답자가 "누가 어느 사이트의 인증서를 조회하는지" 알게 된다. 응답자에 닿지 못하면 검증을 통과시킬지 막을지 정해야 한다. <strong>good은 "폐지되지 않았다"는 뜻일 뿐</strong> 유효기간이나 서명까지 확인해 준 것은 아니다.</td></tr>
 </tbody>
@@ -1511,7 +1511,7 @@ server.crt: revoked
 <li>CRL은 12월 8일에야 갱신되지만 OCSP는 지금 폐지 사실을 알려 준다.</li>
 </ul>
 
-<h4>OCSP 스테이플링</h4>
+<h4>OCSP 스테이플링(OCSP Stapling)</h4>
 
 <figure class="fig">
 <svg viewBox="0 0 720 356" role="img" aria-labelledby="f33t" xmlns="http://www.w3.org/2000/svg"><title id="f33t">OCSP 스테이플링</title><defs><marker id="ah33" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -1532,12 +1532,12 @@ server.crt: revoked
 <path d="M360 266 L110 266" class="ln" marker-end="url(#ah33)"/>
 <rect x="10.0" y="288" width="200" height="42" rx="6" class="bx-proc"/><text x="110.0" y="305.8" class="t-c t-s">⑤ 응답의 서명·시각 검증</text><text x="110.0" y="320.8" class="t-c t-s">(OCSP 서버에 접속하지 않음)</text>
 </svg>
-<figcaption><b>그림 6-33</b> OCSP 스테이플링. 서버가 CA의 서명이 붙은 OCSP 응답을 받아 두었다가 TLS 핸드셰이크 때 인증서에 붙여(staple) 준다.</figcaption>
+<figcaption><b>그림 6-33</b> OCSP 스테이플링(OCSP Stapling). 서버가 CA의 서명이 붙은 OCSP 응답을 받아 두었다가 TLS 핸드셰이크 때 인증서에 붙여(staple) 준다.</figcaption>
 </figure>
 
 <p>응답에는 응답자의 서명이 있으므로 웹 서버가 내용을 고칠 수 없다. 브라우저는 OCSP 서버에 따로 접속하지 않아도 되므로 접속 지연, 응답자 부하, 조회 기록 노출 문제가 함께 줄어든다.</p>
 
-<h3>SCVP(서버 기반 인증서 검증 프로토콜)</h3>
+<h3>SCVP(Server-based Certificate Validation Protocol, 서버 기반 인증서 검증 프로토콜)</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
 OCSP는 "이 인증서가 폐지됐는가" 한 가지만 답한다. 체인을 구성하고, 각 인증서의 서명·유효기간·확장·정책을 검사하는 일은 여전히 클라이언트 몫이다. 성능이 낮은 단말이나 검증 정책을 중앙에서 통일하고 싶은 조직에는 부담이다. SCVP(Server-based Certificate Validation Protocol, RFC 5055)는 <strong>인증 경로의 구성과 검증 전체를 서버에 맡긴다</strong>.
@@ -1592,7 +1592,7 @@ OCSP는 "이 인증서가 폐지됐는가" 한 가지만 답한다. 체인을 �
 <h2 id="s10">10. 인증서 관리 프로토콜과 표준</h2>
 
 <div class="motive"><strong>왜 필요한가</strong>
-인증서의 형식(X.509)이 통일돼도, 발급을 요청하는 메시지, 개인키를 파일로 저장하는 형식, 서명한 데이터를 포장하는 형식이 제품마다 다르면 서로 통하지 않는다. RSA사가 1990년대 초부터 공개키 기술의 실제 구현에 필요한 형식을 번호를 붙여 정리한 것이 PKCS(Public-Key Cryptography Standards)이고, 발급·갱신·폐지 요청의 절차를 정한 것이 CMP 같은 인증서 관리 프로토콜이다.
+인증서의 형식(X.509)이 통일돼도, 발급을 요청하는 메시지, 개인키를 파일로 저장하는 형식, 서명한 데이터를 포장하는 형식이 제품마다 다르면 서로 통하지 않는다. RSA사가 1990년대 초부터 공개키 기술의 실제 구현에 필요한 형식을 번호를 붙여 정리한 것이 PKCS(Public-Key Cryptography Standards)이고, 발급·갱신·폐지 요청의 절차를 정한 것이 CMP(Certificate Management Protocol) 같은 인증서 관리 프로토콜이다.
 </div>
 
 <figure class="fig">
@@ -1627,8 +1627,8 @@ OCSP는 "이 인증서가 폐지됐는가" 한 가지만 답한다. 체인을 �
 <tbody>
 <tr><th class="c">#1</th><td>RSA 암호 표준</td><td>RSA 공개키·개인키의 형식, 암호화와 서명의 방식과 패딩(v1.5, OAEP, PSS)</td></tr>
 <tr><th class="c">#3</th><td>Diffie-Hellman 키 합의 표준</td><td>DH 키 합의의 구현 방법</td></tr>
-<tr><th class="c">#5</th><td>패스워드 기반 암호 표준</td><td>패스워드에서 키를 유도해(PBKDF) 데이터를 암호화하는 방법. 개인키 파일을 패스워드로 보호할 때 쓴다</td></tr>
-<tr><th class="c">#7</th><td>암호 메시지 구문 표준</td><td><strong>서명된 데이터, 봉투에 넣은(암호화된) 데이터</strong>의 형식. S/MIME의 기반이며 인증서 체인 묶음(.p7b)에도 쓴다. CMS로 발전했다</td></tr>
+<tr><th class="c">#5</th><td>패스워드 기반 암호(Password-Based Encryption) 표준</td><td>패스워드에서 키를 유도해(PBKDF) 데이터를 암호화하는 방법. 개인키 파일을 패스워드로 보호할 때 쓴다</td></tr>
+<tr><th class="c">#7</th><td>암호 메시지 구문 표준</td><td><strong>서명된 데이터, 봉투에 넣은(암호화된) 데이터</strong>의 형식. S/MIME(Secure/Multipurpose Internet Mail Extensions)의 기반이며 인증서 체인 묶음(.p7b)에도 쓴다. CMS(Cryptographic Message Syntax)로 발전했다</td></tr>
 <tr><th class="c">#8</th><td>개인키 정보 구문 표준</td><td>개인키를 저장하는 형식(패스워드로 암호화한 형태 포함)</td></tr>
 <tr><th class="c">#9</th><td>선택 속성 유형</td><td>#7, #10 등에서 쓰는 속성의 정의</td></tr>
 <tr><th class="c">#10</th><td>인증서 요청 구문 표준</td><td><strong>인증서 서명 요청(CSR)</strong>의 형식. 주체 이름 + 공개키 + 신청자의 서명</td></tr>
@@ -1644,10 +1644,10 @@ OCSP는 "이 인증서가 폐지됐는가" 한 가지만 답한다. 체인을 �
 <table>
 <thead><tr><th>프로토콜·표준</th><th>내용</th></tr></thead>
 <tbody>
-<tr><th>CMP</th><td>Certificate Management Protocol(RFC 4210). 사용자(또는 RA)와 CA 사이에서 초기 등록, <strong>인증서 발급·갱신·폐지 요청</strong>, 키 갱신, 키 복구, 상호 인증을 수행하는 메시지 프로토콜</td></tr>
+<tr><th>CMP</th><td>Certificate Management Protocol(RFC 4210). 사용자(또는 RA)와 CA 사이에서 초기 등록, <strong>인증서 발급·갱신·폐지 요청</strong>, 키 갱신, 키 복구(Key Recovery), 상호 인증을 수행하는 메시지 프로토콜</td></tr>
 <tr><th>CRMF</th><td>Certificate Request Message Format(RFC 4211). CMP에서 쓰는 인증서 요청 메시지의 형식. 개인키 소유 증명(POP)을 담는다</td></tr>
 <tr><th>CMC</th><td>CMS(PKCS #7의 후속) 위에서 동작하는 인증서 관리 프로토콜. PKCS #10 요청을 그대로 실을 수 있다</td></tr>
-<tr><th>OCSP · SCVP</th><td>인증서 상태 확인(RFC 6960)과 경로 검증 위임(RFC 5055)</td></tr>
+<tr><th>OCSP · SCVP</th><td>인증서 상태 확인(RFC 6960)과 경로 검증 위임(Delegated Path Validation, RFC 5055)</td></tr>
 <tr><th>LDAP</th><td>Lightweight Directory Access Protocol. 저장소(디렉터리)에서 인증서와 CRL을 <strong>조회</strong>하는 프로토콜</td></tr>
 <tr><th>X.509 · RFC 5280</th><td>인증서와 CRL의 형식, 인터넷용 프로파일</td></tr>
 </tbody>
@@ -1656,7 +1656,7 @@ OCSP는 "이 인증서가 폐지됐는가" 한 가지만 답한다. 체인을 �
 <h3>LDAP</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-X.509는 원래 X.500 디렉터리의 일부로 만들어졌고, 디렉터리에 접근하는 정식 프로토콜은 DAP였다. DAP는 OSI 7계층 전체를 요구해 PC에서 쓰기에 무거웠다. LDAP은 DAP의 기능을 줄여 <strong>TCP/IP 위에서 직접</strong> 동작하게 만든 경량 프로토콜이다. PKI에서는 인증서와 CRL을 올려 두고 찾는 저장소의 접근 수단으로 쓰인다.
+X.509는 원래 X.500 디렉터리의 일부로 만들어졌고, 디렉터리에 접근하는 정식 프로토콜은 DAP(Directory Access Protocol)였다. DAP는 OSI 7계층(Open Systems Interconnection Reference Model) 전체를 요구해 PC에서 쓰기에 무거웠다. LDAP은 DAP의 기능을 줄여 <strong>TCP(Transmission Control Protocol)/IP 위에서 직접</strong> 동작하게 만든 경량 프로토콜이다. PKI에서는 인증서와 CRL을 올려 두고 찾는 저장소의 접근 수단으로 쓰인다.
 </div>
 
 <figure class="fig">
@@ -1688,7 +1688,7 @@ X.509는 원래 X.500 디렉터리의 일부로 만들어졌고, 디렉터리에
 <thead><tr><th>형식·확장자</th><th>내용</th></tr></thead>
 <tbody>
 <tr><th>DER (.der, .cer)</th><td>ASN.1 구조를 이진으로 부호화한 것. X.509 인증서의 원래 형태</td></tr>
-<tr><th>PEM (.pem, .crt, .key)</th><td>DER을 Base64로 바꾸고 <code>-----BEGIN CERTIFICATE-----</code> 같은 머리글·꼬리글을 붙인 텍스트</td></tr>
+<tr><th>PEM (.pem, .crt, .key)</th><td>DER(Distinguished Encoding Rules)을 Base64로 바꾸고 <code>-----BEGIN CERTIFICATE-----</code> 같은 머리글·꼬리글을 붙인 텍스트</td></tr>
 <tr><th>PKCS #7 (.p7b)</th><td>인증서와 체인 묶음. <strong>개인키는 들어가지 않는다</strong></td></tr>
 <tr><th>PKCS #12 (.pfx, .p12)</th><td>개인키 + 인증서 + 체인. 패스워드로 보호한다. 인증서를 다른 기기로 옮길 때 쓴다</td></tr>
 <tr><th>PKCS #10 (.csr)</th><td>인증서 서명 요청</td></tr>
@@ -1732,7 +1732,7 @@ X.509는 원래 X.500 디렉터리의 일부로 만들어졌고, 디렉터리에
 <tbody>
 <tr><th>인증서의 지위</th><td>공인인증서와 사설 인증서를 구분. 공인인증서가 우월한 지위</td><td><strong>공인인증서·공인전자서명 개념 삭제</strong>. 구분 없이 동등하게 경쟁</td></tr>
 <tr><th>사업자</th><td>정부가 지정한 공인인증기관</td><td>전자서명인증사업자. 지정 없이 사업 가능</td></tr>
-<tr><th>신뢰성 확보 수단</th><td>정부의 지정과 감독</td><td><strong>전자서명인증업무 운영기준 준수 사실의 인정</strong> 제도. 평가기관이 운영기준 준수 여부를 평가하고, 인정기관(한국인터넷진흥원)이 인정한다. 인정은 임의 제도다</td></tr>
+<tr><th>신뢰성 확보 수단</th><td>정부의 지정과 감독</td><td><strong>전자서명인증업무 운영기준 준수 사실의 인정</strong> 제도. 평가기관이 운영기준 준수 여부를 평가하고, 인정기관(Accreditation Body, 한국인터넷진흥원)이 인정한다. 인정은 임의 제도다</td></tr>
 <tr><th>전자서명의 효력</th><td>공인전자서명에 서명·기명날인과 같은 효력 부여</td><td>전자서명은 전자적 형태라는 이유만으로 효력이 부인되지 않는다. 법령의 규정이나 당사자 간 약정에 따라 선택한 전자서명은 서명·서명날인·기명날인으로서의 효력을 가진다(제3조)</td></tr>
 <tr><th>기존 인증서</th><td>공인인증서</td><td>폐지되지 않고 '공동인증서'라는 이름으로 계속 발급·이용. 여러 민간 인증서와 나란히 쓰인다</td></tr>
 </tbody>
@@ -1758,8 +1758,8 @@ X.509는 원래 X.500 디렉터리의 일부로 만들어졌고, 디렉터리에
 <div class="key"><strong>전자서명</strong>
 <ul>
 <li>개인키로 서명하고 공개키로 검증한다. 암호화(공개키로 잠그고 개인키로 연다)와 키 방향이 반대다.</li>
-<li>제공: 무결성, 인증, 부인 방지. 제공하지 않음: 기밀성. MAC은 부인 방지를 주지 못한다.</li>
-<li>다섯 요건: 위조 불가, 서명자 인증, 부인 방지, 변경 불가, 재사용 불가.</li>
+<li>제공: 무결성, 인증, 부인방지. 제공하지 않음: 기밀성. MAC은 부인방지를 주지 못한다.</li>
+<li>다섯 요건: 위조 불가, 서명자 인증, 부인방지, 변경 불가, 재사용 불가.</li>
 <li>실제로는 메시지의 해시값에 서명한다(부가형). 메시지 자체에 서명해 서명에서 메시지를 되살리는 것이 복원형이다.</li>
 </ul>
 </div>
@@ -1770,7 +1770,7 @@ X.509는 원래 X.500 디렉터리의 일부로 만들어졌고, 디렉터리에
 <li>이산대수: ElGamal → Schnorr → DSA(DSS, 서명 전용), 국산 KCDSA.</li>
 <li>타원곡선 이산대수: ECDSA, EC-KCDSA. 짧은 키로 같은 안전성.</li>
 <li>ElGamal 계열은 서명마다 새 난수 k가 필요하다. k를 재사용하면 개인키가 노출된다.</li>
-<li>특수 서명: 은닉(전자화폐·전자투표, 서명자가 내용을 모름), 이중(SET, 주문과 지불 정보 분리·연결), 부인 방지(서명자 협력 필요), 위임, 그룹, 다중.</li>
+<li>특수 서명: 은닉(전자화폐·전자투표, 서명자가 내용을 모름), 이중(SET, 주문과 지불 정보 분리·연결), 부인방지(서명자 협력 필요), 위임, 그룹, 다중.</li>
 </ul>
 </div>
 
@@ -1780,7 +1780,7 @@ X.509는 원래 X.500 디렉터리의 일부로 만들어졌고, 디렉터리에
 <li>CA는 발급·폐지, RA는 신원 확인·등록, VA는 상태 검증, 저장소는 인증서·CRL 게시(LDAP).</li>
 <li>신뢰 모델: 계층형(루트 CA, 단방향, 경로 단순, 단일 실패점), 네트워크형(상호 인증, 유연, 경로 복잡), 혼합형·브리지 CA.</li>
 <li>X.509 v3 필드: 버전, 일련번호, 서명 알고리즘, 발행자, 유효기간, 주체, 주체 공개키 정보, (고유 식별자), 확장, CA 서명. 개인키는 없다.</li>
-<li>확장: 키 용도, 기본 제약(CA 여부), 주체 대체 이름, CRL 배포 지점, 기관 정보 접근(OCSP 주소).</li>
+<li>확장: 키 용도, 기본 제약(CA 여부), 주체 대체 이름(SAN, Subject Alternative Name), CRL 배포 지점, 기관 정보 접근(OCSP 주소).</li>
 <li>체인 검증: 서명 → 유효기간 → 폐지 여부 → 이름 연결 → CA 제약을 인증서마다 확인하며 신뢰 앵커까지 올라간다.</li>
 </ul>
 </div>

@@ -10,7 +10,7 @@
 
 <p class="book-head">2권 개념+문제집 · PART 06 애플리케이션 보안 · SECTION 24</p>
 <h1>시큐어 코딩과 데이터베이스 보안</h1>
-<p class="lead">웹 공격의 동작 원리는 SECTION 23에서 다뤘다. 이 장은 같은 문제를 만드는 사람의 쪽에서 본다. 앞부분은 소프트웨어 개발보안(시큐어 코딩)이다. 개발 생명주기 어디에 보안 활동을 넣는지, 행정안전부 가이드의 구현 단계 보안약점 7개 분류에 어떤 항목이 들어가는지, 대표 항목의 취약 코드와 안전 코드가 어떻게 다른지를 코드 한 줄 단위로 비교한다. 뒷부분은 데이터베이스 보안이다. 집성·추론 같은 DB 고유의 위협, GRANT·REVOKE·ROLE·VIEW를 이용한 접근통제, 다중 수준 보안과 폴리인스턴스화, DB 암호화 방식과 접근제어 솔루션의 배치 방식, 감사를 그림으로 정리한다. 시험은 "이 항목은 어느 분류인가", "이 코드의 문제는 무엇인가", "이 암호화 방식의 장단점은 무엇인가"를 묻는다.</p>
+<p class="lead">웹 공격의 동작 원리는 SECTION 23에서 다뤘다. 이 장은 같은 문제를 만드는 사람의 쪽에서 본다. 앞부분은 소프트웨어 개발보안(시큐어 코딩, Secure Coding)이다. 개발 생명주기 어디에 보안 활동을 넣는지, 행정안전부 가이드의 구현 단계 보안약점(Weakness) 7개 분류에 어떤 항목이 들어가는지, 대표 항목의 취약 코드와 안전 코드가 어떻게 다른지를 코드 한 줄 단위로 비교한다. 뒷부분은 데이터베이스 보안이다. 집성(Aggregation)·추론(Inference) 같은 DB 고유의 위협(Threat), GRANT·REVOKE·ROLE·VIEW를 이용한 접근통제(Access Control), 다중 등급 보안(MLS, Multi-Level Security, 다중 수준 보안)과 폴리인스턴스화(Polyinstantiation), DB 암호화(Database Encryption) 방식과 접근제어 솔루션의 배치 방식, 감사(Audit)를 그림으로 정리한다. 시험은 "이 항목은 어느 분류인가", "이 코드의 문제는 무엇인가", "이 암호화(Encryption) 방식의 장단점은 무엇인가"를 묻는다.</p>
 
 <nav class="toc">
 <strong>이 장의 순서</strong>
@@ -27,7 +27,7 @@
 <li><a href="#s10">API 오용</a></li>
 <li><a href="#s11">데이터베이스 보안 위협: 집성과 추론</a></li>
 <li><a href="#s12">DB 접근통제: GRANT·REVOKE·ROLE·VIEW</a></li>
-<li><a href="#s13">다중 수준 보안 DB와 폴리인스턴스화</a></li>
+<li><a href="#s13">다중 등급 보안 DB와 폴리인스턴스화</a></li>
 <li><a href="#s14">DB 암호화 방식</a></li>
 <li><a href="#s15">DB 접근제어 솔루션의 배치 방식</a></li>
 <li><a href="#s16">DB 감사</a></li>
@@ -39,7 +39,7 @@
 <h2 id="s1">1. 시큐어 코딩이란</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-웹 해킹 사고의 상당수는 방화벽이나 IDS로 막을 수 없는 곳, 곧 애플리케이션 코드 안에서 시작한다. 방화벽은 80·443 포트를 열어 둘 수밖에 없고, 그 포트로 들어온 정상 형식의 HTTP 요청 안에 공격이 실려 온다. 운영 단계에서 취약점이 발견될 때마다 패치하는 방식은 비용이 크고 늘 공격자보다 한발 늦다. 그래서 "코드를 짤 때부터 약점을 만들지 않는다"는 소프트웨어 개발보안(secure coding)이 나왔다. 남은 숙제는 사람마다 다른 코딩 습관을 어떻게 일정한 기준으로 점검하느냐였고, 그 답이 보안약점 목록(가이드)과 자동 점검 도구(정적 분석)다.
+웹 해킹 사고의 상당수는 방화벽(Firewall)이나 IDS(Intrusion Detection System)로 막을 수 없는 곳, 곧 애플리케이션 코드 안에서 시작한다. 방화벽은 80·443 포트를 열어 둘 수밖에 없고, 그 포트로 들어온 정상 형식의 HTTP(HyperText Transfer Protocol) 요청 안에 공격이 실려 온다. 운영 단계에서 취약점(Vulnerability)이 발견될 때마다 패치하는 방식은 비용이 크고 늘 공격자보다 한발 늦다. 그래서 "코드를 짤 때부터 약점을 만들지 않는다"는 소프트웨어 개발보안(secure coding)이 나왔다. 남은 숙제는 사람마다 다른 코딩 습관을 어떻게 일정한 기준으로 점검하느냐였고, 그 답이 보안약점 목록(가이드)과 자동 점검 도구(정적 분석, Static Analysis)다.
 </div>
 
 <figure class="fig">
@@ -63,7 +63,7 @@
 <tbody>
 <tr><th>보안약점<br>(weakness)</th><td>소프트웨어 결함·오류 가운데 보안취약점의 원인이 될 수 있는 것. 코드에 "이런 형태가 있다"는 수준의 잠재적 문제</td><td>CWE(Common Weakness Enumeration): 약점의 <strong>유형</strong>에 번호를 붙인 목록</td></tr>
 <tr><th>보안취약점<br>(vulnerability)</th><td>보안약점이 실제 제품에 존재하고 해커가 이를 악용해 침해를 일으킬 수 있는 상태</td><td>CVE(Common Vulnerabilities and Exposures): 특정 제품·버전의 <strong>개별 취약점</strong>에 붙인 번호</td></tr>
-<tr><th>소프트웨어 개발보안</th><td>개발 과정에서 보안약점을 최소화하기 위해 분석·설계·구현·시험 단계에 보안 활동을 넣는 것. 구현 단계의 코딩 규칙을 지키는 일을 특히 시큐어 코딩이라 한다</td><td>행정안전부·한국인터넷진흥원(KISA)의 개발보안 가이드와 진단 가이드</td></tr>
+<tr><th>소프트웨어 개발보안</th><td>개발 과정에서 보안약점을 최소화하기 위해 분석·설계·구현·시험 단계에 보안 활동을 넣는 것. 구현 단계의 코딩 규칙을 지키는 일을 특히 시큐어 코딩이라 한다</td><td>행정안전부·한국인터넷진흥원(KISA[Korea Internet &amp; Security Agency])의 개발보안 가이드와 진단 가이드</td></tr>
 </tbody>
 </table>
 
@@ -89,7 +89,7 @@
 <figcaption><b>그림 24-2</b> 결함은 늦게 발견할수록 고치는 비용이 커진다. 막대의 높이는 경향만 나타낸 단순화 그림이며 실제 배수는 연구마다 다르다.</figcaption>
 </figure>
 
-<p>시큐어 코딩은 "코딩 규칙"만이 아니다. 보안 요구사항이 없으면 무엇을 지켜야 할지 정할 수 없고, 설계가 잘못되면(예: 인증을 클라이언트에서만 확인) 코드를 아무리 꼼꼼히 짜도 소용이 없다. 그래서 개발 생명주기 전체에 보안 활동을 넣는 <strong>보안 개발 생명주기(Secure SDLC)</strong>가 기본 틀이 된다.</p>
+<p>시큐어 코딩은 "코딩 규칙"만이 아니다. 보안 요구사항이 없으면 무엇을 지켜야 할지 정할 수 없고, 설계가 잘못되면(예: 인증[Authentication]을 클라이언트에서만 확인) 코드를 아무리 꼼꼼히 짜도 소용이 없다. 그래서 개발 생명주기 전체에 보안 활동을 넣는 <strong>보안 개발 생명주기(Secure SDLC, Secure Software Development Life Cycle)</strong>가 기본 틀이 된다.</p>
 
 <div class="tip"><strong>실무 메모</strong>
 행정·공공기관 정보화사업에는 행정안전부 지침에 따라 소프트웨어 개발보안을 적용하고, 감리 단계에서 보안약점 진단을 받는다. 가이드는 분석·설계 단계의 <strong>보안 요구항목</strong>과 구현 단계의 <strong>보안약점</strong>을 따로 정리한다. 시험에서 "7개 분류"라고 하면 구현 단계 보안약점의 분류를 뜻한다. 적용 대상 사업 규모와 연도별 확대 과정은 지침 개정에 따라 바뀌었으므로 최신 고시를 확인한다.
@@ -99,7 +99,7 @@
 <h2 id="s2">2. 개발 생명주기에 보안 넣기: 위협 모델링과 정적·동적 분석</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-예전 방식은 개발을 끝낸 뒤 출시 직전에 모의 해킹을 한 번 하는 것이었다. 그러면 설계 결함이 마지막에야 드러나 고칠 시간이 없거나, 고치더라도 많은 코드를 다시 짜야 했다. Secure SDLC는 단계마다 맞는 보안 활동을 정해 결함을 일찍 찾는다. 대표 모델로 마이크로소프트의 SDL(교육 → 요구사항 → 설계 → 구현 → 검증 → 릴리스 → 대응), OWASP의 CLASP, McGraw의 Seven Touchpoints가 있다. 남은 과제는 "설계 단계에서 무엇을 위협으로 볼 것인가"(→ 위협 모델링)와 "수많은 코드를 사람이 다 볼 수 없다"(→ 자동 분석 도구)였다.
+예전 방식은 개발을 끝낸 뒤 출시 직전에 모의 해킹(Penetration Testing)을 한 번 하는 것이었다. 그러면 설계 결함이 마지막에야 드러나 고칠 시간이 없거나, 고치더라도 많은 코드를 다시 짜야 했다. Secure SDLC는 단계마다 맞는 보안 활동을 정해 결함을 일찍 찾는다. 대표 모델로 마이크로소프트의 SDL(교육 → 요구사항 → 설계 → 구현 → 검증 → 릴리스 → 대응), OWASP(Open Worldwide Application Security Project)의 CLASP, McGraw의 Seven Touchpoints가 있다. 남은 과제는 "설계 단계에서 무엇을 위협으로 볼 것인가"(→ 위협 모델링, Threat Modeling)와 "수많은 코드를 사람이 다 볼 수 없다"(→ 자동 분석 도구)였다.
 </div>
 
 <figure class="fig">
@@ -127,7 +127,7 @@
 <rect x="20" y="198" width="263" height="36" rx="6" class="bx-note"/><text x="151" y="221" class="t-c t-s">가이드: 분석·설계 단계 보안 요구항목</text>
 <rect x="298" y="198" width="263" height="36" rx="6" class="bx-key"/><text x="429" y="221" class="t-c t-s">가이드: 구현 단계 보안약점(7개 분류)</text>
 </svg>
-<figcaption><b>그림 24-3</b> Secure SDLC는 단계마다 맞는 보안 활동을 둔다. 위협 모델링은 설계, 정적 분석은 구현, 동적 분석은 테스트 단계의 대표 활동이다.</figcaption>
+<figcaption><b>그림 24-3</b> Secure SDLC는 단계마다 맞는 보안 활동을 둔다. 위협 모델링은 설계, 정적 분석은 구현, 동적 분석(Dynamic Analysis)은 테스트 단계의 대표 활동이다.</figcaption>
 </figure>
 
 <h3>위협 모델링과 STRIDE</h3>
@@ -164,21 +164,21 @@
 <table>
 <thead><tr><th class="c">글자</th><th>위협</th><th>침해되는 속성</th><th>대표 대응</th></tr></thead>
 <tbody>
-<tr><td class="c">S</td><td>Spoofing(위장)</td><td>인증(authentication)</td><td>강한 인증, 다중 인증</td></tr>
-<tr><td class="c">T</td><td>Tampering(변조)</td><td>무결성(integrity)</td><td>MAC·전자서명, 입력 검증, 접근통제</td></tr>
-<tr><td class="c">R</td><td>Repudiation(부인)</td><td>부인방지(non-repudiation)</td><td>감사 로그, 전자서명</td></tr>
-<tr><td class="c">I</td><td>Information disclosure(정보 노출)</td><td>기밀성(confidentiality)</td><td>암호화, 접근통제, 오류 메시지 통제</td></tr>
+<tr><td class="c">S</td><td>Spoofing(위장)</td><td>인증(authentication)</td><td>강한 인증, 다중 요소 인증(MFA, Multi-Factor Authentication)</td></tr>
+<tr><td class="c">T</td><td>Tampering(변조)</td><td>무결성(integrity)</td><td>MAC(Message Authentication Code)·전자서명(Digital Signature), 입력 검증, 접근통제</td></tr>
+<tr><td class="c">R</td><td>Repudiation(부인)</td><td>부인방지(non-repudiation)</td><td>감사 로그(Audit Log), 전자서명</td></tr>
+<tr><td class="c">I</td><td>Information disclosure(정보 노출)</td><td>기밀성(confidentiality)</td><td>암호화(Encryption), 접근통제, 오류 메시지 통제</td></tr>
 <tr><td class="c">D</td><td>Denial of service(서비스 거부)</td><td>가용성(availability)</td><td>자원 제한, 시도 횟수 제한, 이중화</td></tr>
-<tr><td class="c">E</td><td>Elevation of privilege(권한 상승)</td><td>인가(authorization)</td><td>최소 권한, 서버 측 인가 검사</td></tr>
+<tr><td class="c">E</td><td>Elevation of privilege(권한 상승[Privilege Escalation])</td><td>인가(authorization)</td><td>최소 권한(Least Privilege), 서버 측 인가 검사</td></tr>
 </tbody>
 </table>
 
-<p>찾아낸 위협은 위험도 순으로 정렬해 대응 순서를 정한다. 마이크로소프트는 위험도 평가용으로 DREAD(Damage 피해 규모, Reproducibility 재현 가능성, Exploitability 악용 난이도, Affected users 영향받는 사용자, Discoverability 발견 가능성)를 함께 제시했다. STRIDE는 <strong>위협의 분류</strong>, DREAD는 <strong>위협의 등급 매기기</strong>다.</p>
+<p>찾아낸 위협은 위험도 순으로 정렬해 대응 순서를 정한다. 마이크로소프트는 위험도 평가용으로 DREAD(Damage, Reproducibility, Exploitability, Affected users, Discoverability, Damage 피해 규모, Reproducibility 재현 가능성, Exploitability 악용 난이도, Affected users 영향받는 사용자, Discoverability 발견 가능성)를 함께 제시했다. STRIDE는 <strong>위협의 분류</strong>, DREAD는 <strong>위협의 등급 매기기</strong>다.</p>
 
 <h3>정적 분석과 동적 분석</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-사람이 하는 코드 리뷰는 정확하지만 수십만 줄을 다 볼 수 없다. 정적 분석 도구는 소스 코드를 실행하지 않고 규칙과 데이터 흐름을 따라가 약점 후보를 찾아낸다. 그러나 정적 분석은 실행 환경(서버 설정, 프레임워크의 실제 동작)을 모르기 때문에 오탐이 많고, 설정 오류처럼 코드 밖에 있는 문제는 보지 못한다. 그 빈틈을 실제로 공격 요청을 보내 반응을 보는 동적 분석이 메운다. 둘은 경쟁 관계가 아니라 보완 관계다.
+사람이 하는 코드 리뷰는 정확하지만 수십만 줄을 다 볼 수 없다. 정적 분석 도구는 소스 코드를 실행하지 않고 규칙과 데이터 흐름을 따라가 약점 후보를 찾아낸다. 그러나 정적 분석은 실행 환경(서버 설정, 프레임워크의 실제 동작)을 모르기 때문에 오탐(False Positive)이 많고, 설정 오류처럼 코드 밖에 있는 문제는 보지 못한다. 그 빈틈을 실제로 공격 요청을 보내 반응을 보는 동적 분석이 메운다. 둘은 경쟁 관계가 아니라 보완 관계다.
 </div>
 
 <figure class="fig">
@@ -214,7 +214,7 @@
 <tr><th>대상</th><td>소스 코드, 바이트코드, 바이너리(실행하지 않음)</td><td>실행 중인 프로그램</td></tr>
 <tr><th>시점</th><td>구현 단계부터</td><td>실행 가능한 빌드가 나온 테스트 단계부터</td></tr>
 <tr><th>관점</th><td>화이트박스</td><td>주로 블랙박스</td></tr>
-<tr><th>대표 기법</th><td>패턴 매칭, 데이터 흐름(오염) 분석, 제어 흐름 분석, 코드 리뷰</td><td>웹 취약점 스캐너, 퍼징(fuzzing), 모의 해킹</td></tr>
+<tr><th>대표 기법</th><td>패턴 매칭, 데이터 흐름(오염) 분석, 제어 흐름 분석, 코드 리뷰</td><td>웹 취약점 스캐너(Vulnerability Scanner), 퍼징(fuzzing), 모의 해킹</td></tr>
 <tr><th>약점</th><td>오탐(false positive)이 많다</td><td>미탐(false negative), 실행되지 않은 경로는 검사 불가</td></tr>
 </tbody>
 </table>
@@ -256,7 +256,7 @@
 <h2 id="s3">3. 구현 단계 보안약점 7개 분류</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-CWE는 약점 유형이 수백 개에 이르러 현업 개발자가 점검 기준으로 쓰기 어렵다. 행정안전부와 KISA는 국내 공공 소프트웨어에서 자주 문제가 되는 항목을 골라 7개 분류로 묶은 진단 기준을 만들었다. 분류는 "약점이 생기는 원인"을 기준으로 한다. 입력을 믿었는가(입력데이터 검증 및 표현), 보안 기능을 잘못 만들었는가(보안기능), 동시성과 상태를 놓쳤는가(시간 및 상태), 오류를 잘못 다뤘는가(에러처리), 코드 자체가 틀렸는가(코드오류), 감춰야 할 것을 감추지 않았는가(캡슐화), API를 잘못 썼는가(API 오용)이다. 가이드는 개정 때마다 항목이 추가되어 왔으므로(예: 서버사이드 요청 위조, 신뢰할 수 없는 데이터의 역직렬화) 항목 수보다 "어느 분류에 속하는가"를 익혀 둔다.
+CWE는 약점 유형이 수백 개에 이르러 현업 개발자가 점검 기준으로 쓰기 어렵다. 행정안전부와 KISA는 국내 공공 소프트웨어에서 자주 문제가 되는 항목을 골라 7개 분류로 묶은 진단 기준을 만들었다. 분류는 "약점이 생기는 원인"을 기준으로 한다. 입력을 믿었는가(입력데이터 검증 및 표현[Input Validation and Representation]), 보안 기능을 잘못 만들었는가(보안기능), 동시성과 상태를 놓쳤는가(시간 및 상태), 오류를 잘못 다뤘는가(에러처리), 코드 자체가 틀렸는가(코드오류), 감춰야 할 것을 감추지 않았는가(캡슐화[Encapsulation]), API를 잘못 썼는가(API 오용[API Abuse])이다. 가이드는 개정 때마다 항목이 추가되어 왔으므로(예: 서버사이드 요청 위조, 신뢰할 수 없는 데이터의 역직렬화[Deserialization]) 항목 수보다 "어느 분류에 속하는가"를 익혀 둔다.
 </div>
 
 <figure class="fig">
@@ -313,20 +313,20 @@ CWE는 약점 유형이 수백 개에 이르러 현업 개발자가 점검 기�
 <table>
 <thead><tr><th>분류</th><th>원인</th><th>대표 항목(가이드의 항목명)</th></tr></thead>
 <tbody>
-<tr><th>입력데이터 검증 및 표현</th><td>외부 입력을 검증하지 않고 쓰거나, 출력할 때 표현(인코딩)을 바꾸지 않음</td><td>SQL 삽입, 코드 삽입, 경로 조작 및 자원 삽입, 크로스사이트 스크립트, 운영체제 명령어 삽입, 위험한 형식 파일 업로드, 신뢰되지 않는 URL 주소로 자동접속 연결, 부적절한 XML 외부 개체 참조, XML 삽입, LDAP 삽입, 크로스사이트 요청 위조, 서버사이드 요청 위조, HTTP 응답분할, 정수형 오버플로우, 보안기능 결정에 사용되는 부적절한 입력값, 메모리 버퍼 오버플로우, 포맷 스트링 삽입</td></tr>
-<tr><th>보안기능</th><td>인증·접근통제·암호화·권한 관리 같은 보안 기능을 부적절하게 구현</td><td>적절한 인증 없는 중요 기능 허용, 부적절한 인가, 중요한 자원에 대한 잘못된 권한 설정, 취약한 암호화 알고리즘 사용, 암호화되지 않은 중요정보, 하드코드된 중요정보, 충분하지 않은 키 길이 사용, 적절하지 않은 난수 값 사용, 취약한 비밀번호 허용, 부적절한 전자서명 확인, 부적절한 인증서 유효성 검증, 쿠키를 통한 정보노출, 주석문 안에 포함된 시스템 주요정보, 솔트 없이 일방향 해쉬 함수 사용, 무결성 검사 없는 코드 다운로드, 반복된 인증시도 제한 기능 부재</td></tr>
-<tr><th>시간 및 상태</th><td>동시 실행 환경에서 시간과 상태를 잘못 관리</td><td>경쟁조건: 검사시점과 사용시점(TOCTOU), 종료되지 않는 반복문 또는 재귀함수</td></tr>
-<tr><th>에러처리</th><td>오류를 처리하지 않거나 불충분하게 처리해 정보가 새거나 비정상 상태로 진행</td><td>오류 메시지 정보노출, 오류상황 대응 부재, 부적절한 예외 처리</td></tr>
-<tr><th>코드오류</th><td>개발자가 흔히 저지르는 코딩 오류로 인한 결함</td><td>Null Pointer 역참조, 부적절한 자원 해제, 해제된 자원 사용, 초기화되지 않은 변수 사용, 신뢰할 수 없는 데이터의 역직렬화</td></tr>
-<tr><th>캡슐화</th><td>중요한 데이터나 기능을 충분히 감싸지(은닉하지) 않아 권한 없는 쪽에 노출</td><td>잘못된 세션에 의한 데이터 정보노출, 제거되지 않고 남은 디버그 코드, Public 메소드로부터 반환된 Private 배열, Private 배열에 Public 데이터 할당</td></tr>
-<tr><th>API 오용</th><td>API를 의도와 다르게 쓰거나, 보안에 취약한 API를 사용</td><td>DNS lookup에 의존한 보안결정, 취약한 API 사용</td></tr>
+<tr><th>입력데이터 검증 및 표현</th><td>외부 입력을 검증하지 않고 쓰거나, 출력할 때 표현(인코딩)을 바꾸지 않음</td><td>SQL 삽입(SQL Injection), 코드 삽입, 경로 조작(Path Traversal) 및 자원 삽입(Resource Injection), 크로스사이트 스크립트(XSS, Cross-Site Scripting), 운영체제 명령어 삽입(OS Command Injection), 위험한 형식 파일 업로드, 신뢰되지 않는 URL 주소로 자동접속 연결, 부적절한 XML 외부 개체(XXE, XML External Entity) 참조, XML 삽입, LDAP(Lightweight Directory Access Protocol) 삽입, 크로스사이트 요청 위조(CSRF, Cross-Site Request Forgery), 서버사이드 요청 위조(SSRF, Server-Side Request Forgery), HTTP 응답분할, 정수형 오버플로우(Integer Overflow, 정수 오버플로와 같은 항목), 보안기능 결정에 사용되는 부적절한 입력값, 메모리 버퍼 오버플로우(Buffer Overflow), 포맷 스트링 삽입(Format String Attack)</td></tr>
+<tr><th>보안기능</th><td>인증·접근통제·암호화·권한 관리 같은 보안 기능을 부적절하게 구현</td><td>적절한 인증 없는 중요 기능 허용, 부적절한 인가, 중요한 자원에 대한 잘못된 권한 설정, 취약한 암호화 알고리즘 사용, 암호화되지 않은 중요정보, 하드코드된 중요정보(Hard-coded Credentials), 충분하지 않은 키 길이 사용, 적절하지 않은 난수 값 사용, 취약한 비밀번호 허용, 부적절한 전자서명 확인, 부적절한 인증서(Public-key Certificate) 유효성 검증, 쿠키(Cookie)를 통한 정보노출, 주석문 안에 포함된 시스템 주요정보, 솔트(Salt) 없이 일방향 해쉬 함수(One-way Hash Function) 사용, 무결성 검사 없는 코드 다운로드, 반복된 인증시도 제한 기능 부재</td></tr>
+<tr><th>시간 및 상태</th><td>동시 실행 환경에서 시간과 상태를 잘못 관리</td><td>경쟁조건(Race Condition): 검사시점과 사용시점(TOCTOU, Time-Of-Check to Time-Of-Use), 종료되지 않는 반복문 또는 재귀함수</td></tr>
+<tr><th>에러처리</th><td>오류를 처리하지 않거나 불충분하게 처리해 정보가 새거나 비정상 상태로 진행</td><td>오류 메시지 정보노출, 오류상황 대응 부재, 부적절한 예외 처리(Improper Exception Handling)</td></tr>
+<tr><th>코드오류</th><td>개발자가 흔히 저지르는 코딩 오류로 인한 결함</td><td>Null Pointer 역참조(Null Pointer Dereference), 부적절한 자원 해제, 해제된 자원 사용, 초기화되지 않은 변수 사용, 신뢰할 수 없는 데이터의 역직렬화</td></tr>
+<tr><th>캡슐화</th><td>중요한 데이터나 기능을 충분히 감싸지(은닉하지) 않아 권한 없는 쪽에 노출</td><td>잘못된 세션에 의한 데이터 정보노출, 제거되지 않고 남은 디버그 코드(Debug Code), Public 메소드로부터 반환된 Private 배열, Private 배열에 Public 데이터 할당</td></tr>
+<tr><th>API 오용</th><td>API를 의도와 다르게 쓰거나, 보안에 취약한 API를 사용</td><td>DNS(Domain Name System) lookup에 의존한 보안결정, 취약한 API 사용</td></tr>
 </tbody>
 </table>
 </div>
 
 <div class="trap"><strong>분류 함정 — 이름만 보고 고르면 틀린다</strong>
 <ul>
-<li><strong>버퍼 오버플로, 정수형 오버플로, 포맷 스트링</strong>은 코드오류가 아니라 <strong>입력데이터 검증 및 표현</strong>이다. 외부 입력의 길이·값을 검증하지 않은 것이 원인이기 때문이다.</li>
+<li><strong>버퍼 오버플로(Buffer Overflow), 정수형 오버플로, 포맷 스트링</strong>은 코드오류가 아니라 <strong>입력데이터 검증 및 표현</strong>이다. 외부 입력의 길이·값을 검증하지 않은 것이 원인이기 때문이다.</li>
 <li><strong>오류 메시지 정보노출</strong>은 "정보노출"이라는 말 때문에 캡슐화로 착각하기 쉽지만 <strong>에러처리</strong>다. 반면 <strong>잘못된 세션에 의한 데이터 정보노출</strong>은 <strong>캡슐화</strong>다.</li>
 <li><strong>제거되지 않고 남은 디버그 코드</strong>는 에러처리가 아니라 <strong>캡슐화</strong>다.</li>
 <li><strong>하드코드된 중요정보</strong>, <strong>솔트 없는 해시</strong>, <strong>주석문 안의 시스템 주요정보</strong>, <strong>쿠키를 통한 정보노출</strong>은 모두 <strong>보안기능</strong>이다.</li>
@@ -344,7 +344,7 @@ CWE는 약점 유형이 수백 개에 이르러 현업 개발자가 점검 기�
 <h3>입력 검증의 원칙: 화이트리스트</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-처음에는 위험한 문자열(<code>&lt;script&gt;</code>, <code>' or</code>, <code>../</code>)을 찾아 지우거나 막는 블랙리스트 방식을 썼다. 그러나 공격자는 대소문자 섞기, 인코딩, 중첩 같은 변형을 끝없이 만들어 낸다. 막을 목록은 끝이 없지만 허용할 형식은 대개 정해져 있다(아이디는 영문·숫자 4~12자, 정렬 기준은 name·date·price 셋). 그래서 "허용할 것만 정의하고 나머지는 모두 거부"하는 화이트리스트(허용 목록) 방식이 원칙이 되었다. 남은 한계는 자유 서술 입력(게시글 본문)처럼 형식을 정할 수 없는 값이다. 이런 값은 검증만으로 부족하므로 출력 시점의 인코딩, 매개변수화된 질의처럼 <strong>해석기 쪽에서 데이터와 코드를 분리</strong>하는 방법을 함께 쓴다.
+처음에는 위험한 문자열(<code>&lt;script&gt;</code>, <code>' or</code>, <code>../</code>)을 찾아 지우거나 막는 블랙리스트(Blacklist) 방식을 썼다. 그러나 공격자는 대소문자 섞기, 인코딩, 중첩 같은 변형을 끝없이 만들어 낸다. 막을 목록은 끝이 없지만 허용할 형식은 대개 정해져 있다(아이디는 영문·숫자 4~12자, 정렬 기준은 name·date·price 셋). 그래서 "허용할 것만 정의하고 나머지는 모두 거부"하는 화이트리스트(Whitelist, 허용 목록[Allowlist]) 방식이 원칙이 되었다. 남은 한계는 자유 서술 입력(게시글 본문)처럼 형식을 정할 수 없는 값이다. 이런 값은 검증만으로 부족하므로 출력 시점의 인코딩, 매개변수화된 질의처럼 <strong>해석기 쪽에서 데이터와 코드를 분리</strong>하는 방법을 함께 쓴다.
 </div>
 
 <figure class="fig">
@@ -412,7 +412,7 @@ if sort not in ALLOWED_SORT:
     sort = "date"
 sql = f"SELECT name, date, price FROM goods ORDER BY {sort}"</code></pre>
 <ul>
-<li>2행: 열 이름·정렬 방향·테이블 이름은 SQL 문법 요소라서 자리 표시자(<code>?</code>)로 바인딩할 수 없다. 이런 값은 반드시 허용 목록으로 검증한다.</li>
+<li>2행: 열 이름·정렬 방향·테이블 이름은 SQL 문법 요소라서 자리 표시자(<code>?</code>)로 바인딩(Binding)할 수 없다. 이런 값은 반드시 허용 목록으로 검증한다.</li>
 <li>5~6행: 목록에 없는 값은 기본값으로 바꾼다. 7행에서 문자열에 끼워 넣는 값은 이제 세 단어 가운데 하나뿐이다.</li>
 </ul>
 
@@ -531,9 +531,9 @@ if (!f.getCanonicalPath().startsWith(basePath)) {
     throw new SecurityException("path traversal");
 }</code></pre>
 <ul>
-<li>4~5행: <code>getCanonicalPath()</code>는 <code>..</code>과 심볼릭 링크를 풀어 실제 경로를 돌려준다. 정규화한 <strong>뒤에</strong> 비교해야 한다. 입력 문자열에서 <code>../</code>만 지우는 방식은 <code>....//</code> 같은 변형에 뚫린다.</li>
+<li>4~5행: <code>getCanonicalPath()</code>는 <code>..</code>과 심볼릭 링크(Symbolic Link)를 풀어 실제 경로를 돌려준다. 정규화한 <strong>뒤에</strong> 비교해야 한다. 입력 문자열에서 <code>../</code>만 지우는 방식은 <code>....//</code> 같은 변형에 뚫린다.</li>
 <li>기준 경로 끝에 구분자를 붙이는 이유: 붙이지 않으면 <code>/var/app/files2/x</code>도 <code>/var/app/files</code>로 시작하므로 통과해 버린다.</li>
-<li><strong>자원 삽입</strong>은 같은 항목의 다른 얼굴이다. 외부 입력으로 소켓 포트 번호, 파일 이름 같은 자원 식별자를 정하게 하면 의도하지 않은 자원에 접근하거나 충돌을 일으킨다. 방어는 같다. 허용 목록 안에서만 고른다.</li>
+<li><strong>자원 삽입</strong>은 같은 항목의 다른 얼굴이다. 외부 입력으로 소켓(Socket) 포트 번호, 파일 이름 같은 자원 식별자를 정하게 하면 의도하지 않은 자원에 접근하거나 충돌을 일으킨다. 방어는 같다. 허용 목록 안에서만 고른다.</li>
 </ul>
 
 <h3>보안기능 결정에 사용되는 부적절한 입력값</h3>
@@ -559,7 +559,7 @@ if (!f.getCanonicalPath().startsWith(basePath)) {
 
 <h3>메모리 버퍼 오버플로우와 포맷 스트링 삽입</h3>
 
-<p>스택·힙 오버플로와 포맷 스트링 공격의 메커니즘은 SECTION 16에서 다뤘다. 시큐어 코딩 관점의 규칙은 "복사할 곳의 크기를 아는 함수를 쓰고, 입력을 형식 문자열로 쓰지 않는다"이다.</p>
+<p>스택(Stack)·힙(Heap) 오버플로와 포맷 스트링 공격(Format String Attack)의 메커니즘은 SECTION 16에서 다뤘다. 시큐어 코딩 관점의 규칙은 "복사할 곳의 크기를 아는 함수를 쓰고, 입력을 형식 문자열로 쓰지 않는다"이다.</p>
 
 <figure class="fig">
 <svg viewBox="0 0 720 260" role="img" aria-labelledby="c24-14t"><title id="c24-14t">크기 검사 없는 복사와 크기 제한 복사의 비교</title>
@@ -641,7 +641,7 @@ if (arr == NULL) return -1;</code></pre>
 <tr><th>코드 삽입</th><td>입력을 <code>eval()</code> 같은 동적 코드 실행 함수에 넘김</td><td>동적 실행 함수를 쓰지 않는다. 불가피하면 허용 값 목록으로 제한</td></tr>
 <tr><th>크로스사이트 스크립트</th><td>입력을 HTML 출력에 그대로 넣음(SECTION 23)</td><td>출력 위치에 맞는 인코딩(<code>&lt;</code> → <code>&amp;lt;</code>), HTML 허용 시 허용 태그 목록</td></tr>
 <tr><th>위험한 형식 파일 업로드</th><td>서버에서 실행 가능한 파일(.jsp, .php)을 올림</td><td>확장자 허용 목록, 웹 루트 밖 저장, 실행 권한 제거, 저장 파일명 무작위화</td></tr>
-<tr><th>신뢰되지 않는 URL 주소로 자동접속 연결</th><td>입력 URL로 리다이렉트(open redirect) → 피싱 사이트 경유</td><td>이동할 URL을 허용 목록으로 제한</td></tr>
+<tr><th>신뢰되지 않는 URL 주소로 자동접속 연결</th><td>입력 URL로 리다이렉트(open redirect) → 피싱(Phishing) 사이트 경유</td><td>이동할 URL을 허용 목록으로 제한</td></tr>
 <tr><th>부적절한 XML 외부 개체 참조</th><td>XML 파서가 외부 개체(DTD)를 읽어 로컬 파일·내부 자원 노출</td><td>파서의 DTD·외부 개체 처리 기능을 끈다</td></tr>
 <tr><th>XML 삽입 · LDAP 삽입</th><td>입력으로 XPath·XQuery·LDAP 필터 구조를 바꿈</td><td>매개변수화 또는 특수문자 이스케이프, 허용 목록</td></tr>
 <tr><th>크로스사이트 요청 위조</th><td>사용자 모르게 위조된 요청이 인증된 세션으로 처리됨</td><td>예측 불가능한 CSRF 토큰 검증, 중요 기능 재인증</td></tr>
@@ -725,10 +725,10 @@ Connection con = DriverManager.getConnection(url, user, pw);</code></pre>
 <table>
 <thead><tr><th>용도</th><th>쓰지 말 것</th><th>권장</th><th>이유</th></tr></thead>
 <tbody>
-<tr><th>대칭키 암호</th><td>DES, RC4, 64비트 블록 암호의 장기 사용</td><td>AES, ARIA, SEED (키 128비트 이상)</td><td>DES는 유효 키 56비트로 전수조사 가능, RC4는 키스트림 편향(SECTION 03)</td></tr>
-<tr><th>운용 모드</th><td>ECB</td><td>GCM 같은 인증 암호, 또는 CBC·CTR + MAC</td><td>ECB는 같은 평문 블록이 같은 암호문으로 드러남</td></tr>
-<tr><th>해시</th><td>MD5, SHA-1</td><td>SHA-256 이상</td><td>충돌 쌍을 현실적으로 만들 수 있음(SECTION 05)</td></tr>
-<tr><th>공개키</th><td>짧은 RSA 키(1024비트 이하)</td><td>RSA 2048비트 이상, 또는 그에 상응하는 ECC</td><td>인수분해 능력 향상</td></tr>
+<tr><th>대칭키 암호</th><td>DES(Data Encryption Standard), RC4(Rivest Cipher 4), 64비트 블록 암호(Block Cipher)의 장기 사용</td><td>AES(Advanced Encryption Standard), ARIA, SEED (키 128비트 이상)</td><td>DES는 유효 키 56비트로 전수 조사(Brute-force Attack) 가능, RC4는 키스트림(Keystream) 편향(SECTION 03)</td></tr>
+<tr><th>운용 모드</th><td>ECB(Electronic Codebook)</td><td>GCM(Galois/Counter Mode) 같은 인증 암호(Authenticated Encryption), 또는 CBC(Cipher Block Chaining)·CTR(Counter Mode) + MAC</td><td>ECB는 같은 평문(Plaintext) 블록이 같은 암호문(Ciphertext)으로 드러남</td></tr>
+<tr><th>해시</th><td>MD5(Message-Digest Algorithm 5), SHA-1(Secure Hash Algorithm 1)</td><td>SHA-256 이상</td><td>충돌 쌍을 현실적으로 만들 수 있음(SECTION 05)</td></tr>
+<tr><th>공개키</th><td>짧은 RSA 키(1024비트 이하)</td><td>RSA 2048비트 이상, 또는 그에 상응하는 ECC(Elliptic Curve Cryptography)</td><td>인수분해 능력 향상</td></tr>
 </tbody>
 </table>
 
@@ -756,7 +756,7 @@ MessageDigest md = MessageDigest.getInstance("SHA-256");</code></pre>
 <path d="M190 146 H238" class="ln-bad" marker-end="url(#c24-18b)"/><path d="M440 146 H488" class="ln-bad" marker-end="url(#c24-18b)"/>
 <text x="360" y="200" class="t-c t-s">보안 용도의 값(토큰·세션 ID·키·솔트)은 암호학적으로 안전한 난수 생성기로 만든다</text>
 </svg>
-<figcaption><b>그림 24-18</b> 일반 의사난수 생성기는 시드를 알면 출력 전체가 재현된다. 시드가 추측 가능하면 토큰도 추측 가능하다.</figcaption>
+<figcaption><b>그림 24-18</b> 일반 의사난수 생성기(PRNG, Pseudorandom Number Generator)는 시드를 알면 출력 전체가 재현된다. 시드가 추측 가능하면 토큰도 추측 가능하다.</figcaption>
 </figure>
 
 <pre><code>// 취약 (Java)
@@ -772,15 +772,15 @@ sr.nextBytes(b);
 token = str(random.random())          # random 모듈은 보안 용도가 아니다
 token = secrets.token_hex(16)         # 128비트 난수, 16진 32글자</code></pre>
 <ul>
-<li>2행: <code>java.util.Random</code>은 선형 합동 생성기다. 시드와 출력 일부만 알아도 다음 값을 계산할 수 있다.</li>
-<li>6~8행: <code>SecureRandom</code>은 운영체제의 엔트로피를 쓰는 암호학적 난수 생성기(CSPRNG)다.</li>
-<li>11~12행: Python의 <code>random</code>은 메르센 트위스터로, 출력을 충분히 모으면 내부 상태를 복원할 수 있다. 보안 용도는 <code>secrets</code> 모듈을 쓴다.</li>
+<li>2행: <code>java.util.Random</code>은 선형 합동 생성기(LCG, Linear Congruential Generator)다. 시드와 출력 일부만 알아도 다음 값을 계산할 수 있다.</li>
+<li>6~8행: <code>SecureRandom</code>은 운영체제의 엔트로피(Entropy)를 쓰는 암호학적 난수 생성기(CSPRNG, Cryptographically Secure PRNG)다.</li>
+<li>11~12행: Python의 <code>random</code>은 메르센 트위스터(Mersenne Twister)로, 출력을 충분히 모으면 내부 상태(Internal State)를 복원할 수 있다. 보안 용도는 <code>secrets</code> 모듈을 쓴다.</li>
 </ul>
 
 <h3>솔트 없이 일방향 해쉬 함수 사용</h3>
 
 <div class="motive"><strong>왜 문제가 되나</strong>
-비밀번호를 평문으로 저장하던 시절에는 DB 하나가 새면 모든 비밀번호가 그대로 드러났다. 해시로 바꾸자 평문은 감춰졌지만 "같은 비밀번호 → 같은 해시"라는 성질이 남았다. 공격자는 흔한 비밀번호의 해시를 미리 계산한 표(레인보우 테이블)로 한 번에 찾아내고, 해시가 같은 계정끼리 비밀번호가 같다는 것도 안다. 사용자마다 다른 무작위 값(솔트)을 섞으면 미리 계산한 표가 쓸모없어진다. 그래도 GPU로 초당 수십억 번 해시를 계산하는 무차별 대입은 남으므로, 일부러 느리게 만든 키 유도 함수(PBKDF2, bcrypt, scrypt, Argon2)로 반복 횟수를 늘린다.
+비밀번호를 평문으로 저장하던 시절에는 DB 하나가 새면 모든 비밀번호가 그대로 드러났다. 해시로 바꾸자 평문은 감춰졌지만 "같은 비밀번호 → 같은 해시"라는 성질이 남았다. 공격자는 흔한 비밀번호의 해시를 미리 계산한 표(레인보 테이블, Rainbow Table)로 한 번에 찾아내고, 해시가 같은 계정끼리 비밀번호가 같다는 것도 안다. 사용자마다 다른 무작위 값(솔트)을 섞으면 미리 계산한 표가 쓸모없어진다. 그래도 GPU로 초당 수십억 번 해시를 계산하는 무차별 대입은 남으므로, 일부러 느리게 만든 키 유도 함수(KDF, Key Derivation Function; PBKDF2[Password-Based Key Derivation Function 2], bcrypt, scrypt, Argon2)로 반복 횟수(Iteration Count)를 늘린다.
 </div>
 
 <figure class="fig">
@@ -826,7 +826,7 @@ store(user, salt, dk)                                         # 솔트와 결과
 <ul>
 <li>2행: 솔트 없이 한 번 해시한다. 같은 비밀번호는 같은 값이 되고 계산도 매우 빠르다.</li>
 <li>6행: 솔트는 암호학적 난수로 사용자마다 만든다. 고정 솔트 하나를 모든 사용자에게 쓰면 효과가 크게 줄어든다.</li>
-<li>7행: <code>pbkdf2_hmac</code>은 HMAC을 정해진 횟수만큼 반복해 한 번 계산하는 데 시간이 걸리게 한다. 반복 횟수는 하드웨어 성능에 맞춰 정하며 여기 쓴 수는 예시다.</li>
+<li>7행: <code>pbkdf2_hmac</code>은 HMAC(Keyed-Hash Message Authentication Code)을 정해진 횟수만큼 반복해 한 번 계산하는 데 시간이 걸리게 한다. 반복 횟수는 하드웨어 성능에 맞춰 정하며 여기 쓴 수는 예시다.</li>
 </ul>
 
 <h3>반복된 인증시도 제한 기능 부재 · 그 밖의 항목</h3>
@@ -852,7 +852,7 @@ store(user, salt, dk)                                         # 솔트와 결과
 <thead><tr><th>항목</th><th>약점의 예</th><th>대응</th></tr></thead>
 <tbody>
 <tr><th>중요한 자원에 대한 잘못된 권한 설정</th><td>설정 파일을 모든 사용자 읽기·쓰기 가능(예: 0777)으로 생성</td><td>최소 권한으로 생성(소유자만 읽기·쓰기)</td></tr>
-<tr><th>암호화되지 않은 중요정보</th><td>비밀번호·개인정보를 평문으로 저장·전송</td><td>저장 시 암호화(비밀번호는 일방향), 전송 시 TLS</td></tr>
+<tr><th>암호화되지 않은 중요정보</th><td>비밀번호·개인정보를 평문으로 저장·전송</td><td>저장 시 암호화(비밀번호는 일방향), 전송 시 TLS(Transport Layer Security)</td></tr>
 <tr><th>취약한 비밀번호 허용</th><td>길이·조합 규칙 없이 가입 허용</td><td>복잡도·길이 규칙, 흔한 비밀번호 거부</td></tr>
 <tr><th>부적절한 전자서명 확인</th><td>서명을 검증하지 않거나 검증 결과를 무시하고 코드·데이터 사용</td><td>사용 전에 서명을 반드시 검증</td></tr>
 <tr><th>부적절한 인증서 유효성 검증</th><td>TLS 인증서의 체인·유효기간·호스트명 검사를 끔</td><td>체인, 유효기간, 폐지 여부, 호스트명 모두 확인</td></tr>
@@ -865,7 +865,7 @@ store(user, salt, dk)                                         # 솔트와 결과
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
-<li>"솔트는 비밀로 보관해야 한다" — 틀리다. 솔트는 해시와 함께 저장해도 된다. 목적은 레인보우 테이블 무력화와 같은 비밀번호의 다른 저장값이다.</li>
+<li>"솔트는 비밀로 보관해야 한다" — 틀리다. 솔트는 해시와 함께 저장해도 된다. 목적은 레인보 테이블 무력화와 같은 비밀번호의 다른 저장값이다.</li>
 <li>"java.util.Random을 시드 없이 쓰면 안전하다" — 틀리다. 보안 용도에는 SecureRandom.</li>
 <li>하드코드된 비밀번호, 주석의 계정 정보는 에러처리나 캡슐화가 아니라 <strong>보안기능</strong>이다.</li>
 </ul>
@@ -877,7 +877,7 @@ store(user, salt, dk)                                         # 솔트와 결과
 <h3>경쟁조건: 검사시점과 사용시점(TOCTOU)</h3>
 
 <div class="motive"><strong>왜 문제가 되나</strong>
-단일 작업 환경에서는 "검사한 뒤 사용"이 자연스러운 순서였다. 멀티프로세스·멀티스레드 환경에서는 검사와 사용 사이의 짧은 틈에 다른 프로세스가 끼어들 수 있다. 검사한 대상과 사용하는 대상이 같다는 보장이 사라진 것이다. 공격 원리(레이스 컨디션과 심볼릭 링크)는 SECTION 16에서 다뤘다. 코딩 규칙은 "검사와 사용을 하나의 원자적 동작으로 묶거나, 이름이 아니라 이미 연 핸들(파일 디스크립터)로 검사한다"이다.
+단일 작업 환경에서는 "검사한 뒤 사용"이 자연스러운 순서였다. 멀티프로세스·멀티스레드 환경에서는 검사와 사용 사이의 짧은 틈에 다른 프로세스가 끼어들 수 있다. 검사한 대상과 사용하는 대상이 같다는 보장이 사라진 것이다. 공격 원리(레이스 컨디션[Race Condition]과 심볼릭 링크)는 SECTION 16에서 다뤘다. 코딩 규칙은 "검사와 사용을 하나의 원자적 동작으로 묶거나, 이름이 아니라 이미 연 핸들(파일 디스크립터)로 검사한다"이다.
 </div>
 
 <figure class="fig">
@@ -911,7 +911,7 @@ if (fd &gt;= 0 &amp;&amp; fstat(fd, &amp;st) == 0 &amp;&amp; S_ISREG(st.st_mode)
 <ul>
 <li>2~3행: 검사와 사용이 모두 <strong>경로 이름</strong>을 기준으로 한다. 이름이 가리키는 대상은 두 호출 사이에 바뀔 수 있다.</li>
 <li>8~10행: 먼저 연 다음 <code>fstat</code>으로 <strong>열린 파일 자체</strong>를 검사한다. <code>O_NOFOLLOW</code>는 마지막 경로 요소가 심볼릭 링크면 열기를 실패시킨다. 이후 이름이 바뀌어도 fd는 이미 연 파일을 가리킨다.</li>
-<li>Java 같은 언어에서 여러 스레드가 공유 자원을 쓸 때는 <code>synchronized</code> 블록이나 잠금으로 검사와 사용을 한 임계 구역에 묶는다.</li>
+<li>Java 같은 언어에서 여러 스레드가 공유 자원을 쓸 때는 <code>synchronized</code> 블록이나 잠금으로 검사와 사용을 한 임계 구역(Critical Section)에 묶는다.</li>
 </ul>
 
 <h3>종료되지 않는 반복문 또는 재귀함수</h3>
@@ -948,7 +948,7 @@ def factorial(n):
 <div class="trap"><strong>시험 함정</strong>
 <ul>
 <li>TOCTOU와 무한 재귀는 코드오류가 아니라 <strong>시간 및 상태</strong>다.</li>
-<li>TOCTOU의 근본 대책은 "검사를 더 자주"가 아니라 검사와 사용의 <strong>원자성</strong> 확보(동기화, 핸들 기반 검사)다.</li>
+<li>TOCTOU의 근본 대책은 "검사를 더 자주"가 아니라 검사와 사용의 <strong>원자성(Atomicity)</strong> 확보(동기화, 핸들 기반 검사)다.</li>
 </ul>
 </div>
 
@@ -958,7 +958,7 @@ def factorial(n):
 <h3>오류 메시지 정보노출</h3>
 
 <div class="motive"><strong>왜 문제가 되나</strong>
-개발 중에는 자세한 오류 메시지(예외 이름, 스택 트레이스, SQL 문, 파일 경로)가 디버깅에 꼭 필요하다. 그 설정 그대로 운영에 나가면 같은 메시지가 공격자에게 간다. 공격자는 일부러 오류를 일으켜 DBMS 종류와 버전, 테이블·열 이름, 내부 클래스 구조, 서버 경로를 알아낸다. 오류 기반 SQL 삽입은 이 메시지를 데이터 유출 통로로 쓴다. 해결은 "자세한 내용은 서버 로그에, 사용자에게는 일반 메시지와 추적 번호만"이다.
+개발 중에는 자세한 오류 메시지(예외 이름, 스택 트레이스[Stack Trace], SQL 문, 파일 경로)가 디버깅에 꼭 필요하다. 그 설정 그대로 운영에 나가면 같은 메시지가 공격자에게 간다. 공격자는 일부러 오류를 일으켜 DBMS 종류와 버전, 테이블·열 이름, 내부 클래스 구조, 서버 경로를 알아낸다. 오류 기반 SQL 삽입은 이 메시지를 데이터 유출 통로로 쓴다. 해결은 "자세한 내용은 서버 로그에, 사용자에게는 일반 메시지와 추적 번호만"이다.
 </div>
 
 <figure class="fig">
@@ -1009,7 +1009,7 @@ def factorial(n):
     &lt;location&gt;/error.jsp&lt;/location&gt;
 &lt;/error-page&gt;</code></pre>
 <ul>
-<li>2~5행: HTTP 상태 코드 500이 나면 컨테이너의 기본 오류 화면(서버 이름·버전 노출) 대신 지정한 페이지를 보여 준다. 404, 403 등도 같은 방식으로 지정한다.</li>
+<li>2~5행: HTTP 상태 코드(Status Code) 500이 나면 컨테이너의 기본 오류 화면(서버 이름·버전 노출) 대신 지정한 페이지를 보여 준다. 404, 403 등도 같은 방식으로 지정한다.</li>
 <li>6~9행: 처리되지 않은 모든 예외(<code>Throwable</code>)도 같은 페이지로 보낸다. 오류 페이지 자체에는 예외 내용을 출력하지 않는다.</li>
 </ul>
 
@@ -1178,7 +1178,7 @@ public class HelloServlet extends HttpServlet {
 <ul>
 <li>3행: 서블릿 컨테이너는 서블릿 객체를 보통 하나만 만들고 요청마다 스레드를 배정한다. 멤버 변수는 모든 스레드가 공유한다.</li>
 <li>13행: 지역 변수는 각 스레드의 스택에 따로 생기므로 섞이지 않는다.</li>
-<li>14행: 출력 인코딩은 XSS 대응(입력데이터 검증 및 표현)이다. <code>Encode.forHtml</code>은 OWASP Encoder 라이브러리 같은 인코딩 함수를 쓴다는 뜻의 예시다.</li>
+<li>14행: 출력 인코딩(Output Encoding)은 XSS 대응(입력데이터 검증 및 표현)이다. <code>Encode.forHtml</code>은 OWASP Encoder 라이브러리 같은 인코딩 함수를 쓴다는 뜻의 예시다.</li>
 </ul>
 
 <h3>Public 메소드로부터 반환된 Private 배열 · Private 배열에 Public 데이터 할당</h3>
@@ -1295,7 +1295,7 @@ if ipaddress.ip_address(client_ip) in ADMIN_NET and user_is_admin(session):
 <h2 id="s11">11. 데이터베이스 보안 위협: 집성과 추론</h2>
 
 <div class="motive"><strong>왜 DB 보안을 따로 다루나</strong>
-운영체제의 접근통제는 파일 단위로 동작한다. DB 파일 하나에 수백만 명의 개인정보가 들어 있어도 OS가 보기에는 파일 하나다. DB에는 행·열 단위로 접근을 나눠야 하는 요구, 질의 결과를 조합해 숨긴 값을 알아내는 공격(추론), 공개 정보가 모이면 기밀이 되는 현상(집성)처럼 파일 시스템에는 없는 문제가 있다. 그래서 DBMS는 자체 접근통제(GRANT·VIEW), 추론 통제, 암호화, 감사 기능을 따로 갖추고, 그것으로 부족한 부분을 외부 솔루션(DB 접근제어, DB 암호화)이 보완한다.
+운영체제의 접근통제는 파일 단위로 동작한다. DB 파일 하나에 수백만 명의 개인정보가 들어 있어도 OS가 보기에는 파일 하나다. DB에는 행·열 단위로 접근을 나눠야 하는 요구, 질의 결과를 조합해 숨긴 값을 알아내는 공격(추론), 공개 정보가 모이면 기밀이 되는 현상(집성)처럼 파일 시스템에는 없는 문제가 있다. 그래서 DBMS는 자체 접근통제(GRANT·VIEW), 추론 통제, 암호화, 감사 기능을 따로 갖추고, 그것으로 부족한 부분을 외부 솔루션(DB 접근제어[Database Access Control], DB 암호화)이 보완한다.
 </div>
 
 <figure class="fig">
@@ -1310,7 +1310,7 @@ if ipaddress.ip_address(client_ip) in ADMIN_NET and user_is_admin(session):
 <rect x="20" y="256" width="200" height="34" rx="6" class="bx-cipher"/><text x="120" y="278" class="t-c t-s">행위 은폐·부인</text>
 <rect x="500" y="36" width="200" height="34" rx="6" class="bx-proc"/><text x="600" y="58" class="t-c t-s">접근통제(GRANT·VIEW·ROLE)</text>
 <rect x="500" y="102" width="200" height="34" rx="6" class="bx-proc"/><text x="600" y="124" class="t-c t-s">추론 통제</text>
-<rect x="500" y="168" width="200" height="34" rx="6" class="bx-proc"/><text x="600" y="190" class="t-c t-s">흐름 통제·다중 수준 보안</text>
+<rect x="500" y="168" width="200" height="34" rx="6" class="bx-proc"/><text x="600" y="190" class="t-c t-s">흐름 통제·다중 등급 보안</text>
 <rect x="500" y="212" width="200" height="34" rx="6" class="bx-proc"/><text x="600" y="234" class="t-c t-s">DB 암호화</text>
 <rect x="500" y="256" width="200" height="34" rx="6" class="bx-proc"/><text x="600" y="278" class="t-c t-s">감사(audit)</text>
 <path d="M220 53 H498" class="ln" marker-end="url(#c24-30)"/>
@@ -1334,7 +1334,7 @@ if ipaddress.ip_address(client_ip) in ADMIN_NET and user_is_admin(session):
 <tr><th>감사 기능</th><td>모든 접근을 기록해 추적할 수 있게 한다</td></tr>
 <tr><th>사용자 인증</th><td>OS 인증과 별도로 DBMS가 사용자를 확인한다</td></tr>
 <tr><th>기밀 데이터 관리·보호</th><td>민감 데이터를 구분해 더 엄격히 보호한다</td></tr>
-<tr><th>제한(confinement)</th><td>프로그램 사이에 허가되지 않은 정보 전달(은닉 채널 포함)을 막는다</td></tr>
+<tr><th>제한(confinement)</th><td>프로그램 사이에 허가되지 않은 정보 전달(은닉 채널[Covert Channel] 포함)을 막는다</td></tr>
 </tbody>
 </table>
 
@@ -1411,7 +1411,7 @@ if ipaddress.ip_address(client_ip) in ADMIN_NET and user_is_admin(session):
 <tr><th>데이터·결과 교란(perturbation)</th><td>원본이나 결과에 작은 잡음을 더해 정확한 값을 숨김</td><td>통계의 정확도가 떨어짐</td></tr>
 <tr><th>셀 은닉(cell suppression)</th><td>민감한 칸(작은 집단의 집계)과 그것을 역산할 수 있는 칸을 감춤</td><td>숨길 칸을 고르는 계산이 복잡</td></tr>
 <tr><th>분할(partitioning)</th><td>레코드를 일정 크기 이상의 묶음으로 나눠 묶음 단위로만 질의 허용</td><td>세밀한 질의 불가</td></tr>
-<tr><th>폴리인스턴스화</th><td>다중 수준 DB에서 같은 키의 튜플을 등급별로 따로 둠(13절)</td><td>데이터 중복, 관리 복잡</td></tr>
+<tr><th>폴리인스턴스화</th><td>다중 등급 DB에서 같은 키의 튜플을 등급별로 따로 둠(13절)</td><td>데이터 중복, 관리 복잡</td></tr>
 </tbody>
 </table>
 
@@ -1427,7 +1427,7 @@ if ipaddress.ip_address(client_ip) in ADMIN_NET and user_is_admin(session):
 <h2 id="s12">12. DB 접근통제: GRANT·REVOKE·ROLE·VIEW</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-DB 하나를 여러 부서와 애플리케이션이 함께 쓰면 "누가 어떤 테이블의 어떤 열을 읽거나 바꿀 수 있는가"를 세밀히 정해야 한다. SQL 표준은 객체의 소유자가 다른 사용자에게 권한을 주고 거두는 GRANT·REVOKE를 정의했다. 이것은 소유자의 재량으로 권한을 넘기는 <strong>임의적 접근통제(DAC)</strong>다(SECTION 10). 사용자가 많아지자 사람마다 권한을 주는 관리 부담이 커졌고, 직무 단위로 권한을 묶는 ROLE(RBAC)이 들어왔다. 테이블 단위 권한으로는 "영업부 행만", "연봉 열 빼고"를 표현할 수 없어서 VIEW가 행·열 단위 통제 수단으로 쓰인다. DAC의 근본 한계(권한을 받은 사람이 데이터를 복사해 넘기는 것)는 남는다.
+DB 하나를 여러 부서와 애플리케이션이 함께 쓰면 "누가 어떤 테이블의 어떤 열을 읽거나 바꿀 수 있는가"를 세밀히 정해야 한다. SQL 표준은 객체의 소유자가 다른 사용자에게 권한을 주고 거두는 GRANT·REVOKE를 정의했다. 이것은 소유자의 재량으로 권한을 넘기는 <strong>임의적 접근통제(DAC, Discretionary Access Control)</strong>다(SECTION 10). 사용자가 많아지자 사람마다 권한을 주는 관리 부담이 커졌고, 직무 단위로 권한을 묶는 ROLE(RBAC, Role-Based Access Control)이 들어왔다. 테이블 단위 권한으로는 "영업부 행만", "연봉 열 빼고"를 표현할 수 없어서 VIEW가 행·열 단위 통제 수단으로 쓰인다. DAC의 근본 한계(권한을 받은 사람이 데이터를 복사해 넘기는 것)는 남는다.
 </div>
 
 <pre><code>-- ① DBA(또는 소유자)가 kim에게 조회 권한과 재위임 권한(GRANT OPTION)을 준다
@@ -1539,8 +1539,8 @@ REVOKE hr_clerk FROM lee;                           -- ④ 부서 이동: 역할
 GRANT SELECT ON hr.emp_sales TO sales_mgr;    -- 기본 테이블이 아니라 뷰에 권한
 -- sales_mgr에게는 hr.emp에 대한 권한을 주지 않는다</code></pre>
 <ul>
-<li>2행: 뷰에 포함하지 않은 열(연봉, 주민등록번호)은 뷰를 통해서는 보이지 않는다.</li>
-<li>4행: 조건에 맞는 행만 보인다. 내용(값)에 따라 접근을 나누는 <strong>내용 기반 접근통제</strong>가 된다.</li>
+<li>2행: 뷰(View)에 포함하지 않은 열(연봉, 주민등록번호)은 뷰를 통해서는 보이지 않는다.</li>
+<li>4행: 조건에 맞는 행만 보인다. 내용(값)에 따라 접근을 나누는 <strong>내용 의존 접근통제(Content-dependent Access Control, 내용 기반 접근통제)</strong>가 된다.</li>
 <li>5행: <code>WITH CHECK OPTION</code>이 있으면 뷰를 통한 INSERT·UPDATE가 뷰의 WHERE 조건을 벗어나는 행을 만들 수 없다(예: dept를 '개발'로 바꾸기 금지).</li>
 <li>7~8행: 사용자에게는 뷰에만 권한을 주고 기본 테이블 권한은 주지 않는다. 이것이 빠지면 뷰는 아무것도 막지 못한다.</li>
 </ul>
@@ -1575,19 +1575,19 @@ GRANT SELECT ON hr.emp_sales TO sales_mgr;    -- 기본 테이블이 아니라 �
 <li>재위임 권한은 <code>WITH GRANT OPTION</code>(객체 권한). <code>WITH ADMIN OPTION</code>은 Oracle에서 시스템 권한·역할의 재위임에 쓴다. 둘을 바꾼 선지에 주의.</li>
 <li>CASCADE 회수는 다른 경로로도 받은 권한까지 지우지 않는다(그림 24-34의 lee).</li>
 <li>뷰를 만들었어도 기본 테이블에 대한 권한을 함께 주면 통제 효과가 없다.</li>
-<li>GRANT·REVOKE는 DAC, ROLE은 RBAC, 다음 절의 등급 레이블은 MAC이다.</li>
+<li>GRANT·REVOKE는 DAC, ROLE은 RBAC, 다음 절의 등급 레이블은 MAC(Mandatory Access Control)이다.</li>
 </ul>
 </div>
 
 <!-- ====================================================== 13 -->
-<h2 id="s13">13. 다중 수준 보안 DB와 폴리인스턴스화</h2>
+<h2 id="s13">13. 다중 등급 보안 DB와 폴리인스턴스화</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-군·정부 기관에서는 같은 테이블에 비밀 등급이 다른 데이터가 섞인다. 다중 수준 보안(MLS) DBMS는 튜플이나 속성마다 보안 레이블을 붙이고 벨-라파듈라 규칙(No Read Up, No Write Down)으로 접근을 강제한다(SECTION 10). 그런데 기본키가 같은 튜플이 높은 등급에 이미 있을 때 낮은 등급 사용자가 같은 키로 삽입하면 문제가 생긴다. "키 중복" 오류로 거부하면 낮은 사용자는 "보이지 않는 높은 등급 튜플이 있다"는 사실을 추론한다. 받아들여 높은 튜플을 덮어쓰면 기밀 데이터의 무결성이 깨진다. 이 딜레마의 해법이 <strong>폴리인스턴스화(polyinstantiation, 다중 인스턴스화)</strong>다. 같은 키를 가진 튜플을 등급별로 여러 개 두는 것이다. 대가는 데이터 중복과 "어느 것이 진짜인가"라는 일관성 문제다.
+군·정부 기관에서는 같은 테이블에 비밀 등급이 다른 데이터가 섞인다. 다중 등급 보안(MLS) DBMS는 튜플이나 속성마다 보안 레이블(Security Label)을 붙이고 벨-라파듈라(BLP, Bell-LaPadula) 규칙(No Read Up, No Write Down)으로 접근을 강제한다(SECTION 10). 그런데 기본키가 같은 튜플이 높은 등급에 이미 있을 때 낮은 등급 사용자가 같은 키로 삽입하면 문제가 생긴다. "키 중복" 오류로 거부하면 낮은 사용자는 "보이지 않는 높은 등급 튜플이 있다"는 사실을 추론한다. 받아들여 높은 튜플을 덮어쓰면 기밀 데이터의 무결성이 깨진다. 이 딜레마의 해법이 <strong>폴리인스턴스화(polyinstantiation, 다중 인스턴스화)</strong>다. 같은 키를 가진 튜플을 등급별로 여러 개 두는 것이다. 대가는 데이터 중복과 "어느 것이 진짜인가"라는 일관성 문제다.
 </div>
 
 <figure class="fig">
-<svg viewBox="0 0 720 230" role="img" aria-labelledby="c24-38t"><title id="c24-38t">튜플마다 레이블이 붙은 다중 수준 테이블과 등급별로 보이는 범위</title>
+<svg viewBox="0 0 720 230" role="img" aria-labelledby="c24-38t"><title id="c24-38t">튜플마다 레이블이 붙은 다중 등급 테이블과 등급별로 보이는 범위</title>
 <text x="20" y="22" class="t-b">함정 테이블 (레이블: S 비밀 &gt; C 대외비 &gt; U 일반)</text>
 <rect x="20" y="34" width="120" height="28" class="bx"/><text x="80" y="53" class="t-c t-s">함명(키)</text>
 <rect x="140" y="34" width="140" height="28" class="bx"/><text x="210" y="53" class="t-c t-s">임무</text>
@@ -1601,7 +1601,7 @@ GRANT SELECT ON hr.emp_sales TO sales_mgr;    -- 기본 테이블이 아니라 �
 <text x="20" y="190" class="t-s">No Read Up: 자기 등급 이하만 읽는다. 각 사용자는 자기에게 보이는 튜플만으로 이루어진</text>
 <text x="20" y="210" class="t-s">서로 다른 "DB의 모습"을 본다.</text>
 </svg>
-<figcaption><b>그림 24-38</b> 다중 수준 테이블. 레이블은 튜플 단위로 그렸지만 속성(셀) 단위로 붙이는 모델도 있다.</figcaption>
+<figcaption><b>그림 24-38</b> 다중 등급 테이블. 레이블은 튜플 단위로 그렸지만 속성(셀) 단위로 붙이는 모델도 있다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -1638,7 +1638,7 @@ GRANT SELECT ON hr.emp_sales TO sales_mgr;    -- 기본 테이블이 아니라 �
 <h2 id="s14">14. DB 암호화 방식</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-접근통제는 DBMS를 통해 들어오는 요청만 막는다. 데이터 파일이나 백업 테이프를 통째로 복사해 가면 DBMS의 통제를 거치지 않고 내용을 읽을 수 있다. 그래서 저장 데이터 자체를 암호화하게 되었다. 처음에는 애플리케이션이 직접 암호화 함수를 불렀는데(API 방식), 모든 프로그램을 고쳐야 했다. 이를 줄이려고 DB 서버에 암호화 모듈을 붙였고(플러그인 방식), 더 나아가 DBMS 엔진이 디스크에 쓸 때 알아서 암호화하는 TDE가 나왔다. DBMS가 아닌 운영체제 수준에서 파일을 통째로 암호화하는 방식도 있다. 암호화 위치가 아래로 내려갈수록 애플리케이션 수정은 줄지만, "누가 평문을 볼 수 있는가"의 통제는 거칠어진다. 어느 방식이든 키를 어디에 두고 누가 관리하는가가 마지막 숙제로 남는다.
+접근통제는 DBMS를 통해 들어오는 요청만 막는다. 데이터 파일이나 백업 테이프를 통째로 복사해 가면 DBMS의 통제를 거치지 않고 내용을 읽을 수 있다. 그래서 저장 데이터 자체를 암호화하게 되었다. 처음에는 애플리케이션이 직접 암호화 함수를 불렀는데(API 방식), 모든 프로그램을 고쳐야 했다. 이를 줄이려고 DB 서버에 암호화 모듈을 붙였고(플러그인 방식), 더 나아가 DBMS 엔진이 디스크에 쓸 때 알아서 암호화하는 TDE(Transparent Data Encryption)가 나왔다. DBMS가 아닌 운영체제 수준에서 파일을 통째로 암호화하는 방식도 있다. 암호화 위치가 아래로 내려갈수록 애플리케이션 수정은 줄지만, "누가 평문을 볼 수 있는가"의 통제는 거칠어진다. 어느 방식이든 키를 어디에 두고 누가 관리하는가가 마지막 숙제로 남는다.
 </div>
 
 <figure class="fig">
@@ -1669,9 +1669,9 @@ GRANT SELECT ON hr.emp_sales TO sales_mgr;    -- 기본 테이블이 아니라 �
 <table>
 <thead><tr><th>구분</th><th>API 방식</th><th>플러그인 방식</th><th>TDE 방식</th><th>파일 암호화 방식</th></tr></thead>
 <tbody>
-<tr><th>암호화 위치</th><td>애플리케이션 서버</td><td>DB 서버(DBMS에 설치한 모듈)</td><td>DBMS 엔진(커널) 내부</td><td>OS 커널·파일 시스템</td></tr>
+<tr><th>암호화 위치</th><td>애플리케이션 서버</td><td>DB 서버(DBMS에 설치한 모듈)</td><td>DBMS 엔진(커널[Kernel]) 내부</td><td>OS 커널·파일 시스템</td></tr>
 <tr><th>암호화 단위</th><td>컬럼</td><td>컬럼</td><td>컬럼 또는 테이블스페이스(제품별)</td><td>파일(데이터 파일 전체)</td></tr>
-<tr><th>애플리케이션 수정</th><td>많음(암·복호화 호출 추가)</td><td>적음(뷰·트리거로 감춤, 일부 질의 수정)</td><td>거의 없음</td><td>없음</td></tr>
+<tr><th>애플리케이션 수정</th><td>많음(암·복호화[Decryption] 호출 추가)</td><td>적음(뷰·트리거로 감춤, 일부 질의 수정)</td><td>거의 없음</td><td>없음</td></tr>
 <tr><th>성능 부하</th><td>애플리케이션 서버에 분산, DB 서버 부하 적음</td><td>DB 서버에 집중</td><td>DBMS가 블록 입출력 때 처리해 비교적 적음</td><td>OS의 파일 입출력 때 처리</td></tr>
 <tr><th>장점</th><td>DB 서버 부하 없음, DBMS 종류와 무관</td><td>애플리케이션 수정이 적고 컬럼 단위 접근통제 가능</td><td>투명성, 성능, 도입 쉬움</td><td>DB 외 파일(로그·문서)도 보호, DBMS 무관</td></tr>
 <tr><th>단점</th><td>모든 프로그램 수정, 개발 부담</td><td>DB 서버 성능 저하, 인덱스 검색 제약</td><td>지원 DBMS 버전에 종속, 인가된 SQL 사용자에게는 평문</td><td>DB 사용자 단위 통제 불가, 파일 전체 암호화로 인한 부하</td></tr>
@@ -1730,7 +1730,7 @@ GRANT SELECT ON hr.emp_sales TO sales_mgr;    -- 기본 테이블이 아니라 �
 <h2 id="s15">15. DB 접근제어 솔루션의 배치 방식</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-DBMS 자체 권한 관리는 DB 계정 단위로 동작한다. 그런데 웹 애플리케이션은 모든 사용자의 요청을 계정 하나로 처리하고, 운영자는 공용 DBA 계정을 돌려 쓰는 경우가 많다. 이러면 "실제로 누가, 어느 PC에서, 어떤 도구로 질의했는가"를 DBMS만으로는 알기 어렵고, 시간대·IP·도구에 따른 세밀한 통제도 어렵다. 그래서 DB 앞이나 옆에서 SQL을 들여다보고 정책에 따라 허용·차단·기록하는 DB 접근제어 솔루션이 등장했다. 어디에 두느냐에 따라 게이트웨이, 스니핑, 에이전트 방식으로 나뉜다.
+DBMS 자체 권한 관리는 DB 계정 단위로 동작한다. 그런데 웹 애플리케이션은 모든 사용자의 요청을 계정 하나로 처리하고, 운영자는 공용 DBA 계정을 돌려 쓰는 경우가 많다. 이러면 "실제로 누가, 어느 PC에서, 어떤 도구로 질의했는가"를 DBMS만으로는 알기 어렵고, 시간대·IP·도구에 따른 세밀한 통제도 어렵다. 그래서 DB 앞이나 옆에서 SQL을 들여다보고 정책에 따라 허용·차단·기록하는 DB 접근제어 솔루션이 등장했다. 어디에 두느냐에 따라 게이트웨이, 스니핑(Sniffing), 에이전트(Agent) 방식으로 나뉜다.
 </div>
 
 <figure class="fig">
@@ -1766,9 +1766,9 @@ DBMS 자체 권한 관리는 DB 계정 단위로 동작한다. 그런데 웹 애
 <table>
 <thead><tr><th>구분</th><th>게이트웨이(프록시) 방식</th><th>스니핑 방식</th><th>에이전트 방식</th></tr></thead>
 <tbody>
-<tr><th>위치</th><td>사용자와 DB 사이 인라인</td><td>스위치 미러링(SPAN)·TAP으로 받은 복사 트래픽</td><td>DB 서버 내부</td></tr>
-<tr><th>실시간 차단</th><td>강함(요청을 중계하므로 거부 가능)</td><td>약함(복사본이라 원 패킷을 멈출 수 없음, TCP 리셋 정도)</td><td>가능</td></tr>
-<tr><th>DB 성능 영향</th><td>경유 지연, 장비 장애 시 서비스 중단 위험(단일 장애점)</td><td>없음</td><td>DB 서버 자원 사용</td></tr>
+<tr><th>위치</th><td>사용자와 DB 사이 인라인(In-line)</td><td>스위치 미러링(Port Mirroring, SPAN[Switched Port Analyzer])·TAP(Test Access Point)으로 받은 복사 트래픽</td><td>DB 서버 내부</td></tr>
+<tr><th>실시간 차단</th><td>강함(요청을 중계하므로 거부 가능)</td><td>약함(복사본이라 원 패킷(Packet)을 멈출 수 없음, TCP(Transmission Control Protocol) 리셋 정도)</td><td>가능</td></tr>
+<tr><th>DB 성능 영향</th><td>경유 지연, 장비 장애 시 서비스 중단 위험(단일 장애점[SPOF, Single Point of Failure])</td><td>없음</td><td>DB 서버 자원 사용</td></tr>
 <tr><th>로컬 접속</th><td>못 봄(DB 서버 콘솔 직접 접속)</td><td>못 봄(네트워크를 거치지 않음)</td><td>포착</td></tr>
 <tr><th>약점</th><td>직접 접속 우회 경로 차단 필요</td><td>암호화된 DB 통신은 분석 어려움</td><td>OS·DBMS 버전 호환, 서버마다 설치</td></tr>
 </tbody>
@@ -1807,7 +1807,7 @@ DBMS 자체 권한 관리는 DB 계정 단위로 동작한다. 그런데 웹 애
 <text x="20" y="170" class="t-s">권한 변경, 로그인 실패,</text>
 <text x="20" y="190" class="t-s">민감 테이블 접근, DDL</text>
 </svg>
-<figcaption><b>그림 24-44</b> DB 감사의 흐름. 모든 것을 기록하면 성능과 저장 공간이 감당되지 않으므로 대상을 골라 기록하고, 기록은 감사 대상자가 손댈 수 없는 곳에 둔다.</figcaption>
+<figcaption><b>그림 24-44</b> DB 감사(Database Auditing)의 흐름. 모든 것을 기록하면 성능과 저장 공간이 감당되지 않으므로 대상을 골라 기록하고, 기록은 감사 대상자가 손댈 수 없는 곳에 둔다.</figcaption>
 </figure>
 
 <pre><code>-- Oracle 전통 감사 문법의 예
@@ -1824,7 +1824,7 @@ NOAUDIT SELECT ON hr.emp;                           -- 감사 해제</code></pre
 <thead><tr><th>감사 설계 요소</th><th>내용</th></tr></thead>
 <tbody>
 <tr><th>기록 항목</th><td>사용자 ID, 접속 IP·단말, 일시, 대상 객체, 수행한 SQL(또는 유형), 처리 결과, 처리 건수</td></tr>
-<tr><th>보호</th><td>별도 서버·읽기 전용 매체에 보관, DBA와 감사 관리자 직무 분리, 위·변조 방지(해시 체인 등)</td></tr>
+<tr><th>보호</th><td>별도 서버·읽기 전용 매체에 보관, DBA와 감사 관리자 직무 분리(Separation of Duties), 위·변조 방지(해시 체인[Hash Chain] 등)</td></tr>
 <tr><th>검토</th><td>정기 검토와 자동 경보(대량 조회, 업무 외 시간, 권한 변경)</td></tr>
 <tr><th>성능</th><td>필요한 대상만 선택 감사, 비동기 기록</td></tr>
 </tbody>

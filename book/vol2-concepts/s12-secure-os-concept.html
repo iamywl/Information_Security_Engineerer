@@ -10,7 +10,7 @@
 
 <p class="book-head">2권 개념+문제집 · PART 04 시스템 보안 · SECTION 12</p>
 <h1>보안 운영체제</h1>
-<p class="lead">운영체제는 여러 프로그램과 사용자가 하나의 하드웨어를 함께 쓰게 해 주는 관리자이고, 동시에 그들이 서로의 것을 건드리지 못하게 떼어 놓는 문지기다. 이 장은 먼저 문지기가 서 있는 자리(실행 모드, 프로세스, 메모리)를 운영체제 기초로 정리하고, 그 위에서 보안 운영체제가 쓰는 보호 방법(분리, 보호 링), 주요 기능(완전한 조정, 객체 재사용 방지, 신뢰 경로, 감사), 이론적 뼈대(참조 모니터, 보안 커널, TCB)를 차례로 본다. 마지막으로 "그 문지기를 무엇으로 믿을 것인가"에 대한 답으로 TPM, 보안 부팅, 가상화 보안을 다룬다. 이 섹션의 시험 문제는 대부분 이름과 정의를 짝짓는 형태이므로, 그림 하나에 이름 하나를 붙여 기억하는 것이 가장 빠르다.</p>
+<p class="lead">운영체제는 여러 프로그램과 사용자가 하나의 하드웨어를 함께 쓰게 해 주는 관리자이고, 동시에 그들이 서로의 것을 건드리지 못하게 떼어 놓는 문지기다. 이 장은 먼저 문지기가 서 있는 자리(실행 모드, 프로세스, 메모리)를 운영체제 기초로 정리하고, 그 위에서 보안 운영체제(Secure Operating System)가 쓰는 보호 방법(분리, 보호 링[Protection Ring]), 주요 기능(완전한 중재[Complete Mediation, 완전한 조정], 객체 재사용[Object Reuse] 방지, 신뢰 경로[Trusted Path], 감사[Audit]), 이론적 뼈대(참조 모니터[Reference Monitor], 보안 커널[Security Kernel], TCB[Trusted Computing Base])를 차례로 본다. 마지막으로 "그 문지기를 무엇으로 믿을 것인가"에 대한 답으로 TPM(Trusted Platform Module), 보안 부팅(Secure Boot), 가상화 보안을 다룬다. 이 섹션의 시험 문제는 대부분 이름과 정의를 짝짓는 형태이므로, 그림 하나에 이름 하나를 붙여 기억하는 것이 가장 빠르다.</p>
 
 <nav class="toc">
 <strong>이 장의 순서</strong>
@@ -36,7 +36,7 @@
 <h3>커널, 셸, 시스템 호출</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-초기 컴퓨터에서는 프로그램 하나가 하드웨어 전체를 차지했다. 여러 프로그램이 한 기계를 함께 쓰기 시작하자 두 가지 문제가 생겼다. 하나는 자원 다툼(누가 CPU와 메모리를 언제 쓰는가)이고, 다른 하나는 보호(한 프로그램의 실수나 악의가 다른 프로그램과 운영체제 자신을 망가뜨리지 않게 하는 것)다. 해결책은 하드웨어를 직접 만지는 권한을 <strong>커널</strong> 하나에 몰아 두고, 나머지 프로그램은 <strong>시스템 호출</strong>이라는 정해진 문으로만 커널에 부탁하게 하는 것이었다. 문이 하나로 좁혀지자 커널은 모든 요청을 검사할 수 있게 되었다. 이것이 뒤에 나오는 "완전한 조정"과 참조 모니터의 출발점이다. 남은 문제는 그 문지기(커널) 자신을 무엇으로 믿느냐이며, 이 장의 후반부가 그 답이다.
+초기 컴퓨터에서는 프로그램 하나가 하드웨어 전체를 차지했다. 여러 프로그램이 한 기계를 함께 쓰기 시작하자 두 가지 문제가 생겼다. 하나는 자원 다툼(누가 CPU와 메모리를 언제 쓰는가)이고, 다른 하나는 보호(한 프로그램의 실수나 악의가 다른 프로그램과 운영체제 자신을 망가뜨리지 않게 하는 것)다. 해결책은 하드웨어를 직접 만지는 권한을 <strong>커널(Kernel)</strong> 하나에 몰아 두고, 나머지 프로그램은 <strong>시스템 호출(System Call)</strong>이라는 정해진 문으로만 커널에 부탁하게 하는 것이었다. 문이 하나로 좁혀지자 커널은 모든 요청을 검사할 수 있게 되었다. 이것이 뒤에 나오는 "완전한 중재"과 참조 모니터의 출발점이다. 남은 문제는 그 문지기(커널) 자신을 무엇으로 믿느냐이며, 이 장의 후반부가 그 답이다.
 </div>
 
 <figure class="fig">
@@ -61,7 +61,7 @@
 <path d="M460 124 L470 124 L470 296 L460 296" class="ln-thin"/>
 <text x="482" y="190" class="t-b">커널 모드</text><text x="482" y="210" class="t-s">링 0, 모든 명령 실행</text><text x="482" y="228" class="t-s">부팅 뒤 메모리에 상주</text>
 </svg>
-<figcaption><b>그림 12-1</b> 사용자 → 셸·응용 프로그램 → 시스템 호출 → 커널 → 하드웨어. 점선 위는 사용자 모드, 아래는 커널 모드다.</figcaption>
+<figcaption><b>그림 12-1</b> 사용자 → 셸·응용 프로그램 → 시스템 호출 → 커널 → 하드웨어. 점선 위는 사용자 모드(User Mode), 아래는 커널 모드(Kernel Mode)다.</figcaption>
 </figure>
 
 <table>
@@ -101,13 +101,13 @@
 <text x="180" y="312" class="t-c t-s">⑧ 반환값 64</text>
 <path d="M270 320 L92 320" class="ln" marker-end="url(#a2)"/>
 </svg>
-<figcaption><b>그림 12-2</b> 응용 프로그램은 디스크에 직접 닿지 못한다. 트랩(②)으로 커널 모드에 들어가고, 커널이 검사(③)한 뒤 대신 일하고, 복귀(⑦)하면서 사용자 모드로 돌아온다.</figcaption>
+<figcaption><b>그림 12-2</b> 응용 프로그램은 디스크에 직접 닿지 못한다. 트랩(Trap, ②)으로 커널 모드에 들어가고, 커널이 검사(③)한 뒤 대신 일하고, 복귀(⑦)하면서 사용자 모드로 돌아온다.</figcaption>
 </figure>
 
 <ul>
 <li><strong>①</strong> 응용 프로그램이 라이브러리 함수 <code>read()</code>를 부른다. 여기까지는 보통의 함수 호출이다.</li>
 <li><strong>②</strong> 라이브러리가 시스템 호출 번호와 인자를 레지스터에 넣고 트랩 명령(x86-64의 <code>syscall</code> 등)을 실행한다. CPU가 커널 모드로 바뀌고, 커널이 미리 정해 둔 진입점으로 점프한다. 사용자 프로그램은 진입 주소를 고를 수 없다.</li>
-<li><strong>③</strong> 커널이 파일 디스크립터가 유효한지, 그 파일을 읽을 권한이 있는지, 넘겨받은 버퍼 주소가 그 프로세스의 영역인지 검사한다. <strong>모든 요청이 이 자리를 지나므로 여기서 보안 정책을 집행할 수 있다.</strong></li>
+<li><strong>③</strong> 커널이 파일 디스크립터가 유효한지, 그 파일을 읽을 권한이 있는지, 넘겨받은 버퍼 주소가 그 프로세스의 영역인지 검사한다. <strong>모든 요청이 이 자리를 지나므로 여기서 보안 정책(Security Policy)을 집행할 수 있다.</strong></li>
 <li><strong>④~⑥</strong> 커널이 장치에 읽기를 요청하고, 그동안 프로세스는 대기 상태가 된다. 완료 인터럽트가 오면 커널이 데이터를 사용자 버퍼로 복사한다.</li>
 <li><strong>⑦~⑧</strong> 커널이 사용자 모드로 복귀하며 읽은 바이트 수를 돌려준다.</li>
 </ul>
@@ -166,7 +166,7 @@ openat(AT_FDCWD, "/etc/shadow", O_RDONLY) = -1 EACCES (Permission denied)</code>
 <li><code>openat(...) = 3</code>: 커널이 파일을 열고 파일 디스크립터 3을 돌려줬다. 권한 검사는 이 시점에 커널이 한다.</li>
 <li><code>read(3, "test\n", 131072) = 5</code>: 최대 131072바이트를 요청했고 5바이트를 받았다. 다음 <code>read</code>가 0을 돌려주면 파일 끝이다.</li>
 <li><code>write(1, ...)</code>: 1번 디스크립터(표준 출력)로 썼다. 화면 출력도 커널에 부탁하는 일이다.</li>
-<li>마지막 줄의 <code>-1 EACCES</code>: 일반 사용자가 <code>/etc/shadow</code>를 열려 하자 커널이 거부했다. 접근통제를 집행하는 주체가 <code>cat</code> 프로그램이 아니라 <strong>커널</strong>이라는 것을 보여 준다.</li>
+<li>마지막 줄의 <code>-1 EACCES</code>: 일반 사용자가 <code>/etc/shadow</code>를 열려 하자 커널이 거부했다. 접근통제(Access Control)를 집행하는 주체(Subject)가 <code>cat</code> 프로그램이 아니라 <strong>커널</strong>이라는 것을 보여 준다.</li>
 </ul>
 
 <div class="trap"><strong>시험 함정</strong>
@@ -237,7 +237,7 @@ openat(AT_FDCWD, "/etc/shadow", O_RDONLY) = -1 EACCES (Permission denied)</code>
 <text x="370" y="218" class="t-s">커널은 이 프로세스가 누구 권한으로 도는지를</text>
 <text x="370" y="236" class="t-s">PCB에서 읽어 접근 허용 여부를 정한다.</text>
 </svg>
-<figcaption><b>그림 12-5</b> PCB의 필드 배치(필드 이름과 순서는 운영체제마다 다르며 여기서는 단순화). 리눅스에서는 <code>task_struct</code>가 이 역할을 하고, 자격 증명은 그 안의 <code>cred</code> 구조체에 들어 있다.</figcaption>
+<figcaption><b>그림 12-5</b> PCB(Process Control Block)의 필드 배치(필드 이름과 순서는 운영체제마다 다르며 여기서는 단순화). 리눅스에서는 <code>task_struct</code>가 이 역할을 하고, 자격 증명은 그 안의 <code>cred</code> 구조체에 들어 있다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -260,7 +260,7 @@ openat(AT_FDCWD, "/etc/shadow", O_RDONLY) = -1 EACCES (Permission denied)</code>
 <path d="M610 34 L610 172" class="ln-dash"/><text x="620" y="110" class="t-s">유휴</text>
 <text x="20" y="200" class="t-sb">교환 중에는</text><text x="20" y="216" class="t-sb">사용자 작업 없음</text>
 </svg>
-<figcaption><b>그림 12-6</b> 문맥 교환. 저장·복원하는 것은 CPU 상태이고 프로세스의 메모리는 그대로 메모리에 남는다. 가운데 커널이 일하는 시간은 순수한 오버헤드다.</figcaption>
+<figcaption><b>그림 12-6</b> 문맥 교환(Context Switch). 저장·복원하는 것은 CPU 상태이고 프로세스의 메모리는 그대로 메모리에 남는다. 가운데 커널이 일하는 시간은 순수한 오버헤드다.</figcaption>
 </figure>
 
 <p><strong>문맥 교환(context switch)</strong>은 실행 중인 프로세스의 CPU 상태(PC, 레지스터 등)를 그 PCB에 저장하고, 다음 프로세스의 PCB에서 상태를 복원하는 일이다. 프로세스의 코드와 데이터를 디스크와 맞바꾸는 <strong>스와핑(swapping)</strong>과 다르다. 시간 할당량을 너무 짧게 잡으면 문맥 교환의 비중이 커져 CPU가 교환만 하다 끝난다.</p>
@@ -289,7 +289,7 @@ openat(AT_FDCWD, "/etc/shadow", O_RDONLY) = -1 EACCES (Permission denied)</code>
 <rect x="594" y="134" width="86" height="40" rx="3" class="bx-key"/><text x="637" y="152" class="t-c t-sk">스택 3</text><text x="637" y="168" class="t-c t-sk">레지스터</text>
 <text x="540" y="206" class="t-c t-s">주소 공간을 바꾸지 않으므로 전환 부담이 작다</text>
 </svg>
-<figcaption><b>그림 12-7</b> 스레드는 코드·데이터·힙을 공유하고 스택과 레지스터만 따로 갖는다. 그래서 스레드 사이의 전환은 프로세스 사이의 전환보다 가볍다. 반대로 보안 경계는 프로세스 단위이고, 같은 프로세스의 스레드끼리는 서로의 메모리를 막지 못한다.</figcaption>
+<figcaption><b>그림 12-7</b> 스레드는 코드·데이터·힙(Heap)을 공유하고 스택(Stack)과 레지스터만 따로 갖는다. 그래서 스레드 사이의 전환은 프로세스 사이의 전환보다 가볍다. 반대로 보안 경계(Security Perimeter)는 프로세스 단위이고, 같은 프로세스의 스레드끼리는 서로의 메모리를 막지 못한다.</figcaption>
 </figure>
 
 <h4>실무: ps와 /proc으로 상태와 문맥 교환 보기</h4>
@@ -315,7 +315,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <h3>CPU 스케줄링</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-준비 큐에 여러 프로세스가 있을 때 도착 순서대로만 주면(FCFS) 긴 작업 하나 뒤에 짧은 작업들이 줄줄이 묶인다(호위 효과). 짧은 것부터 주면(SJF) 평균 대기 시간은 줄지만 긴 작업이 끝없이 밀린다(기아). 대화형 시스템에서는 한 프로세스가 CPU를 오래 쥐는 것 자체가 문제여서, 일정 시간이 지나면 강제로 빼앗는 <strong>선점</strong> 방식(RR)이 나왔다. 기아를 줄이려고 기다린 시간을 우선순위에 반영한 것이 HRN이고, 성격이 다른 작업을 큐별로 나누어 다루는 것이 다단계(피드백) 큐다. 보안의 눈으로 보면 선점은 한 프로세스가 CPU를 독점해 다른 프로세스의 가용성을 해치는 것을 막는 장치이기도 하다.
+준비 큐에 여러 프로세스가 있을 때 도착 순서대로만 주면(FCFS, First-Come First-Served) 긴 작업 하나 뒤에 짧은 작업들이 줄줄이 묶인다(호위 효과[Convoy Effect]). 짧은 것부터 주면(SJF, Shortest Job First) 평균 대기 시간은 줄지만 긴 작업이 끝없이 밀린다(기아). 대화형 시스템에서는 한 프로세스가 CPU를 오래 쥐는 것 자체가 문제여서, 일정 시간이 지나면 강제로 빼앗는 <strong>선점</strong> 방식(RR)이 나왔다. 기아를 줄이려고 기다린 시간을 우선순위에 반영한 것이 HRN(Highest Response-ratio Next)이고, 성격이 다른 작업을 큐별로 나누어 다루는 것이 다단계(피드백) 큐다. 보안의 눈으로 보면 선점은 한 프로세스가 CPU를 독점해 다른 프로세스의 가용성(Availability)을 해치는 것을 막는 장치이기도 하다.
 </div>
 
 <p>다음 네 프로세스로 기법별 결과를 비교한다(시간 단위는 임의).</p>
@@ -347,7 +347,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <text x="70" y="206" class="t-sk">대기: P1 0, P2 7, P4 12−3=9, P3 17−2=15 → 합 31, 평균 7.75</text>
 <text x="70" y="224" class="t-s">t=0에는 P1뿐이라 P1이 끝까지 돈다. t=8에 P2(4), P4(5), P3(9) 가운데 짧은 순서로 고른다.</text>
 </svg>
-<figcaption><b>그림 12-8</b> 비선점 기법 둘. 대기 시간 = 완료 − 도착 − 실행 시간(비선점이면 시작 − 도착과 같다). SJF는 평균 대기 시간을 줄이지만 P3처럼 긴 작업은 계속 밀릴 수 있다.</figcaption>
+<figcaption><b>그림 12-8</b> 비선점형(Non-preemptive) 기법 둘. 대기 시간 = 완료 − 도착 − 실행 시간(비선점이면 시작 − 도착과 같다). SJF는 평균 대기 시간을 줄이지만 P3처럼 긴 작업은 계속 밀릴 수 있다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -373,7 +373,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <text x="70" y="206" class="t-sk">대기: P1 20−0−8=12, P2 8−1−4=3, P3 26−2−9=15, P4 25−3−5=17 → 평균 11.75</text>
 <text x="70" y="224" class="t-s">평균 대기는 길어도 어느 프로세스든 4단위 안에 한 번은 CPU를 받는다(응답성).</text>
 </svg>
-<figcaption><b>그림 12-9</b> 선점 기법 둘. SRT는 평균 대기 시간이 가장 짧고, RR은 응답 시간이 고르다. RR에서 같은 시각에 새로 도착한 프로세스와 할당량을 다 쓴 프로세스가 겹치면 새로 도착한 쪽을 앞에 넣었다.</figcaption>
+<figcaption><b>그림 12-9</b> 선점 기법 둘. SRT(Shortest Remaining Time)는 평균 대기 시간이 가장 짧고, RR은 응답 시간이 고르다. RR에서 같은 시각에 새로 도착한 프로세스와 할당량을 다 쓴 프로세스가 겹치면 새로 도착한 쪽을 앞에 넣었다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -422,7 +422,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
-<li><strong>비선점 = FCFS, SJF, HRN</strong>. <strong>선점 = RR, SRT, 다단계 (피드백) 큐</strong>. 우선순위 기법은 둘 다로 구현할 수 있다. "SJF는 선점형"이 단골 오답이다. SJF에 선점을 더한 것이 SRT다.</li>
+<li><strong>비선점 = FCFS, SJF, HRN</strong>. <strong>선점 = RR, SRT, 다단계 (피드백) 큐</strong>. 우선순위 기법은 둘 다로 구현할 수 있다. "SJF는 선점형(Preemptive)"이 단골 오답이다. SJF에 선점을 더한 것이 SRT다.</li>
 <li>HRN 공식의 분모는 <strong>서비스 시간</strong>이다. 분모를 대기 시간으로 바꾼 보기에 속지 않는다.</li>
 <li>대기 → 실행 전이는 없다. 웨이크업은 대기 → <strong>준비</strong>다.</li>
 <li>문맥 교환은 CPU 상태를 PCB에 저장·복원하는 일이고, 메모리를 디스크로 내보내는 것은 스와핑이다.</li>
@@ -564,7 +564,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <h3>가상 메모리와 MMU</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-여러 프로세스가 물리 메모리를 직접 주소로 쓰면 두 가지가 문제였다. 하나는 크기다. 물리 메모리보다 큰 프로그램을 돌릴 수 없다. 다른 하나는 보호다. 어떤 프로세스든 주소만 알면 남의 메모리와 커널 메모리를 읽고 쓸 수 있다. 가상 메모리는 프로세스마다 <strong>자기만의 가상 주소 공간</strong>을 주고, 하드웨어 MMU(Memory Management Unit)가 접근할 때마다 물리 주소로 바꾸게 했다. 남의 물리 프레임은 내 페이지 테이블에 없으니 이름조차 붙일 수 없다. 이것이 6절에서 말할 <strong>논리적 분리</strong>의 대표적 구현이다. 남은 비용은 변환에 드는 시간이고, 이를 TLB로 줄였다.
+여러 프로세스가 물리 메모리를 직접 주소로 쓰면 두 가지가 문제였다. 하나는 크기다. 물리 메모리보다 큰 프로그램을 돌릴 수 없다. 다른 하나는 보호다. 어떤 프로세스든 주소만 알면 남의 메모리와 커널 메모리를 읽고 쓸 수 있다. 가상 메모리는 프로세스마다 <strong>자기만의 가상 주소 공간</strong>을 주고, 하드웨어 MMU(Memory Management Unit)가 접근할 때마다 물리 주소로 바꾸게 했다. 남의 물리 프레임(Frame)은 내 페이지 테이블에 없으니 이름조차 붙일 수 없다. 이것이 6절에서 말할 <strong>논리적 분리</strong>의 대표적 구현이다. 남은 비용은 변환에 드는 시간이고, 이를 TLB(Translation Lookaside Buffer)로 줄였다.
 </div>
 
 <figure class="fig">
@@ -640,7 +640,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <path d="M700 222 L712 222 L712 40 L494 40" class="ln-dash" marker-end="url(#a17d)"/>
 <text x="530" y="110" class="t-s">권한 위반이면</text><text x="530" y="126" class="t-s">다시 실행하지 않고</text><text x="530" y="142" class="t-sb">프로세스에 오류 신호</text>
 </svg>
-<figcaption><b>그림 12-17</b> TLB(Translation Lookaside Buffer)는 최근 변환 결과를 담는 캐시다. 페이지 부재는 오류가 아니라 요구 페이징의 정상 동작이다. 페이지 테이블 항목에는 프레임 번호와 함께 읽기·쓰기·실행·사용자 접근 가능 여부 같은 보호 비트가 들어 있어, 변환 때마다 권한도 함께 검사된다. 쓰기 금지 페이지에 쓰는 것 같은 권한 위반은 페이지를 올려 해결할 일이 아니므로 프로세스에 오류 신호를 보낸다(단순화).</figcaption>
+<figcaption><b>그림 12-17</b> TLB(Translation Lookaside Buffer)는 최근 변환 결과를 담는 캐시다. 페이지 부재는 오류가 아니라 요구 페이징(Demand Paging)의 정상 동작이다. 페이지 테이블 항목에는 프레임 번호와 함께 읽기·쓰기·실행·사용자 접근 가능 여부 같은 보호 비트가 들어 있어, 변환 때마다 권한도 함께 검사된다. 쓰기 금지 페이지에 쓰는 것 같은 권한 위반은 페이지를 올려 해결할 일이 아니므로 프로세스에 오류 신호를 보낸다(단순화).</figcaption>
 </figure>
 
 <h3>페이징과 세그먼테이션: 단편화</h3>
@@ -670,7 +670,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <text x="540" y="152" class="t-c t-bad">연속된 6KB가 없어 올리지 못한다</text>
 <text x="540" y="178" class="t-c t-s">해결: 압축(compaction), 통합(coalescing), 페이징 결합</text>
 </svg>
-<figcaption><b>그림 12-18</b> 내부 단편화는 할당한 단위 <strong>안</strong>에서, 외부 단편화는 할당 단위들 <strong>사이</strong>에서 생기는 낭비다.</figcaption>
+<figcaption><b>그림 12-18</b> 내부 단편화(internal fragmentation)는 할당한 단위 <strong>안</strong>에서, 외부 단편화(external fragmentation)는 할당 단위들 <strong>사이</strong>에서 생기는 낭비다.</figcaption>
 </figure>
 
 <table>
@@ -678,7 +678,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <tbody>
 <tr><th>나누는 단위</th><td>고정 크기 페이지(가상) / 프레임(물리)</td><td>논리적 의미 단위(코드, 데이터, 스택)의 가변 크기</td></tr>
 <tr><th>단편화</th><td><strong>내부 단편화</strong></td><td><strong>외부 단편화</strong></td></tr>
-<tr><th>주소</th><td>(페이지 번호, 오프셋)</td><td>(세그먼트 번호, 오프셋), 한계(limit) 검사</td></tr>
+<tr><th>주소</th><td>(페이지 번호, 오프셋)</td><td>(세그먼트[Segment] 번호, 오프셋), 한계(limit) 검사</td></tr>
 <tr><th>보호 측면</th><td>페이지마다 읽기·쓰기·실행 비트</td><td>세그먼트가 의미 단위라 "코드는 실행만" 같은 보호를 붙이기 자연스럽다</td></tr>
 </tbody>
 </table>
@@ -712,7 +712,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <path d="M270 128 L380 128 L466 138" class="ln-thin" marker-end="url(#a19)"/>
 <text x="330" y="292" class="t-c t-s">buf 변수 자체(포인터 8바이트)는 스택, buf가 가리키는 64바이트는 힙</text>
 </svg>
-<figcaption><b>그림 12-19</b> 일반적인 x86 리눅스 프로세스의 배치. 초깃값 있는 전역 변수 total은 데이터, 초깃값 없는 hits는 BSS, 지역 변수 count는 스택, malloc(64)의 공간은 힙이다.</figcaption>
+<figcaption><b>그림 12-19</b> 일반적인 x86 리눅스 프로세스의 배치. 초깃값 있는 전역 변수 total은 데이터, 초깃값 없는 hits는 BSS(Block Started by Symbol), 지역 변수 count는 스택, malloc(64)의 공간은 힙이다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -748,7 +748,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <li>각 줄은 <code>시작-끝 주소, 권한, 파일 내 오프셋, 장치, inode, 경로</code>다(일부 줄 생략).</li>
 <li><code>/usr/bin/cat</code>의 <code>r-xp</code> 구간이 <strong>텍스트</strong>다. 읽기·실행만 되고 쓰기(<code>w</code>)가 없다. <code>rw-p</code> 구간이 데이터·BSS다.</li>
 <li><code>[heap]</code>은 실행 파일 바로 위 낮은 쪽 주소에, <code>[stack]</code>은 맨 위 높은 주소(<code>7ffc…</code>)에 있다. 그림 12-19의 배치 그대로다.</li>
-<li><code>rw-p</code>인 힙과 스택에는 <code>x</code>가 없다. 데이터 영역에서 코드를 실행하지 못하게 하는 보호(NX/DEP)다. 공유 라이브러리가 스택과 힙 사이에 적재되는 것도 보인다. 주소 값은 실행할 때마다 달라진다(ASLR).</li>
+<li><code>rw-p</code>인 힙과 스택에는 <code>x</code>가 없다. 데이터 영역에서 코드를 실행하지 못하게 하는 보호(NX/DEP, Data Execution Prevention)다. 공유 라이브러리가 스택과 힙 사이에 적재되는 것도 보인다. 주소 값은 실행할 때마다 달라진다(ASLR, Address Space Layout Randomization).</li>
 </ul>
 
 <pre><code>$ /usr/bin/time -v true 2&gt;&amp;1 | grep -i fault
@@ -760,7 +760,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
-<li><strong>페이징 = 고정 크기 = 내부 단편화</strong>, <strong>세그먼테이션 = 가변 크기 = 외부 단편화</strong>. 둘을 바꾼 보기가 단골이다.</li>
+<li><strong>페이징(Paging) = 고정 크기 = 내부 단편화</strong>, <strong>세그먼테이션(Segmentation) = 가변 크기 = 외부 단편화</strong>. 둘을 바꾼 보기가 단골이다.</li>
 <li>주소 변환에서 페이지 번호와 프레임 번호를 <strong>더하지 않는다</strong>. 바꿔 끼운다. 오프셋은 바뀌지 않는다.</li>
 <li>스택은 높은 → 낮은 주소로, 힙은 낮은 → 높은 주소로 자란다. 텍스트 영역은 쓰기 금지다.</li>
 <li>초깃값 없는 전역·정적 변수는 힙이 아니라 <strong>BSS</strong>, 초깃값 있는 것은 <strong>데이터</strong> 영역이다. 포인터 변수 자체와 그것이 가리키는 공간의 위치를 구분한다.</li>
@@ -771,7 +771,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <h2 id="s5">5. 보안 운영체제란</h2>
 
 <div class="motive"><strong>왜 등장했나 — 그리고 무엇이 남았나</strong>
-방화벽과 침입탐지시스템은 네트워크 경계를 지키고, 백신이나 접근통제 프로그램은 응용 계층에서 서버를 지킨다. 그런데 공격자가 서버의 취약점으로 관리자(root) 권한을 얻으면 사정이 달라진다. 일반 운영체제에서 root는 모든 접근 검사를 건너뛰므로, 응용 계층의 보안 제품을 끄고 로그를 지우고 백도어를 심을 수 있다. 보안 운영체제(Secure OS)는 이 문제를 풀기 위해 <strong>보안 기능을 커널에 통합</strong>했다. 식별·인증, 강제적 접근통제, 감사를 커널이 직접 수행하므로 <strong>root의 요청도 정책 검사를 받는다</strong>. 남은 문제는 그 커널 자체와 커널 아래(부트로더, 펌웨어)를 어떻게 믿느냐이며, 9~10절의 TPM과 보안 부팅이 이어서 답한다.
+방화벽(Firewall)과 침입탐지시스템(IDS, Intrusion Detection System)은 네트워크 경계를 지키고, 백신이나 접근통제 프로그램은 응용 계층에서 서버를 지킨다. 그런데 공격자가 서버의 취약점(Vulnerability)으로 관리자(root) 권한을 얻으면 사정이 달라진다. 일반 운영체제에서 root는 모든 접근 검사를 건너뛰므로, 응용 계층의 보안 제품을 끄고 로그를 지우고 백도어(Backdoor)를 심을 수 있다. 보안 운영체제(Secure OS)는 이 문제를 풀기 위해 <strong>보안 기능을 커널에 통합</strong>했다. 식별(Identification)·인증(Authentication), 강제적 접근통제(MAC, Mandatory Access Control), 감사를 커널이 직접 수행하므로 <strong>root의 요청도 정책 검사를 받는다</strong>. 남은 문제는 그 커널 자체와 커널 아래(부트로더[Bootloader], 펌웨어)를 어떻게 믿느냐이며, 9~10절의 TPM과 보안 부팅이 이어서 답한다.
 </div>
 
 <figure class="fig">
@@ -824,29 +824,29 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <table>
 <thead><tr><th>구분</th><th>일반 운영체제</th><th>보안 운영체제</th></tr></thead>
 <tbody>
-<tr><th>접근통제</th><td>주로 임의적 접근통제(DAC). 소유자가 권한을 정한다.</td><td>DAC에 더해 <strong>강제적 접근통제(MAC)</strong>, 역할 기반 접근통제(RBAC)를 커널이 집행</td></tr>
-<tr><th>관리자 권한</th><td>root(관리자)는 사실상 모든 검사를 통과</td><td>root도 정책의 통제를 받는다. 권한을 역할별로 나누어 최소 권한을 적용</td></tr>
+<tr><th>접근통제</th><td>주로 임의적 접근통제(DAC, Discretionary Access Control). 소유자가 권한을 정한다.</td><td>DAC에 더해 <strong>강제적 접근통제(MAC)</strong>, 역할 기반 접근통제(RBAC, Role-Based Access Control)를 커널이 집행</td></tr>
+<tr><th>관리자 권한</th><td>root(관리자)는 사실상 모든 검사를 통과</td><td>root도 정책의 통제를 받는다. 권한을 역할별로 나누어 최소 권한(Least Privilege)을 적용</td></tr>
 <tr><th>감사</th><td>로그는 관리자가 지울 수 있다</td><td>보안 관련 사건을 커널이 기록하고, 감사 기록 자체를 보호</td></tr>
 <tr><th>보안 기능의 위치</th><td>응용 프로그램이나 별도 제품에 흩어짐</td><td>커널(보안 커널)에 통합, 참조 모니터 개념을 구현</td></tr>
 </tbody>
 </table>
 
 <h3>평가 기준과의 관계</h3>
-<p>보안 운영체제의 기능은 미국 국방부의 신뢰 컴퓨터 시스템 평가 기준(TCSEC, 일명 오렌지북)이 등급별로 요구한 기능과 겹친다. 아래 표는 이 장에서 다루는 기능이 TCSEC에서 처음 요구되는 등급이다. 평가 제도 자체(TCSEC, ITSEC, CC)는 SECTION 29에서 다룬다.</p>
+<p>보안 운영체제의 기능은 미국 국방부의 신뢰 컴퓨터 시스템 평가 기준(TCSEC[Trusted Computer System Evaluation Criteria], 일명 오렌지북)이 등급별로 요구한 기능과 겹친다. 아래 표는 이 장에서 다루는 기능이 TCSEC에서 처음 요구되는 등급이다. 평가 제도 자체(TCSEC, ITSEC[Information Technology Security Evaluation Criteria], CC[Common Criteria])는 SECTION 29에서 다룬다.</p>
 <table>
 <thead><tr><th class="c">TCSEC 등급</th><th>이 장과 관련해 새로 요구되는 기능</th></tr></thead>
 <tbody>
 <tr><td class="c">C1</td><td>임의적 접근통제, 식별·인증</td></tr>
 <tr><td class="c">C2</td><td><strong>객체 재사용 방지</strong>, <strong>감사</strong>, 개별 사용자 단위의 책임추적</td></tr>
-<tr><td class="c">B1</td><td><strong>보안 레이블과 강제적 접근통제</strong></td></tr>
-<tr><td class="c">B2</td><td><strong>신뢰 경로</strong>, 은닉 저장 채널 분석, 구조화된 TCB</td></tr>
-<tr><td class="c">B3</td><td><strong>참조 모니터</strong>의 요건(변조 불가, 항상 호출, 분석할 수 있을 만큼 작음)을 만족하는 보안 영역</td></tr>
+<tr><td class="c">B1</td><td><strong>보안 레이블(Security Label)과 강제적 접근통제</strong></td></tr>
+<tr><td class="c">B2</td><td><strong>신뢰 경로</strong>, 은닉 저장 채널(Covert Storage Channel) 분석, 구조화된 TCB</td></tr>
+<tr><td class="c">B3</td><td><strong>참조 모니터</strong>의 요건(변조 불가, 항상 호출[Always Invoked], 분석할 수 있을 만큼 작음)을 만족하는 보안 영역</td></tr>
 <tr><td class="c">A1</td><td>B3와 기능은 같고, 설계를 정형 기법으로 검증</td></tr>
 </tbody>
 </table>
 
 <h4>실무: 보안 커널이 root를 막은 기록</h4>
-<p>리눅스의 SELinux는 커널에 들어간 강제적 접근통제 모듈로, 보안 운영체제의 개념을 범용 운영체제에 들여온 대표 사례다(레이블 구조는 SECTION 10). 웹 서버 프로세스가 root로 돌고 있어도 <code>/etc/shadow</code>를 읽으려 하면 다음과 같은 거부 기록이 남는다.</p>
+<p>리눅스의 SELinux(Security-Enhanced Linux)는 커널에 들어간 강제적 접근통제 모듈로, 보안 운영체제의 개념을 범용 운영체제에 들여온 대표 사례다(레이블 구조는 SECTION 10). 웹 서버 프로세스가 root로 돌고 있어도 <code>/etc/shadow</code>를 읽으려 하면 다음과 같은 거부 기록이 남는다.</p>
 <pre><code>type=AVC msg=audit(1733200000.123:845): avc:  denied  { read } for  pid=2817 comm="httpd"
   name="shadow" dev="sda2" ino=1311 scontext=system_u:system_r:httpd_t:s0
   tcontext=system_u:object_r:shadow_t:s0 tclass=file permissive=0</code></pre>
@@ -924,17 +924,17 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <table>
 <thead><tr><th>분리</th><th>방법</th><th>예</th></tr></thead>
 <tbody>
-<tr><th>물리적 분리(physical)</th><td>사용자나 보안 수준별로 <strong>별도의 장비</strong>를 쓴다.</td><td>기밀 문서 전용 프린터, 망 분리된 업무용 PC</td></tr>
+<tr><th>물리적 분리(physical)</th><td>사용자나 보안 수준별로 <strong>별도의 장비</strong>를 쓴다.</td><td>기밀 문서 전용 프린터, 망분리(Network Separation)된 업무용 PC</td></tr>
 <tr><th>시간적 분리(temporal)</th><td>보안 요구 수준이 다른 작업을 <strong>서로 다른 시간대</strong>에 실행한다.</td><td>야간에만 도는 기밀 일괄 작업</td></tr>
 <tr><th>논리적 분리(logical)</th><td>운영체제가 각 프로세스에 허용된 영역 밖으로의 접근을 통제해, 프로세스가 다른 프로세스의 존재를 의식하지 못하게 한다.</td><td>가상 메모리의 프로세스별 주소 공간, 가상 머신</td></tr>
-<tr><th>암호적 분리(cryptographic)</th><td>데이터와 연산을 <strong>다른 프로세스가 알아볼 수 없는 형태</strong>로 감춘다.</td><td>파일·디스크 암호화, 프로세스 간 암호화 통신</td></tr>
+<tr><th>암호적 분리(cryptographic)</th><td>데이터와 연산을 <strong>다른 프로세스가 알아볼 수 없는 형태</strong>로 감춘다.</td><td>파일·디스크 암호화(Encryption), 프로세스 간 암호화 통신</td></tr>
 </tbody>
 </table>
 
 <h3>메모리 보호 장치</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-논리적 분리는 결국 "이 프로세스는 이 주소 범위만 쓸 수 있다"를 하드웨어가 매 접근마다 검사하는 일이다. 가장 처음에는 운영체제와 사용자 프로그램 사이에 경계선(펜스) 하나만 두었다. 사용자 프로그램이 여럿이 되자 프로그램마다 시작과 크기를 정하는 기준·한계 레지스터가 나왔고, 이것이 세그먼테이션과 페이징으로 발전했다. 페이징에 오면 경계 검사가 페이지마다, 권한(읽기·쓰기·실행)까지 포함해 이루어진다.
+논리적 분리는 결국 "이 프로세스는 이 주소 범위만 쓸 수 있다"를 하드웨어가 매 접근마다 검사하는 일이다. 가장 처음에는 운영체제와 사용자 프로그램 사이에 경계선(펜스[Fence]) 하나만 두었다. 사용자 프로그램이 여럿이 되자 프로그램마다 시작과 크기를 정하는 기준·한계 레지스터가 나왔고, 이것이 세그먼테이션과 페이징으로 발전했다. 페이징에 오면 경계 검사가 페이지마다, 권한(읽기·쓰기·실행)까지 포함해 이루어진다.
 </div>
 
 <figure class="fig">
@@ -977,7 +977,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <h3>보호 링</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-사용자/커널의 두 단계만으로는 "커널만큼은 아니어도 사용자 프로그램보다는 믿을 만한 코드(장치 드라이버 등)"를 표현할 수 없다. 멀틱스(Multics)는 권한을 여러 겹의 동심원으로 나누는 보호 링(protection ring)을 도입했고, x86 CPU는 링 0~3의 네 단계를 하드웨어로 제공한다. 핵심은 "신뢰도가 낮은 코드일수록 바깥에 두고, 안으로 들어오는 문을 좁힌다"는 것이다. 실제로 리눅스와 윈도우 같은 범용 운영체제는 이식성과 단순함 때문에 <strong>링 0과 링 3만</strong> 쓴다. 가상화가 보편화되자 하이퍼바이저를 운영체제 커널보다 더 안쪽에 두기 위한 하드웨어 지원(11절)이 추가되었다.
+사용자/커널의 두 단계만으로는 "커널만큼은 아니어도 사용자 프로그램보다는 믿을 만한 코드(장치 드라이버 등)"를 표현할 수 없다. 멀틱스(Multics)는 권한을 여러 겹의 동심원으로 나누는 보호 링(protection ring)을 도입했고, x86 CPU는 링 0~3의 네 단계를 하드웨어로 제공한다. 핵심은 "신뢰도가 낮은 코드일수록 바깥에 두고, 안으로 들어오는 문을 좁힌다"는 것이다. 실제로 리눅스와 윈도우 같은 범용 운영체제는 이식성과 단순함 때문에 <strong>링 0과 링 3만</strong> 쓴다. 가상화가 보편화되자 하이퍼바이저(Hypervisor)를 운영체제 커널보다 더 안쪽에 두기 위한 하드웨어 지원(11절)이 추가되었다.
 </div>
 
 <figure class="fig">
@@ -1032,14 +1032,14 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <!-- ====================================================== 7 -->
 <h2 id="s7">7. 보안 운영체제의 주요 기능</h2>
 
-<p>보안 운영체제의 기능은 교재마다 묶는 방식이 조금씩 다르지만, 시험에 나오는 것은 다음 여섯 가지다: 식별·인증, 접근통제, 객체 재사용 방지, 완전한 조정, 신뢰 경로, 감사 및 감사 기록 축소. 이 밖에 보안 정책 관리, 침입 탐지, 메모리 보호 등을 더하는 교재도 있다. 여섯 기능이 사용자가 로그온해서 파일 하나를 읽고 나가는 동안 어디서 작동하는지 먼저 본다.</p>
+<p>보안 운영체제의 기능은 교재마다 묶는 방식이 조금씩 다르지만, 시험에 나오는 것은 다음 여섯 가지다: 식별·인증, 접근통제, 객체 재사용 방지, 완전한 중재, 신뢰 경로, 감사 및 감사 기록 축소(Audit Reduction). 이 밖에 보안 정책 관리, 침입 탐지, 메모리 보호 등을 더하는 교재도 있다. 여섯 기능이 사용자가 로그온해서 파일 하나를 읽고 나가는 동안 어디서 작동하는지 먼저 본다.</p>
 
 <figure class="fig">
 <svg viewBox="0 0 720 230" role="img" aria-labelledby="f27t" xmlns="http://www.w3.org/2000/svg"><title id="f27t">접근 한 번에서 여섯 가지 기능이 작동하는 위치</title><defs><marker id="a27" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a27d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
 <rect x="10" y="40" width="100" height="56" rx="6" class="bx-plain"/><text x="60" y="64" class="t-c t-b">사용자</text><text x="60" y="84" class="t-c t-s">로그온 시도</text>
 <rect x="140" y="40" width="120" height="56" rx="6" class="bx-proc"/><text x="200" y="64" class="t-c t-b">신뢰 경로</text><text x="200" y="84" class="t-c t-s">진짜 로그온 화면</text>
 <rect x="290" y="40" width="120" height="56" rx="6" class="bx-proc"/><text x="350" y="64" class="t-c t-b">식별 · 인증</text><text x="350" y="84" class="t-c t-s">누구인가</text>
-<rect x="440" y="40" width="130" height="56" rx="6" class="bx-proc"/><text x="505" y="60" class="t-c t-b">접근통제</text><text x="505" y="76" class="t-c t-s">+ 완전한 조정</text><text x="505" y="90" class="t-c t-s">모든 접근을 매번</text>
+<rect x="440" y="40" width="130" height="56" rx="6" class="bx-proc"/><text x="505" y="60" class="t-c t-b">접근통제</text><text x="505" y="76" class="t-c t-s">+ 완전한 중재</text><text x="505" y="90" class="t-c t-s">모든 접근을 매번</text>
 <rect x="600" y="40" width="110" height="56" rx="6" class="bx-plain"/><text x="655" y="64" class="t-c t-b">객체</text><text x="655" y="84" class="t-c t-s">파일 · 메모리</text>
 <path d="M110 68 L138 68" class="ln" marker-end="url(#a27)"/>
 <path d="M260 68 L288 68" class="ln" marker-end="url(#a27)"/>
@@ -1060,10 +1060,10 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <tbody>
 <tr><th>식별 및 인증<br>(identification &amp; authentication)</th><td>식별은 주체가 자신이 누구인지 밝히는 것, 인증은 그 주장이 맞는지 시스템이 확인하는 것. 사용자마다 고유한 식별자가 있어야 한다.</td><td>위장, 공용 계정으로 인한 책임 불명</td><td>고유 식별자</td></tr>
 <tr><th>접근통제<br>(access control)</th><td>DAC, MAC, RBAC 정책을 <strong>커널이</strong> 집행한다(모델은 SECTION 10).</td><td>권한 밖 접근, root 권한 남용</td><td>root도 통제</td></tr>
-<tr><th>객체 재사용 방지<br>(object reuse protection)</th><td>반납된 메모리·디스크 블록을 다른 주체에게 다시 할당하기 전에 남은 내용을 지운다.</td><td>잔여 정보(residual data) 노출</td><td>잔여 정보, 0으로 채움</td></tr>
-<tr><th>완전한 조정<br>(complete mediation)</th><td>주체가 객체에 접근하는 <strong>모든</strong> 요청을 빠짐없이, 매번 검사한다.</td><td>검사하지 않는 경로로의 우회, 회수된 권한의 계속 사용</td><td>우회 불가</td></tr>
-<tr><th>신뢰 경로<br>(trusted path)</th><td>사용자와 TCB(운영체제의 신뢰할 수 있는 부분)가 중간에 끼어든 프로그램 없이 직접 통신하는 통로를 보장한다.</td><td>가짜 로그온 화면(트로이 목마형 로그인 스푸핑)</td><td>Ctrl+Alt+Del(SAS)</td></tr>
-<tr><th>감사 및 감사 기록 축소<br>(audit &amp; audit log reduction)</th><td>보안 관련 사건을 기록해 책임을 추적하고, 방대한 기록에서 의미 있는 사건만 추려 분석하기 쉽게 한다. 감사 기록 자체도 보호한다.</td><td>책임 회피, 흔적 삭제</td><td>책임추적성</td></tr>
+<tr><th>객체 재사용 방지<br>(object reuse protection)</th><td>반납된 메모리·디스크 블록을 다른 주체에게 다시 할당하기 전에 남은 내용을 지운다.</td><td>잔류 정보(Data Remanence, 잔여 정보, residual data) 노출</td><td>잔류 정보, 0으로 채움</td></tr>
+<tr><th>완전한 중재<br>(complete mediation)</th><td>주체가 객체에 접근하는 <strong>모든</strong> 요청을 빠짐없이, 매번 검사한다.</td><td>검사하지 않는 경로로의 우회, 회수된 권한의 계속 사용</td><td>우회 불가</td></tr>
+<tr><th>신뢰 경로<br>(trusted path)</th><td>사용자와 TCB(운영체제의 신뢰할 수 있는 부분)가 중간에 끼어든 프로그램 없이 직접 통신하는 통로를 보장한다.</td><td>가짜 로그온 화면(트로이 목마[Trojan Horse]형 로그인 스푸핑[Login Spoofing])</td><td>Ctrl+Alt+Del(SAS, Secure Attention Sequence)</td></tr>
+<tr><th>감사 및 감사 기록 축소<br>(audit &amp; audit log reduction)</th><td>보안 관련 사건을 기록해 책임을 추적하고, 방대한 기록에서 의미 있는 사건만 추려 분석하기 쉽게 한다. 감사 기록 자체도 보호한다.</td><td>책임 회피, 흔적 삭제</td><td>책임추적성(Accountability)</td></tr>
 </tbody></table></div>
 
 <h3>객체 재사용 방지</h3>
@@ -1100,14 +1100,14 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <li>디스크의 "삭제"는 디렉터리 항목과 할당 표시만 지우므로 포렌식 도구로 복구된다. 매체를 폐기·재사용할 때 덮어쓰기나 암호 삭제(키 폐기)를 하는 것도 같은 원리다.</li>
 </ul>
 
-<h3>완전한 조정</h3>
+<h3>완전한 중재</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-접근 검사에는 비용이 든다. 그래서 "처음 한 번 허가했으면 그다음부터는 검사를 생략하자"는 유혹이 생긴다. 그러면 두 가지 구멍이 생긴다. 권한을 회수한 뒤에도 이미 허가받은 주체는 계속 접근하고, 검사하지 않는 경로가 하나라도 있으면 공격자는 그 길로 돌아간다. 살처(Saltzer)와 슈뢰더(Schroeder)가 보안 설계 원칙으로 정리한 완전한 조정은 <strong>모든 접근을, 매번</strong> 검사하라는 요구이며, 참조 모니터의 완전성 조건과 같은 말이다.
+접근 검사에는 비용이 든다. 그래서 "처음 한 번 허가했으면 그다음부터는 검사를 생략하자"는 유혹이 생긴다. 그러면 두 가지 구멍이 생긴다. 권한을 회수한 뒤에도 이미 허가받은 주체는 계속 접근하고, 검사하지 않는 경로가 하나라도 있으면 공격자는 그 길로 돌아간다. 살처(Saltzer)와 슈뢰더(Schroeder)가 보안 설계 원칙으로 정리한 완전한 중재은 <strong>모든 접근을, 매번</strong> 검사하라는 요구이며, 참조 모니터의 완전성(Completeness) 조건과 같은 말이다.
 </div>
 
 <figure class="fig">
-<svg viewBox="0 0 720 280" role="img" aria-labelledby="f29t" xmlns="http://www.w3.org/2000/svg"><title id="f29t">검사 생략과 완전한 조정의 비교</title><defs><marker id="a29" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a29b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<svg viewBox="0 0 720 280" role="img" aria-labelledby="f29t" xmlns="http://www.w3.org/2000/svg"><title id="f29t">검사 생략과 완전한 중재의 비교</title><defs><marker id="a29" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a29b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
 <text x="20" y="24" class="t-b">시간 흐름</text>
 <path d="M120 36 L700 36" class="ln-thin" marker-end="url(#a29)"/>
 <text x="180" y="30" class="t-c t-s">t1 첫 접근</text><text x="360" y="30" class="t-c t-s">t2 관리자가 권한 회수</text><text x="560" y="30" class="t-c t-s">t3 다시 접근</text>
@@ -1116,7 +1116,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <rect x="120" y="60" width="120" height="44" rx="6" class="bx-proc"/><text x="180" y="80" class="t-c t-sk">검사 → 허용</text><text x="180" y="96" class="t-c t-s">결과를 기억</text>
 <rect x="480" y="60" width="160" height="44" rx="6" class="bx-cipher"/><text x="560" y="80" class="t-c t-sk">검사 생략 → 허용</text><text x="560" y="96" class="t-c t-sb">회수된 권한으로 접근</text>
 <path d="M240 82 L478 82" class="ln-bad-dash" marker-end="url(#a29b)"/>
-<text x="20" y="160" class="t-sk">완전한 조정</text>
+<text x="20" y="160" class="t-sk">완전한 중재</text>
 <rect x="120" y="140" width="120" height="44" rx="6" class="bx-proc"/><text x="180" y="160" class="t-c t-sk">검사 → 허용</text><text x="180" y="176" class="t-c t-s">현재 권한 기준</text>
 <rect x="480" y="140" width="160" height="44" rx="6" class="bx-proc"/><text x="560" y="160" class="t-c t-sk">다시 검사 → 거부</text><text x="560" y="176" class="t-c t-s">회수가 즉시 반영</text>
 <path d="M240 162 L478 162" class="ln" marker-end="url(#a29)"/>
@@ -1124,7 +1124,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <text x="380" y="232" class="t-c t-sk">우회 경로도 같은 문제: 파일 시스템은 검사하는데 원시 디스크 장치(/dev/sda)는</text>
 <text x="380" y="250" class="t-c t-sk">검사하지 않는다면, 장치를 직접 읽어 모든 파일을 볼 수 있다</text>
 </svg>
-<figcaption><b>그림 12-29</b> 완전한 조정. 위는 첫 검사 결과를 재사용하다 회수된 권한이 계속 통하는 경우, 아래는 매번 현재 권한으로 다시 검사하는 경우다.</figcaption>
+<figcaption><b>그림 12-29</b> 완전한 중재. 위는 첫 검사 결과를 재사용하다 회수된 권한이 계속 통하는 경우, 아래는 매번 현재 권한으로 다시 검사하는 경우다.</figcaption>
 </figure>
 
 <p>현실의 운영체제도 이 원칙을 완벽히 지키지는 못한다. 전통적인 유닉스 권한 검사는 파일을 <code>open</code>할 때 한 번 하고, 이미 열린 파일 디스크립터로 하는 <code>read</code>와 <code>write</code>에는 다시 권한 비트를 보지 않는다. 그래서 파일을 연 뒤에 <code>chmod</code>로 권한을 빼도 열린 디스크립터로는 계속 읽힌다. 보안 운영체제는 이런 틈을 줄이는 방향으로 설계하며, 원시 장치 파일처럼 검사를 우회할 수 있는 경로는 관리 권한으로만 열리게 막는다.</p>
@@ -1205,8 +1205,8 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
-<li>가짜 로그온 화면을 막는 것 = <strong>신뢰 경로</strong>. 반납된 자원의 잔여 정보를 지우는 것 = <strong>객체 재사용 방지</strong>. 모든 접근을 매번 검사 = <strong>완전한 조정</strong>. 방대한 로그에서 의미 있는 것만 추림 = <strong>감사 기록 축소</strong>.</li>
-<li>완전한 조정은 "한 번 허가하면 이후 검사를 생략해 성능을 높인다"가 <strong>아니다</strong>. 정반대다.</li>
+<li>가짜 로그온 화면을 막는 것 = <strong>신뢰 경로</strong>. 반납된 자원의 잔류 정보를 지우는 것 = <strong>객체 재사용 방지</strong>. 모든 접근을 매번 검사 = <strong>완전한 중재</strong>. 방대한 로그에서 의미 있는 것만 추림 = <strong>감사 기록 축소</strong>.</li>
+<li>완전한 중재은 "한 번 허가하면 이후 검사를 생략해 성능을 높인다"가 <strong>아니다</strong>. 정반대다.</li>
 <li>보안 운영체제의 커널은 DAC만이 아니라 MAC, RBAC도 집행한다. "MAC은 응용 프로그램이 각자 구현한다"는 틀린 보기다.</li>
 <li>식별(누구라고 주장)과 인증(그 주장을 확인)은 다른 단계다.</li>
 </ul>
@@ -1305,14 +1305,14 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <text x="597" y="234" class="t-c t-sk">확인할 수 없다</text>
 <text x="597" y="256" class="t-c t-s">대응: TCB 최소화</text>
 </svg>
-<figcaption><b>그림 12-34</b> 세 조건과 각각이 깨지는 모습. 격리성은 "매수할 수 없다", 완전성은 "피해 갈 길이 없다", 검증 가능성은 "제대로 일하는지 확인할 수 있다"로 바꿔 읽는다.</figcaption>
+<figcaption><b>그림 12-34</b> 세 조건과 각각이 깨지는 모습. 격리성(Isolation)은 "매수할 수 없다", 완전성은 "피해 갈 길이 없다", 검증 가능성(Verifiability)은 "제대로 일하는지 확인할 수 있다"로 바꿔 읽는다.</figcaption>
 </figure>
 
 <table>
 <thead><tr><th>조건</th><th>뜻</th><th>다른 표현</th><th>연결되는 개념</th></tr></thead>
 <tbody>
-<tr><th>격리성(Isolation)</th><td>참조 모니터는 부정한 변경이나 조작으로부터 보호되어야 한다.</td><td>변조 방지(tamperproof), 부정 조작 불가</td><td>보호 링, 커널 메모리 보호</td></tr>
-<tr><th>완전성(Completeness)</th><td>우회할 수 없어야 하며 모든 접근에서 반드시 호출되어야 한다.</td><td>우회 불가, 항상 호출(always invoked)</td><td>완전한 조정</td></tr>
+<tr><th>격리성(Isolation)</th><td>참조 모니터는 부정한 변경이나 조작으로부터 보호되어야 한다.</td><td>변조 방지(Tamper Resistance, tamperproof), 부정 조작 불가</td><td>보호 링, 커널 메모리 보호</td></tr>
+<tr><th>완전성(Completeness)</th><td>우회할 수 없어야 하며 모든 접근에서 반드시 호출되어야 한다.</td><td>우회 불가, 항상 호출(always invoked)</td><td>완전한 중재</td></tr>
 <tr><th>검증 가능성(Verifiability)</th><td>올바르게 동작하는지 분석하고 시험할 수 있을 만큼 작고 단순해야 한다.</td><td>검증 가능(verifiable), 분석 가능한 크기</td><td>TCB 최소화</td></tr>
 </tbody>
 </table>
@@ -1352,7 +1352,7 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <div class="trap"><strong>시험 함정</strong>
 <ul>
 <li><strong>참조 모니터 = 개념, 보안 커널 = 구현, TCB = 전체</strong>. 주어를 바꿔 놓은 보기가 가장 흔하다. "참조 모니터를 구현한 것이 TCB다"는 틀린 문장이다.</li>
-<li>세 조건은 <strong>격리성, 완전성, 검증 가능성</strong>이다. 기밀성, 무결성, 가용성 같은 다른 3요소를 섞어 놓는다. 완전성(Completeness)은 무결성(Integrity)이 아니다.</li>
+<li>세 조건은 <strong>격리성, 완전성, 검증 가능성</strong>이다. 기밀성(Confidentiality), 무결성(Integrity), 가용성 같은 다른 3요소를 섞어 놓는다. 완전성(Completeness)은 무결성(Integrity)이 아니다.</li>
 <li>TCB는 <strong>작을수록</strong> 좋다. "TCB에 많은 응용을 넣을수록 안전하다"는 틀린 보기다.</li>
 <li>보안 경계는 TCB의 안과 밖을 나누는 가상의 선이지 접근을 판정하는 주체가 아니다.</li>
 </ul>
@@ -1362,7 +1362,7 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <h2 id="s9">9. TPM과 신뢰 컴퓨팅</h2>
 
 <div class="motive"><strong>왜 등장했나 — 그리고 무엇이 남았나</strong>
-보안 커널은 모든 접근을 검사하지만, 커널보다 먼저 실행되는 코드(펌웨어, 부트로더)가 변조되면 커널은 이미 오염된 환경 위에서 뜬다. 부트킷과 루트킷이 노리는 곳이 바로 여기다. 소프트웨어는 "나는 변조되지 않았다"를 스스로 증명할 수 없다. 변조된 소프트웨어도 같은 말을 할 수 있기 때문이다. 그래서 TCG(Trusted Computing Group)는 메인보드에 붙는 작은 보안 칩, <strong>TPM(Trusted Platform Module)</strong>을 표준화해 <strong>신뢰의 기반(Root of Trust)</strong>으로 삼았다. TPM은 키를 칩 밖으로 내보내지 않고, 부팅 과정의 측정값을 되돌릴 수 없게 쌓아 둔다. 남은 문제는 측정만으로는 실행을 막지 못한다는 점이며, 이는 10절의 보안 부팅이 맡는다.
+보안 커널은 모든 접근을 검사하지만, 커널보다 먼저 실행되는 코드(펌웨어, 부트로더)가 변조되면 커널은 이미 오염된 환경 위에서 뜬다. 부트킷(Bootkit)과 루트킷(Rootkit)이 노리는 곳이 바로 여기다. 소프트웨어는 "나는 변조되지 않았다"를 스스로 증명할 수 없다. 변조된 소프트웨어도 같은 말을 할 수 있기 때문이다. 그래서 TCG(Trusted Computing Group)는 메인보드에 붙는 작은 보안 칩, <strong>TPM(Trusted Platform Module)</strong>을 표준화해 <strong>신뢰의 기반(Root of Trust)</strong>으로 삼았다. TPM은 키를 칩 밖으로 내보내지 않고, 부팅 과정의 측정값을 되돌릴 수 없게 쌓아 둔다. 남은 문제는 측정만으로는 실행을 막지 못한다는 점이며, 이는 10절의 보안 부팅이 맡는다.
 </div>
 
 <figure class="fig">
@@ -1402,12 +1402,12 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <table>
 <thead><tr><th>TPM의 기능</th><th>내용</th></tr></thead>
 <tbody>
-<tr><th>키 생성 · 보관</th><td>키 쌍을 칩 안에서 만들고, 개인키는 칩 밖으로 평문으로 나가지 않는다. 바깥에 둘 때는 SRK 계열 키로 감싼(wrap) 형태로만 둔다.</td></tr>
+<tr><th>키 생성 · 보관</th><td>키 쌍(Key Pair)을 칩 안에서 만들고, 개인키(Private Key)는 칩 밖으로 평문(Plaintext)으로 나가지 않는다. 바깥에 둘 때는 SRK 계열 키로 감싼(wrap) 형태로만 둔다.</td></tr>
 <tr><th>난수 생성</th><td>하드웨어 난수 생성기로 키 재료를 만든다.</td></tr>
-<tr><th>무결성 측정 · 보고</th><td>부팅 구성 요소의 해시를 PCR에 누적 기록한다(측정 부팅).</td></tr>
+<tr><th>무결성 측정 · 보고</th><td>부팅 구성 요소의 해시를 PCR(Platform Configuration Register)에 누적 기록한다(측정 부팅).</td></tr>
 <tr><th>봉인(Sealing)</th><td>데이터(주로 키)를 특정 TPM과 특정 PCR 값에 묶어 암호화한다. 플랫폼 상태가 봉인할 때와 같을 때만 그 TPM이 풀어 준다.</td></tr>
 <tr><th>원격 증명(Remote Attestation)</th><td>현재 PCR 값에 AIK로 서명해 외부 검증자에게 플랫폼 상태를 증명한다.</td></tr>
-<tr><th>바인딩(Binding)</th><td>TPM의 키로 데이터를 암호화해 그 TPM에서만 복호화되게 한다. 봉인과 달리 PCR 상태 조건이 없다.</td></tr>
+<tr><th>바인딩(Binding)</th><td>TPM의 키로 데이터를 암호화해 그 TPM에서만 복호화(Decryption)되게 한다. 봉인과 달리 PCR 상태 조건이 없다.</td></tr>
 </tbody>
 </table>
 
@@ -1444,7 +1444,7 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <ul>
 <li>PCR(Platform Configuration Register)에는 값을 <strong>직접 써넣는 명령이 없다</strong>. 유일한 갱신 방법이 확장이다. 초기화는 플랫폼을 다시 시작할 때 일어난다.</li>
 <li>해시의 일방향성 때문에, 변조된 측정값이 한 번 섞이면 뒤에서 어떤 값을 더 확장해도 정상 최종값을 만들어 낼 수 없다. 뒤 단계(커널)가 같아도 최종값이 달라지는 것이 그 증거다.</li>
-<li>TPM 1.2는 SHA-1만 썼고, TPM 2.0은 SHA-256 등 여러 해시 알고리즘을 지원해 알고리즘별 PCR 뱅크를 둔다(<code>tpm2_pcrread</code> 출력의 <code>sha256:</code>이 그 뱅크다).</li>
+<li>TPM 1.2는 SHA-1(Secure Hash Algorithm 1)만 썼고, TPM 2.0은 SHA-256 등 여러 해시 알고리즘을 지원해 알고리즘별 PCR 뱅크를 둔다(<code>tpm2_pcrread</code> 출력의 <code>sha256:</code>이 그 뱅크다).</li>
 </ul>
 
 <h3>신뢰 사슬: 측정한 뒤에 실행한다</h3>
@@ -1523,7 +1523,7 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <text x="500" y="296" class="t-s">⑧ 기준값(정상 목록)과 비교</text>
 <text x="230" y="270" class="t-c t-sk">결과에 따라 접속 허용, 격리 등</text>
 </svg>
-<figcaption><b>그림 12-41</b> 원격 증명(Remote Attestation). 플랫폼의 상태를 외부 검증자가 판단한다. 논스는 예전에 받은 정상 Quote를 다시 보내는 재전송 공격을 막고, AIK 서명은 그 값이 진짜 TPM에서 나왔음을 보증한다.</figcaption>
+<figcaption><b>그림 12-41</b> 원격 증명(Remote Attestation). 플랫폼의 상태를 외부 검증자가 판단한다. 논스(Nonce)는 예전에 받은 정상 Quote를 다시 보내는 재전송 공격(Replay Attack)을 막고, AIK 서명은 그 값이 진짜 TPM에서 나왔음을 보증한다.</figcaption>
 </figure>
 
 <table>
@@ -1533,7 +1533,7 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <tr><th>판단 주체</th><td>로컬의 TPM</td><td>외부 검증자</td></tr>
 <tr><th>쓰는 키</th><td>SRK 계열 저장 키</td><td>AIK(AK)</td></tr>
 <tr><th>근거</th><td colspan="2">측정 부팅으로 쌓인 <strong>PCR 값</strong> (공통)</td></tr>
-<tr><th>예</th><td>BitLocker의 TPM 보호기, 리눅스 LUKS의 TPM 등록</td><td>네트워크 접근 제어에서 단말 무결성 확인</td></tr>
+<tr><th>예</th><td>BitLocker의 TPM 보호기, 리눅스 LUKS의 TPM 등록</td><td>네트워크 접근통제에서 단말 무결성 확인</td></tr>
 </tbody>
 </table>
 
@@ -1573,7 +1573,7 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <h3>보안 부팅</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-측정 부팅은 무엇이 실행되었는지 기록할 뿐 실행 자체를 막지는 않는다. 부트킷은 운영체제보다 먼저 실행되어 그 뒤에 뜨는 백신과 보안 커널을 속인다. 그래서 UEFI 펌웨어에 "서명이 맞지 않는 부팅 코드는 아예 실행하지 않는다"는 기능을 넣었다. 이것이 보안 부팅(Secure Boot)이다. 펌웨어는 허용 서명 목록 <strong>db</strong>와 금지 서명 목록 <strong>dbx</strong>를 보관하며, 목록 자체는 KEK와 PK(Platform Key)로 보호된다. 남은 문제는 서명된 정상 코드의 취약점까지는 막지 못한다는 점이며, 이 때문에 취약한 버전을 dbx에 등록해 폐기한다.
+측정 부팅은 무엇이 실행되었는지 기록할 뿐 실행 자체를 막지는 않는다. 부트킷은 운영체제보다 먼저 실행되어 그 뒤에 뜨는 백신과 보안 커널을 속인다. 그래서 UEFI(Unified Extensible Firmware Interface) 펌웨어에 "서명이 맞지 않는 부팅 코드는 아예 실행하지 않는다"는 기능을 넣었다. 이것이 보안 부팅(Secure Boot)이다. 펌웨어는 허용 서명 목록 <strong>db</strong>와 금지 서명 목록 <strong>dbx</strong>를 보관하며, 목록 자체는 KEK(Key Encryption Key)와 PK(Platform Key)로 보호된다. 남은 문제는 서명된 정상 코드의 취약점까지는 막지 못한다는 점이며, 이 때문에 취약한 버전을 dbx에 등록해 폐기한다.
 </div>
 
 <figure class="fig">
@@ -1594,7 +1594,7 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <text x="360" y="240" class="t-c t-s">PK → KEK → db · dbx</text>
 <text x="360" y="258" class="t-c t-s">(목록 변경은 상위 키의 서명 필요)</text>
 </svg>
-<figcaption><b>그림 12-42</b> 보안 부팅의 판정. 전자서명 검증이 수단이고 TPM은 필요 없다. 리눅스 배포판은 흔히 마이크로소프트 UEFI CA로 서명된 <code>shim</code>을 먼저 띄우고, shim이 다음 단계(GRUB, 커널)를 검증한다.</figcaption>
+<figcaption><b>그림 12-42</b> 보안 부팅의 판정. 전자서명(Digital Signature) 검증이 수단이고 TPM은 필요 없다. 리눅스 배포판은 흔히 마이크로소프트 UEFI CA(Certification Authority)로 서명된 <code>shim</code>을 먼저 띄우고, shim이 다음 단계(GRUB, 커널)를 검증한다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -1700,7 +1700,7 @@ $ sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 /dev/nvme0n1p3</code
 <h2 id="s11">11. 가상화 보안</h2>
 
 <div class="motive"><strong>왜 등장했나 — 그리고 무엇이 남았나</strong>
-서버 한 대에 서비스 하나를 올리면 자원 대부분이 논다. 가상화는 하이퍼바이저(hypervisor, 가상 머신 모니터 VMM)가 하드웨어를 여러 가상 머신(VM)으로 나누어 각 게스트 운영체제가 자기 기계를 혼자 쓰는 것처럼 느끼게 한다. 보안의 눈으로 보면 이것은 <strong>논리적 분리</strong>를 운영체제 한 단계 아래로 내린 것이고, 하이퍼바이저는 게스트의 모든 자원 접근을 중재하는 참조 모니터의 자리에 선다. 그래서 하이퍼바이저는 작아야 하고(검증 가능성), 변조되지 않아야 하며(격리성), 게스트가 우회할 수 없어야 한다(완전성). 그 격리가 깨지는 것이 가상 머신 탈출이다.
+서버 한 대에 서비스 하나를 올리면 자원 대부분이 논다. 가상화는 하이퍼바이저(hypervisor, 가상 머신 모니터 VMM)가 하드웨어를 여러 가상 머신(VM)으로 나누어 각 게스트 운영체제가 자기 기계를 혼자 쓰는 것처럼 느끼게 한다. 보안의 눈으로 보면 이것은 <strong>논리적 분리</strong>를 운영체제 한 단계 아래로 내린 것이고, 하이퍼바이저는 게스트의 모든 자원 접근을 중재하는 참조 모니터의 자리에 선다. 그래서 하이퍼바이저는 작아야 하고(검증 가능성), 변조되지 않아야 하며(격리성), 게스트가 우회할 수 없어야 한다(완전성). 그 격리가 깨지는 것이 가상 머신 탈출(VM Escape)이다.
 </div>
 
 <figure class="fig">
@@ -1798,7 +1798,7 @@ $ sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 /dev/nvme0n1p3</code
 <tr><th>VM 스프롤</th><td>VM 생성 승인 절차, 자산 목록 관리, 쓰지 않는 VM의 정리와 휴면 VM 패치.</td></tr>
 <tr><th>라이브 마이그레이션 도청</th><td>마이그레이션 트래픽 암호화, 전용 네트워크 사용.</td></tr>
 <tr><th>자원 고갈</th><td>VM별 CPU·메모리·입출력 할당량과 상한 설정.</td></tr>
-<tr><th>VM 사이 트래픽</th><td>가상 방화벽, 가상 스위치 수준의 모니터링과 분리(VLAN 등).</td></tr>
+<tr><th>VM 사이 트래픽</th><td>가상 방화벽, 가상 스위치(Switch) 수준의 모니터링과 분리(VLAN[Virtual LAN] 등).</td></tr>
 <tr><th>이미지 · 스냅샷 유출</th><td>이미지 저장소 접근통제와 암호화, 스냅샷 보관 기간 관리.</td></tr>
 </tbody></table></div>
 
@@ -1868,13 +1868,13 @@ kvm</code></pre>
 <li><strong>분리</strong>: 물리적(별도 장비) → 시간적(다른 시간대) → 논리적(운영체제의 영역 통제) → 암호적(알아볼 수 없게). 이 순서로 구현 복잡도 증가, 앞의 셋은 보안 수준 감소.</li>
 <li><strong>메모리 보호</strong>: 펜스 → 기준·한계 레지스터 → 태그 구조 → 세그먼테이션 → 페이징.</li>
 <li><strong>보호 링</strong>: 링 0(커널)이 최고 권한, 바깥→안은 관문으로만. 범용 OS는 링 0과 3만.</li>
-<li><strong>기능 여섯</strong>: 식별·인증 / 접근통제(DAC·MAC·RBAC를 커널이) / 객체 재사용 방지(재할당 전 삭제) / 완전한 조정(모든 접근을 매번) / 신뢰 경로(Ctrl+Alt+Del, SAS) / 감사·감사 기록 축소(책임추적성).</li>
+<li><strong>기능 여섯</strong>: 식별·인증 / 접근통제(DAC·MAC·RBAC를 커널이) / 객체 재사용 방지(재할당 전 삭제) / 완전한 중재(모든 접근을 매번) / 신뢰 경로(Ctrl+Alt+Del, SAS) / 감사·감사 기록 축소(책임추적성).</li>
 <li><strong>참조 모니터</strong>(개념) ⊂ <strong>보안 커널</strong>(구현) ⊂ <strong>TCB</strong>(보호 메커니즘 전체). 보안 경계 = TCB의 안과 밖. 조건 셋: <strong>격리성</strong>(변조 방지)·<strong>완전성</strong>(우회 불가, 항상 호출)·<strong>검증 가능성</strong>(작고 단순). TCB는 작을수록 좋다.</li>
 <li><strong>TPM</strong>: TCG 표준 하드웨어 신뢰 기반. EK(신원, 개인키 반출 불가), SRK(저장 루트), AIK(증명 서명). PCR은 <strong>확장만</strong>: 새 PCR = Hash(기존 ‖ 측정값). 신뢰 사슬은 CRTM에서 시작해 "측정 후 실행".</li>
-<li><strong>봉인</strong> = PCR이 같을 때만 그 TPM이 해제(로컬), <strong>원격 증명</strong> = PCR에 AIK 서명해 외부 검증자에게 제출(논스로 재전송 방지).</li>
+<li><strong>봉인</strong> = PCR이 같을 때만 그 TPM이 해제(로컬), <strong>원격 증명</strong> = PCR에 AIK 서명해 외부 검증자에게 제출(논스로 재전송 방지[Anti-Replay]).</li>
 <li><strong>보안 부팅</strong> = UEFI가 서명 검증·차단(db·dbx, TPM 불필요). <strong>측정 부팅</strong> = 해시를 PCR에 기록(TPM 필요). PCR 0 펌웨어, 4 부트 매니저, 7 보안 부팅 정책.</li>
 <li><strong>BitLocker</strong>: 볼륨 ← FVEK ← VMK ← 보호기(TPM, TPM+PIN, 복구 암호 48자리). 디스크만 옮기면 못 풀고, 부팅 변조 시 복구 키 요구. TPM + PIN이 더 안전.</li>
-<li><strong>가상화</strong>: Type 1(하드웨어 위, ESXi·Xen·Hyper-V) / Type 2(호스트 OS 위, VirtualBox·Workstation). VM 탈출 = 게스트가 격리를 벗어나 하이퍼바이저·다른 VM 접근 → 패치, 공유 기능 제거, 보안 수준별 호스트 분리, 관리망 분리. 그 밖에 스프롤, 마이그레이션 도청, 자원 고갈. 컨테이너는 호스트 커널을 공유한다.</li>
+<li><strong>가상화</strong>: Type 1(하드웨어 위, ESXi·Xen·Hyper-V) / Type 2(호스트 OS 위, VirtualBox·Workstation). VM 탈출 = 게스트가 격리를 벗어나 하이퍼바이저·다른 VM 접근 → 패치, 공유 기능 제거, 보안 수준별 호스트 분리, 관리망분리. 그 밖에 스프롤, 마이그레이션 도청, 자원 고갈. 컨테이너는 호스트 커널을 공유한다.</li>
 </ul>
 </div>
 

@@ -9,7 +9,7 @@
 <body class="summary">
 <p class="book-head">1권 요약본 · PART 04 시스템 보안 · SECTION 14</p>
 <h1>윈도우 서버 보안</h1>
-<p class="lead">필기는 구성 요소의 이름과 역할, 실기는 SID·공유·로그·정책 값을 읽고 판정하는 문제로 나온다. 숫자(RID, 이벤트 ID, 기준값)를 먼저 외운다.</p>
+<p class="lead">필기는 구성 요소의 이름과 역할, 실기는 SID(Security Identifier)·공유·로그·정책 값을 읽고 판정하는 문제로 나온다. 숫자(RID[Relative Identifier], 이벤트 ID, 기준값)를 먼저 외운다.</p>
 
 <h2>1. 한 장 지도</h2>
 <figure class="fig">
@@ -69,15 +69,15 @@
 <rect class="bx" x="10" y="162" width="700" height="28" rx="6"/>
 <text class="t-c" x="360" y="181">하드웨어</text>
 </svg>
-<figcaption><b>그림 2</b> 아래에서 위로 하드웨어 → HAL → 마이크로커널 → 관리자 모듈 → 사용자 모드.</figcaption>
+<figcaption><b>그림 2</b> 아래에서 위로 하드웨어 → HAL → 마이크로커널 → 관리자 모듈 → 사용자 모드(User Mode).</figcaption>
 </figure>
 
 <div class="tbl-wrap"><table>
 <thead><tr><th>구분</th><th>FAT32</th><th>NTFS</th></tr></thead>
 <tbody>
-<tr><th>보안</th><td>파일별 권한·감사 <b>없음</b></td><td>ACL, 감사, EFS 암호화</td></tr>
-<tr><th>구조·복구</th><td>파일 할당 테이블, 단순</td><td>MFT, 저널링으로 복구</td></tr>
-<tr><th>기타</th><td>한 파일 4GB 미만</td><td>압축, 디스크 할당량, ADS(대체 데이터 스트림)</td></tr>
+<tr><th>보안</th><td>파일별 권한·감사 <b>없음</b></td><td>ACL(Access Control List), 감사(Audit), EFS(Encrypting File System) 암호화(Encryption)</td></tr>
+<tr><th>구조·복구</th><td>파일 할당 테이블, 단순</td><td>MFT(Master File Table), 저널링으로 복구</td></tr>
+<tr><th>기타</th><td>한 파일 4GB 미만</td><td>압축, 디스크 할당량, ADS(Alternate Data Stream, 대체 데이터 스트림)</td></tr>
 </tbody>
 </table></div>
 
@@ -86,7 +86,7 @@
 <li><b>누적</b>: 개인 + 소속 그룹의 허용을 더한다</li>
 <li><b>거부 우선</b>: 허용과 거부가 겹치면 거부</li>
 <li><b>파일 우선</b>: 파일 권한 &gt; 폴더 권한</li>
-<li><b>공유 + NTFS</b>: 더 제한적인 쪽 (로컬 접근은 NTFS만)</li>
+<li><b>공유 + NTFS(New Technology File System)</b>: 더 제한적인 쪽 (로컬 접근은 NTFS만)</li>
 </ul></div>
 <div class="card"><h4>복사 · 이동</h4><ul>
 <li>같은 볼륨 안 <b>이동</b>만 원래 권한 <b>유지</b></li>
@@ -94,8 +94,8 @@
 <li>FAT32로 가면 권한·EFS·ADS 모두 사라짐</li>
 </ul></div>
 <div class="card"><h4>EFS 대 BitLocker</h4><ul>
-<li>EFS: 파일·폴더 단위, 사용자 인증서(공개키)로 파일 키 보호</li>
-<li>BitLocker: 볼륨 단위, TPM 연계, 디스크 도난 대비</li>
+<li>EFS: 파일·폴더 단위, 사용자 인증서(공개키[Public Key])로 파일 키 보호</li>
+<li>BitLocker: 볼륨 단위, TPM(Trusted Platform Module) 연계, 디스크 도난 대비</li>
 </ul></div>
 <div class="card"><h4>ADS</h4><ul>
 <li>생성: <code>echo x&gt; a.txt:hide.txt</code></li>
@@ -140,21 +140,21 @@
 <rect class="bx-cipher" x="580" y="128" width="130" height="58" rx="6"/><text class="t-c t-b" x="645" y="151">SRM</text><text class="t-c t-s" x="645" y="172">토큰 ↔ 객체 ACL</text>
 <path class="ln" d="M530,157H578" marker-end="url(#m3)"/>
 </svg>
-<figcaption><b>그림 4</b> LSA가 판정하고, SAM이 보관하고, SRM이 접근할 때마다 검사한다. 감사 메시지는 SRM이 만들고 LSA가 기록한다.</figcaption>
+<figcaption><b>그림 4</b> LSA(Local Security Authority)가 판정하고, SAM(Security Account Manager)이 보관하고, SRM이 접근할 때마다 검사한다. 감사 메시지는 SRM이 만들고 LSA가 기록한다.</figcaption>
 </figure>
 
 <div class="tbl-wrap"><table>
 <thead><tr><th>방식</th><th>핵심</th><th>약점·메모</th></tr></thead>
 <tbody>
-<tr><th>LM</th><td>최대 14자, 대문자 변환, 7자씩 둘로 나눠 DES</td><td>솔트 없음, 7자 문제 두 개로 쪼개짐. 사용 금지</td></tr>
-<tr><th>NTLM</th><td>시도-응답, MD4 기반 해시</td><td>솔트 없음, 해시만으로 응답 계산 가능</td></tr>
-<tr><th>NTLMv2</th><td>HMAC-MD5, 클라이언트 난수와 시각 포함</td><td>권장 설정: 「NTLMv2 응답만 보냄」</td></tr>
-<tr><th>Kerberos</th><td>KDC(AS + TGS), TGT → 서비스 티켓</td><td>도메인 기본 인증, 시간 동기화 필요(허용 오차 5분)</td></tr>
+<tr><th>LM</th><td>최대 14자, 대문자 변환, 7자씩 둘로 나눠 DES(Data Encryption Standard)</td><td>솔트(Salt) 없음, 7자 문제 두 개로 쪼개짐. 사용 금지</td></tr>
+<tr><th>NTLM</th><td>챌린지-응답(Challenge-Response), MD4 기반 해시</td><td>솔트 없음, 해시만으로 응답 계산 가능</td></tr>
+<tr><th>NTLMv2</th><td>HMAC-MD5(Keyed-Hash Message Authentication Code, Message-Digest Algorithm 5), 클라이언트 난수와 시각 포함</td><td>권장 설정: 「NTLMv2 응답만 보냄」</td></tr>
+<tr><th>Kerberos</th><td>KDC(AS + TGS), TGT(Ticket-Granting Ticket) → 서비스 티켓</td><td>도메인 기본 인증, 시간 동기화 필요(허용 오차 5분)</td></tr>
 </tbody>
 </table></div>
-<div class="key"><strong>Pass the Hash</strong>
+<div class="key"><strong>Pass the Hash(PtH, 해시 전달 공격)</strong>
 <ul>
-<li>훔친 NTLM 해시를 <b>깨지 않고 그대로</b> 인증에 쓴다. 패스워드를 복잡하게 해도 막지 못한다.</li>
+<li>훔친 NTLM(NT LAN Manager) 해시를 <b>깨지 않고 그대로</b> 인증에 쓴다. 패스워드를 복잡하게 해도 막지 못한다.</li>
 <li>대응: 서버마다 로컬 관리자 패스워드를 다르게, 관리자 계정의 일반 PC 로그온 금지, NTLM 제한(Kerberos 사용).</li>
 </ul></div>
 
@@ -186,7 +186,7 @@
 <div class="card"><h4>UAC</h4><ul>
 <li>관리자에게 토큰 두 개(전체 / 걸러진 것)</li>
 <li>평소에는 걸러진 토큰으로 실행</li>
-<li>필요할 때만 동의 창으로 권한 상승</li>
+<li>필요할 때만 동의 창으로 권한 상승(Privilege Escalation)</li>
 </ul></div>
 </div>
 
@@ -196,7 +196,7 @@
 <tbody>
 <tr><th>C$, D$</th><td>드라이브 루트</td><td rowspan="2"><code>net share C$ /delete</code> + 재생성 방지: <code>…\LanmanServer\Parameters</code>의 <b>AutoShareServer = 0</b></td></tr>
 <tr><th>ADMIN$</th><td>%SystemRoot% (C:\Windows)</td></tr>
-<tr><th>IPC$</th><td>프로세스 간 통신(이름 있는 파이프)</td><td><b>제거하지 않는다.</b> 널 세션 제한: <code>…\Control\Lsa</code>의 <b>RestrictAnonymous</b> 설정</td></tr>
+<tr><th>IPC$</th><td>프로세스 간 통신(이름 있는 파이프)</td><td><b>제거하지 않는다.</b> 널 세션(Null Session) 제한: <code>…\Control\Lsa</code>의 <b>RestrictAnonymous</b> 설정</td></tr>
 </tbody>
 </table></div>
 <div class="key"><strong>널 세션</strong> <code>net use \\IP\IPC$ "" /user:""</code> — 빈 계정·빈 패스워드로 IPC$에 연결해 계정·공유 목록을 열거한다. 일반 공유는 권한에서 <b>Everyone 제거</b>.</div>
@@ -219,12 +219,12 @@
 <tbody>
 <tr><th rowspan="4">계정 관리</th><td>Administrator 이름</td><td>추측하기 어려운 이름으로 변경</td></tr>
 <tr><td>Guest 계정</td><td>사용 안 함 (<code>net user guest /active:no</code>)</td></tr>
-<tr><td>계정 잠금 임계값</td><td><b>5회 이하</b> (0 = 잠그지 않음 = 취약)</td></tr>
+<tr><td>계정 잠금(Account Lockout) 임계값</td><td><b>5회 이하</b> (0 = 잠그지 않음 = 취약)</td></tr>
 <tr><td>패스워드 정책</td><td>복잡성 사용 · 최소 길이 <b>8자 이상</b> · 최대 기간 <b>90일 이하</b> · 최소 기간 <b>1일 이상</b> · 해독 가능한 암호화 저장 <b>사용 안 함</b></td></tr>
 <tr><th>서비스 관리</th><td>불필요 서비스·공유, NetBIOS</td><td>기본 공유 제거, Everyone 권한 제거, 「NetBIOS over TCP/IP 사용 안 함」</td></tr>
 <tr><th>패치 관리</th><td>보안 업데이트</td><td>최신 패치 적용, 정기 적용 절차 수립</td></tr>
 <tr><th>로그 관리</th><td>감사 정책, 로그 검토</td><td>필요한 항목의 성공·실패 감사 설정, 정기 검토와 보관</td></tr>
-<tr><th rowspan="2">보안 관리</th><td>SAM 파일 접근 통제</td><td>Administrators, SYSTEM만 권한 보유</td></tr>
+<tr><th rowspan="2">보안 관리</th><td>SAM 파일 접근통제(Access Control)</td><td>Administrators, SYSTEM만 권한 보유</td></tr>
 <tr><td>원격 레지스트리</td><td>Remote Registry 서비스 중지 · 사용 안 함</td></tr>
 </tbody>
 </table></div>
@@ -282,7 +282,7 @@
 <tr><th><code>nbtstat -A IP</code></th><td>원격 컴퓨터의 NetBIOS 이름 테이블 (-a는 이름으로 조회)</td></tr>
 </tbody>
 </table></div>
-<div class="tip"><strong>포트</strong> NetBIOS: UDP 137(이름) · UDP 138(데이터그램) · TCP 139(세션) / SMB: TCP 445 / RPC: TCP 135 / 원격 데스크톱: TCP 3389</div>
+<div class="tip"><strong>포트</strong> NetBIOS: UDP(User Datagram Protocol) 137(이름) · UDP 138(데이터그램) · TCP(Transmission Control Protocol) 139(세션) / SMB(Server Message Block): TCP 445 / RPC: TCP 135 / 원격 데스크톱: TCP 3389</div>
 
 <h2>8. 시험 함정 TOP 10</h2>
 <div class="trap"><strong>1. LSA · SAM · SRM 바꿔치기</strong>검증과 토큰 생성 = LSA, 계정·해시 저장 = SAM, 접근 허용 결정 = SRM. 감사 메시지는 SRM이 만들고 LSA가 기록한다.</div>

@@ -39,7 +39,7 @@
 | k01 | d | d | d | r | 138KB |
 | k02 | d | d | d | w | 144KB |
 | k03 | d | d | d | r | |
-| k04 | d | d | w | w | 155KB |
+| k04 | d | d | d | w | 155KB |
 | k05 | d | d | d | d → w 반영 | 141KB |
 | k06 | d | d | d | w | 154KB |
 | k07 | w | w | - | - | 집필 중 |

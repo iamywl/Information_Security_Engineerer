@@ -26,7 +26,7 @@ tools: Read, Edit, Write, Bash, Grep, Glob
 - 약어 충돌로 GLOSSARY 행이 나뉜 용어(MAC, OTP, AS, ESP, MIC, PAC, UAF, BCP, FCS 등)는 문맥에 맞는 행을 고른다.
 - 인증기준·법령·KISA 지침의 **공식 항목명**은 GLOSSARY 주표기와 달라도 원문 그대로 둔다(REVISION 결정 기록).
 - 번역어 통일: 지정된 목록이 없어도 GLOSSARY 이칭 칸에 있는 옛 표기가 담당 파일에 남아 있으면 주표기로 바꾼다. 단 넓은 상위어 이칭은 문맥을 보고 판단한다. 법규 장에서는 법이 쓰는 표현을 바꾸지 않는다.
-- 끝나면: `python3 -I book/tools/check_terms.py <담당 파일>`로 전후 누락·옛 표기 수(도구 한계는 `book/reports/tool-check-terms.md`), html.parser 태그 짝, 괄호 정규식 `\([A-Za-z][^()<]*\)\(` 0건(수식·명령 출력 제외)을 확인하고 보고서에 파일별로 적는다.
+- 끝나면: `python3 -I book/tools/check_terms.py <담당 파일>`로 전후 누락·옛 표기 수(도구 한계는 `book/reports/tool-check-terms.md`), html.parser 태그 짝, 괄호 규칙 검사 `python3 -I book/tools/check_terms.py --parens <담당 파일>`(태그를 벗긴 본문 기준 — 원문 정규식만으로는 `<b>`·`<span>` 사이의 겹침을 놓친다) 0건(수식·명령 출력 제외)을 확인하고 보고서에 파일별로 적는다.
 
 ## 인계 규약 (모든 에이전트 공통)
 

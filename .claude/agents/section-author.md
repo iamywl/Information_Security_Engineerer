@@ -33,7 +33,7 @@ AUTHORING.md의 분량 기준 전부 + REVISION.md 규칙 1~3을 처음부터 �
 - 공식 항목명은 원문 그대로, 본문 서술은 GLOSSARY 주표기.
 
 ## 끝나기 전
-AUTHORING.md "끝나면"의 검사(태그 짝, SVG 파싱, id 중복, 그림 렌더), REVISION 규칙 1-6 괄호 검사, `book/tools/check_terms.py`를 하고, GLOSSARY에 없는 새 용어는 보고서 "GLOSSARY 추가 후보"에 적는다(GLOSSARY.tsv는 직접 고치지 않는다).
+AUTHORING.md "끝나면"의 검사(태그 짝, SVG 파싱, id 중복, 그림 렌더), REVISION 규칙 1-6 괄호 검사(`check_terms.py --parens`, 태그를 벗긴 본문 기준), `book/tools/check_terms.py`를 하고, GLOSSARY에 없는 새 용어는 보고서 "GLOSSARY 추가 후보"에 적는다(GLOSSARY.tsv는 직접 고치지 않는다).
 
 ## 인계 규약 (모든 에이전트 공통)
 

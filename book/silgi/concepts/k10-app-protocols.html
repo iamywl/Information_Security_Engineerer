@@ -8,7 +8,7 @@
 </head>
 <body>
 
-<p class="book-head">실기편 · PART 3 애플리케이션 · CHAPTER 10</p>
+<p class="book-head">실기편 · PART 3 애플리케이션 · K10</p>
 <h1>응용 프로토콜 보안</h1>
 <p class="lead">응용 프로토콜 보안은 DNS(Domain Name System)·HTTP(HyperText Transfer Protocol)·FTP(File Transfer Protocol)·SNMP(Simple Network Management Protocol)·DHCP(Dynamic Host Configuration Protocol)처럼 응용 계층에서 동작하는 프로토콜이 주고받는 메시지와 서버 설정을 읽어, 정보가 어디서 새고 무엇이 위조될 수 있는지 판단하고 막는 일이다. 실기 시험은 dig 출력 한 화면, FTP 세션 기록 몇 줄, snmpd.conf 몇 줄, DHCP 서버 로그 몇 줄을 주고 "무엇이 문제인가, 어떤 설정으로 막는가"를 묻는다. 프로토콜의 원리는 필기편에 있다: DNS·FTP는 <a href="../../pilgi/vol2-concepts/s22-internet-services-concept.html">필기 SECTION 22</a>, HTTP 메시지는 <a href="../../pilgi/vol2-concepts/s23-web-security-concept.html#s2">필기 SECTION 23의 2절</a>, DHCP와 포트 번호는 <a href="../../pilgi/vol2-concepts/s18-network-basics-concept.html">필기 SECTION 18</a>. 이 장은 그 원리를 한두 문장으로만 짚고, 출력과 설정을 줄 단위로 읽는 연습에 분량을 쓴다. 필기에서 짧게 지나간 SNMP는 이 장에서 구조, 버전별 인증 방식(커뮤니티 스트링[Community String, 커뮤니티 문자열]과 v3의 USM·VACM), 패킷, 점검과 설정까지 처음부터 다룬다.</p>
 
@@ -212,7 +212,7 @@ options {
 <!-- ====================================================== 3 -->
 <h2 id="s3">3. DNS ②: 영역 전송과 동적 업데이트 점검</h2>
 
-<p><strong>정의.</strong> 영역 전송(Zone Transfer, 존 전송)은 2차 네임서버가 1차 네임서버의 영역 데이터 전체(AXFR) 또는 바뀐 부분(IXFR)을 TCP 53으로 복제해 가는 절차이고, 동적 업데이트(Dynamic Update)는 DNS 메시지로 영역의 레코드를 원격에서 추가·삭제하는 기능이다. 둘 다 "영역 데이터를 읽고 쓰는 관리 통로"라서 허용 대상을 좁히지 않으면 각각 정보 유출과 레코드 변조로 이어진다. 원리와 named.conf 전체 구조는 <a href="../../pilgi/vol2-concepts/s22-internet-services-concept.html#s11">필기 SECTION 22의 11절</a>과 <a href="../../pilgi/vol2-concepts/s22-internet-services-concept.html#s13">13절</a>에 있다.</p>
+<p><strong>정의.</strong> 영역 전송(Zone Transfer, 존 전송)은 2차 네임서버가 1차 네임서버의 영역 데이터 전체(AXFR) 또는 바뀐 부분(IXFR)을 TCP 53으로 복제해 가는 절차이고(IXFR은 응답이 작으면 UDP로도 할 수 있다), 동적 업데이트(Dynamic Update)는 DNS 메시지로 영역의 레코드를 원격에서 추가·삭제하는 기능이다. 둘 다 "영역 데이터를 읽고 쓰는 관리 통로"라서 허용 대상을 좁히지 않으면 각각 정보 유출과 레코드 변조로 이어진다. 원리와 named.conf 전체 구조는 <a href="../../pilgi/vol2-concepts/s22-internet-services-concept.html#s11">필기 SECTION 22의 11절</a>과 <a href="../../pilgi/vol2-concepts/s22-internet-services-concept.html#s13">13절</a>에 있다.</p>
 
 <h3>외부에서 시험해 보기</h3>
 
@@ -358,8 +358,8 @@ www.example.com.        86395   IN      A       198.51.100.66</code></pre>
 <tbody>
 <tr><td>첫 줄</td><td>리졸버(192.168.10.53)가 권한 서버(203.0.113.53)에 ID 28411로 질의했다. <code>+</code>가 없으니 재귀 요청 비트(rd)를 끈 반복 질의다. <code>[1au]</code>는 추가 구역에 EDNS OPT 레코드 1개.</td></tr>
 <tr><td>둘째 줄부터</td><td>질의 하나에 "권한 서버"발 응답이 0.5밀리초 사이에 수십 개 온다. ID가 28390, 28391, 28392 … 하나씩 늘어난다. 정상 서버는 질의 하나에 응답 하나만 보낸다. <strong>ID를 훑는 위조 응답의 홍수</strong>다.</td></tr>
-<tr><td>28411 위조</td><td>ID가 맞는 위조 응답이 0.9밀리초에 도착했다. 답은 198.51.100.66. 리졸버는 이것을 받아들여 캐시에 넣는다.</td></tr>
-<tr><td>마지막 줄</td><td>진짜 응답(203.0.113.80)은 21밀리초에 왔지만 이미 대기 중인 질의가 없으므로 버려진다. 진짜에는 OPT가 붙어 있다(1/0/<strong>1</strong>, 60바이트). 위조 응답은 1/0/0, 49바이트로 모양이 다르다.</td></tr>
+<tr><td>28411 위조</td><td>ID가 맞는 위조 응답이 질의 0.8밀리초 뒤에 도착했다. 답은 198.51.100.66. 리졸버는 이것을 받아들여 캐시에 넣는다.</td></tr>
+<tr><td>마지막 줄</td><td>진짜 응답(203.0.113.80)은 질의 약 21.8밀리초 뒤에 왔지만 이미 대기 중인 질의가 없으므로 버려진다. 진짜에는 OPT가 붙어 있다(1/0/<strong>1</strong>, 60바이트). 위조 응답은 1/0/0, 49바이트로 모양이 다르다.</td></tr>
 <tr><td>dig 결과</td><td>사용자가 받는 답이 198.51.100.66이고 TTL이 86395로 크다. 공격자가 TTL을 하루(86400)로 키워 넣었다. 그동안 이 리졸버를 쓰는 모든 사용자가 가짜 서버로 간다.</td></tr>
 <tr><td>출발지 포트 53</td><td><strong>성공의 원인</strong>. 리졸버가 질의를 언제나 포트 53에서 보낸다(출발지 포트 무작위화 없음). 공격자는 16비트 ID만 맞히면 된다.</td></tr>
 </tbody>
@@ -368,7 +368,7 @@ www.example.com.        86395   IN      A       198.51.100.66</code></pre>
 <figure class="fig">
 <svg viewBox="0 0 720 270" role="img" aria-labelledby="k10f6t" xmlns="http://www.w3.org/2000/svg"><title id="k10f6t">위조 응답과 진짜 응답의 도착 경주 타임라인</title><defs><marker id="k10f6a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
 <path d="M60 60 L690 60" class="ln-thin" marker-end="url(#k10f6a)"/>
-<text x="60" y="44" class="t-c t-s">0 ms</text><text x="140" y="44" class="t-c t-s">0.9 ms</text><text x="600" y="44" class="t-c t-s">21.8 ms</text><text x="690" y="44" class="t-c t-s">시간</text>
+<text x="60" y="44" class="t-c t-s">0 ms</text><text x="140" y="44" class="t-c t-s">0.8 ms</text><text x="600" y="44" class="t-c t-s">21.8 ms</text><text x="690" y="44" class="t-c t-s">시간</text>
 <path d="M60 52 L60 68" class="ln"/><path d="M140 52 L140 68" class="ln"/><path d="M600 52 L600 68" class="ln"/>
 <rect x="8" y="86" width="124" height="46" rx="6" class="bx-plain"/><text x="70" y="106" class="t-c t-sk">질의 ID 28411</text><text x="70" y="124" class="t-c t-sk">포트 53 고정</text>
 <path d="M66 70 L66 84" class="ln-thin"/>
@@ -690,7 +690,7 @@ Tue Dec  8 03:12:03 2026 [pid 2320] [kim] FAIL LOGIN: Client "198.51.100.9"
 # grep '198.51.100.9' /var/log/vsftpd.log | grep 'OK LOGIN'
 Tue Dec  8 03:14:47 2026 [pid 2410] [kim] OK LOGIN: Client "198.51.100.9"</code></pre>
 
-<p>한 주소에서 새벽에 1초 간격으로 root·admin·test·kim처럼 흔한 계정 이름을 바꿔 가며 1,842번 실패했다. 사전 대입(Dictionary Attack)형 무차별 대입이다. 마지막 줄에서 kim 계정이 결국 성공했으므로 <strong>계정 탈취</strong>로 판단하고 kim의 비밀번호 변경, 그 세션의 업로드·다운로드 기록 확인(같은 pid의 <code>OK UPLOAD</code>·<code>OK DOWNLOAD</code>), 출발지 차단으로 대응한다. root로 시도한 줄은 <code>ftpusers</code>에 root가 있으면 비밀번호와 상관없이 실패한다. 이 형식의 로그는 vsftpd.conf의 <code>xferlog_std_format=NO</code>일 때 vsftpd 고유 로그로 남는다(<code>dual_log_enable=YES</code>면 xferlog와 둘 다).</p>
+<p>한 주소에서 새벽에 1초 간격으로 root·admin·test·kim처럼 흔한 계정 이름을 바꿔 가며 1,842번 실패했다. 사전 대입(Dictionary Attack)형 무차별 대입이다. 마지막 줄에서 kim 계정이 결국 성공했으므로 <strong>계정 탈취</strong>로 판단하고 kim의 비밀번호 변경, 그 뒤의 업로드·다운로드 기록 확인(같은 계정·같은 클라이언트 주소로 그 시각 이후에 남은 <code>OK UPLOAD</code>·<code>OK DOWNLOAD</code>. vsftpd는 권한 분리[Separation of Privilege] 구조 때문에 로그인 줄과 전송 줄의 pid가 다를 수 있어 pid로 묶지 않는다), 출발지 차단으로 대응한다. root로 시도한 줄은 <code>ftpusers</code>에 root가 있으면 비밀번호와 상관없이 실패한다. 이 형식의 로그는 vsftpd.conf의 <code>xferlog_std_format=NO</code>일 때 vsftpd 고유 로그로 남는다(<code>dual_log_enable=YES</code>면 xferlog와 둘 다).</p>
 
 <h3>점검 항목 한 장</h3>
 
@@ -699,15 +699,15 @@ Tue Dec  8 03:14:47 2026 [pid 2410] [kim] OK LOGIN: Client "198.51.100.9"</code>
 <thead><tr><th>항목(가이드 원문)</th><th>무엇을 보나</th><th>vsftpd에서의 조치</th></tr></thead>
 <tbody>
 <tr><td>U-53 FTP 서비스 정보 노출 제한</td><td>접속 배너의 제품·버전</td><td><code>ftpd_banner=Authorized users only.</code> (ProFTPD는 <code>ServerIdent off</code>)</td></tr>
-<tr><td>U-54 암호화되지 않는 FTP 서비스 비활성화</td><td>평문 FTP 구동 여부</td><td><code>systemctl stop vsftpd; systemctl disable vsftpd</code>, SFTP로 대체</td></tr>
+<tr><td>U-54 암호화되지 않는 FTP 서비스 비활성화</td><td>평문 FTP 구동 여부</td><td><code>systemctl stop vsftpd; systemctl disable vsftpd</code>, SFTP로 대체하거나 FTPS(<code>ssl_enable=YES</code>)로 암호화</td></tr>
 <tr><td>U-55 FTP 계정 shell 제한</td><td>ftp 계정의 로그인 셸</td><td><code>usermod -s /sbin/nologin ftp</code></td></tr>
-<tr><td>U-56 FTP 서비스 접근 제어 설정</td><td>특정 IP·호스트만 접속 허용, 접근통제 파일의 소유자·권한</td><td>TCP Wrapper·방화벽으로 허용 IP 지정, 제어 파일은 root 소유·640</td></tr>
+<tr><td>U-56 FTP 서비스 접근 제어 설정</td><td>특정 IP·호스트만 접속 허용, 접근통제 파일의 소유자·권한</td><td>방화벽(구형 배포판은 TCP Wrapper)으로 허용 IP 지정, 제어 파일은 root 소유·640</td></tr>
 <tr><td>U-57 Ftpusers 파일 설정</td><td>root 직접 접속 차단</td><td><code>/etc/vsftpd/ftpusers</code>에 root 기재(userlist 사용 시 <code>userlist_deny</code> 값 확인)</td></tr>
 </tbody>
 </table>
 </div>
 
-<p>항목별 점검 명령과 판정 예는 <a href="k04-unix-vuln-check.html#s7">실기 CHAPTER 04의 7절</a>에서 자세히 다룬다.</p>
+<p>항목별 점검 명령과 판정 예는 <a href="k04-unix-vuln-check.html#s7">실기 CHAPTER 04의 7절</a>에서 자세히 다룬다. 그림 K10-1에 적은 익명 FTP(Anonymous FTP, <code>anonymous_enable=NO</code>로 끈다)는 같은 절의 U-35에서 다룬다. TFTP(Trivial File Transfer Protocol)는 UDP 69를 쓰고 인증이 없으므로 쓰지 않으면 끈다. <a href="k04-unix-vuln-check.html#s6">6절</a>의 U-44 항목이다.</p>
 
 <div class="tip"><strong>답안 쓰는 법</strong>
 PORT·227 계산 문제는 식(p1 × 256 + p2)과 결과를 함께 쓴다. 모드 판별은 "PORT 명령 → 능동(서버 20번이 클라이언트로 연결)", "PASV/227 → 수동(클라이언트가 서버 임의 포트로 연결)"을 근거 줄과 함께 쓴다. 바운스는 "PORT의 IP가 제어 연결의 클라이언트 IP와 다름"이 핵심 근거다.
@@ -757,9 +757,9 @@ PORT·227 계산 문제는 식(p1 × 256 + p2)과 결과를 함께 쓴다. 모�
 <tr><td>SetRequest (A3)</td><td>관리자 → 에이전트</td><td>지정한 OID에 값을 <strong>쓴다</strong>. 쓰기 권한이 필요</td><td>v1~</td></tr>
 <tr><td>Trap (A4)</td><td>에이전트 → 관리자</td><td>v1 형식 트랩</td><td>v1</td></tr>
 <tr><td>GetBulkRequest (A5)</td><td>관리자 → 에이전트</td><td>GetNext를 max-repetitions번 한꺼번에. 요청은 작고 응답은 크다(증폭에 악용)</td><td>v2c~</td></tr>
-<tr><td>InformRequest (A6)</td><td>에이전트 → 관리자</td><td>확인 응답을 받는 통지</td><td>v2c~</td></tr>
+<tr><td>InformRequest (A6)</td><td>에이전트 → 관리자(원래는 관리자 → 관리자 통지용으로 정의)</td><td>확인 응답을 받는 통지</td><td>v2c~</td></tr>
 <tr><td>SNMPv2-Trap (A7)</td><td>에이전트 → 관리자</td><td>v2c·v3 형식 트랩</td><td>v2c~</td></tr>
-<tr><td>Report (A8)</td><td>에이전트 → 관리자</td><td>v3에서 엔진 ID 발견, 시간 동기, 인증 오류를 알린다(8절)</td><td>v3</td></tr>
+<tr><td>Report (A8)</td><td>에이전트 → 관리자</td><td>v3에서 엔진 ID 발견, 시각 동기, 인증 오류를 알린다(8절)</td><td>v3에서 사용(형식 정의는 v2)</td></tr>
 </tbody>
 </table>
 </div>
@@ -901,7 +901,7 @@ Timeout: No Response from 192.0.2.10</code></pre>
 </tbody>
 </table>
 
-<p>인증 알고리즘은 처음에 HMAC-MD5(Message-Digest Algorithm 5)-96과 HMAC-SHA-96(HMAC 값의 앞 96비트=12바이트만 싣는다)이었고, 뒤에 SHA-2(Secure Hash Algorithm 2) 계열이 추가되었다. 암호화는 DES(CBC 모드)와 AES-128(CFB[Cipher Feedback] 모드)이 표준이다. 오늘 새로 설정한다면 MD5·DES는 피하고 SHA(가능하면 SHA-256 이상)와 AES를 쓴다. "v3이면 안전하다"는 틀렸고, <strong>v3 + authPriv</strong>여야 한다.</p>
+<p>인증 알고리즘은 처음에 HMAC-MD5(Message-Digest Algorithm 5)-96과 HMAC-SHA-96(HMAC 값의 앞 96비트=12바이트만 싣는다)이었고, 뒤에 SHA-2(Secure Hash Algorithm 2) 계열이 추가되었다(HMAC-SHA-224/256/384/512, 싣는 인증값은 차례로 16/24/32/48바이트). 암호화는 DES(CBC 모드)와 AES-128(CFB[Cipher Feedback] 모드)이 표준이다. 오늘 새로 설정한다면 MD5·DES는 피하고 SHA(가능하면 SHA-256 이상)와 AES를 쓴다. "v3이면 안전하다"는 틀렸고, <strong>v3 + authPriv</strong>여야 한다.</p>
 
 <h3>v3 메시지의 모양</h3>
 
@@ -958,11 +958,11 @@ Timeout: No Response from 192.0.2.10</code></pre>
 <text x="360" y="134" class="t-c t-s">관리자는 이 EngineID로 비밀번호에서 지역화 키를 만든다</text>
 <path d="M90 170 L628 170" class="ln" marker-end="url(#k10f18a)"/><text x="360" y="162" class="t-c t-sk">③ Get, flags 05·07, EngineID·사용자·HMAC</text>
 <path d="M630 210 L92 210" class="ln-dash" marker-end="url(#k10f18d)"/><text x="360" y="202" class="t-c t-sk">④ Report: usmStatsNotInTimeWindows + Boots·Time</text>
-<text x="360" y="228" class="t-c t-s">관리자 시계가 어긋났으면 에이전트의 Boots·Time으로 맞춘다</text>
+<text x="360" y="228" class="t-c t-s">관리자가 가진 이 에이전트의 Boots·Time 사본이 없거나 어긋났으면 받은 값으로 맞춘다</text>
 <path d="M90 262 L628 262" class="ln" marker-end="url(#k10f18a)"/><text x="360" y="254" class="t-c t-sk">⑤ 같은 요청 재전송(시각 보정)</text>
 <path d="M630 300 L92 300" class="ln-dash" marker-end="url(#k10f18d)"/><text x="360" y="292" class="t-c t-sk">⑥ Response: HMAC 검증 · 시각 확인 · 복호화 · VACM 통과</text>
 </svg>
-<figcaption><b>그림 K10-18</b> v3 첫 통신. ④는 시계가 맞으면 생략된다. 에이전트는 받은 메시지의 Boots가 자기 값과 같고 Time이 자기 시각의 ±150초 안일 때만 받아들인다. 오래된 메시지를 다시 보내는 재전송 공격(Replay Attack)은 이 창을 벗어나 거부된다.</figcaption>
+<figcaption><b>그림 K10-18</b> v3 첫 통신. ④는 관리자가 이미 맞는 Boots·Time을 알고 있으면 생략된다. 여기서 시각은 벽시계가 아니라 에이전트 엔진별 값이다. Boots는 그 엔진이 부팅한 횟수, Time은 마지막 부팅 뒤 흐른 초이고, 관리자는 에이전트마다 이 값의 사본을 따로 유지한다(NTP[Network Time Protocol]로 두 장비 시계를 맞추는 것과 무관하다). 에이전트는 받은 메시지의 Boots가 자기 값과 같고 Time이 자기 값의 ±150초 안일 때만 받아들인다. 오래된 메시지를 다시 보내는 재전송 공격(Replay Attack)은 이 창을 벗어나 거부된다.</figcaption>
 </figure>
 
 <h3>오류 메시지로 원인 가리기</h3>
@@ -980,7 +980,7 @@ $ snmpget -v3 -l noAuthNoPriv -u nmsuser 192.0.2.10 sysName.0
 Error in packet
 Reason: authorizationError (access denied to that object)      ← VACM: 이 수준으로는 접근 불가</code></pre>
 
-<p>앞의 셋은 USM 단계(사용자 확인, HMAC 검증)에서, 마지막은 USM을 통과한 뒤 VACM 단계에서 막힌 것이다. 마지막 줄은 "nmsuser에게는 priv 수준 이상에만 접근을 허용"한 설정(<code>rouser nmsuser priv</code>)이 제대로 동작한다는 증거, 즉 <strong>양호</strong>의 근거다. v1·v2c의 틀린 커뮤니티가 무응답(Timeout)이었던 것과 달리 v3는 Report로 오류 종류를 알려 준다.</p>
+<p>첫째는 정상 응답이다. 둘째·셋째는 USM 단계(사용자 확인, HMAC 검증)에서 Report(<code>usmStatsUnknownUserNames</code>, <code>usmStatsWrongDigests</code>)로, 넷째는 USM을 통과한 뒤 VACM 단계에서 Response PDU의 오류 상태(<code>authorizationError</code>)로 막힌 것이다. 마지막 줄은 "nmsuser에게는 priv 수준 이상에만 접근을 허용"한 설정(<code>rouser nmsuser priv</code>)이 제대로 동작한다는 증거, 즉 <strong>양호</strong>의 근거다. v1·v2c의 틀린 커뮤니티가 무응답(Timeout)이었던 것과 달리 v3는 Report와 오류 상태로 막힌 이유를 알려 준다.</p>
 
 <div class="deep"><strong>심화 — 키 지역화: 같은 비밀번호인데 장비마다 키가 다르다</strong>
 <p>USM은 사용자가 입력한 비밀번호를 바로 키로 쓰지 않는다. 먼저 비밀번호를 되풀이해 이어 붙인 1,048,576바이트(1MB)를 해시해 사용자 키 Ku를 만든다(일부러 계산을 무겁게 해 사전 대입을 늦춘다). 다음으로 Ku를 에이전트의 엔진 ID와 섞어 다시 해시한다: Kul = H(Ku ‖ engineID ‖ Ku). 이 Kul이 실제로 HMAC과 암호화에 쓰이는 <strong>지역화 키</strong>(Localized Key)다. 관리자는 장비 수백 대에 같은 비밀번호를 쓰더라도, 장비 하나가 털려 그 장비의 Kul이 새어도 엔진 ID가 다른 다른 장비의 키는 알 수 없다. 에이전트의 설정 파일에 비밀번호 대신 지역화 키만 저장해 두는 것도 이 때문이다. 그래서 그림 K10-18의 ①②에서 엔진 ID부터 알아내야 한다. 한계도 있다: 비밀번호 자체가 약하면 도청한 메시지의 HMAC을 놓고 오프라인 사전 대입을 할 수 있다. net-snmp가 8자 미만의 비밀번호를 거부하는 이유다.</p>
@@ -1036,7 +1036,7 @@ Reason: authorizationError (access denied to that object)      ← VACM: 이 수
 </table>
 </div>
 
-<p>가이드는 기반시설에서 SNMP 사용을 원칙적으로 금지하고, 불가피하면 기본 커뮤니티 변경과 모니터링 같은 보안 조치를 반드시 적용하라고 적고 있다. 그래서 U-58의 양호 기준이 "사용하지 않는 경우"다. 쓰고 있다면 U-58은 사용 사유를 소명하는 항목이 되고, 실제 판단은 U-59~U-61로 넘어간다.</p>
+<p>가이드는 기반시설에서 SNMP 사용을 원칙적으로 금지하고, 불가피하면 기본 커뮤니티 변경과 모니터링 같은 보안 조치를 반드시 적용하라고 적고 있다. 그래서 U-58의 양호 기준이 "사용하지 않는 경우"다. 쓰고 있다면 U-58은 사용 사유를 소명하는 항목이 되고, 실제 판단은 U-59~U-61로 넘어간다. 판단 기준 문구만 따르면 구동 중이면 취약이지만, 업무상 필요하다고 소명하면 "불필요한 구동이 아니다"로 양호 처리하는 해석도 있으므로 답안에는 판정과 함께 근거(사용 여부·용도)를 쓴다. 네 항목의 점검 명령은 <a href="k04-unix-vuln-check.html#s9">실기 CHAPTER 04의 9절</a>에도 정리되어 있다.</p>
 
 <h3>점검 대상 설정 읽기</h3>
 
@@ -1079,7 +1079,7 @@ syscontact   root@localhost</code></pre>
 </tbody>
 </table>
 
-<h3>조치: v3 전환과 접근 제어</h3>
+<h3>조치: v3 전환과 접근통제</h3>
 
 <pre><code># systemctl stop snmpd                                    ← 사용자 생성 전에 멈춘다
 # net-snmp-create-v3-user -ro -a SHA -A 'Auth#Pass2026' -x AES -X 'Priv#Pass2026' nmsuser
@@ -1091,7 +1091,7 @@ adding the following line to /etc/snmp/snmpd.conf:
 # vi /etc/snmp/snmpd.conf
 #com2sec notConfigUser  default  public                  ← 커뮤니티 줄 삭제(주석)
 #rwcommunity nms2026 10.10.5.20
-rouser nmsuser priv -V sysView                            ← 수준을 priv로, 뷰를 좁힘
+rouser nmsuser priv -V sysView     ← 도구가 넣은 rouser 줄을 이 줄로 바꾼다(둘 다 남기지 않는다)
 view   sysView included .1.3.6.1.2.1.1
 view   sysView included .1.3.6.1.2.1.2
 agentaddress udp:10.10.5.10:161                           ← 관리망 인터페이스에서만 수신
@@ -1102,7 +1102,7 @@ agentaddress udp:10.10.5.10:161                           ← 관리망 인터�
 
 <ul>
 <li><code>net-snmp-create-v3-user</code>는 사용자 정의(createUser)를 영속 파일(배포판에 따라 <code>/var/lib/net-snmp/</code> 또는 <code>/var/lib/snmp/</code>)에, 권한 줄(rouser)을 <code>/etc/snmp/snmpd.conf</code>에 넣는다. snmpd가 시작되면 createUser 줄은 지워지고 지역화 키를 담은 줄로 바뀐다. 비밀번호가 파일에 평문으로 남지 않는다.</li>
-<li>도구가 넣은 <code>rouser nmsuser</code>는 수준을 적지 않아 기본값(auth)이 된다. 암호화를 강제하려면 <code>priv</code>를 붙인다.</li>
+<li>도구가 넣은 <code>rouser nmsuser</code>는 수준을 적지 않아 기본값(auth)이 된다. 암호화를 강제하려면 <code>priv</code>를 붙인다. 이때 도구가 넣은 줄을 고쳐 쓴다. 줄을 새로 추가하고 원래 줄을 남기면 auth 수준·전체 트리 접근 규칙이 함께 남아 priv 강제와 뷰 축소가 무력해질 수 있다. 고친 뒤 <code>grep '^rouser' /etc/snmp/snmpd.conf</code>로 그 사용자의 줄이 하나뿐인지 확인한다.</li>
 <li>v1·v2c를 꼭 남겨야 하면(구형 NMS) 커뮤니티를 복잡하게 바꾸고 출발지를 지정한다: <code>rocommunity N3t#mon! 10.10.5.20</code> 또는 <code>com2sec notConfigUser 10.10.5.20 N3t#mon!</code>. 쓰기(rw) 커뮤니티는 두지 않는다.</li>
 <li>인증 실패 트랩: <code>authtrapenable 1</code>과 <code>trap2sink</code>(또는 <code>trapsess</code>)로 틀린 커뮤니티 요청을 관리자에게 알리게 하면 사전 대입을 탐지할 수 있다.</li>
 </ul>
@@ -1118,7 +1118,7 @@ Router(config)# snmp-server user nmsuser NMSGRP v3 auth sha Auth#Pass2026 priv a
 <p>시스코 IOS 예다. 커뮤니티를 지우고, 표준 ACL(Standard ACL) 10으로 관리자 주소만 허용하고, v3 그룹을 priv 수준으로 만든 뒤 사용자를 SHA 인증·AES-128 암호화로 등록한다. 커뮤니티를 남겨야 하면 <code>snmp-server community N3t#mon! RO 10</code>처럼 읽기 전용(RO)과 ACL 번호를 함께 준다. 라우터 자체 보안 전반은 <a href="k09-router-security.html">실기 CHAPTER 09</a>에서 다룬다.</p>
 
 <div class="deep"><strong>심화 — "UDP라서 출발지 제한이 약하다"는 말의 뜻</strong>
-<p>U-61의 접근 제어는 대부분 출발지 IP를 본다. 그런데 SNMP는 UDP라 핸드셰이크가 없으므로 공격자가 출발지를 관리자 주소로 위조한 요청을 보내면 에이전트는 그 요청을 받아 처리한다. 응답은 위조된 주소(진짜 관리자)로 가므로 공격자가 <strong>읽기</strong> 결과를 받지는 못하지만, 쓰기 커뮤니티를 아는 공격자의 <strong>Set</strong>은 응답이 필요 없으니 그대로 실행된다. 그래서 출발지 제한은 v1·v2c 쓰기를 막는 수단으로는 부족하고, 쓰기 커뮤니티를 아예 두지 않거나 v3 authPriv로 바꾸는 것이 근본 조치다. 경계 방화벽에서 외부발 161/udp를 막는 것(내부 관리망에서만 허용)과 함께 쓴다.</p>
+<p>U-61의 접근통제는 대부분 출발지 IP를 본다. 그런데 SNMP는 UDP라 핸드셰이크가 없으므로 공격자가 출발지를 관리자 주소로 위조한 요청을 보내면 에이전트는 그 요청을 받아 처리한다. 응답은 위조된 주소(진짜 관리자)로 가므로 공격자가 <strong>읽기</strong> 결과를 받지는 못하지만, 쓰기 커뮤니티를 아는 공격자의 <strong>Set</strong>은 응답이 필요 없으니 그대로 실행된다. 에이전트가 맞춰 보는 값은 커뮤니티 스트링뿐이고 요청 ID는 공격자가 아무 값이나 정하면 되므로, 4절의 DNS 포이즈닝처럼 ID를 맞히는 경주도 없다. 그래서 출발지 제한은 v1·v2c 쓰기를 막는 수단으로는 부족하고, 쓰기 커뮤니티를 아예 두지 않거나 v3 authPriv로 바꾸는 것이 근본 조치다. 경계 방화벽에서 외부발 161/udp를 막는 것(내부 관리망에서만 허용)과 함께 쓴다.</p>
 </div>
 
 <div class="tip"><strong>답안 쓰는 법</strong>
@@ -1178,7 +1178,7 @@ Dec 08 09:41:02 dhcp01 dhcpd[812]: DHCPDISCOVER from 82:1d:5f:c0:44:a9 via eth0
 # journalctl -u dhcpd --since "09:41" | tail -1
 Dec 08 09:41:09 dhcp01 dhcpd[812]: DHCPDISCOVER from 06:7b:e2:93:51:3d via eth0: network 192.168.0.0/24: no free leases</code></pre>
 
-<p>근거는 세 가지다. 첫째, 7초 동안 Discover가 4,977건이고 MAC 주소가 매번 다르다. 사람이 쓰는 PC가 이렇게 많을 수 없다. 둘째, MAC 주소의 첫 바이트가 5e, 3a, 82, 06이다. 이 값들은 모두 첫 바이트의 낮은 쪽 둘째 비트(0x02, 로컬 관리 비트)가 1인 <strong>임의 생성 주소</strong>여서 제조사가 부여한 장비 번호가 아니다(예: 5e = 0101 1110). 셋째, 마지막 줄의 <code>no free leases</code>는 주소 풀이 바닥났다는 서버의 기록이다. 이제 새로 들어온 정상 PC는 주소를 받지 못한다(가용성[Availability] 침해). 고갈은 흔히 가짜 서버의 준비 단계다. 진짜 서버를 굶긴 뒤 공격자의 서버만 응답하게 만든다.</p>
+<p>근거는 세 가지다. 첫째, 7초 동안 Discover가 4,977건이고 MAC 주소가 매번 다르다. 사람이 쓰는 PC가 이렇게 많을 수 없다. 둘째, MAC 주소의 첫 바이트가 5e, 3a, 82, 06이다. 이 값들은 모두 첫 바이트의 낮은 쪽 둘째 비트(0x02, 로컬 관리 비트)가 1인 <strong>임의 생성 주소</strong>여서 제조사가 부여한 장비 번호가 아니다(예: 5e = 0101 1110). 이 비트만으로 공격이라 단정하지는 않는다. 요즘 단말(Windows·iOS·Android)의 무선 MAC 무작위화도 같은 비트를 켠다. 7초에 수천 개라는 양과 함께 볼 때 근거가 된다. 셋째, 마지막 줄의 <code>no free leases</code>는 주소 풀이 바닥났다는 서버의 기록이다. 이제 새로 들어온 정상 PC는 주소를 받지 못한다(가용성[Availability] 침해). 고갈은 흔히 가짜 서버의 준비 단계다. 진짜 서버를 굶긴 뒤 공격자의 서버만 응답하게 만든다.</p>
 
 <figure class="fig">
 <svg viewBox="0 0 720 230" role="img" aria-labelledby="k10f22t" xmlns="http://www.w3.org/2000/svg"><title id="k10f22t">DHCP 고갈 공격 전후의 주소 풀 상태</title><defs><marker id="k10f22a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -1198,18 +1198,21 @@ Dec 08 09:41:09 dhcp01 dhcpd[812]: DHCPDISCOVER from 06:7b:e2:93:51:3d via eth0:
 
 <pre><code># tcpdump -n -v -i eth0 'udp port 67 or udp port 68'       ← 피해 PC 쪽 발췌
 10:02:11.100201 IP 0.0.0.0.68 &gt; 255.255.255.255.67: BOOTP/DHCP, Request from 00:0c:29:aa:bb:cc, length 300
+	  DHCP-Message (53), length 1: Discover
 10:02:11.101012 IP 192.168.0.66.67 &gt; 255.255.255.255.68: BOOTP/DHCP, Reply, length 300
+	  DHCP-Message (53), length 1: Offer
 	  Server-ID (54), length 4: 192.168.0.66
 	  Default-Gateway (3), length 4: 192.168.0.66
 	  Domain-Name-Server (6), length 4: 192.168.0.66
 10:02:11.103877 IP 192.168.0.1.67 &gt; 255.255.255.255.68: BOOTP/DHCP, Reply, length 300
+	  DHCP-Message (53), length 1: Offer
 	  Server-ID (54), length 4: 192.168.0.1
 	  Default-Gateway (3), length 4: 192.168.0.254
 
 $ ip route | head -1
 default via 192.168.0.66 dev eth0 proto dhcp</code></pre>
 
-<p>Discover 하나에 서버 두 대가 답했다. 정해진 DHCP 서버는 192.168.0.1인데 192.168.0.66이 0.8밀리초 먼저 답했고, 게이트웨이와 DNS를 <strong>자기 자신</strong>으로 내려 줬다. 클라이언트는 먼저 온 제안을 골랐으므로 기본 경로(Default Route)가 192.168.0.66을 향한다. 이제 이 PC의 모든 외부 통신과 이름 풀이가 공격자를 거친다(중간자 공격[Man-in-the-Middle Attack]). DNS까지 쥐었으므로 4절의 포이즈닝 없이도 원하는 이름에 가짜 주소를 줄 수 있다.</p>
+<p>줄 머리의 Request·Reply는 BOOTP(Bootstrap Protocol)의 방향 표시인 요청·응답이지 네 메시지 중 셋째인 Request가 아니다. 메시지 종류는 옵션 53(DHCP-Message) 줄에 나온다. Discover 하나에 서버 두 대가 Offer로 답했다. 정해진 DHCP 서버는 192.168.0.1인데 192.168.0.66이 진짜 서버보다 약 2.9밀리초 먼저(Discover 뒤 0.8밀리초) 답했고, 게이트웨이와 DNS를 <strong>자기 자신</strong>으로 내려 줬다. 클라이언트는 먼저 온 제안을 골랐으므로 기본 경로(Default Route)가 192.168.0.66을 향한다. 이제 이 PC의 모든 외부 통신과 이름 풀이가 공격자를 거친다(중간자 공격[Man-in-the-Middle Attack]). DNS까지 쥐었으므로 4절의 포이즈닝 없이도 원하는 이름에 가짜 주소를 줄 수 있다.</p>
 
 <figure class="fig">
 <svg viewBox="0 0 720 280" role="img" aria-labelledby="k10f23t" xmlns="http://www.w3.org/2000/svg"><title id="k10f23t">DHCP 스누핑의 신뢰 포트와 비신뢰 포트</title><defs><marker id="k10f23a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k10f23b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -1249,7 +1252,7 @@ MacAddress          IpAddress        Lease(sec)  Type           VLAN  Interface
 <tbody>
 <tr><td>DHCP 고갈</td><td>무작위 MAC의 DHCPDISCOVER 폭주, <code>no free leases</code></td><td>포트 보안(Port Security, 포트당 MAC 수 제한), 스누핑(Snooping) 속도 제한(limit rate)</td></tr>
 <tr><td>가짜 DHCP 서버</td><td>Discover 하나에 Reply 둘, 예정 밖 Server-ID, 게이트웨이·DNS가 그 서버 자신</td><td>DHCP 스누핑(서버 쪽 포트만 trust), 해당 포트 차단·장비 회수</td></tr>
-<tr><td>후속 ARP 스푸핑(ARP Spoofing)</td><td>게이트웨이 MAC이 바뀜</td><td>스누핑 바인딩(Binding) 테이블을 쓰는 DAI(Dynamic ARP Inspection)</td></tr>
+<tr><td>후속 ARP 스푸핑(ARP Spoofing, ARP = Address Resolution Protocol)</td><td>게이트웨이 MAC이 바뀜</td><td>스누핑 바인딩(Binding) 테이블을 쓰는 DAI(Dynamic ARP Inspection)</td></tr>
 </tbody>
 </table>
 

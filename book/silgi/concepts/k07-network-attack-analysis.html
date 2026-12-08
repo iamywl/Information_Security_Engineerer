@@ -313,7 +313,7 @@ ARP에는 인증도, 요청과 응답을 짝지어 보는 상태도 없다. 받�
 <ul>
 <li>1행: 공격자 호스트의 IP 포워딩을 켠다. 이것이 없으면 가로챈 패킷이 버려져 피해자의 통신이 끊기고(사실상 DoS), 피해자가 곧 이상을 눈치챈다.</li>
 <li>2행: <code>-t</code>(target) 192.168.10.5에게 "192.168.10.1은 나다"라고 알린다. 마지막 인자가 사칭할 IP다.</li>
-<li>3~4행: 출력은 "출발지 MAC, 목적지 MAC, 이더타입 0806, 길이 42, 내용"이다. 이 도구는 MAC의 앞자리 0을 생략해 찍는다.</li>
+<li>3~4행: 출력은 "출발지 MAC, 목적지 MAC, 이더타입(EtherType) 0806, 길이 42, 내용"이다. 이 도구는 MAC의 앞자리 0을 생략해 찍는다.</li>
 <li>5행: 반대 방향(게이트웨이에게 "피해자는 나다")도 속여야 응답까지 가로챌 수 있다.</li>
 </ul>
 
@@ -592,7 +592,7 @@ connect 스캔은 연결을 끝까지 맺어 응용 로그에 남았다. 그래�
 10:15:02.101415 IP 203.0.113.9.53211 &gt; 192.168.10.20.22: Flags [R], seq 1830459288, win 0, length 0
 10:15:02.101420 IP 203.0.113.9.53211 &gt; 192.168.10.20.80: Flags [R], seq 1830459288, win 0, length 0</code></pre>
 <ul>
-<li>1~3행: 같은 출발지·같은 출발지 포트에서 서로 다른 목적지 포트로 SYN이 수십 마이크로초 간격으로 나간다. 사람이 쓰는 클라이언트는 연결마다 출발지 포트를 새로 고르고, 이렇게 빨리 여러 서비스에 붙지 않는다. <code>win 1024</code>처럼 작은 창과 MSS(Maximum Segment Size) 하나뿐인 옵션도 흔한 스캐너의 모양이다(실제 클라이언트의 SYN에는 SACK·타임스탬프[Timestamp]·창 크기 조절 옵션이 함께 붙는다).</li>
+<li>1~3행: 같은 출발지·같은 출발지 포트에서 서로 다른 목적지 포트로 SYN이 수십 마이크로초 간격으로 나간다. 사람이 쓰는 클라이언트는 연결마다 출발지 포트를 새로 고르고, 이렇게 빨리 여러 서비스에 붙지 않는다. <code>win 1024</code>처럼 작은 창과 MSS(Maximum Segment Size) 하나뿐인 옵션도 흔한 스캐너의 모양이다(실제 클라이언트의 SYN에는 SACK[Selective Acknowledgment]·타임스탬프[Timestamp]·창 크기 조절 옵션이 함께 붙는다).</li>
 <li>4행 <code>[S.]</code>: 22번이 SYN/ACK로 답했다 → 열림. <code>ack 1830459288</code>은 상대 seq+1이다.</li>
 <li>5행 <code>[R.]</code>: 23번이 RST/ACK로 답했다 → 닫힘.</li>
 <li>7~8행: 스캐너가 SYN/ACK를 받은 포트에 ACK 대신 <strong>RST</strong>를 보낸다. 핸드셰이크를 완성하지 않으므로 SYN 스캔(반개방 스캔)이다. ACK를 보낸 뒤 끊었다면 connect 스캔이다.</li>
@@ -666,7 +666,7 @@ $ grep 'SRC=203.0.113.9 ' /var/log/kern.log | grep -o 'DPT=[0-9]*' | sort -u | w
 <text x="235" y="242" class="t-c t-s">–</text><text x="370" y="242" class="t-c t-s">–</text><text x="505" y="242" class="t-c t-s">–</text>
 <rect x="580" y="222" width="120" height="30" rx="4" class="bx-plain"/><text x="640" y="242" class="t-c t-s">open</text>
 </svg>
-<figcaption><b>그림 K07-13</b> 받은 응답 × 스캔 기법 → nmap 상태. "그 밖의 코드"는 목적지 도달 불가(유형 3)의 코드 0·1·2·9·10·13으로, 대개 방화벽·라우터가 거부했다는 뜻이다(TCP 스캔에서는 코드 3도 filtered로 본다). 여섯째 상태 closed|filtered는 유휴 스캔(<code>-sI</code>)에서만 나온다.</figcaption>
+<figcaption><b>그림 K07-13</b> 받은 응답 × 스캔 기법 → nmap 상태. "그 밖의 코드"는 목적지 도달 불가(유형 3)의 코드 0·1·2·9·10·13으로, 대개 방화벽·라우터가 거부했다는 뜻이다(TCP 스캔에서는 코드 3도 filtered로 본다). 여섯째 상태 closed|filtered는 idle 스캔(Idle Scan)(<code>-sI</code>)에서만 나온다.</figcaption>
 </figure>
 
 <pre><code># nmap -sS -p 1-1024 192.168.10.20
@@ -784,7 +784,7 @@ PORT    STATE         SERVICE
 <ul>
 <li>"어떤 스캔인가": 첫 프로브의 플래그로 이름을 정하고(<code>[S]</code>/<code>[F]</code>/<code>[none]</code>/<code>[FPU]</code>/<code>[.]</code>), SYN이면 열린 포트에 대한 스캐너의 세 번째 패킷(RST냐 ACK냐)으로 SYN 스캔과 connect 스캔을 가른다.</li>
 <li>"포트 상태는": 응답 → 상태 대응(그림 K07-13)을 그대로 쓴다. open|filtered를 open으로 쓰면 감점이다.</li>
-<li>대응 서술 골격: ① 불필요한 서비스 중지·포트 차단(공격 표면 축소), ② 방화벽 기본 거부(Default Deny)와 상태 저장 검사로 비정상 플래그(NULL·Xmas, 연결 없는 ACK) 차단, ③ IDS·IPS의 스캔 탐지 규칙(단위 시간당 포트 수 임계치)과 출발지 일시 차단, ④ 배너에서 버전 정보 제거.</li>
+<li>대응 서술 골격: ① 불필요한 서비스 중지·포트 차단(공격 표면[Attack Surface] 축소), ② 방화벽 기본 거부(Default Deny)와 상태 저장 검사로 비정상 플래그(NULL·Xmas, 연결 없는 ACK) 차단, ③ IDS·IPS의 스캔 탐지 규칙(단위 시간당 포트 수 임계치)과 출발지 일시 차단, ④ 배너에서 버전 정보 제거.</li>
 </ul>
 </div>
 <div class="trap"><strong>자주 틀리는 점</strong>
@@ -1058,7 +1058,7 @@ net.ipv4.tcp_synack_retries = 2
 <!-- ====================================================== 9 -->
 <h2 id="s9">9. 애플리케이션 계층 DoS: GET Flood와 느린 공격</h2>
 
-<p><strong>정의.</strong> 애플리케이션 계층 DoS는 핸드셰이크를 정상으로 마친 연결로 서버 프로그램의 처리 능력(작업자 프로세스·스레드, DB 연결, CPU)을 고갈시키는 공격이다. 두 갈래가 있다. HTTP GET Flood와 CC 공격(CC Attack)은 <strong>완성된 요청을 많이</strong> 보내고, Slowloris·RUDY(R-U-Dead-Yet)·Slow Read는 <strong>요청 하나를 아주 오래</strong> 끈다. 느린 공격 셋은 늦추는 단계에 따라 Slow HTTP Header DoS·Slow HTTP POST DoS·Slow HTTP Read DoS로도 부른다. 같은 GET Flood라도 URL을 매번 바꾸면 Hulk DoS, 매개변수 해시 충돌로 CPU를 노리면 Hash DoS라 한다(9.1). 둘 다 출발지가 진짜 주소(핸드셰이크를 마쳐야 하므로)라는 점이 앞의 공격들과 다르다.</p>
+<p><strong>정의.</strong> 애플리케이션 계층 DoS는 핸드셰이크를 정상으로 마친 연결로 서버 프로그램의 처리 능력(작업자 프로세스·스레드, DB 연결, CPU)을 고갈시키는 공격이다. 두 갈래가 있다. HTTP GET Flood와 CC 공격(CC Attack)은 <strong>완성된 요청을 많이</strong> 보내고, Slowloris·RUDY(R-U-Dead-Yet)·Slow Read는 <strong>요청 하나를 아주 오래</strong> 끈다. 느린 공격 셋은 늦추는 단계에 따라 Slow HTTP Header DoS·Slow HTTP POST DoS·Slow HTTP Read DoS로도 부른다. 같은 GET Flood라도 URL을 매번 바꾸면 Hulk DoS(HTTP Unbearable Load King, HULK), 매개변수 해시 충돌로 CPU를 노리면 Hash DoS라 한다(9.1). 둘 다 출발지가 진짜 주소(핸드셰이크를 마쳐야 하므로)라는 점이 앞의 공격들과 다르다.</p>
 
 <div class="motive"><strong>왜 계층을 올라갔나</strong>
 SYN 쿠키, SYN 프록시, 회선 세척이 보급되자 위조 출발지 공격은 경계에서 걸러지기 쉬워졌다. 그러자 공격은 정상 클라이언트와 구별하기 어려운 영역, 곧 완성된 TCP 연결 위의 HTTP로 올라갔다. 요청 하나는 완전히 정상이므로 패킷 검사로는 못 잡고, 빈도와 시간의 이상으로 잡아야 한다. 느린 공격은 한 걸음 더 나아가 빈도마저 낮춰, 적은 연결로 작업자 슬롯을 하나씩 붙잡는다. 대응은 서버가 "요청을 다 받을 때까지 기다리는 시간"과 "출발지별 동시 연결 수"를 제한하는 쪽으로 발전했다.
@@ -1189,7 +1189,7 @@ Timeout 60</code></pre>
 <!-- ====================================================== 10 -->
 <h2 id="s10">10. DDoS·DRDoS와 증폭 배수 계산</h2>
 
-<p><strong>정의.</strong> DDoS는 여러 곳(대개 악성코드[Malware]에 감염된 좀비 PC[Zombie]로 이루어진 봇넷[Botnet])에서 동시에 한 대상을 공격하는 서비스 거부 공격이다. 공격자는 C&amp;C(Command and Control) 서버, 곧 명령·제어 서버로 봇들에게 공격 명령을 내린다. DRDoS는 봇이 피해자를 직접 공격하지 않고, 출발지를 피해자로 위조한 요청을 정상 서버(반사 서버, 반사기)에 보내 그 <strong>응답</strong>이 피해자에게 몰리게 하는 공격이다. 응답이 요청보다 크면 증폭이 더해진다. 원리와 프로토콜별 증폭 계수 표는 <a href="../../pilgi/vol2-concepts/s19-network-attacks-concept.html#s7">필기 SECTION 19의 7절</a>, NTP(Network Time Protocol)·SSDP(Simple Service Discovery Protocol)·Memcached 사례의 탐지와 대응은 <a href="k19-major-vulns.html">CHAPTER 19</a>에 있다. Trinoo, TFN(Tribe Flood Network), TFN2K, Stacheldraht 같은 DDoS 공격 도구의 이름과 특징은 <a href="../../pilgi/vol2-concepts/s19-network-attacks-concept.html#s8">필기 SECTION 19의 8절</a>에 있다.</p>
+<p><strong>정의.</strong> DDoS는 여러 곳(대개 악성코드[Malware]에 감염된 좀비 PC[Zombie]로 이루어진 봇넷[Botnet])에서 동시에 한 대상을 공격하는 서비스 거부 공격이다. 공격자는 C&amp;C(Command and Control) 서버, 곧 명령·제어 서버로 봇들에게 공격 명령을 내린다. DRDoS는 봇이 피해자를 직접 공격하지 않고, 출발지를 피해자로 위조한 요청을 정상 서버(반사 서버[Reflector], 반사기)에 보내 그 <strong>응답</strong>이 피해자에게 몰리게 하는 공격이다. 응답이 요청보다 크면 증폭이 더해진다. 원리와 프로토콜별 증폭 계수 표는 <a href="../../pilgi/vol2-concepts/s19-network-attacks-concept.html#s7">필기 SECTION 19의 7절</a>, NTP(Network Time Protocol)·SSDP(Simple Service Discovery Protocol)·Memcached 사례의 탐지와 대응은 <a href="k19-major-vulns.html">CHAPTER 19</a>에 있다. Trinoo, TFN(Tribe Flood Network), TFN2K, Stacheldraht 같은 DDoS 공격 도구의 이름과 특징은 <a href="../../pilgi/vol2-concepts/s19-network-attacks-concept.html#s8">필기 SECTION 19의 8절</a>에 있다.</p>
 
 <div class="motive"><strong>왜 반사를 쓰나</strong>
 봇이 피해자에게 직접 보내면 피해자는 봇의 주소를 보고 차단할 수 있고, 봇의 회선 용량만큼만 보낼 수 있다. 반사를 쓰면 두 한계가 함께 풀린다. 피해자가 보는 출발지는 전 세계의 정상 DNS·NTP 서버라서 막으면 자기 서비스도 막히고, 응답이 요청보다 수십~수백 배 크면 봇의 회선 용량이 그만큼 불어난다. 이것을 가능하게 하는 전제는 두 가지다. 출발지 위조가 인터넷에서 통한다는 것(모든 ISP가 출발지 검증을 하지는 않는다), 그리고 인증 없이 큰 응답을 돌려주는 UDP 서비스가 인터넷에 열려 있다는 것. 대응도 이 두 전제를 겨눈다.
@@ -1277,7 +1277,7 @@ $ grep -c '198.51.100.7#' /var/log/named/query.log   # 피해자가 쓰는 리�
 <table>
 <thead><tr><th>누가</th><th>무엇을</th><th>예</th></tr></thead>
 <tbody>
-<tr><td>피해자</td><td>상위(ISP·세척 센터)에 요청 없는 UDP 53·123·11211 응답과 단편 차단 요청, 공격 대상 IP를 버리는 RTBH(Remotely Triggered Black Hole)로 나머지 서비스 보호</td><td>피해자 방화벽만으로는 회선 포화를 막지 못한다</td></tr>
+<tr><td>피해자</td><td>상위(ISP·스크러빙 센터[Scrubbing Center])에 요청 없는 UDP 53·123·11211 응답과 단편 차단 요청, 공격 대상 IP를 버리는 RTBH(Remotely Triggered Black Hole)로 나머지 서비스 보호</td><td>피해자 방화벽만으로는 회선 포화를 막지 못한다</td></tr>
 <tr><td>반사 서버 운영자</td><td>인터넷에 불필요하게 열린 UDP 서비스를 닫거나 제한</td><td>DNS 외부 재귀 금지·RRL(Response Rate Limiting), NTP monlist 비활성화, Memcached UDP 끄기</td></tr>
 <tr><td>모든 망 운영자</td><td>위조 출발지 패킷이 인터넷으로 나가지 못하게 출발지를 검증한다. BCP(Best Current Practice) 38(RFC 2827, 제목이 'Network Ingress Filtering')은 ISP가 고객망에서 <strong>들어오는</strong> 패킷의 출발지를 검사하라는 권고다</td><td>Ingress 필터링(ISP 쪽, BCP 38), uRPF. 고객망 쪽에서 보면 같은 필터가 Egress 필터링</td></tr>
 <tr><td>봇 감염 PC</td><td>감염 차단·치료, C&amp;C 통신 차단</td><td>백신, 싱크홀(Sinkhole)로 C&amp;C 도메인 무력화</td></tr>

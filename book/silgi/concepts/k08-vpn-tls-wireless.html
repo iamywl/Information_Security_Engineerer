@@ -76,7 +76,7 @@
 <tr><td>IP 프로토콜 필드 <code>0x33</code>(51)</td><td>AH. 페이로드는 평문으로 보인다</td><td>같은 위치</td></tr>
 <tr><td>UDP(User Datagram Protocol) 500, UDP 4500</td><td>IKE(Internet Key Exchange) 협상, 4500은 NAT(Network Address Translation) 통과용</td><td>UDP 목적지 포트</td></tr>
 <tr><td>TCP(Transmission Control Protocol) 443에서 첫 바이트 <code>16 03 0x</code></td><td>TLS 핸드셰이크 레코드</td><td>레코드 타입 22, 버전 3.x</td></tr>
-<tr><td>이더타입 <code>0x888e</code></td><td>EAPOL(EAP over LAN, EAP[Extensible Authentication Protocol] 메시지를 LAN[Local Area Network]에 싣는 형식): 802.1X 인증이나 4-way 핸드셰이크(Four-Way Handshake)</td><td>이더넷(Ethernet)·802.11 LLC/SNAP 뒤 타입</td></tr>
+<tr><td>이더타입(EtherType) <code>0x888e</code></td><td>EAPOL(EAP over LAN, EAP[Extensible Authentication Protocol] 메시지를 LAN[Local Area Network]에 싣는 형식): 802.1X 인증이나 4-way 핸드셰이크(Four-Way Handshake)</td><td>이더넷(Ethernet)·802.11 LLC/SNAP 뒤 타입</td></tr>
 </tbody>
 </table></div>
 
@@ -418,7 +418,7 @@ IP 198.51.100.2.500 &gt; 203.0.113.9.500: isakmp: phase 1 R agg
 </tbody>
 </table></div>
 
-<p>Wireshark 표시 필터로는 <code>isakmp</code>(IKEv1·IKEv2 모두), <code>udp.port == 4500</code>, <code>esp</code>, <code>ah</code>, <code>esp.spi == 0x5f2e8a11</code>를 쓴다. 정보 열은 <code>IKE_SA_INIT MID=00 Initiator Request</code>처럼 교환 유형·메시지 ID·방향을 보여 준다.</p>
+<p>Wireshark 표시 필터(Display Filter)로는 <code>isakmp</code>(IKEv1·IKEv2 모두), <code>udp.port == 4500</code>, <code>esp</code>, <code>ah</code>, <code>esp.spi == 0x5f2e8a11</code>를 쓴다. 정보 열은 <code>IKE_SA_INIT MID=00 Initiator Request</code>처럼 교환 유형·메시지 ID·방향을 보여 준다.</p>
 
 <div class="tip"><strong>답안 쓰는 법 — IKE 캡처 문제</strong>
 ① 버전: 버전 바이트 <code>0x20</code>/<code>ikev2_…</code>면 IKEv2, <code>0x10</code>/<code>phase 1</code>이면 IKEv1. ② 모드: <code>ident</code> 6줄 = 메인, <code>agg</code> 3줄 = 공격적, <code>oakley-quick</code> = 퀵(2단계). ③ 포트: 500 → 4500 전환 = NAT 감지(NAT-T). ④ 실패 지점: 마지막으로 성공한 메시지 다음 단계의 원인을 쓴다. 서술형 "공격적 모드의 위험"은 "신원 노출 + PSK 검증 해시 평문 → 오프라인 사전 공격 → 메인 모드·IKEv2·인증서 인증으로 대응" 순서.
@@ -690,7 +690,7 @@ iptables -A INPUT -p ah  -s 198.51.100.2 -j ACCEPT    # AH를 쓸 때만</code><
 </table></div>
 
 <div class="tip"><strong>답안 쓰는 법 — 설정 해석·개선 문제</strong>
-설정 해석은 줄마다 "지시어 → 무엇을 정하는가 → 값의 의미"로 쓴다. 개선 문제는 표의 "취약 → 양호"를 항목명과 함께 쓴다: "암호화 알고리즘 3DES → AES-256, DH 그룹 2 → 14 이상, 공격적 모드 비활성화, PFS 활성화". 장애 분석 문제는 "1단계 상태 → 2단계 SA → 양방향 카운터" 순으로 좁혀 쓴다.
+설정 해석은 줄마다 "지시자 → 무엇을 정하는가 → 값의 의미"로 쓴다. 개선 문제는 표의 "취약 → 양호"를 항목명과 함께 쓴다: "암호화 알고리즘 3DES → AES-256, DH 그룹 2 → 14 이상, 공격적 모드 비활성화, PFS 활성화". 장애 분석 문제는 "1단계 상태 → 2단계 SA → 양방향 카운터" 순으로 좁혀 쓴다.
 </div>
 
 <div class="trap"><strong>자주 틀리는 점</strong>
@@ -743,7 +743,7 @@ VPN 게이트웨이는 인터넷에 열린 채 내부망으로 들어가는 문�
 2026-12-07 02:20:10 vpn tunnel=up user=choi.dh  src=198.51.100.77 assigned=10.200.0.15</code></pre>
 
 <ul>
-<li>같은 출발지에서 1초 간격으로 <strong>계정을 바꿔 가며</strong> 한두 번씩 실패한다. 한 계정에 많이 시도하면 잠금에 걸리므로 흔한 비밀번호 하나를 여러 계정에 뿌리는 패스워드 스프레잉(Password Spraying)의 전형이다.</li>
+<li>같은 출발지에서 1초 간격으로 <strong>계정을 바꿔 가며</strong> 한두 번씩 실패한다. 한 계정에 많이 시도하면 잠금에 걸리므로 흔한 비밀번호 하나를 여러 계정에 뿌리는 패스워드 스프레이(Password Spraying)의 전형이다.</li>
 <li><code>auth=ok user=choi.dh … mfa=none</code>: MFA 예외였던 계정 하나가 뚫렸다.</li>
 <li><code>assigned=10.200.0.15</code>: 공격자가 받은 내부 주소. 이후 내부 서버·방화벽 로그에서 이 주소의 행위를 추적한다.</li>
 </ul>
@@ -754,7 +754,7 @@ VPN 게이트웨이는 인터넷에 열린 채 내부망으로 들어가는 문�
 <thead><tr><th>점검 항목</th><th>취약</th><th>양호</th></tr></thead>
 <tbody>
 <tr><td>인증</td><td>비밀번호 단독, MFA 예외 계정 존재</td><td>전 계정 MFA(OTP·인증서)</td></tr>
-<tr><td>장비 소프트웨어</td><td>보안 패치 미적용, 지원 종료 버전</td><td>제조사 보안 권고 즉시 반영</td></tr>
+<tr><td>장비 소프트웨어</td><td>보안 패치 미적용, 지원 종료(End of Life, EOL) 버전</td><td>제조사 보안 권고 즉시 반영</td></tr>
 <tr><td>프로토콜</td><td>SSL(Secure Sockets Layer) 3.0·TLS 1.0/1.1 허용, PPTP(Point-to-Point Tunneling Protocol) 사용</td><td>TLS 1.2 이상, IKEv2·ESP</td></tr>
 <tr><td>접근 범위</td><td>접속하면 내부망 전체 허용</td><td>사용자 그룹별 허용 서버·포트만</td></tr>
 <tr><td>세션</td><td>유휴 시간 제한 없음, 동시 접속 무제한</td><td>유휴 종료, 동시 접속 제한</td></tr>
@@ -769,7 +769,7 @@ VPN 게이트웨이는 인터넷에 열린 채 내부망으로 들어가는 문�
 
 <div class="trap"><strong>자주 틀리는 점</strong>
 <ul>
-<li>패스워드 스프레잉은 계정당 시도가 적어 계정 잠금 정책만으로는 막히지 않는다. 출발지 단위 임계치와 MFA가 필요하다.</li>
+<li>패스워드 스프레이은 계정당 시도가 적어 계정 잠금 정책만으로는 막히지 않는다. 출발지 단위 임계치와 MFA가 필요하다.</li>
 <li>SSL VPN이라고 해서 SSL 3.0을 쓰는 것이 아니다. 이름만 남은 것이고 실제로는 TLS를 쓴다.</li>
 <li>VPN은 "통로"를 보호할 뿐 들어온 사용자의 행위를 통제하지 않는다. 내부 접근통제가 따로 있어야 한다.</li>
 </ul>
@@ -1196,7 +1196,7 @@ PORT    STATE SERVICE
 <li><code>TLS_RSA_WITH_RC4_128_SHA</code>: RC4(Rivest Cipher 4) 스트림 암호(Stream Cipher). 사용 금지 대상이다.</li>
 <li><code>(rsa 2048)</code>: RSA 키 전송 스위트, PFS 없음. <code>(secp256r1)</code>: ECDHE의 곡선, PFS 있음. TLSv1.0 블록은 두 스위트가 모두 RSA 키 전송이라 <code>Forward Secrecy not supported by any cipher</code> 경고가 함께 붙었다. TLSv1.2 블록에는 ECDHE 스위트가 있어 이 경고가 없다(경고 문구와 순서는 nmap 판에 따라 조금 다를 수 있다).</li>
 <li><code>- A</code>, <code>- C</code>: 스크립트가 매긴 강도 등급. <code>least strength: C</code>는 허용 스위트 중 가장 약한 등급이다.</li>
-<li><code>compressors: NULL</code>: TLS 압축을 쓰지 않는다(CRIME 대응, 양호).</li>
+<li><code>compressors: NULL</code>: TLS 압축을 쓰지 않는다(CRIME[Compression Ratio Info-leak Made Easy] 대응, 양호).</li>
 </ul>
 
 <figure class="fig">
@@ -1233,7 +1233,7 @@ PORT    STATE SERVICE
 <!-- ====================================================== 9 -->
 <h2 id="s9">9. 웹 서버 TLS 설정 기준</h2>
 
-<p><strong>정의.</strong> 웹 서버 TLS 설정은 허용 프로토콜 버전, 암호 스위트와 그 우선순위, 인증서·개인키 파일, HTTP에서 HTTPS로의 전환과 HSTS(HTTP Strict Transport Security) 헤더를 정하는 지시어들의 묶음이다. 8절의 점검 결과가 "취약"이면 여기서 고친다. nginx 설정 예는 <a href="../../pilgi/vol2-concepts/s21-vpn-wireless-concept.html#s8">필기 SECTION 21의 8절</a>에 있으므로 Apache(Apache HTTP Server) 설정을 본다. 웹 서버 보안 전반과 보안 서버(HTTPS) 구축 절차는 <a href="k12-web-server-sec.html#s9">실기 CHAPTER 12의 9절</a>에서 다룬다.</p>
+<p><strong>정의.</strong> 웹 서버 TLS 설정은 허용 프로토콜 버전, 암호 스위트와 그 우선순위, 인증서·개인키 파일, HTTP에서 HTTPS로의 전환과 HSTS(HTTP Strict Transport Security) 헤더를 정하는 지시자들의 묶음이다. 8절의 점검 결과가 "취약"이면 여기서 고친다. nginx 설정 예는 <a href="../../pilgi/vol2-concepts/s21-vpn-wireless-concept.html#s8">필기 SECTION 21의 8절</a>에 있으므로 Apache(Apache HTTP Server) 설정을 본다. 웹 서버 보안 전반과 보안 서버(HTTPS) 구축 절차는 <a href="k12-web-server-sec.html#s9">실기 CHAPTER 12의 9절</a>에서 다룬다.</p>
 
 <pre><code>&lt;VirtualHost *:443&gt;
     ServerName www.example.com
@@ -1253,11 +1253,11 @@ PORT    STATE SERVICE
 &lt;/VirtualHost&gt;</code></pre>
 
 <ul>
-<li><code>SSLEngine on</code>: 이 가상 호스트에서 TLS를 켠다(mod_ssl).</li>
+<li><code>SSLEngine on</code>: 이 가상 호스트(Virtual Host)에서 TLS를 켠다(mod_ssl).</li>
 <li><code>SSLCertificateFile</code>: 서버 인증서 뒤에 중간 CA 인증서를 이어 붙인 파일(fullchain). 중간 CA가 빠지면 8절의 오류 20·21이 난다.</li>
 <li><code>SSLCertificateKeyFile</code>: 서버 개인키. root만 읽을 수 있어야 한다.</li>
 <li><code>SSLProtocol -all +TLSv1.2 +TLSv1.3</code>: 전부 끈 뒤 TLS 1.2·1.3만 켠다. SSL 3.0, TLS 1.0·1.1이 빠진다.</li>
-<li><code>SSLCipherSuite …</code>: TLS 1.2에서 쓸 스위트를 ECDHE(PFS) + AES-GCM(AEAD)으로 한정한다. TLS 1.3 스위트는 이 지시어로 정하지 않는다(별도로 <code>SSLCipherSuite TLSv1.3 …</code> 형식이 있다).</li>
+<li><code>SSLCipherSuite …</code>: TLS 1.2에서 쓸 스위트를 ECDHE(PFS) + AES-GCM(AEAD)으로 한정한다. TLS 1.3 스위트는 이 지시자로 정하지 않는다(별도로 <code>SSLCipherSuite TLSv1.3 …</code> 형식이 있다).</li>
 <li><code>SSLHonorCipherOrder on</code>: 클라이언트 순서가 아니라 서버가 적은 순서로 고른다.</li>
 <li><code>SSLCompression off</code>: TLS 압축을 끈다(CRIME 대응).</li>
 <li><code>Header always set Strict-Transport-Security …</code>: HSTS. 1년(31,536,000초) 동안 이 도메인과 하위 도메인은 HTTPS로만 접속하라고 브라우저에 지시한다(mod_headers 필요).</li>
@@ -1317,7 +1317,7 @@ $ ls -l /etc/pki/tls/private/www.example.com.key
 </div>
 
 <div class="tip"><strong>답안 쓰는 법 — 설정 개선 문제</strong>
-주어진 설정에서 약한 줄을 찾아 "현재 줄 → 고친 줄 → 이유" 형식으로 쓴다. 예: "<code>SSLProtocol all -SSLv2</code> → <code>SSLProtocol -all +TLSv1.2 +TLSv1.3</code>: SSL 3.0·TLS 1.0·1.1이 허용되어 POODLE·BEAST 등 다운그레이드·CBC 공격에 노출되므로." HSTS를 물으면 헤더 이름과 max-age 단위(초)를 정확히 쓴다.
+주어진 설정에서 약한 줄을 찾아 "현재 줄 → 고친 줄 → 이유" 형식으로 쓴다. 예: "<code>SSLProtocol all -SSLv2</code> → <code>SSLProtocol -all +TLSv1.2 +TLSv1.3</code>: SSL 3.0·TLS 1.0·1.1이 허용되어 POODLE·BEAST(Browser Exploit Against SSL/TLS) 등 다운그레이드·CBC 공격에 노출되므로." HSTS를 물으면 헤더 이름과 max-age 단위(초)를 정확히 쓴다.
 </div>
 
 <div class="trap"><strong>자주 틀리는 점</strong>
@@ -1332,7 +1332,7 @@ $ ls -l /etc/pki/tls/private/www.example.com.key
 <!-- ====================================================== 10 -->
 <h2 id="s10">10. 무선랜 점검과 공격 흔적 읽기</h2>
 
-<p><strong>정의.</strong> 무선랜 점검은 자기 건물 주변에서 보이는 AP의 SSID(Service Set Identifier)·BSSID·채널·보안 방식을 수집해 등록된 AP 목록과 대조하고, 관리 프레임과 EAPOL 프레임의 흐름에서 이상 징후를 찾는 일이다. 무선 공격의 종류와 원리(악성 AP, 이블 트윈, 인증 해제, PSK 사전 공격, KRACK[Key Reinstallation Attack])는 <a href="../../pilgi/vol2-concepts/s21-vpn-wireless-concept.html#s11">필기 SECTION 21의 11절</a>에 있다. 이 절은 <strong>방어하는 쪽의 화면</strong>에서 그 흔적을 알아보는 법을 다룬다.</p>
+<p><strong>정의.</strong> 무선랜 점검은 자기 건물 주변에서 보이는 AP의 SSID(Service Set Identifier)·BSSID·채널·보안 방식을 수집해 등록된 AP 목록과 대조하고, 관리 프레임과 EAPOL 프레임의 흐름에서 이상 징후를 찾는 일이다. 무선 공격의 종류와 원리(악성 AP[Rogue AP], 이블 트윈[Evil Twin], 인증 해제[Deauthentication], PSK 사전 공격, KRACK[Key Reinstallation Attack])는 <a href="../../pilgi/vol2-concepts/s21-vpn-wireless-concept.html#s11">필기 SECTION 21의 11절</a>에 있다. 이 절은 <strong>방어하는 쪽의 화면</strong>에서 그 흔적을 알아보는 법을 다룬다.</p>
 
 <div class="motive"><strong>왜 주변 AP 목록부터 보나</strong>
 유선망은 스위치(Switch) 포트를 세면 연결 지점을 다 알 수 있다. 무선은 누구든 전파를 쏘아 "우리 회사 SSID"를 내걸 수 있고, 직원이 책상 밑에 공유기를 꽂으면 방화벽을 건너뛰는 뒷문이 생긴다. 등록되지 않은 AP와 같은 이름의 가짜 AP는 설정 파일이 아니라 <strong>전파에서만</strong> 보인다. 그래서 무선 보안 점검은 "지금 이 자리에서 무엇이 보이나"를 수집하는 데서 시작한다.
@@ -1441,7 +1441,7 @@ IN-USE  BSSID              SSID       MODE   CHAN  RATE        SIGNAL  BARS  SEC
 </div>
 
 <div class="tip"><strong>답안 쓰는 법 — 무선 흔적 분석</strong>
-"관찰 사실 → 공격 이름 → 공격자의 목적 → 대응" 네 칸으로 쓴다. 예: "AP 주소를 출발지로 한 브로드캐스트 인증 해제 프레임이 짧은 시간에 대량 발생 → 인증 해제 공격 → 서비스 거부 및 재접속 시 4-way 핸드셰이크 수집 → PMF 활성화, 긴 패스프레이즈·WPA3-SAE(Simultaneous Authentication of Equals) 전환, WIPS(Wireless Intrusion Prevention System) 탐지." 이블 트윈과 악성 AP는 "내부망 연결 여부"로 구별해 쓴다.
+"관찰 사실 → 공격 이름 → 공격자의 목적 → 대응" 네 칸으로 쓴다. 예: "AP 주소를 출발지로 한 브로드캐스트 인증 해제 프레임이 짧은 시간에 대량 발생 → 인증 해제 공격 → 서비스 거부 및 재접속 시 4-way 핸드셰이크 수집 → PMF 활성화, 긴 패스프레이즈(Passphrase)·WPA3-SAE(Simultaneous Authentication of Equals) 전환, WIPS(Wireless Intrusion Prevention System) 탐지." 이블 트윈과 악성 AP는 "내부망 연결 여부"로 구별해 쓴다.
 </div>
 
 <div class="trap"><strong>자주 틀리는 점</strong>
@@ -1492,7 +1492,7 @@ wps_state=0
 ap_isolate=1</code></pre>
 
 <ul>
-<li><code>wpa=2</code>: RSN(WPA2 이상). <code>wpa_key_mgmt=SAE</code>: WPA3-Personal. 비밀번호를 SAE로 검증하므로 캡처만으로 오프라인 대입을 할 수 없다.</li>
+<li><code>wpa=2</code>: RSN(Robust Security Network, WPA2 이상). <code>wpa_key_mgmt=SAE</code>: WPA3-Personal. 비밀번호를 SAE로 검증하므로 캡처만으로 오프라인 대입을 할 수 없다.</li>
 <li><code>rsn_pairwise=CCMP</code>: AES 기반 CCMP만. TKIP를 넣지 않는다.</li>
 <li><code>sae_password</code>: SAE가 오프라인 대입을 막아 주지만 온라인 추측까지 막지는 않으므로 길고 무작위하게 정한다.</li>
 <li><code>ieee80211w=2</code>: PMF 필수. WPA3에서는 필수 조건이다(0 = 끔, 1 = 선택).</li>
@@ -1634,7 +1634,7 @@ network={
 <li>장애: 응답 없음 → UDP 500 차단 / NO_PROPOSAL_CHOSEN → 제안 불일치 / AUTHENTICATION_FAILED → PSK·ID / TS_UNACCEPTABLE → 대역 불일치 / IKE 완료·데이터 불통 → ESP(50) 차단.</li>
 <li>시스코: <code>QM_IDLE</code> = 1단계 정상, encaps만 늘고 decaps 0 → 돌아오는 트래픽 없음.</li>
 <li>약한 설정: 공격적 모드 + PSK, DES/3DES, MD5/SHA-1, DH 1·2·5, PFS 끔, AH 단독·ESP-NULL.</li>
-<li>터널링 계층: PPTP(TCP 1723 + GRE[Generic Routing Encapsulation] 47)·L2F(Layer 2 Forwarding)·L2TP(Layer 2 Tunneling Protocol, UDP 1701) = <strong>2계층</strong>, IPsec = 3계층, SSL VPN = 4계층 위(교재에 따라 "4계층" 또는 "4~7계층"). L2TP 자체는 암호화가 없어 IPsec ESP로 감싼다(L2TP/IPsec). 그래서 캡처에는 UDP 1701이 보이지 않고 UDP 500(IKE)과 ESP(50) 또는 UDP 4500만 보인다(원리는 <a href="../../pilgi/vol2-concepts/s21-vpn-wireless-concept.html#s1">필기 SECTION 21의 1절</a>).</li>
+<li>터널링(Tunneling) 계층: PPTP(TCP 1723 + GRE[Generic Routing Encapsulation] 47)·L2F(Layer 2 Forwarding)·L2TP(Layer 2 Tunneling Protocol, UDP 1701) = <strong>2계층</strong>, IPsec = 3계층, SSL VPN = 4계층 위(교재에 따라 "4계층" 또는 "4~7계층"). L2TP 자체는 암호화가 없어 IPsec ESP로 감싼다(L2TP/IPsec). 그래서 캡처에는 UDP 1701이 보이지 않고 UDP 500(IKE)과 ESP(50) 또는 UDP 4500만 보인다(원리는 <a href="../../pilgi/vol2-concepts/s21-vpn-wireless-concept.html#s1">필기 SECTION 21의 1절</a>).</li>
 </ul>
 </div>
 

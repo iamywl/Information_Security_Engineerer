@@ -286,7 +286,7 @@ Scoreboard: RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
 <p><span class="ans-key">모범답안</span> (1) 4,096 ÷ 64 = 64배 (2) 300 Mbps × 64 = 19,200 Mbps = 19.2 Gbps</p>
 <p><strong>인정 답안:</strong> (2) "19,200 Mbps", "약 19 Gbps".</p>
 <p><strong>채점 기준:</strong> (1) 2점, (2) 식 1점·값과 단위 1점. 단위가 없으면 값 점수 없음. 응답 ÷ 요청을 거꾸로 나누면 (1) 0점.</p>
-<p><strong>해설:</strong> 증폭 배수 = 응답 크기 ÷ 요청 크기, 피해자 도착량 = 봇 송신량 × 증폭 배수다. 반사 서버가 몇 대든 총량은 같다. 반사 공격(Reflection Attack)에서 피해자가 보는 출발지는 리졸버들이라 출발지 차단이 어렵고, 응답이 이더넷 MTU(Maximum Transmission Unit)를 넘어 IP 단편이 함께 들어온다. 리졸버 쪽 대응은 외부 재귀 질의(Recursive Query) 금지와 RRL(Response Rate Limiting)이다.</p>
+<p><strong>해설:</strong> 증폭 배수 = 응답 크기 ÷ 요청 크기, 피해자 도착량 = 봇 송신량 × 증폭 배수다. 반사 서버(Reflector)가 몇 대든 총량은 같다. 반사 공격(Reflection Attack)에서 피해자가 보는 출발지는 리졸버들이라 출발지 차단이 어렵고, 응답이 이더넷 MTU(Maximum Transmission Unit)를 넘어 IP 단편이 함께 들어온다. 리졸버 쪽 대응은 외부 재귀 질의(Recursive Query) 금지와 RRL(Response Rate Limiting)이다.</p>
 </details>
 </section>
 
@@ -396,7 +396,7 @@ Scoreboard: RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
 <ul>
 <li>출발지: 피해자 (B)의 IP로 위조되어 있다. 공격 이름은 DRDoS(Distributed Reflection Denial of Service, 분산 반사 서비스 거부 공격).</li>
 <li>어려운 이유: ① 피해자가 보는 출발지가 정상 서비스를 하는 반사 서버들이라, 출발지를 차단하면 정상 서비스도 막히고 실제 공격자(봇)는 드러나지 않는다. ② 응답이 요청보다 커서(증폭) 봇의 송신량보다 훨씬 많은 트래픽이 도착하므로 피해자 회선이 먼저 포화된다.</li>
-<li>피해자: ISP·세척 센터에 요청 없는 응답(UDP 53·123·11211 등)과 단편 차단을 요청하고, 필요하면 RTBH(Remotely Triggered Black Hole)로 공격 대상 IP만 버려 나머지를 지킨다.</li>
+<li>피해자: ISP·스크러빙 센터(Scrubbing Center)에 요청 없는 응답(UDP 53·123·11211 등)과 단편 차단을 요청하고, 필요하면 RTBH(Remotely Triggered Black Hole)로 공격 대상 IP만 버려 나머지를 지킨다.</li>
 <li>반사 서버 운영자: 불필요하게 인터넷에 열린 UDP 서비스를 닫거나 제한한다(DNS 외부 재귀 금지·응답 속도 제한, NTP[Network Time Protocol] monlist 비활성화, Memcached UDP 끄기).</li>
 <li>망 운영자: 위조 출발지 패킷이 망 밖으로 나가지 못하게 출발지를 검증한다. ISP 쪽에서는 Ingress 필터링(Ingress Filtering)이라 하고 BCP(Best Current Practice) 38이 이를 권고한다. 자기 망 쪽에서 보면 같은 필터가 Egress 필터링(Egress Filtering)이다. uRPF도 같은 일을 한다. Ingress·Egress 어느 쪽으로 써도 인정한다.</li>
 </ul>
@@ -430,7 +430,7 @@ Scoreboard: RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
 <details class="ans"><summary>정답과 해설</summary>
 <p><span class="ans-key">모범답안</span></p>
 <ul>
-<li>ACK 스톰(ACK Storm): 공격자가 클라이언트를 사칭해 순서 번호가 맞는 데이터를 끼워 넣으면 서버의 다음 기대 번호는 그만큼 앞으로 가고, 클라이언트의 번호는 그대로라 둘이 어긋난다(비동기화). 서버가 보낸 세그먼트의 확인 응답 번호는 클라이언트가 보낸 적 없는 값이라 클라이언트는 자기 기준의 ACK를 보내고, 서버는 그 순서 번호가 창 밖이라 다시 자기 기준의 ACK를 보낸다. 이 빈 ACK의 핑퐁이 ACK 스톰이다.</li>
+<li>ACK 스톰(ACK Storm): 공격자가 클라이언트를 사칭해 순서 번호가 맞는 데이터를 끼워 넣으면 서버의 다음 기대 번호는 그만큼 앞으로 가고, 클라이언트의 번호는 그대로라 둘이 어긋난다(비동기화[Desynchronization]). 서버가 보낸 세그먼트의 확인 응답 번호는 클라이언트가 보낸 적 없는 값이라 클라이언트는 자기 기준의 ACK를 보내고, 서버는 그 순서 번호가 창 밖이라 다시 자기 기준의 ACK를 보낸다. 이 빈 ACK의 핑퐁이 ACK 스톰이다.</li>
 <li>패스워드로 못 막는 이유: 인증은 연결을 맺을 때 한 번 하고, 하이재킹은 인증이 끝난 연결에 세그먼트를 끼워 넣는다. 그 뒤의 세그먼트는 순서 번호만 맞으면 받아들여진다.</li>
 <li>대응: 텔넷·rlogin 같은 평문 프로토콜을 SSH·TLS로 바꿔 연결 전체를 암호화하고 무결성(Integrity)을 검증한다(끼워 넣은 세그먼트가 검증에서 걸린다). 같은 링크의 엿보기를 막고(ARP 스푸핑 대응), IDS·IPS로 ACK 스톰과 비정상 재전송을 탐지한다.</li>
 </ul>

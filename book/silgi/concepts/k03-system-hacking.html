@@ -10,7 +10,7 @@
 
 <p class="book-head">실기편 · PART 1 시스템 · K03</p>
 <h1>시스템 해킹 분석</h1>
-<p class="lead">실기 시험의 시스템 해킹 문제는 공격을 해 보라고 묻지 않는다. 코드 조각, 역어셈블 결과, 크래시 로그, 메모리 덤프, 명령 출력을 주고 "무엇이 취약한가, 무엇이 덮였는가, 어떤 흔적인가, 어떻게 고치는가"를 묻는다. 이 장은 그 읽기 능력을 훈련한다. 버퍼 오버플로(Buffer Overflow)·포맷 스트링 공격(Format String Attack)·레이스 컨디션(Race Condition, 경쟁 조건)의 원리와 메모리 보호 기법의 설계는 <a href="../../pilgi/vol2-concepts/s16-system-attacks-concept.html">필기 SECTION 16</a>에서 그림으로 다뤘으므로 여기서는 한두 문장으로만 되짚는다. 대신 실제 출력 형식(gdb, dmesg, readelf, strace, ss, rpm -V)을 줄 단위로 읽고, 취약·양호 판단 근거와 조치를 답안 문장으로 바꾸는 데 분량을 쓴다. 공격 코드를 만드는 방법은 다루지 않는다. 시험도 묻지 않고, 분석에 필요하지도 않다.</p>
+<p class="lead">실기 시험의 시스템 해킹 문제는 공격을 해 보라고 묻지 않는다. 코드 조각, 디스어셈블(Disassembly) 결과, 크래시 로그, 메모리 덤프, 명령 출력을 주고 "무엇이 취약한가, 무엇이 덮였는가, 어떤 흔적인가, 어떻게 고치는가"를 묻는다. 이 장은 그 읽기 능력을 훈련한다. 버퍼 오버플로(Buffer Overflow)·포맷 스트링 공격(Format String Attack)·레이스 컨디션(Race Condition, 경쟁 조건)의 원리와 메모리 보호 기법의 설계는 <a href="../../pilgi/vol2-concepts/s16-system-attacks-concept.html">필기 SECTION 16</a>에서 그림으로 다뤘으므로 여기서는 한두 문장으로만 되짚는다. 대신 실제 출력 형식(gdb, dmesg, readelf, strace, ss, rpm -V)을 줄 단위로 읽고, 취약·양호 판단 근거와 조치를 답안 문장으로 바꾸는 데 분량을 쓴다. 공격 코드를 만드는 방법은 다루지 않는다. 시험도 묻지 않고, 분석에 필요하지도 않다.</p>
 
 <nav class="toc">
 <strong>이 장의 순서</strong>
@@ -36,7 +36,7 @@
 <svg viewBox="0 0 720 300" role="img" xmlns="http://www.w3.org/2000/svg"><title>시스템 해킹 분석에서 읽는 네 가지 증거</title><defs><marker id="k3a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
 <rect x="260" y="10" width="200" height="44" rx="8" class="bx-cipher"/><text x="360" y="37" class="t-c t-b">침입 시도·침해 의심</text>
 <rect x="10" y="100" width="165" height="70" rx="8" class="bx-plain"/><text x="92" y="128" class="t-c t-b">① 소스 코드</text><text x="92" y="152" class="t-c t-s">취약 함수·크기 계산</text>
-<rect x="190" y="100" width="165" height="70" rx="8" class="bx-plain"/><text x="272" y="128" class="t-c t-b">② 실행 파일</text><text x="272" y="152" class="t-c t-s">역어셈블·보호 설정</text>
+<rect x="190" y="100" width="165" height="70" rx="8" class="bx-plain"/><text x="272" y="128" class="t-c t-b">② 실행 파일</text><text x="272" y="152" class="t-c t-s">디스어셈블·보호 설정</text>
 <rect x="370" y="100" width="165" height="70" rx="8" class="bx-plain"/><text x="452" y="128" class="t-c t-b">③ 실행 흔적</text><text x="452" y="152" class="t-c t-s">크래시·코어·시스템 호출</text>
 <rect x="550" y="100" width="160" height="70" rx="8" class="bx-plain"/><text x="630" y="128" class="t-c t-b">④ 침입 후 흔적</text><text x="630" y="152" class="t-c t-s">계정·파일·연결·모듈</text>
 <path d="M300 54 L92 100" class="ln" marker-end="url(#k3a1)"/>
@@ -58,7 +58,7 @@
 <tbody>
 <tr><td>소스 코드</td><td>경계 검사 없는 복사, 사용자 입력이 서식 문자열로 쓰임, 검사와 사용의 분리</td><td>2, 5, 6</td><td>취약 함수명, 버퍼 크기, 대체 함수</td></tr>
 <tr><td>실행 파일</td><td>실제 버퍼 위치(오프셋), 스택 카나리(Stack Canary)·NX·PIE(Position Independent Executable)·RELRO(Relocation Read-Only) 적용 여부</td><td>2, 4</td><td>오프셋 값, 보호 기법 이름과 빌드 옵션</td></tr>
-<tr><td>실행 흔적</td><td>어떤 주소에서 죽었는가, 무엇이 무엇을 덮었는가, 어떤 순서로 파일에 접근했는가</td><td>3, 5, 6</td><td>EIP(Instruction Pointer)·RIP 값, 리틀 엔디언 해석, 시스템 호출(System Call) 순서</td></tr>
+<tr><td>실행 흔적</td><td>어떤 주소에서 죽었는가, 무엇이 무엇을 덮었는가, 어떤 순서로 파일에 접근했는가</td><td>3, 5, 6</td><td>EIP(Instruction Pointer)·RIP 값, 리틀 엔디언(Little Endian) 해석, 시스템 호출(System Call) 순서</td></tr>
 <tr><td>침입 후 흔적</td><td>재진입 통로인 백도어(Backdoor)와 은닉 장치인 루트킷(Rootkit)이 있는가</td><td>7, 8</td><td>SetUID 파일, UID 0 계정, 대기 포트, 변조 파일</td></tr>
 </tbody>
 </table>
@@ -192,12 +192,12 @@ src/check.c:16:    sprintf(line, "user=%s", argv[1]);   /* 결과 길이 제한 
 </ul>
 
 <div class="deep"><strong>심화 — 선언한 크기와 실제 오프셋이 다른 이유</strong>
-<p>C 표준은 지역 변수의 스택 배치를 정하지 않는다. 컴파일러는 정렬(스택 포인터[Stack Pointer]를 16바이트 경계에 맞추는 규약 등) 때문에 빈 공간을 넣고, SSP(Stack Smashing Protector) 같은 스택 보호 옵션을 켜면 배열을 다른 지역 변수보다 높은 주소, 곧 카나리 바로 아래로 옮긴다. 이렇게 하면 배열이 넘쳐도 <code>authed</code> 같은 스칼라 변수는 덮이지 않고 카나리가 먼저 깨진다. 그래서 그림 K03-3의 "authed가 먼저 바뀜"은 보호 옵션 없이 빌드한 경우의 한 가능성이고, 실제 거리는 반드시 실행 파일(역어셈블)에서 확인해야 한다. 다음 소절이 그 방법이다.</p>
+<p>C 표준은 지역 변수의 스택 배치를 정하지 않는다. 컴파일러는 정렬(스택 포인터[Stack Pointer]를 16바이트 경계에 맞추는 규약 등) 때문에 빈 공간을 넣고, SSP(Stack Smashing Protector) 같은 스택 보호 옵션을 켜면 배열을 다른 지역 변수보다 높은 주소, 곧 카나리 바로 아래로 옮긴다. 이렇게 하면 배열이 넘쳐도 <code>authed</code> 같은 스칼라 변수는 덮이지 않고 카나리가 먼저 깨진다. 그래서 그림 K03-3의 "authed가 먼저 바뀜"은 보호 옵션 없이 빌드한 경우의 한 가능성이고, 실제 거리는 반드시 실행 파일(디스어셈블)에서 확인해야 한다. 다음 소절이 그 방법이다.</p>
 </div>
 
-<h3>역어셈블에서 실제 오프셋 읽기</h3>
+<h3>디스어셈블에서 실제 오프셋 읽기</h3>
 
-<p>문제는 흔히 소스 대신 gdb 역어셈블 결과를 주고 "반환 주소까지 몇 바이트인가"를 묻는다. 답은 선언 크기가 아니라 <strong>버퍼 시작 주소가 EBP(Base Pointer)에서 얼마나 떨어져 있는가</strong>에서 나온다.</p>
+<p>문제는 흔히 소스 대신 gdb 디스어셈블 결과를 주고 "반환 주소까지 몇 바이트인가"를 묻는다. 답은 선언 크기가 아니라 <strong>버퍼 시작 주소가 EBP(Base Pointer)에서 얼마나 떨어져 있는가</strong>에서 나온다.</p>
 
 <pre><code>(gdb) set disassembly-flavor intel
 (gdb) disassemble vuln
@@ -221,12 +221,12 @@ End of assembler dump.</code></pre>
 <li><strong>&lt;+0&gt;~&lt;+3&gt;</strong>: 함수 프롤로그. 호출자의 EBP를 저장해 SFP를 만들고, 현재 ESP(스택 포인터)를 새 EBP로 삼은 뒤 지역 변수 공간 0x58(88)바이트를 확보한다.</li>
 <li><strong>&lt;+9&gt;</strong>: <code>[ebp+0x8]</code>은 첫 번째 인자다(EBP+4가 RET, EBP+8부터 인자). cdecl 규약은 인자를 오른쪽부터 넣으므로 이것이 <code>strcpy</code>의 둘째 인자, 곧 원본이다.</li>
 <li><strong>&lt;+12&gt;~&lt;+15&gt;</strong>: <code>lea eax,[ebp-0x48]</code>은 주소 계산이다. 버퍼가 EBP − 0x48에서 시작하며 이것이 <code>strcpy</code>의 첫째 인자(목적지)다.</li>
-<li><strong>&lt;+16&gt;</strong>: <code>strcpy@plt</code>를 부른다. 길이 인자가 없다는 것이 역어셈블에서도 보인다(인자 push가 두 번뿐).</li>
+<li><strong>&lt;+16&gt;</strong>: <code>strcpy@plt</code>를 부른다. 길이 인자가 없다는 것이 디스어셈블에서도 보인다(인자 push가 두 번뿐).</li>
 <li><strong>&lt;+25&gt;~&lt;+26&gt;</strong>: 에필로그. <code>leave</code>가 SFP를 EBP로 되돌리고 <code>ret</code>이 RET 값을 EIP로 꺼낸다. 덮어쓰기의 결과는 이 두 줄에서 드러난다.</li>
 </ul>
 
 <figure class="fig">
-<svg viewBox="0 0 720 250" role="img" xmlns="http://www.w3.org/2000/svg"><title>역어셈블로 반환 주소 오프셋 계산</title>
+<svg viewBox="0 0 720 250" role="img" xmlns="http://www.w3.org/2000/svg"><title>디스어셈블로 반환 주소 오프셋 계산</title>
 <rect x="60" y="40" width="600" height="44" class="bx-plain"/><text x="360" y="67" class="t-c">버퍼: ebp−0x48 ~ ebp−0x01 (0x48 = 72바이트)</text>
 <rect x="60" y="84" width="300" height="44" class="bx-key"/><text x="210" y="111" class="t-c">SFP: ebp ~ ebp+3 (4)</text>
 <rect x="360" y="84" width="300" height="44" class="bx-key"/><text x="510" y="111" class="t-c">RET: ebp+4 ~ ebp+7 (4)</text>
@@ -670,7 +670,7 @@ Dec  8 10:12:22 srv01 kernel: authd[1422]: segfault at 80 ip b7e5c1d3 sp bffff1c
 
 <ul>
 <li>정규식은 <code>%</code> 뒤에 폭·자릿수·<code>$</code>(위치 지정) 같은 수식어, 길이 수식어(<code>hh</code>·<code>h</code>·<code>l</code>·<code>ll</code>)가 오고 변환 문자가 이어지는 패턴을 찾는다. 그래서 <code>%5$hhn</code>, <code>%lx</code>, <code>%08x</code>도 걸린다. 사람 이름이나 정상 입력에 <code>%</code>가 연속으로 나오는 일은 드물다.</li>
-<li>웹 요청이면 <code>%</code>가 URL 인코딩(URL Encoding)되어 <code>%25</code>로 남는다. 액세스 로그에서는 <code>%25x</code>, <code>%25n</code>을 찾는다. 웹 로그 분석은 <a href="k12-web-server-sec.html">K12</a>에서 다룬다.</li>
+<li>웹 요청이면 <code>%</code>가 URL 인코딩(URL Encoding)되어 <code>%25</code>로 남는다. 접근 로그(Access Log)에서는 <code>%25x</code>, <code>%25n</code>을 찾는다. 웹 로그 분석은 <a href="k12-web-server-sec.html">K12</a>에서 다룬다.</li>
 </ul>
 
 <table>

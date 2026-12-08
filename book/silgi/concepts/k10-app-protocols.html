@@ -10,7 +10,7 @@
 
 <p class="book-head">실기편 · PART 3 애플리케이션 · K10</p>
 <h1>응용 프로토콜 보안</h1>
-<p class="lead">응용 프로토콜 보안은 DNS(Domain Name System)·HTTP(HyperText Transfer Protocol)·FTP(File Transfer Protocol)·SNMP(Simple Network Management Protocol)·DHCP(Dynamic Host Configuration Protocol)처럼 응용 계층에서 동작하는 프로토콜이 주고받는 메시지와 서버 설정을 읽어, 정보가 어디서 새고 무엇이 위조될 수 있는지 판단하고 막는 일이다. 실기 시험은 dig 출력 한 화면, FTP 세션 기록 몇 줄, snmpd.conf 몇 줄, DHCP 서버 로그 몇 줄을 주고 "무엇이 문제인가, 어떤 설정으로 막는가"를 묻는다. 프로토콜의 원리는 필기편에 있다: DNS·FTP는 <a href="../../pilgi/vol2-concepts/s22-internet-services-concept.html">필기 SECTION 22</a>, HTTP 메시지는 <a href="../../pilgi/vol2-concepts/s23-web-security-concept.html#s2">필기 SECTION 23의 2절</a>, DHCP와 포트 번호는 <a href="../../pilgi/vol2-concepts/s18-network-basics-concept.html">필기 SECTION 18</a>. 이 장은 그 원리를 한두 문장으로만 짚고, 출력과 설정을 줄 단위로 읽는 연습에 분량을 쓴다. 필기에서 짧게 지나간 SNMP는 이 장에서 구조, 버전별 인증 방식(커뮤니티 스트링[Community String, 커뮤니티 문자열]과 v3의 USM·VACM), 패킷, 점검과 설정까지 처음부터 다룬다.</p>
+<p class="lead">응용 프로토콜 보안은 DNS(Domain Name System)·HTTP(HyperText Transfer Protocol)·FTP(File Transfer Protocol)·SNMP(Simple Network Management Protocol)·DHCP(Dynamic Host Configuration Protocol)처럼 응용 계층에서 동작하는 프로토콜이 주고받는 메시지와 서버 설정을 읽어, 정보가 어디서 새고 무엇이 위조될 수 있는지 판단하고 막는 일이다. 실기 시험은 dig 출력 한 화면, FTP 세션 기록 몇 줄, snmpd.conf 몇 줄, DHCP 서버 로그 몇 줄을 주고 "무엇이 문제인가, 어떤 설정으로 막는가"를 묻는다. 프로토콜의 원리는 필기편에 있다: DNS·FTP는 <a href="../../pilgi/vol2-concepts/s22-internet-services-concept.html">필기 SECTION 22</a>, HTTP 메시지는 <a href="../../pilgi/vol2-concepts/s23-web-security-concept.html#s2">필기 SECTION 23의 2절</a>, DHCP와 포트 번호는 <a href="../../pilgi/vol2-concepts/s18-network-basics-concept.html">필기 SECTION 18</a>. 이 장은 그 원리를 한두 문장으로만 짚고, 출력과 설정을 줄 단위로 읽는 연습에 분량을 쓴다. 필기에서 짧게 지나간 SNMP는 이 장에서 구조, 버전별 인증 방식(커뮤니티 스트링[Community String, 커뮤니티 문자열]과 v3의 USM[User-based Security Model]·VACM[View-based Access Control Model]), 패킷, 점검과 설정까지 처음부터 다룬다.</p>
 
 <p><strong>기준: 한국인터넷진흥원(KISA, Korea Internet &amp; Security Agency) 「2026 주요정보통신기반시설 기술적 취약점 분석·평가 방법 상세가이드」 Unix 서버 항목.</strong> 점검 항목명은 가이드 원문 그대로 쓰고, 항목별 점검 명령의 자세한 풀이는 <a href="k04-unix-vuln-check.html">실기 CHAPTER 04</a>에 맡긴다. 이 장의 IP 주소(Internet Protocol Address)는 문서용 예시 대역(192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24)과 사설 대역이고, 출력은 실제 도구의 형식을 따르되 길이 때문에 일부 줄을 뺐다(뺀 곳은 <code>…</code>).</p>
 
@@ -467,7 +467,7 @@ www.example.com.  3600 IN RRSIG A 13 3 3600 20261130000000 20261101000000 31406 
 <!-- ====================================================== 5 -->
 <h2 id="s5">5. HTTP 메시지 읽기: 요청·응답, 메서드, 인증 헤더</h2>
 
-<p><strong>정의.</strong> HTTP 메시지는 시작줄(요청줄 또는 상태줄), 헤더 줄들, 빈 줄(CRLF), 선택적인 본문(Body)으로 이루어진 텍스트 형식이고, 빈 줄이 헤더의 끝을 알린다. HTTP/1.1까지는 이 텍스트가 TCP 위에 그대로 흐르므로 HTTPS(HTTP over TLS)가 아니면 쿠키·인증 헤더·폼 값이 도청자에게 보인다. 메서드·상태 코드·헤더의 뜻은 <a href="../../pilgi/vol2-concepts/s23-web-security-concept.html#s2">필기 SECTION 23의 2절</a>에 있다. 웹 취약점의 판별은 <a href="k11-web-app-vuln.html">실기 CHAPTER 11</a>, 웹 서버 설정과 액세스 로그는 <a href="k12-web-server-sec.html">CHAPTER 12</a>가 맡는다. 이 절은 그 둘의 바탕인 "메시지를 줄 단위로 읽는 법"만 다룬다.</p>
+<p><strong>정의.</strong> HTTP 메시지는 시작줄(요청줄 또는 상태줄), 헤더 줄들, 빈 줄(CRLF), 선택적인 본문(Body)으로 이루어진 텍스트 형식이고, 빈 줄이 헤더의 끝을 알린다. HTTP/1.1까지는 이 텍스트가 TCP 위에 그대로 흐르므로 HTTPS(HTTP over TLS)가 아니면 쿠키·인증 헤더·폼 값이 도청자에게 보인다. 메서드·상태 코드·헤더의 뜻은 <a href="../../pilgi/vol2-concepts/s23-web-security-concept.html#s2">필기 SECTION 23의 2절</a>에 있다. 웹 취약점의 판별은 <a href="k11-web-app-vuln.html">실기 CHAPTER 11</a>, 웹 서버 설정과 접근 로그(Access Log)는 <a href="k12-web-server-sec.html">CHAPTER 12</a>가 맡는다. 이 절은 그 둘의 바탕인 "메시지를 줄 단위로 읽는 법"만 다룬다.</p>
 
 <h3>curl -v로 본 한 번의 왕복</h3>
 
@@ -601,7 +601,7 @@ admin:P@ssw0rd!</code></pre>
 <div class="trap"><strong>자주 틀리는 점</strong>
 <ul>
 <li>401은 "인증이 필요하다(또는 실패했다)", 403은 "누구인지는 알지만 권한이 없다"이다. 이름(Unauthorized)에 끌려 둘을 바꾸지 않는다.</li>
-<li>POST는 값이 본문에 실려 URL·액세스 로그에 남지 않을 뿐 암호화되지 않는다. 평문 HTTP면 POST 본문도 보인다.</li>
+<li>POST는 값이 본문에 실려 URL·접근 로그에 남지 않을 뿐 암호화되지 않는다. 평문 HTTP면 POST 본문도 보인다.</li>
 <li>HttpOnly는 도청을 막지 못한다. 스크립트(XSS)로 쿠키를 읽는 것만 막는다. 도청은 Secure와 HTTPS가 막는다.</li>
 </ul>
 </div>
@@ -838,7 +838,7 @@ PORT·227 계산 문제는 식(p1 × 256 + p2)과 결과를 함께 쓴다. 모�
             variable-bindings: 1 item
                 1.3.6.1.2.1.1.1.0: Value (Null)</code></pre>
 
-<p>요청 ID 0x1b2c3d4e를 10진수로 바꾸면 455,884,110이다. 표시 필터 <code>snmp.community</code>로 커뮤니티 열을 추가하면 캡처 전체에서 어떤 문자열이 쓰였는지 한 번에 볼 수 있다. 반대로 공격자에게는 이 필터가 곧 수집 도구다.</p>
+<p>요청 ID 0x1b2c3d4e를 10진수로 바꾸면 455,884,110이다. 표시 필터(Display Filter) <code>snmp.community</code>로 커뮤니티 열을 추가하면 캡처 전체에서 어떤 문자열이 쓰였는지 한 번에 볼 수 있다. 반대로 공격자에게는 이 필터가 곧 수집 도구다.</p>
 
 <h3>snmpwalk로 무엇이 새나</h3>
 
@@ -873,7 +873,7 @@ Timeout: No Response from 192.0.2.10</code></pre>
 <p>쓰기 커뮤니티까지 알려지면 피해가 정보 유출에서 변경으로 넘어간다. <code>snmpset -v2c -c private 192.0.2.1 sysContact.0 s "x"</code>처럼 값을 바꿀 수 있고, 장비에 따라 설정 파일을 TFTP(Trivial File Transfer Protocol) 서버로 복사하게 하는 MIB 객체가 있어 라우터 설정 유출이나 교체로 이어진다. GetBulk는 작은 요청에 큰 응답을 돌려주므로, 인터넷에 public으로 열린 에이전트는 출발지를 피해자로 위조한 요청을 받아 증폭 공격(DRDoS)의 반사판이 된다.</p>
 
 <div class="tip"><strong>답안 쓰는 법</strong>
-"SNMP v1/v2c는 커뮤니티 스트링을 평문으로 전송하고 기본값(public/private)을 쓰는 경우가 많아, 도청이나 추측으로 장비 정보(sysDescr, 프로세스, 경로표)를 수집하거나 쓰기 권한으로 설정을 변경할 수 있다." 이 한 문장이 서술형의 위협 부분이다. 조치는 9절의 네 가지(불필요 시 중지, v3, 복잡한 문자열, 접근 제어)를 쓴다.
+"SNMP v1/v2c는 커뮤니티 스트링을 평문으로 전송하고 기본값(public/private)을 쓰는 경우가 많아, 도청이나 추측으로 장비 정보(sysDescr, 프로세스, 경로표)를 수집하거나 쓰기 권한으로 설정을 변경할 수 있다." 이 한 문장이 서술형의 위협 부분이다. 조치는 9절의 네 가지(불필요 시 중지, v3, 복잡한 문자열, 접근통제)를 쓴다.
 </div>
 
 <div class="trap"><strong>자주 틀리는 점</strong>
@@ -991,9 +991,9 @@ Reason: authorizationError (access denied to that object)      ← VACM: 이 수
 <figure class="fig">
 <svg viewBox="0 0 720 280" role="img" aria-labelledby="k10f19t" xmlns="http://www.w3.org/2000/svg"><title id="k10f19t">VACM의 결정 사슬: 보안 이름에서 그룹, 접근 규칙, 뷰까지</title><defs><marker id="k10f19a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
 <rect x="8" y="20" width="160" height="82" rx="6" class="bx-plain"/><text x="88" y="44" class="t-c t-b">보안 이름</text><text x="88" y="66" class="t-c t-sk">v3: 사용자 nmsuser</text><text x="88" y="86" class="t-c t-sk">v2c: com2sec 이름</text>
-<rect x="190" y="20" width="160" height="82" rx="6" class="bx-key"/><text x="270" y="44" class="t-c t-b">그룹</text><text x="270" y="66" class="t-c t-sk">group 지시어</text><text x="270" y="86" class="t-c t-sk">(이름 + 모델)</text>
-<rect x="372" y="20" width="160" height="82" rx="6" class="bx-proc"/><text x="452" y="44" class="t-c t-b">접근 규칙</text><text x="452" y="66" class="t-c t-sk">access 지시어</text><text x="452" y="86" class="t-c t-sk">(그룹+모델+수준)</text>
-<rect x="554" y="20" width="158" height="82" rx="6" class="bx-note"/><text x="633" y="44" class="t-c t-b">뷰</text><text x="633" y="66" class="t-c t-sk">view 지시어</text><text x="633" y="86" class="t-c t-sk">OID 포함·제외</text>
+<rect x="190" y="20" width="160" height="82" rx="6" class="bx-key"/><text x="270" y="44" class="t-c t-b">그룹</text><text x="270" y="66" class="t-c t-sk">group 지시자</text><text x="270" y="86" class="t-c t-sk">(이름 + 모델)</text>
+<rect x="372" y="20" width="160" height="82" rx="6" class="bx-proc"/><text x="452" y="44" class="t-c t-b">접근 규칙</text><text x="452" y="66" class="t-c t-sk">access 지시자</text><text x="452" y="86" class="t-c t-sk">(그룹+모델+수준)</text>
+<rect x="554" y="20" width="158" height="82" rx="6" class="bx-note"/><text x="633" y="44" class="t-c t-b">뷰</text><text x="633" y="66" class="t-c t-sk">view 지시자</text><text x="633" y="86" class="t-c t-sk">OID 포함·제외</text>
 <path d="M168 61 L188 61" class="ln" marker-end="url(#k10f19a)"/><path d="M350 61 L370 61" class="ln" marker-end="url(#k10f19a)"/><path d="M532 61 L552 61" class="ln" marker-end="url(#k10f19a)"/>
 <rect x="8" y="124" width="704" height="140" rx="6" class="bx"/>
 <text x="20" y="148" class="t-sk t-m">group  v3Group  usm  nmsuser</text>
@@ -1005,7 +1005,7 @@ Reason: authorizationError (access denied to that object)      ← VACM: 이 수
 <figcaption><b>그림 K10-19</b> VACM은 네 단계로 판단한다. access 줄의 뒤 세 칸이 읽기 뷰·쓰기 뷰·통지 뷰다. 쓰기 뷰가 none이면 Set은 모두 거부된다.</figcaption>
 </figure>
 
-<p>access 줄의 칸은 순서대로 그룹, 컨텍스트(보통 빈 문자열 <code>""</code>), 보안 모델(<code>any</code>·<code>v1</code>·<code>v2c</code>·<code>usm</code>), 최소 보안 수준(<code>noauth</code>·<code>auth</code>·<code>priv</code>), 컨텍스트 일치 방식(<code>exact</code>·<code>prefix</code>), 읽기 뷰, 쓰기 뷰, 통지 뷰다. net-snmp의 <code>rouser</code>·<code>rwuser</code>·<code>rocommunity</code>는 이 네 줄을 한 줄로 줄인 편의 지시어다. 예: <code>rouser nmsuser priv -V sysView</code>는 "nmsuser에게 priv 이상일 때 sysView 읽기만 허용"이다.</p>
+<p>access 줄의 칸은 순서대로 그룹, 컨텍스트(보통 빈 문자열 <code>""</code>), 보안 모델(<code>any</code>·<code>v1</code>·<code>v2c</code>·<code>usm</code>), 최소 보안 수준(<code>noauth</code>·<code>auth</code>·<code>priv</code>), 컨텍스트 일치 방식(<code>exact</code>·<code>prefix</code>), 읽기 뷰, 쓰기 뷰, 통지 뷰다. net-snmp의 <code>rouser</code>·<code>rwuser</code>·<code>rocommunity</code>는 이 네 줄을 한 줄로 줄인 편의 지시자다. 예: <code>rouser nmsuser priv -V sysView</code>는 "nmsuser에게 priv 이상일 때 sysView 읽기만 허용"이다.</p>
 
 <div class="tip"><strong>답안 쓰는 법</strong>
 "SNMPv3의 보안 구성 요소 두 가지와 역할"을 물으면: "USM — 사용자 기반 보안 모델로 HMAC(MD5/SHA)을 이용한 메시지 인증(Message Authentication)·무결성, DES/AES를 이용한 기밀성, EngineBoots·EngineTime을 이용한 재전송 방지를 제공. VACM — 뷰 기반 접근통제 모델로 사용자 그룹과 보안 수준에 따라 접근 가능한 MIB 범위(뷰)와 읽기·쓰기·통지 권한을 제한." 보안 수준 세 가지의 이름(noAuthNoPriv, authNoPriv, authPriv)은 철자까지 정확히 쓴다.

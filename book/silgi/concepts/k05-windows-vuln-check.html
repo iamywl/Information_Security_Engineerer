@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>윈도우 서버 취약점 점검 — 정보보안기사 실기편</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+
+<p class="book-head">실기편 · PART 1 시스템 · K05</p>
+<h1>윈도우 서버 취약점 점검</h1>
+<p class="lead">윈도우 서버 취약점(Vulnerability) 점검은 정해진 기준 항목마다 현재 설정값을 명령으로 꺼내고, 기준값과 비교해 양호·취약을 판정한 뒤, 취약이면 설정을 바꾸고 같은 명령으로 다시 확인하는 일이다. 이 장은 국내 점검 기준의 윈도우 서버 항목을 계정 관리, 서비스 관리, 패치 관리, 로그 관리, 보안 관리 순으로 따라가며 항목마다 <strong>점검 명령 → 실제 출력 → 줄 단위 판정 → 조치 명령 → 답안 쓰는 법</strong>을 연습한다. 구성 요소(SAM·LSA·SID)와 정책의 원리는 <a href="../../pilgi/vol2-concepts/s14-windows-security-concept.html">필기 SECTION 14</a>에 있으므로 여기서는 한두 문장으로 줄이고 링크한다. 명령 자체의 문법과 이벤트 로그 읽기는 <a href="k01-windows-ops.html">K01 윈도우 시스템 실무</a>, 같은 가이드의 유닉스 항목은 <a href="k04-unix-vuln-check.html">K04</a>에서 다룬다.</p>
+<p>기준: KISA 주요정보통신기반시설 기술적 취약점 분석·평가 방법 상세가이드(2026판)의 윈도우 서버 항목. 항목 번호(W-nn)는 판이 바뀔 때 다시 매겨지므로 이 장은 번호 대신 <strong>항목명과 판단 기준</strong>으로 익힌다. 출력 예는 윈도우 서버 2022 영문판 형식이고, 계정 이름·SID·KB 번호 같은 값은 예시다.</p>
+
+<nav class="toc">
+<strong>이 장의 순서</strong>
+<ol>
+<li><a href="#k1">점검의 틀: 수집, 판정, 조치, 재점검</a></li>
+<li><a href="#k2">계정 관리</a></li>
+<li><a href="#k3">서비스 관리</a></li>
+<li><a href="#k4">패치 관리</a></li>
+<li><a href="#k5">로그 관리</a></li>
+<li><a href="#k6">보안 관리</a></li>
+<li><a href="#k7">DB 관리: SQL Server 인증 모드</a></li>
+<li><a href="#k8">점검 결과를 보고서로 묶기</a></li>
+<li><a href="#k9">한눈에 정리</a></li>
+</ol>
+</nav>
+
+<!-- ====================================================== 1 -->
+<h2 id="k1">1. 점검의 틀: 수집, 판정, 조치, 재점검</h2>
+
+<p><strong>정의.</strong> 취약점 점검은 점검 기준이 정한 항목마다 시스템의 현재 상태를 증거(명령 출력, 설정 파일, 레지스트리 값)로 수집하고, 기준과 비교해 <strong>양호·취약·해당 없음(N/A)</strong> 가운데 하나로 판정하는 활동이다. 판정의 근거는 언제나 "값"이다. "패스워드 정책이 약함"이 아니라 "최소 암호 길이 0, 기준 8자 이상 → 취약"처럼 쓴다.</p>
+
+<div class="motive"><strong>왜 항목별 기준으로 점검하나</strong>
+윈도우 서버의 보안 설정은 로컬 보안 정책, 레지스트리, 서비스, 공유, 파일 권한에 흩어져 있고 하나하나는 단순하다. 문제는 서버 수십·수백 대에 같은 기준을 빠짐없이 적용하고 시간이 지나도 유지하는 일이다. 담당자마다 "안전하다"의 기준이 다르면 결과를 비교할 수 없다. 그래서 주요정보통신기반시설(CII, Critical Information Infrastructure) 분석·평가처럼 "무엇을, 어떤 값이면 양호로 보는가"를 항목별로 고정한 기준을 두고, 정기적으로 같은 명령으로 수집해 같은 기준으로 판정한다. 남는 한계는 기준이 <strong>알려진 설정 실수</strong>만 다룬다는 점이다. 아직 패치가 없는 취약점이나 설정은 맞지만 계정이 이미 탈취된 상황은 이 점검으로 드러나지 않으므로, 로그 검토(5절)와 침해사고 분석(<a href="k18-incident-scenarios.html">K18</a>)이 함께 필요하다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 210" role="img" aria-labelledby="k5f1t" xmlns="http://www.w3.org/2000/svg"><title id="k5f1t">취약점 점검의 순환</title><defs><marker id="ahk1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="30" width="120" height="64" rx="8" class="bx-note"/><text x="80" y="57" class="t-c t-b">① 기준 항목</text><text x="80" y="79" class="t-c t-s">가이드·조직 정책</text>
+<rect x="160" y="30" width="120" height="64" rx="8" class="bx-plain"/><text x="220" y="57" class="t-c t-b">② 현황 수집</text><text x="220" y="79" class="t-c t-s">명령·레지스트리</text>
+<rect x="300" y="30" width="120" height="64" rx="8" class="bx-key"/><text x="360" y="57" class="t-c t-b">③ 판정</text><text x="360" y="79" class="t-c t-s">양호 / 취약 / N/A</text>
+<rect x="440" y="30" width="120" height="64" rx="8" class="bx-proc"/><text x="500" y="57" class="t-c t-b">④ 조치</text><text x="500" y="79" class="t-c t-s">설정 변경·승인</text>
+<rect x="580" y="30" width="120" height="64" rx="8" class="bx-plain"/><text x="640" y="57" class="t-c t-b">⑤ 재점검·보고</text><text x="640" y="79" class="t-c t-s">증적 보관</text>
+<path d="M140 62 L158 62" class="ln" marker-end="url(#ahk1)"/>
+<path d="M280 62 L298 62" class="ln" marker-end="url(#ahk1)"/>
+<path d="M420 62 L438 62" class="ln" marker-end="url(#ahk1)"/>
+<path d="M560 62 L578 62" class="ln" marker-end="url(#ahk1)"/>
+<path d="M640 94 L640 140 L220 140 L220 96" class="ln-dash" marker-end="url(#ahk1)"/>
+<text x="430" y="160" class="t-c t-s">조치 뒤에는 ②와 같은 명령으로 다시 수집해 값이 바뀌었는지 확인한다</text>
+<text x="360" y="192" class="t-c t-s">판정 문장 = 항목 · 현재 값 · 기준 · 판정 · 조치</text>
+</svg>
+<figcaption><b>그림 K5-1</b> 점검은 한 번으로 끝나지 않는 순환이다. 조치한 뒤 같은 명령으로 다시 수집해야 "고쳤다"는 증거가 남는다.</figcaption>
+</figure>
+
+<h3>점검 분야와 이 장의 지도</h3>
+<p>가이드는 윈도우 서버 항목을 분야별로 묶고, 항목마다 중요도(상·중·하), 점검 내용, 판단 기준(양호·취약), 조치 방법을 적는다. 이 장의 2~7절이 그 분야를 하나씩 맡는다.</p>
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="k5f2t" xmlns="http://www.w3.org/2000/svg"><title id="k5f2t">윈도우 서버 점검 분야 지도</title><defs></defs>
+<rect x="14" y="10" width="128" height="34" rx="6" class="bx-key"/><text x="78" y="32" class="t-c t-b">계정 관리</text>
+<rect x="157" y="10" width="128" height="34" rx="6" class="bx-plain"/><text x="221" y="32" class="t-c t-b">서비스 관리</text>
+<rect x="300" y="10" width="128" height="34" rx="6" class="bx-proc"/><text x="364" y="32" class="t-c t-b">패치 관리</text>
+<rect x="443" y="10" width="128" height="34" rx="6" class="bx-note"/><text x="507" y="32" class="t-c t-b">로그 관리</text>
+<rect x="586" y="10" width="128" height="34" rx="6" class="bx-cipher"/><text x="650" y="32" class="t-c t-b">보안 관리</text>
+<rect x="14" y="50" width="128" height="170" rx="6" class="bx"/>
+<rect x="157" y="50" width="128" height="170" rx="6" class="bx"/>
+<rect x="300" y="50" width="128" height="170" rx="6" class="bx"/>
+<rect x="443" y="50" width="128" height="170" rx="6" class="bx"/>
+<rect x="586" y="50" width="128" height="170" rx="6" class="bx"/>
+<text x="22" y="72" class="t-s">관리자 이름 변경</text><text x="22" y="94" class="t-s">Guest 비활성화</text><text x="22" y="116" class="t-s">불필요 계정 제거</text><text x="22" y="138" class="t-s">관리자 그룹 최소</text><text x="22" y="160" class="t-s">패스워드 정책</text><text x="22" y="182" class="t-s">계정 잠금</text><text x="22" y="204" class="t-s">로그온 권한</text>
+<text x="165" y="72" class="t-s">공유 권한</text><text x="165" y="94" class="t-s">기본 공유 제거</text><text x="165" y="116" class="t-s">불필요 서비스</text><text x="165" y="138" class="t-s">NetBIOS 바인딩</text><text x="165" y="160" class="t-s">원격 데스크톱</text><text x="165" y="182" class="t-s">SNMP · DNS</text><text x="165" y="204" class="t-s">IIS · FTP</text>
+<text x="308" y="72" class="t-s">보안 업데이트</text><text x="308" y="94" class="t-s">빌드 번호 확인</text><text x="308" y="116" class="t-s">백신 엔진 최신화</text><text x="308" y="138" class="t-s">패치 절차 수립</text>
+<text x="451" y="72" class="t-s">감사 정책</text><text x="451" y="94" class="t-s">로그 크기·보존</text><text x="451" y="116" class="t-s">로그 원격 접근</text><text x="451" y="138" class="t-s">정기 검토·보고</text>
+<text x="594" y="72" class="t-s">익명 열거 차단</text><text x="594" y="94" class="t-s">LM 인증 수준</text><text x="594" y="116" class="t-s">SAM 파일 권한</text><text x="594" y="138" class="t-s">화면 보호기·유휴</text><text x="594" y="160" class="t-s">자동 로그온</text><text x="594" y="182" class="t-s">시작 프로그램</text><text x="594" y="204" class="t-s">볼륨 암호화</text>
+<rect x="157" y="230" width="414" height="30" rx="6" class="bx-note"/><text x="364" y="250" class="t-c t-s">DB 관리(서버에 SQL Server가 있을 때): 인증 모드, sa 계정 — 7절</text>
+</svg>
+<figcaption><b>그림 K5-2</b> 윈도우 서버 점검 분야와 이 장에서 다루는 대표 항목(단순화). 분야 이름과 항목의 소속은 가이드 판에 따라 조금씩 다르다.</figcaption>
+</figure>
+
+<h3>판정에 쓰는 값은 어디에서 오나</h3>
+<p>윈도우 설정은 여러 겹으로 덮인다. 도메인에 가입한 서버는 로컬 정책 위에 그룹 정책(Group Policy)이 사이트 → 도메인 → OU(Organizational Unit) 순서로 덮이고, 나중에 적용된 값이 이긴다. 로컬 보안 정책 창에서 값을 고쳐도 GPO(Group Policy Object)가 다음 갱신(기본 약 90분 주기) 때 다시 덮어쓰면 소용이 없다. 그래서 판정은 <strong>실제로 적용된 결과</strong>로 한다.</p>
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="k5f3t" xmlns="http://www.w3.org/2000/svg"><title id="k5f3t">정책이 덮이는 순서와 수집 지점</title><defs><marker id="ahk3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="170" width="130" height="40" rx="6" class="bx"/><text x="85" y="195" class="t-c">로컬 정책</text>
+<rect x="170" y="130" width="130" height="40" rx="6" class="bx-plain"/><text x="235" y="155" class="t-c">사이트 GPO</text>
+<rect x="320" y="90" width="130" height="40" rx="6" class="bx-plain"/><text x="385" y="115" class="t-c">도메인 GPO</text>
+<rect x="470" y="50" width="130" height="40" rx="6" class="bx-plain"/><text x="535" y="75" class="t-c">OU GPO</text>
+<path d="M150 180 L168 160" class="ln" marker-end="url(#ahk3)"/>
+<path d="M300 140 L318 120" class="ln" marker-end="url(#ahk3)"/>
+<path d="M450 100 L468 80" class="ln" marker-end="url(#ahk3)"/>
+<text x="310" y="232" class="t-c t-s">오른쪽 위로 갈수록 나중에 적용 → 같은 항목이면 나중 값이 이긴다</text>
+<rect x="560" y="130" width="150" height="80" rx="6" class="bx-key"/><text x="635" y="152" class="t-c t-b">적용 결과</text><text x="635" y="174" class="t-c t-s">gpresult /r</text><text x="635" y="194" class="t-c t-s">secedit /export</text>
+<path d="M600 90 L620 128" class="ln" marker-end="url(#ahk3)"/>
+<text x="20" y="30" class="t-s">판정은 창에 보이는 값이 아니라</text><text x="20" y="48" class="t-s">적용 결과에서 수집한 값으로 한다</text>
+</svg>
+<figcaption><b>그림 K5-3</b> 로컬 → 사이트 → 도메인 → OU 순서로 정책이 덮인다(단순화: 상속 차단·강제 적용은 생략). 수집은 맨 오른쪽 적용 결과에서 한다.</figcaption>
+</figure>
+<pre><code>C:\&gt; gpresult /r /scope computer
+
+COMPUTER SETTINGS
+------------------
+    CN=SRV01,OU=Servers,DC=corp,DC=example
+    Last time Group Policy was applied: 12/8/2026 at 9:12:31 AM
+    Group Policy was applied from:      dc01.corp.example
+    Group Policy slow link threshold:   500 kbps
+    Domain Name:                        CORP
+    Domain Type:                        Windows 2008 or later
+
+    Applied Group Policy Objects
+    -----------------------------
+        Server Hardening Baseline
+        Default Domain Policy
+
+C:\&gt; secedit /export /mergedpolicy /cfg C:\audit\sec.inf
+The task has completed successfully.</code></pre>
+<ul>
+<li><code>/scope computer</code>: 컴퓨터 구성만 본다. 보안 옵션·계정 정책·감사 정책은 컴퓨터 구성이다. 출력은 앞부분만 옮겼다.</li>
+<li><code>Applied Group Policy Objects</code>: 이 서버에 실제로 적용된 GPO 목록이다. 로컬에서 고친 값이 되돌아간다면 여기 있는 GPO가 같은 항목을 정하고 있는 것이다.</li>
+<li><code>secedit /export /cfg 파일</code>: 보안 정책을 INF 텍스트로 내보낸다. <code>/mergedpolicy</code>는 도메인 정책과 로컬 정책을 합쳐 내보낸다. 이 파일 하나가 계정 정책·보안 옵션·사용자 권한 할당·감사 정책 판정의 근거가 된다.</li>
+</ul>
+
+<h3>수집 명령 한 장 표</h3>
+<div class="tbl-wrap"><table>
+<thead><tr><th>무엇을</th><th>명령</th><th>이 장의 절</th></tr></thead>
+<tbody>
+<tr><td>계정·그룹</td><td><code>net user</code>, <code>net localgroup</code>, <code>Get-LocalUser</code>, <code>Get-LocalGroupMember</code></td><td>2</td></tr>
+<tr><td>계정 정책·보안 옵션·권한 할당</td><td><code>secedit /export /cfg</code>, <code>net accounts</code></td><td>2, 6</td></tr>
+<tr><td>공유</td><td><code>net share</code>, <code>Get-SmbShare</code>, <code>Get-SmbShareAccess</code></td><td>3</td></tr>
+<tr><td>서비스</td><td><code>Get-Service</code>, <code>Get-CimInstance Win32_Service</code>, <code>sc qc</code></td><td>3</td></tr>
+<tr><td>레지스트리 값</td><td><code>reg query 키 /v 값</code>, <code>Get-ItemProperty</code></td><td>3, 6</td></tr>
+<tr><td>패치·백신</td><td><code>Get-HotFix</code>, <code>systeminfo</code>, <code>Get-MpComputerStatus</code></td><td>4</td></tr>
+<tr><td>감사·로그</td><td><code>auditpol /get /category:*</code>, <code>wevtutil gl</code>, <code>Get-WinEvent</code></td><td>5</td></tr>
+<tr><td>파일 권한</td><td><code>icacls 경로</code></td><td>5, 6</td></tr>
+</tbody>
+</table></div>
+<p><code>wmic</code>는 오래된 교재에 자주 나오지만 폐기 예정 공지 뒤 최신 윈도우에서 제거되는 중이다. 같은 정보는 <code>Get-CimInstance</code>로 얻는다. 답안에 구 명령을 써도 틀리지는 않지만, 현행 명령을 함께 쓰면 더 정확하다.</p>
+
+<div class="deep"><strong>심화 — 도메인 계정의 암호 정책은 어디서 정해지나</strong>
+<p>도메인 사용자 계정의 암호·잠금 정책은 <strong>도메인 수준에 연결된 GPO</strong>에서만 정해진다. OU에 연결한 GPO의 계정 정책은 그 OU에 있는 컴퓨터의 <em>로컬</em> 계정에만 적용되고 도메인 계정에는 효과가 없다. 그룹마다 다른 암호 정책이 필요하면 세분화된 암호 정책(PSO, Password Settings Object)을 쓴다. 그래서 도메인 컨트롤러와 일반 서버에서 <code>net accounts</code>가 보여 주는 값은 서로 다른 계정 집합의 정책일 수 있고, 점검표에 "어느 계정의 정책을 봤는가"를 적어야 판정이 흔들리지 않는다.</p>
+</div>
+
+<div class="tip"><strong>답안 쓰는 법 — 판정 한 줄의 골격</strong>
+"<strong>[항목]</strong>은 현재 <strong>[값]</strong>으로 설정되어 있고, 기준은 <strong>[기준값]</strong>이므로 <strong>[양호/취약]</strong>이다. <strong>[경로 또는 명령]</strong>으로 <strong>[바꿀 값]</strong>으로 변경한다." 다섯 요소 가운데 값과 방향(이상·이하)이 빠지면 부분 점수만 받는다.</div>
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>"기본값이니까 양호"는 판정 근거가 아니다. 기본값이 기준에 못 미치는 항목이 많다(최소 암호 길이 기본 0 등).</li>
+<li>로컬 보안 정책 창의 값만 보고 판정하면 GPO가 덮어쓴 값을 놓친다. 적용 결과(<code>gpresult</code>, <code>secedit /export</code>)로 확인한다.</li>
+<li>N/A는 "점검하지 않음"이 아니다. 해당 서비스가 없어 항목이 적용되지 않는다는 판정이며, 서비스가 없다는 근거(출력)를 남긴다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 2 -->
+<h2 id="k2">2. 계정 관리</h2>
+
+<p>계정 관리 분야는 "로그온할 수 있는 주체가 꼭 필요한 만큼만 있고, 각 주체가 추측·대입에 버티는가"를 본다. 계정·SID·RID의 구조는 <a href="../../pilgi/vol2-concepts/s14-windows-security-concept.html#s8">필기 SECTION 14의 8절</a>, 정책 이름의 뜻은 <a href="../../pilgi/vol2-concepts/s14-windows-security-concept.html#s9">9절</a>에 있다.</p>
+
+<h3>기본 관리자 계정 이름 바꾸기</h3>
+<p><strong>점검 내용.</strong> 기본 제공 관리자 계정(RID 500)의 이름이 <code>Administrator</code> 그대로인지 본다. 이름을 알면 공격자는 패스워드만 추측하면 되므로, 이름을 바꿔 추측 대상을 하나 더 늘린다.</p>
+<pre><code>PS C:\&gt; Get-LocalUser | Select-Object Name, Enabled, SID
+
+Name           Enabled SID
+----           ------- ---
+Administrator     True S-1-5-21-3623811015-3361044348-30300820-500
+DefaultAccount   False S-1-5-21-3623811015-3361044348-30300820-503
+Guest            False S-1-5-21-3623811015-3361044348-30300820-501
+opsadmin          True S-1-5-21-3623811015-3361044348-30300820-1001</code></pre>
+<ul>
+<li>1행: SID 끝이 <code>-500</code>인 계정이 기본 관리자다. 이름이 <code>Administrator</code>이고 활성(<code>True</code>)이므로 <strong>취약</strong>.</li>
+<li>2·3행: <code>-503</code>(DefaultAccount)과 <code>-501</code>(Guest)은 기본 제공 계정이며 비활성(<code>False</code>)이다. Guest는 다음 항목에서 따로 판정한다.</li>
+<li>4행: <code>-1001</code>은 설치 뒤 만든 일반 계정이다(1000번대부터 부여).</li>
+</ul>
+<pre><code>PS C:\&gt; Rename-LocalUser -Name "Administrator" -NewName "srv-op7"
+PS C:\&gt; Get-LocalUser -SID S-1-5-21-3623811015-3361044348-30300820-500
+
+Name    Enabled Description
+----    ------- -----------
+srv-op7 True    Built-in account for administering the computer/domain</code></pre>
+<p>조치는 로컬 보안 정책 → 로컬 정책 → 보안 옵션 → 「계정: Administrator 계정 이름 바꾸기」 또는 위 명령으로 한다. secedit로 내보낸 파일에서는 <code>NewAdministratorName = "srv-op7"</code>로 보인다. 이름만 바뀌고 SID는 그대로라는 점이 다음 그림의 요점이다.</p>
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="k5f4t" xmlns="http://www.w3.org/2000/svg"><title id="k5f4t">이름을 바꿔도 SID는 그대로다</title><defs><marker id="ahk4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ahk4b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="220" height="72" rx="8" class="bx-cipher"/><text x="130" y="42" class="t-c t-b">바꾸기 전</text><text x="130" y="62" class="t-c t-s">이름: Administrator</text><text x="130" y="82" class="t-c t-s t-m">SID: S-1-5-21-…-500</text>
+<path d="M240 56 L378 56" class="ln" marker-end="url(#ahk4)"/><text x="310" y="48" class="t-c t-s t-m">Rename-LocalUser</text>
+<rect x="380" y="20" width="220" height="72" rx="8" class="bx-plain"/><text x="490" y="42" class="t-c t-b">바꾼 뒤</text><text x="490" y="62" class="t-c t-s">이름: srv-op7</text><text x="490" y="82" class="t-c t-s">SID: …-500 (그대로)</text>
+<rect x="20" y="150" width="180" height="60" rx="8" class="bx-cipher"/><text x="110" y="174" class="t-c t-b">익명 사용자</text><text x="110" y="196" class="t-c t-s">"…-500은 누구?"</text>
+<path d="M200 180 L268 180" class="ln-bad" marker-end="url(#ahk4b)"/>
+<rect x="270" y="150" width="180" height="60" rx="8" class="bx-proc"/><text x="360" y="174" class="t-c t-b">LSA 이름 변환</text><text x="360" y="196" class="t-c t-s">익명 SID/이름 변환</text>
+<path d="M450 170 L518 145" class="ln-bad" marker-end="url(#ahk4b)"/>
+<path d="M450 192 L518 205" class="ln" marker-end="url(#ahk4)"/>
+<rect x="520" y="125" width="180" height="40" rx="8" class="bx-cipher"/><text x="610" y="150" class="t-c t-s">허용 → srv-op7 노출</text>
+<rect x="520" y="185" width="180" height="40" rx="8" class="bx-plain"/><text x="610" y="210" class="t-c t-s">사용 안 함 → 거부</text>
+<path d="M490 92 L490 118 L380 118 L380 148" class="ln-dash"/>
+<text x="500" y="112" class="t-s">SID로 찾으면 바뀐 이름이 나온다</text>
+</svg>
+<figcaption><b>그림 K5-4</b> 이름 바꾸기는 SID를 바꾸지 않는다. 익명 사용자가 SID로 이름을 물을 수 있으면 바꾼 이름이 바로 드러나므로 「네트워크 액세스: 익명 SID/이름 변환 허용」을 사용 안 함으로 둔 것과 묶어서 효과가 난다(6절).</figcaption>
+</figure>
+
+<div class="deep"><strong>심화 — RID 500이 특별한 이유</strong>
+<p>도메인·컴퓨터 SID 뒤에 붙는 상대 식별자(RID, Relative Identifier)는 500(Administrator), 501(Guest), 502(krbtgt, 도메인), 503(DefaultAccount)처럼 기본 계정마다 고정되어 있다. 그래서 컴퓨터 SID 하나만 알아내면 관리자 SID는 계산으로 나온다. RID 500 계정은 UAC의 관리자 승인 모드가 기본으로 꺼져 있어(「관리자 승인 모드에서 기본 제공 Administrator 계정 사용」 기본 사용 안 함) 원격으로 로그온해도 필터링되지 않은 관리자 토큰을 받는다. 이름 바꾸기, 강한 패스워드, 원격 로그온 제한을 함께 요구하는 이유다. 반대로 RID 500을 비활성화하고 이름 있는 개인 관리자 계정을 쓰는 방식도 있다(책임추적성[Accountability]이 좋아진다).</p>
+</div>
+
+<h3>Guest 계정 비활성화</h3>
+<pre><code>C:\&gt; net user guest
+User name                    Guest
+Full Name
+Comment                      Built-in account for guest access to the computer/domain
+User's comment
+Country/region code          000 (System Default)
+Account active               Yes
+Account expires              Never
+
+Password last set            12/8/2026 9:20:11 AM
+Password expires             Never
+Password changeable          12/8/2026 9:20:11 AM
+Password required            No
+User may change password     No
+
+Workstations allowed         All
+Logon script
+User profile
+Home directory
+Last logon                   Never
+
+Logon hours allowed          All
+
+Local Group Memberships      *Guests
+Global Group memberships     *None
+The command completed successfully.</code></pre>
+<ul>
+<li><code>Account active  Yes</code>: Guest가 켜져 있다. <strong>취약</strong>. 판정은 이 한 줄로 끝난다.</li>
+<li><code>Password required  No</code>: Guest는 패스워드 없이 로그온할 수 있게 만들어진 계정이라 켜져 있으면 인증 없는 통로가 된다. 이 줄이 위험의 이유다.</li>
+<li><code>Local Group Memberships *Guests</code>: Guests 그룹 권한만 받지만, Everyone에 준 공유·파일 권한은 Guest에게도 적용된다.</li>
+</ul>
+<p>조치: <code>net user guest /active:no</code> 또는 「계정: Guest 계정 상태」를 사용 안 함. 조치 뒤 같은 명령에서 <code>Account active  No</code>를 확인한다. secedit 파일에서는 <code>EnableGuestAccount = 0</code>이 양호다.</p>
+
+<h3>불필요한 계정 제거</h3>
+<p>퇴직자·전보자 계정, 테스트 계정, 납품 업체가 남긴 계정은 패스워드가 관리되지 않아 추측과 재사용에 약하다. 점검은 "목록 → 용도 확인 → 정리"로 한다.</p>
+<pre><code>PS C:\&gt; Get-LocalUser | Select-Object Name, Enabled, LastLogon, PasswordLastSet, Description
+
+Name      Enabled LastLogon             PasswordLastSet       Description
+----      ------- ---------             ---------------       -----------
+srv-op7      True 12/8/2026 8:55:02 AM  9/1/2026 10:11:40 AM  Built-in account for administering the...
+Guest       False                                             Built-in account for guest access to t...
+opsadmin     True 12/7/2026 6:31:15 PM  10/2/2026 3:20:09 PM
+test01       True 3/14/2025 2:02:51 PM  3/14/2025 1:58:30 PM  temp test
+vendor_kim   True                       6/20/2024 4:40:12 PM  vendor install</code></pre>
+<ul>
+<li><code>test01</code>: 이름과 설명이 테스트 용도이고 마지막 로그온이 1년 넘게 전이다. 담당자 확인 뒤 정리 대상.</li>
+<li><code>vendor_kim</code>: 활성인데 로그온 기록이 없고 패스워드가 2년 넘게 그대로다. 설치 업체 계정이 남은 전형이다. <strong>취약</strong>.</li>
+<li><code>LastLogon</code>은 이 컴퓨터의 로컬 기록이다. 도메인 계정의 마지막 로그온은 도메인 컨트롤러(DC, Domain Controller)의 <code>lastLogonTimestamp</code> 속성으로 본다.</li>
+</ul>
+<figure class="fig">
+<svg viewBox="0 0 720 170" role="img" aria-labelledby="k5f5t" xmlns="http://www.w3.org/2000/svg"><title id="k5f5t">불필요 계정 정리 절차</title><defs><marker id="ahk5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="14" y="30" width="128" height="62" rx="8" class="bx-plain"/><text x="78" y="56" class="t-c t-b">목록 수집</text><text x="78" y="78" class="t-c t-s">Get-LocalUser</text>
+<rect x="157" y="30" width="128" height="62" rx="8" class="bx-note"/><text x="221" y="56" class="t-c t-b">용도 확인</text><text x="221" y="78" class="t-c t-s">마지막 로그온</text>
+<rect x="300" y="30" width="128" height="62" rx="8" class="bx-note"/><text x="364" y="56" class="t-c t-b">담당자 확인</text><text x="364" y="78" class="t-c t-s">계정 관리 대장</text>
+<rect x="443" y="30" width="128" height="62" rx="8" class="bx-proc"/><text x="507" y="56" class="t-c t-b">비활성화</text><text x="507" y="78" class="t-c t-s">유예 기간</text>
+<rect x="586" y="30" width="120" height="62" rx="8" class="bx-proc"/><text x="646" y="56" class="t-c t-b">삭제</text><text x="646" y="78" class="t-c t-s">이벤트 4726</text>
+<path d="M142 61 L155 61" class="ln" marker-end="url(#ahk5)"/>
+<path d="M285 61 L298 61" class="ln" marker-end="url(#ahk5)"/>
+<path d="M428 61 L441 61" class="ln" marker-end="url(#ahk5)"/>
+<path d="M571 61 L584 61" class="ln" marker-end="url(#ahk5)"/>
+<text x="360" y="125" class="t-c t-s">먼저 비활성화: 서비스 계정을 잘못 지우면 장애, 지운 계정의 SID는 되살릴 수 없다</text>
+<text x="360" y="150" class="t-c t-s">비활성화: net user test01 /active:no · 삭제: net user test01 /delete</text>
+</svg>
+<figcaption><b>그림 K5-5</b> 계정 정리는 비활성화로 유예한 뒤 삭제한다. 새로 같은 이름으로 만들어도 SID가 달라 예전 권한이 돌아오지 않는다.</figcaption>
+</figure>
+
+<h3>관리자 그룹에 최소한의 구성원</h3>
+<pre><code>C:\&gt; net localgroup administrators
+Alias name     administrators
+Comment        Administrators have complete and unrestricted access to the computer/domain
+
+Members
+
+-------------------------------------------------------------------------------
+CORP\Domain Admins
+CORP\svc_backup
+helpdesk
+opsadmin
+srv-op7
+The command completed successfully.</code></pre>
+<ul>
+<li><code>CORP\Domain Admins</code>: 도메인 가입 시 자동으로 들어가는 그룹이다. 정상.</li>
+<li><code>CORP\svc_backup</code>: 백업 서비스 계정이 관리자 그룹에 있다. 백업에 필요한 것은 Backup Operators 그룹이나 해당 사용자 권한이므로 <strong>과도한 권한</strong>이다.</li>
+<li><code>helpdesk</code>: 용도 확인이 필요하다. 관리자 그룹에 누가 언제 들어왔는지는 보안 로그 4732(보안 그룹 구성원 추가)로 추적한다.</li>
+</ul>
+<p>판단 기준은 숫자가 아니라 "업무상 필요한 계정만 있는가"다. 조치는 <code>net localgroup administrators CORP\svc_backup /delete</code> 또는 <code>Remove-LocalGroupMember -Group Administrators -Member "CORP\svc_backup"</code>이며, 이것이 최소 권한(Least Privilege) 원칙의 적용이다.</p>
+
+<h3>패스워드 정책과 계정 잠금 정책</h3>
+<p>정책 이름과 의미는 필기 SECTION 14의 9절 표에 있다. 실기에서는 <code>secedit</code> 파일이나 <code>net accounts</code> 출력을 주고 항목마다 판정과 조치를 쓰게 한다. 기준값: 복잡성 사용, 최소 암호 길이 8자 이상, 최대 암호 사용 기간 90일 이하, 최소 암호 사용 기간 1일 이상, 해독 가능한 암호화 사용 안 함, 계정 잠금 임계값 5 이하. 최근 암호 기억, 계정 잠금 기간, 잠금 수 초기화 시간은 가이드가 정한 권고값 이상으로 설정되어 있는지 본다.</p>
+<pre><code>C:\&gt; type C:\audit\sec.inf
+[Unicode]
+Unicode=yes
+[System Access]
+MinimumPasswordAge = 0
+MaximumPasswordAge = -1
+MinimumPasswordLength = 6
+PasswordComplexity = 0
+PasswordHistorySize = 0
+LockoutBadCount = 0
+RequireLogonToChangePassword = 0
+ForceLogoffWhenHourExpire = 0
+NewAdministratorName = "Administrator"
+NewGuestName = "Guest"
+ClearTextPassword = 1
+LSAAnonymousNameLookup = 0
+EnableAdminAccount = 1
+EnableGuestAccount = 0</code></pre>
+<div class="tbl-wrap"><table>
+<thead><tr><th>줄</th><th>뜻</th><th>판정</th><th>조치(바꿀 값)</th></tr></thead>
+<tbody>
+<tr><td><code>MinimumPasswordAge = 0</code></td><td>바꾼 즉시 다시 바꿀 수 있다 → 최근 암호 기억을 연속 변경으로 우회</td><td>취약</td><td>1 이상</td></tr>
+<tr><td><code>MaximumPasswordAge = -1</code></td><td>만료 없음(정책 창에서는 0)</td><td>취약</td><td>90 이하, 0이 아닌 값</td></tr>
+<tr><td><code>MinimumPasswordLength = 6</code></td><td>6자 허용</td><td>취약</td><td>8 이상</td></tr>
+<tr><td><code>PasswordComplexity = 0</code></td><td>복잡성 사용 안 함</td><td>취약</td><td>1</td></tr>
+<tr><td><code>PasswordHistorySize = 0</code></td><td>이전 패스워드 재사용 가능</td><td>취약</td><td>가이드 권고 개수 이상</td></tr>
+<tr><td><code>LockoutBadCount = 0</code></td><td>잠그지 않음</td><td>취약</td><td>1~5</td></tr>
+<tr><td><code>NewAdministratorName = "Administrator"</code></td><td>기본 관리자 이름 그대로</td><td>취약</td><td>추측하기 어려운 이름</td></tr>
+<tr><td><code>ClearTextPassword = 1</code></td><td>해독 가능한 암호화로 저장 = 되돌릴 수 있는 형태로 보관</td><td>취약</td><td>0</td></tr>
+<tr><td><code>LSAAnonymousNameLookup = 0</code></td><td>익명 SID/이름 변환 허용 안 함</td><td>양호</td><td>유지</td></tr>
+<tr><td><code>EnableGuestAccount = 0</code></td><td>Guest 비활성</td><td>양호</td><td>유지</td></tr>
+</tbody>
+</table></div>
+<p><code>LockoutBadCount = 0</code>이면 <code>LockoutDuration</code>과 <code>ResetLockoutCount</code> 줄은 파일에 아예 나오지 않는다. 잠금이 꺼져 있으면 잠금 기간도 의미가 없기 때문이다. 문제에 두 줄이 없다고 "설정 누락"으로 따로 판정하지 않는다.</p>
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="k5f6t" xmlns="http://www.w3.org/2000/svg"><title id="k5f6t">특수값을 먼저 보고 숫자를 비교한다</title><defs></defs>
+<text x="110" y="28" class="t-c t-b">읽은 값</text><text x="300" y="28" class="t-c t-b">① 특수값인가</text><text x="465" y="28" class="t-c t-b">② 기준과 비교</text><text x="630" y="28" class="t-c t-b">판정</text>
+<rect x="10" y="44" width="200" height="34" rx="6" class="bx"/><text x="20" y="66" class="t-s t-m">MaximumPasswordAge = -1</text>
+<rect x="220" y="44" width="160" height="34" rx="6" class="bx-cipher"/><text x="300" y="66" class="t-c t-s">예: 만료 없음</text>
+<rect x="390" y="44" width="150" height="34" rx="6" class="bx"/><text x="465" y="66" class="t-c t-s">비교하지 않음</text>
+<rect x="550" y="44" width="160" height="34" rx="6" class="bx-cipher"/><text x="630" y="66" class="t-c t-bad">취약</text>
+<rect x="10" y="88" width="200" height="34" rx="6" class="bx"/><text x="20" y="110" class="t-s t-m">MaximumPasswordAge = 60</text>
+<rect x="220" y="88" width="160" height="34" rx="6" class="bx"/><text x="300" y="110" class="t-c t-s">아니오</text>
+<rect x="390" y="88" width="150" height="34" rx="6" class="bx"/><text x="465" y="110" class="t-c t-s">60 ≤ 90</text>
+<rect x="550" y="88" width="160" height="34" rx="6" class="bx-plain"/><text x="630" y="110" class="t-c t-b">양호</text>
+<rect x="10" y="132" width="200" height="34" rx="6" class="bx"/><text x="20" y="154" class="t-s t-m">LockoutBadCount = 0</text>
+<rect x="220" y="132" width="160" height="34" rx="6" class="bx-cipher"/><text x="300" y="154" class="t-c t-s">예: 잠그지 않음</text>
+<rect x="390" y="132" width="150" height="34" rx="6" class="bx"/><text x="465" y="154" class="t-c t-s">비교하지 않음</text>
+<rect x="550" y="132" width="160" height="34" rx="6" class="bx-cipher"/><text x="630" y="154" class="t-c t-bad">취약</text>
+<rect x="10" y="176" width="200" height="34" rx="6" class="bx"/><text x="20" y="198" class="t-s t-m">LockoutBadCount = 10</text>
+<rect x="220" y="176" width="160" height="34" rx="6" class="bx"/><text x="300" y="198" class="t-c t-s">아니오</text>
+<rect x="390" y="176" width="150" height="34" rx="6" class="bx"/><text x="465" y="198" class="t-c t-s">10 &gt; 5</text>
+<rect x="550" y="176" width="160" height="34" rx="6" class="bx-cipher"/><text x="630" y="198" class="t-c t-bad">취약</text>
+<rect x="10" y="220" width="200" height="34" rx="6" class="bx"/><text x="20" y="242" class="t-s t-m">MinimumPasswordAge = 0</text>
+<rect x="220" y="220" width="160" height="34" rx="6" class="bx-cipher"/><text x="300" y="242" class="t-c t-s">예: 즉시 변경 가능</text>
+<rect x="390" y="220" width="150" height="34" rx="6" class="bx"/><text x="465" y="242" class="t-c t-s">0 &lt; 1</text>
+<rect x="550" y="220" width="160" height="34" rx="6" class="bx-cipher"/><text x="630" y="242" class="t-c t-bad">취약</text>
+</svg>
+<figcaption><b>그림 K5-6</b> 0과 -1은 "가장 짧다·가장 엄격하다"가 아니라 "제한 없음"을 뜻하는 특수값이다. 숫자를 비교하기 전에 특수값부터 거른다.</figcaption>
+</figure>
+<pre><code>C:\&gt; net accounts
+Force user logoff how long after time expires?:       Never
+Minimum password age (days):                          1
+Maximum password age (days):                          Unlimited
+Minimum password length:                              8
+Length of password history maintained:                None
+Lockout threshold:                                    5
+Lockout duration (minutes):                           30
+Lockout observation window (minutes):                 30
+Computer role:                                        SERVER
+The command completed successfully.</code></pre>
+<ul>
+<li><code>Maximum password age (days): Unlimited</code>: secedit의 -1, 정책 창의 0과 같은 "만료 없음"이다. <strong>취약</strong>.</li>
+<li><code>Length of password history maintained: None</code>: 최근 암호 기억 0. <strong>취약</strong>.</li>
+<li><code>Lockout threshold: 5</code>: 5 이하이므로 양호. <code>Lockout observation window</code>가 「다음 시간 후 계정 잠금 수를 원래대로 설정」이다. 관찰 창(30분)이 잠금 기간(30분) 이하이므로 두 값의 관계는 맞다. 길이가 충분한지는 가이드 권고값과 비교한다.</li>
+<li><code>net accounts</code>에는 복잡성과 해독 가능한 암호화 줄이 없다. 이 두 항목은 secedit 파일로 판정한다.</li>
+</ul>
+<pre><code>C:\&gt; net accounts /minpwlen:8 /maxpwage:90 /minpwage:1 /uniquepw:5
+C:\&gt; net accounts /lockoutthreshold:5</code></pre>
+<p><code>net accounts</code>로 길이·기간·기억 개수·잠금 임계값을 바로 바꿀 수 있다(<code>/uniquepw</code> 값은 예시). 복잡성과 해독 가능한 암호화는 이 명령에 옵션이 없으므로 로컬 보안 정책(<code>secpol.msc</code>)이나 GPO, 또는 수정한 INF를 <code>secedit /configure</code>로 적용한다. 도메인 서버라면 로컬에서 고치지 말고 해당 GPO를 고친다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="k5f7t" xmlns="http://www.w3.org/2000/svg"><title id="k5f7t">계정 잠금과 패스워드 스프레이</title><defs></defs>
+<text x="60" y="44" class="t-b">한 계정에 연속 대입</text>
+<circle cx="70" cy="70" r="5" class="bx-cipher"/><circle cx="82" cy="70" r="5" class="bx-cipher"/><circle cx="94" cy="70" r="5" class="bx-cipher"/><circle cx="106" cy="70" r="5" class="bx-cipher"/><circle cx="118" cy="70" r="5" class="bx-cipher"/>
+<text x="132" y="75" class="t-sb">5번째 실패 → 잠김(4740)</text>
+<rect x="118" y="86" width="155" height="18" rx="4" class="bx-note"/><text x="195" y="99" class="t-c t-s">잠금 기간 30분</text>
+<text x="60" y="134" class="t-b">계정마다 관찰 창당 4회</text>
+<circle cx="70" cy="160" r="5" class="bx-key"/><circle cx="80" cy="160" r="5" class="bx-key"/><circle cx="90" cy="160" r="5" class="bx-key"/><circle cx="100" cy="160" r="5" class="bx-key"/>
+<circle cx="225" cy="160" r="5" class="bx-key"/><circle cx="235" cy="160" r="5" class="bx-key"/><circle cx="245" cy="160" r="5" class="bx-key"/><circle cx="255" cy="160" r="5" class="bx-key"/>
+<circle cx="380" cy="160" r="5" class="bx-key"/><circle cx="390" cy="160" r="5" class="bx-key"/><circle cx="400" cy="160" r="5" class="bx-key"/><circle cx="410" cy="160" r="5" class="bx-key"/>
+<circle cx="535" cy="160" r="5" class="bx-key"/><circle cx="545" cy="160" r="5" class="bx-key"/><circle cx="555" cy="160" r="5" class="bx-key"/><circle cx="565" cy="160" r="5" class="bx-key"/>
+<text x="370" y="199" class="t-c t-s">창이 지날 때마다 실패 카운터가 0으로 → 임계값 5에 닿지 않아 잠기지 않는다</text>
+<path d="M215 145 L215 178" class="ln-dash"/><path d="M370 145 L370 178" class="ln-dash"/><path d="M525 145 L525 178" class="ln-dash"/>
+<path d="M60 212 L680 212" class="ln-thin"/>
+<text x="60" y="232" class="t-c t-s">0분</text><text x="215" y="232" class="t-c t-s">30분</text><text x="370" y="232" class="t-c t-s">60분</text><text x="525" y="232" class="t-c t-s">90분</text><text x="680" y="232" class="t-c t-s">120분</text>
+</svg>
+<figcaption><b>그림 K5-7</b> 임계값 5, 관찰 창 30분, 잠금 기간 30분인 예. 계정 잠금은 계정 하나에 대한 연속 대입은 막지만, 계정마다 창당 4회 이하로 나눠 시도하면 잠기지 않는다.</figcaption>
+</figure>
+<div class="deep"><strong>심화 — 잠금 정책이 막는 것과 못 막는 것</strong>
+<p>계정 잠금은 <em>계정당</em> 실패 횟수를 센다. 패스워드 스프레이(Password Spraying)는 흔한 패스워드 하나를 여러 계정에 한 번씩 넣고, 관찰 창이 지난 뒤 다음 패스워드로 넘어가므로 어느 계정의 카운터도 임계값에 닿지 않는다. 그래서 잠금 정책만으로는 부족하고, 한 출발지에서 서로 다른 계정 이름으로 4625가 몰리는 패턴의 탐지(5절), 유출·흔한 패스워드의 금지 목록, 다중 요소 인증(MFA, Multi-Factor Authentication)이 함께 필요하다. 반대로 임계값을 1~2처럼 너무 낮추면 공격자가 일부러 틀려 정상 사용자를 잠그는 서비스 거부(DoS, Denial of Service)가 쉬워진다.</p>
+</div>
+
+<h3>로그온 권한: 누가 어디로 들어올 수 있나</h3>
+<p>사용자 권한 할당은 secedit 파일의 <code>[Privilege Rights]</code> 절에 SID 목록으로 나온다. 실기는 이 SID를 그룹 이름으로 읽어 판정하게 한다.</p>
+<pre><code>[Privilege Rights]
+SeInteractiveLogonRight = *S-1-5-32-544,*S-1-5-32-545,*S-1-5-32-551
+SeRemoteInteractiveLogonRight = *S-1-5-32-544,*S-1-5-32-555,*S-1-1-0
+SeDenyNetworkLogonRight = *S-1-5-32-546
+SeRemoteShutdownPrivilege = *S-1-5-32-544
+SeShutdownPrivilege = *S-1-5-32-544,*S-1-5-32-551</code></pre>
+<div class="tbl-wrap"><table>
+<thead><tr><th>SID</th><th>이름</th><th>SID</th><th>이름</th></tr></thead>
+<tbody>
+<tr><td><code>S-1-5-32-544</code></td><td>Administrators</td><td><code>S-1-5-32-551</code></td><td>Backup Operators</td></tr>
+<tr><td><code>S-1-5-32-545</code></td><td>Users</td><td><code>S-1-5-32-555</code></td><td>Remote Desktop Users</td></tr>
+<tr><td><code>S-1-5-32-546</code></td><td>Guests</td><td><code>S-1-1-0</code></td><td>Everyone</td></tr>
+<tr><td><code>S-1-5-7</code></td><td>Anonymous Logon</td><td><code>S-1-5-11</code></td><td>Authenticated Users</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><code>SeInteractiveLogonRight</code>(「로컬 로그온 허용」)에 Users(-545)가 있다. 서버 콘솔에 일반 사용자가 로그온할 이유가 없으므로 Administrators 등 필요한 그룹만 남긴다.</li>
+<li><code>SeRemoteInteractiveLogonRight</code>(「원격 데스크톱 서비스를 통한 로그온 허용」)에 Everyone(S-1-1-0)이 있다. <strong>취약</strong>. 원격 데스크톱(RDP, Remote Desktop Protocol)으로 로그온할 수 있는 사용자를 Administrators와 Remote Desktop Users에 등록한 계정으로 제한한다.</li>
+<li><code>SeDenyNetworkLogonRight</code>(「네트워크에서 이 컴퓨터 액세스 거부」)에 Guests가 있다. 양호.</li>
+<li><code>SeRemoteShutdownPrivilege</code>(「원격 시스템에서 강제로 시스템 종료」)는 Administrators만 있다. 양호.</li>
+</ul>
+<div class="tip"><strong>답안 쓰는 법 — 계정 관리 단답 키워드</strong>
+<ul>
+<li>관리자 계정: "Administrator 기본 이름 변경, SID(RID 500)는 그대로이므로 익명 SID/이름 변환 차단과 함께".</li>
+<li>Guest: "Account active No / EnableGuestAccount = 0이면 양호".</li>
+<li>잠금 정책 서술: "임계값(5 이하) · 잠금 기간 · 잠금 수 초기화 시간(잠금 기간 이하)" 세 값을 모두 쓴다.</li>
+</ul>
+</div>
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>최대 암호 사용 기간 0(정책 창), -1(secedit), Unlimited(net accounts)는 모두 "만료 없음"이다. 셋 다 취약.</li>
+<li>「해독 가능한 암호화를 사용하여 암호 저장」은 "사용"이 취약이다. 이름의 "암호화"에 속지 않는다.</li>
+<li>관리자 그룹 점검은 "관리자 계정이 1개뿐이어야 한다"가 아니다. 업무상 필요한 계정만 있는지가 기준이다.</li>
+<li>이름 바꾸기만으로 끝났다고 쓰면 감점이다. SID(RID 500)는 바뀌지 않는다.</li>
+</ul>
+</div>

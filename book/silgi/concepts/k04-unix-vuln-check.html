@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>유닉스·리눅스 서버 취약점 점검 — 정보보안기사 실기편</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+
+<p class="book-head">실기편 개념(실습) · PART 1 시스템 · K04</p>
+<h1>유닉스·리눅스 서버 취약점 점검</h1>
+<p class="lead">취약점 점검(Vulnerability Assessment)은 서버의 실제 설정을 정해진 기준과 하나씩 비교해 양호·취약을 판정하고, 취약하면 고칠 방법을 내는 일이다. 실기에서는 명령 출력이나 설정 파일 몇 줄을 주고 "어느 항목이 취약한가, 왜 그런가, 무엇을 어떻게 바꾸나"를 쓰게 한다. 이 장은 주요정보통신기반시설(CII, Critical Information Infrastructure) 유닉스 서버 점검 항목을 다섯 영역(계정·파일 및 디렉터리·서비스·패치·로그)으로 나누어, 항목마다 <strong>점검 명령 → 출력 읽기 → 판단 기준 → 조치 명령 → 답안 쓰는 법</strong> 순서로 연습한다. 계정 파일, 권한 비트, 특수 권한, umask, PAM(Pluggable Authentication Modules)의 원리는 <a href="../../pilgi/vol2-concepts/s15-unix-linux-security-concept.html">필기 SECTION 15</a>에 있으므로 여기서는 한두 문장으로 줄이고 링크한다. 로그 파일의 구조는 <a href="../../pilgi/vol2-concepts/s17-logs-audit-tools-concept.html">필기 SECTION 17</a>, FTP·메일·DNS 프로토콜은 <a href="../../pilgi/vol2-concepts/s22-internet-services-concept.html">필기 SECTION 22</a>에서 다룬다.</p>
+
+<p><strong>기준: 한국인터넷진흥원(KISA, Korea Internet &amp; Security Agency) 「2026 주요정보통신기반시설 기술적 취약점 분석·평가 방법 상세가이드」 Unix 서버 67항목(U-01~U-67).</strong> 항목명은 가이드 원문 그대로 쓰고, 본문 서술은 이 책의 표기를 따른다. 명령과 출력 예는 RHEL 계열과 Debian 계열 리눅스를 기준으로 하며, 출력 값은 가상의 서버다.</p>
+
+<nav class="toc">
+<strong>이 장의 순서</strong>
+<ol>
+<li><a href="#s1">점검의 틀: 다섯 영역, 판단 기준, 답안 골격</a></li>
+<li><a href="#s2">계정 관리 ①: root 원격 접속, 비밀번호 관리정책, 계정 잠금(U-01~U-03)</a></li>
+<li><a href="#s3">계정 관리 ②: 계정 파일, UID·그룹, su, 셸, 세션, 해시(U-04~U-13)</a></li>
+<li><a href="#s4">파일 및 디렉터리 관리 ①: PATH, 소유자, 주요 파일 권한(U-14~U-22, U-29)</a></li>
+<li><a href="#s5">파일 및 디렉터리 관리 ②: 특수 권한, 쓰기 권한, 신뢰 파일, umask, 홈(U-23~U-28, U-30~U-33)</a></li>
+<li><a href="#s6">서비스 관리 ①: 서비스 목록 만들기와 불필요 서비스(U-34, U-36, U-38, U-41~U-44, U-52)</a></li>
+<li><a href="#s7">서비스 관리 ②: 공유 서비스, FTP, NFS(U-35, U-39, U-40, U-53~U-57)</a></li>
+<li><a href="#s8">서비스 관리 ③: cron·at, 경고 메시지, sudo(U-37, U-62, U-63)</a></li>
+<li><a href="#s9">서비스 관리 ④: 메일, DNS, SNMP(U-45~U-51, U-58~U-61)</a></li>
+<li><a href="#s10">패치 관리와 로그 관리(U-64~U-67)</a></li>
+<li><a href="#s11">점검 스크립트와 결과 보고서</a></li>
+<li><a href="#s12">한눈에 정리</a></li>
+</ol>
+</nav>
+
+<!-- ====================================================== 1 -->
+<h2 id="s1">1. 점검의 틀: 다섯 영역, 판단 기준, 답안 골격</h2>
+
+<p><strong>정의.</strong> 이 가이드의 점검 항목 하나는 "무엇을 보는가(점검 내용) – 왜 보는가(점검 목적·보안 위협) – 어떤 상태가 양호이고 어떤 상태가 취약인가(판단 기준) – 어떻게 고치나(조치 방법) – 고치면 무엇이 영향을 받나(조치 시 영향)"의 다섯 칸으로 되어 있다. 항목마다 중요도(상·중·하)가 붙는다. 실기 답안도 이 칸을 그대로 따라가면 빠지는 것이 없다.</p>
+
+<div class="motive"><strong>왜 이런 점검표가 있나</strong>
+같은 리눅스라도 관리자마다 설정이 다르고, 사람은 무엇을 확인했는지 잊는다. 정보통신기반 보호법은 주요정보통신기반시설의 관리기관이 취약점을 정기적으로 분석·평가하게 하고, KISA 상세가이드는 그 기술적 점검을 누가 해도 같은 결론이 나오도록 항목과 판단 기준을 정해 둔다. 다만 가이드는 스스로 "판단 기준은 일반적 권고이고, 위험을 감당할 합당한 보안 조치와 근거가 있으면 양호로 판단할 수 있다"고 밝힌다. 기준은 판정의 출발점이지 기계적 규칙이 아니다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 340" role="img" aria-labelledby="k4f1t" xmlns="http://www.w3.org/2000/svg"><title id="k4f1t">유닉스 서버 점검 다섯 영역과 항목 번호 범위</title><defs></defs>
+<rect x="250" y="8" width="220" height="36" rx="6" class="bx-key"/><text x="360" y="31" class="t-c t-b">Unix 서버 67항목</text>
+<path d="M360 44 L360 56 M76 56 L644 56 M76 56 L76 68 M218 56 L218 68 M360 56 L360 68 M502 56 L502 68 M644 56 L644 68" class="ln"/>
+<rect x="8" y="68" width="136" height="264" rx="6" class="bx-plain"/>
+<text x="76" y="90" class="t-c t-b">계정 관리</text><text x="76" y="110" class="t-c t-s">U-01~U-13 · 13개</text>
+<path d="M18 120 L134 120" class="ln-thin"/>
+<text x="18" y="142" class="t-s">root 원격 접속</text><text x="18" y="164" class="t-s">비밀번호 정책</text><text x="18" y="186" class="t-s">계정 잠금 10회</text><text x="18" y="208" class="t-s">UID 0 · 동일 UID</text><text x="18" y="230" class="t-s">su 제한(wheel)</text><text x="18" y="252" class="t-s">로그인 불필요 셸</text><text x="18" y="274" class="t-s">세션 600초</text><text x="18" y="296" class="t-s">해시 SHA-2 이상</text>
+<rect x="150" y="68" width="136" height="264" rx="6" class="bx-key"/>
+<text x="218" y="90" class="t-c t-b">파일·디렉터리</text><text x="218" y="110" class="t-c t-s">U-14~U-33 · 20개</text>
+<path d="M160 120 L276 120" class="ln-thin"/>
+<text x="160" y="142" class="t-s">PATH의 "."</text><text x="160" y="164" class="t-s">소유자 없는 파일</text><text x="160" y="186" class="t-s">주요 파일 권한</text><text x="160" y="208" class="t-s">SUID · SGID</text><text x="160" y="230" class="t-s">world writable</text><text x="160" y="252" class="t-s">.rhosts · equiv</text><text x="160" y="274" class="t-s">접속 IP·포트 제한</text><text x="160" y="296" class="t-s">umask 022 이상</text><text x="160" y="318" class="t-s">홈·숨김 파일</text>
+<rect x="292" y="68" width="136" height="264" rx="6" class="bx-proc"/>
+<text x="360" y="90" class="t-c t-b">서비스 관리</text><text x="360" y="110" class="t-c t-s">U-34~U-63 · 30개</text>
+<path d="M302 120 L418 120" class="ln-thin"/>
+<text x="302" y="142" class="t-s">finger · r 계열</text><text x="302" y="164" class="t-s">익명 접근 제한</text><text x="302" y="186" class="t-s">cron · at 권한</text><text x="302" y="208" class="t-s">NFS · RPC · NIS</text><text x="302" y="230" class="t-s">메일 릴레이 · expn</text><text x="302" y="252" class="t-s">DNS 영역 전송</text><text x="302" y="274" class="t-s">Telnet · FTP</text><text x="302" y="296" class="t-s">SNMP v3 · 커뮤니티</text><text x="302" y="318" class="t-s">배너 · sudoers</text>
+<rect x="434" y="68" width="136" height="264" rx="6" class="bx-note"/>
+<text x="502" y="90" class="t-c t-b">패치 관리</text><text x="502" y="110" class="t-c t-s">U-64 · 1개</text>
+<path d="M444 120 L560 120" class="ln-thin"/>
+<text x="444" y="142" class="t-s">보안 패치 정책</text><text x="444" y="164" class="t-s">벤더 권고 확인</text><text x="444" y="186" class="t-s">EOL OS 교체</text><text x="444" y="208" class="t-s">커널 버전 확인</text>
+<rect x="576" y="68" width="136" height="264" rx="6" class="bx"/>
+<text x="644" y="90" class="t-c t-b">로그 관리</text><text x="644" y="110" class="t-c t-s">U-65~U-67 · 3개</text>
+<path d="M586 120 L702 120" class="ln-thin"/>
+<text x="586" y="142" class="t-s">NTP 시각 동기화</text><text x="586" y="164" class="t-s">로깅 정책 설정</text><text x="586" y="186" class="t-s">로그 파일 권한</text>
+</svg>
+<figcaption><b>그림 K4-1</b> 2026년판 Unix 서버 점검 항목의 다섯 영역과 번호 범위. 13 + 20 + 30 + 1 + 3 = 67.</figcaption>
+</figure>
+
+<h3>점검 한 번의 흐름</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="k4f2t" xmlns="http://www.w3.org/2000/svg"><title id="k4f2t">점검 한 항목의 흐름과 /etc/hosts 예</title><defs><marker id="k4a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="8" y="20" width="128" height="56" rx="6" class="bx-plain"/><text x="72" y="44" class="t-c t-b">① 수집</text><text x="72" y="64" class="t-c t-s">명령·설정 파일</text>
+<rect x="152" y="20" width="128" height="56" rx="6" class="bx-key"/><text x="216" y="44" class="t-c t-b">② 비교</text><text x="216" y="64" class="t-c t-s">판단 기준과</text>
+<rect x="296" y="20" width="128" height="56" rx="6" class="bx-cipher"/><text x="360" y="44" class="t-c t-b">③ 판정</text><text x="360" y="64" class="t-c t-s">양호 / 취약</text>
+<rect x="440" y="20" width="128" height="56" rx="6" class="bx-proc"/><text x="504" y="44" class="t-c t-b">④ 조치</text><text x="504" y="64" class="t-c t-s">영향 검토 후</text>
+<rect x="584" y="20" width="128" height="56" rx="6" class="bx-note"/><text x="648" y="44" class="t-c t-b">⑤ 재점검</text><text x="648" y="64" class="t-c t-s">결과 보고</text>
+<path d="M136 48 L150 48" class="ln" marker-end="url(#k4a2)"/><path d="M280 48 L294 48" class="ln" marker-end="url(#k4a2)"/><path d="M424 48 L438 48" class="ln" marker-end="url(#k4a2)"/><path d="M568 48 L582 48" class="ln" marker-end="url(#k4a2)"/>
+<text x="360" y="108" class="t-c t-b">예: U-19 /etc/hosts 파일 소유자 및 권한 설정</text>
+<rect x="8" y="122" width="128" height="96" rx="6" class="bx"/>
+<text x="16" y="144" class="t-s t-m"># ls -l</text><text x="16" y="162" class="t-s t-m">  /etc/hosts</text>
+<text x="16" y="186" class="t-s t-m">-rw-rw-rw-</text><text x="16" y="204" class="t-s t-m">root root</text>
+<rect x="152" y="122" width="128" height="96" rx="6" class="bx"/>
+<text x="160" y="144" class="t-s">기준: 소유자 root,</text><text x="160" y="162" class="t-s">권한 644 이하</text><text x="160" y="186" class="t-s">현재: 666</text><text x="160" y="204" class="t-s">그룹 6 &gt; 4, 기타 6 &gt; 4</text>
+<rect x="296" y="122" width="128" height="96" rx="6" class="bx"/>
+<text x="360" y="160" class="t-c t-bad">취약</text><text x="360" y="184" class="t-c t-s">누구나 hosts를 고쳐</text><text x="360" y="202" class="t-c t-s">이름 해석 조작 가능</text>
+<rect x="440" y="122" width="128" height="96" rx="6" class="bx"/>
+<text x="448" y="150" class="t-s t-m"># chown root</text><text x="448" y="168" class="t-s t-m">  /etc/hosts</text><text x="448" y="192" class="t-s t-m"># chmod 644</text><text x="448" y="210" class="t-s t-m">  /etc/hosts</text>
+<rect x="584" y="122" width="128" height="96" rx="6" class="bx"/>
+<text x="592" y="150" class="t-s t-m">-rw-r--r--</text><text x="592" y="168" class="t-s t-m">root root</text><text x="648" y="198" class="t-c t-b">양호</text>
+<text x="360" y="242" class="t-c t-s">답안은 ②의 기준과 ③의 근거(어느 자리가 기준을 넘는가)를 반드시 함께 쓴다</text>
+</svg>
+<figcaption><b>그림 K4-2</b> 점검 한 항목의 다섯 단계. 아래 줄은 /etc/hosts 권한을 이 순서로 처리한 예다.</figcaption>
+</figure>
+
+<p>판정은 대부분 양호와 취약 둘 중 하나다. 많은 서비스 항목의 양호 기준은 "서비스를 사용하지 않거나, 사용한다면 …"의 꼴이다. 그래서 서비스 항목은 <strong>먼저 그 서비스가 떠 있는지</strong>를 확인하고, 떠 있지 않으면 거기서 양호로 끝난다. 실무 보고서에서는 서비스가 아예 설치되지 않은 경우를 "N/A(해당 없음)"로 따로 적기도 한다.</p>
+
+<h3>"권한 N 이하"를 읽는 법</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 268" role="img" aria-labelledby="k4f3t" xmlns="http://www.w3.org/2000/svg"><title id="k4f3t">권한 기준 644 이하를 자리별로 비교하는 예</title><defs></defs>
+<text x="120" y="24" class="t-c t-b">대상 권한</text><text x="300" y="24" class="t-c t-b">소유자</text><text x="400" y="24" class="t-c t-b">그룹</text><text x="500" y="24" class="t-c t-b">기타</text><text x="630" y="24" class="t-c t-b">판정</text>
+<rect x="40" y="36" width="160" height="34" rx="4" class="bx-key"/><text x="120" y="58" class="t-c t-b">기준 644</text>
+<rect x="260" y="36" width="80" height="34" rx="4" class="bx-key"/><text x="300" y="58" class="t-c t-m">6 rw-</text>
+<rect x="360" y="36" width="80" height="34" rx="4" class="bx-key"/><text x="400" y="58" class="t-c t-m">4 r--</text>
+<rect x="460" y="36" width="80" height="34" rx="4" class="bx-key"/><text x="500" y="58" class="t-c t-m">4 r--</text>
+<rect x="40" y="82" width="160" height="34" rx="4" class="bx"/><text x="120" y="104" class="t-c t-m">640 rw-r-----</text>
+<rect x="260" y="82" width="80" height="34" rx="4" class="bx-plain"/><text x="300" y="104" class="t-c">6 ≤ 6</text>
+<rect x="360" y="82" width="80" height="34" rx="4" class="bx-plain"/><text x="400" y="104" class="t-c">4 ≤ 4</text>
+<rect x="460" y="82" width="80" height="34" rx="4" class="bx-plain"/><text x="500" y="104" class="t-c">0 ≤ 4</text>
+<text x="630" y="104" class="t-c t-b">양호</text>
+<rect x="40" y="128" width="160" height="34" rx="4" class="bx"/><text x="120" y="150" class="t-c t-m">664 rw-rw-r--</text>
+<rect x="260" y="128" width="80" height="34" rx="4" class="bx-plain"/><text x="300" y="150" class="t-c">6 ≤ 6</text>
+<rect x="360" y="128" width="80" height="34" rx="4" class="bx-cipher"/><text x="400" y="150" class="t-c t-bad">6 &gt; 4</text>
+<rect x="460" y="128" width="80" height="34" rx="4" class="bx-plain"/><text x="500" y="150" class="t-c">4 ≤ 4</text>
+<text x="630" y="150" class="t-c t-bad">취약</text>
+<rect x="40" y="174" width="160" height="34" rx="4" class="bx"/><text x="120" y="196" class="t-c t-m">700 rwx------</text>
+<rect x="260" y="174" width="80" height="34" rx="4" class="bx-cipher"/><text x="300" y="196" class="t-c t-bad">7 &gt; 6</text>
+<rect x="360" y="174" width="80" height="34" rx="4" class="bx-plain"/><text x="400" y="196" class="t-c">0 ≤ 4</text>
+<rect x="460" y="174" width="80" height="34" rx="4" class="bx-plain"/><text x="500" y="196" class="t-c">0 ≤ 4</text>
+<text x="630" y="196" class="t-c t-bad">취약</text>
+<text x="360" y="234" class="t-c t-s">700은 그룹·기타를 모두 막았지만 기준에 없는 소유자 실행(x) 비트가 켜져 있어 "644 이하"가 아니다</text>
+<text x="360" y="254" class="t-c t-s">숫자 전체(700 &gt; 644, 640 &lt; 644)로 비교하지 않는다. 자리마다 따로 본다</text>
+</svg>
+<figcaption><b>그림 K4-3</b> "644 이하"는 세 자리를 따로 비교한다. 한 자리라도 기준을 넘으면 취약이다.</figcaption>
+</figure>
+
+<div class="deep"><strong>심화 — "N 이하"의 정확한 뜻은 비트 부분집합이다</strong>
+<p>권한 숫자 한 자리는 r(4)·w(2)·x(1) 세 비트의 합이다. 보안상 묻는 것은 "기준에 없는 권한 비트가 하나라도 켜져 있는가"이므로, 정확히는 대상 권한의 비트 집합이 기준의 비트 집합에 포함되는지를 본다. 자리별 숫자 비교와 이 비트 비교는 거의 늘 같은 답을 내지만, 대상 자리가 5(r-x)이고 기준 자리가 6(rw-)일 때만 갈린다. 숫자로는 5 ≤ 6이지만 기준에 없는 x가 켜져 있다. 답안에서는 "자리별로 기준 이하"라고 쓰되, 설정 파일에 실행 비트가 붙어 있으면 따로 지적하는 편이 안전하다.</p>
+<p>이 생각을 그대로 명령으로 옮길 수 있다. GNU find의 <code>-perm /모드</code>는 "모드의 비트 중 하나라도 켜져 있으면" 참이다. 기준 644에 없는 비트는 7777에서 644를 뺀 비트, 곧 7133이므로 <code>find /var/log -type f -perm /7133</code>은 644 기준을 넘는 파일을 모두 찾는다(특수 권한 비트 포함). 기준 640이면 7137, 600이면 7177, 400이면 7377이다.</p>
+</div>
+
+<h3>답안 골격</h3>
+
+<div class="tip"><strong>답안 쓰는 법 — 실무형 4줄 골격</strong>
+<ul>
+<li><strong>현황</strong>: 출력에서 근거가 되는 값을 그대로 인용한다. 예: "/etc/hosts 권한이 666(-rw-rw-rw-)이다."</li>
+<li><strong>판정</strong>: 양호/취약과 기준을 함께 쓴다. 예: "소유자 root, 644 이하 기준에서 그룹·기타 쓰기 권한이 있어 취약."</li>
+<li><strong>위협</strong>: 그 설정이 악용되는 방법을 한 문장. 예: "일반 사용자가 호스트 이름과 IP 대응을 바꿔 파밍(Pharming)에 쓸 수 있다."</li>
+<li><strong>조치</strong>: 실제 명령이나 설정 줄. 예: "<code>chown root /etc/hosts; chmod 644 /etc/hosts</code>." 서비스 설정이면 재시작까지 쓴다.</li>
+</ul>
+단답형은 항목의 키워드(설정 이름과 값)만 정확히 쓰면 된다. 예: "PermitRootLogin no", "TMOUT=600", "deny=10".
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>가이드는 개정판마다 항목 번호와 일부 기준값이 바뀐다. 옛 교재(2021년판, 72항목)와 번호가 다르므로 번호보다 항목 이름과 기준을 외운다. 문제에서 기준을 주면 그 기준을 따른다.</li>
+<li>2021년판과 다른 대표적 기준: /etc/hosts는 "600 이하"에서 "644 이하"로 바뀌었고, 비밀번호 복잡성과 사용 기간은 U-02 한 항목으로 합쳐졌으며, 해시 알고리즘(U-13)과 sudo 설정 파일(U-63) 항목이 따로 있다.</li>
+<li>"권한 644 이하"를 숫자 크기로 비교하지 않는다(그림 K4-3).</li>
+</ul>
+</div>
+
+<!-- ====================================================== 2 -->
+<h2 id="s2">2. 계정 관리 ①: root 원격 접속, 비밀번호 관리정책, 계정 잠금(U-01~U-03)</h2>
+
+<p>세 항목 모두 중요도 "상"이고, 외부 공격자가 가장 먼저 노리는 길(관리자 계정으로 원격 로그인, 약한 비밀번호, 무한 대입)을 막는다. 무차별 대입 공격(Brute-force Attack)은 가능한 값을 모두 넣어 보는 공격이고, 사전 공격(Dictionary Attack)은 자주 쓰는 단어 목록을 넣어 보는 공격이다.</p>
+
+<h3>U-01 root 계정 원격 접속 제한</h3>
+
+<p><strong>정의.</strong> root가 원격 터미널(SSH[Secure Shell], Telnet)로 직접 로그인하지 못하게 하는 설정이다. 관리자는 일반 계정으로 로그인한 뒤 su나 sudo로 권한을 올린다. 그러면 공격자는 root 비밀번호 하나가 아니라 "일반 계정 이름 + 그 비밀번호 + root 비밀번호"를 모두 알아야 하고, 로그에 누가 root가 됐는지도 남는다.</p>
+
+<pre><code># grep -i '^PermitRootLogin' /etc/ssh/sshd_config
+PermitRootLogin yes
+# sshd -T | grep -i permitrootlogin
+permitrootlogin yes</code></pre>
+
+<ul>
+<li>1~2줄: 설정 파일에 적힌 값. 주석(<code>#PermitRootLogin …</code>)만 있으면 컴파일 기본값이 쓰인다.</li>
+<li>3~4줄: <code>sshd -T</code>는 sshd가 실제로 적용할 최종 설정을 모두 소문자 키워드로 출력한다(root로 실행). 포함 파일과 기본값까지 반영되므로 판정은 이 값으로 한다.</li>
+</ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="k4f4t" xmlns="http://www.w3.org/2000/svg"><title id="k4f4t">PermitRootLogin 값에 따른 root 원격 로그인 결과</title><defs><marker id="k4a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k4a4b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="8" y="104" width="150" height="56" rx="6" class="bx-cipher"/><text x="83" y="128" class="t-c t-b">공격자</text><text x="83" y="148" class="t-c t-s t-m">ssh root@srv</text>
+<rect x="210" y="104" width="150" height="56" rx="6" class="bx-proc"/><text x="285" y="128" class="t-c t-b">sshd</text><text x="285" y="148" class="t-c t-s">PermitRootLogin ?</text>
+<path d="M158 132 L208 132" class="ln-bad" marker-end="url(#k4a4b)"/>
+<path d="M360 132 L390 132 L390 40 L410 40 M390 132 L410 132 M390 132 L390 224 L410 224" class="ln"/>
+<path d="M404 40 L410 40" class="ln" marker-end="url(#k4a4)"/><path d="M404 132 L410 132" class="ln" marker-end="url(#k4a4)"/><path d="M404 224 L410 224" class="ln" marker-end="url(#k4a4)"/>
+<rect x="412" y="12" width="300" height="56" rx="6" class="bx-cipher"/><text x="422" y="34" class="t-b">yes</text><text x="422" y="56" class="t-s">비밀번호로 root 로그인 가능 → 취약</text>
+<rect x="412" y="104" width="300" height="56" rx="6" class="bx-key"/><text x="422" y="126" class="t-b">prohibit-password</text><text x="422" y="148" class="t-s">키 인증이면 root 로그인 가능 → 기준상 취약</text>
+<rect x="412" y="196" width="300" height="56" rx="6" class="bx-plain"/><text x="422" y="218" class="t-b">no</text><text x="422" y="240" class="t-s">root 직접 로그인 거부 → 양호</text>
+<text x="160" y="214" class="t-s">관리자: 일반 계정 로그인</text><text x="160" y="234" class="t-s">→ su - 또는 sudo로 전환</text>
+</svg>
+<figcaption><b>그림 K4-4</b> PermitRootLogin 값별 결과. prohibit-password(예전 이름 without-password)는 비밀번호만 막고 키 인증 root 로그인은 허용하므로, "root 직접 접속 차단"이라는 기준을 채우려면 no로 둔다.</figcaption>
+</figure>
+
+<pre><code># vi /etc/ssh/sshd_config
+PermitRootLogin no
+# sshd -t                      ← 문법 검사. 아무것도 출력하지 않으면 정상
+# systemctl restart sshd       ← Debian 계열은 서비스 이름이 ssh인 경우가 많다</code></pre>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="k4f5t" xmlns="http://www.w3.org/2000/svg"><title id="k4f5t">sshd_config의 Include와 첫 값 우선 규칙</title><defs><marker id="k4a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="8" y="12" width="380" height="226" rx="6" class="bx"/>
+<text x="18" y="34" class="t-b">sshd가 읽는 순서</text>
+<rect x="18" y="46" width="360" height="30" rx="4" class="bx-plain"/><text x="26" y="66" class="t-s t-m">① Include /etc/ssh/sshd_config.d/*.conf</text>
+<rect x="38" y="86" width="340" height="30" rx="4" class="bx-cipher"/><text x="46" y="106" class="t-s t-m">② 50-local.conf: PermitRootLogin yes</text>
+<rect x="18" y="126" width="360" height="30" rx="4" class="bx"/><text x="26" y="146" class="t-s t-m">   … (중간 설정들)</text>
+<rect x="18" y="166" width="360" height="30" rx="4" class="bx-proc"/><text x="26" y="186" class="t-s t-m">③ PermitRootLogin no   ← 관리자가 고친 줄</text>
+<text x="26" y="222" class="t-s">같은 키워드는 처음 얻은 값이 쓰이고 뒤의 값은 무시된다</text>
+<path d="M388 100 L470 100" class="ln" marker-end="url(#k4a5)"/>
+<rect x="474" y="70" width="238" height="60" rx="6" class="bx-cipher"/><text x="593" y="96" class="t-c t-b">최종 적용값: yes</text><text x="593" y="118" class="t-c t-s">sshd -T로 확인해야 보인다</text>
+<rect x="474" y="150" width="238" height="60" rx="6" class="bx-proc"/><text x="593" y="176" class="t-c t-b">조치: ②의 줄을 no로</text><text x="593" y="198" class="t-c t-s">또는 ②를 지우고 재시작</text>
+</svg>
+<figcaption><b>그림 K4-5</b> 최근 배포판의 sshd_config는 맨 앞에서 sshd_config.d/*.conf를 포함한다. sshd는 키워드마다 처음 얻은 값을 쓰므로, 포함 파일의 값이 본 파일 아래쪽 수정보다 우선한다.</figcaption>
+</figure>
+
+<p>Telnet은 다른 길로 막는다. 리눅스에서는 <code>/etc/pam.d/login</code>에 <code>auth required pam_securetty.so</code>를 두고, <code>/etc/securetty</code>에서 <code>pts/0</code>, <code>pts/1</code> 같은 가상 터미널 줄을 지운다. securetty에 적힌 터미널에서만 root 로그인이 허용되므로 pts가 없으면 원격 root 로그인이 막힌다. 가이드는 securetty에 pts 줄이 남아 있으면 PAM 설정과 관계없이 root 접속이 허용되므로 반드시 지우라고 한다. 최근 배포판(가이드는 CentOS 8, Ubuntu 20.04 이상을 예로 든다)에는 /etc/securetty가 기본으로 없고 Telnet도 꺼져 있으므로, 실제 통제의 중심은 SSH다. Telnet 자체를 끄는 것은 U-52다.</p>
+
+<div class="tip"><strong>답안 쓰는 법</strong>
+단답: "PermitRootLogin no". 서술: "root 원격 직접 로그인을 허용하면 root 비밀번호 하나만으로 시스템 전체가 장악되고 누가 접속했는지 추적이 어렵다. sshd_config에서 PermitRootLogin no로 설정하고 sshd를 재시작한다. Telnet을 쓴다면 /etc/securetty에서 pts 항목을 제거하고 pam_securetty를 적용한다."
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>prohibit-password(without-password)를 양호로 쓰지 않는다. 비밀번호 대입은 막지만 root 직접 접속 자체는 열려 있다.</li>
+<li>설정 파일만 고치고 재시작을 빼면 조치가 끝나지 않는다. sshd는 시작할 때 설정을 읽는다.</li>
+<li>/etc/securetty는 "root가 로그인할 수 있는 터미널" 목록이다. 막을 터미널 목록이 아니다.</li>
+</ul>
+</div>
+
+<h3>U-02 비밀번호 관리정책 설정</h3>
+
+<p><strong>정의.</strong> 비밀번호의 복잡성(길이·문자 종류), 사용 기간(최소·최대), 재사용 제한을 시스템이 강제하게 하는 설정이다. 가이드의 조치 기준은 root를 포함한 모든 계정에 대해 <strong>영문·숫자·특수문자를 포함한 8자 이상, 최소 사용 기간 1일, 최대 사용 기간 90일, 최근 비밀번호 기억 4회 이상</strong>이다. 리눅스에서는 이 네 가지가 서로 다른 파일에 흩어져 있다.</p>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>요구</th><th>설정 위치</th><th>설정 예</th><th>적용 대상</th></tr></thead>
+<tbody>
+<tr><td>8자 이상, 문자 종류</td><td>/etc/security/pwquality.conf (pam_pwquality)</td><td><code>minlen = 8</code>, <code>dcredit = -1</code>, <code>ucredit = -1</code>, <code>lcredit = -1</code>, <code>ocredit = -1</code>, <code>enforce_for_root</code></td><td>다음 비밀번호 변경부터</td></tr>
+<tr><td>최근 비밀번호 기억 4회</td><td>/etc/security/pwhistory.conf 또는 PAM 줄의 <code>remember=</code> (pam_pwhistory)</td><td><code>remember = 4</code>, <code>enforce_for_root</code></td><td>다음 변경부터. 옛 해시는 /etc/security/opasswd에 저장</td></tr>
+<tr><td>최소 1일·최대 90일</td><td>/etc/login.defs</td><td><code>PASS_MIN_DAYS 1</code>, <code>PASS_MAX_DAYS 90</code></td><td><strong>새로 만드는 계정만</strong></td></tr>
+<tr><td>기존 계정의 사용 기간</td><td>/etc/shadow ④⑤ 필드</td><td><code>chage -m 1 -M 90 kim</code></td><td>지정한 계정</td></tr>
+</tbody>
+</table>
+</div>
+
+<pre><code># grep -Ev '^\s*(#|$)' /etc/security/pwquality.conf
+minlen = 8
+dcredit = -1
+ucredit = -1
+lcredit = -1
+ocredit = -1
+enforce_for_root
+# grep -E 'pam_pwquality|pam_pwhistory|pam_unix' /etc/pam.d/system-auth | grep ^password
+password    requisite     pam_pwquality.so local_users_only
+password    required      pam_pwhistory.so use_authtok
+password    sufficient    pam_unix.so sha512 shadow use_authtok
+# grep -E '^PASS_(MAX|MIN)_DAYS' /etc/login.defs
+PASS_MAX_DAYS   90
+PASS_MIN_DAYS   1</code></pre>
+
+<ul>
+<li><code>dcredit = -1</code>: 음수는 "그 종류를 최소 몇 자 포함해야 하는가"다. d=숫자, u=대문자, l=소문자, o=특수문자. 양수로 두면 "그 종류 한 자마다 길이를 몇까지 덤으로 쳐 주는가"라는 전혀 다른 뜻이 된다. 가이드는 최소 요구 항목을 반드시 -1로 두라고 한다.</li>
+<li><code>enforce_for_root</code>: 이것이 없으면 root가 비밀번호를 바꿀 때 검사에 걸려도 경고만 하고 통과한다.</li>
+<li>PAM 순서: pam_pwquality와 pam_pwhistory는 pam_unix보다 <strong>위에</strong> 있어야 한다. pam_unix가 비밀번호를 먼저 저장해 버리면 검사가 의미가 없다. Debian 계열은 /etc/pam.d/common-password에 같은 줄이 있다.</li>
+</ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 252" role="img" aria-labelledby="k4f6t" xmlns="http://www.w3.org/2000/svg"><title id="k4f6t">minlen 8과 네 종류 credit -1 설정에서 후보 비밀번호 판정</title><defs></defs>
+<text x="16" y="22" class="t-b">설정: minlen=8, dcredit=ucredit=lcredit=ocredit=-1</text>
+<text x="20" y="52" class="t-b">후보</text><text x="190" y="52" class="t-c t-b">길이</text><text x="262" y="52" class="t-c t-b">숫자</text><text x="334" y="52" class="t-c t-b">대문자</text><text x="406" y="52" class="t-c t-b">소문자</text><text x="478" y="52" class="t-c t-b">특수</text><text x="610" y="52" class="t-c t-b">결과</text>
+<path d="M12 62 L708 62" class="ln-thin"/>
+<text x="20" y="88" class="t-m">P@ssw0rd</text><text x="190" y="88" class="t-c">8</text><text x="262" y="88" class="t-c">1</text><text x="334" y="88" class="t-c">1</text><text x="406" y="88" class="t-c">5</text><text x="478" y="88" class="t-c">1</text>
+<rect x="560" y="72" width="100" height="24" rx="4" class="bx-plain"/><text x="610" y="89" class="t-c">통과</text>
+<text x="20" y="124" class="t-m">Passw0rd</text><text x="190" y="124" class="t-c">8</text><text x="262" y="124" class="t-c">1</text><text x="334" y="124" class="t-c">1</text><text x="406" y="124" class="t-c">6</text><text x="478" y="124" class="t-c t-bad">0</text>
+<rect x="560" y="108" width="100" height="24" rx="4" class="bx-cipher"/><text x="610" y="125" class="t-c t-bad">거부</text>
+<text x="20" y="160" class="t-m">p@ssw0rd</text><text x="190" y="160" class="t-c">8</text><text x="262" y="160" class="t-c">1</text><text x="334" y="160" class="t-c t-bad">0</text><text x="406" y="160" class="t-c">6</text><text x="478" y="160" class="t-c">1</text>
+<rect x="560" y="144" width="100" height="24" rx="4" class="bx-cipher"/><text x="610" y="161" class="t-c t-bad">거부</text>
+<text x="20" y="196" class="t-m">P@s0rd</text><text x="190" y="196" class="t-c t-bad">6</text><text x="262" y="196" class="t-c">1</text><text x="334" y="196" class="t-c">1</text><text x="406" y="196" class="t-c">3</text><text x="478" y="196" class="t-c">1</text>
+<rect x="560" y="180" width="100" height="24" rx="4" class="bx-cipher"/><text x="610" y="197" class="t-c t-bad">거부</text>
+<text x="360" y="236" class="t-c t-s">credit이 음수이면 길이 덤이 없으므로 실제 글자 수가 minlen 이상이어야 하고, 네 종류가 각각 1자 이상이어야 한다</text>
+</svg>
+<figcaption><b>그림 K4-6</b> pam_pwquality 판정 예. 붉은 칸이 거부 사유다. 사전 단어 검사(dictcheck) 같은 다른 검사는 이 그림에서 뺐다(단순화).</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="k4f7t" xmlns="http://www.w3.org/2000/svg"><title id="k4f7t">login.defs는 새 계정에만 적용되고 기존 계정은 chage로 바꾼다</title><defs><marker id="k4a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="8" y="16" width="190" height="60" rx="6" class="bx-key"/><text x="103" y="40" class="t-c t-b">/etc/login.defs</text><text x="103" y="62" class="t-c t-s t-m">PASS_MAX_DAYS 90</text>
+<rect x="258" y="16" width="150" height="60" rx="6" class="bx-proc"/><text x="333" y="40" class="t-c t-b">useradd</text><text x="333" y="62" class="t-c t-s">계정 만들 때 읽음</text>
+<path d="M198 46 L256 46" class="ln" marker-end="url(#k4a7)"/>
+<rect x="466" y="16" width="246" height="60" rx="6" class="bx-plain"/><text x="476" y="40" class="t-s">새 계정 park의 shadow</text><text x="476" y="62" class="t-s t-m">park:$6$…:20795:1:90:7:::</text>
+<path d="M408 46 L464 46" class="ln" marker-end="url(#k4a7)"/>
+<rect x="8" y="110" width="400" height="60" rx="6" class="bx-cipher"/><text x="18" y="134" class="t-s">기존 계정 kim의 shadow (login.defs를 고쳐도 그대로)</text><text x="18" y="156" class="t-s t-m">kim:$6$…:20788:0:99999:7:::   ← 최소 0, 최대 99999</text>
+<rect x="466" y="110" width="246" height="60" rx="6" class="bx-proc"/><text x="476" y="134" class="t-s t-m"># chage -m 1 -M 90 kim</text><text x="476" y="156" class="t-s">기존 계정마다 직접 변경</text>
+<path d="M408 140 L464 140" class="ln" marker-end="url(#k4a7)"/>
+<rect x="8" y="196" width="704" height="56" rx="6" class="bx"/>
+<text x="18" y="218" class="t-s t-m">kim:$6$…:20788:1:90:7:::</text>
+<text x="18" y="240" class="t-s">③ 마지막 변경일 20788(1970-01-01부터 일수 = 2026-12-01) ④ 최소 1 ⑤ 최대 90 → 2027-03-01에 만료</text>
+</svg>
+<figcaption><b>그림 K4-7</b> login.defs의 기간 값은 계정을 만들 때 shadow에 복사될 뿐이다. 이미 있는 계정은 chage로 바꾸지 않으면 최대 사용 기간이 99999일(사실상 무기한)로 남는다.</figcaption>
+</figure>
+
+<pre><code># chage -l kim
+Last password change                                    : Dec 01, 2026
+Password expires                                        : Mar 01, 2027
+Password inactive                                       : never
+Account expires                                         : never
+Minimum number of days between password change          : 1
+Maximum number of days between password change          : 90
+Number of days of warning before password expires       : 7</code></pre>
+
+<p>Minimum이 1, Maximum이 90이면 사용 기간 기준은 양호다. 최소 사용 기간이 필요한 이유는 재사용 제한과 짝을 이루기 때문이다. 최소 기간이 0이면 사용자가 비밀번호를 하루에 다섯 번 바꿔 기억 목록(4개)을 밀어내고 원래 비밀번호로 돌아갈 수 있다.</p>
+
+<div class="deep"><strong>심화 — 가이드의 길이 기준과 KISA 비밀번호 원칙</strong>
+<p>U-02의 조치 기준은 "영문·숫자·특수문자 포함 8자 이상"이다. 같은 항목의 비밀번호 관리 방법 설명에는 "문자 종류 2종류 이상이면 10자 이상, 3종류 이상이면 8자 이상"이라는 조합 규칙도 함께 실려 있다. 둘은 모순이 아니다. 앞의 것은 서버에 강제할 설정값이고, 뒤의 것은 사람이 비밀번호를 만들 때의 원칙이다. 문제에서 "가이드의 조치 기준"을 물으면 8자·1일·90일·4회를 쓴다.</p>
+<p>최근의 비밀번호 지침은 주기적 강제 변경보다 길이와 유출 비밀번호 차단을 더 중시하는 쪽으로 옮겨 가고 있다. 그러나 이 가이드는 여전히 최대 사용 기간 90일을 조치 기준으로 둔다. 실기 답안은 문제의 기준(대개 이 가이드)을 따른다.</p>
+</div>
+
+<div class="tip"><strong>답안 쓰는 법</strong>
+"login.defs만 바꾸면 된다"고 쓰면 감점된다. 조치를 쓸 때는 ① pwquality.conf(minlen=8, 네 credit -1, enforce_for_root) ② pwhistory(remember=4) ③ login.defs(PASS_MIN_DAYS 1, PASS_MAX_DAYS 90) ④ 기존 계정 chage 네 줄을 모두 쓴다.
+</div>
+
+<h3>U-03 계정 잠금 임계값 설정</h3>
+
+<p><strong>정의.</strong> 계정 잠금(Account Lockout)은 로그인이 정해진 횟수(임계값) 이상 연속 실패하면 그 계정의 인증을 일정 시간 거부하는 통제다. 가이드 기준은 <strong>임계값 10회 이하</strong>다. 리눅스는 pam_faillock(RHEL 8 이후 표준, 예전에는 pam_tally·pam_tally2)이 실패 횟수를 센다.</p>
+
+<pre><code># authselect current                      ← RHEL 8 이상
+Profile ID: sssd
+Enabled features:
+- with-faillock
+# grep -Ev '^\s*(#|$)' /etc/security/faillock.conf
+silent
+deny = 10
+unlock_time = 120
+# grep pam_faillock /etc/pam.d/system-auth
+auth        required      pam_faillock.so preauth silent
+auth        [default=die] pam_faillock.so authfail
+account     required      pam_faillock.so</code></pre>
+
+<ul>
+<li><code>with-faillock</code>: authselect가 system-auth·password-auth에 pam_faillock 줄을 넣었다는 뜻이다. RHEL 8 이상은 PAM 파일을 손으로 고치기보다 <code>authselect enable-feature with-faillock</code>을 쓰라고 권한다.</li>
+<li><code>deny = 10</code>: 연속 10회 실패하면 잠근다. 기준 10회 이하이므로 양호. 값이 없거나 11 이상이면 취약이다.</li>
+<li><code>unlock_time = 120</code>: 잠금 120초 뒤 자동 해제. 0이면 관리자가 풀 때까지 잠긴다. 가이드 기준은 임계값만 보며, 조치 예에 120초를 쓴다.</li>
+<li>preauth 줄은 비밀번호를 묻기 전에 이미 잠긴 계정인지 확인하고, authfail 줄은 실패를 기록한다. account 줄은 인증에 성공하면 실패 기록을 지운다.</li>
+</ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 230" role="img" aria-labelledby="k4f8t" xmlns="http://www.w3.org/2000/svg"><title id="k4f8t">deny 10과 unlock_time 120의 잠금 타임라인</title><defs><marker id="k4a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<path d="M20 96 L700 96" class="ln" marker-end="url(#k4a8)"/><text x="700" y="118" class="t-e t-s">시간</text>
+<rect x="30" y="74" width="22" height="22" rx="3" class="bx-cipher"/><text x="41" y="90" class="t-c t-s">1</text>
+<rect x="56" y="74" width="22" height="22" rx="3" class="bx-cipher"/><text x="67" y="90" class="t-c t-s">2</text>
+<rect x="82" y="74" width="22" height="22" rx="3" class="bx-cipher"/><text x="93" y="90" class="t-c t-s">3</text>
+<text x="128" y="90" class="t-c t-s">…</text>
+<rect x="150" y="74" width="22" height="22" rx="3" class="bx-cipher"/><text x="161" y="90" class="t-c t-s">9</text>
+<rect x="176" y="74" width="28" height="22" rx="3" class="bx-cipher"/><text x="190" y="90" class="t-c t-s">10</text>
+<text x="110" y="62" class="t-c t-s">연속 실패(authfail이 기록)</text>
+<path d="M204 74 L204 40" class="ln-bad"/><text x="210" y="36" class="t-bad">10회째 실패 → 잠금</text>
+<rect x="206" y="100" width="300" height="34" rx="4" class="bx-key"/><text x="356" y="122" class="t-c t-s">잠금 120초: 맞는 비밀번호도 preauth에서 거부</text>
+<rect x="240" y="74" width="22" height="22" rx="3" class="bx-key"/><text x="251" y="90" class="t-c t-s">✓</text>
+<text x="251" y="160" class="t-c t-s">정답 입력도 실패</text><path d="M251 146 L251 136" class="ln-thin"/>
+<path d="M506 96 L506 60" class="ln"/><text x="512" y="56" class="t-b">자동 해제</text>
+<rect x="540" y="74" width="22" height="22" rx="3" class="bx-plain"/><text x="551" y="90" class="t-c t-s">✓</text>
+<text x="551" y="160" class="t-c t-s">성공 → 기록 초기화</text><path d="M551 146 L551 100" class="ln-thin"/>
+<text x="20" y="200" class="t-s">관리자 즉시 해제: faillock --user kim --reset   (예전 pam_tally2: pam_tally2 -u kim -r)</text>
+<text x="20" y="220" class="t-s">실패는 fail_interval(기본 900초) 안에 연속으로 일어난 것만 센다</text>
+</svg>
+<figcaption><b>그림 K4-8</b> pam_faillock 잠금 타임라인. 잠금 중에는 맞는 비밀번호를 넣어도 인증이 거부되므로, 공격자는 정답을 넣어도 정답인지 알 수 없다.</figcaption>
+</figure>
+
+<pre><code># faillock --user kim
+kim:
+When                Type  Source                                           Valid
+2026-12-08 09:12:03 RHOST 203.0.113.7                                          V
+2026-12-08 09:12:06 RHOST 203.0.113.7                                          V
+(… 같은 출발지에서 3초 간격으로 10줄)
+# faillock --user kim --reset</code></pre>
+
+<p>출력은 실패 시각, 출발지 종류(RHOST=원격 호스트, TTY=터미널), 출발지, 유효 여부(V)다. 같은 원격 주소에서 짧은 간격으로 실패가 이어지면 자동화된 대입 공격이다. 이때는 잠금만으로 끝내지 말고 그 주소를 방화벽으로 막는다(U-28).</p>
+
+<div class="deep"><strong>심화 — 잠금 임계값의 양면</strong>
+<p>잠금은 대입 공격의 속도를 줄이지만, 공격자가 일부러 틀린 비밀번호를 넣어 정상 사용자를 잠그는 서비스 거부(DoS, Denial of Service)의 수단이 되기도 한다. 그래서 무기한 잠금(unlock_time=0)보다 짧은 자동 해제가 흔히 쓰이고, root는 잠그지 않는 것이 기본 동작이다(잠그려면 even_deny_root). 여러 계정에 흔한 비밀번호 하나씩을 넣어 보는 패스워드 스프레이(Password Spraying)는 계정마다 실패가 1~2회뿐이라 계정 잠금에 걸리지 않는다. 출발지 기준 차단과 로그 분석이 함께 필요한 이유다.</p>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>기준은 "10회 이하"다. 5회도 양호, 설정이 없으면 취약이다. "10회 이상"이라고 쓰지 않는다.</li>
+<li>/etc/pam.d/system-auth에 모듈 경로를 잘못 쓰면 모든 계정이 로그인하지 못할 수 있다. 가이드도 이 점을 경고한다. 실무에서는 root 세션 하나를 열어 둔 채 고친다.</li>
+<li>pam_tally2는 최근 배포판에 없다. 문제가 옛 설정(pam_tally2 deny=5)을 보여 주면 그 값으로 판정하고, 현행 조치는 pam_faillock로 쓴다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 3 -->
+<h2 id="s3">3. 계정 관리 ②: 계정 파일, UID·그룹, su, 셸, 세션, 해시(U-04~U-13)</h2>
+
+<p>이 절의 항목은 대부분 /etc/passwd, /etc/shadow, /etc/group 세 파일을 읽어 판정한다. 필드 구조는 <a href="../../pilgi/vol2-concepts/s15-unix-linux-security-concept.html#s2">필기 SECTION 15의 2절</a>에 있다. 여기서는 가상의 서버 하나를 놓고 한 번에 점검한다.</p>
+
+<pre><code># cat /etc/passwd                         (가상의 서버 일부)
+root:x:0:0:root:/root:/bin/bash
+bin:x:1:1:bin:/bin:/bin/bash
+daemon:x:2:2:daemon:/sbin:/sbin/nologin
+adm:x:3:4:adm:/var/adm:/sbin/nologin
+lp:x:4:7:lp:/var/spool/lpd:/sbin/nologin
+ftp:x:14:50:FTP User:/var/ftp:/bin/bash
+kim:x:1000:1000::/home/kim:/bin/bash
+lee:x:1001:1001::/home/lee:/bin/bash
+test:x:1001:1001::/home/test:/bin/bash
+admin2:x:0:0::/home/admin2:/bin/bash
+olduser:x:1003:1003::/home/olduser:/bin/bash</code></pre>
+
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" aria-labelledby="k4f9t" xmlns="http://www.w3.org/2000/svg"><title id="k4f9t">/etc/passwd 한 화면에서 찾는 계정 관리 취약 항목</title><defs><marker id="k4a9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="8" y="8" width="404" height="314" rx="6" class="bx"/>
+<text x="18" y="32" class="t-s t-m">root:x:0:0:root:/root:/bin/bash</text>
+<text x="18" y="58" class="t-s t-m">bin:x:1:1:bin:/bin:/bin/bash</text>
+<text x="18" y="84" class="t-s t-m">daemon:x:2:2:daemon:/sbin:/sbin/nologin</text>
+<text x="18" y="110" class="t-s t-m">adm:x:3:4:adm:/var/adm:/sbin/nologin</text>
+<text x="18" y="136" class="t-s t-m">lp:x:4:7:lp:/var/spool/lpd:/sbin/nologin</text>
+<text x="18" y="162" class="t-s t-m">ftp:x:14:50:FTP User:/var/ftp:/bin/bash</text>
+<text x="18" y="188" class="t-s t-m">kim:x:1000:1000::/home/kim:/bin/bash</text>
+<text x="18" y="214" class="t-s t-m">lee:x:1001:1001::/home/lee:/bin/bash</text>
+<text x="18" y="240" class="t-s t-m">test:x:1001:1001::/home/test:/bin/bash</text>
+<text x="18" y="266" class="t-s t-m">admin2:x:0:0::/home/admin2:/bin/bash</text>
+<text x="18" y="292" class="t-s t-m">olduser:x:1003:1003::/home/olduser:...</text>
+<rect x="470" y="40" width="242" height="34" rx="4" class="bx-cipher"/><text x="480" y="62" class="t-s">U-11 bin에 로그인 셸 /bin/bash</text>
+<path d="M300 54 L468 56" class="ln-bad" marker-end="url(#k4a9)"/>
+<rect x="470" y="144" width="242" height="34" rx="4" class="bx-cipher"/><text x="480" y="166" class="t-s">U-55 ftp 계정에 로그인 셸</text>
+<path d="M340 158 L468 160" class="ln-bad" marker-end="url(#k4a9)"/>
+<rect x="470" y="208" width="242" height="34" rx="4" class="bx-cipher"/><text x="480" y="230" class="t-s">U-10 lee·test가 같은 UID 1001</text>
+<path d="M300 236 L468 226" class="ln-bad" marker-end="url(#k4a9)"/>
+<rect x="470" y="252" width="242" height="34" rx="4" class="bx-cipher"/><text x="480" y="274" class="t-s">U-05 root 외 UID 0 계정</text>
+<path d="M300 262 L468 268" class="ln-bad" marker-end="url(#k4a9)"/>
+<rect x="470" y="292" width="242" height="30" rx="4" class="bx-key"/><text x="480" y="312" class="t-s">U-07 퇴사자 계정? last로 확인</text>
+<path d="M300 288 L468 306" class="ln-dash"/>
+<rect x="470" y="88" width="242" height="34" rx="4" class="bx-plain"/><text x="480" y="110" class="t-s">U-04 모든 ② 필드가 x → 양호</text>
+</svg>
+<figcaption><b>그림 K4-9</b> 같은 /etc/passwd에서 다섯 항목을 판정한다. ② 필드가 모두 x이므로 U-04(비밀번호 파일 보호)는 양호, 나머지 붉은 칸은 취약 또는 확인 대상이다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>항목</th><th>점검 명령</th><th>이 서버의 출력</th><th>판정·조치</th></tr></thead>
+<tbody>
+<tr><td>U-04 비밀번호 파일 보호</td><td><code>awk -F: '$2 != "x"' /etc/passwd</code></td><td>(없음)</td><td>양호. 출력이 있으면 <code>pwconv</code>로 섀도 비밀번호 적용</td></tr>
+<tr><td>U-05 root 이외의 UID가 '0' 금지</td><td><code>awk -F: '$3 == 0 {print $1}' /etc/passwd</code></td><td>root, admin2</td><td>취약. admin2가 불필요하면 <code>userdel admin2</code>, 필요하면 <code>usermod -u 1004 admin2</code>(중복 없는 값)</td></tr>
+<tr><td>U-07 불필요한 계정 제거</td><td><code>last olduser</code>, <code>lastlog</code></td><td>olduser 마지막 로그인 2025년</td><td>퇴직·장기 미사용이면 <code>userdel olduser</code>. lp 같은 기본 계정은 업무 영향 확인 후 제거</td></tr>
+<tr><td>U-10 동일한 UID 금지</td><td><code>cut -d: -f3 /etc/passwd | sort -n | uniq -d</code></td><td>0, 1001</td><td>취약. <code>usermod -u 1005 test</code> 뒤 test 소유 파일의 소유자도 옮긴다</td></tr>
+<tr><td>U-11 사용자 shell 점검</td><td><code>awk -F: '$7 !~ /(nologin|false)$/ {print $1, $7}' /etc/passwd</code></td><td>root, bin, ftp, kim, lee …</td><td>bin·ftp는 로그인 불필요 계정이므로 취약. <code>usermod -s /sbin/nologin bin</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<ul>
+<li>U-05에서 UID 0인 계정은 이름이 무엇이든 root와 같은 권한을 갖는다. 커널은 이름이 아니라 UID 숫자로 권한을 판단하기 때문이다. 공격자가 백도어(Backdoor)로 몰래 만드는 전형적인 형태다.</li>
+<li>U-05 조치에서 사용 중인 계정은 명령이 적용되지 않을 수 있으므로 가이드는 /etc/passwd를 직접 고치라고도 한다. /etc/passwd에서 줄 앞에 #을 붙여도 주석으로 처리되지 않으므로 계정을 지우려면 userdel을 쓴다(U-07).</li>
+<li>U-10: UID가 같으면 커널은 두 계정을 같은 사용자로 본다. test가 lee의 파일을 모두 읽고 고칠 수 있고, 로그에는 어느 쪽이 한 일인지 구분되지 않는다.</li>
+</ul>
+
+<h3>U-08 관리자 그룹, U-09 계정 없는 GID</h3>
+
+<pre><code># grep -E '^(root|wheel):' /etc/group
+root:x:0:kim
+wheel:x:10:kim,lee
+# awk -F: '$4 == "" {print $1":"$3}' /etc/group | head -3
+games:20
+project_x:1500
+# awk -F: '$4 == 1500' /etc/passwd
+(없음)</code></pre>
+
+<ul>
+<li>1~3줄(U-08): root 그룹(GID 0)에 일반 계정 kim이 들어 있다. root 그룹 소유 파일(예: 640 root:root)을 kim이 읽을 수 있게 되므로 업무상 필요가 없으면 <code>gpasswd -d kim root</code>로 뺀다.</li>
+<li>4~7줄(U-09): project_x 그룹은 구성원이 없고, 그 GID를 기본 그룹으로 쓰는 계정도 없다. 퇴사자 그룹이 남은 경우가 많다. 관리자와 검토해 <code>groupdel project_x</code>로 지운다. 가이드는 /etc/group과 /etc/passwd를 함께 비교하라고 한다.</li>
+</ul>
+
+<h3>U-06 사용자 계정 su 기능 제한</h3>
+
+<p><strong>정의.</strong> su 명령으로 root가 될 수 있는 사용자를 특정 그룹(관례상 wheel)에 속한 사용자로 한정하는 설정이다. 일반 계정 하나가 뚫려도 그 계정이 wheel에 없으면 root 비밀번호를 알아도 su를 쓸 수 없다.</p>
+
+<pre><code># ls -l /usr/bin/su
+-rwsr-xr-x. 1 root root 57728 Aug 10  2026 /usr/bin/su
+# grep pam_wheel /etc/pam.d/su
+#auth           required        pam_wheel.so use_uid</code></pre>
+
+<p>SetUID 비트가 있는 su를 기타 사용자도 실행할 수 있고(r-x), pam_wheel 줄은 주석이다. 누구나 su를 쓸 수 있으므로 취약이다. 막는 방법은 두 가지이고, 둘을 함께 써도 된다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="k4f10t" xmlns="http://www.w3.org/2000/svg"><title id="k4f10t">su 사용 제한의 두 관문</title><defs><marker id="k4a10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k4a10b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="8" y="30" width="120" height="50" rx="6" class="bx-plain"/><text x="68" y="52" class="t-c t-b">lee</text><text x="68" y="70" class="t-c t-s">wheel 구성원</text>
+<rect x="8" y="150" width="120" height="50" rx="6" class="bx-cipher"/><text x="68" y="172" class="t-c t-b">guest</text><text x="68" y="190" class="t-c t-s">wheel 아님</text>
+<rect x="190" y="20" width="200" height="200" rx="6" class="bx-key"/><text x="290" y="44" class="t-c t-b">관문 1: 파일 권한</text>
+<text x="200" y="70" class="t-s t-m">-rwsr-x--- root wheel</text><text x="200" y="92" class="t-s">chgrp wheel /usr/bin/su</text><text x="200" y="112" class="t-s">chmod 4750 /usr/bin/su</text>
+<text x="200" y="150" class="t-s">기타(---)는 실행 자체가</text><text x="200" y="168" class="t-s">불가 → Permission denied</text>
+<rect x="430" y="20" width="160" height="200" rx="6" class="bx-proc"/><text x="510" y="44" class="t-c t-b">관문 2: PAM</text>
+<text x="440" y="70" class="t-s">/etc/pam.d/su</text><text x="440" y="92" class="t-s t-m">auth required</text><text x="440" y="110" class="t-s t-m">pam_wheel.so</text><text x="440" y="128" class="t-s t-m">use_uid</text>
+<text x="440" y="160" class="t-s">wheel이 아니면</text><text x="440" y="178" class="t-s">비밀번호가 맞아도</text><text x="440" y="196" class="t-s">인증 실패</text>
+<rect x="620" y="30" width="92" height="50" rx="6" class="bx-plain"/><text x="666" y="60" class="t-c t-b">root 셸</text>
+<path d="M128 55 L188 55" class="ln" marker-end="url(#k4a10)"/><path d="M390 55 L428 55" class="ln" marker-end="url(#k4a10)"/><path d="M590 55 L618 55" class="ln" marker-end="url(#k4a10)"/>
+<path d="M128 175 L188 175" class="ln-bad" marker-end="url(#k4a10b)"/><text x="160" y="238" class="t-sb">guest는 관문 1에서 멈춘다(권한만 썼을 때)</text>
+</svg>
+<figcaption><b>그림 K4-10</b> 관문 1은 su 실행 파일의 그룹과 권한(4750), 관문 2는 pam_wheel 모듈이다. use_uid는 현재 프로세스의 원래 UID(su를 실행한 사람)로 wheel 소속을 검사하라는 옵션이다.</figcaption>
+</figure>
+
+<pre><code># 방법 1: 파일 권한 (PAM을 쓰지 않는 경우)
+# groupadd wheel                     ← 없으면 생성
+# usermod -aG wheel lee              ← -a 없이 -G만 쓰면 기존 보조 그룹이 지워진다
+# chgrp wheel /usr/bin/su
+# chmod 4750 /usr/bin/su
+# 방법 2: PAM (/etc/pam.d/su)
+auth       required     pam_wheel.so use_uid      ← 주석 해제
+# 확인
+$ id guest; su -
+uid=1010(guest) gid=1010(guest) groups=1010(guest)
+Password:
+su: Permission denied</code></pre>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>chmod 750 /usr/bin/su라고 쓰면 SetUID가 사라져 wheel 구성원도 su를 쓸 수 없게 된다. 반드시 4750이다.</li>
+<li>패키지 업데이트로 su가 새로 깔리면 권한이 4755로 돌아갈 수 있다. 파일 권한 방식보다 PAM 방식이 업데이트에 덜 흔들린다.</li>
+<li>가이드는 일반 사용자 계정 없이 root만 쓰는 시스템이면 su 제한이 필요 없다고 본다.</li>
+</ul>
+</div>
+
+<h3>U-12 세션 종료 시간 설정</h3>
+
+<p><strong>정의.</strong> 입력이 없는 셸 세션을 정해진 시간 뒤 자동으로 끊는 설정이다. 자리를 비운 관리자 터미널을 남이 쓰는 것을 막는다. 기준은 <strong>600초(10분) 이하</strong>다.</p>
+
+<pre><code># grep -n TMOUT /etc/profile /etc/profile.d/*.sh
+/etc/profile.d/tmout.sh:1:TMOUT=600
+/etc/profile.d/tmout.sh:2:readonly TMOUT
+/etc/profile.d/tmout.sh:3:export TMOUT
+# grep autologout /etc/csh.cshrc /etc/csh.login
+/etc/csh.login:1:set autologout=10</code></pre>
+
+<ul>
+<li>sh·ksh·bash 계열은 TMOUT(초 단위), csh 계열은 autologout(<strong>분</strong> 단위)이다. 같은 10분이 600과 10으로 다르게 적힌다.</li>
+<li><code>readonly TMOUT</code>를 두면 사용자가 자기 셸에서 <code>unset TMOUT</code>로 풀 수 없다. 가이드 조치 예는 TMOUT=600과 export까지만 쓴다.</li>
+<li>TMOUT=0이거나 없으면 취약, 900이면 600을 넘으므로 취약이다.</li>
+</ul>
+
+<h3>U-13 안전한 비밀번호 암호화 알고리즘 사용</h3>
+
+<p><strong>정의.</strong> /etc/shadow에 비밀번호를 저장할 때 쓰는 해시 방식이 SHA-2(Secure Hash Algorithm 2) 계열 이상인지 보는 항목이다. 비밀번호는 암호화되어 저장되는 것이 아니라 솔트(Salt)를 섞어 일방향 해시로 저장된다. 가이드 항목명은 "암호화 알고리즘"이지만 실제로 보는 것은 해시 방식이다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="k4f11t" xmlns="http://www.w3.org/2000/svg"><title id="k4f11t">shadow 비밀번호 필드 접두어와 판정</title><defs></defs>
+<rect x="8" y="10" width="704" height="40" rx="6" class="bx"/>
+<text x="18" y="35" class="t-m">kim:<tspan class="t-bad">$6$</tspan>&lt;솔트&gt;$&lt;해시&gt;:20788:1:90:7:::</text>
+<text x="120" y="76" class="t-c t-b">접두어</text><text x="300" y="76" class="t-c t-b">방식</text><text x="560" y="76" class="t-c t-b">U-13 판정</text>
+<path d="M12 84 L708 84" class="ln-thin"/>
+<text x="120" y="108" class="t-c t-m">(없음, 13자)</text><text x="300" y="108" class="t-c">전통 DES crypt</text><rect x="500" y="92" width="120" height="24" rx="4" class="bx-cipher"/><text x="560" y="109" class="t-c t-bad">취약</text>
+<text x="120" y="138" class="t-c t-m">$1$</text><text x="300" y="138" class="t-c">MD5 기반</text><rect x="500" y="122" width="120" height="24" rx="4" class="bx-cipher"/><text x="560" y="139" class="t-c t-bad">취약</text>
+<text x="120" y="168" class="t-c t-m">$5$</text><text x="300" y="168" class="t-c">SHA-256 기반</text><rect x="500" y="152" width="120" height="24" rx="4" class="bx-plain"/><text x="560" y="169" class="t-c">양호</text>
+<text x="120" y="198" class="t-c t-m">$6$</text><text x="300" y="198" class="t-c">SHA-512 기반</text><rect x="500" y="182" width="120" height="24" rx="4" class="bx-plain"/><text x="560" y="199" class="t-c">양호</text>
+<text x="120" y="228" class="t-c t-m">$y$</text><text x="300" y="228" class="t-c">yescrypt</text><rect x="500" y="212" width="120" height="24" rx="4" class="bx-plain"/><text x="560" y="229" class="t-c">양호</text>
+<text x="360" y="254" class="t-c t-s">가이드의 Debian 조치 예는 SHA-256, SHA-512와 함께 yescrypt를 든다</text>
+</svg>
+<figcaption><b>그림 K4-11</b> shadow ② 필드의 첫 <code>$id$</code>가 해시 방식을 알려 준다. MD5(Message-Digest Algorithm 5) 기반 $1$과 접두어 없는 DES crypt는 취약이다.</figcaption>
+</figure>
+
+<pre><code># awk -F: '$2 ~ /^\$/ {split($2, f, "$"); print $1, f[2]}' /etc/shadow
+root 6
+kim 6
+olduser 1
+# grep ^ENCRYPT_METHOD /etc/login.defs
+ENCRYPT_METHOD SHA512</code></pre>
+
+<p>login.defs의 기본 방식은 SHA512인데 olduser만 $1$이다. 옛 시스템에서 옮겨 온 계정이다. ENCRYPT_METHOD를 바꿔도 이미 저장된 해시는 그대로이며, 그 계정이 <strong>비밀번호를 다시 설정해야</strong> 새 방식으로 저장된다. 조치는 ① login.defs <code>ENCRYPT_METHOD SHA512</code> ② PAM의 pam_unix 줄에 <code>sha512</code>(Debian 계열은 yescrypt도 가능) ③ $1$ 계정에 <code>passwd olduser</code>로 재설정(또는 <code>chage -d 0 olduser</code>로 다음 로그인 때 변경 강제)이다.</p>
+
+<div class="deep"><strong>심화 — 왜 같은 SHA-2인데 $6$은 안전하고 SHA-512 한 번은 약한가</strong>
+<p>$5$·$6$ 방식은 SHA-256·SHA-512를 한 번 계산하는 것이 아니라, 솔트와 비밀번호를 섞어 기본 5,000회 반복하는 별도의 비밀번호 해싱 구성이다. 반복이 대입 공격 한 번의 비용을 키운다. yescrypt는 여기에 많은 메모리를 요구하는 설계(Memory-Hard)를 더해 GPU 같은 병렬 하드웨어 대입도 어렵게 한다. $1$(MD5 기반 crypt)은 반복이 1,000회로 고정되어 있고 MD5 자체도 빠르다. 그래서 같은 사전으로 훨씬 빨리 깨진다. 가이드가 "SHA-2 이상"이라고 할 때 뜻하는 것은 이 비밀번호 해싱 구성이다.</p>
+</div>
+
+<div class="tip"><strong>답안 쓰는 법 — 계정 관리 단답 키워드</strong>
+<ul>
+<li>U-04 <code>pwconv</code> · U-05 <code>awk -F: '$3==0'</code> · U-06 <code>chmod 4750 /usr/bin/su</code>, <code>pam_wheel.so use_uid</code></li>
+<li>U-11 <code>/sbin/nologin</code> 또는 <code>/bin/false</code> · U-12 <code>TMOUT=600</code>(csh <code>autologout=10</code>) · U-13 <code>ENCRYPT_METHOD SHA512</code></li>
+</ul>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>U-13 조치에서 "login.defs를 고치면 모든 계정이 바뀐다"고 쓰지 않는다. 재설정해야 바뀐다.</li>
+<li>U-11의 기준은 "로그인이 필요 없는 계정"이다. kim처럼 실제 사람이 쓰는 계정의 /bin/bash는 정상이다.</li>
+<li>/sbin/nologin과 /bin/false는 둘 다 로그인을 막는다. nologin은 "이 계정은 사용할 수 없다"는 안내를 출력하고, false는 아무것도 출력하지 않고 바로 끝난다.</li>
+</ul>
+</div>
+
+<!-- CONTINUE -->
+</body>
+</html>

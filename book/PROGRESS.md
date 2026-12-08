@@ -11,7 +11,7 @@
 - P3 진행 중: 1~25장 엄밀성 검수(Fable, 5장씩 병렬) → Opus 반영 → 커밋·푸시. 그다음 P4 전권 교차 검수.
 - **P3 완료(2026-12-08): s01~s25 전 장 엄밀성 검수·반영·커밋.** s01~s05는 Fable, s06~s25는 Opus 대체 검수.
 - **다음 P4(전권 교차 검수) 순서** — Fable 한도 초기화 후:
-  1. [w 2026-12-08] 법령·고시 원문 대조(Fable, reports/p4-law-check.md): 안전성 확보조치 기준 고시 제2026-9호(제5·6·8조, 망분리 100만 명) — s08·s17·s20·s30. KISA 상세가이드 2026판 기준값 — s14·s15·s17.
+  1. [d 2026-12-08] 법령·고시 원문 대조(Fable, reports/p4-law-check.md): 고시 제2026-9호 37곳 일치·오류 0, s14 부정확 2(W-08 60분·W-09 4개) → 반영 중(s14-p4fix), s15·s17·s30 보완 → 반영 중(p4-law-fix): 안전성 확보조치 기준 고시 제2026-9호(제5·6·8조, 망분리 100만 명) — s08·s17·s20·s30. KISA 상세가이드 2026판 기준값 — s14·s15·s17.
   2. [w 2026-12-08] GLOSSARY 일괄 확정(Fable, reports/p4-glossary.md): 미결 [GLOSSARY] 줄 + 각 sNN-fix.md "GLOSSARY 추가 후보". 이후 check_terms 재실행·표기 반영(Sonnet).
   3. 교차 일관성(Opus/Sonnet): TLS 1.3 PFS 서술, DMARC·OpenPGP 옛 번호, 변조 방지/부정 조작 불가, chattr=파일 속성(s15), 반환/리턴 주소, NIST IR 8547 일정.
   4. Opus 대체 검수 장(s06~s25) 중 고위험 장(암호·네트워크 수치 많은 장) Fable 재검수 선별.
@@ -179,7 +179,7 @@
 - [GLOSSARY] 매체 접근 제어(Medium Access Control) 행 — check_terms "접근 제어" 오탐 원인 (s18-review.md)
 - [GLOSSARY] 반환 주소 vs 리턴 주소 주표기(s16 검수자는 리턴 주소 권고), 섀도 스택 행 추가 (s16-review.md)
 - [해결: 원고 s15·s17] [GLOSSARY 남음] chattr 속성은 확장 속성(xattr)이 아니라 파일 속성(inode 플래그) — 결정: "파일 속성(File Attribute)"으로. s17은 반영 중, s15 원고와 GLOSSARY "확장 속성" 행은 P4에서 정정 (s17-review.md)
-- [교차] 망분리 대상 100만 명 기준이 안전성 확보조치 기준 고시 제2026-9호에서도 같은지(s20·s30), 고시 제5·6·8조 원문 대조 — s08·s17·s20 검수가 모두 미확인으로 넘김. P4 최우선
+- [해결 P4-1] 망분리 대상 100만 명 기준이 안전성 확보조치 기준 고시 제2026-9호에서도 같은지(s20·s30), 고시 제5·6·8조 원문 대조 — s08·s17·s20 검수가 모두 미확인으로 넘김. P4 최우선
 - [GLOSSARY] SPI 원어 Security Parameters Index(복수형, RFC 4301 표기) 확정. [교차] TLS 1.3 "항상 PFS" 서술 — PSK 단독·0-RTT 예외, s22·s04·s07에도 같은 서술 있는지 P4 확인 (s21-review.md)
 - [GLOSSARY] SET CCA·MCA·PCA 행(선택 암호문 공격 CCA, 정책 인증 기관 PCA와 약어 충돌), CAS 이칭 "제한 수신 시스템" (s25-review.md)
 - [표준 현행] DMARC RFC 9989(2026-05, RFC 7489 대체), OpenPGP RFC 9580(RFC 4880 대체) — 다른 장(s06 PGP 등)에 옛 번호 있는지 P4 확인 (s22-review.md)

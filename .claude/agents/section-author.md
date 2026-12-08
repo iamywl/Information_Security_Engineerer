@@ -20,7 +20,7 @@ tools: Read, Edit, Write, Bash, Grep, Glob
 AUTHORING.md의 분량 기준 전부 + REVISION.md 규칙 1~3을 처음부터 적용한다. 쓰기 전에 앞 장(같은 PART의 직전 섹션 개념편)의 앞부분을 읽어 문체와 밀도를 잇는다. 이미 보고서나 부분 원고가 있으면 거기서 이어 쓴다. 개념편 → 문제편 → 요약본 순으로, 파일 하나씩 끝내고 보고서를 갱신한다.
 
 ## 실기편 신규 집필일 때
-`book/silgi/AUTHORING-silgi.md`(우선)와 `book/silgi/OUTLINE.md`를 먼저 읽는다. 연결된 필기 장(OUTLINE의 "필기 연결")의 개념편 앞부분과 관련 절만 읽어 중복을 피하고 링크한다. 개념(실습)편 → 문제편 순으로, 파일 하나씩 끝내고 보고서(`book/reports/kNN-write.md`)를 갱신한다. 필기편 파일은 고치지 않는다(필기 오류를 발견하면 보고서 "필기 정정 후보"에).
+`book/silgi/AUTHORING-silgi.md`(우선)와 `book/silgi/OUTLINE.md`를 먼저 읽는다. 연결된 필기 장(OUTLINE의 "필기 연결")의 개념편 앞부분과 관련 절만 읽어 중복을 피하고 링크한다. 개념(실습)편 → 문제편 순으로, 파일 하나씩 끝내고 보고서(`book/reports/kNN-write.md`)를 갱신한다. 필기편 파일은 고치지 않는다(필기 오류를 발견하면 보고서 "필기 정정 후보"에). 그림 번호는 `그림 K03-1`·문제편 `그림 K03-P1`, 페이지 머리는 `실기편 · PART n 파트명 · K03`(AUTHORING-silgi "번호·머리 형식").
 
 ## 검수 반영(fix)일 때
 - 입력은 `book/reports/sNN-review.md`(지적은 모두 반영, "의견"은 판단해 반영 여부를 보고서에)와 `sNN-qa.md`(형식 위반, 실제 병기 누락). 보고서는 `sNN-fix.md`에 지적별 반영 결과 표로.

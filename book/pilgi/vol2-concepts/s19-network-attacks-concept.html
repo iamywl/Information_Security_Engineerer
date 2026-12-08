@@ -433,7 +433,7 @@ DNS(53), SNMP(Simple Network Management Protocol, 161), NTP(Network Time Protoco
 <tbody>
 <tr><td>느린 스캔</td><td>탐침 간격을 수 분 단위로 늘려 IDS의 "짧은 시간 N개 포트" 임계값 아래로 내려간다(<code>-T0</code>, <code>-T1</code>)</td><td>긴 시간 창으로 누적 분석(SIEM[Security Information and Event Management] 상관 분석)</td></tr>
 <tr><td>디코이</td><td>위조한 출발지 주소의 탐침을 섞는다</td><td>TTL(Time To Live) 값 비교, 실제 연결로 이어지는 주소 추적, ingress 필터링(Ingress Filtering)</td></tr>
-<tr><td>단편화(Fragmentation)</td><td>TCP 헤더를 여러 IP 조각으로 쪼개(<code>-f</code>) 조각 단위로 검사하는 필터를 피한다</td><td>IDS·방화벽에서 재조합 후 검사, 지나치게 작은 첫 조각 차단</td></tr>
+<tr><td>단편화(Fragmentation)</td><td>TCP 헤더를 여러 IP 조각으로 쪼개(<code>-f</code>) 조각 단위로 검사하는 필터를 피한다. 이 원리를 필터 우회에 쓰는 대표 기법이 둘이다. ① Tiny Fragment 공격(Tiny Fragment Attack): 첫 조각을 아주 작게 만들어 TCP 플래그(또는 포트)가 둘째 조각으로 넘어가게 한다. 첫 조각만 검사하는 필터는 판정할 정보가 없어 통과시킨다. ② Fragment Overlap 공격(Overlapping Fragment Attack): 첫 조각은 허용되는 포트·플래그로 검사를 통과시키고, 오프셋을 겹치게 만든 둘째 조각이 재조합 때 그 자리를 덮어써 차단 대상 값으로 바꾼다</td><td>IDS·방화벽에서 재조합 후 검사, 지나치게 작은 첫 조각 차단(TCP 헤더를 다 담지 못하는 첫 조각을 버린다), 오프셋이 겹치는 조각이나 TCP 헤더 안쪽을 가리키는 작은 오프셋(오프셋 필드 값 1, 곧 8바이트 위치)의 TCP 조각 차단</td></tr>
 <tr><td>idle(좀비) 스캔</td><td>IP ID가 순차 증가하는 제3의 호스트를 이용해 자기 주소를 전혀 드러내지 않고 스캔(<code>-sI</code>)</td><td>IP ID 무작위화, 위조 출발지 차단</td></tr>
 </tbody>
 </table>
@@ -570,7 +570,8 @@ Dec  7 10:02:12 fw01 kernel: [DROP-IN] IN=eth0 SRC=192.168.10.5 DST=192.168.10.2
 <thead><tr><th>기법</th><th>원리</th><th>대응</th></tr></thead>
 <tbody>
 <tr><td>스위치 재밍(Switch Jamming, MAC 플러딩[MAC Flooding])</td><td>출발지 MAC을 무작위로 바꾼 프레임을 대량으로 보내 스위치의 CAM 테이블(CAM, Content Addressable Memory Table. MAC 주소 테이블이라고도 한다)을 가득 채운다. 학습하지 못한 목적지로 가는 프레임은 모든 포트로 내보내므로(flooding) 스위치가 허브처럼 동작한다</td><td>포트 보안(Port Security, 포트당 MAC 수 제한), 이상 학습량 경보</td></tr>
-<tr><td>ARP 스푸핑(ARP Spoofing, ARP 리다이렉트)</td><td>게이트웨이나 상대 호스트의 IP에 자기 MAC을 대응시킨 위조 ARP 응답을 보내 트래픽을 자기에게 오게 한다(4.1절)</td><td>정적 ARP, DAI(Dynamic ARP Inspection), ARP 감시</td></tr>
+<tr><td>ARP 스푸핑(ARP Spoofing)</td><td>특정 호스트 쌍(예: 피해자와 게이트웨이)의 ARP 캐시(ARP Cache)에 상대 IP ↔ 공격자 MAC을 심는 위조 ARP 응답을 보내, 두 호스트 사이의 트래픽을 자기에게 오게 한다(4.1절)</td><td>정적 ARP, DAI(Dynamic ARP Inspection), ARP 감시</td></tr>
+<tr><td>ARP 리다이렉트(ARP Redirect)</td><td>공격자가 자기 MAC을 게이트웨이(라우터[Router]) IP에 대응시킨 위조 ARP 응답을 LAN 전체에 브로드캐스트(Broadcast)해, 모든 호스트의 외부행 트래픽을 끌어온다. 원리는 ARP 스푸핑과 같고 대상 범위가 다르다. 스위치 환경 스니핑 기법을 나열할 때 둘을 따로 센다</td><td>정적 ARP, DAI(Dynamic ARP Inspection), ARP 감시</td></tr>
 <tr><td>ICMP 리다이렉트</td><td>"더 좋은 경로"라며 자기를 게이트웨이로 쓰라는 위조 ICMP 리다이렉트를 보낸다(4.4절)</td><td>리다이렉트 수신 거부</td></tr>
 <tr><td>DHCP(Dynamic Host Configuration Protocol) 스푸핑·고갈(DHCP Spoofing·DHCP Starvation)</td><td>가짜 MAC으로 DHCP 요청을 대량으로 보내 정상 서버의 주소 풀을 바닥낸 뒤(고갈), 공격자가 세운 가짜 DHCP 서버(Rogue DHCP Server)가 새로 접속한 호스트에게 공격자 주소를 기본 게이트웨이·DNS 서버로 내려 준다(스푸핑). 그 호스트의 바깥 트래픽과 이름 질의가 모두 공격자를 거친다</td><td>DHCP 스누핑(DHCP Snooping, 신뢰 포트로 지정한 포트에서 온 DHCP 응답만 허용), 포트 보안(포트당 MAC 수 제한)</td></tr>
 <tr><td>SPAN(Switched Port Analyzer)·포트 미러링(Port Mirroring) 악용</td><td>원래는 관리자가 IDS로 트래픽을 복사하려고 설정하는 기능. 스위치 관리 권한을 빼앗으면 이 설정으로 원하는 포트를 복사해 받을 수 있다</td><td>스위치 관리 계정·접근통제(Access Control)</td></tr>
@@ -636,7 +637,7 @@ Dec  7 10:02:12 fw01 kernel: [DROP-IN] IN=eth0 SRC=192.168.10.5 DST=192.168.10.2
 <tr><td>DNS 방법</td><td>존재하지 않는 IP 주소(Internet Protocol Address)로 미끼 패킷을 흘린다. 많은 스니퍼는 보이는 IP의 이름을 알아내려고 역방향(PTR) 질의를 한다</td><td>그 가짜 IP에 대한 역질의를 보낸 호스트가 스니퍼</td></tr>
 <tr><td>유인(decoy) 방법</td><td>가짜 계정·패스워드를 평문 프로토콜로 일부러 흘린다</td><td>그 계정으로 로그인을 시도하는 출발지가 스니퍼</td></tr>
 <tr><td>지연(latency) 방법</td><td>대량 트래픽을 흘리면서 대상의 응답 시간을 잰다</td><td>모든 패킷을 처리하느라 응답이 눈에 띄게 늦어지면 의심</td></tr>
-<tr><td>호스트 점검</td><td>각 호스트에서 인터페이스 플래그를 확인한다</td><td>PROMISC 플래그</td></tr>
+<tr><td>호스트 점검</td><td>각 호스트에서 인터페이스 플래그, <code>ip -d link</code>의 promiscuity 값, 커널 로그를 확인한다</td><td>PROMISC 플래그 또는 promiscuity 값 &gt; 0, "entered promiscuous mode" 메시지</td></tr>
 </tbody>
 </table>
 
@@ -654,8 +655,9 @@ $ dmesg | grep -i promisc
 
 <ul>
 <li>1~2행: <code>ifconfig</code> 플래그에 <code>PROMISC</code>가 있다. 플래그 값 4419는 일반 상태의 4163에 PROMISC 비트(0x100 = 256)를 더한 값이다.</li>
-<li>6~7행: <code>ip link</code>도 같은 정보를 꺾쇠 안 플래그로 보여 준다.</li>
-<li>10~11행: 커널이 인터페이스가 무차별 모드로 바뀐 시점을 기록한다(커널 버전에 따라 <code>eth0: entered promiscuous mode</code>로 표시된다). 패킷 캡처 프로그램을 실행한 시각과 맞춰 보면 누가 언제 스니핑했는지 알 수 있다. 정상적인 IDS 센서나 관리자의 tcpdump도 같은 흔적을 남기므로 승인된 것인지 확인한다.</li>
+<li>6~7행: <code>ip link</code>도 같은 정보를 꺾쇠 안 플래그로 보여 준다. 1~2행과 6~7행의 PROMISC 플래그는 <code>ifconfig eth0 promisc</code>나 <code>ip link set eth0 promisc on</code>처럼 사용자가 플래그로 직접 켰을 때 나타난다.</li>
+<li>10~11행: 커널이 인터페이스가 무차별 모드로 바뀐 시점을 기록한다(커널 버전에 따라 <code>eth0: entered promiscuous mode</code>로 표시된다). 로그인 기록이나 프로그램 실행 기록과 시각을 맞춰 보면 누가 언제 스니핑했는지 좁힐 수 있다. 정상적인 IDS 센서나 관리자의 tcpdump도 같은 흔적을 남기므로 승인된 것인지 확인한다.</li>
+<li>플래그가 없다고 안심할 수는 없다. 현재 리눅스에서 tcpdump·와이어샤크(Wireshark) 같은 libpcap 프로그램이 캡처 소켓으로 켠 무차별 모드는 1~2행·6~7행의 PROMISC 플래그에 나타나지 않는다. 이때는 <code>ip -d link show eth0</code>의 <code>promiscuity</code> 값(1 이상이면 무차별 모드 사용 중)과 10~11행의 커널 로그로 확인한다(실기 K07). 시험에서는 "ifconfig에 PROMISC가 보이면 스니핑 의심"으로 답한다.</li>
 </ul>
 
 <div class="tip"><strong>스니핑 대응 정리</strong>
@@ -949,13 +951,16 @@ DNS는 주로 UDP 한 번의 질의와 응답으로 끝난다. 클라이언트�
 # sysctl -w net.ipv4.conf.eth0.accept_redirects=0
 # sysctl -w net.ipv4.conf.all.secure_redirects=0
 # sysctl -w net.ipv4.conf.default.secure_redirects=0
+# sysctl -w net.ipv4.conf.eth0.secure_redirects=0
 # sysctl -w net.ipv4.conf.all.send_redirects=0
-# sysctl -w net.ipv4.conf.default.send_redirects=0</code></pre>
+# sysctl -w net.ipv4.conf.default.send_redirects=0
+# sysctl -w net.ipv4.conf.eth0.send_redirects=0</code></pre>
 
 <ul>
 <li>1~3행: 받은 ICMP 리다이렉트로 라우팅 테이블을 고치지 않는다. 호스트에서 가장 직접적인 대책이다. 포워딩을 하지 않는 호스트는 <code>all</code>과 인터페이스 값 중 <strong>하나라도 1이면</strong> 리다이렉트를 받고, 호스트의 기본값은 1이다. 그래서 <code>all</code> 하나만 0으로 바꾸면 꺼지지 않는다. <code>default</code>는 앞으로 생길 인터페이스의 초깃값일 뿐 이미 있는 <code>eth0</code>에는 적용되지 않으므로, 쓰는 인터페이스마다 값도 0으로 둔다.</li>
-<li>4~5행: <code>secure_redirects</code>는 리다이렉트가 안내하는 <strong>새 게이트웨이</strong>가 현재 게이트웨이 목록에 있는 경우에만 받게 제한하는 완화 옵션이다. 보낸 쪽이 아니라 가리키는 쪽을 보므로, 목록에 있는 게이트웨이로 안내하는 위조 리다이렉트는 막지 못한다. 1~3행으로 수신을 이미 껐다면 이 값은 효과가 없고, 거꾸로 수신을 켠 채 이 값만 0으로 두면 제한이 풀린다. 점검 항목은 "안전하다는 리다이렉트도 받지 않는다"는 뜻으로 함께 0을 요구한다.</li>
-<li>6~7행: 라우터가 아닌 호스트는 남에게 리다이렉트를 보낼 일도 없으므로 송신도 끈다.</li>
+<li>4~6행: <code>secure_redirects</code>는 리다이렉트가 안내하는 <strong>새 게이트웨이</strong>가 현재 게이트웨이 목록에 있는 경우에만 받게 제한하는 완화 옵션이다. 보낸 쪽이 아니라 가리키는 쪽을 보므로, 목록에 있는 게이트웨이로 안내하는 위조 리다이렉트는 막지 못한다. 1~3행으로 수신을 이미 껐다면 이 값은 효과가 없고, 거꾸로 수신을 켠 채 이 값만 0으로 두면 제한이 풀린다. 점검 항목은 "안전하다는 리다이렉트도 받지 않는다"는 뜻으로 함께 0을 요구한다.</li>
+<li>7~9행: 라우터가 아닌 호스트는 남에게 리다이렉트를 보낼 일도 없으므로 송신도 끈다(포워딩을 하지 않는 호스트는 원래 리다이렉트를 보내지 않으므로, 라우터 역할을 겸하는 장비에서 의미가 크다).</li>
+<li><code>secure_redirects</code>와 <code>send_redirects</code>도 <code>accept_redirects</code>처럼 <code>all</code>과 인터페이스 값 중 하나라도 1이면 켜진다. 기본값이 1이므로 <code>all</code>·<code>default</code>만 0으로 두면 이미 있는 <code>eth0</code>에서는 꺼지지 않는다. 그래서 세 옵션 모두 인터페이스 값까지 0으로 둔다.</li>
 <li>Windows는 레지스트리(Registry) <code>EnableICMPRedirect</code>를 0으로 둔다. 경계 방화벽에서 외부발 ICMP type 5를 차단한다.</li>
 </ul>
 
@@ -1025,7 +1030,7 @@ DNS는 주로 UDP 한 번의 질의와 응답으로 끝난다. 클라이언트�
 <path d="M120 96 L598 126" class="ln" marker-end="url(#a19-22)"/><text x="360" y="100" class="t-c t-s t-m">ACK seq=1010 ack=5020</text>
 <path d="M600 136 L122 166" class="ln" marker-end="url(#a19-22)"/><text x="360" y="140" class="t-c t-s t-m">ACK seq=5050 ack=1025</text>
 <path d="M120 176 L598 206" class="ln" marker-end="url(#a19-22)"/><text x="360" y="180" class="t-c t-s t-m">ACK seq=1010 ack=5020</text>
-<text x="360" y="232" class="t-c t-s">… 서로 상대의 번호가 "창 밖"이라 버리고, 올바른 번호를 알리는 ACK를 다시 보낸다</text>
+<text x="360" y="232" class="t-c t-s">… 서로 상대의 번호를 받아들일 수 없어 버리고, 올바른 번호를 알리는 ACK를 다시 보낸다</text>
 <text x="360" y="252" class="t-c t-s">ACK 패킷이 손실되거나 공격자가 C의 패킷을 걸러 낼 때까지 계속된다</text>
 </svg>
 <figcaption><b>그림 19-22</b> ACK 스톰(ACK storm). 탐지 관점에서는 같은 두 호스트 사이에 데이터 없는 ACK가 짧은 간격으로 대량 오가는 것이 하이재킹의 단서가 된다.</figcaption>
@@ -1042,7 +1047,7 @@ DNS는 주로 UDP 한 번의 질의와 응답으로 끝난다. 클라이언트�
 </table>
 
 <div class="deep"><strong>심화 — TCP의 창 안 수용 검사와 blind 공격 완화</strong>
-<p>TCP 수신자는 세그먼트의 순서 번호가 <strong>정확히</strong> 기대값(RCV.NXT)과 같을 때만 받는 것이 아니다. 순서 번호가 수신 창 [RCV.NXT, RCV.NXT + RCV.WND) 안에 들면(데이터가 있으면 그 일부라도 창에 걸치면) 받아들인다. 창 밖의 세그먼트는 버리되, 버렸다는 사실과 자기가 기대하는 번호를 알리는 ACK를 돌려준다. 그림 19-22의 ACK 스톰은 바로 이 규칙에서 생긴다. C와 S가 서로에게 보내는 ACK가 상대에게는 늘 창 밖이므로, 받은 쪽이 다시 "올바른 번호"를 알리는 ACK로 답하는 일이 되풀이된다.</p>
+<p>TCP 수신자는 세그먼트의 순서 번호가 <strong>정확히</strong> 기대값(RCV.NXT)과 같을 때만 받는 것이 아니다. 순서 번호가 수신 창 [RCV.NXT, RCV.NXT + RCV.WND) 안에 들면(데이터가 있으면 그 일부라도 창에 걸치면) 받아들인다. 창 밖의 세그먼트는 버리되, 버렸다는 사실과 자기가 기대하는 번호를 알리는 ACK를 돌려준다. 그림 19-22의 ACK 스톰은 바로 이 규칙에서 생긴다. 다만 두 방향의 사정은 다르다. S에게는 C의 순서 번호 1010이 이미 받은 범위(RCV.NXT 1025보다 앞)라 창 밖이다. C에게는 S의 순서 번호 5050은 창 안이지만, 확인 응답 번호 1025가 C가 아직 보내지 않은 데이터(C의 SND.NXT 1010 너머)를 확인한다고 주장하므로 받아들일 수 없다. TCP는 두 경우 모두 그 세그먼트를 버리고 자기가 아는 올바른 번호의 ACK를 돌려주도록 정해 두었으므로, 받은 쪽이 다시 "올바른 번호"를 알리는 ACK로 답하는 일이 되풀이된다.</p>
 <p>창 범위만 맞으면 되므로, 패킷을 볼 수 없는 원격 공격자(blind 공격자)도 32비트 순서 번호 공간을 창 크기 간격으로 훑어 RST나 데이터를 끼워 넣을 수 있다. 창이 2<sup>16</sup>바이트라면 2<sup>32</sup> ÷ 2<sup>16</sup> = 65,536번 정도이다. 이를 줄이려고 현대 TCP 구현은 RST의 순서 번호가 RCV.NXT와 <strong>정확히 같을 때만</strong> 연결을 끊는다. 창 안이지만 정확히 같지 않은 RST나 연결 중에 들어온 SYN에는 연결을 끊지 않고 "challenge ACK"를 보내, 진짜 상대라면 정확한 번호의 RST로 다시 답하게 한다. 데이터 삽입에 대해서는 받아들일 ACK 번호의 범위를 좁혔다. 다만 같은 LAN에서 번호를 그대로 엿보는 하이재킹은 정확한 번호를 알기 때문에 이 완화로 막히지 않는다. 그래서 대책의 중심은 여전히 암호화와 무결성 검증이다.</p>
 </div>
 
@@ -1074,11 +1079,11 @@ DNS는 주로 UDP 한 번의 질의와 응답으로 끝난다. 클라이언트�
 <rect x="10" y="136" width="170" height="124" rx="6" class="bx"/>
 <text x="24" y="160">Ping of Death</text><text x="24" y="184">Teardrop</text><text x="24" y="200" class="t-s">(Bonk · Boink 변형)</text><text x="24" y="224">Land</text>
 <rect x="187" y="136" width="170" height="124" rx="6" class="bx"/>
-<text x="201" y="160">UDP Flood</text><text x="201" y="184">ICMP Flood</text><text x="201" y="208">Smurf · Fraggle</text><text x="201" y="232">반사·증폭</text><text x="201" y="250" class="t-s">(DNS·NTP·Memcached)</text>
+<text x="201" y="160">UDP Flood</text><text x="201" y="184">ICMP Flood</text><text x="201" y="208">Smurf · Fraggle</text><text x="201" y="232">반사·증폭(DRDoS)</text><text x="201" y="250" class="t-s">(DNS·NTP·Memcached)</text>
 <rect x="363" y="136" width="170" height="124" rx="6" class="bx"/>
 <text x="377" y="160">TCP SYN Flood</text><text x="377" y="184">TCP 연결 Flood</text><text x="377" y="208">ACK·RST Flood</text>
 <rect x="540" y="136" width="170" height="124" rx="6" class="bx"/>
-<text x="554" y="160">HTTP GET Flood</text><text x="554" y="184">CC 공격</text><text x="554" y="208">Slowloris</text><text x="554" y="232">RUDY · Slow Read</text>
+<text x="554" y="160">HTTP GET Flood</text><text x="554" y="184">CC 공격 · Hulk</text><text x="554" y="208">Hash DoS</text><text x="554" y="232">Slowloris · RUDY</text><text x="554" y="250" class="t-s">Slow Read (Slow HTTP)</text>
 <text x="95" y="284" class="t-c t-s">L3 · OS 커널</text>
 <text x="272" y="284" class="t-c t-s">L3~L4 · 회선</text>
 <text x="448" y="284" class="t-c t-s">L4 · TCP 스택</text>
@@ -1117,7 +1122,7 @@ IP 헤더의 전체 길이(Total Length) 필드는 16비트이므로 IP 패킷�
 <h3>6.2 Teardrop</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-Ping of Death가 "너무 큰" 조각이라면 Teardrop은 "서로 겹치는" 조각이다. 정상 단편은 앞 조각이 끝난 자리에서 다음 조각이 시작한다. 재조합 코드는 "다음 조각의 끝 − 지금까지 채운 끝"을 복사할 길이로 계산했는데, 다음 조각이 앞 조각 안쪽에 완전히 들어가 있으면 이 값이 음수가 된다. 음수를 부호 없는 큰 수로 해석해 메모리를 엄청나게 복사하다가 커널이 멈춘다. 같은 재조합 처리의 허점을 노리는 변형으로 Bonk와 Boink가 있다(교재에 따라 "단편의 순서·위치 정보를 조작해 재조합을 방해한다"고 설명한다).
+Ping of Death가 "너무 큰" 조각이라면 Teardrop은 "서로 겹치는" 조각이다. 정상 단편은 앞 조각이 끝난 자리에서 다음 조각이 시작한다. 재조합 코드는 "다음 조각의 끝 − 지금까지 채운 끝"을 복사할 길이로 계산했는데, 다음 조각이 앞 조각 안쪽에 완전히 들어가 있으면 이 값이 음수가 된다. 음수를 부호 없는 큰 수로 해석해 메모리를 엄청나게 복사하다가 커널이 멈춘다. 같은 재조합 처리의 허점을 노리는 변형으로 Bonk와 Boink가 있다. 국내 수험서는 둘을 흔히 이렇게 구별한다. Bonk는 첫 조각 뒤의 조각들에 모두 같은 순서(오프셋) 값을 넣어 보내는 것이고, Boink는 처음 몇 조각은 정상 순서로 보내다가 중간부터 같은 값을 반복하는 것이다. 공격 도구마다 세부 동작은 차이가 있으나, 셋 다 재조합에 쓰이는 위치 정보를 조작한다는 점이 같다.
 </div>
 
 <figure class="fig">
@@ -1144,7 +1149,7 @@ Ping of Death가 "너무 큰" 조각이라면 Teardrop은 "서로 겹치는" 조
 <h3>6.3 Land</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-출발지와 목적지가 같은 패킷은 정상 통신에서는 나올 일이 없다. 그래서 초기 TCP/IP 스택은 이런 경우를 고려하지 않았다. 출발지 IP·포트를 목적지와 똑같이 만든 SYN을 보내면, 피해 시스템은 자기 자신에게 SYN/ACK를 보내고, 그것을 다시 받아 응답하는 고리에 빠져 CPU를 소진하거나 멈췄다. "자기 땅(land)으로 되돌아온다"는 데서 이름이 붙었다. 대응은 운영체제 패치와, 출발지·목적지가 같은 패킷이나 출발지가 자기 주소인 외부 패킷을 버리는 필터링이다.
+출발지와 목적지가 같은 패킷은 정상 통신에서는 나올 일이 없다. 그래서 초기 TCP/IP 스택은 이런 경우를 고려하지 않았다. 출발지 IP·포트를 목적지와 똑같이 만든 SYN을 보내면, 피해 시스템은 자기 자신에게 SYN/ACK를 보내고, 그것을 다시 받아 응답하는 고리에 빠져 CPU를 소진하거나 멈췄다. 이름은 이 공격을 처음 퍼뜨린 공격 도구의 이름(land)에서 왔다고 흔히 설명한다. 대응은 운영체제 패치와, 출발지·목적지가 같은 패킷이나 출발지가 자기 주소인 외부 패킷을 버리는 필터링이다.
 </div>
 
 <figure class="fig">
@@ -1224,7 +1229,7 @@ Router(config-if)# no ip directed-broadcast
 
 <ul>
 <li>1~2행: 라우터 인터페이스에서 외부로부터 온 directed broadcast를 브로드캐스트로 바꿔 전달하지 않는다. 시스코 IOS 12.0부터는 기본값이다. 증폭기가 되지 않게 하는 대책이다.</li>
-<li>4행: 리눅스 호스트가 브로드캐스트·멀티캐스트(Multicast) 주소로 온 Echo Request에 응답하지 않는다.</li>
+<li>4행: 리눅스 호스트가 브로드캐스트·멀티캐스트(Multicast) 주소로 온 Echo Request에 응답하지 않는다. 최근 커널은 기본값이 이미 1이므로, 점검에서는 0으로 바뀌어 있지 않은지 본다.</li>
 <li>피해자 쪽 대책은 ISP와 협력해 상위에서 ICMP Echo Reply를 제한하는 것이다. 자기 회선이 이미 가득 찬 뒤에는 자기 방화벽에서 막아도 소용이 없다.</li>
 </ul>
 
@@ -1301,7 +1306,7 @@ TCP: request_sock_TCP: Possible SYN flooding on port 80. Sending cookies.  Check
 <h3>6.7 HTTP GET Flood와 CC 공격</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-네트워크 계층 Flood는 비정상적인 모양(위조 출발지, 반쯤 열린 연결)을 띠어 장비가 걸러 내기 쉬웠다. 그래서 공격자는 <strong>세 갈래 핸드셰이크를 정상적으로 마친 뒤</strong> 겉보기에 멀쩡한 HTTP 요청을 대량으로 보내는 방법을 택했다. 출발지를 위조할 수 없으므로 수많은 봇(감염 PC)이 필요하지만, 요청 하나하나는 정상 사용자와 구별이 어렵다. 무거운 페이지(검색, DB 조회)를 노리면 적은 요청으로 서버와 DB를 마비시킨다. 웹 앞단의 캐시 서버(CDN[Content Delivery Network], 리버스 프록시[Reverse Proxy])가 같은 페이지를 대신 응답해 이를 흡수하자, 요청에 <code>Cache-Control: no-cache</code>를 넣어 캐시를 우회하고 원 서버까지 요청을 끌어들이는 <strong>CC 공격(Cache-Control Attack)</strong>이 나왔다.
+네트워크 계층 Flood는 비정상적인 모양(위조 출발지, 반쯤 열린 연결)을 띠어 장비가 걸러 내기 쉬웠다. 그래서 공격자는 <strong>세 갈래 핸드셰이크를 정상적으로 마친 뒤</strong> 겉보기에 멀쩡한 HTTP 요청을 대량으로 보내는 방법을 택했다. 출발지를 위조할 수 없으므로 수많은 봇(감염 PC)이 필요하지만, 요청 하나하나는 정상 사용자와 구별이 어렵다. 무거운 페이지(검색, DB 조회)를 노리면 적은 요청으로 서버와 DB를 마비시킨다. 웹 앞단의 캐시 서버(CDN[Content Delivery Network], 리버스 프록시[Reverse Proxy])가 같은 페이지를 대신 응답해 이를 흡수하자, 요청의 <code>Cache-Control</code> 헤더에 캐시를 쓰지 말라는 값을 넣어 캐시를 우회하고 원 서버까지 요청을 끌어들이는 <strong>CC 공격(Cache-Control Attack)</strong>이 나왔다. 수험서와 시험 보기에는 <code>Cache-Control: no-store, must-revalidate</code>가 대표 형태로 나오고, <code>no-cache</code>·<code>max-age=0</code>을 쓰는 변형도 있다.
 </div>
 
 <figure class="fig">
@@ -1312,7 +1317,7 @@ TCP: request_sock_TCP: Possible SYN flooding on port 80. Sending cookies.  Check
 <rect x="570" y="80" width="130" height="110" rx="6" class="bx-plain"/><text x="635" y="120" class="t-c t-b">원 서버</text><text x="635" y="140" class="t-c t-s">웹 · WAS · DB</text>
 <text x="220" y="34" class="t-c t-s t-m">GET /search</text>
 <path d="M150 46 L288 96" class="ln-bad" marker-end="url(#a19-29b)"/>
-<text x="220" y="140" class="t-c t-sb">no-cache 헤더</text>
+<text x="220" y="140" class="t-c t-sb">캐시 무효화 헤더</text>
 <path d="M150 84 L220 120 H288" class="ln-bad" marker-end="url(#a19-29b)"/>
 <path d="M150 194 L288 170" class="ln" marker-end="url(#a19-29)"/>
 <path d="M430 120 H568" class="ln-bad" marker-end="url(#a19-29b)"/>
@@ -1320,7 +1325,7 @@ TCP: request_sock_TCP: Possible SYN flooding on port 80. Sending cookies.  Check
 <path d="M430 170 H568" class="ln-dash"/>
 <text x="500" y="164" class="t-c t-s">평소엔 가끔만</text>
 <text x="360" y="230" class="t-c t-s">GET Flood: 같은 URL을 대량 요청 → 캐시가 흡수하면 효과 감소</text>
-<text x="360" y="252" class="t-c t-s">CC 공격: Cache-Control: no-cache 로 캐시를 거치지 않게 해 원 서버를 직접 소진</text>
+<text x="360" y="252" class="t-c t-s">CC 공격: Cache-Control: no-store, must-revalidate 등으로 캐시를 거쳐 가지 않게 해 원 서버를 소진</text>
 </svg>
 <figcaption><b>그림 19-29</b> HTTP GET Flood와 CC 공격. 둘 다 TCP 연결은 정상이므로 출발지 위조가 없고, 네트워크 계층 장비로는 걸러 내기 어렵다.</figcaption>
 </figure>
@@ -1336,10 +1341,21 @@ TCP: request_sock_TCP: Possible SYN flooding on port 80. Sending cookies.  Check
 <li>대응: 출발지 IP별 요청 수 제한(임계치 기반 차단), 같은 URL 반복 요청 탐지, 봇 판별(자바스크립트 실행 확인, CAPTCHA[Completely Automated Public Turing test to tell Computers and Humans Apart], 쿠키 재요청), 캐시·CDN 확대, 무거운 페이지의 결과 캐싱, WAF(Web Application Firewall)·DDoS 대응 장비의 L7 정책.</li>
 </ul>
 
+<p>GET Flood의 변형 두 가지도 이름으로 출제된다.</p>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>공격</th><th>방법</th><th>로그의 단서</th><th>대응</th></tr></thead>
+<tbody>
+<tr><td>Hulk DoS(HULK, HTTP Unbearable Load King)</td><td>요청마다 URL 매개변수(쿼리 문자열)와 일부 헤더를 바꿔 보내는 GET Flood. URL이 매번 달라 캐시가 응답하지 못하고, "같은 URL 반복" 임계치에도 걸리지 않는다</td><td><code>/index.php?a=8213</code>, <code>?b=0571</code>처럼 경로는 같고 쿼리만 무작위인 요청이 한 출발지에서 대량</td><td>URL이 아니라 출발지·경로 단위 요청 수 임계치, 무의미한 쿼리 문자열 무시·정규화, 봇 판별</td></tr>
+<tr><td>Hash DoS</td><td>해시값이 서로 충돌하도록 고른 매개변수 이름 수천~수만 개를 한 POST 요청에 담는다. 웹 프레임워크가 매개변수를 해시 테이블에 넣을 때 충돌 체인이 길어져 전체 삽입 비용이 매개변수 개수의 제곱에 가깝게 늘고, 요청 몇 개로 CPU를 소진한다</td><td>요청 수는 적은데 매개변수가 비정상적으로 많은 POST, 그 요청을 처리하는 동안 CPU 사용률 급등</td><td>요청당 매개변수 개수·본문 크기 제한(예: PHP <code>max_input_vars</code>), 무작위 시드를 쓰는 해시 함수로 런타임 갱신</td></tr>
+</tbody>
+</table>
+</div>
+
 <h3>6.8 느린 공격: Slowloris, RUDY, Slow Read</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-대량 요청은 결국 "양"이 보이므로 탐지된다. 반대로 <strong>아주 적은 트래픽</strong>으로 서버를 마비시키는 방법이 있다. 웹 서버(특히 연결마다 작업자 프로세스·스레드를 배정하는 구조)는 동시에 처리할 수 있는 연결 수가 정해져 있다. 요청이 끝나지 않은 연결은 작업자를 붙잡고 기다린다. 그렇다면 요청을 끝내지 않은 채 아주 조금씩만 보내 연결을 오래 붙잡으면, 연결 수백 개만으로 작업자를 모두 묶을 수 있다. 트래픽 양이 정상 수준이라 대역폭 기반 탐지에 걸리지 않는다는 것이 핵심이다. 헤더를 느리게 보내면 Slowloris, 본문을 느리게 보내면 RUDY(R-U-Dead-Yet, Slow HTTP POST), 응답을 느리게 받으면 Slow Read(Slow Read Attack)이다.
+대량 요청은 결국 "양"이 보이므로 탐지된다. 반대로 <strong>아주 적은 트래픽</strong>으로 서버를 마비시키는 방법이 있다. 웹 서버(특히 연결마다 작업자 프로세스·스레드를 배정하는 구조)는 동시에 처리할 수 있는 연결 수가 정해져 있다. 요청이 끝나지 않은 연결은 작업자를 붙잡고 기다린다. 그렇다면 요청을 끝내지 않은 채 아주 조금씩만 보내 연결을 오래 붙잡으면, 연결 수백 개만으로 작업자를 모두 묶을 수 있다. 트래픽 양이 정상 수준이라 대역폭 기반 탐지에 걸리지 않는다는 것이 핵심이다. 헤더를 느리게 보내면 Slowloris(Slow HTTP Header DoS), 본문을 느리게 보내면 RUDY(R-U-Dead-Yet, Slow HTTP POST DoS), 응답을 느리게 받으면 Slow Read(Slow Read Attack, Slow HTTP Read DoS)이다. 시험과 국내 대응 자료는 이 셋을 묶어 Slow HTTP 계열 공격이라 부르고, 괄호 안의 이름으로 묻기도 한다.
 </div>
 
 <figure class="fig">
@@ -1414,15 +1430,16 @@ limit_conn perip 20;</code></pre>
 <li>Smurf는 ICMP + <strong>브로드캐스트</strong> + 출발지를 피해자로 위조. UDP(echo·chargen)를 쓰면 Fraggle이다. 둘 다 증폭 네트워크의 호스트들이 피해자에게 응답한다.</li>
 <li>Smurf 대응에서 "피해자 서버의 ICMP 차단"만으로는 부족하다. 증폭 네트워크 쪽의 <code>no ip directed-broadcast</code>가 정답 보기로 나온다.</li>
 <li>SYN Flood는 <strong>대역폭이 아니라 백로그 큐</strong>를 소진한다. SYN_RECV(윈도는 SYN_RECEIVED) 상태가 단서이다.</li>
-<li>Slowloris는 헤더, RUDY는 POST 본문, Slow Read는 응답 수신(TCP 창 크기)을 느리게 한다. 셋 다 트래픽이 적어 대역폭 기반 탐지가 어렵다.</li>
-<li>CC 공격의 핵심은 <code>Cache-Control: no-cache</code>(또는 <code>max-age=0</code>) 헤더로 캐시를 우회하는 것이다.</li>
+<li>Slowloris(Slow HTTP Header DoS)는 헤더, RUDY(Slow HTTP POST DoS)는 POST 본문, Slow Read(Slow HTTP Read DoS)는 응답 수신(TCP 창 크기)을 느리게 한다. 셋 다 트래픽이 적어 대역폭 기반 탐지가 어렵다.</li>
+<li>CC 공격의 핵심은 <code>Cache-Control</code> 헤더로 캐시를 우회하는 것이다. 보기에는 <code>no-store</code>(저장 금지)·<code>must-revalidate</code>(원 서버 재검증)가 대표로 나오고 <code>no-cache</code>·<code>max-age=0</code>도 같은 목적이다. 엄밀히는 HTTP 캐싱 규격이 요청용으로 정한 지시자(Directive)는 <code>no-cache</code>·<code>no-store</code>·<code>max-age</code> 등이고 <code>must-revalidate</code>는 응답용 지시자이지만, 공격 도구는 이런 값을 섞어 넣는다.</li>
+<li>Hulk DoS는 요청마다 URL 매개변수(쿼리 문자열)를 바꿔 "같은 URL 반복" 임계치를 피하고, Hash DoS는 매개변수 수천 개를 담은 POST로 해시 테이블 충돌을 일으켜 CPU를 소진한다. 앞은 요청 수, 뒤는 요청 하나의 처리 비용을 노린다.</li>
 </ul>
 </div>
 
 <!-- ====================================================== 7 -->
 <h2 id="s7">7. 반사·증폭 공격</h2>
 
-<p>반사 공격(Reflection Attack)은 출발지를 피해자로 위조한 요청을 제3의 서버인 반사 서버(Reflector)에 보내 그 응답이 피해자에게 가게 하는 공격이다. 응답이 요청보다 훨씬 커서 공격자가 보낸 양보다 많은 트래픽이 피해자에게 도착하면 이를 증폭 공격(Amplification Attack)이라 한다. 반사는 공격자를 숨기고, 증폭은 공격량을 키운다.</p>
+<p>반사 공격(Reflection Attack)은 출발지를 피해자로 위조한 요청을 제3의 서버인 반사 서버(Reflector)에 보내 그 응답이 피해자에게 가게 하는 공격이다. 응답이 요청보다 훨씬 커서 공격자가 보낸 양보다 많은 트래픽이 피해자에게 도착하면 이를 증폭 공격(Amplification Attack)이라 한다. 반사는 공격자를 숨기고, 증폭은 공격량을 키운다. 여러 봇이 여러 반사 서버를 이용하는 형태를 DRDoS(Distributed Reflection Denial of Service, 분산 반사 서비스 거부 공격)라 한다. 일반 DDoS와 달리 봇이 피해자에게 직접 보내지 않으므로 피해자가 보는 출발지는 정상 서버들이고, 출발지 주소 위조가 전제 조건이다.</p>
 
 <div class="motive"><strong>왜 등장했나</strong>
 Smurf가 보여 준 구조, 곧 "출발지를 피해자로 위조해 제3자에게 요청하면 제3자의 응답이 피해자에게 간다"를 인터넷 규모로 넓힌 것이 반사(reflection) 공격이다. 여기에 <strong>요청보다 응답이 훨씬 큰</strong> UDP 서비스를 고르면 증폭(amplification)이 더해진다. UDP는 핸드셰이크가 없어 출발지를 확인하지 않고 바로 응답하기 때문이다. 공격자는 자기 회선 용량의 수십~수만 배 트래픽을 만들 수 있고, 피해자에게 도착하는 패킷의 출발지는 정상 DNS·NTP 서버이므로 진짜 공격자를 추적하기도 어렵다. directed broadcast가 막히자 증폭기는 인터넷에 열려 있는 DNS 리졸버, NTP 서버, Memcached 서버로 바뀌었다. 남은 숙제는 두 가지다. 출발지 위조 자체를 막는 것(BCP 38)과 증폭기가 되는 서버를 닫는 것이다.
@@ -1482,7 +1499,7 @@ Smurf가 보여 준 구조, 곧 "출발지를 피해자로 위조해 제3자에�
 <tbody>
 <tr><td>DNS (UDP 53)</td><td>개방 리졸버(open resolver)에 ANY 질의, 또는 큰 TXT·DNSSEC 레코드 질의. EDNS0로 큰 UDP 응답 허용</td><td>짧은 질의에 레코드 여러 개와 서명이 담긴 응답</td><td>외부에 재귀 질의 허용 금지(<code>allow-recursion</code>), 응답 속도 제한(RRL[Response Rate Limiting]), ANY 응답 최소화</td></tr>
 <tr><td>NTP (UDP 123)</td><td><code>monlist</code> 명령(최근 접속한 최대 600개 주소 목록 반환)</td><td>요청 하나에 여러 패킷의 목록 응답</td><td>ntpd 업그레이드(monlist 제거, 4.2.7p26 이후), <code>disable monitor</code>, <code>restrict default noquery</code></td></tr>
-<tr><td>Memcached (UDP 11211)</td><td>인터넷에 노출된 캐시 서버에 큰 값을 저장해 두고 get 요청</td><td>수십 바이트 요청에 수백 KB~MB 응답</td><td>UDP 비활성화(<code>-U 0</code>, 1.5.6부터 기본 비활성), 내부 주소에만 바인딩, 방화벽 차단</td></tr>
+<tr><td>Memcached (UDP 11211)</td><td>인터넷에 노출된 캐시 서버에 큰 값을 저장해 두고 get 요청</td><td>수십 바이트 요청에 수백 KB~MB 응답. 응답은 IP 단편이 아니라 약 1,400바이트짜리 UDP 데이터그램 여러 개로 나뉘어 오고, 모두 출발지 포트 11211이다</td><td>UDP 비활성화(<code>-U 0</code>, 1.5.6부터 기본 비활성), 내부 주소에만 바인딩, 방화벽 차단</td></tr>
 <tr><td>SSDP(Simple Service Discovery Protocol) (UDP 1900)</td><td>UPnP(Universal Plug and Play) 장치의 검색(M-SEARCH) 응답</td><td>장치 정보 응답</td><td>외부에서 UPnP 차단</td></tr>
 <tr><td>CharGen (UDP 19)</td><td>임의 문자열을 돌려주는 옛 진단 서비스</td><td>요청마다 긴 문자열</td><td>서비스 비활성화</td></tr>
 </tbody>
@@ -1494,12 +1511,12 @@ Smurf가 보여 준 구조, 곧 "출발지를 피해자로 위조해 제3자에�
 12:00:00  192.0.2.53       53        203.0.113.10    33012     UDP      3,542
 12:00:00  198.51.100.53    53        203.0.113.10    41877     UDP      3,542
 12:00:00  192.0.2.201      53        203.0.113.10    20544     UDP      3,542
-12:00:00  (fragment)       -         203.0.113.10    -         UDP      1,480
+12:00:00  192.0.2.53       -         203.0.113.10    -         UDP(단편) 1,500
 … 같은 1초 안에 서로 다른 DNS 서버 수천 곳에서 응답 수십만 개</code></pre>
 
 <ul>
 <li>플로 수집 장비의 기록을 읽기 쉽게 줄인 것이다. 피해자(203.0.113.10)가 <strong>보낸 적 없는 DNS 질의에 대한 응답</strong>이 출발지 포트 53으로 쏟아진다. 질의 없이 응답만 온다는 것이 반사 공격의 결정적 단서이다.</li>
-<li>응답 크기가 일정하게 크다(3,542바이트). 이더넷 MTU(Maximum Transmission Unit)를 넘으므로 IP 단편(fragment)도 함께 들어온다.</li>
+<li>응답 크기가 일정하게 크다(3,542바이트). 이더넷 MTU(Maximum Transmission Unit)를 넘으므로 실제 회선에는 IP 단편(fragment)으로 나뉘어 들어온다(3,542바이트 데이터그램이면 1,500·1,500·582바이트). 4행이 그 뒤 단편이다. 뒤 단편에는 UDP 헤더가 없어 포트 칸이 비지만 IP 헤더는 조각마다 복사되므로 출발지 IP는 남는다. 그래서 "출발지 포트 53" 조건만으로는 뒤 단편이 걸러지지 않는다.</li>
 <li>피해자 쪽 대응: 내가 질의하지 않은 출처의 UDP 53 응답과 단편을 상위(ISP·스크러빙 센터[Scrubbing Center])에서 걸러 낸다. 피해자 방화벽만으로는 회선 포화를 막지 못한다.</li>
 </ul>
 
@@ -1517,7 +1534,7 @@ disable monitor</code></pre>
 <div class="trap"><strong>시험 함정</strong>
 <ul>
 <li>대표적인 반사·증폭 공격은 <strong>UDP</strong> 기반 서비스를 쓴다. TCP는 핸드셰이크 때문에 위조 출발지로 큰 응답을 끌어내기 어렵다. SYN/ACK 반사처럼 TCP를 쓰는 반사 기법도 보고되었지만, 시험은 UDP 서비스(DNS·NTP·Memcached 등)로 묻는다.</li>
-<li>피해자에게 도착하는 패킷의 출발지 IP는 <strong>공격자가 아니라 반사 서버</strong>이다. 그 출발지들을 차단하면 정상 DNS 서버도 막힌다.</li>
+<li>DRDoS = 봇넷 + 반사 서버. 피해자에게 도착하는 패킷의 출발지 IP는 <strong>공격자(봇)가 아니라 반사 서버</strong>이다. 그 출발지들을 차단하면 정상 DNS 서버도 막힌다.</li>
 <li>포트 짝: DNS 53, NTP 123, SNMP 161, SSDP 1900, CharGen 19, Memcached 11211. NTP의 악용 명령은 monlist.</li>
 <li>증폭률 계산: 응답 ÷ 요청. 피해자 트래픽 = 공격자 송신량 × 증폭률(반사 서버가 여럿이어도 총량은 같다).</li>
 </ul>
@@ -1714,7 +1731,7 @@ SYN Flood가 성공하는 이유는 서버가 <strong>상대가 진짜인지 확
 <thead><tr><th>공격</th><th>덤프·로그의 단서</th><th>핵심 대응</th></tr></thead>
 <tbody>
 <tr><td>포트 스캔</td><td>한 출발지 → 짧은 간격에 여러 목적지 포트, 미완성 연결(SYN 뒤 RST), 비정상 플래그(도구에 따라 출발지 포트·seq 고정)</td><td>불필요 포트 차단, 상태 기반 방화벽, IDS/IPS</td></tr>
-<tr><td>스니핑</td><td>PROMISC 플래그, 가짜 MAC 요청에 응답, 가짜 IP 역질의</td><td>암호화(SSH·TLS·VPN), 스위치·포트 보안</td></tr>
+<tr><td>스니핑</td><td>PROMISC 플래그·promiscuity 값·커널 메시지, 가짜 MAC 요청에 응답, 가짜 IP 역질의</td><td>암호화(SSH·TLS·VPN), 스위치·포트 보안</td></tr>
 <tr><td>MAC 플러딩</td><td>한 포트에서 무작위 MAC 대량 학습</td><td>포트 보안</td></tr>
 <tr><td>ARP 스푸핑</td><td>서로 다른 IP가 같은 MAC, arpwatch changed·flip flop</td><td>정적 ARP, DAI, 감시</td></tr>
 <tr><td>IP 스푸핑</td><td>외부 인터페이스에 내부·사설 출발지</td><td>Ingress·Egress 필터링, uRPF, ISN 무작위화</td></tr>
@@ -1726,9 +1743,10 @@ SYN Flood가 성공하는 이유는 서버가 <strong>상대가 진짜인지 확
 <tr><td>Land</td><td>출발지 IP·포트 = 목적지 IP·포트인 SYN</td><td>OS 패치, 해당 패킷 차단</td></tr>
 <tr><td>Smurf / Fraggle</td><td>브로드캐스트 목적지 ICMP echo / UDP 7·19, 응답 폭주</td><td>no ip directed-broadcast, 브로드캐스트 echo 무시</td></tr>
 <tr><td>SYN Flood</td><td>SYN_RECV 대량, 출발지 흩어짐</td><td>SYN 쿠키, SYN 프록시, 백로그 확대·타임아웃 축소</td></tr>
-<tr><td>HTTP GET Flood / CC</td><td>같은 URL·UA 반복, no-cache 헤더</td><td>요청 임계치, 봇 판별, 캐시·CDN</td></tr>
-<tr><td>Slowloris / RUDY / Slow Read</td><td>작업자 슬롯 R 상태 독점, 적은 트래픽·많은 연결</td><td>헤더·본문 타임아웃, IP별 연결 제한, 이벤트 기반 서버</td></tr>
-<tr><td>반사·증폭</td><td>질의한 적 없는 UDP 53·123·11211 응답 폭주</td><td>BCP 38, 개방 서비스 차단, 상위망 세척</td></tr>
+<tr><td>HTTP GET Flood / CC / Hulk</td><td>같은 URL·UA 반복, Cache-Control: no-store, must-revalidate 헤더, 요청마다 바뀌는 쿼리 문자열(Hulk)</td><td>요청 임계치, 봇 판별, 캐시·CDN</td></tr>
+<tr><td>Slowloris / RUDY / Slow Read(Slow HTTP 계열)</td><td>작업자 슬롯 R 상태 독점, 적은 트래픽·많은 연결</td><td>헤더·본문 타임아웃, IP별 연결 제한, 이벤트 기반 서버</td></tr>
+<tr><td>Hash DoS</td><td>매개변수가 비정상적으로 많은 POST, CPU 급등</td><td>매개변수 개수 제한</td></tr>
+<tr><td>반사·증폭(DRDoS)</td><td>질의한 적 없는 UDP 53·123·11211 응답 폭주</td><td>BCP 38, 개방 서비스 차단, 상위망 세척</td></tr>
 </tbody>
 </table>
 </div>

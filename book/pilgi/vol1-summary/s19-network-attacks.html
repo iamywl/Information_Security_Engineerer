@@ -117,7 +117,7 @@
 <tr><td>DNS(Domain Name System) 스푸핑·캐시 포이즈닝</td><td>DNS 응답·리졸버 캐시</td><td>같은 ID(16비트)의 응답 다수</td><td>포트 무작위화, DNSSEC(DNS Security Extensions)</td></tr>
 <tr><td>ICMP(Internet Control Message Protocol) 리다이렉트</td><td>라우팅 테이블(Routing Table)</td><td>ICMP type 5</td><td>accept_redirects=0(all·default·인터페이스 모두)</td></tr>
 <tr><td>DHCP 스푸핑·고갈(DHCP Spoofing·DHCP Starvation)</td><td>DHCP 주소 풀, 호스트의 게이트웨이·DNS 설정</td><td>가짜 MAC의 DHCP 요청 폭주, 낯선 DHCP 서버 응답</td><td>DHCP 스누핑(DHCP Snooping, 신뢰 포트 응답만), 포트 보안(Port Security)</td></tr>
-<tr><td>스니퍼(Sniffer) 탐지</td><td>NIC(Network Interface Card) 무차별 모드(Promiscuous Mode)</td><td>가짜 MAC 요청에 응답, 가짜 IP 역질의, PROMISC</td><td>암호화(SSH[Secure Shell]·TLS[Transport Layer Security]·VPN[Virtual Private Network])</td></tr>
+<tr><td>스니퍼(Sniffer) 탐지</td><td>NIC(Network Interface Card) 무차별 모드(Promiscuous Mode)</td><td>가짜 MAC 요청에 응답, 가짜 IP 역질의, PROMISC 플래그·promiscuity 값(<code>ip -d link</code>)·커널 메시지</td><td>암호화(SSH[Secure Shell]·TLS[Transport Layer Security]·VPN[Virtual Private Network])</td></tr>
 </tbody>
 </table>
 
@@ -199,10 +199,12 @@
 <thead><tr><th>응용 계층 공격</th><th>무엇을 느리게·많이</th><th>단서</th><th>대응</th></tr></thead>
 <tbody>
 <tr><td>HTTP(HyperText Transfer Protocol) GET Flood</td><td>정상 세션으로 같은 URL 대량 요청</td><td>같은 URL·UA 반복</td><td>요청 임계치, 봇(Bot) 판별, 캐시·CDN(Content Delivery Network)</td></tr>
-<tr><td>CC 공격(Cache-Control Attack)</td><td><code>Cache-Control: no-cache</code>로 캐시 우회</td><td>no-cache 헤더 대량</td><td>해당 헤더 요청 제한</td></tr>
-<tr><td>Slowloris</td><td>헤더(빈 줄 CRLF CRLF를 안 보냄)</td><td>작업자 R 상태 독점</td><td rowspan="3">mod_reqtimeout, 헤더·본문 타임아웃, IP별 연결 수 제한, 이벤트 기반 서버</td></tr>
-<tr><td>RUDY(R-U-Dead-Yet)</td><td>POST 본문(큰 Content-Length)</td><td>본문 1바이트씩</td></tr>
-<tr><td>Slow Read(Slow Read Attack)</td><td>응답 수신(TCP[Transmission Control Protocol] 윈도 0·작게)</td><td>작은 윈도 연결 다수</td></tr>
+<tr><td>CC 공격(Cache-Control Attack)</td><td><code>Cache-Control: no-store, must-revalidate</code>(no-cache·max-age=0도)로 캐시 우회</td><td>캐시 무효화 헤더 대량</td><td>해당 헤더 요청 제한</td></tr>
+<tr><td>Hulk DoS(HULK, HTTP Unbearable Load King)</td><td>요청마다 쿼리 문자열을 바꾼 GET Flood</td><td>같은 경로, 무작위 쿼리</td><td>출발지·경로 단위 임계치</td></tr>
+<tr><td>Hash DoS</td><td>충돌하는 매개변수 수천 개를 담은 POST → 해시 테이블 CPU 소진</td><td>매개변수 과다 POST</td><td>매개변수 개수 제한</td></tr>
+<tr><td>Slowloris(Slow HTTP Header DoS)</td><td>헤더(빈 줄 CRLF CRLF를 안 보냄)</td><td>작업자 R 상태 독점</td><td rowspan="3">mod_reqtimeout, 헤더·본문 타임아웃, IP별 연결 수 제한, 이벤트 기반 서버</td></tr>
+<tr><td>RUDY(R-U-Dead-Yet, Slow HTTP POST DoS)</td><td>POST 본문(큰 Content-Length)</td><td>본문 1바이트씩</td></tr>
+<tr><td>Slow Read(Slow Read Attack, Slow HTTP Read DoS)</td><td>응답 수신(TCP[Transmission Control Protocol] 윈도 0·작게)</td><td>작은 윈도 연결 다수</td></tr>
 </tbody>
 </table>
 
@@ -222,7 +224,7 @@
 <text class="t-c t-b" x="360" y="122">증폭률 = 응답 ÷ 요청 · 피해 트래픽 = 송신 총량 × 증폭률</text>
 <text class="t-c t-m t-s" x="360" y="148">예) 3,000B ÷ 60B = 50배 → 20 Mbps × 50 = 1 Gbps</text>
 </svg>
-<figcaption><b>그림 7</b> 출발지 위조 + 출발지를 확인하지 않는 UDP + 요청보다 큰 응답. 대응: BCP(Best Current Practice) 38, 개방 서비스 차단, 상위망 세척.</figcaption>
+<figcaption><b>그림 7</b> 반사·증폭. 봇 여럿이 반사 서버(Reflector) 여럿을 쓰면 DRDoS(Distributed Reflection Denial of Service, 분산 반사 서비스 거부 공격). 출발지 위조 + 출발지를 확인하지 않는 UDP + 요청보다 큰 응답. 대응: BCP(Best Current Practice) 38, 개방 서비스 차단, 상위망 세척.</figcaption>
 </figure>
 
 <div class="cards">

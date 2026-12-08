@@ -93,7 +93,7 @@
 | 16 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 17 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 18 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) → Fable 재검수 d, 반영 w | |
-| 19 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) → Fable 재검수 d, 반영 w | |
+| 19 | 3종 완(qa d) | d(sweep) | 반영 d | r(Fable 재검수·반영) | |
 | 20 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 21 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 22 | 3종 완(qa d) | d(sweep) | 반영 d | r(Fable 재검수·반영) | |
@@ -226,3 +226,4 @@
 - [GLOSSARY] RMON·프로브·폴링 후보 (p4-fix-s22.md)
 - [GLOSSARY] HTTP 응답 분할·열린 리다이렉트·XPath 인젝션 후보. [원문 확인] KISA 보안약점 항목명 대응표(s23 지적 7 보류) (p4-fix-s23.md)
 - [잔여] s31 개념편 1262행 CSAP 유형 IaaS·SaaS·DaaS → 현행 IaaS·SaaS·PaaS·복합(종전 유형은 경과조치) (p4-fix-ismsp.md)
+- [잔여] s19 7절 ntp.conf 예시를 k19 반영본(limited·disable monitor 단서)과 맞출지 (p4-fix-s19.md)

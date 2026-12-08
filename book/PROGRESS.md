@@ -80,7 +80,7 @@
 | 03 | 3종 완 | d(sweep) | 반영 d | r | 견본 |
 | 04 | 3종 완 | d(sweep) | 반영 d | r | |
 | 05 | 3종 완 | d(sweep) | 반영 d | r | |
-| 06 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
+| 06 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) → Fable 재검수 d, 반영 w | |
 | 07 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | 문제 34 |
 | 08 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | 문제 32 |
 | 09 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |

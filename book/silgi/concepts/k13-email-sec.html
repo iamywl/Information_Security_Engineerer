@@ -8,7 +8,7 @@
 </head>
 <body>
 
-<p class="book-head">실기편 · PART 3 애플리케이션 · CHAPTER 13</p>
+<p class="book-head">실기편 · PART 3 애플리케이션 · K13</p>
 <h1>이메일 보안</h1>
 <p class="lead">이메일 보안(Email Security)은 메일이 만들어져 서버를 거쳐 받는 사람의 메일함에 들어가기까지 위조·도청·악용을 막는 설정과 판단의 묶음이다. 실기 시험은 SMTP(Simple Mail Transfer Protocol) 대화 몇 줄, 메일 헤더 한 덩어리, sendmail 설정 파일 일부, <code>/var/log/maillog</code> 몇 줄, DNS(Domain Name System) TXT 레코드 한 줄을 주고 "이 메일은 어디서 왔나", "무엇이 취약한가", "레코드를 어떻게 고쳐 써야 하나"를 묻는다. 이 장은 원리를 다시 길게 풀지 않는다. 메일 구조와 SPF(Sender Policy Framework)·DKIM(DomainKeys Identified Mail)·DMARC(Domain-based Message Authentication, Reporting and Conformance)의 원리는 <a href="../../pilgi/vol2-concepts/s22-internet-services-concept.html#s5">필기 SECTION 22의 5~9절</a>에 있다. 여기서는 같은 지식을 <strong>직접 접속해 보고, 헤더와 로그를 읽고, 설정과 레코드를 쓰는 손기술</strong>로 바꾼다. 점검 기준은 주요정보통신기반시설(CII, Critical Information Infrastructure)의 취약점(Vulnerability) 점검에 쓰는 KISA(Korea Internet &amp; Security Agency, 한국인터넷진흥원)의 「2026 주요정보통신기반시설 기술적 취약점 분석·평가 방법 상세가이드」(이하 "2026 상세가이드")를 따르고, DMARC는 2026년 표준이 된 현행 RFC 9989를 따른다. 예제의 도메인과 IP는 문서용 예약 값이며, 해시·base64 값은 직접 계산해 맞춰 두었다.</p>
 
@@ -428,10 +428,12 @@ EHLO pc57.example.com
 
 <ul>
 <li><code>-starttls smtp</code>: openssl이 먼저 평문으로 EHLO와 STARTTLS를 보낸 뒤 TLS 핸드셰이크(Handshake)를 한다. 465번처럼 처음부터 TLS인 포트는 이 옵션 없이 <code>-connect mail.example.com:465</code>만 준다.</li>
-<li><code>depth=0 CN = mail.example.com</code>와 <code>Verify return code: 0 (ok)</code>: 서버 인증서의 이름이 접속한 이름과 맞고 신뢰 체인 검증이 통과했다.</li>
+<li><code>Verify return code: 0 (ok)</code>: 서버 인증서의 신뢰 체인 검증이 통과했다는 뜻이다. openssl s_client는 기본으로 호스트 이름을 대조하지 않으므로, 이름 일치는 <code>depth=0 CN = mail.example.com</code>(과 인증서의 SAN)을 접속한 이름과 눈으로 대조하거나 <code>-verify_hostname mail.example.com</code> 옵션을 줘야 검사된다.</li>
 <li><code>TLSv1.3</code>: 협상된 프로토콜 버전이다. TLS 1.0·1.1이 협상되면 취약 설정으로 본다.</li>
 <li>TLS 안에서 다시 보낸 EHLO의 응답에 비로소 <code>AUTH</code>가 나타난다. TLS 전에는 AUTH를 광고하지 않고 TLS 뒤에만 광고하는 것이 올바른 설정이다.</li>
 </ul>
+
+<div class="tip"><strong>실습 팁</strong> s_client 대화 중에 줄 첫 글자가 <code>R</code>이나 <code>Q</code>이면 openssl이 재협상·종료 명령으로 해석한다. <code>RCPT TO</code>나 <code>QUIT</code>를 직접 치려면 <code>-quiet</code>(또는 <code>-ign_eof</code>)를 함께 준다.</div>
 
 <p>Postfix라면 이 동작을 다음 설정으로 만든다. 서버 간 25번은 상대가 TLS를 지원하지 않을 수도 있어 <code>may</code>(기회적)로 두고, 제출 포트는 <code>encrypt</code>(필수)로 둔다.</p>
 
@@ -822,7 +824,7 @@ MAILER(smtp)dnl
 <thead><tr><th class="c">항목</th><th>항목명(중요도)</th><th>양호 기준</th><th>sendmail 점검·조치</th><th>Postfix·Exim 대응</th></tr></thead>
 <tbody>
 <tr><td class="c">U-45</td><td>메일 서비스 버전 점검(상)</td><td>메일 서비스 버전이 최신 버전</td><td><code>sendmail -d0 -bt</code>로 버전 확인 → 패치 적용</td><td><code>postconf mail_version</code>, <code>exim -bV</code></td></tr>
-<tr><td class="c">U-46</td><td>일반 사용자의 메일 서비스 실행 방지(상)</td><td>일반 사용자의 q 옵션 실행이 제한됨</td><td>PrivacyOptions에 <code>restrictqrun</code> 추가 후 재시작</td><td><code>chmod o-x /usr/sbin/postsuper</code>, <code>chmod o-x /usr/sbin/exiqgrep</code></td></tr>
+<tr><td class="c">U-46</td><td>일반 사용자의 메일 서비스 실행 방지(상)</td><td>"일반 사용자의 메일 서비스 실행 방지가 설정된 경우"(q 옵션 제한)</td><td>PrivacyOptions에 <code>restrictqrun</code> 추가 후 재시작</td><td><code>chmod o-x /usr/sbin/postsuper</code>, <code>chmod o-x /usr/sbin/exiqgrep</code></td></tr>
 <tr><td class="c">U-47</td><td>스팸 메일 릴레이 제한(상)</td><td>릴레이 제한이 설정됨</td><td>mc에서 <code>promiscuous_relay</code> 제거 → m4 재생성, access에 허용 대상만 RELAY → makemap</td><td>Postfix <code>mynetworks</code>, Exim <code>relay_from_hosts</code></td></tr>
 <tr><td class="c">U-48</td><td>expn, vrfy 명령어 제한(중)</td><td>noexpn, novrfy 옵션이 설정됨</td><td>PrivacyOptions에 <code>novrfy,noexpn</code> 또는 <code>goaway</code></td><td>Postfix <code>disable_vrfy_command = yes</code>(EXPN은 기본 미지원)</td></tr>
 </tbody>
@@ -844,7 +846,7 @@ O PrivacyOptions=authwarnings
 # grep -v '^dnl' /etc/mail/sendmail.mc | grep promiscuous_relay
 FEATURE(`promiscuous_relay')dnl</code></pre>
 <ul>
-<li><code>-d0</code>는 디버그 수준 0으로 버전과 컴파일 옵션을 찍고, <code>-bt</code>는 주소 시험 모드다. <code>&lt; /dev/null</code>로 입력을 비워 바로 끝낸다. 첫 줄 <code>Version 8.15.2</code>를 최신 배포 버전과 비교해 U-45를 판정한다.</li>
+<li><code>-d0</code>는 디버그 범주 0(수준 1, <code>-d0.1</code>과 같다)으로 버전·컴파일 옵션·시스템 식별 정보를 찍고, <code>-bt</code>는 주소 시험 모드다. <code>&lt; /dev/null</code>로 입력을 비워 바로 끝낸다. 첫 줄 <code>Version 8.15.2</code>를 최신 배포 버전과 비교해 U-45를 판정한다.</li>
 <li><code>SmtpGreetingMessage</code>에 <code>$v</code>가 있다: 배너로 버전 노출.</li>
 <li><code>PrivacyOptions=authwarnings</code>뿐이다: novrfy·noexpn이 없어 <strong>U-48 취약</strong>, restrictqrun이 없어 <strong>U-46 취약</strong>.</li>
 <li>주석(<code>dnl</code>)이 아닌 <code>promiscuous_relay</code>가 있다: <strong>U-47 취약</strong>(오픈 릴레이).</li>
@@ -871,10 +873,10 @@ FEATURE(`promiscuous_relay')dnl</code></pre>
 <text x="535" y="192.2" class="t-c t-m t-s">    allow this operation</text>
 <text x="360" y="262" class="t-c t-m t-s">SmtpGreetingMessage=$j   PrivacyOptions=…,novrfy,noexpn,restrictqrun</text>
 </svg>
-<figcaption><b>그림 K13-11</b> 같은 서버에 조치 전후로 telnet 접속한 결과. sendmail은 배너의 첫 낱말(호스트 이름) 뒤에 ESMTP를 자동으로 붙이므로 $j만 남겨도 "ESMTP"는 보인다.</figcaption>
+<figcaption><b>그림 K13-11</b> 같은 서버에 조치 전후로 telnet 접속한 결과. sendmail은 배너의 첫 낱말(호스트 이름) 뒤에 ESMTP를 자동으로 붙이므로 $j만 남겨도 "ESMTP"는 보인다. VRFY 허용 시 계정에 전체 이름(GECOS)이 등록되어 있으면 <code>250 2.1.5 전체이름 &lt;주소&gt;</code>처럼 이름까지 나온다(root는 보통 <code>250 2.1.5 root &lt;root@…&gt;</code>). 노출 범위가 계정 존재 여부보다 넓다.</figcaption>
 </figure>
 
-<p>Postfix라면 같은 목적의 설정이 <code>main.cf</code>에 모인다. <code>postconf -n</code>은 기본값과 다르게 바꾼 설정만 보여 주므로 점검에 편하다.</p>
+<p>Postfix라면 같은 목적의 설정이 <code>main.cf</code>에 모인다. <code>postconf -n</code>은 <code>main.cf</code>에 명시한 설정만 보여 주므로(기본값과 같은 값이라도 적어 두었으면 나온다) 점검에 편하다.</p>
 
 <pre><code># postconf -n | grep -E 'banner|vrfy|mynetworks|relay_restrictions'
 disable_vrfy_command = yes
@@ -897,7 +899,7 @@ smtpd_relay_restrictions = permit_mynetworks, permit_sasl_authenticated, reject_
 
 <div class="trap"><strong>자주 틀리는 점</strong>
 <ul>
-<li><code>goaway</code>에는 <strong>restrictqrun이 들어 있지 않다</strong>. 2026 상세가이드의 예도 <code>restrictqrun, goaway</code>처럼 둘을 함께 쓴다.</li>
+<li><code>goaway</code>에는 <strong>restrictqrun이 들어 있지 않다</strong>. 2026 상세가이드의 예도 <code>restrictqrun, goaway</code>처럼 둘을 함께 쓴다. 상세가이드 참고란은 goaway에 묶이는 옵션을 sendmail 문서보다 넓게(nobodyreturn까지) 적지만, 어느 쪽이든 restrictqrun은 포함하지 않는다.</li>
 <li><code>sendmail.cf</code>를 직접 고친 뒤 <code>m4</code>를 다시 돌리면 mc 내용으로 덮어쓰인다. 영구 조치는 mc를 고쳐 cf를 재생성한다.</li>
 <li>novrfy가 켜진 서버의 VRFY 응답은 오류(5xx)가 아니라 <strong>252</strong>다. "252 = 계정 확인됨"으로 읽으면 틀린다.</li>
 <li>옛 상세가이드는 메일 항목을 "Sendmail 버전 점검", "일반사용자의 Sendmail 실행 방지"처럼 sendmail 이름으로 불렀다. 2026판은 "메일 서비스"로 이름을 바꾸고 번호도 U-45~U-48로 바뀌었다.</li>
@@ -956,7 +958,9 @@ HELO test.example.org
 MAIL FROM:&lt;a@example.org&gt;
 250 2.1.0 &lt;a@example.org&gt;... Sender ok
 RCPT TO:&lt;b@example.net&gt;
-550 5.7.1 &lt;b@example.net&gt;... Relaying denied      ← 양호. 250이 나오면 오픈 릴레이</code></pre>
+550 5.7.1 &lt;b@example.net&gt;... Relaying denied. IP name lookup failed [198.51.100.66]
+                                    ← 양호. 250이 나오면 오픈 릴레이</code></pre>
+<p>접속 IP에 역방향 DNS 이름이 없으면(위 HELO 응답의 <code>Hello [198.51.100.66]</code>처럼 이름 없이 IP만 보이는 경우) sendmail은 거부 문구 뒤에 <code>IP name lookup failed [IP]</code>를 덧붙인다. 이름이 확인되는 접속이면 <code>Relaying denied</code>로 끝난다. 어느 쪽이든 <code>Relaying denied</code>로 grep하면 잡힌다.</p>
 
 <pre><code># /etc/mail/access
 Connect:localhost.localdomain   RELAY
@@ -971,22 +975,22 @@ To:example.com                  RELAY     ← 이 도메인 앞 메일은 받아
 <li>IP 키는 <strong>뒤 옥텟을 떼어 가며</strong> 찾는다. 198.51.100.66이 접속하면 <code>198.51.100.66</code> → <code>198.51.100</code> → <code>198.51</code> → <code>198</code> 순으로 조회한다. 그래서 <code>192.168.10</code>이 /24 대역 규칙이 된다.</li>
 <li>도메인 키는 하위 도메인까지 맞는다. <code>spam.example</code>은 <code>mail.spam.example</code>에도 적용된다.</li>
 <li><code>Connect:</code>·<code>From:</code>·<code>To:</code> 태그가 없는 줄은 모든 경우에 적용된다. 2026 상세가이드의 예시처럼 <code>127.0.0.1 RELAY</code>, <code>spam.com REJECT</code>로 써도 동작한다.</li>
-<li>Postfix에서 같은 거부가 일어나면 로그에 <code>NOQUEUE: reject: RCPT from unknown[198.51.100.66]: 554 5.7.1 &lt;b@example.net&gt;: Relay access denied</code>가 남는다.</li>
+<li>Postfix에서 같은 거부가 일어나면 로그에 <code>NOQUEUE: reject: RCPT from unknown[198.51.100.66]: 554 5.7.1 &lt;b@example.net&gt;: Relay access denied</code>가 남는다. 554는 5절 설정처럼 <code>reject_unauth_destination</code>을 쓸 때의 기본 응답 코드다. Postfix 2.10 이상의 기본값(<code>defer_unauth_destination</code>)을 그대로 쓰는 서버는 <code>454 4.7.1 … Relay access denied</code>로 일시 거부한다. 4xx든 5xx든 250이 아니면 중계는 막힌 것이다.</li>
 </ul>
 
 <h3>maillog로 공격 흐름 재구성하기</h3>
 
-<p>아래는 하룻밤 사이 한 IP가 남긴 기록을 시간 순으로 추린 것이다(sendmail, 줄은 발췌).</p>
+<p>아래는 하룻밤 사이 한 IP가 남긴 기록을 시간 순으로 추린 것이다. 5절 점검 뒤 U-45 조치로 sendmail을 8.16.1 이상으로 올린 서버라고 하자(인증 실패 줄의 <code>user=</code> 필드 때문이다. 아래 "버전에 따른 로그 차이" 참고). 줄은 발췌다.</p>
 
 <pre><code>Mar  5 02:11:01 mx sendmail[4101]: 5251B1A1004101: &lt;admin@example.com&gt;... User unknown
 Mar  5 02:11:01 mx sendmail[4101]: 5251B1A1004101: &lt;test@example.com&gt;... User unknown
 Mar  5 02:11:02 mx sendmail[4101]: 5251B1A1004101: &lt;oracle@example.com&gt;... User unknown
    … (같은 큐 ID로 수백 줄)
 Mar  5 02:19:40 mx sendmail[4101]: 5251B1A1004101: from=&lt;a@x.example&gt;, size=0, class=0, nrcpts=7, proto=ESMTP, daemon=MTA, relay=[198.51.100.90]
-Mar  5 02:25:13 mx sendmail[4188]: 5251D2B4004188: ruleset=check_rcpt, arg1=&lt;b@example.org&gt;, relay=[198.51.100.90], reject=550 5.7.1 &lt;b@example.org&gt;... Relaying denied
+Mar  5 02:25:13 mx sendmail[4188]: 5251D2B4004188: ruleset=check_rcpt, arg1=&lt;b@example.org&gt;, relay=[198.51.100.90], reject=550 5.7.1 &lt;b@example.org&gt;... Relaying denied. IP name lookup failed [198.51.100.90]
 Mar  5 02:40:02 mx sendmail[4250]: 5251E8C1004250: AUTH failure (LOGIN): authentication failure (-13) SASL(-13): authentication failure: checkpass failed, user=kim, relay=[198.51.100.90]
    … (AUTH failure 반복)
-Mar  5 02:58:31 mx sendmail[4999]: 5251F0D9004999: AUTH=server, relay=[198.51.100.90], authid=kim, mech=LOGIN, bits=0</code></pre>
+Mar  5 02:58:31 mx sendmail[4999]: AUTH=server, relay=[198.51.100.90], authid=kim, mech=LOGIN, bits=0</code></pre>
 
 <pre><code># grep 5251B1A1004101 /var/log/maillog | grep -c 'User unknown'
 405
@@ -999,13 +1003,13 @@ Mar  5 02:58:31 mx sendmail[4999]: 5251F0D9004999: AUTH=server, relay=[198.51.10
     …
     182 user=kim
 # grep 'AUTH=server' /var/log/maillog | grep 198.51.100.90
-Mar  5 02:58:31 mx sendmail[4999]: 5251F0D9004999: AUTH=server, relay=[198.51.100.90], authid=kim, mech=LOGIN, bits=0</code></pre>
+Mar  5 02:58:31 mx sendmail[4999]: AUTH=server, relay=[198.51.100.90], authid=kim, mech=LOGIN, bits=0</code></pre>
 
 <ul>
 <li><strong>02:11~02:19 계정 수집.</strong> 한 세션(큐 ID 5251B1A1004101)에서 RCPT TO를 수백 번 보냈다. 405번은 <code>User unknown</code>, 마지막 줄의 <code>nrcpts=7</code>은 7개 주소가 받아들여졌다는 뜻이다. 사전에 있는 흔한 이름을 RCPT TO로 하나씩 던져 실제 계정을 골라내는 디렉터리 수집 공격(Directory Harvest Attack)이다. VRFY를 막아도 RCPT 응답 차이로 같은 일을 할 수 있다. <code>size=0</code>은 DATA를 보내지 않았다는 뜻이다.</li>
 <li><strong>02:25 릴레이 탐색.</strong> 같은 IP가 외부→외부 중계를 시도했고 <code>check_rcpt</code> 규칙에서 37번 거부되었다. 릴레이 제한은 정상 동작했다.</li>
 <li><strong>02:40~02:58 인증 무차별 대입.</strong> 수집한 7개 계정에 비밀번호를 대입했다(무차별 대입 공격[Brute-force Attack] 또는 사전 공격[Dictionary Attack]). 계정별 실패가 고르게 180여 번인 것은 계정을 돌아가며 시도했다는 뜻이다.</li>
-<li><strong>02:58 성공.</strong> <code>AUTH=server … authid=kim</code>은 kim 계정 인증 성공 기록이다. 이후 이 계정으로 인증된 대량 발송이 시작되면 릴레이 제한은 소용이 없다(인증된 사용자이므로 중계 허용).</li>
+<li><strong>02:58 성공.</strong> <code>AUTH=server … authid=kim</code>은 kim 계정 인증 성공 기록이다. 이 줄에는 큐 ID가 없으므로, 같은 프로세스 번호(<code>sendmail[4999]</code>)로 뒤따르는 <code>from=</code> 줄을 찾아 이 인증으로 보낸 메일을 잇는다. 이후 이 계정으로 인증된 대량 발송이 시작되면 릴레이 제한은 소용이 없다(인증된 사용자이므로 중계 허용).</li>
 </ul>
 
 <figure class="fig">
@@ -1038,9 +1042,82 @@ Mar  5 02:58:31 mx sendmail[4999]: 5251F0D9004999: AUTH=server, relay=[198.51.10
 <figcaption><b>그림 K13-13</b> 로그에서 재구성한 공격 순서. 계정 수집 → 릴레이 탐색 → 인증 대입 → 탈취 계정으로 발송. 같은 relay= IP와 시간 순서가 단계를 잇는 근거다.</figcaption>
 </figure>
 
+<h3>버전에 따른 인증 실패 로그 차이</h3>
+
+<p>인증 실패 줄의 <code>user=</code> 필드는 sendmail 8.16.1부터 남는다. 8.15.2 이하의 같은 실패는 다음처럼 계정 이름 없이 접속 IP만 남는다.</p>
+
+<pre><code>(8.15.2) Mar  5 02:40:02 mx sendmail[4250]: 5251E8C1004250: AUTH failure (LOGIN): authentication failure (-13) SASL(-13): authentication failure: checkpass failed, relay=[198.51.100.90]
+(8.16.1 이상) … checkpass failed, user=kim, relay=[198.51.100.90]
+
+# grep 'AUTH failure' /var/log/maillog | grep -o 'relay=\[[0-9.]*\]' | sort | uniq -c | sort -rn
+   1280 relay=[198.51.100.90]</code></pre>
+<ul>
+<li>8.15.2 이하 서버에서는 <code>grep -o 'user=[^,]*'</code>가 아무것도 세지 못한다. 이때는 IP별로 세고(위 명령), 어느 계정이 노려졌는지는 앞 단계에서 받아들여진 수신자 수(<code>nrcpts=7</code>)와 이후의 <code>AUTH=server … authid=</code>로 짐작한다.</li>
+<li>인증 실패 줄은 로그 수준(LogLevel)이 충분히 높아야 남는다. 8.15 이하는 10 이상, 8.16 이후는 9 이상이며 기본값이 9다. 옛 서버에서 실패 줄이 전혀 없다면 로그 수준부터 확인한다(<code>O LogLevel=</code>).</li>
+</ul>
+
+<h3>메일 큐 점검과 정리</h3>
+
+<p><strong>정의.</strong> 메일 큐(Mail Queue)는 MTA가 아직 배달하지 못한 메일을 잠시 쌓아 두는 디렉터리다. 탈취 계정으로 대량 발송이 일어나면 받는 쪽이 거부하거나 지연시켜 큐가 급격히 불어나므로, 사고 대응에서 큐를 보고 남은 발송분을 지우는 일이 따른다. 큐 파일에는 다른 사용자의 메일 본문과 수신자가 들어 있어서 U-46이 일반 사용자의 큐 처리를 막는다(restrictqrun). 큐 내용 조회까지 막으려면 restrictmailq를 함께 쓴다.</p>
+
+<pre><code># mailq                                   ← sendmail -bp와 같다
+                /var/spool/mqueue (2 requests)
+-----Q-ID----- --Size-- -----Q-Time----- ------------Sender/Recipient-----------
+5252A0F1005003     1532 Wed Mar  5 03:01 &lt;kim@example.com&gt;
+                 (Deferred: Connection timed out with mx.example.net.)
+                                         &lt;x1@example.net&gt;
+…
+                Total requests: 2
+# ls /var/spool/mqueue
+df5252A0F1005003  qf5252A0F1005003  …   ← qf = 제어 파일(봉투·수신자·헤더), df = 본문
+# sendmail -v -qSkim@example.com          ← 발신자가 맞는 것만 지금 처리(-qR 수신자, -qI 큐 ID)</code></pre>
+
+<pre><code># postqueue -p                            ← Postfix (mailq도 같다)
+-Queue ID-  --Size-- ----Arrival Time---- -Sender/Recipient-------
+4F7A21C03B2*    1532 Wed Mar  5 03:56:10  park@example.com
+                                         x1@example.net
+-- 3 Kbytes in 2 Requests.
+# postsuper -d 4F7A21C03B2                ← 큐 ID 하나 삭제
+# postqueue -p | tail -n +2 | awk 'BEGIN { RS = "" } / park@example\.com$/ { print $1 }' \
+    | tr -d '*!' | postsuper -d -          ← 발신자가 park인 것 일괄 삭제
+# postsuper -d ALL deferred               ← 지연 큐 전체 삭제</code></pre>
+<ul>
+<li>sendmail 큐는 기본으로 <code>/var/spool/mqueue</code>(MTA 큐)와 <code>/var/spool/clientmqueue</code>(로컬 제출 큐)로 나뉜다. sendmail에는 큐 항목을 지우는 전용 명령이 없어서, 데몬이 그 항목을 처리 중이 아닐 때 해당 <code>qf</code>·<code>df</code> 파일을 함께 지운다.</li>
+<li>Postfix 큐는 <code>/var/spool/postfix</code> 아래 incoming·active·deferred·hold로 나뉜다. <code>postqueue -p</code>에서 큐 ID 뒤의 <code>*</code>는 active(배달 시도 중), <code>!</code>는 hold(보류)다. 일괄 삭제 파이프에서 <code>tr -d '*!'</code>로 이 표시를 떼는 이유다.</li>
+<li>지우기 전에 증거로 남길 메일은 <code>postsuper -h</code>(보류)로 묶어 두거나 큐 파일을 복사해 둔다. 지운 큐는 되살릴 수 없다.</li>
+</ul>
+
+<h3>RBL(DNSBL) 조회</h3>
+
+<p><strong>정의.</strong> RBL(Real-time Blackhole List, DNSBL)은 스팸을 보낸 것으로 알려진 IP의 목록을 DNS로 조회할 수 있게 공개한 것이다. 받는 서버는 접속 IP의 옥텟을 거꾸로 적어 목록 도메인 앞에 붙여 A 레코드를 질의한다. 답(보통 127.0.0.x)이 오면 등재, NXDOMAIN이면 미등재다. 원리는 <a href="../../pilgi/vol2-concepts/s22-internet-services-concept.html#s6">필기 SECTION 22의 6절</a>에 있다.</p>
+
+<pre><code>$ dig +short 90.100.51.198.bl.example.org A       ← 198.51.100.90을 거꾸로
+127.0.0.2                                        ← 등재됨
+$ dig +short 90.100.51.198.bl.example.org TXT
+"Listed: spam source, see https://bl.example.org/…"
+$ dig +short 57.10.168.192.bl.example.org A      ← 답 없음(NXDOMAIN) = 미등재
+$ dig +short 2.0.0.127.bl.example.org A           ← 시험용 항목 127.0.0.2는 늘 등재로 답한다
+127.0.0.2</code></pre>
+
+<pre><code># sendmail.mc — 접속 단계에서 RBL 등재 IP 거부
+FEATURE(`dnsbl', `bl.example.org')dnl
+
+# Postfix main.cf
+smtpd_recipient_restrictions = permit_mynetworks, permit_sasl_authenticated,
+    reject_unauth_destination, reject_rbl_client bl.example.org
+
+(Postfix 거부 로그)
+NOQUEUE: reject: RCPT from unknown[198.51.100.90]: 554 5.7.1 Service unavailable; Client host [198.51.100.90] blocked using bl.example.org; …</code></pre>
+<ul>
+<li>RBL은 <strong>IP 평판</strong>을 본다. 발신 도메인의 허가 여부(SPF)나 서명(DKIM)과는 다른 축이다. 공유 IP·새 IP에서 오탐이 나므로 단독으로 거부하기보다 다른 판정과 함께 쓴다.</li>
+<li>우리 서버가 오픈 릴레이나 탈취 계정으로 스팸을 내보내면 거꾸로 우리 IP가 등재된다. 위 사고 뒤에는 자기 서버 IP를 같은 방법으로 조회해 등재 여부를 확인하고, 원인을 없앤 뒤 목록 운영자에게 해제를 요청한다.</li>
+<li>내용 기반 필터는 이 뒤에 붙는다. SpamAssassin은 규칙마다 점수를 매겨 합계가 기준(기본 5.0)을 넘으면 <code>X-Spam-Status: Yes, score=7.3 required=5.0 …</code>, <code>X-Spam-Flag: YES</code> 헤더를 붙이고, 처리(격리·제목 표시·거부)는 MTA나 MDA 설정이 정한다.</li>
+</ul>
+
 <div class="tip"><strong>답안 쓰는 법</strong>
 <ul>
 <li>로그 분석 서술형 골격: ① 공격 IP와 시간대, ② 단계별 행위와 근거 로그 문자열(<code>User unknown</code>, <code>Relaying denied</code>, <code>AUTH failure</code>, <code>AUTH=server</code>), ③ 피해 여부(성공한 계정), ④ 대응(차단, 비밀번호 변경, 실패 횟수 제한, 발송량 감시).</li>
+<li>인증 실패 줄이 아예 없으면 로그 수준부터 본다(sendmail 기본 LogLevel 9. 8.15 이하는 10 이상이어야 남는다). 탈취 계정의 남은 발송분은 큐에서 지운다(<code>postsuper -d</code>, sendmail은 qf·df 파일).</li>
 <li>집계 명령은 <code>grep</code>(골라내기) → <code>grep -o</code>(필드만) → <code>sort | uniq -c | sort -rn</code>(횟수순) 골격을 외워 두면 대부분의 "가장 많이 시도한 IP" 문제가 풀린다.</li>
 </ul>
 </div>
@@ -1308,7 +1385,7 @@ $ dig +short TXT example.com
 <rect x="490" y="90" width="210" height="44" rx="6" class="bx-note"/>
 <text x="595" y="108.9" class="t-c t-b">DNS TXT 조회</text>
 <text x="595" y="124.2" class="t-c t-s">s2025._domainkey.example.com</text>
-<path d="M460 262 L520 136" class="ln-dash" marker-end="url(#k13f16d)"/>
+<path d="M460 255 L475 255 L475 147 L540 147 L540 136" class="ln-dash" marker-end="url(#k13f16d)"/>
 <path d="M595 134 L595 158" class="ln" marker-end="url(#k13f16a)"/>
 <rect x="490" y="160" width="210" height="60" rx="6" class="bx-proc"/>
 <text x="595" y="178.9" class="t-c t-b">검증</text>
@@ -1369,7 +1446,7 @@ s2025.private  s2025.txt
 # cat /etc/opendkim/keys/example.com/s2025.txt
 s2025._domainkey  IN  TXT  ( "v=DKIM1; k=rsa; "
           "p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAv…"
-          "…IDAQAB" )
+          "…IDAQAB" )  ; ----- DKIM key s2025 for example.com
 
 $ dig +short TXT s2025._domainkey.example.com
 "v=DKIM1; k=rsa; " "p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAv…" "…IDAQAB"
@@ -1381,6 +1458,7 @@ $ openssl rsa -in s2025.private -pubout -outform der | openssl base64 -A</code><
 <li><code>-b 2048</code>: RSA 키 길이. 표준은 서명자에게 1024비트 이상을 의무로, 2048비트 이상을 권고한다. 1024비트 미만 키의 서명은 검증자가 유효로 인정하지 않는다.</li>
 <li><code>-s s2025</code>: 선택자. 연도나 발송 시스템 이름을 넣어 두면 교체와 추적이 쉽다.</li>
 <li><code>s2025.private</code>는 서명 서버만 읽을 수 있게 권한을 600(소유자 opendkim)으로 둔다. 이 파일이 새면 누구든 이 도메인 이름으로 유효한 서명을 만들 수 있다.</li>
+<li><code>.txt</code>는 영역 파일에 그대로 붙여 넣을 수 있는 형식이다. 끝의 <code>; ----- DKIM key …</code>는 영역 파일 주석이라 DNS에는 게시되지 않는다. <code>-h sha256</code> 옵션을 주면(배포판 패키지에 따라서는 옵션 없이도) 레코드에 <code>h=sha256;</code>이 함께 들어간다.</li>
 <li>2048비트 공개키는 base64로 약 400자라 TXT 문자열 한 개(255바이트)에 들어가지 않는다. 그래서 여러 문자열로 나뉘어 게시된다.</li>
 </ul>
 
@@ -1389,6 +1467,8 @@ $ openssl rsa -in s2025.private -pubout -outform der | openssl base64 -A</code><
 <tbody>
 <tr><td><code>v=DKIM1</code></td><td>버전(있으면 맨 앞)</td></tr>
 <tr><td><code>k=rsa</code></td><td>키 종류(기본 rsa, ed25519도 가능)</td></tr>
+<tr><td><code>h=sha256</code></td><td>이 키로 쓸 수 있는 해시 알고리즘 목록. 없으면 모든 알고리즘 허용</td></tr>
+<tr><td><code>s=</code></td><td>이 키를 쓸 수 있는 서비스 종류. 기본 <code>*</code>(모든 서비스), <code>s=email</code>이면 메일 전용</td></tr>
 <tr><td><code>p=</code></td><td>base64 공개키. <strong>비어 있으면 키를 폐기</strong>한 것</td></tr>
 <tr><td><code>t=y</code></td><td>시험 중인 도메인. 검증 실패를 서명 없는 메일과 다르게 다루지 말라는 요청</td></tr>
 <tr><td><code>t=s</code></td><td>i= 신원의 도메인이 d=와 정확히 같아야 함(하위 도메인 불허)</td></tr>
@@ -1538,15 +1618,15 @@ $ openssl rsa -in s2025.private -pubout -outform der | openssl base64 -A</code><
 <svg viewBox="0 0 720 270" role="img" aria-labelledby="k13f20t" xmlns="http://www.w3.org/2000/svg"><title id="k13f20t">DNS 트리 탐색으로 정책과 조직 도메인 찾기</title><defs><marker id="k13f20a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k13f20b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="k13f20d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
 <rect x="20" y="20" width="330" height="34" rx="6" class="bx"/>
 <text x="185" y="41.2" class="t-c t-m t-s">_dmarc.a.mail.example.com → 없음</text>
-<rect x="20" y="64" width="330" height="34" rx="6" class="bx"/>
-<text x="185" y="85.2" class="t-c t-m t-s">_dmarc.mail.example.com → 없음</text>
-<rect x="20" y="108" width="330" height="34" rx="6" class="bx-proc"/>
-<text x="185" y="129.2" class="t-c t-m t-s">_dmarc.example.com → v=DMARC1; p=reject</text>
-<rect x="20" y="152" width="330" height="34" rx="6" class="bx"/>
-<text x="185" y="173.2" class="t-c t-m t-s">_dmarc.com → 없음</text>
-<path d="M185 54 L185 62" class="ln" marker-end="url(#k13f20a)"/>
-<path d="M185 98 L185 106" class="ln" marker-end="url(#k13f20a)"/>
-<path d="M185 142 L185 150" class="ln" marker-end="url(#k13f20a)"/>
+<rect x="20" y="72" width="330" height="34" rx="6" class="bx"/>
+<text x="185" y="93.2" class="t-c t-m t-s">_dmarc.mail.example.com → 없음</text>
+<rect x="20" y="124" width="330" height="34" rx="6" class="bx-proc"/>
+<text x="185" y="145.2" class="t-c t-m t-s">_dmarc.example.com → v=DMARC1; p=reject</text>
+<rect x="20" y="176" width="330" height="34" rx="6" class="bx"/>
+<text x="185" y="197.2" class="t-c t-m t-s">_dmarc.com → 없음</text>
+<path d="M185 55 L185 70" class="ln" marker-end="url(#k13f20a)"/>
+<path d="M185 107 L185 122" class="ln" marker-end="url(#k13f20a)"/>
+<path d="M185 159 L185 174" class="ln" marker-end="url(#k13f20a)"/>
 <rect x="390" y="20" width="310" height="120" rx="6" class="bx-note"/>
 <text x="545" y="52.9" class="t-c t-b">From: x@a.mail.example.com</text>
 <text x="545" y="68.2" class="t-c t-s">① 작성자 도메인에서 먼저 찾고</text>
@@ -1558,8 +1638,8 @@ $ openssl rsa -in s2025.private -pubout -outform der | openssl base64 -A</code><
 <text x="545" y="201.2" class="t-c t-s">작성자 도메인이 하위 도메인이므로</text>
 <text x="545" y="217.2" class="t-c t-s">example.com 레코드의 sp (없으면 p)</text>
 <text x="545" y="233.2" class="t-c t-s">존재하지 않는 이름이면 np</text>
-<text x="20" y="218" class="t-s">라벨이 8개를 넘으면 앞을 잘라 최대 8번만 질의한다</text>
-<text x="20" y="238" class="t-s">옛 표준은 공개 접미사 목록(PSL)으로 경계를 정했다</text>
+<text x="20" y="236" class="t-s">라벨이 8개를 넘으면 앞을 잘라 최대 8번만 질의한다</text>
+<text x="20" y="256" class="t-s">옛 표준은 공개 접미사 목록(PSL)으로 경계를 정했다</text>
 </svg>
 <figcaption><b>그림 K13-20</b> DNS 트리 탐색(DNS Tree Walk). 외부 목록 대신 DNS 질의만으로 정책 레코드와 조직 도메인을 찾는다. psd=n이 있는 레코드를 만나면 그 도메인을 조직 도메인으로 확정하고 멈춘다.</figcaption>
 </figure>
@@ -1618,6 +1698,8 @@ example.com._report._dmarc.dmarc-vendor.example.  IN TXT "v=DMARC1"</code></pre>
 
 <h3>집계 보고서 읽기</h3>
 
+<p>아래는 집계 보고서 XML에서 판정에 필요한 요소만 남긴 발췌다(version, report_id 등 필수 요소 일부와 첫 record의 auth_results는 생략했다).</p>
+
 <pre><code>&lt;feedback xmlns="urn:ietf:params:xml:ns:dmarc-2.0"&gt;
   &lt;report_metadata&gt;
     &lt;org_name&gt;mail.receiver.example&lt;/org_name&gt;
@@ -1658,7 +1740,7 @@ example.com._report._dmarc.dmarc-vendor.example.  IN TXT "v=DMARC1"</code></pre>
 <div class="tip"><strong>답안 쓰는 법</strong>
 <ul>
 <li>"DMARC 결과는?" → ① From 도메인, ② SPF 통과 도메인과 정렬 여부, ③ DKIM d= 와 정렬 여부, ④ 하나라도 정렬 통과면 pass, ⑤ fail이면 p/sp/np와 t를 보고 처리.</li>
-<li>레코드 작성 문제는 <code>v=DMARC1</code>을 맨 앞에, <code>p=</code>를 반드시, 보고를 원하면 <code>rua=mailto:</code>를 쓴다. 위치는 <code>_dmarc.도메인</code>.</li>
+<li>레코드 작성 문제는 <code>v=DMARC1</code>을 맨 앞에, <code>p=</code>를 명시하고(빠지면 앞에서 본 누락 처리 규칙에 따라 none으로 취급될 수 있어 의도한 정책이 걸리지 않는다), 보고를 원하면 <code>rua=mailto:</code>를 쓴다. 위치는 <code>_dmarc.도메인</code>.</li>
 </ul>
 </div>
 
@@ -1769,7 +1851,8 @@ Date: Mon, 10 Mar 2025 09:12:40 +0900</code></pre>
 <li><strong>AUTH</strong>: PLAIN·LOGIN은 base64 인코딩일 뿐. TLS 전 AUTH 금지. STARTTLS 스트리핑은 MTA-STS·DANE으로 막는다.</li>
 <li><strong>헤더</strong>: Received는 아래가 출발지, 신뢰 경계 줄의 [IP]가 실제 발신지. From과 Return-Path·Reply-To·Message-ID 도메인을 대조.</li>
 <li><strong>sendmail</strong>: SmtpGreetingMessage=$j(버전 숨김), PrivacyOptions=novrfy,noexpn,restrictqrun(goaway는 restrictqrun 미포함), promiscuous_relay 제거, access → makemap, mc → m4. 2026 상세가이드 U-45 버전, U-46 restrictqrun, U-47 릴레이, U-48 vrfy·expn.</li>
-<li><strong>로그</strong>: User unknown 대량 = 계정 수집, Relaying denied = 릴레이 시도 차단, AUTH failure 반복 후 AUTH=server = 계정 탈취.</li>
+<li><strong>로그</strong>: User unknown 대량 = 계정 수집, Relaying denied = 릴레이 시도 차단, AUTH failure 반복 후 AUTH=server = 계정 탈취. AUTH=server 줄에는 큐 ID가 없고, 실패 줄의 user=는 8.16.1부터.</li>
+<li><strong>큐·RBL</strong>: <code>mailq</code>(=<code>sendmail -bp</code>, /var/spool/mqueue의 qf·df), Postfix <code>postqueue -p</code>·<code>postsuper -d 큐ID</code>. RBL = 접속 IP를 거꾸로 적어 목록 도메인에 A 질의, 127.0.0.x면 등재(<code>FEATURE(`dnsbl')</code>, <code>reject_rbl_client</code>).</li>
 <li><strong>SPF</strong>: 왼쪽부터 첫 일치, 일치 없으면 neutral. include는 안쪽 pass일 때만 일치. 조회 10회 초과·레코드 2개는 permerror.</li>
 <li><strong>DKIM</strong>: 공개키 = <code>s._domainkey.d</code>. c 생략 = simple/simple. bh = 정규화 본문 해시. p= 빈 값 = 키 폐기. 키 교체는 새 선택자 게시 → 전환 → 옛 키 폐기.</li>
 <li><strong>DMARC(RFC 9989)</strong>: From 도메인 기준, SPF(MAIL FROM)나 DKIM(d=) 중 하나라도 통과+정렬이면 pass. 태그 v·p·sp·np·adkim·aspf·rua·ruf·fo·t·psd. pct·rf·ri 삭제, t=y는 한 단계 낮춤. 조직 도메인은 DNS 트리 탐색.</li>

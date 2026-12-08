@@ -92,7 +92,7 @@
 | 15 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | 원어 병기 4회 |
 | 16 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 17 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
-| 18 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) → Fable 재검수 d, 반영 w | |
+| 18 | 3종 완(qa d) | d(sweep) | 반영 d | r(Fable 재검수·반영, 신설 VLAN·STP 절 검수 w) | |
 | 19 | 3종 완(qa d) | d(sweep) | 반영 d | r(Fable 재검수·반영) | |
 | 20 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 21 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
@@ -220,10 +220,11 @@
 - [해결 cross-p4-fix.md (s23은 p4-fix-s23)] Nikto UA: 브라우저 문자열은 2.5.0 판만 해당(master는 다시 Nikto 형식), 2.1.x UA에 `(Test:…)` 꼬리 — s17·s23·k12·k17·k99 "2.5.0부터" 표현 정정 (p4-rereview-s23.md)
 - [해결 p4-fix-s22, cross-p4-fix] DNS 루트 KSK 두 번째 교체(2026-10-11, IANA) — s22 외 k09 등 다른 장 확인 (p4-rereview-s22.md)
 - [잔여] "인증 기관" 띄어쓰기 3곳(vol1 s25 73, vol2 s01 445, s25 450), vol3 sample-symmetric "nonce" 11곳, s30P 803 "변조 방지" 병기, k03 q10 채점 기준 없음 (p4-audit.md)
-- [범위] 필기 SECTION 22 VLAN 구성·관리(트렁크·액세스, 802.1Q, VLAN 호핑) 공백 → s18 1절 소절 신설 (p4-rereview-s18.md)
+- [해결 p4-fix-s18.md] 필기 SECTION 22 VLAN 구성·관리(트렁크·액세스, 802.1Q, VLAN 호핑) 공백 → s18 1절 소절 신설 (p4-rereview-s18.md)
 - [확인 필요] chkrootkit ifpromisc 출력 `PROMISC PACKET SNIFFER` 예(k17 1144·1396, k99 922) — libpcap만 돌 때 출력 형태, rkhunter 무차별 모드 검사 방식 (cross-p4-fix.md)
 - [GLOSSARY] 패스워드 기반 KDF·키 기반 KDF 후보, HKDF 첫 장 s21→s07 (p4-fix-s07.md)
 - [GLOSSARY] RMON·프로브·폴링 후보 (p4-fix-s22.md)
 - [GLOSSARY] HTTP 응답 분할·열린 리다이렉트·XPath 인젝션 후보. [원문 확인] KISA 보안약점 항목명 대응표(s23 지적 7 보류) (p4-fix-s23.md)
 - [잔여] s31 개념편 1262행 CSAP 유형 IaaS·SaaS·DaaS → 현행 IaaS·SaaS·PaaS·복합(종전 유형은 경과조치) (p4-fix-ismsp.md)
 - [잔여] s19 7절 ntp.conf 예시를 k19 반영본(limited·disable monitor 단서)과 맞출지 (p4-fix-s19.md)
+- [실기 후보] VLAN 호핑이 실기 k07·k09에 없음 — 넣을지 검토 (p4-fix-s18.md)

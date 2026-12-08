@@ -61,11 +61,11 @@
 | 18 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 19 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 20 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
-| 21 | 3종 완(qa d) | d(sweep) | - | w(Opus 대체) | |
-| 22 | 3종 완(qa d) | d(sweep) | - | w(Opus 대체) | |
-| 23 | 3종 완(qa d) | d(sweep) | - | w(Opus 대체) | |
-| 24 | 3종 완(qa d) | d(sweep) | - | w(Opus 대체) | |
-| 25 | 3종 완(qa d) | d(sweep) | - | w(Opus 대체) | |
+| 21 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
+| 22 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
+| 23 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
+| 24 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
+| 25 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 26 | 3종 완(d) | d(sweep) | 반영 d | r | |
 | 27 | 3종 완(d) | d(sweep) | 반영 d | r | |
 | 28 | 3종 완(d) | d(sweep) | 반영 d | r | |
@@ -146,3 +146,6 @@
 - [GLOSSARY] 반환 주소 vs 리턴 주소 주표기(s16 검수자는 리턴 주소 권고), 섀도 스택 행 추가 (s16-review.md)
 - [GLOSSARY+원고] chattr 속성은 확장 속성(xattr)이 아니라 파일 속성(inode 플래그) — 결정: "파일 속성(File Attribute)"으로. s17은 반영 중, s15 원고와 GLOSSARY "확장 속성" 행은 P4에서 정정 (s17-review.md)
 - [교차] 망분리 대상 100만 명 기준이 안전성 확보조치 기준 고시 제2026-9호에서도 같은지(s20·s30), 고시 제5·6·8조 원문 대조 — s08·s17·s20 검수가 모두 미확인으로 넘김. P4 최우선
+- [GLOSSARY] SPI 원어 Security Parameters Index(복수형, RFC 4301 표기) 확정. [교차] TLS 1.3 "항상 PFS" 서술 — PSK 단독·0-RTT 예외, s22·s04·s07에도 같은 서술 있는지 P4 확인 (s21-review.md)
+- [GLOSSARY] SET CCA·MCA·PCA 행(선택 암호문 공격 CCA, 정책 인증 기관 PCA와 약어 충돌), CAS 이칭 "제한 수신 시스템" (s25-review.md)
+- [표준 현행] DMARC RFC 9989(2026-05, RFC 7489 대체), OpenPGP RFC 9580(RFC 4880 대체) — 다른 장(s06 PGP 등)에 옛 번호 있는지 P4 확인 (s22-review.md)

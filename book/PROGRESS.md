@@ -187,13 +187,13 @@
 - [방향 확정 2026-12-08] 필기 → book/pilgi/, 실기 → book/silgi/(OUTLINE 21장+부록, AUTHORING-silgi). 병렬 적극 활용. 원래 기록: 사용자: 필기/실기 분리 + 기출문제 반영 요청. 실기 목차(6 PART·18 SECTION + 문제편 6영역·부록 명령어 요약)를 받음. 현재 원고 키워드 대조 결과 실기 공백: Shellshock 0, SecaaS 0, 검색엔진 노출(robots.txt) 0, DRDoS 용어 0, 그 밖에 SNMP·라우터 보안·nessus·chkrootkit·침해사고 시나리오·MySQL 점검은 얕음. 기출은 CLAUDE.md 규칙대로 사용자가 book/sources/에 넣으면 분석(외부 사이트 수집 안 함). 구성안 확정 대기.
 - [범위] 필기·실기 출제 범위 기준표는 에이전트 정의(section-author·academic-reviewer·qa-checker)에 하드코딩. 공백: 리버스 엔지니어링(s16), 모바일 보안·WAP·RFID·기기 인증(s21), AI 보안(s25), 클라우드컴퓨팅법(s31), 자바 보안(s24) — P4에서 해당 장 보강
 - [실기] 그림 번호·페이지 머리 형식이 장마다 다름 — 규칙 확정(AUTHORING-silgi "번호·머리 형식"), 전 장 집필 후 일괄 정리 (k03-qa.md)
-- [필기 정정 후보] s14 WMIC 서술 (k01-write.md)
+- [해결 기각 k01-review] s14 WMIC 서술
 - [해결 p4-glossary-2] [GLOSSARY] DORA 행 원어 칸 정리 필요("Discover, Offer, Request, Ack, DORA") (p4-sweep-s13-s18.md)
 - [해결 p4-glossary-2] [GLOSSARY] EUF-CMA 원어(adaptive 유무), 신청자·전자서명 알고리즘·사용자 인증 행 용도 점검 (p4-sweep-s01-s06.md)
 - [기준 자료] KISA 상세가이드 2026판 게시물 URL은 postSeq=22 (k05-review.md). 원문 사본은 임시 폴더라 보존되지 않음
 - [교차] k13이 RFC 9989 원문으로 pct·rf·ri 삭제를 확인 — 필기 s22(rf·ri 미확인으로 둠)에 반영 후보 (k13-write.md)
 - [필기·실기 정정 결정] PROMISC: k07 검수 실측 — libpcap으로 켠 무차별 모드는 ip link의 PROMISC 플래그로 안 보이고 `ip -d link`의 promiscuity 카운터만 오른다. s18 개념편 12절·k06 서술을 이 구체 사실로(P4 교차 정리) (k06-review.md, k07-review.md)
-- [필기 정정 후보] s14 2658행 W-42 인용에 "서버 2008 이후 덮어쓰기 날짜 지정 불가" 단서 (k05-fix.md)
+- [해결 p4-pilgi-fix-s14-s29.md] s14 2658행 W-42 인용에 "서버 2008 이후 덮어쓰기 날짜 지정 불가" 단서 (k05-fix.md)
 - [범위] 필기 s22에 SNMP 서술 없음(필기 SECTION 24 네트워크 관리) → s22 범위 보강 진행 (k10-review.md). [교차] U-58 판정 해석 k04·k10 통일
 - [해결 P4 범위 보강 반영 완료(p4-scope-fix.md)] s16(리버스 엔지니어링·자원 고갈), s21(WAP·RFID·모바일), s22(SNMP, 진행 중), s24(자바 보안), s25(AI 보안) 신설 절. 확인 필요: 보안 관리자 JDK 24 비활성 — 보강 끝나면 Fable 1회로 묶어 검수. 확인 필요: 저작권법 역분석 조항, root nproc 한도 (s16-scope.md)
 - [해결 p4-glossary-2] [GLOSSARY] 디인증(s21) vs 인증 해제(k08) — Deauthentication 표기 확정 (k08-review.md)
@@ -209,10 +209,11 @@
 - [실기 교차] k01에서 k18(침해사고 시나리오)로 가는 링크 없음 — 일괄 정리 때 1줄 추가 후보 (k18-qa.md)
 - [해결 p4-glossary-2] [GLOSSARY] SSP 약어 충돌(Secure Simple Pairing / Stack Smashing Protector) (p4-scope-fix.md). [필기 정정 후보] s29 그림 29-33 "국내 소재" 표현 (k15-fix.md)
 - [해결 cross-k17-fix.md] Nikto 2.5.0 기본 UA(Chrome 문자열) — k12·s17·s23; s17 정정 3건; k03 chkrootkit -q 출력 (k17-review.md)
-- [필기 정정 후보] s29 표(299행 부근) ISMS-P 2영역 "계약 만료 시 보안" 약칭 → "외부자 계약 변경 및 만료 시 보안" 확인 (k20-review.md, ISMS-P 항목명은 기억 근거)
+- [해결(원문 대조 대기) p4-pilgi-fix-s14-s29.md] s29 표(299행 부근) ISMS-P 2영역 "계약 만료 시 보안" 약칭 → "외부자 계약 변경 및 만료 시 보안" 확인 (k20-review.md, ISMS-P 항목명은 기억 근거)
 - [해결 p4-glossary-2] [GLOSSARY] 스크러빙 센터/세척 센터 혼용 — 주표기 결정 후 k07 1곳 맞춤 (k19-review.md)
 - [해결 cross-k21-fix.md] 겸직 제한 금액·제48조의3 제4항·유출 72시간은 k21 기재 기준 — k21 검수 결과로 재대조 (k20-fix.md)
 - [옛 표기] s31 개념편 860행 "디지털 서명" 2건 (cross-k21-fix.md)
 - [색인] pilgi/build_index.py: 머리글 "필기·실기 3권 세트" → "필기편", 책 첫 페이지(../index.html) 링크 추가. k99 11.2절 AIDE LOG 그룹(+sha256) 항목 추가 여부 (silgi-finish.md)
 - [해결 sweep3-*.md] [P4-3] GLOSSARY 1,705→1,912행, 원고 치환·병기 sweep 완료. 부록 k99는 병기 대상 제외(REVISION 결정).
 - [GLOSSARY] 전자서명 행 비고(법적 전자서명 vs 디지털 서명 구분) 비어 있음 — s31 4곳 판단 근거 (sweep3-s16-s31.md)
+- [원문 대조] ISMS-P 항목명 2.2.4·2.3.2·2.3.4(s29·k20 기억 근거) — 인증 고시 별표 7 원문으로 확인 필요. CSAP 등급별 국내 소재 요건 (p4-pilgi-fix-s14-s29.md)

@@ -51,7 +51,7 @@
 | 08 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | 문제 32 |
 | 09 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 10 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
-| 11 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | 원어 병기 4회(최저) |
+| 11 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | 원어 병기 4회(최저) |
 | 12 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
 | 13 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 14 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |

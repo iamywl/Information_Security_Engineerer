@@ -48,7 +48,7 @@
 | 06 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
 | 07 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | 문제 34 |
 | 08 | 3종 완 | - | - | - | 문제 32 |
-| 09 | 3종 완(qa d) | d(sweep) | - | w | |
+| 09 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
 | 10 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
 | 11 | 3종 완(qa d) | d(sweep) | - | - | 원어 병기 4회(최저) |
 | 12 | 3종 완(qa d) | d(sweep) | - | - | |

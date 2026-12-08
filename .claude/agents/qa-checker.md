@@ -14,7 +14,7 @@ tools: Read, Bash, Grep, Glob, Write
 1. html.parser 태그 짝, SVG 블록별 XML 파싱, 마커 id 문서 내 유일성.
 2. 그림 번호 연속성(그림 N-n), figcaption 누락.
 3. 문제편: 문제 수, 필기/실기 비율, 정답 번호 분포, 난이도 태그 비율, hot 태그 수, 선지 해설이 4개인지.
-4. 원어 병기: `python3 -I book/tools/check_terms.py <파일>`로 장 단위 첫 등장 누락 목록(일반어 오탐은 걸러 실제 누락만 보고). REVISION 규칙 1-6 위반(괄호 잇댐, 괄호 안 괄호)은 `check_terms.py --parens`(태그를 벗긴 본문 기준)로 센다.
+4. 원어 병기: `python3 -I book/tools/check_terms.py <파일>`로 장 단위 첫 등장 누락 목록(일반어 오탐은 걸러 실제 누락만 보고). REVISION 규칙 1-6 위반(괄호 잇댐, 괄호 안 괄호)은 `check_terms.py --parens`(태그를 벗긴 본문 기준)로 센다. 합성어 중간 병기(`비밀(Shared Secret)키` 꼴)는 `--splits`로 센다.
 5. `.deep` 심화 상자 수(개념편 장당 3~8개 기준)와 style.css에 없는 클래스 사용 여부.
 6. `rsvg-convert`로 **신규 집필 장은 그림 전부**, 보강 장은 3~5개를 렌더링해(Read로 이미지 확인) 글자 넘침·겹침, 연결선·화살표가 글자를 가로지르는지, 라벨이 상자 테두리와 겹치는지 본다.
 7. 구조: 머리·꼬리, 장 내 목차, 네비게이션이 기존 장(s25)과 같은지.

@@ -1293,7 +1293,7 @@ DES의 문제는 키 길이였고 구조 자체는 20년 넘게 버텼다. 그�
 <table>
 <thead><tr><th class="c">순서</th><th>단계</th><th>동작</th><th>역할</th></tr></thead>
 <tbody>
-<tr><td class="c">1</td><td>SubBytes</td><td>각 바이트를 S-box(8비트 → 8비트)로 치환한다. S-box는 GF(2<sup>8</sup>)에서의 곱셈 역원(Multiplicative Inverse)과 아핀 변환으로 만든다.</td><td><strong>혼돈</strong>. AES에서 유일한 비선형 단계</td></tr>
+<tr><td class="c">1</td><td>SubBytes</td><td>각 바이트를 S-box(8비트 → 8비트)로 치환한다. S-box는 GF(2<sup>8</sup>)에서의 곱셈 역원(Multiplicative Inverse)과 아핀 변환(Affine Transformation)으로 만든다.</td><td><strong>혼돈</strong>. AES에서 유일한 비선형 단계</td></tr>
 <tr><td class="c">2</td><td>ShiftRows</td><td>상태의 각 행을 0, 1, 2, 3바이트씩 왼쪽으로 순환 이동한다.</td><td><strong>확산</strong>(열과 열 사이)</td></tr>
 <tr><td class="c">3</td><td>MixColumns</td><td>각 열(4바이트)을 GF(2<sup>8</sup>) 위에서 고정 행렬과 곱해 섞는다.</td><td><strong>확산</strong>(열 안에서)</td></tr>
 <tr><td class="c">4</td><td>AddRoundKey</td><td>상태와 라운드 키를 XOR한다.</td><td>키 결합. 키가 개입하는 유일한 단계</td></tr>
@@ -1449,7 +1449,7 @@ DES의 문제는 키 길이였고 구조 자체는 20년 넘게 버텼다. 그�
 
 <p>각 열을 4바이트 벡터로 보고 고정 행렬을 곱한다. 행렬의 각 행은 02, 03, 01, 01을 한 칸씩 돌린 것이다. 출력 한 바이트가 입력 열의 네 바이트 모두에 의존하므로, ShiftRows와 합쳐 두 라운드만 지나면 입력 1바이트의 변화가 16바이트 전체로 퍼진다.</p>
 
-<p>그림의 "넘친 비트가 있으면 1B와 XOR"는 GF(2<sup>8</sup>) 곱셈의 규칙이다. 이 체의 곱셈은 다항식 곱을 기약 다항식 x<sup>8</sup> + x<sup>4</sup> + x<sup>3</sup> + x + 1(16진수 11B)로 나눈 나머지로 정한다. 02를 곱하는 것은 왼쪽으로 1비트 미는 것이고, 이때 넘친 x<sup>8</sup> 항을 x<sup>4</sup> + x<sup>3</sup> + x + 1(= 1B)로 바꾸는 것이 "1B와 XOR"이다. 03을 곱하는 것은 02를 곱한 값에 원래 값을 XOR하는 것이다.</p>
+<p>그림의 "넘친 비트가 있으면 1B와 XOR"는 GF(2<sup>8</sup>) 곱셈의 규칙이다. 이 체의 곱셈은 다항식 곱을 기약 다항식(Irreducible Polynomial) x<sup>8</sup> + x<sup>4</sup> + x<sup>3</sup> + x + 1(16진수 11B)로 나눈 나머지로 정한다. 02를 곱하는 것은 왼쪽으로 1비트 미는 것이고, 이때 넘친 x<sup>8</sup> 항을 x<sup>4</sup> + x<sup>3</sup> + x + 1(= 1B)로 바꾸는 것이 "1B와 XOR"이다. 03을 곱하는 것은 02를 곱한 값에 원래 값을 XOR하는 것이다.</p>
 
 <div class="deep"><strong>심화 — AES S-box와 MixColumns의 수학</strong>
 <p>GF(2<sup>8</sup>)은 바이트를 계수가 0·1인 7차 이하 다항식으로 보고, 덧셈은 XOR, 곱셈은 위의 기약 다항식으로 나눈 나머지로 정한 유한체다. 0이 아닌 바이트는 모두 곱셈 역원을 가진다. AES의 S-box는 입력 바이트의 곱셈 역원(00은 00으로 보낸다)을 구한 뒤, 고정된 아핀 변환(비트 행렬 곱 + 상수 63)을 적용해 만든다. 역원 함수는 같은 입력 차이에서 같은 출력 차이가 나올 확률이 최대 4/256으로 작고 선형 근사도 잘 되지 않아 차분·선형 분석에 강하다. 아핀 변환은 역원 함수의 단순한 대수 구조를 가리고 고정점(입력 = 출력)이 생기지 않게 한다.</p>
@@ -2639,7 +2639,7 @@ CBC·CFB·OFB는 모두 앞 블록의 결과가 있어야 다음으로 넘어가
 <figcaption><b>그림 3-42</b> PKCS(Public-Key Cryptography Standards)#7 패딩(블록 16바이트). 모자란 바이트 수를 값으로 삼아 그 수만큼 채운다.</figcaption>
 </figure>
 
-<p>ECB와 CBC는 입력이 블록 크기의 배수여야 하므로 마지막 블록의 빈자리를 채우는 패딩(padding)이 필요하다. 표준 방식인 <strong>PKCS#7</strong>은 모자란 바이트 수 N을 값으로 하는 바이트를 N개 붙인다. 3바이트가 모자라면 <code>03 03 03</code>을 붙인다. 평문이 블록 경계에 딱 맞아도 패딩만으로 된 블록 하나를 더 붙인다. 그래야 수신자가 어디까지가 패딩인지 언제나 판단할 수 있다. <strong>패딩 오라클 공격(padding oracle attack)</strong>은 서버가 복호화 후 "패딩이 올바른가"를 오류 메시지나 응답 시간으로 알려 주는 것을 이용한다. 공격자는 CBC 암호문을 조금씩 바꿔 보내며 그 응답을 관찰해 키 없이 평문을 한 바이트씩 알아낸다. SSL 3.0의 POODLE이 대표 사례다. 알고리즘의 결함이 아니라 CBC + 패딩 검증 결과 노출이 결합된 문제이며, 대책은 암호문에 대한 무결성 검증을 먼저 하는 것(인증 암호[Authenticated Encryption] 사용)이다.</p>
+<p>ECB와 CBC는 입력이 블록 크기의 배수여야 하므로 마지막 블록의 빈자리를 채우는 패딩(padding)이 필요하다. 표준 방식인 <strong>PKCS#7</strong>은 모자란 바이트 수 N을 값으로 하는 바이트를 N개 붙인다. 3바이트가 모자라면 <code>03 03 03</code>을 붙인다. 평문이 블록 경계에 딱 맞아도 패딩만으로 된 블록 하나를 더 붙인다. 그래야 수신자가 어디까지가 패딩인지 언제나 판단할 수 있다. <strong>패딩 오라클 공격(padding oracle attack)</strong>은 서버가 복호화 후 "패딩이 올바른가"를 오류 메시지나 응답 시간으로 알려 주는 것을 이용한다. 공격자는 CBC 암호문을 조금씩 바꿔 보내며 그 응답을 관찰해 키 없이 평문을 한 바이트씩 알아낸다. SSL 3.0의 POODLE(Padding Oracle On Downgraded Legacy Encryption)이 대표 사례다. 알고리즘의 결함이 아니라 CBC + 패딩 검증 결과 노출이 결합된 문제이며, 대책은 암호문에 대한 무결성 검증을 먼저 하는 것(인증 암호[Authenticated Encryption] 사용)이다.</p>
 
 <div class="trap"><strong>시험 함정 — 패딩과 PKCS 번호</strong>
 <ul>
@@ -2651,11 +2651,11 @@ CBC·CFB·OFB는 모두 앞 블록의 결과가 있어야 다음으로 넘어가
 
 <h3>GCM: 인증 암호</h3>
 <p>위의 다섯 모드는 기밀성만 제공한다. 암호문이 변조되었는지 알 수 없을 뿐 아니라, 공격자가 키 없이 암호문을 고쳐 평문을 예측 가능한 방향으로 바꿀 수도 있다. 이 성질을 가단성(Malleability)이라 한다. CTR·OFB·CFB는 암호문 비트를 뒤집으면 평문의 같은 비트가 뒤집히고, CBC도 앞 암호문 블록을 뒤집어 다음 평문 블록의 원하는 비트를 바꿀 수 있다.</p>
-<p><strong>GCM(Galois/Counter Mode)</strong>은 CTR 모드 암호화에, GF(2<sup>128</sup>) 곱셈으로 인증 태그(Authentication Tag)를 계산하는 GHASH를 결합해 <strong>기밀성과 무결성·인증을 한 번에</strong> 제공한다. 암호화할 평문 없이 인증만 하는 GCM의 특수한 경우는 GMAC이라 부른다. 이런 방식을 AEAD(Authenticated Encryption with Associated Data, 연관 데이터 인증 암호)라 한다. CTR 기반이라 병렬 처리가 되고 빠르다. TLS 1.2에서 권장되고 TLS 1.3에서는 AEAD만 허용한다. 같은 계열로 CTR + CBC-MAC을 결합한 CCM(Counter with CBC-MAC)이 있다. GCM의 논스는 보통 96비트이고, 같은 키로 논스를 다시 쓰면 CTR 키스트림이 겹칠 뿐 아니라 인증용 키까지 드러나 위조가 가능해진다(아래 심화).</p>
+<p><strong>GCM(Galois/Counter Mode)</strong>은 CTR 모드 암호화에, GF(2<sup>128</sup>) 곱셈으로 인증 태그(Authentication Tag)를 계산하는 GHASH를 결합해 <strong>기밀성과 무결성·인증을 한 번에</strong> 제공한다. 암호화할 평문 없이 인증만 하는 GCM의 특수한 경우는 GMAC(Galois Message Authentication Code)이라 부른다. 이런 방식을 AEAD(Authenticated Encryption with Associated Data, 연관 데이터 인증 암호)라 한다. CTR 기반이라 병렬 처리가 되고 빠르다. TLS 1.2에서 권장되고 TLS 1.3에서는 AEAD만 허용한다. 같은 계열로 CTR + CBC-MAC을 결합한 CCM(Counter with CBC-MAC)이 있다. GCM의 논스는 보통 96비트이고, 같은 키로 논스를 다시 쓰면 CTR 키스트림이 겹칠 뿐 아니라 인증용 키까지 드러나 위조가 가능해진다(아래 심화).</p>
 
 <div class="deep"><strong>심화 — 기밀성만으로는 부족한 이유</strong>
 <p>가단성의 구체적 모습은 모드마다 다르다. CTR·OFB와 CFB(해당 블록)는 암호문에 Δ를 XOR해 보내면 평문이 정확히 P ⊕ Δ가 된다. CBC는 C<sub>i−1</sub>에 Δ를 XOR하면 P<sub>i</sub>가 정확히 Δ만큼 바뀌고, 그 대가로 P<sub>i−1</sub>은 깨진다. 패딩 오라클 공격은 이 CBC 가단성에 "패딩이 올바른가"라는 1비트 응답이 더해져 생긴다. 서버가 변조된 암호문을 검증 없이 복호화해 주기 때문이다.</p>
-<p>기밀성만 주는 모드로는 이를 막을 수 없다. 암호화한 뒤 암호문에 MAC을 붙이고 복호화 전에 먼저 검증하거나(암호화 후 MAC, Encrypt-then-MAC), 처음부터 AEAD를 쓴다. GCM은 CTR 키스트림과 함께 해시 키 H = E<sub>K</sub>(0<sup>128</sup>)을 쓴다. 같은 키로 논스를 되풀이하면 두 암호문의 XOR로 평문 XOR이 드러나고, 두 태그로 세운 방정식을 풀어 H를 알아낼 수 있어 임의 메시지의 태그를 위조할 수 있다. 그래서 GCM의 논스는 같은 키 아래에서 결코 되풀이하면 안 된다.</p>
+<p>기밀성만 주는 모드로는 이를 막을 수 없다. 암호화한 뒤 암호문에 MAC을 붙이고 복호화 전에 먼저 검증하거나(암호화 후 MAC, Encrypt-then-MAC, EtM), 처음부터 AEAD를 쓴다. GCM은 CTR 키스트림과 함께 해시 키 H = E<sub>K</sub>(0<sup>128</sup>)을 쓴다. 같은 키로 논스를 되풀이하면 두 암호문의 XOR로 평문 XOR이 드러나고, 두 태그로 세운 방정식을 풀어 H를 알아낼 수 있어 임의 메시지의 태그를 위조할 수 있다. 그래서 GCM의 논스는 같은 키 아래에서 결코 되풀이하면 안 된다.</p>
 </div>
 
 <div class="trap"><strong>시험 함정</strong>
@@ -2686,10 +2686,10 @@ CBC·CFB·OFB는 모두 앞 블록의 결과가 있어야 다음으로 넘어가
 <thead><tr><th>공격</th><th>원리</th><th>필요 조건</th><th>대응</th></tr></thead>
 <tbody>
 <tr><th>전수 조사<br>(brute force)</th><td>가능한 키를 모두 대입한다. 키가 k비트면 최악 2<sup>k</sup>번, 평균 2<sup>k−1</sup>번.</td><td>평문–암호문 쌍 하나, 또는 의미 있는 평문인지 판별할 수단</td><td>키 길이를 늘린다(신규 시스템은 128비트 이상)</td></tr>
-<tr><th>차분 분석<br>(differential)</th><td>두 평문의 차이(XOR)가 암호문의 차이에 어떤 확률로 나타나는지 추적해 키를 좁힌다. 비함·샤미르 고안.</td><td><strong>선택 평문</strong> 공격</td><td>S-box의 차분 균일성, 충분한 라운드 수</td></tr>
+<tr><th>차분 분석<br>(differential)</th><td>두 평문의 차이(XOR)가 암호문의 차이에 어떤 확률로 나타나는지 추적해 키를 좁힌다. 비함·샤미르 고안.</td><td><strong>선택 평문</strong> 공격</td><td>S-box의 차분 균일성(Differential Uniformity), 충분한 라운드 수</td></tr>
 <tr><th>선형 분석<br>(linear)</th><td>평문·암호문·키 비트 사이에 높은 확률로 성립하는 선형 근사식을 찾아 키 비트를 추정한다. 마쓰이 고안.</td><td><strong>기지 평문</strong> 공격</td><td>S-box의 비선형성, 충분한 라운드 수</td></tr>
 <tr><th>중간 일치<br>(meet-in-the-middle)</th><td>다중 암호화에서 평문 쪽 암호화 결과와 암호문 쪽 복호화 결과를 가운데에서 맞춘다.</td><td>기지 평문 공격, 큰 메모리</td><td>2중이 아닌 3중 암호화, 또는 긴 키의 단일 암호</td></tr>
-<tr><th>부채널 공격<br>(side channel)</th><td>알고리즘이 아니라 <strong>구현</strong>을 노린다. 소비 전력, 연산 시간, 전자파, 오류 주입 결과에서 키를 추출한다.</td><td>장비에 대한 물리적 접근 또는 정밀한 측정</td><td>마스킹(Masking), 상수 시간 구현(Constant-time Implementation)</td></tr>
+<tr><th>부채널 공격<br>(side channel)</th><td>알고리즘이 아니라 <strong>구현</strong>을 노린다. 소비 전력, 연산 시간, 전자파, 오류 주입(Fault Injection) 결과에서 키를 추출한다.</td><td>장비에 대한 물리적 접근 또는 정밀한 측정</td><td>마스킹(Masking), 상수 시간 구현(Constant-time Implementation)</td></tr>
 </tbody>
 </table>
 
@@ -2706,7 +2706,7 @@ CBC·CFB·OFB는 모두 앞 블록의 결과가 있어야 다음으로 넘어가
 </table>
 
 <div class="deep"><strong>심화 — 차분·선형 분석이 재는 것</strong>
-<p>차분 분석은 입력 차이 ΔP가 여러 라운드를 지나 특정 출력 차이로 이어질 확률 p가 높은 경로(차분 특성)를 찾는다. 확률 p인 경로라면 그 입력 차이를 갖는 선택 평문 쌍을 대략 1/p쌍(실제로는 그 몇 배) 넣어야 경로를 그대로 따르는 쌍이 나타나고, 그 쌍으로 마지막 라운드 키 후보를 골라낸다. 선형 분석은 평문·암호문·키의 몇 비트를 XOR한 식이 1/2 + ε의 확률로 성립하는 근사식을 찾는다. 편향이 ε이면 기지 평문이 대략 1/ε²개 필요하다.</p>
+<p>차분 분석은 입력 차이 ΔP가 여러 라운드를 지나 특정 출력 차이로 이어질 확률 p가 높은 경로(차분 특성[Differential Characteristic])를 찾는다. 확률 p인 경로라면 그 입력 차이를 갖는 선택 평문 쌍을 대략 1/p쌍(실제로는 그 몇 배) 넣어야 경로를 그대로 따르는 쌍이 나타나고, 그 쌍으로 마지막 라운드 키 후보를 골라낸다. 선형 분석은 평문·암호문·키의 몇 비트를 XOR한 식이 1/2 + ε의 확률로 성립하는 근사식을 찾는다. 편향이 ε이면 기지 평문이 대략 1/ε²개 필요하다.</p>
 <p>라운드를 지날 때마다 경로의 확률과 편향은 대략 곱해져 작아지므로, 라운드를 늘리면 공격에 필요한 자료가 지수적으로 늘어난다. S-box를 설계할 때 차분 균일성(같은 입력 차이에서 같은 출력 차이가 나오는 최대 횟수)을 작게, 비선형도를 크게 하는 것이 곧 p와 ε의 상한을 낮추는 일이다. DES의 2<sup>47</sup>(차분)과 2<sup>43</sup>(선형)이 이 계산에서 나온 수치다.</p>
 </div>
 

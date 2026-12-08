@@ -794,7 +794,7 @@ IP 헤더의 출발지 주소는 보내는 쪽이 마음대로 적는 값이고,
 <path d="M630 160 L420 226" class="ln-dash" marker-end="url(#a19-17d)"/>
 <text x="560" y="200" class="t-s">④ SYN/ACK (seq = ISN)</text>
 <text x="560" y="216" class="t-s">T는 RST 못 보냄</text>
-<text x="360" y="300" class="t-c t-s">X는 ④를 볼 수 없다 → ISN을 예측해 ⑤의 확인 번호를 맞힌다 (blind spoofing)</text>
+<text x="360" y="300" class="t-c t-s">X는 ④를 볼 수 없다 → ISN을 예측해 ⑤의 확인 응답 번호를 맞힌다 (blind spoofing)</text>
 </svg>
 <figcaption><b>그림 19-17</b> 신뢰 관계를 악용한 IP 스푸핑(단순화). T가 살아 있으면 ④를 받고 "보낸 적 없는 SYN"이라며 RST를 보내 연결을 끊으므로, 공격자는 먼저 T를 마비시킨다.</figcaption>
 </figure>
@@ -804,7 +804,7 @@ IP 헤더의 출발지 주소는 보내는 쪽이 마음대로 적는 값이고,
 <li>서버 S에 정상적으로 몇 번 연결해 ISN이 어떻게 증가하는지 관찰한다.</li>
 <li>출발지를 T로 위조한 SYN을 S에 보낸다.</li>
 <li>S는 SYN/ACK를 T에게 보낸다. 공격자는 이 패킷을 볼 수 없고, T는 마비되어 RST를 보내지 못한다.</li>
-<li>공격자는 예측한 ISN+1을 확인 번호(Acknowledgment Number)로 넣은 ACK를 T의 주소로 보내 연결을 완성하고, 신뢰 관계를 이용해 인증 없이 명령을 실행한다(예: 신뢰 설정 파일을 고쳐 백도어[Backdoor]를 만든다).</li>
+<li>공격자는 예측한 ISN+1을 확인 응답 번호(Acknowledgment Number)로 넣은 ACK를 T의 주소로 보내 연결을 완성하고, 신뢰 관계를 이용해 인증 없이 명령을 실행한다(예: 신뢰 설정 파일을 고쳐 백도어[Backdoor]를 만든다).</li>
 </ol>
 
 <table>
@@ -947,7 +947,7 @@ DNS는 주로 UDP 한 번의 질의와 응답으로 끝난다. 클라이언트�
 <h2 id="s5">5. 세션 하이재킹</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-패스워드를 훔치려면 스니핑으로 로그인 순간을 잡아야 하고, 일회용 패스워드(OTP, One-Time Password)를 쓰면 훔친 값은 다시 쓸 수 없다. 그런데 TCP 위의 텔넷·rlogin 같은 서비스는 <strong>연결을 맺을 때 한 번만 인증</strong>하고, 그 뒤에는 순서 번호(sequence number)와 확인 번호(acknowledgment number)가 맞는 패킷이면 정상 사용자가 보낸 것으로 본다. 그렇다면 인증이 끝난 연결에 끼어들어 번호가 맞는 패킷을 대신 보내면 된다. 이것이 TCP 세션 하이재킹이다. 인증 방식이 아무리 강해도 막지 못한다는 점이 위협의 핵심이고, 대책도 그래서 "연결 전체를 암호화·무결성 보호"하는 쪽으로 간다. 웹에서는 같은 생각이 세션 쿠키(Session Cookie) 탈취로 나타난다(SECTION 23).
+패스워드를 훔치려면 스니핑으로 로그인 순간을 잡아야 하고, 일회용 패스워드(OTP, One-Time Password)를 쓰면 훔친 값은 다시 쓸 수 없다. 그런데 TCP 위의 텔넷·rlogin 같은 서비스는 <strong>연결을 맺을 때 한 번만 인증</strong>하고, 그 뒤에는 순서 번호(sequence number)와 확인 응답 번호(acknowledgment number)가 맞는 패킷이면 정상 사용자가 보낸 것으로 본다. 그렇다면 인증이 끝난 연결에 끼어들어 번호가 맞는 패킷을 대신 보내면 된다. 이것이 TCP 세션 하이재킹이다. 인증 방식이 아무리 강해도 막지 못한다는 점이 위협의 핵심이고, 대책도 그래서 "연결 전체를 암호화·무결성 보호"하는 쪽으로 간다. 웹에서는 같은 생각이 세션 쿠키(Session Cookie) 탈취로 나타난다(SECTION 23).
 </div>
 
 <h3>5.1 순서 번호로 따라가는 TCP 세션 하이재킹</h3>
@@ -1632,7 +1632,7 @@ SYN Flood가 성공하는 이유는 서버가 <strong>상대가 진짜인지 확
 <div class="trap"><strong>시험 함정</strong>
 <ul>
 <li>SYN 쿠키는 SYN을 받았을 때 <strong>백로그에 저장하지 않는다</strong>. "SYN 쿠키를 백로그 큐에 저장해 두었다가 비교한다"는 틀리다. 비교 대상은 다시 계산한 값이다.</li>
-<li>SYN 쿠키 값은 SYN/ACK의 <strong>순서 번호(ISN)</strong>에 들어간다. 클라이언트는 ACK의 <strong>확인 번호</strong>(쿠키+1)로 돌려준다. HTTP 쿠키와 무관하다.</li>
+<li>SYN 쿠키 값은 SYN/ACK의 <strong>순서 번호(ISN)</strong>에 들어간다. 클라이언트는 ACK의 <strong>확인 응답 번호</strong>(쿠키+1)로 돌려준다. HTTP 쿠키와 무관하다.</li>
 <li>블랙홀 라우팅은 공격 트래픽만이 아니라 피해 IP로 가는 정상 트래픽도 버린다. 싱크홀은 버리지 않고 분석 서버로 보낸다.</li>
 <li>DDoS의 에이전트(좀비, 봇)는 공격자 소유가 아니라 감염된 제3자의 PC이다. 그래서 출발지를 추적해도 공격자에 바로 닿지 않는다.</li>
 </ul>

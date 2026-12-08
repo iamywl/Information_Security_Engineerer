@@ -5,7 +5,8 @@
   인자가 없으면 book/vol1-summary/*.html, book/vol2-concepts/*.html 전부.
   --summary  파일별 표만 출력.
   --all      한 글자·두 글자 표제어/이칭도 검사(일반어 오탐이 늘어난다).
-  --max N    상세 줄 번호를 용어마다 N개까지(기본 6).
+  --max N    상세 줄 번호를 용어마다 N개까지(기본 6). --parens에서는 파일마다 N건(기본 6, 0이면 전부).
+  --parens   괄호 잇댐 )( ]( )[ 와 소괄호 겹침을 파일별로 센다(수식은 별도 열). 원어 병기 검사는 하지 않는다.
 판정 규칙은 book/reports/tool-check-terms.md 참조.
 """
 import bisect
@@ -29,8 +30,13 @@ OPEN, CLOSE = "([（［", ")]）］"
 WINDOW = 80
 
 
+PAREN_SKIP_TAGS = {"svg", "title", "pre", "code", "script", "style", "head"}
+
+
 class Extract(HTMLParser):
     """본문 텍스트(제외 영역 뺀 것)와 줄 번호 대응을 만든다."""
+    skip_tags = SKIP_TAGS
+    skip_classes = SKIP_CLASSES
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -59,8 +65,9 @@ class Extract(HTMLParser):
             if k == "class" and v:
                 cls = v
         toks = cls.split()
-        skip = (tag in SKIP_TAGS or any("toc" in t for t in toks)
-                or any(t in SKIP_CLASSES for t in toks))
+        skip = (tag in self.skip_tags or any("toc" in t for t in toks)
+                or any(t in self.skip_classes for t in toks)) \
+            if self.skip_classes else (tag in self.skip_tags)
         self.stack.append((tag, skip))
         if tag == "th":
             self.th_open.append(self.length)
@@ -152,12 +159,16 @@ def load_glossary():
 
 def alias_list(r):
     out = []
+    # 약어 표제어(영문 표면형)의 한글 칸 이칭은 약어의 풀이름이라 옛 표기가 아니다.
+    full_name_ok = is_latin_surface(r["surf"]) and len(r["surf"]) <= 8
     for a in re.split(r"\s*[,;]\s*", r["alias"]):
         a = a.strip()
         if not a:
             continue
         a = strip_qual(a)
         if a and a != r["surf"]:
+            if full_name_ok and has_hangul(a) and not has_hangul(r["surf"]):
+                continue
             out.append(a)
     return out
 
@@ -330,8 +341,115 @@ def check_file(path, rows, show_all):
     return missing, old, hold, eq
 
 
+class ParenExtract(Extract):
+    """괄호 검사용: svg·pre·code·script·style·title·head만 뺀 본문(제목·문제 본문 포함)."""
+    skip_tags = PAREN_SKIP_TAGS
+    skip_classes = set()
+
+
+FORMULA = re.compile(r"^[0-9A-Za-z_+\-−×÷*/^=<>≤≥≠≈.,:;|&%·\s\u2080-\u209f\u00b2\u00b3\u2070-\u2079"
+                     r"\u03b1-\u03c9\u0391-\u03a9∈∉∑∏⊕⊗∧∨¬∘′'‖∥\[\]{}()]*$")
+
+
+def paren_check(path):
+    """(잇댐 목록, 겹침 목록). 각 항목 (줄, 문맥, 수식 여부)."""
+    p = ParenExtract()
+    p.feed(Path(path).read_text(encoding="utf-8"))
+    p.close()
+    text = p.result()
+    joins, nests = [], []
+
+    def ctx(a, b):
+        return re.sub(r"\s+", " ", text[max(0, a - 25):b + 25]).strip()
+
+    def is_formula(seg):
+        # 괄호 안이 영숫자·기호뿐이고 한글이 없으면 수식으로 본다
+        if re.fullmatch(r"\s*[가-하]\s*", seg):   # ( 가 )(으)로 같은 빈칸 표시
+            return True
+        return not has_hangul(seg) and FORMULA.match(seg) is not None
+
+    for m in re.finditer(r"[)\]）］][(\[（［]", text):
+        a, b = m.start(), m.end()
+        # 앞 괄호 묶음과 뒤 괄호 묶음의 내용을 구해 둘 다 수식이면 수식 열
+        i = a
+        d = 0
+        while i >= 0:
+            if text[i] in CLOSE:
+                d += 1
+            elif text[i] in OPEN:
+                d -= 1
+                if d == 0:
+                    break
+            i -= 1
+        left = text[i + 1:a] if i >= 0 else ""
+        j, d = b - 1, 0
+        while j < len(text):
+            if text[j] in OPEN:
+                d += 1
+            elif text[j] in CLOSE:
+                d -= 1
+                if d == 0:
+                    break
+            j += 1
+        right = text[b:j]
+        joins.append((p.line_of(a), ctx(a, b), is_formula(left) and is_formula(right)))
+    # 겹침: 소괄호 안의 소괄호
+    stack = []
+    for k, ch in enumerate(text):
+        if ch in "(（":
+            stack.append(k)
+        elif ch in ")）" and stack:
+            st = stack.pop()
+            if stack:   # 이 괄호는 다른 소괄호 안에 있었다
+                outer = stack[-1]
+                # 바깥 괄호의 끝을 찾아 내용 판정
+                dd, e = 0, outer
+                while e < len(text):
+                    if text[e] in "(（":
+                        dd += 1
+                    elif text[e] in ")）":
+                        dd -= 1
+                        if dd == 0:
+                            break
+                    e += 1
+                inner_outer = text[outer + 1:e]
+                nests.append((p.line_of(st), ctx(outer, min(e + 1, len(text))), is_formula(inner_outer)))
+    seen = set()
+    uniq = []
+    for ln, c, f in nests:
+        if (ln, c) in seen:
+            continue
+        seen.add((ln, c))
+        uniq.append((ln, c, f))
+    return joins, uniq
+
+
+def parens_main(files, maxn):
+    print(f"{'파일':<52}{'잇댐':>5}{'겹침':>5}{'수식·빈칸(잇댐)':>10}{'수식(겹침)':>10}")
+    tj = tn = tfj = tfn = 0
+    detail = []
+    for f in files:
+        j, n = paren_check(f)
+        rj = [x for x in j if not x[2]]
+        fj = [x for x in j if x[2]]
+        rn = [x for x in n if not x[2]]
+        fn = [x for x in n if x[2]]
+        print(f"{f.name:<52}{len(rj):>5}{len(rn):>5}{len(fj):>10}{len(fn):>10}")
+        tj += len(rj); tn += len(rn); tfj += len(fj); tfn += len(fn)
+        for ln, c, _ in rj[:maxn if maxn else None]:
+            detail.append(f"  [잇댐] {f.name}:{ln}  {c}")
+        for ln, c, _ in rn[:maxn if maxn else None]:
+            detail.append(f"  [겹침] {f.name}:{ln}  {c}")
+    print(f"{'합계':<52}{tj:>5}{tn:>5}{tfj:>10}{tfn:>10}")
+    if detail:
+        print()
+        print("\n".join(detail))
+    return 0
+
+
 def main(argv):
     summary = "--summary" in argv
+    parens = "--parens" in argv
     show_all = "--all" in argv
     maxn = 6
     args = []
@@ -349,6 +467,8 @@ def main(argv):
         files = [f for d in ("vol1-summary", "vol2-concepts")
                  for f in sorted((ROOT / d).glob("*.html"))
                  if not f.name.startswith(".")]   # ._ 파일(AppleDouble) 제외
+    if parens:
+        return parens_main(files, maxn)
     rows, _ = load_glossary()
     tot = [0, 0, 0, 0]
     table = []

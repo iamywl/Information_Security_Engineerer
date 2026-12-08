@@ -9,6 +9,7 @@
 - **2026-12-08 현재**: 31장 전부 3종 완성. s26~s31은 집필→QA→Fable 검수→반영 완료(r). 1~31장 원어 병기·표기 정리(sweep) 완료. check_terms 누락 1666→208(대부분 오탐). index.html 재생성(31 sections). 커밋·푸시 완료(a7c2c60까지), 이후 섹션 단위로 자율 커밋·푸시(사용자 위임).
 - GLOSSARY 재검토 완료(1,451행, reports/glossary-recheck.md). 원고 치환 2절 적용 중(Sonnet) + check_terms 약어 풀이름 오탐 보완.
 - P3 진행 중: 1~25장 엄밀성 검수(Fable, 5장씩 병렬) → Opus 반영 → 커밋·푸시. 그다음 P4 전권 교차 검수.
+- **Fable 한도 소진(2026-12-08 02:00 UTC), 13:00 UTC(22:00 KST) 초기화.** s06~s10 검수 보고서는 `상태: 진행 중`으로 저장됨 — 재개 시 같은 보고서에서 이어서(에이전트 인계 규약). s11~s25 검수 미착수. Opus 반영(s01~s05)과 Sonnet 작업은 계속 가능.
 - 26~31장은 처음부터 REVISION.md 규칙(장 단위 원어 병기, 엄밀한 정의, `.deep` 심화)을 적용한다.
 - 1~25장의 원어 병기 보강은 Sonnet이 병행한다. 참고문헌·표준 인용·계보는 하지 않는다(사용자 결정).
 - 기출문제는 사용자가 따로 수집해 준다. 에이전트는 수집하지 않는다.
@@ -39,15 +40,15 @@
 | SEC | 원고 | 원어 병기 | 엄밀성 보강 | 검수 | 비고 |
 |---|---|---|---|---|---|
 | 01 | 3종 완 | d(sweep) | w 반영 | d | |
-| 02 | 3종 완 | d(sweep) | - | w | |
-| 03 | 3종 완 | d(sweep) | - | w | 견본 |
-| 04 | 3종 완 | d(sweep) | - | w | |
+| 02 | 3종 완 | d(sweep) | w 반영 | d | |
+| 03 | 3종 완 | d(sweep) | w 반영 | d | 견본 |
+| 04 | 3종 완 | d(sweep) | w 반영 | d | |
 | 05 | 3종 완 | d(sweep) | w 반영 | d | |
 | 06 | 3종 완 | d(sweep) | - | w | |
 | 07 | 3종 완 | d(sweep) | - | w | 문제 34 |
 | 08 | 3종 완 | - | - | - | 문제 32 |
-| 09 | 3종 완 | d(sweep) | - | - | |
-| 10 | 3종 완 | d(sweep) | - | - | |
+| 09 | 3종 완 | d(sweep) | - | w | |
+| 10 | 3종 완 | d(sweep) | - | w | |
 | 11 | 3종 완 | d(sweep) | - | - | 원어 병기 4회(최저) |
 | 12 | 3종 완 | d(sweep) | - | - | |
 | 13 | 3종 완 | d(sweep) | - | - | |
@@ -86,7 +87,7 @@
 - 2026-12-08 · s26~s31 집필·QA·검수·반영 완료(법령 기준일 2026-12-08 결정), GLOSSARY 1,438행 보강, check_terms.py 작성, 전권 sweep, index 재생성.
 - 2026-12-08 · GLOSSARY 초안: term-annotator ×3 → 병합 1,129개. Fable 확정 진행 중(reports/glossary-review.md). 사용자 요청으로 s26~s31 집필을 GLOSSARY 확정과 병렬로 동시 착수(section-author ×6, 보고서 reports/sNN-write.md) — 용어 표기 차이는 확정 후 P2 패스에서 맞춘다.
 
-- [원고] DoA의 KISA 안내서 표기, LEA·HIGHT 등 풀이름 원문 대조 미완 (glossary-review.md)
+- [해결] LEA=Lightweight Encryption Algorithm, HIGHT=HIGh security and light weigHT, SEED는 약어 아님(s03-review). DoA는 s01-review에서 판정. 원래: (glossary-review.md)
 - [P2] 스크립트 병기로 괄호 겹침 "X(Orig)(설명)" 발생(s01 4, s02 9) → 정리 지시. s06부터 프롬프트에 규칙 포함. [해결] REVISION 규칙 1-6으로 반영(괄호 안 병기는 대괄호)
 - [P2] 일반어로 쓰인 GLOSSARY 항목(범주·영역·객체·추론·노출 등)은 병기 생략 — GLOSSARY 정리 검토(s01-terms.md)
 - [해결] [GLOSSARY] 각 reports/sNN-terms.md의 "GLOSSARY 추가 후보"를 P2 끝난 뒤 취합해 Fable 확정 (예: TOE·EAL·SEED·LEA·Rijndael·ARX·ISPN)
@@ -129,3 +130,5 @@
 - [해결] [GLOSSARY] 이칭 칸이 넓어 check_terms 옛 표기 오탐 다수(인증서, 해시값, 충돌 내성 계열, 이동 암호, 우선순위, 마스터 등) — 이칭 칸 좁히기 (sweep-s01-s06.md)
 - [해결] [GLOSSARY 재검토] s11 "침투 테스트" vs 주표기 "모의 해킹" (sweep-s07-s12.md)
 - [전권] 괄호 겹침 검사가 원문 정규식이라 태그 사이 겹침을 놓침(s01: 태그 벗기면 겹침 12·잇댐 5 등) — check_terms --parens 추가 후 전권 재점검 (s01-review.md)
+- [GLOSSARY 제안] P3 검수에서 나온 GLOSSARY 변경 제안은 각 sNN-review.md에 있음(s01: MTTF·위험 수용 기준, 논스 이칭; s02: 3건) — P3 끝난 뒤 일괄 판정
+- [암호 현행] NIST IR 8547 최종(2026-10): RSA·DH·ECC 2030 이후 자제(deprecated)·2035 이후 금지 — s02·s04·s06·s07 키 길이 서술 일치 확인. PQC 표준 2024 확정(FIPS 203/204/205) (s04-review.md)

@@ -125,7 +125,7 @@
 <tr><td>Lynis</td><td>호스트 보안 점검(하드닝 감사)</td><td><code>lynis audit system</code></td><td>경고·제안 목록, 하드닝 지수(Hardening index)</td></tr>
 </tbody></table></div>
 
-<p>포트 스캐너(Port Scanner)인 Nmap은 열린 포트와 서비스 버전을 알려 줄 뿐 취약점을 판정하지 않는다. 결과 해석은 <a href="k07-network-attack-analysis.html#s6">K07 6절</a>에서 다뤘다. Lynis는 시스템 안에서 설정을 읽어 보안 강화 정도를 점검하는 호스트 점검 도구로, 필기에서 COPS·TIGER와 같은 자리에 놓인다.</p>
+<p>포트 스캐너(Port Scanner)인 Nmap은 기본 기능으로는 열린 포트와 서비스 버전을 알려 줄 뿐 취약점을 판정하지 않는다(스크립트 엔진의 vuln 범주 스크립트를 따로 돌리면 일부 판정도 한다). 결과 해석은 <a href="k07-network-attack-analysis.html#s6">K07 6절</a>에서 다뤘다. Lynis는 시스템 안에서 설정을 읽어 보안 강화 정도를 점검하는 호스트 점검 도구로, 필기에서 COPS·TIGER와 같은 자리에 놓인다.</p>
 
 <div class="trap"><strong>자주 틀리는 점</strong>
 <ul>
@@ -247,7 +247,7 @@
 </figure>
 
 <h3>결과 읽기: 위험도와 보고서 필드</h3>
-<p>Nessus는 항목마다 CVSS(Common Vulnerability Scoring System) 기본 점수를 붙이고, 점수 구간으로 위험도(Severity)를 정한다. 구간은 CVSS 명세의 정성 등급을 따른다.</p>
+<p>Nessus는 항목마다 CVSS(Common Vulnerability Scoring System) 기본 점수를 붙이고, 점수 구간으로 위험도(Severity)를 정한다. 구간은 CVSS 명세의 정성 등급을 따른다(CVSS v3 이상 기준. v2 기준으로 설정된 스캐너는 Critical이 10.0뿐이고 High가 7.0~9.9다).</p>
 
 <figure class="fig">
 <svg viewBox="0 0 720 150" role="img" aria-labelledby="k17f6t" xmlns="http://www.w3.org/2000/svg"><title id="k17f6t">CVSS 점수와 위험도 구간</title>
@@ -269,7 +269,7 @@
 <figcaption><b>그림 K17-6</b> CVSS 점수(0~10)와 위험도 구간. 막대 길이는 점수 폭에 비례한다(Info는 0점 하나라 보이도록 폭을 조금 줬다). 조치 순서는 위험도가 기본이지만, 외부 노출 여부와 실제 공격 코드 유무로 다시 조정한다.</figcaption>
 </figure>
 
-<p>보고서는 웹 화면 외에 <code>.nessus</code>(XML), CSV, HTML 등으로 내보낸다. CSV는 한 줄이 "호스트 × 포트 × 플러그인" 하나다. 다음은 웹 서버 한 대의 결과 일부를 CSV로 내보낸 형태다(열 일부만 남겼고, 위험도는 예시).</p>
+<p>보고서는 웹 화면 외에 <code>.nessus</code>(XML), CSV, HTML 등으로 내보낸다. CSV는 한 줄이 "호스트 × 포트 × 플러그인" 하나다. 다음은 웹 서버 한 대의 결과 일부를 CSV로 내보낸 형태다(열 일부만 남겼고, 위험도·Solution 칸 값은 예시).</p>
 
 <pre><code>"Plugin ID","Risk","Host","Protocol","Port","Name","Solution"
 "41028","High","192.0.2.10","udp","161","SNMP Agent Default Community Name (public)","Disable the SNMP service ... or change the default community string."
@@ -279,7 +279,7 @@
 "19506","None","192.0.2.10","tcp","0","Nessus Scan Information","n/a"</code></pre>
 <ul>
 <li>1행(머리): Plugin ID는 플러그인 고유 번호다. 같은 취약점을 다른 날 다시 점검해 비교할 때 이 번호로 맞춘다. 실제 내보내기에는 관련 CVE(Common Vulnerabilities and Exposures) 번호, CVSS 점수, 개요(Synopsis), 설명, 근거가 된 응답(Plugin Output) 열도 있다. 여기서는 판정에 필요한 열만 남겼다.</li>
-<li>2행: UDP(User Datagram Protocol) 161번 SNMP(Simple Network Management Protocol)가 기본 커뮤니티 스트링(Community String) <code>public</code>으로 응답한다. 장비 정보가 그대로 새므로 High로 다룬다. 조치는 SNMP 중지 또는 커뮤니티 스트링 변경과 접근 제한, 가능하면 SNMPv3(<a href="k10-app-protocols.html">K10</a>).</li>
+<li>2행: UDP(User Datagram Protocol) 161번 SNMP(Simple Network Management Protocol)가 기본 커뮤니티 스트링(Community String) <code>public</code>으로 응답한다. 장비 정보가 그대로 새므로 높게 다룬다. 이 플러그인은 CVSS v2 기준 7.5(High), v3 기준 5.9(Medium)라 스캐너의 위험도 기준 설정에 따라 다르게 보인다(위 CSV는 v2 기준으로 본 예). 조치는 SNMP 중지 또는 커뮤니티 스트링 변경과 접근 제한, 가능하면 SNMPv3(<a href="k10-app-protocols.html">K10</a>).</li>
 <li>3행: TCP 21번 FTP가 익명 로그인을 허용한다. 필요 없으면 끈다(<code>anonymous_enable=NO</code>).</li>
 <li>4행: 웹 서버가 TRACE 메서드를 받는다. 교차 사이트 추적(XST, Cross-Site Tracing)에 쓰일 수 있어 끈다(<code>TraceEnable Off</code>, <a href="k12-web-server-sec.html#s3">K12 3절</a>).</li>
 <li>5~6행: Risk가 None인 정보 항목이다. 서버 배너와 스캔 자체의 정보(스캐너 판, 인증 성공 여부 등)가 들어 있다. "인증 점검이 실제로 로그인에 성공했는가"는 이런 정보 항목에서 확인한다. 로그인에 실패했는데 결과가 깨끗하면 깨끗한 것이 아니라 못 본 것이다.</li>
@@ -341,12 +341,12 @@ $ nikto -h 192.0.2.10 -p 443 -ssl                 # HTTPS만
 $ nikto -h http://www.example.com/                # URL로 지정
 $ nikto -h 192.0.2.10 -Tuning 1234b               # 점검 범주 선택
 $ nikto -h 192.0.2.10 -o web01.html -Format htm   # 보고서 파일
-$ nikto -h 192.0.2.10 -id admin:Adm1n!pw          # HTTP 기본 인증 계정
+$ nikto -h 192.0.2.10 -id 'admin:Adm1n#pw'        # HTTP 기본 인증 계정
 $ nikto -h 192.0.2.10 -evasion 1                  # IDS 회피용 URI 인코딩</code></pre>
 <ul>
 <li><code>-h</code>(-host): 대상. IP, 호스트 이름, URL, 대상 목록 파일을 받는다. <code>-p</code>(-port)를 주지 않으면 80번이다.</li>
 <li><code>-ssl</code>: 지정한 포트를 HTTPS로만 시험한다. 반대는 <code>-nossl</code>.</li>
-<li><code>-o</code>(-output)와 <code>-Format</code>: 결과 파일과 형식(csv, htm, txt, xml 등). 형식을 생략하면 파일 확장자로 정한다.</li>
+<li><code>-o</code>(-output)와 <code>-Format</code>: 결과 파일과 형식(csv, htm, json, txt, xml 등). 형식을 생략하면 파일 확장자로 정한다.</li>
 <li><code>-id</code>: HTTP 기본 인증이 걸린 영역을 점검할 때 "아이디:패스워드".</li>
 <li><code>-evasion</code>: LibWhisker의 IDS 회피 기법(1 무작위 URI 인코딩, 2 디렉터리 자기 참조 <code>/./</code>, 3 URL 조기 종료, 4 긴 무작위 문자열 앞붙임, 5 가짜 파라미터, 6 TAB을 구분자로, 7 URL 대소문자 바꾸기, 8 윈도우 구분자 <code>\</code>).</li>
 </ul>
@@ -362,7 +362,7 @@ $ nikto -h 192.0.2.10 -evasion 1                  # IDS 회피용 URI 인코딩<
 <tr><td class="c">5</td><td>원격 파일 열람(웹 루트 안)</td><td class="c">c</td><td>원격 소스 포함</td></tr>
 <tr><td class="c">6</td><td>서비스 거부</td><td class="c">x</td><td>뒤에 오는 범주를 <em>제외</em>(역선택)</td></tr>
 </tbody></table></div>
-<p>예: <code>-Tuning x6</code>은 "서비스 거부만 빼고 전부"다. 운영 서버 점검에서 쓰는 조합이다.</p>
+<p>2.5.0에는 <code>d</code>(웹 서비스)와 <code>e</code>(관리 콘솔) 범주가 더 있다. 예: <code>-Tuning x6</code>은 "서비스 거부만 빼고 전부"다. 운영 서버 점검에서 쓰는 조합이다.</p>
 
 <h3>결과 읽기</h3>
 <pre><code>- Nikto v2.5.0
@@ -374,10 +374,10 @@ $ nikto -h 192.0.2.10 -evasion 1                  # IDS 회피용 URI 인코딩<
 ---------------------------------------------------------------------------
 + Server: Apache/2.4.29 (Ubuntu)
 + /: The anti-clickjacking X-Frame-Options header is not present.
-+ /: The X-Content-Type-Options header is not set.
++ /: The X-Content-Type-Options header is not set. This could allow the user agent to render the content of the site in a different fashion to the MIME type.
 + Apache/2.4.29 appears to be outdated (current is at least Apache/2.4.54).
 + OPTIONS: Allowed HTTP Methods: GET, POST, OPTIONS, HEAD, TRACE .
-+ /: HTTP TRACE method is active, suggesting the host is vulnerable to XST
++ /: HTTP TRACE method is active which suggests the host is vulnerable to XST.
 + /backup/: Directory indexing found.
 + /icons/README: Apache default file found.
 + /server-status: This reveals Apache information.
@@ -385,7 +385,7 @@ $ nikto -h 192.0.2.10 -evasion 1                  # IDS 회피용 URI 인코딩<
 + End Time:           2026-12-07 14:21:13 (GMT9) (72 seconds)
 ---------------------------------------------------------------------------
 + 1 host(s) tested</code></pre>
-<p>실제 출력은 발견 항목 줄 끝에 참고 URL(<code>See: …</code>)이 붙는다. 예전 판(2.1.x)은 줄 앞에 <code>OSVDB-3233:</code> 같은 취약점 DB 번호를 붙였다. 줄 단위로 읽으면 이렇다.</p>
+<p>실제 출력은 발견 항목 줄 끝에 참고 URL(<code>See: …</code>)이 붙고, 10행처럼 설명 문장이 더 붙는 줄도 있다. 예전 판(2.1.x)은 줄 앞에 <code>OSVDB-3233:</code> 같은 취약점 DB 번호를 붙였다. 줄 단위로 읽으면 이렇다.</p>
 <ul>
 <li>2~6행: 대상과 시작 시각. 웹 로그에서 이 시각 전후를 찾으면 스캔 흔적이 나온다.</li>
 <li>8행: <code>Server</code> 응답 헤더의 배너. 제품·버전·OS가 그대로 보인다 → 배너 최소화(<code>ServerTokens Prod</code>, <code>ServerSignature Off</code>).</li>
@@ -423,13 +423,13 @@ $ nikto -h 192.0.2.10 -evasion 1                  # IDS 회피용 URI 인코딩<
 </figure>
 
 <h3>Nikto가 남기는 흔적</h3>
-<p>Nikto는 은밀하게 동작하지 않는다. 짧은 시간에 존재하지 않는 경로를 대량으로 요청하고, 기본 User-Agent에 자기 이름을 넣는다. 그래서 점검하는 쪽에서는 웹 로그로 스캔 시간대를 확인할 수 있고, 방어하는 쪽에서는 스캔을 쉽게 알아본다.</p>
-<pre><code>192.0.2.140 - - [07/Dec/2026:14:20:03 +0900] "GET /icons/README HTTP/1.1" 200 5108 "-" "Mozilla/5.00 (Nikto/2.5.0) (Evasions:None) (Test:003584)"
-192.0.2.140 - - [07/Dec/2026:14:20:03 +0900] "GET /admin.php.bak HTTP/1.1" 404 196 "-" "Mozilla/5.00 (Nikto/2.5.0) (Evasions:None) (Test:000127)"
-192.0.2.140 - - [07/Dec/2026:14:20:03 +0900] "TRACE / HTTP/1.1" 200 245 "-" "Mozilla/5.00 (Nikto/2.5.0) (Evasions:None) (Test:000371)"
-192.0.2.140 - - [07/Dec/2026:14:20:04 +0900] "GET /server-status HTTP/1.1" 200 4021 "-" "Mozilla/5.00 (Nikto/2.5.0) (Evasions:None) (Test:001246)"</code></pre>
+<p>Nikto는 은밀하게 동작하지 않는다. 짧은 시간에 존재하지 않는 경로를 대량으로 요청한다. 2.1.x까지는 기본 User-Agent에 자기 이름도 넣었다. 그래서 점검하는 쪽에서는 웹 로그로 스캔 시간대를 확인할 수 있고, 방어하는 쪽에서는 스캔을 쉽게 알아본다. 다음은 2.1.6으로 스캔했을 때의 웹 로그다.</p>
+<pre><code>192.0.2.140 - - [07/Dec/2026:14:20:03 +0900] "GET /icons/README HTTP/1.1" 200 5108 "-" "Mozilla/5.00 (Nikto/2.1.6) (Evasions:None) (Test:003584)"
+192.0.2.140 - - [07/Dec/2026:14:20:03 +0900] "GET /admin.php.bak HTTP/1.1" 404 196 "-" "Mozilla/5.00 (Nikto/2.1.6) (Evasions:None) (Test:000127)"
+192.0.2.140 - - [07/Dec/2026:14:20:03 +0900] "TRACE / HTTP/1.1" 200 245 "-" "Mozilla/5.00 (Nikto/2.1.6) (Evasions:None) (Test:000371)"
+192.0.2.140 - - [07/Dec/2026:14:20:04 +0900] "GET /server-status HTTP/1.1" 200 4021 "-" "Mozilla/5.00 (Nikto/2.1.6) (Evasions:None) (Test:001246)"</code></pre>
 <ul>
-<li>User-Agent의 <code>Nikto/2.5.0</code>: 도구와 판. <code>Evasions:None</code>은 회피 기법을 쓰지 않았다는 뜻이고, <code>Test:</code> 뒤 번호는 DB의 시험 번호다(번호는 예시).</li>
+<li>User-Agent의 <code>Nikto/2.1.6</code>: 도구와 판. <code>Evasions:None</code>은 회피 기법을 쓰지 않았다는 뜻이고, <code>Test:</code> 뒤 번호는 DB의 시험 번호다(번호는 예시). 이 형식은 2.1.x까지의 기본값이다. 2.5.0부터는 기본 User-Agent가 일반 브라우저(Chrome) 문자열이고, 옛 형식은 설정 파일 <code>nikto.conf</code>의 <code>USERAGENT</code> 예시로만 남았다. 공격자는 <code>-useragent</code>로도 바꾼다. 그래서 User-Agent에 Nikto가 없어도 아래 두 근거로 판정한다.</li>
 <li>같은 초에 서로 다른 경로를 여러 개 요청하고 대부분 404다. 사람의 탐색이 아니라 자동 스캔이다. 판정 기준은 <a href="k12-web-server-sec.html#s8">K12 8절</a>.</li>
 <li>200이 난 줄(README, TRACE, server-status)이 Nikto 보고서의 발견 항목과 짝이 맞는다. 공격자가 돌린 스캔이었다면 200 응답 경로가 다음 공격의 출발점이 된다.</li>
 </ul>
@@ -469,7 +469,7 @@ $ nikto -h 192.0.2.10 -evasion 1                  # IDS 회피용 URI 인코딩<
 </div>
 
 <div class="tip"><strong>답안 쓰는 법</strong>
-로그에 "Nikto"가 보이는 문제의 서술 골격: ① 자동화된 웹 취약점 스캔(정찰[Reconnaissance] 단계)이다 ② 근거: User-Agent, 짧은 시간의 대량 요청, 404 다수 ③ 200 응답을 받은 경로(노출된 파일·페이지)를 우선 조치 ④ 출발지 차단·WAF 규칙과 함께, 승인된 점검이었는지 확인한다.
+웹 로그에 Nikto 스캔 흔적이 보이는 문제의 서술 골격: ① 자동화된 웹 취약점 스캔(정찰[Reconnaissance] 단계)이다 ② 근거: 짧은 시간의 대량 요청, 404 다수, (옛 판·옛 설정이면) User-Agent의 Nikto 문자열 ③ 200 응답을 받은 경로(노출된 파일·페이지)를 우선 조치 ④ 출발지 차단·WAF 규칙과 함께, 승인된 점검이었는지 확인한다.
 </div>
 
 <!-- ====================================================== 4 -->
@@ -565,7 +565,7 @@ $ nikto -h 192.0.2.10 -evasion 1                  # IDS 회피용 URI 인코딩<
 Generating the database...
 Wrote database file: /var/lib/tripwire/web01.twd
 # tripwire --check
-# twprint --print-report --twrfile /var/lib/tripwire/report/web01-20261207-060001.twr
+# twprint --print-report -t 4 --twrfile /var/lib/tripwire/report/web01-20261207-060001.twr
 # tripwire --update --twrfile /var/lib/tripwire/report/web01-20261207-060001.twr
 # tripwire --update-policy /etc/tripwire/twpol.txt</code></pre>
 <ul>
@@ -573,7 +573,7 @@ Wrote database file: /var/lib/tripwire/web01.twd
 <li>3~4행: 텍스트 설정·정책을 사이트 키로 서명해 <code>tw.cfg</code>, <code>tw.pol</code>을 만든다(<code>-m F</code>, <code>-m P</code>).</li>
 <li>5~7행: 기준 DB 생성(<code>-m i</code>). 정책을 읽고 대상 파일의 속성을 수집해 로컬 키로 서명한다.</li>
 <li>8행: 무결성 점검(<code>-m c</code>). 보고서를 화면에 찍고 <code>.twr</code> 파일로 저장한다. 데비안 패키지는 매일 <code>tripwire --check --quiet --email-report</code>를 cron으로 돌린다.</li>
-<li>9행: 저장된 이진 보고서를 사람이 읽을 형태로 출력(<code>twprint -m r</code>). <code>-t 0~4</code>로 상세 수준을 고른다.</li>
+<li>9행: 저장된 이진 보고서를 사람이 읽을 형태로 출력(<code>twprint -m r</code>). <code>-t 0~4</code>로 보고 수준을 고른다(0 한 줄, 1 파싱용, 2 요약, 3 간결, 4 전체). 설정 파일의 기본값(<code>REPORTLEVEL</code>)은 3이다.</li>
 <li>10행: 보고서에서 승인할 변경을 골라 DB에 반영(<code>-m u</code>). 편집기에 투표 상자(ballot box)가 열린다(아래).</li>
 <li>11행: 정책을 바꿀 때(<code>-m p</code>). 새 정책을 적용하기 전에 현재 파일이 기존 DB와 맞는지부터 확인한다.</li>
 </ul>
@@ -697,9 +697,9 @@ Modified object name:  /usr/bin/ls
   Property:            Expected                    Observed
   -------------        -----------                 -----------
   Object Type          Regular File                Regular File
+* Inode Number         1835227                     1836601
   Mode                 -rwxr-xr-x                  -rwxr-xr-x
   UID                  root (0)                    root (0)
-* Inode Number         1835227                     1836601
 * Size                 142312                      151832
   Modify Time          Sat 05 Apr 2025 09:12:44    Sat 05 Apr 2025 09:12:44
 * Blocks               280                         304
@@ -713,7 +713,7 @@ No Errors
 
 -------------------------------------------------------------------------------
 *** End of report ***</code></pre>
-<p>형식은 보고 수준 3 기준이고 일부를 줄였다. 위에서부터 이렇게 읽는다.</p>
+<p>형식은 보고 수준 4(<code>twprint --print-report -t 4</code>) 기준이고 일부를 줄였다. 기본값인 수준 3은 Object Summary를 생략하고 Object Detail에 바뀐 속성(<code>*</code> 줄)만 찍는다. 그 경우 Modify Time 줄이 없다는 것이 곧 mtime이 같다는 뜻이다. 위에서부터 이렇게 읽는다.</p>
 <ul>
 <li><strong>머리(1~4행)</strong>: 기준 DB가 마지막으로 갱신된 때(12월 1일)와 점검 시각(12월 7일). 변경은 이 사이에 일어났다.</li>
 <li><strong>Report Summary</strong>: 어떤 정책·DB·명령으로 돌렸는지. 공격자가 다른 정책 파일을 쓰게 바꿔 두었다면 여기서 드러난다.</li>
@@ -722,7 +722,7 @@ No Errors
 <li><strong>Object Detail</strong>: 속성마다 기준값(Expected)과 현재값(Observed). <code>*</code>가 다른 속성이다. Modify Time은 같은데 inode·크기·블록·해시가 다르다. mtime을 되돌려 놓은 교체다. inode가 바뀐 것은 파일을 새로 만들어 바꿔치기했다는 뜻이다. 해시는 기본적으로 base64로 찍히고, <code>twprint -h</code>면 16진수로 찍힌다.</li>
 <li><strong>Error Report</strong>: 읽지 못한 파일 등 점검 중 오류. 오류가 많으면 점검이 불완전하다.</li>
 </ul>
-<p><code>tripwire --check</code>의 종료 코드는 변경이 없으면 0이고, 있으면 비트를 더한 값(추가 1, 변경 4 등)이다. 8은 점검 중 오류다. 스크립트에서 <code>$?</code>로 경보 여부를 정할 수 있다.</p>
+<p><code>tripwire --check</code>의 종료 코드는 변경이 없으면 0이고, 있으면 추가 1, 삭제 2, 변경 4를 더한 값이다. 8은 점검 중 오류다(man 페이지에는 2도 'modified'로 적혀 있으나 소스의 정의는 삭제다). 아래 AIDE와 같은 방식이다. 스크립트에서 <code>$?</code>로 경보 여부를 정할 수 있다.</p>
 
 <figure class="fig">
 <svg viewBox="0 0 720 220" role="img" aria-labelledby="k17f12t" xmlns="http://www.w3.org/2000/svg"><title id="k17f12t">Tripwire 보고서의 구조</title><defs><marker id="k17a12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -748,7 +748,7 @@ No Errors
 <path d="M217 80 L250 108" class="ln-dash"/>
 <path d="M501 80 L540 108" class="ln-dash"/>
 </svg>
-<figcaption><b>그림 K17-12</b> Tripwire 보고서의 다섯 부분. 답안에서는 Rule Summary로 범위를, Object Summary로 대상을, Object Detail로 근거(어느 속성이 바뀌었나)를 쓴다.</figcaption>
+<figcaption><b>그림 K17-12</b> Tripwire 보고서의 다섯 부분(보고 수준 4 기준. 기본값인 수준 3에는 Object Summary가 없다). 답안에서는 Rule Summary로 범위를, Object Summary로 대상을, Object Detail로 근거(어느 속성이 바뀌었나)를 쓴다.</figcaption>
 </figure>
 
 <h3>승인된 변경 반영: 투표 상자</h3>
@@ -813,7 +813,7 @@ report_url=stdout
 
 NORMAL = p+i+n+u+g+s+m+c+sha256
 PERMS  = p+u+g+ftype
-LOG    = p+u+g+n+i+ftype+growing+s
+LOG    = p+u+g+n+i+ftype+growing+s+sha256
 
 /usr/bin        NORMAL
 /usr/sbin       NORMAL
@@ -828,7 +828,7 @@ LOG    = p+u+g+n+i+ftype+growing+s
 <li>2~3행: 읽을 기준 DB(<code>database_in</code>)와 새로 쓸 DB(<code>database_out</code>). <strong>둘이 다른 파일</strong>이라는 점이 핵심이다. <code>--init</code>은 out에 쓰고, <code>--check</code>는 in을 읽는다.</li>
 <li>4행: 출력 DB를 gzip으로 압축.</li>
 <li>5~6행: 보고서를 어디로 보낼지. 여러 번 쓸 수 있다(파일과 화면 둘 다).</li>
-<li>8~10행: 그룹 정의. 속성 글자를 <code>+</code>로 묶는다. NORMAL은 권한·inode·링크 수·소유자·그룹·크기·mtime·ctime·SHA-256. LOG의 <code>growing</code>은 크기·시각이 커지는 변화와 "기존 길이까지의 해시가 같은" 덧붙이기를 무시한다.</li>
+<li>8~10행: 그룹 정의. 속성 글자를 <code>+</code>로 묶는다. NORMAL은 권한·inode·링크 수·소유자·그룹·크기·mtime·ctime·SHA-256. LOG의 <code>growing</code>은 크기가 커지는 변화와 "기존 길이까지의 해시가 같은" 덧붙이기를 무시한다. 이 해시 비교는 그룹에 해시 속성(여기서는 <code>sha256</code>)이 있을 때만 일어난다. 해시를 빼고 <code>s+growing</code>만 두면 크기가 줄어든 것은 잡아도, 크기를 그대로 둔 채 중간 줄을 고친 것은 못 잡는다.</li>
 <li>12~17행: 일반 규칙 <code>정규식 그룹</code>. 실행 파일은 NORMAL로 엄하게, <code>/etc</code> 전체는 자주 바뀌므로 PERMS로 권한·소유자만 보되 passwd·shadow만은 NORMAL로 본다. 정규식은 반드시 <code>/</code>로 시작하고 앞에 <code>^</code>가 붙은 것으로 취급된다. 그래서 <code>/etc/passwd$</code>처럼 끝에 <code>$</code>를 붙여야 그 파일 하나만 맞는다(<code>$</code>가 없으면 <code>/etc/passwd-</code>도 맞는다).</li>
 <li>18~19행: 부정 규칙 <code>!정규식</code>. 맞는 경로와 그 아래를 DB에 넣지 않는다.</li>
 <li>20행: 같음 규칙 <code>=정규식</code>. 끝이 <code>/</code>면 그 디렉터리와 바로 아래 항목만 넣고, 더 깊은 하위는 넣지 않는다.</li>
@@ -1252,7 +1252,7 @@ MAIL-ON-WARNING=root
 HASH_CMD=SHA256
 PKGMGR=DPKG
 ALLOW_SSH_ROOT_USER=no
-ALLOW_SSH_PROT_V1=0
+ALLOW_SSH_PROT_V1=2
 DISABLE_TESTS=suspscan hidden_ports hidden_procs deleted_files packet_cap_apps apps
 SCRIPTWHITELIST=/usr/bin/egrep
 ALLOWHIDDENDIR=/etc/.java
@@ -1260,7 +1260,7 @@ ALLOWPROMISCIF=eth1</code></pre>
 <ul>
 <li>3행: 경고가 있으면 root에게 메일.</li>
 <li>4~5행: 속성 비교에 쓸 해시(기본 SHA256)와, 해시 기준값을 패키지 관리자 DB에서 가져올지. <code>PKGMGR=NONE</code>(기본)이면 <code>--propupd</code> 때 계산한 값을 쓴다.</li>
-<li>6~7행: SSH 설정 점검의 기대값. sshd_config의 <code>PermitRootLogin</code>이 이 값과 다르면 경고한다. SSH 프로토콜 1 허용도 점검한다.</li>
+<li>6~7행: SSH 설정 점검의 기대값. sshd_config의 <code>PermitRootLogin</code>이 이 값과 다르면 경고한다. SSH 프로토콜 1 허용도 점검한다. <code>ALLOW_SSH_PROT_V1</code>은 0 불허, 1 허용, 2는 sshd_config에 <code>Protocol</code> 줄이 없어도 경고하지 않음이다. 요즘 OpenSSH는 프로토콜 1 자체가 없어 데비안 기본값이 2이고, 이때 결과는 <code>[ Not set ]</code>으로 나온다(값이 0이고 <code>Protocol</code> 줄이 없으면 <code>[ Warning ]</code>).</li>
 <li>8행: 끌 검사. 데비안 계열 기본 설정은 오탐이 많거나 보조 도구가 필요한 검사 몇 가지를 꺼 둔다. 숨긴 프로세스 검사(<code>hidden_procs</code>)가 꺼져 있다는 사실을 알고 결과를 읽는다.</li>
 <li>9~11행: 허용 목록(Allowlist). 정상인데 스크립트로 된 명령, 정상 숨김 디렉터리, 무차별 모드가 정상인 인터페이스(IDS 수집 포트 등). 허용 목록에 넣는 것은 공격자에게 숨을 자리를 주는 일이기도 하므로 근거를 남긴다.</li>
 </ul>
@@ -1331,8 +1331,13 @@ Please check the log file (/var/log/rkhunter.log)</code></pre>
 <li>backdoor ports·promiscuous: 백도어 포트에서 대기 중인 프로세스, 무차별 모드 인터페이스.</li>
 <li>root equivalent (UID 0): root 말고 UID가 0인 계정이 있다. 백도어 계정의 전형이다.</li>
 <li>SSH root access: sshd_config의 PermitRootLogin이 기대값(no)과 다르다.</li>
+<li>SSH protocol v1 <code>[ Not set ]</code>: sshd_config에 <code>Protocol</code> 줄이 없고 설정값이 2라 경고하지 않았다. 문제가 아니다.</li>
 </ul>
 
+<p>cron처럼 경고만 보고 싶으면 <code>rkhunter --check --sk --rwo</code>로 돌린다. 화면에는 경고와 그 세부 줄만 남는다(형식 예, 뒷줄 생략).</p>
+<pre><code>Warning: The file properties have changed:
+         File: /usr/bin/ls
+…</code></pre>
 <p>화면에는 무엇이 경고인지만 나오고, 자세한 내용은 로그에 있다.</p>
 <pre><code># grep -A5 Warning /var/log/rkhunter.log
 [06:40:13] Warning: The file properties have changed:
@@ -1382,7 +1387,7 @@ Please check the log file (/var/log/rkhunter.log)</code></pre>
 
 <p>실기 실무형 문제는 도구 하나의 결과가 아니라 여러 결과를 주고 "무슨 일이 언제 일어났고 무엇을 해야 하는가"를 묻는다. 지금까지 본 결과를 한 서버(web01, 192.0.2.10)의 사건으로 엮어 본다.</p>
 
-<pre><code>[웹 로그]   203.0.113.50 - - [07/Dec/2026:14:20:03 +0900] "GET /upload/ HTTP/1.1" 200 812 "-" "Mozilla/5.00 (Nikto/2.5.0) (Evasions:None) (Test:000521)"
+<pre><code>[웹 로그]   203.0.113.50 - - [07/Dec/2026:14:20:03 +0900] "GET /upload/ HTTP/1.1" 200 812 "-" "Mozilla/5.00 (Nikto/2.1.6) (Evasions:None) (Test:000521)"
 [웹 로그]   203.0.113.50 - - [08/Dec/2026:02:51:40 +0900] "POST /upload/img.php HTTP/1.1" 200 38 "-" "curl/8.5.0"
 [AIDE]      Ctime : 2026-12-08 03:14:09 +0900  (/usr/bin/ls),  03:14:11 (/usr/bin/ps)
 [AIDE]      f+++++++++++++++++: /usr/bin/.sshd      (종료 코드 5)
@@ -1454,7 +1459,7 @@ Please check the log file (/var/log/rkhunter.log)</code></pre>
 <ul>
 <li><strong>무엇과 비교하나</strong>: 취약점 스캐너(Nessus·OpenVAS·Nikto) = 응답 ↔ 알려진 취약점, 무결성 점검(Tripwire·AIDE) = 현재 ↔ 과거 기준, 루트킷 점검(chkrootkit·rkhunter) = 현재 ↔ 악성 흔적.</li>
 <li><strong>Nessus</strong>: <code>nessusd</code>, 웹 UI 8834/tcp, 플러그인(NASL)·피드, 인증 점검이 정확(백포트 오탐 감소), 위험도 = CVSS 구간(Critical 9.0~10.0, High 7.0~8.9, Medium 4.0~6.9, Low 0.1~3.9, Info), Safe Checks.</li>
-<li><strong>Nikto</strong>: <code>nikto -h 대상 -p 포트 [-ssl] [-Tuning 범주] [-o 파일 -Format 형식]</code>, 결과는 <code>+</code> 줄, User-Agent에 Nikto, <code>-Tuning x6</code> = DoS만 제외.</li>
+<li><strong>Nikto</strong>: <code>nikto -h 대상 -p 포트 [-ssl] [-Tuning 범주] [-o 파일 -Format 형식]</code>, 결과는 <code>+</code> 줄, 옛 판(2.1.x)은 User-Agent에 Nikto(2.5.0 기본은 브라우저 문자열), <code>-Tuning x6</code> = DoS만 제외.</li>
 <li><strong>Tripwire</strong>: 사이트 키(정책·설정) / 로컬 키(DB·보고서), <code>--init · --check · --update · --update-policy</code>, <code>twprint --print-report</code>, 정책 <code>경로 -&gt; 마스크 ;</code>, 정지점 <code>!경로 ;</code>, ReadOnly에는 ctime·SHA가 없다.</li>
 <li><strong>AIDE</strong>: <code>aide --init</code> → <code>aide.db.new.gz</code>를 <code>aide.db.gz</code>로 mv → <code>aide --check</code>, 종료 코드 = 추가 1 + 삭제 2 + 변경 4, 요약 문자열 <code>YlZbpugamcinHAXSEC</code>, 규칙은 <code>^</code>가 붙은 정규식.</li>
 <li><strong>chkrootkit</strong>: <code>INFECTED / not infected / not tested / not found</code>, <code>-q</code>(이상만), <code>-x</code>(전문가), <code>-p</code>(신뢰 명령), <code>-r</code>(루트 변경), chkproc·chkdirs·ifpromisc.</li>

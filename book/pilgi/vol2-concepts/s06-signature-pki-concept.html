@@ -563,6 +563,7 @@ RSA와 DSA는 안전성을 높이려면 키를 2048비트, 3072비트로 계속 
 </tbody>
 </table>
 </div>
+<p>이 표는 고전 컴퓨터로 공격할 때의 기준이다. 큰 양자 컴퓨터 앞에서는 키 길이를 늘려도 RSA·DSA·타원곡선 서명이 모두 안전하지 않다(아래 EdDSA 다음 문단).</p>
 
 <ul>
 <li>짧은 키와 짧은 서명으로 같은 안전성을 낸다. 저장 공간·통신량·전력이 제한된 환경에 적합하다.</li>
@@ -572,6 +573,9 @@ RSA와 DSA는 안전성을 높이려면 키를 2048비트, 3072비트로 계속 
 
 <h4>EdDSA</h4>
 <p>EdDSA(Edwards-curve Digital Signature Algorithm)는 Schnorr 서명을 에드워즈 곡선(Edwards curve) 위에 옮긴 타원곡선 서명이다. 서명마다 쓰는 일회용 값 k를 난수 발생기에서 뽑지 않고, 개인키에서 유도한 비밀값과 메시지를 해시해 <strong>결정적으로</strong> 만든다. 같은 메시지면 같은 서명이 나오고, 다른 메시지면 k도 달라지므로 k 재사용 사고(그림 6-12)가 구조적으로 생기지 않는다. 255비트 곡선을 쓰는 Ed25519가 대표이며(공개키 32바이트, 서명 64바이트), SSH(Secure Shell)와 TLS 1.3에서 널리 쓰이고 현행 DSS에서 승인됐다.</p>
+
+<h4>양자 컴퓨터와 서명 알고리즘의 교체</h4>
+<p>양자 내성 서명은 충분히 큰 양자 컴퓨터로도 효율적인 풀이가 알려지지 않은 문제에 기댄 서명 방식이다. 지금까지 본 RSA·DSA·ECDSA·EdDSA는 모두 소인수분해나 이산대수의 어려움에 기대므로, 그만한 양자 컴퓨터가 나오면 쇼어 알고리즘(Shor's Algorithm)으로 깨진다. 그래서 NIST는 2024년에 격자(Lattice) 문제에 기댄 ML-DSA(Module-Lattice-Based Digital Signature Algorithm, FIPS 204)와 해시함수의 안전성에만 기댄 SLH-DSA(Stateless Hash-Based Digital Signature Algorithm, FIPS 205)를 양자 내성 암호(PQC, Post-Quantum Cryptography)의 서명 표준으로 확정했다. 그리고 전환 계획(NIST IR 8547)에서 기존 서명 알고리즘을 2030년 이후 사용 자제, 2035년 이후 사용 금지하는 일정을 제시했다. 양자 내성 암호 전반은 SECTION 04에서 다룬다.</p>
 
 <h3>국산 서명 알고리즘: KCDSA와 EC-KCDSA</h3>
 
@@ -621,7 +625,7 @@ RSA와 DSA는 안전성을 높이려면 키를 2048비트, 3072비트로 계속 
 <tr><th>Rabin</th><td>소인수분해(제곱근)</td><td>암호화·서명</td><td>값 1개</td><td>검증이 제곱 한 번으로 매우 빠르다. 제곱근 구하기가 소인수분해와 동등함이 증명됨(서명 방식 자체는 패딩·해시가 있어야 안전)</td></tr>
 <tr><th>ElGamal</th><td>이산대수</td><td>서명(암호는 별도 알고리즘)</td><td>(r, s), p 길이의 2배<br>부가형</td><td>난수 k 사용. DSA·Schnorr·KCDSA의 원형</td></tr>
 <tr><th>Schnorr</th><td>이산대수</td><td>서명·신원 확인</td><td>(e, s), 짧다</td><td>위수 q인 부분군 사용. 식이 단순하고 사전 계산 가능</td></tr>
-<tr><th>DSA (DSS)</th><td>이산대수</td><td><strong>서명 전용</strong></td><td>(r, s), q 길이의 2배</td><td>NIST 표준(DSS 개정 4판까지). 현행판에서 신규 서명 생성 승인 제외(기존 서명 검증만). ElGamal + Schnorr. 생성이 빠르고 검증이 느리다</td></tr>
+<tr><th>DSA (DSS)</th><td>이산대수</td><td><strong>서명 전용</strong></td><td>(r, s), q 길이의 2배</td><td>NIST 표준(FIPS 186-4까지). 현행판에서 신규 서명 생성 승인 제외(기존 서명 검증만). ElGamal + Schnorr. 생성이 빠르고 검증이 느리다</td></tr>
 <tr><th>ECDSA</th><td>타원곡선 이산대수</td><td>서명 전용</td><td>(r, s), 짧다</td><td>짧은 키로 높은 안전성. 모바일·IoT·TLS</td></tr>
 <tr><th>KCDSA</th><td>이산대수</td><td>서명 전용</td><td>(r, s)</td><td>국내 표준(TTA). 인증서 정보를 해시에 포함. 서명 시 역원 계산 불필요</td></tr>
 <tr><th>EC-KCDSA</th><td>타원곡선 이산대수</td><td>서명 전용</td><td>(r, s), 짧다</td><td>KCDSA의 타원곡선 버전. 국내 표준(TTA)</td></tr>
@@ -1043,7 +1047,7 @@ CA가 하나뿐이면 구조는 단순하지만, 전 세계 또는 한 나라의
 <path d="M500 122 L445 160" class="ln" marker-end="url(#ah23)"/>
 <path d="M530 122 L585 160" class="ln" marker-end="url(#ah23)"/>
 <text x="360" y="218" class="t-c t-s">앨리스가 데이브의 인증서를 검증하는 경로: 루트 CA → CA2 → 데이브</text>
-<rect x="15" y="234" width="690" height="34" rx="6" class="bx-cipher"/><text x="360.0" y="255.3" class="t-c t-s">루트 CA의 개인키가 노출되면 그 아래 전체의 신뢰가 무너진다(단일 실패점)</text>
+<rect x="15" y="234" width="690" height="34" rx="6" class="bx-cipher"/><text x="360.0" y="255.3" class="t-c t-s">루트 CA의 개인키가 노출되면 그 아래 전체의 신뢰가 무너진다(단일 장애점)</text>
 </svg>
 <figcaption><b>그림 6-23</b> 계층형 구조. 화살표는 인증서 발급 방향이다. 인증 경로는 루트에서 아래로 한 줄로 정해진다.</figcaption>
 </figure>
@@ -1111,7 +1115,7 @@ CA가 하나뿐이면 구조는 단순하지만, 전 세계 또는 한 나라의
 <table>
 <thead><tr><th>모델</th><th>구조</th><th>장점</th><th>단점</th></tr></thead>
 <tbody>
-<tr><th>계층형<br>(hierarchical)</th><td>루트 CA 아래로 나무 모양. 상위가 하위를 인증하는 단방향</td><td>인증 경로가 하나로 정해져 탐색·검증이 쉽다.<br>정책을 일관되게 적용하기 쉽다.<br>국가 단위 PKI에 적합</td><td>루트 CA에 위험이 집중된다(단일 실패점).<br>독립된 조직 사이에는 공통 루트를 두기 어렵다.</td></tr>
+<tr><th>계층형<br>(hierarchical)</th><td>루트 CA 아래로 나무 모양. 상위가 하위를 인증하는 단방향</td><td>인증 경로가 하나로 정해져 탐색·검증이 쉽다.<br>정책을 일관되게 적용하기 쉽다.<br>국가 단위 PKI에 적합</td><td>루트 CA에 위험이 집중된다. 단일 장애점(SPOF, Single Point of Failure)이 된다.<br>독립된 조직 사이에는 공통 루트를 두기 어렵다.</td></tr>
 <tr><th>네트워크형<br>(mesh)</th><td>대등한 CA들이 양방향 상호 인증</td><td>CA 하나가 손상돼도 영향이 그 주변에 한정된다.<br>기존 CA를 그대로 두고 연결할 수 있어 유연하다.</td><td>인증 경로가 여러 개여서 탐색이 복잡하고 경로가 길어질 수 있다.<br>정책이 서로 달라 조정이 어렵다. CA가 늘면 상호 인증 수가 급증한다.</td></tr>
 <tr><th>혼합형<br>(hybrid)</th><td>도메인 내부는 계층형, 도메인 사이는 상호 인증</td><td>두 모델의 장점을 취한다. 조직별 독립성을 유지한다.</td><td>도메인이 많아지면 상호 인증 관리 부담이 커진다.</td></tr>
 <tr><th>브리지 CA</th><td>중앙의 브리지 CA가 각 도메인의 루트와 상호 인증</td><td>상호 인증 관계가 n쌍으로 줄어든다. 새 도메인 추가가 쉽다.</td><td>브리지의 정책 대응(Policy Mappings)이 복잡하다. 브리지가 손상되면 도메인 간 연결이 끊긴다.</td></tr>
@@ -1125,7 +1129,7 @@ CA가 하나뿐이면 구조는 단순하지만, 전 세계 또는 한 나라의
 <ul>
 <li>계층형은 <strong>단방향</strong>(상위 → 하위) 인증, 네트워크형은 <strong>양방향</strong>(상호) 인증이다.</li>
 <li>"인증 경로 탐색이 쉽다"는 계층형, "유연하지만 경로 탐색이 복잡하다"는 네트워크형의 설명이다. 맞바꾼 보기가 나온다.</li>
-<li>루트 CA의 인증서는 <strong>자체 서명(self-signed)</strong>이다. 발행자와 주체가 같다. 서명 검증만으로는 믿을 근거가 되지 않으므로 안전한 경로로 미리 설치돼 있어야 한다.</li>
+<li>루트 CA의 인증서는 <strong>자체 서명(self-signed)</strong>이다. 발행자(Issuer)와 주체가 같다. 서명 검증만으로는 믿을 근거가 되지 않으므로 안전한 경로로 미리 설치돼 있어야 한다.</li>
 <li>PGP(Pretty Good Privacy)는 CA 기반 PKI가 아니라 사용자끼리 보증하는 신뢰의 웹(Web of Trust, 신뢰망)을 쓴다.</li>
 </ul>
 </div>
@@ -1188,7 +1192,7 @@ CA가 하나뿐이면 구조는 단순하지만, 전 세계 또는 한 나라의
 <tr><th>유효기간</th><td>시작 일시와 종료 일시</td><td>기간 밖이면 서명이 맞아도 무효</td></tr>
 <tr><th>주체</th><td>인증서 소유자의 DN(C, O, OU, CN 등)</td><td>루트 CA 인증서는 발행자 = 주체</td></tr>
 <tr><th>주체 공개키 정보</th><td>공개키 알고리즘과 공개키 값</td><td><strong>개인키는 없다</strong></td></tr>
-<tr><th>발행자·주체 고유 식별자</th><td>같은 이름이 재사용될 때 구분하기 위한 값</td><td>v2에서 추가. 사용을 권장하지 않는다</td></tr>
+<tr><th>발행자·주체 고유 식별자</th><td>같은 이름이 재사용될 때 구분하기 위한 값</td><td>v2에서 추가. 인터넷 프로파일을 따르는 CA는 넣어서는 안 된다. 받는 쪽은 해석만 할 수 있으면 된다</td></tr>
 <tr><th>확장</th><td>(식별자, critical 여부, 값)의 목록</td><td>v3에서 추가</td></tr>
 <tr><th>서명</th><td>위 전체를 해시해 CA 개인키로 서명한 값</td><td><strong>발행 CA의 공개키</strong>로 검증한다. 주체의 공개키가 아니다</td></tr>
 </tbody>
@@ -1275,7 +1279,7 @@ Certificate:
 <tr><td><code>Version: 3 (0x2)</code></td><td>X.509 v3. 괄호 안의 실제 저장 값은 2다.</td></tr>
 <tr><td><code>Signature Algorithm</code></td><td>CA가 SHA-256으로 해시하고 RSA로 서명했다. 같은 값이 끝부분에 한 번 더 나온다.</td></tr>
 <tr><td><code>Issuer</code> / <code>Subject</code></td><td>Example CA G2가 www.example.com에 발급했다. 둘이 다르므로 자체 서명 인증서(Self-signed Certificate)가 아니다.</td></tr>
-<tr><td><code>Validity</code></td><td>이 기간 밖에서는 무효다. 서버 시각이 틀려도 검증이 실패한다.</td></tr>
+<tr><td><code>Validity</code></td><td>이 기간 밖에서는 무효다. 유효기간을 현재 시각과 대조하는 쪽은 검증하는 쪽(클라이언트)이므로, 클라이언트의 시계가 틀리면 정상 인증서도 검증에 실패한다.</td></tr>
 <tr><td><code>Basic Constraints: critical CA:FALSE</code></td><td>최종 개체(End Entity, 서버) 인증서다. 이 키로 다른 인증서를 발급할 수 없다.</td></tr>
 <tr><td><code>Key Usage</code></td><td>전자서명과 키 암호화에만 쓸 수 있다. keyCertSign이 없다.</td></tr>
 <tr><td><code>Subject Alternative Name</code></td><td>두 도메인 이름에 유효하다. 브라우저는 접속한 주소가 이 목록에 있는지 확인한다.</td></tr>
@@ -1386,9 +1390,10 @@ server.crt: OK</code></pre>
 <tr><td>대체(superseded)</td><td>새 인증서로 교체됐다</td></tr>
 <tr><td>운영 중단(cessationOfOperation)</td><td>인증서를 더는 사용하지 않는다(서비스 종료, 해지)</td></tr>
 <tr><td>인증서 보류(certificateHold)</td><td>일시 정지. 유일하게 되돌릴 수 있는 사유다</td></tr>
-<tr><td>기타</td><td>부정 발급(허위 신원), 가입자 사망·해산, 가입자의 요청</td></tr>
+<tr><td>그 밖의 코드</td><td>사유 미지정(unspecified), 권한 철회(privilegeWithdrawn), 속성 기관 손상(aACompromise), 목록에서 제거(removeFromCRL, 보류를 풀 때 델타 CRL[Delta CRL]에서만 쓴다)</td></tr>
 </tbody>
 </table>
+<p>표의 사유는 CRL에 적는 표준 사유 코드다. 부정 발급(허위 신원), 가입자 사망·해산, 가입자의 폐지 요청 같은 업무상 사유는 이 코드 가운데 하나로 표시된다.</p>
 <p><strong>유효기간 만료는 폐지 사유가 아니다.</strong> 만료된 인증서는 저절로 무효가 되므로 CRL에 올릴 필요가 없다. 폐지돼 CRL에 실려 있던 인증서는 만료된 뒤 정기 CRL에 한 번 더 실린 다음 목록에서 빠질 수 있다.</p>
 
 <h3>CRL(인증서 폐지 목록, Certificate Revocation List)</h3>
@@ -1653,7 +1658,7 @@ OCSP는 "이 인증서가 폐지됐는가" 한 가지만 답한다. 체인을 �
 <thead><tr><th class="c">번호</th><th>이름</th><th>용도</th></tr></thead>
 <tbody>
 <tr><th class="c">#1</th><td>RSA 암호 표준</td><td>RSA 공개키·개인키의 형식, 암호화와 서명의 방식과 패딩(v1.5, OAEP, PSS)</td></tr>
-<tr><th class="c">#3</th><td>Diffie-Hellman 키 합의 표준</td><td>DH 키 합의의 구현 방법</td></tr>
+<tr><th class="c">#3</th><td>Diffie-Hellman 키 합의 표준</td><td>Diffie-Hellman 키 교환(DH, Diffie-Hellman Key Exchange)의 구현 방법</td></tr>
 <tr><th class="c">#5</th><td>패스워드 기반 암호(Password-Based Encryption) 표준</td><td>패스워드에서 키를 유도해(PBKDF) 데이터를 암호화하는 방법. 개인키 파일을 패스워드로 보호할 때 쓴다</td></tr>
 <tr><th class="c">#7</th><td>암호 메시지 구문 표준</td><td><strong>서명된 데이터, 봉투에 넣은(암호화된) 데이터</strong>의 형식. S/MIME(Secure/Multipurpose Internet Mail Extensions)의 기반이며 인증서 체인 묶음(.p7b)에도 쓴다. CMS(Cryptographic Message Syntax)로 발전했다</td></tr>
 <tr><th class="c">#8</th><td>개인키 정보 구문 표준</td><td>개인키를 저장하는 형식(패스워드로 암호화한 형태 포함)</td></tr>
@@ -1808,7 +1813,7 @@ X.509는 원래 X.500 디렉터리의 일부로 만들어졌고, 디렉터리에
 <ul>
 <li>공개키의 주인을 확인하지 못하면 중간자 공격에 속는다. 인증서 = 신원 + 공개키 + CA의 서명.</li>
 <li>CA는 발급·폐지, RA는 신원 확인·등록, VA는 상태 검증, 저장소는 인증서·CRL 게시(LDAP, 인터넷에서는 HTTP도).</li>
-<li>신뢰 모델: 계층형(루트 CA, 단방향, 경로 단순, 단일 실패점), 네트워크형(상호 인증, 유연, 경로 복잡), 혼합형·브리지 CA.</li>
+<li>신뢰 모델: 계층형(루트 CA, 단방향, 경로 단순, 단일 장애점), 네트워크형(상호 인증, 유연, 경로 복잡), 혼합형·브리지 CA.</li>
 <li>X.509 v3 필드: 버전, 일련번호, 서명 알고리즘, 발행자, 유효기간, 주체, 주체 공개키 정보, (고유 식별자), 확장, CA 서명. 개인키는 없다.</li>
 <li>확장: 키 용도, 기본 제약(CA 여부), 주체 대체 이름(SAN, Subject Alternative Name), CRL 배포 지점, 기관 정보 접근(OCSP 주소).</li>
 <li>체인 검증: 서명 → 유효기간 → 폐지 여부 → 이름 연결 → CA 제약을 인증서마다 확인하며 신뢰 앵커까지 올라간다.</li>

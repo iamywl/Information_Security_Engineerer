@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>유닉스·리눅스 서버 취약점 점검 — 문제편 — 정보보안기사 실기편</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+
+<p class="book-head">실기편 문제 · PART 1 시스템 · K04</p>
+<h1>유닉스·리눅스 서버 취약점 점검 — 문제편</h1>
+<p class="lead">주요정보통신기반시설(CII, Critical Information Infrastructure)의 유닉스·리눅스 서버 취약점(Vulnerability) 점검을 연습하는 문제다. 단답형 18문제, 서술형 7문제, 실무형 5문제다. 점검 기준값은 KISA(Korea Internet &amp; Security Agency, 한국인터넷진흥원) 「2026 주요정보통신기반시설 기술적 취약점 분석·평가 방법 상세가이드」 Unix 서버 항목(U-01~U-67)을 따른다. 점검 답안은 "현황 – 판정과 기준 – 위협 – 조치(명령·설정)"의 순서로 쓴다. 개념은 <a href="../concepts/k04-unix-vuln-check.html">K04 개념(실습)편</a>에 있다. 문제 문장에는 원어를 달지 않았고, 원어는 해설에 있다.</p>
+
+<nav class="toc">
+<strong>구성</strong>
+<ol>
+<li><a href="#short">단답형(01~18)</a></li>
+<li><a href="#essay">서술형(19~25)</a></li>
+<li><a href="#practice">실무형(26~30)</a></li>
+<li><a href="#keys">빠른 정답표</a></li>
+</ol>
+</nav>
+
+<!-- ====================================================== 단답형 -->
+<h2 id="short">단답형</h2>
+
+<section class="q" id="q01">
+  <div class="q-head"><span class="q-no">01</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">U-01 원격 접속</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">리눅스 서버에서 root 계정이 SSH로 직접 로그인하지 못하게 하려 한다. (1) /etc/ssh/sshd_config에 넣을 설정 한 줄과 (2) 설정 파일을 고친 뒤 sshd가 실제로 적용하는 최종 값을 확인하는 명령을 쓰시오.</p>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) <code>PermitRootLogin no</code>　(2) <code>sshd -T | grep -i permitrootlogin</code></p>
+    <ul>
+      <li>인정 답안: (1) 대소문자 차이(<code>permitrootlogin no</code>)는 인정. <code>prohibit-password</code>, <code>without-password</code>는 키 인증 root 로그인을 허용하므로 오답. (2) <code>sshd -T</code>만 써도 인정.</li>
+      <li>채점 기준: (1) 3점(지시어 2, 값 no 1) (2) 2점. (2)에 <code>grep PermitRootLogin /etc/ssh/sshd_config</code>를 쓰면 1점만 준다. 파일 내용과 실제 적용 값은 다를 수 있다.</li>
+    </ul>
+    <p>해설: SSH(Secure Shell) 데몬은 키워드마다 처음 얻은 값을 쓰고, 최근 배포판은 sshd_config 맨 앞에서 sshd_config.d/*.conf를 포함한다. 그래서 파일 아래쪽을 고쳐도 포함 파일의 값이 이길 수 있다. <code>sshd -T</code>는 포함 파일과 기본값까지 반영한 최종 설정을 소문자 키워드로 출력한다. 고친 뒤에는 <code>sshd -t</code>로 문법을 보고 sshd를 재시작해야 반영된다.</p>
+    <p>관련 개념: U-01 root 계정 원격 접속 제한. Telnet은 /etc/securetty에서 pts 항목을 지우고 pam_securetty를 적용하는 방식으로 막는다.</p>
+  </details>
+</section>
+
+<section class="q" id="q02">
+  <div class="q-head"><span class="q-no">02</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">U-02 비밀번호 정책</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">다음은 KISA 상세가이드의 비밀번호 관리정책을 RHEL 계열 리눅스에 적용한 설정이다. 빈칸 ①~⑤에 들어갈 설정 이름을 쓰시오.</p>
+  <pre><code># /etc/security/pwquality.conf
+( ① ) = 8                 ← 최소 길이
+( ② ) = -1                ← 숫자 최소 1자 포함
+ucredit = -1
+lcredit = -1
+ocredit = -1
+# /etc/login.defs
+( ③ )   90                ← 최대 사용 기간
+( ④ )   1                 ← 최소 사용 기간
+# /etc/security/pwhistory.conf
+( ⑤ ) = 4                 ← 최근 비밀번호 기억</code></pre>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> ① minlen　② dcredit　③ PASS_MAX_DAYS　④ PASS_MIN_DAYS　⑤ remember</p>
+    <ul>
+      <li>채점 기준: 빈칸마다 1점. 철자가 틀리면 오답(설정 이름은 정확해야 동작한다).</li>
+      <li>credit 값이 음수이면 "그 종류를 최소 몇 자 포함", 양수이면 "그 종류 한 자당 길이 가산점"이다. 가이드는 최소 요구 항목을 반드시 -1로 두라고 한다.</li>
+    </ul>
+    <p>해설: 가이드의 조치 기준은 영문·숫자·특수문자 포함 8자 이상, 최소 사용 기간 1일, 최대 사용 기간 90일, 최근 비밀번호 기억 4회 이상이다. 복잡성은 PAM(Pluggable Authentication Modules)의 pam_pwquality, 재사용 제한은 pam_pwhistory, 사용 기간은 login.defs가 맡는다. pam_pwquality와 pam_pwhistory 줄은 pam_unix보다 위에 있어야 적용된다. root에도 적용하려면 <code>enforce_for_root</code>를 둔다.</p>
+    <p>관련 개념: U-02 비밀번호 관리정책 설정. 2021년판의 "복잡성"과 "사용 기간" 두 항목이 2026년판에서 한 항목으로 합쳐졌다. 비밀번호 정책은 무차별 대입 공격(Brute-force Attack)과 사전 공격(Dictionary Attack)의 성공 확률을 낮춘다.</p>
+  </details>
+</section>
+
+<section class="q" id="q03">
+  <div class="q-head"><span class="q-no">03</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">U-03 계정 잠금</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">다음 설정을 KISA 상세가이드 기준으로 판정하고(양호/취약), 그 근거와 고칠 값을 쓰시오.</p>
+  <pre><code># grep -Ev '^\s*(#|$)' /etc/security/faillock.conf
+deny = 15
+unlock_time = 0</code></pre>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> 취약. 계정 잠금(Account Lockout) 임계값 기준은 10회 이하인데 deny = 15로 기준을 넘는다. <code>deny = 10</code>(또는 10 이하의 값)으로 고친다.</p>
+    <ul>
+      <li>채점 기준: 판정 1점, 근거(10회 이하 기준) 2점, 조치 값 2점. "10회 이상"으로 쓰면 근거 점수 없음.</li>
+      <li>unlock_time = 0은 관리자가 풀 때까지 잠근다는 뜻이다. 가이드 판단 기준은 임계값만 보므로 판정과 무관하다. 다만 실무에서는 잠금이 서비스 거부로 악용될 수 있어 짧은 자동 해제를 함께 두기도 한다(가이드 조치 예는 120초).</li>
+    </ul>
+    <p>해설: 계정 잠금은 연속 실패가 임계값에 이르면 일정 시간 인증을 거부한다. RHEL 8 이상은 <code>authselect enable-feature with-faillock</code>으로 pam_faillock을 켜고 /etc/security/faillock.conf에서 값을 정한다. 옛 pam_tally2의 <code>deny=</code>도 같은 뜻이다.</p>
+    <p>관련 개념: U-03 계정 잠금 임계값 설정. 잠긴 계정은 <code>faillock --user 계정 --reset</code>으로 푼다.</p>
+  </details>
+</section>
+
+<section class="q" id="q04">
+  <div class="q-head"><span class="q-no">04</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">U-05 UID 0</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">/etc/passwd에서 UID가 0인 계정의 이름만 출력하는 명령이다. 빈칸을 채우고, root 외에 이런 계정이 있으면 무엇이 위험한지 한 문장으로 쓰시오.</p>
+  <pre><code># awk -F: '(        ) {print $1}' /etc/passwd</code></pre>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> <code>$3 == 0</code>. 커널은 계정 이름이 아니라 UID 숫자로 권한을 판단하므로, UID 0 계정은 이름과 상관없이 root와 같은 최고 권한을 가진다(백도어[Backdoor] 계정으로 악용된다).</p>
+    <ul>
+      <li>인정 답안: <code>$3==0</code>, <code>$3=="0"</code>, <code>$3 ~ /^0$/</code>.</li>
+      <li>채점 기준: 명령 3점, 위험 설명 2점("root 권한과 같다"는 뜻이 있으면 인정).</li>
+    </ul>
+    <p>해설: /etc/passwd의 셋째 필드가 UID다. 공격자가 침입 뒤 UID 0인 계정을 몰래 만들어 두는 것이 전형적인 백도어다. 조치는 불필요하면 <code>userdel</code>, 필요한 계정이면 <code>usermod -u</code>로 중복되지 않는 다른 UID를 준다.</p>
+    <p>관련 개념: U-05 root 이외의 UID가 '0' 금지. 같은 UID를 두 계정이 나눠 쓰는 것은 U-10(동일한 UID 금지)이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q05">
+  <div class="q-head"><span class="q-no">05</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">U-06 su 제한</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">현재 su 명령은 아래와 같다. wheel 그룹 구성원만 su를 쓸 수 있게 하는 (1) 파일 그룹 변경 명령, (2) 파일 권한 변경 명령, (3) /etc/pam.d/su에 넣을 PAM 설정 한 줄을 쓰시오.</p>
+  <pre><code>-rwsr-xr-x. 1 root root 57728 Aug 10  2026 /usr/bin/su</code></pre>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) <code>chgrp wheel /usr/bin/su</code>　(2) <code>chmod 4750 /usr/bin/su</code>　(3) <code>auth required pam_wheel.so use_uid</code></p>
+    <ul>
+      <li>인정 답안: (3) <code>auth required pam_wheel.so group=wheel</code>도 인정(가이드 조치 예에 둘 다 있다).</li>
+      <li>채점 기준: 각 2점. (2)를 <code>chmod 750</code>으로 쓰면 SetUID가 지워져 wheel 구성원도 su를 쓸 수 없으므로 0점.</li>
+    </ul>
+    <p>해설: SetUID 비트(4)는 su가 root 권한으로 실행되어야 하므로 유지하고, 기타 사용자의 실행 권한만 없앤다(750). PAM 방식은 패키지 업데이트로 파일 권한이 4755로 돌아가도 유지된다는 장점이 있다. use_uid는 su를 실행한 사람의 실제 UID로 wheel 소속을 검사하라는 옵션이다.</p>
+    <p>관련 개념: U-06 사용자 계정 su 기능 제한. 일반 계정만으로는 root가 될 수 없게 해 계정 하나의 탈취가 곧 시스템 장악으로 이어지지 않게 한다(최소 권한[Least Privilege]).</p>
+  </details>
+</section>
+
+<section class="q" id="q06">
+  <div class="q-head"><span class="q-no">06</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">U-12 세션 종료</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">입력 없는 셸 세션을 10분 뒤 자동 종료하도록 하려 한다. (1) sh·bash 계열의 /etc/profile에 넣을 두 줄과 (2) csh 계열 설정 한 줄을 쓰시오.</p>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) <code>TMOUT=600</code>, <code>export TMOUT</code>　(2) <code>set autologout=10</code></p>
+    <ul>
+      <li>인정 답안: (1) 600 이하의 값(예: 300)도 기준 안이므로 인정. <code>readonly TMOUT</code>을 덧붙인 답도 인정.</li>
+      <li>채점 기준: (1) 3점 (2) 2점. (2)에 600을 쓰면 600분이 되므로 오답.</li>
+    </ul>
+    <p>해설: TMOUT은 초 단위, csh의 autologout은 분 단위다. 기준은 600초(10분) 이하다. csh 설정은 /etc/csh.cshrc나 /etc/csh.login에 둔다.</p>
+    <p>관련 개념: U-12 세션 종료 시간 설정.</p>
+  </details>
+</section>
+
+<section class="q" id="q07">
+  <div class="q-head"><span class="q-no">07</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">U-13 해시 알고리즘</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음 /etc/shadow 발췌에서 U-13 기준으로 취약한 계정을 모두 쓰고, login.defs의 ENCRYPT_METHOD를 SHA512로 바꾼 뒤 그 계정들에 추가로 해야 할 일을 쓰시오. (해시 값은 줄였다.)</p>
+  <pre><code>alpha:$1$Xk3e$Q8w...:20700:1:90:7:::
+bravo:$6$r9Lm2v$d0p...:20750:1:90:7:::
+charlie:$y$j9T$Fq1...:20760:1:90:7:::
+delta:aB3kq7Lz0PwRc:20500:1:90:7:::</code></pre>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> alpha, delta. 두 계정의 비밀번호를 다시 설정하게 한다(<code>passwd 계정</code> 또는 <code>chage -d 0 계정</code>으로 다음 로그인 때 변경 강제).</p>
+    <ul>
+      <li>alpha: <code>$1$</code>은 MD5(Message-Digest Algorithm 5) 기반 crypt라 취약.</li>
+      <li>bravo: <code>$6$</code>은 SHA-512 기반으로 SHA-2(Secure Hash Algorithm 2) 이상이라 양호.</li>
+      <li>charlie: <code>$y$</code>는 yescrypt. 가이드의 Debian 조치 예가 SHA-2와 함께 드는 안전한 방식이라 양호.</li>
+      <li>delta: 접두어 없는 13자는 전통 DES(Data Encryption Standard) 기반 crypt라 취약.</li>
+      <li>채점 기준: 계정 각 1.5점(하나라도 잘못 넣으면 그만큼 감점), 재설정 2점.</li>
+    </ul>
+    <p>해설: ENCRYPT_METHOD는 앞으로 비밀번호를 저장할 방식을 정할 뿐, 이미 저장된 해시를 바꾸지 않는다. 해시는 일방향이라 원래 비밀번호를 모르는 시스템이 새 방식으로 다시 계산할 수 없기 때문이다. 비밀번호는 솔트(Salt)를 섞은 일방향 해시로 저장되며 암호화(Encryption)가 아니다.</p>
+    <p>관련 개념: U-13 안전한 비밀번호 암호화 알고리즘 사용(2026년판에서 따로 생긴 항목).</p>
+  </details>
+</section>
+
+<section class="q" id="q08">
+  <div class="q-head"><span class="q-no">08</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">U-14 PATH</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">root 계정의 PATH가 다음 중 하나라고 할 때, 현재 디렉터리가 시스템 디렉터리보다 먼저 검색되어 U-14 기준으로 취약한 것을 모두 고르시오.</p>
+  <div class="q-box">
+    <p>(가) <code>/usr/local/bin:/usr/bin:/bin:.</code></p>
+    <p>(나) <code>.:/usr/local/bin:/usr/bin:/bin</code></p>
+    <p>(다) <code>/usr/local/bin::/usr/bin:/bin</code></p>
+    <p>(라) <code>/usr/local/sbin:/usr/sbin:/usr/bin</code></p>
+    <p>(마) <code>:/usr/sbin:/usr/bin</code></p>
+  </div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (나), (다), (마)</p>
+    <ul>
+      <li>(가) "."이 맨 끝이다. 시스템 디렉터리를 먼저 찾으므로 가이드 기준(맨 앞·중간이면 취약)으로 양호.</li>
+      <li>(나) "."이 맨 앞. 취약.</li>
+      <li>(다) 콜론 두 개 사이의 빈 항목은 현재 디렉터리를 뜻한다. 중간에 있으므로 취약.</li>
+      <li>(라) 현재 디렉터리가 없다. 양호.</li>
+      <li>(마) 맨 앞의 빈 항목도 현재 디렉터리다. 취약.</li>
+      <li>채점 기준: 세 개 모두 맞고 다른 것을 넣지 않으면 5점. (나)만 쓰면 2점. (가)를 넣으면 1점 감점.</li>
+    </ul>
+    <p>해설: 셸은 PATH를 앞에서부터 찾아 처음 발견한 실행 파일을 쓴다. 맨 앞이나 중간에 현재 디렉터리가 있으면 공격자가 /tmp 같은 곳에 ls·ps 같은 이름의 악성 파일을 두고 root가 그 디렉터리에서 명령을 치기를 기다릴 수 있다. 빈 항목이 현재 디렉터리라는 점은 "."만 grep하는 점검을 피해 가므로 함정으로 자주 쓰인다.</p>
+    <p>관련 개념: U-14 root 홈, 패스 디렉터리 권한 및 패스 설정. 가장 안전한 조치는 "."과 빈 항목을 모두 지우는 것이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q09">
+  <div class="q-head"><span class="q-no">09</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">주요 파일 권한</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">다음은 <code>stat -c '%a %U %n'</code> 출력이다. KISA 상세가이드(2026년판) 기준으로 취약한 파일을 모두 쓰고, 각각 기준에 맞추는 chmod 명령을 쓰시오.</p>
+  <pre><code>640 root /etc/passwd
+600 root /etc/shadow
+644 root /etc/hosts
+640 root /etc/xinetd.conf
+640 bin  /etc/rsyslog.conf
+664 root /etc/services</code></pre>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> /etc/shadow → <code>chmod 400 /etc/shadow</code>, /etc/xinetd.conf → <code>chmod 600 /etc/xinetd.conf</code>, /etc/services → <code>chmod 644 /etc/services</code></p>
+    <ul>
+      <li>/etc/passwd 640: 기준 root·644 이하. 자리별로 6≤6, 4≤4, 0≤4라 양호.</li>
+      <li>/etc/shadow 600: 기준 root·400 이하. 소유자 자리 6 &gt; 4(쓰기 비트)라 취약.</li>
+      <li>/etc/hosts 644: 기준 root·644 이하(2026년판). 양호. 옛 기준 600으로 판정하면 틀린다.</li>
+      <li>/etc/xinetd.conf 640: 기준 root·600 이하. 그룹 자리 4 &gt; 0이라 취약.</li>
+      <li>/etc/rsyslog.conf 640 bin: 기준 root(또는 bin, sys)·640 이하. 양호.</li>
+      <li>/etc/services 664: 기준 root(또는 bin, sys)·644 이하. 그룹 자리 6 &gt; 4라 취약.</li>
+      <li>채점 기준: 파일 하나당 판정 1점·명령 1점. 양호 파일을 취약으로 넣으면 1점씩 감점.</li>
+    </ul>
+    <p>해설: "N 이하"는 세 자리를 따로 비교한다. 숫자 전체를 비교하면 640 &lt; 644라서 xinetd.conf를 양호로 잘못 판정하기 쉽다(기준이 600이므로 640은 그룹 자리에서 넘는다).</p>
+    <p>관련 개념: U-16·U-18·U-19·U-20·U-21·U-22. 기준값 묶음: shadow 400, (x)inetd.conf 600, (r)syslog.conf 640, passwd·hosts·services 644.</p>
+  </details>
+</section>
+
+<section class="q" id="q10">
+  <div class="q-head"><span class="q-no">10</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">U-23 특수 권한</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">root 소유이면서 SetUID 또는 SetGID가 설정된 파일을 찾는 명령의 빈칸 ①, ②를 채우고, 불필요한 특수 권한을 지우는 chmod 명령 ③을 쓰시오.</p>
+  <pre><code># find / -user root -type f \( -perm ( ① ) -o -perm ( ② ) \) -xdev -exec ls -al {} \;
+# chmod ( ③ ) /usr/bin/newgrp</code></pre>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> ① -4000　② -2000　③ -s</p>
+    <ul>
+      <li>인정 답안: ① -04000, -u+s ② -02000, -g+s ③ <code>u-s</code>(SetUID만), <code>ug-s</code>, <code>a-s</code>. ①②의 순서가 바뀌어도 인정.</li>
+      <li>채점 기준: ①② 각 2점, ③ 1점. 빼기 기호 없이 <code>4000</code>을 쓰면 "권한이 정확히 4000"인 파일만 찾으므로 오답.</li>
+    </ul>
+    <p>해설: <code>-perm -모드</code>는 "적은 비트가 모두 켜진 파일", <code>-perm /모드</code>는 "적은 비트 중 하나라도 켜진 파일"이다. 그래서 두 조건을 -o로 묶는 대신 <code>-perm /6000</code> 하나로 써도 같다. root 소유 SetUID 파일은 권한 상승(Privilege Escalation)의 통로가 되므로, 깨끗한 상태의 목록을 저장해 두고 정기적으로 비교한다.</p>
+    <p>관련 개념: U-23 SUID, SGID, Sticky bit 설정 파일 점검.</p>
+  </details>
+</section>
+
+<section class="q" id="q11">
+  <div class="q-head"><span class="q-no">11</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">U-30 umask</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">(1) 다음 umask 값 가운데 KISA 상세가이드 기준을 만족하지 못하는 것을 모두 고르고, (2) umask가 027일 때 새로 만든 일반 파일과 디렉터리의 권한을 8진수로 쓰시오.</p>
+  <div class="q-box"><p>002　　020　　022　　027　　077</p></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) 002, 020　(2) 파일 640, 디렉터리 750</p>
+    <ul>
+      <li>002: 그룹 자리 0이라 그룹 쓰기 비트를 끄지 않는다. 취약.</li>
+      <li>020: 기타 자리 0이라 기타 쓰기 비트를 끄지 않는다. 취약.</li>
+      <li>022, 027, 077: 그룹·기타 쓰기 비트를 모두 끈다. 양호.</li>
+      <li>(2) 파일 666 AND NOT 027 = 640, 디렉터리 777 AND NOT 027 = 750.</li>
+      <li>채점 기준: (1) 3점(하나만 맞으면 1점) (2) 2점(각 1점). (2)를 뺄셈으로 계산해 맞은 숫자가 나와도 정답 인정(이 값에서는 결과가 같다).</li>
+    </ul>
+    <p>해설: umask는 끌 비트이므로 기준이 "022 이상"이다. 정확히는 "그룹 w와 기타 w 비트를 반드시 포함"이라는 뜻이다. 뺄셈 계산은 umask에 요청 권한에 없는 비트가 있을 때(예: 파일에 umask 033을 적용) 틀린 답을 내므로 비트 연산으로 계산하는 습관을 들인다.</p>
+    <p>관련 개념: U-30 UMASK 설정 관리. 설정 위치는 /etc/profile(셸)과 /etc/login.defs의 UMASK(계정 생성·pam_umask)다.</p>
+  </details>
+</section>
+
+<section class="q" id="q12">
+  <div class="q-head"><span class="q-no">12</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">서비스 포트</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">취약점 점검에서 비활성화 대상인 다음 서비스의 기본 포트 번호를 쓰시오. UDP 서비스는 /udp를 붙이시오.</p>
+  <div class="q-box"><p>(1) finger　(2) rexec　(3) rlogin　(4) rsh　(5) Telnet　(6) tftp　(7) chargen　(8) echo</p></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) 79　(2) 512　(3) 513　(4) 514　(5) 23　(6) 69/udp　(7) 19　(8) 7</p>
+    <ul>
+      <li>인정 답안: (7)(8)은 TCP(Transmission Control Protocol)·UDP(User Datagram Protocol) 둘 다에 있으므로 "/udp"를 붙여도, 안 붙여도 인정. (4)는 /etc/services의 이름이 shell이다.</li>
+      <li>채점 기준: 각 0.5점(8개 4점) + (6)에 /udp 표시 1점.</li>
+    </ul>
+    <p>해설: finger는 U-34, rexec·rlogin·rsh는 U-36, Telnet은 U-52, tftp·talk(517/udp)·ntalk(518/udp)는 U-44, echo·discard(9)·daytime(13)·chargen은 U-38 항목이다. TFTP(Trivial File Transfer Protocol)는 인증이 없고, echo·chargen은 위조 패킷 하나로 두 서버 사이에 무한 루프를 만들거나 반사 공격(Reflection Attack)에 쓰일 수 있다.</p>
+    <p>관련 개념: <code>ss -tulnp</code>(또는 <code>netstat -tulnp</code>)의 Local Address 포트로 서비스를 식별한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q13">
+  <div class="q-head"><span class="q-no">13</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">xinetd</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">다음 파일에서 finger 서비스를 끄려면 어느 줄을 어떻게 바꾸는지 쓰고, 바꾼 뒤 적용하는 명령을 쓰시오.</p>
+  <pre><code># cat /etc/xinetd.d/finger
+service finger
+{
+        socket_type     = stream
+        wait            = no
+        user            = nobody
+        server          = /usr/sbin/in.fingerd
+        disable         = no
+}</code></pre>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> <code>disable = no</code>를 <code>disable = yes</code>로 바꾸고 <code>systemctl restart xinetd</code>(또는 <code>service xinetd restart</code>)로 적용한다.</p>
+    <ul>
+      <li>채점 기준: 줄과 값 3점, 재시작 2점. "disable 줄을 지운다"는 오답(지우면 기본값으로 켜진 채 남는다).</li>
+    </ul>
+    <p>해설: disable = no는 "끄지 않는다", 곧 켜진 상태다. xinetd가 포트를 대신 열고 기다리므로 설정을 바꾼 뒤 xinetd를 다시 시작해야 포트가 닫힌다. 재시작 뒤 <code>ss -tlnp | grep :79</code>로 확인한다. inetd 방식이면 /etc/inetd.conf의 finger 줄 앞에 #을 붙이고 inetd를 재시작한다.</p>
+    <p>관련 개념: U-34 Finger 서비스 비활성화. finger는 계정 이름·로그인 시각을 외부에 알려 계정 대입 공격의 사전 정보가 된다.</p>
+  </details>
+</section>
+
+<section class="q" id="q14">
+  <div class="q-head"><span class="q-no">14</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">U-37 cron·at</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음 출력을 KISA 상세가이드(2026년판) 기준에 맞추는 명령을 쓰시오. 소유자는 모두 root로 유지한다.</p>
+  <pre><code>-rwsr-xr-x. 1 root root 57432 Jun 14  2026 /usr/bin/crontab
+-rwsr-xr-x. 1 root root 53336 Jun 14  2026 /usr/bin/at
+-rw-r--r--. 1 root root   451 Jan 10  2026 /etc/crontab
+-rw-r--r--. 1 root root     0 Jan 10  2026 /etc/cron.deny</code></pre>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> <code>chmod 750 /usr/bin/crontab /usr/bin/at</code>, <code>chmod 640 /etc/crontab /etc/cron.deny</code></p>
+    <ul>
+      <li>인정 답안: 명령 파일에 750보다 엄격한 값(예: 700), 관련 파일에 640보다 엄격한 값(예: 600)도 기준 안이므로 인정. 기호 모드(<code>chmod o-rx</code> 등)로 같은 결과를 내면 인정하되, 명령 파일은 SetUID까지 지워야 하므로 <code>u-s,o-rx</code>처럼 써야 한다.</li>
+      <li>채점 기준: 명령 파일 2.5점, 관련 파일 2.5점.</li>
+    </ul>
+    <p>해설: 판단 기준은 "crontab·at 명령에 일반 사용자 실행 권한이 없고, cron·at 관련 파일이 640 이하"다. 조치 기준은 명령 파일 750 이하, 관련 파일 root·640 이하다. 가이드는 두 명령에 SetUID가 있으므로 지우라고 적는데, chmod 750(세 자리 숫자)은 일반 파일의 SetUID도 함께 지운다.</p>
+    <p>관련 개념: U-37 crontab 설정파일 권한 설정 미흡. 사용할 수 있는 사람은 cron.allow·cron.deny로도 제한한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q15">
+  <div class="q-head"><span class="q-no">15</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">메일 서비스</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">sendmail.cf의 PrivacyOptions에 넣을 값을 쓰시오. (1) SMTP VRFY 명령 금지 (2) SMTP EXPN 명령 금지 (3) 일반 사용자가 메일 큐 처리를 강제하지 못하게 함 (4) (1)·(2)를 포함한 여러 제한을 한꺼번에 거는 묶음 옵션</p>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) novrfy　(2) noexpn　(3) restrictqrun　(4) goaway</p>
+    <ul>
+      <li>예: <code>O PrivacyOptions=authwarnings,novrfy,noexpn,restrictqrun</code></li>
+      <li>채점 기준: 각 1점 + (1)~(3)을 쉼표로 묶은 완성 줄을 쓰면 가점 1점.</li>
+    </ul>
+    <p>해설: VRFY는 계정이 있는지 확인하고, EXPN은 별칭·메일링 리스트를 실제 계정 목록으로 펼친다. 둘 다 공격자에게 유효한 계정 이름을 알려 준다(U-48). restrictqrun은 U-46(일반 사용자의 메일 서비스 실행 방지)의 조치다. Postfix에서 VRFY를 막는 설정은 <code>disable_vrfy_command = yes</code>다.</p>
+    <p>관련 개념: SMTP(Simple Mail Transfer Protocol) 서버 점검 항목은 U-45(버전), U-46(q 옵션 제한), U-47(릴레이 제한), U-48(expn·vrfy 제한)이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q16">
+  <div class="q-head"><span class="q-no">16</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">DNS 설정</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">BIND의 named.conf options 블록에 들어갈 설정을 쓰시오. (1) 영역 전송을 보조 DNS 서버 192.168.1.54에만 허용 (2) 동적 업데이트를 금지. 그리고 (3) 외부에서 example.com 영역 전송이 되는지 시험하는 dig 명령을 쓰시오(대상 서버 192.168.1.53).</p>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) <code>allow-transfer { 192.168.1.54; };</code>　(2) <code>allow-update { none; };</code>　(3) <code>dig @192.168.1.53 example.com axfr</code></p>
+    <ul>
+      <li>인정 답안: 중괄호 안 세미콜론과 끝 세미콜론을 빠뜨리면 1점 감점(실제 BIND[Berkeley Internet Name Domain]는 문법 오류로 기동하지 않는다). (3)의 AXFR은 대소문자 무관.</li>
+      <li>채점 기준: 각 2점, 2점, 1점.</li>
+    </ul>
+    <p>해설: 영역 전송(Zone Transfer)은 보조 서버가 영역 데이터를 복제하는 기능인데, 허용 범위를 좁히지 않으면 누구나 내부 호스트 이름과 IP 목록을 받아 간다(U-50). 동적 업데이트 허용은 남이 레코드를 고칠 수 있게 한다(U-51). 제한된 서버에 AXFR을 시도하면 dig가 "; Transfer failed."를 출력한다.</p>
+    <p>관련 개념: DNS(Domain Name System) 서버 BIND의 점검 항목은 U-49(보안 버전 패치), U-50(Zone Transfer 설정), U-51(취약한 동적 업데이트 설정 금지)이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q17">
+  <div class="q-head"><span class="q-no">17</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">U-60 SNMP</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">SNMP v2c를 써야 하는 서버의 커뮤니티 후보다. KISA 상세가이드의 복잡성 기준을 만족하지 못하는 것을 모두 고르시오.</p>
+  <div class="q-box"><p>(가) private　(나) Snmp2026　(다) netadmin2026　(라) Ab#12345　(마) monitorsys</p></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (가), (나), (마)</p>
+    <ul>
+      <li>(가) 기본값 private. 취약.</li>
+      <li>(나) 영문·숫자 8자. 영문·숫자 조합은 10자 이상이어야 하고, 특수문자가 없으니 8자 규칙도 해당하지 않는다. 취약.</li>
+      <li>(다) 영문·숫자 12자. 양호.</li>
+      <li>(라) 영문·숫자·특수문자 8자. 양호.</li>
+      <li>(마) 영문만 10자. 숫자가 없어 기준에 못 미친다. 취약.</li>
+      <li>채점 기준: 세 개 모두 맞으면 5점, 하나 틀릴 때마다 2점 감점.</li>
+    </ul>
+    <p>해설: 기준은 "public·private이 아니고, 영문·숫자 포함 10자 이상 또는 영문·숫자·특수문자 포함 8자 이상"이다. SNMP(Simple Network Management Protocol) v1·v2c의 커뮤니티 스트링(Community String)은 평문으로 전송되므로, 복잡성과 함께 접근통제(Access Control, U-61)와 v3 전환(U-59)을 함께 권고한다.</p>
+    <p>관련 개념: U-60 SNMP Community String 복잡성 설정.</p>
+  </details>
+</section>
+
+<section class="q" id="q18">
+  <div class="q-head"><span class="q-no">18</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">U-65 시각 동기화</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음 출력에서 (1) <code>^*</code>, (2) <code>^-</code>, (3) <code>^?</code>의 의미와 (4) Reach 값 377의 의미를 쓰시오.</p>
+  <pre><code># chronyc sources
+MS Name/IP address         Stratum Poll Reach LastRx Last sample
+===============================================================================
+^* time1.example.net             2   6   377    35   +120us[ +210us] +/-   15ms
+^- 203.0.113.20                  3   6   377    34  -1204us[-1204us] +/-   60ms
+^? 198.51.100.9                  0   6     0     -     +0ns[   +0ns] +/-    0ns</code></pre>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) 현재 시각 동기화의 기준으로 쓰는 서버　(2) 응답은 하지만 계산 후보에서 제외된 서버　(3) 연결(응답)이 되지 않는 서버　(4) 최근 8번의 질의가 모두 성공했다(8진수 377 = 이진수 11111111).</p>
+    <ul>
+      <li>채점 기준: 각 1점 + (4)에 "최근 8회"와 "모두 성공"이 다 있으면 1점 추가. 첫 글자 <code>^</code>가 "서버(server)"라는 뜻이라고 덧붙이면 인정.</li>
+    </ul>
+    <p>해설: U-65는 NTP(Network Time Protocol)와 시각 동기화가 기준에 따라 설정됐는지 본다. 여러 서버의 로그를 시간순으로 엮어야 침해 사고를 재구성할 수 있으므로, 시각 동기화는 로그 관리 영역의 항목이다. RHEL 8부터는 ntpd 대신 chrony가 기본이다.</p>
+    <p>관련 개념: <code>timedatectl</code>의 "System clock synchronized: yes"로도 동기화 여부를 본다.</p>
+  </details>
+</section>
+
+<!-- ====================================================== 서술형 -->
+<h2 id="essay">서술형</h2>
+
+<section class="q" id="q19">
+  <div class="q-head"><span class="q-no">19</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">U-02 사용 기간</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">관리자가 /etc/login.defs를 아래처럼 고친 뒤 기존 사용자 kim을 확인했더니 결과가 다음과 같았다. (1) 기간 설정이 kim에게 적용되지 않은 이유와 (2) 조치 명령, (3) 최소 사용 기간을 1일로 두는 이유를 서술하시오.</p>
+  <pre><code># grep -E '^PASS_(MAX|MIN)_DAYS' /etc/login.defs
+PASS_MAX_DAYS   90
+PASS_MIN_DAYS   1
+# chage -l kim | grep -E 'Minimum|Maximum'
+Minimum number of days between password change          : 0
+Maximum number of days between password change          : 99999</code></pre>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) login.defs의 PASS_MAX_DAYS·PASS_MIN_DAYS는 useradd가 계정을 <strong>만들 때</strong> /etc/shadow의 ④(최소)·⑤(최대) 필드에 복사하는 기본값일 뿐이다. 이미 있는 계정의 shadow 필드는 바뀌지 않으므로 kim은 최소 0일, 최대 99999일(사실상 무기한) 그대로다. (2) <code>chage -m 1 -M 90 kim</code>(모든 기존 계정에 반복 적용). (3) 최소 사용 기간이 0이면 사용자가 비밀번호를 짧은 시간에 여러 번 바꿔 최근 비밀번호 기억 목록(4개)을 밀어낸 뒤 원래 비밀번호로 되돌아갈 수 있다. 최소 1일은 재사용 제한이 실제로 작동하게 한다.</p>
+    <ul>
+      <li>채점 기준(10점): (1) "새 계정에만 적용" 4점, shadow 필드 언급 1점 (2) chage 명령 3점(옵션이 틀리면 1점) (3) 재사용 제한 우회 방지 2점.</li>
+    </ul>
+    <p>해설: 가이드의 U-02 조치 기준(최소 1일, 최대 90일, 기억 4회, 8자 이상 복잡성)은 서로 맞물려 있다. 점검 보고서에는 login.defs 값과 함께 기존 계정별 <code>chage -l</code> 결과를 근거로 적는다.</p>
+    <p>관련 개념: U-02 비밀번호 관리정책 설정. shadow ③ 필드(마지막 변경일)는 1970-01-01부터의 일수다.</p>
+  </details>
+</section>
+
+<section class="q" id="q20">
+  <div class="q-head"><span class="q-no">20</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">U-01 설정 우선순위</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">관리자가 sshd_config 맨 아래에 PermitRootLogin no를 넣고 sshd를 재시작했지만 root 원격 로그인이 여전히 된다. 다음 출력을 보고 (1) 원인, (2) 조치, (3) 조치가 맞게 됐는지 확인하는 방법을 서술하시오.</p>
+  <pre><code># grep -nE '^(Include|PermitRootLogin)' /etc/ssh/sshd_config
+1:Include /etc/ssh/sshd_config.d/*.conf
+122:PermitRootLogin no
+# cat /etc/ssh/sshd_config.d/50-local.conf
+PermitRootLogin yes
+PasswordAuthentication yes</code></pre>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) sshd는 같은 키워드에 대해 처음 얻은 값을 쓴다. 1행의 Include가 먼저 읽히므로 50-local.conf의 <code>PermitRootLogin yes</code>가 적용되고, 122행의 no는 무시된다. (2) 50-local.conf의 줄을 <code>PermitRootLogin no</code>로 고치거나 지우고, <code>sshd -t</code>로 문법을 확인한 뒤 sshd를 재시작한다. (3) <code>sshd -T | grep -i permitrootlogin</code>이 "permitrootlogin no"를 출력하는지 보고, 다른 호스트에서 <code>ssh root@서버</code>가 거부되는지 시험한다.</p>
+    <ul>
+      <li>채점 기준(10점): (1) "첫 값 우선" 3점 + "Include가 먼저 읽힘" 2점 (2) 포함 파일 수정 2점 + 재시작 1점 (3) sshd -T 2점. "설정 파일 수정 후 재시작"만 쓰고 원인을 쓰지 못하면 (2)의 재시작 1점만 준다.</li>
+    </ul>
+    <p>해설: 설정 파일을 grep한 결과로 판정하면 이런 경우를 놓친다(미탐[False Negative]). 점검 스크립트도 <code>sshd -T</code>의 최종 값으로 판정해야 한다. 50-local.conf의 PasswordAuthentication yes는 이 문제의 판정 대상은 아니지만, root 로그인을 막은 뒤에도 비밀번호 대입 공격을 줄이려면 키 인증으로 바꾸는 것을 함께 검토한다.</p>
+    <p>관련 개념: U-01 root 계정 원격 접속 제한. 판단 기준은 "원격 터미널 서비스를 쓰지 않거나, 쓰면 root 직접 접속을 차단"이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q21">
+  <div class="q-head"><span class="q-no">21</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">U-27 신뢰 파일</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">rlogin 서비스가 켜진 서버에서 다음을 발견했다. (1) 이 설정의 의미와 위험, (2) r 계열 서비스를 계속 써야 할 때 KISA 상세가이드가 요구하는 세 조건, (3) 가장 바람직한 조치를 서술하시오.</p>
+  <pre><code># ls -l /home/kim/.rhosts; cat /home/kim/.rhosts
+-rw-rw-rw-. 1 lee lee 4 Oct 02 13:40 /home/kim/.rhosts
++ +</code></pre>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) 첫 번째 +는 모든 호스트, 두 번째 +는 그 호스트의 모든 사용자를 뜻한다. 어느 호스트의 누구든 <code>rlogin -l kim 서버</code>로 비밀번호 없이 kim으로 로그인할 수 있다. 출발지 IP만 믿는 구조라 IP 스푸핑(IP Spoofing)과 결합하면 원격 무인증 접속이 된다. 게다가 파일이 666이고 소유자가 lee라서 누구나 이 신뢰 목록을 고칠 수 있다. (2) 파일 소유자가 root 또는 해당 계정(kim), 권한 600 이하, "+" 설정이 없을 것. (3) r 계열 서비스(rlogin·rsh·rexec)를 끄고(U-36) .rhosts·hosts.equiv를 지운 뒤 SSH로 바꾼다.</p>
+    <ul>
+      <li>채점 기준(10점): (1) "+ +" 의미 3점, 비밀번호 없는 접속 위험 2점 (2) 세 조건 각 1점 (3) 서비스 중지·파일 삭제 2점.</li>
+    </ul>
+    <p>해설: hosts.equiv는 시스템 전체에, ~/.rhosts는 그 사용자에게 적용된다. hosts.equiv는 root에 적용되지 않지만 /root/.rhosts는 root에 적용되므로 특히 위험하다. 가이드는 /etc/hosts.equiv나 $HOME/.rhosts가 없거나 설정이 비어 있으면 r 계열 서비스를 쓰지 않는 것으로 본다.</p>
+    <p>관련 개념: U-27 $HOME/.rhosts, hosts.equiv 사용 금지, U-36 r 계열 서비스 비활성화.</p>
+  </details>
+</section>
+
+<section class="q" id="q22">
+  <div class="q-head"><span class="q-no">22</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">U-03 계정 잠금</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">계정 잠금 임계값 설정이 막는 공격, 이 통제가 오히려 악용될 수 있는 방식, 그리고 계정 잠금으로 막기 어려운 공격 하나와 그 보완책을 서술하시오.</p>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> 계정 잠금은 한 계정에 비밀번호를 계속 바꿔 넣는 무차별 대입·사전 공격을 막는다. 임계값(가이드 기준 10회 이하)에 이르면 일정 시간 맞는 비밀번호도 거부하므로 공격 속도가 크게 떨어진다. 반대로 공격자가 일부러 틀린 비밀번호를 넣어 정상 사용자 계정을 잠그면 서비스 거부(DoS, Denial of Service)가 된다. 그래서 무기한 잠금보다 짧은 자동 해제(unlock_time)를 두고, 관리자 계정은 따로 관리한다. 여러 계정에 흔한 비밀번호를 하나씩만 넣어 보는 패스워드 스프레이(Password Spraying)는 계정마다 실패 횟수가 적어 잠금에 걸리지 않는다. 출발지 IP별 실패 횟수 감시·차단(방화벽[Firewall], U-28), 로그 분석, 다중 요소 인증(MFA, Multi-Factor Authentication)으로 보완한다.</p>
+    <ul>
+      <li>채점 기준(10점): 막는 공격 3점, DoS 악용 3점(완화책 언급 시 +1), 막기 어려운 공격 2점, 보완책 1점.</li>
+    </ul>
+    <p>해설: pam_faillock의 실패 기록은 <code>faillock --user 계정</code>으로 출발지(RHOST)와 함께 볼 수 있다. 같은 출발지에서 여러 계정으로 실패가 퍼져 있으면 스프레이를 의심한다.</p>
+    <p>관련 개념: U-03 계정 잠금 임계값 설정(계정 잠금[Account Lockout]).</p>
+  </details>
+</section>
+
+<section class="q" id="q23">
+  <div class="q-head"><span class="q-no">23</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">U-64 패치 관리</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">유닉스 서버의 보안 패치 관리 절차를 단계별로 서술하고, 점검 결과 운영체제가 벤더 지원이 끝난 판으로 확인됐을 때의 조치를 쓰시오.</p>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> ① 패치 적용 정책 수립(주기·책임자·긴급 패치 기준) ② 정보 수집: 벤더 보안 공지와 미적용 패치 목록 확인(<code>dnf updateinfo list --security</code>, <code>apt list --upgradable</code>) ③ 영향 분석·시험: 서비스 영향을 시험 서버에서 확인 ④ 적용: 정해진 작업 시간에 적용, 커널 패치는 재부팅 후 <code>uname -r</code>로 반영 확인 ⑤ 기록·보고: 적용 일시·대상·결과를 남기고 다음 주기 관리. 지원 종료(EOL) 운영체제는 더 이상 보안 패치가 나오지 않으므로 지원되는 판으로 이전 계획을 세우고, 이전 전까지는 불필요 서비스 제거·접근 제한 같은 보완 통제(Compensating Control)를 적용한다.</p>
+    <ul>
+      <li>채점 기준(10점): 다섯 단계 각 1.5점(정책·수집·시험·적용·기록, 순서가 맞아야 함), EOL 조치 2.5점(이전 1.5 + 보완 통제 1).</li>
+    </ul>
+    <p>해설: U-64의 판단 기준은 "패치 적용 정책을 세워 주기적으로 관리하고, 패치 내용을 확인해 적용했는가"다. 설정값이 아니라 절차를 보므로 정책 문서와 적용 이력이 근거가 된다. 여러 서버는 패치 관리 시스템(PMS, Patch Management System)으로 관리한다.</p>
+    <p>관련 개념: U-64 주기적 보안 패치 및 벤더 권고사항 적용. 메일(U-45)과 DNS(U-49)의 버전 점검도 같은 원리다.</p>
+  </details>
+</section>
+
+<section class="q" id="q24">
+  <div class="q-head"><span class="q-no">24</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">로그 관리</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음 rsyslog 설정의 1행과 2행이 각각 무엇을 하는지, 1행에 authpriv.none을 둔 이유를 쓰고, 로그 관리 영역에서 시각 동기화(U-65)가 필요한 이유를 서술하시오.</p>
+  <pre><code>*.info;mail.none;authpriv.none;cron.none    /var/log/messages
+authpriv.*                                  /var/log/secure</code></pre>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> 1행은 모든 facility의 info 이상 메시지를 /var/log/messages에 기록하되 mail·authpriv·cron 메시지는 뺀다. 2행은 인증·권한 관련(authpriv) 메시지를 심각도(Severity)와 관계없이 모두 /var/log/secure에 기록한다. authpriv.none은 비밀번호·인증 관련 민감한 메시지가 상대적으로 접근 범위가 넓은 messages에 섞이지 않게 하고, secure 한 곳에 모아 엄격한 권한으로 보호하기 위해서다. 시각 동기화는 여러 서버와 보안 장비의 로그를 시간순으로 엮어 침해 사고의 순서를 재구성하려면 모든 시계가 같은 기준이어야 하기 때문에 필요하다. 시계가 어긋나면 사건의 선후가 뒤바뀌어 원인 분석과 법적 증거력이 약해진다.</p>
+    <ul>
+      <li>채점 기준(10점): 1행 2점, 2행 2점, none 이유 3점, 시각 동기화 이유 3점.</li>
+    </ul>
+    <p>해설: syslog(Syslog) 규칙은 "facility.priority 대상" 형식이다. priority를 적으면 그 심각도 이상이 모두 포함되고, none은 그 facility를 제외한다. U-66은 이런 로깅 정책을 세우고 그대로 설정했는지, U-67은 로그 파일이 root 소유·644 이하인지 본다.</p>
+    <p>관련 개념: U-65 NTP 및 시각 동기화 설정, U-66 정책에 따른 시스템 로깅 설정.</p>
+  </details>
+</section>
+
+<section class="q" id="q25">
+  <div class="q-head"><span class="q-no">25</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">U-23 점검 방법</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">정기 점검에서 SetUID·SetGID 파일을 효과적으로 점검하는 방법과 의심 파일을 발견했을 때의 조치를 서술하시오. 반드시 필요한 SetUID 프로그램의 위험을 줄이는 방법도 쓰시오.</p>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> 설치 직후나 검증된 시점에 <code>find / -xdev -type f -perm /6000</code>으로 특수 권한 파일 목록을 만들어 안전한 곳에 보관하고, 정기 점검 때 같은 명령의 결과와 <code>diff</code>로 비교해 새로 생긴 파일을 찾는다. 새 파일이 사용자 쓰기 가능 위치(/tmp, /var/tmp, 홈)에 있거나, 이름이 숨김 형태이거나, 셸 사본(크기·해시가 bash와 같음)이면 백도어로 보고 격리·삭제하고 침해 사고로 조사한다. 업무상 불필요한 기본 SetUID는 <code>chmod -s</code>로 지운다. 꼭 필요한 프로그램은 특정 그룹만 실행하게 <code>chgrp 그룹</code>, <code>chmod 4750</code>으로 제한하고, 데이터 파티션은 nosuid 옵션으로 마운트한다. 가능하면 SetUID 대신 필요한 특권만 주는 파일 capability를 쓴다.</p>
+    <ul>
+      <li>채점 기준(10점): 기준 목록과 비교 3점, 의심 판단 근거 2점, 조치(삭제·조사) 2점, 위험을 줄이는 방법 3점(그룹 제한 1, nosuid 1, capability 또는 최소화 1).</li>
+    </ul>
+    <p>해설: 파일 capability는 <code>find -perm</code>에 잡히지 않으므로 <code>getcap -r /</code>도 함께 본다. 무결성 점검 도구(Integrity Checker)인 AIDE(Advanced Intrusion Detection Environment)·Tripwire의 기준 데이터베이스(Baseline Database)도 같은 목적에 쓴다. 권한 상승의 원리는 SetUID 프로그램이 실행한 사람이 아닌 소유자(root)의 유효 UID로 실행된다는 데 있다.</p>
+    <p>관련 개념: U-23 SUID, SGID, Sticky bit 설정 파일 점검. 가이드 판단 기준은 "주요 실행 파일에 불필요한 SUID·SGID가 없는가"다.</p>
+  </details>
+</section>
+
+<!-- ====================================================== 실무형 -->
+<h2 id="practice">실무형</h2>
+
+<section class="q" id="q26">
+  <div class="q-head"><span class="q-no">26</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">계정 관리 종합</span><span class="tag">난이도 상</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">다음은 한 서버의 계정 파일 발췌다. KISA 상세가이드 계정 관리 항목 기준으로 취약 사항을 4개 이상 찾아, 각각 항목명(또는 항목코드)·근거·조치 명령을 쓰시오. (해시 값은 줄였다.)</p>
+  <pre><code># cat /etc/passwd
+root:x:0:0:root:/root:/bin/bash
+bin:x:1:1:bin:/bin:/bin/bash
+daemon:x:2:2:daemon:/sbin:/sbin/nologin
+kim:x:1000:1000::/home/kim:/bin/bash
+lee:x:1001:1001::/home/lee:/bin/bash
+test:x:1001:1001::/home/test:/bin/bash
+sysmgr:x:0:0::/home/sysmgr:/bin/bash
+# grep -E '^(root|kim|sysmgr):' /etc/shadow
+root:$6$...:20700:1:90:7:::
+kim:$1$...:20500:0:99999:7:::
+sysmgr:$6$...:20790:0:99999:7:::
+# grep -E '^(root|wheel):' /etc/group
+root:x:0:kim
+wheel:x:10:kim</code></pre>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (아래 중 4개 이상)</p>
+    <div class="tbl-wrap">
+    <table>
+    <thead><tr><th>항목</th><th>근거</th><th>조치</th></tr></thead>
+    <tbody>
+    <tr><td>U-05 root 이외의 UID가 '0' 금지</td><td>sysmgr의 UID가 0</td><td>불필요하면 <code>userdel sysmgr</code>, 필요하면 <code>usermod -u 1005 sysmgr</code>. 최근 생성(20790)이므로 침해 여부 조사</td></tr>
+    <tr><td>U-10 동일한 UID 금지</td><td>lee·test가 UID 1001 공유</td><td><code>usermod -u 1006 test</code> 뒤 test 소유 파일 소유자 정리</td></tr>
+    <tr><td>U-11 사용자 shell 점검</td><td>로그인 불필요 계정 bin에 /bin/bash</td><td><code>usermod -s /sbin/nologin bin</code></td></tr>
+    <tr><td>U-13 안전한 비밀번호 암호화 알고리즘 사용</td><td>kim의 해시가 $1$(MD5)</td><td>ENCRYPT_METHOD SHA512 확인 후 <code>passwd kim</code> 또는 <code>chage -d 0 kim</code></td></tr>
+    <tr><td>U-02 비밀번호 관리정책 설정</td><td>kim·sysmgr의 최소 0일, 최대 99999일</td><td><code>chage -m 1 -M 90 kim</code>(각 계정)</td></tr>
+    <tr><td>U-08 관리자 그룹에 최소한의 계정 포함</td><td>root 그룹(GID 0)에 kim</td><td>업무상 불필요하면 <code>gpasswd -d kim root</code></td></tr>
+    </tbody>
+    </table>
+    </div>
+    <ul>
+      <li>채점 기준(15점): 취약 사항 하나당 근거 1.5점 + 조치 1.5점(4개까지 12점), 5개 이상이면 추가 3점. 항목명 대신 항목코드만 써도 인정. wheel 그룹의 kim은 su 허용 대상이라 그 자체로는 취약 사유가 아니다(넣으면 감점 없음, 점수도 없음).</li>
+    </ul>
+    <p>해설: 판정마다 출력의 어느 값이 근거인지를 써야 점수가 난다. UID 0 계정이 최근 날짜로 만들어져 있으면 단순 설정 미흡이 아니라 침입 흔적일 수 있으므로 조치에 "침해 여부 조사"를 함께 쓰는 것이 좋다. 비밀번호 저장 방식 문제는 해시함수(Hash Function)의 일방향성 때문에 재설정 없이는 고칠 수 없다.</p>
+    <p>관련 개념: 계정 관리 U-01~U-13. 각 판정은 /etc/passwd ③(UID)·⑦(셸), /etc/shadow ②(해시 접두어)·④⑤(기간), /etc/group ④(구성원) 필드에서 나온다.</p>
+  </details>
+</section>
+
+<section class="q" id="q27">
+  <div class="q-head"><span class="q-no">27</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">파일 관리 종합</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">다음 점검 출력에서 취약 사항을 모두 찾아 항목명(또는 항목코드), 판단 근거, 조치를 쓰시오.</p>
+  <pre><code># stat -c '%a %U %n' /etc/hosts /etc/inetd.conf /etc/rsyslog.conf
+644 root /etc/hosts
+600 root /etc/inetd.conf
+644 root /etc/rsyslog.conf
+# find / \( -nouser -o -nogroup \) -xdev -ls 2&gt;/dev/null
+   524301   12 -rwxr-xr-x   1 1009   root   10240 Jul 21 11:02 /opt/tool/agent
+# find -L /etc/systemd/system -type f -perm -0002 -ls 2&gt;/dev/null
+   131700    4 -rw-rw-rw-   1 root   root     312 Nov 30 18:20 /etc/systemd/system/backup.service
+# find /dev -type f -exec ls -l {} \;
+-rw-r--r--. 1 root root 20480 Nov 29 02:11 /dev/.udevdb/.l
+# umask
+0002</code></pre>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <div class="tbl-wrap">
+    <table>
+    <thead><tr><th>항목</th><th>근거</th><th>조치</th></tr></thead>
+    <tbody>
+    <tr><td>U-21 /etc/(r)syslog.conf 파일 소유자 및 권한 설정</td><td>644로 기준 640 이하를 넘음(기타 읽기)</td><td><code>chmod 640 /etc/rsyslog.conf</code></td></tr>
+    <tr><td>U-15 파일 및 디렉터리 소유자 설정</td><td>/opt/tool/agent의 소유자가 존재하지 않는 UID 1009</td><td>사용 여부 확인 후 <code>chown 담당계정</code> 또는 삭제</td></tr>
+    <tr><td>U-17 시스템 시작 스크립트 권한 설정</td><td>backup.service가 666으로 일반 사용자 쓰기 가능</td><td><code>chmod o-w</code>(가능하면 644), 내용(ExecStart) 변조 여부 확인</td></tr>
+    <tr><td>U-26 /dev에 존재하지 않는 device 파일 점검</td><td>/dev에 장치가 아닌 일반 파일(숨김)</td><td>내용 확인 후 <code>rm</code>, 침해 흔적 조사</td></tr>
+    <tr><td>U-30 UMASK 설정 관리</td><td>umask 002로 기준 022 이상 미달(그룹 쓰기 허용)</td><td>/etc/profile 등에 <code>umask 022</code></td></tr>
+    </tbody>
+    </table>
+    </div>
+    <ul>
+      <li>/etc/hosts 644 root, /etc/inetd.conf 600 root는 양호다(2026년판 기준 hosts 644 이하, inetd.conf 600 이하).</li>
+      <li>채점 기준(15점): 취약 5개 각 3점(근거 1.5, 조치 1.5). 양호 파일을 취약으로 판정하면 하나당 2점 감점.</li>
+    </ul>
+    <p>해설: /etc/hosts를 옛 기준(600 이하)으로 판정해 취약으로 쓰는 실수가 가장 흔하다. 소유자가 숫자로 표시되는 파일은 계정을 지울 때 파일을 정리하지 않은 것이며, 그 UID를 새 계정이 받으면 그 사람이 소유자가 된다. 시작 스크립트의 쓰기 권한은 다음 부팅 때 root 권한 실행으로 이어진다.</p>
+    <p>관련 개념: 파일 및 디렉토리 관리 U-14~U-33.</p>
+  </details>
+</section>
+
+<section class="q" id="q28">
+  <div class="q-head"><span class="q-no">28</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">서비스 관리 종합</span><span class="tag">난이도 상</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">FTP 파일 서버를 점검한 결과다. 서비스 관리 항목 기준으로 취약 사항을 5개 이상 찾아 항목명(또는 항목코드)과 조치(설정·명령)를 쓰시오. 이 서버는 FTP만 서비스하면 된다.</p>
+  <pre><code># ss -tulnp | awk 'NR&gt;1 {print $1, $5, $7}'
+udp 0.0.0.0:69 users:(("xinetd",pid=905,fd=6))
+tcp 0.0.0.0:21 users:(("vsftpd",pid=1101,fd=3))
+tcp 0.0.0.0:22 users:(("sshd",pid=812,fd=3))
+tcp 0.0.0.0:23 users:(("xinetd",pid=905,fd=5))
+tcp 0.0.0.0:79 users:(("xinetd",pid=905,fd=7))
+# grep -Ev '^\s*(#|$)' /etc/vsftpd/vsftpd.conf
+anonymous_enable=YES
+local_enable=YES
+write_enable=YES
+userlist_enable=YES
+userlist_deny=YES
+# head -2 /etc/vsftpd/ftpusers
+#root
+bin
+# ftp -n 127.0.0.1 | head -2
+Connected to 127.0.0.1 (127.0.0.1).
+220 (vsFTPd 3.0.3)</code></pre>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (아래 중 5개 이상)</p>
+    <div class="tbl-wrap">
+    <table>
+    <thead><tr><th>항목</th><th>근거</th><th>조치</th></tr></thead>
+    <tbody>
+    <tr><td>U-44 tftp, talk 서비스 비활성화</td><td>69/udp를 xinetd가 대기(tftp)</td><td>/etc/xinetd.d/tftp <code>disable = yes</code>, xinetd 재시작</td></tr>
+    <tr><td>U-52 Telnet 서비스 비활성화</td><td>23/tcp 대기</td><td>/etc/xinetd.d/telnet <code>disable = yes</code>(또는 <code>systemctl disable --now telnet.socket</code>), 관리는 SSH로</td></tr>
+    <tr><td>U-34 Finger 서비스 비활성화</td><td>79/tcp 대기</td><td>/etc/xinetd.d/finger <code>disable = yes</code></td></tr>
+    <tr><td>U-35 공유 서비스에 대한 익명 접근 제한 설정</td><td><code>anonymous_enable=YES</code></td><td><code>anonymous_enable=NO</code>, vsftpd(Very Secure FTP Daemon) 재시작</td></tr>
+    <tr><td>U-57 Ftpusers 파일 설정</td><td>ftpusers의 root가 주석</td><td><code>#root</code>의 # 제거(user_list도 확인)</td></tr>
+    <tr><td>U-53 FTP 서비스 정보 노출 제한</td><td>배너에 vsFTPd 3.0.3 노출</td><td><code>ftpd_banner=</code>에 제품·버전 없는 문구</td></tr>
+    <tr><td>U-54 암호화되지 않는 FTP 서비스 비활성화</td><td>평문 FTP(21) 사용</td><td>SFTP(SSH File Transfer Protocol)로 전환하거나 FTPS(FTP over SSL/TLS) 적용</td></tr>
+    </tbody>
+    </table>
+    </div>
+    <ul>
+      <li>채점 기준(15점): 취약 사항 하나당 3점(항목 1, 조치 2), 5개 15점. xinetd 서비스 조치에서 재시작을 한 번도 쓰지 않으면 2점 감점.</li>
+      <li>U-54는 "FTP만 서비스하면 된다"는 조건 때문에 업무상 FTP를 끌 수 없다고 볼 수도 있다. 이때 SFTP 전환이나 FTPS 적용을 조치로 쓰면 인정한다.</li>
+    </ul>
+    <p>해설: ss 출력의 Process 칸이 xinetd이면 xinetd가 대신 포트를 연 서비스이므로 /etc/xinetd.d의 해당 파일을 고친다. ftpusers는 vsftpd에서 PAM(pam_listfile)이 읽는 거부 목록이라 root가 주석이면 root FTP 로그인이 막히지 않는다. 익명 FTP(Anonymous FTP)는 write_enable과 결합하면 익명 업로드로 악성 파일 유포지가 될 수 있다. vsftpd 설정을 바꾼 뒤에는 <code>systemctl restart vsftpd</code>로 적용한다. 평문 FTP 대신 SFTP나 FTPS를 쓴다.</p>
+    <p>관련 개념: 서비스 관리 U-34~U-63. 먼저 떠 있는 서비스 목록을 만들고, 업무에 필요 없는 것을 끈 뒤, 남은 서비스의 설정을 점검한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q29">
+  <div class="q-head"><span class="q-no">29</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">NFS 접근 통제</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">NFS 서버의 설정과 적용 결과다. (1) 줄마다 취약 여부와 이유를 쓰고, (2) "/home은 192.168.10.0/24에 읽기·쓰기, /backup은 192.168.10.30에만 읽기·쓰기, /data는 공유 중지"가 되도록 수정한 exports 내용과 적용 명령을 쓰시오. 모든 공유는 클라이언트 root를 익명 사용자로 바꾸어야 한다.</p>
+  <pre><code># cat /etc/exports
+/home   192.168.10.0/24(rw,sync,root_squash)
+/data   *(rw,no_root_squash)
+/backup 192.168.10.30 (rw)
+# exportfs -v
+/home    192.168.10.0/24(sync,wdelay,hide,no_subtree_check,sec=sys,rw,secure,root_squash,no_all_squash)
+/data    &lt;world&gt;(sync,wdelay,hide,no_subtree_check,sec=sys,rw,secure,no_root_squash,no_all_squash)
+/backup  192.168.10.30(sync,wdelay,hide,no_subtree_check,sec=sys,ro,secure,root_squash,no_all_squash)
+/backup  &lt;world&gt;(sync,wdelay,hide,no_subtree_check,sec=sys,rw,secure,root_squash,no_all_squash)</code></pre>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) /home: 대상이 사내 대역, root_squash라 양호. /data: 대상 *(모든 호스트)에 읽기·쓰기를 주고 no_root_squash라 어느 클라이언트의 root든 서버 파일을 root 권한으로 만들고 바꿀 수 있다. 취약. /backup: 호스트와 괄호 사이의 공백 때문에 192.168.10.30은 기본 옵션(ro)을, (rw)는 호스트 지정 없는 모든 호스트(&lt;world&gt;)에 적용됐다. 의도와 반대로 모두에게 쓰기가 열렸다. 취약.</p>
+    <pre><code>/home   192.168.10.0/24(rw,sync,root_squash)
+/backup 192.168.10.30(rw,sync,root_squash)
+# chown root /etc/exports; chmod 644 /etc/exports
+# exportfs -ra
+# exportfs -v        ← &lt;world&gt; 줄이 없는지 확인</code></pre>
+    <ul>
+      <li>채점 기준(15점): (1) 줄마다 2점(이유 포함), /backup의 공백 원인을 쓰면 추가 2점 (2) exports 두 줄 4점(괄호 붙여 쓰기·root_squash 포함), /data 삭제 1점, <code>exportfs -ra</code> 2점.</li>
+    </ul>
+    <p>해설: NFS(Network File System)의 기본 신뢰 모델은 클라이언트가 보낸 UID를 그대로 믿는 것이다. root_squash는 클라이언트 root(UID 0)만 익명 사용자로 바꾸므로, no_root_squash는 클라이언트 root에게 서버 root 권한을 준다. 공격자는 이 공유에 SetUID root 셸을 만들어 둔 뒤 서버에서 실행해 권한을 얻을 수 있다. exports 파일 자체는 root·644 이하가 기준이다(U-40).</p>
+    <p>관련 개념: U-39 불필요한 NFS 서비스 비활성화, U-40 NFS 접근 통제, U-35 공유 서비스 익명 접근 제한(anonuid·anongid).</p>
+  </details>
+</section>
+
+<section class="q" id="q30">
+  <div class="q-head"><span class="q-no">30</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">점검 스크립트</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">신입 점검자가 만든 스크립트 일부다. (1) A 부분이 잘못 판정하는 권한 값의 예를 하나 들고 이유를 쓰시오. (2) A를 올바르게 고친 조건을 쓰시오. (3) B 부분이 실제와 다르게 판정할 수 있는 상황을 쓰고 고친 명령을 쓰시오.</p>
+  <pre><code># A: /etc/passwd 권한 점검 (기준: root, 644 이하)
+mode=$(stat -c %a /etc/passwd)
+if [ "$mode" -le 644 ]; then echo "U-16 양호"; else echo "U-16 취약"; fi
+
+# B: root 원격 접속 점검
+if grep -q '^PermitRootLogin no' /etc/ssh/sshd_config; then
+    echo "U-01 양호"
+else
+    echo "U-01 취약"
+fi</code></pre>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) 예: 466(또는 606, 446 등). 숫자 전체로는 644 이하라서 양호로 나오지만, 기타 자리 6이 기준 4를 넘어 누구나 /etc/passwd를 고칠 수 있으므로 실제로는 취약이다. 권한은 자리(비트)별로 비교해야 한다. (2) <code>[ "$(stat -c %U /etc/passwd)" = root ] &amp;&amp; [ -z "$(find /etc/passwd -perm /7133)" ]</code> — 소유자가 root이고, 644에 없는 비트(7133: 특수 권한, 소유자 x, 그룹 w·x, 기타 w·x)가 하나도 켜져 있지 않으면 양호. (3) 최근 배포판은 sshd_config 앞에서 sshd_config.d/*.conf를 포함하고 sshd는 처음 얻은 값을 쓰므로, 본 파일에 no가 있어도 포함 파일의 yes가 적용될 수 있다(양호로 잘못 판정). 반대로 들여쓰기·대소문자·탭 차이로 no를 못 찾아 취약으로 잘못 나올 수도 있다. 고친 명령: <code>sshd -T | grep -qi '^permitrootlogin no'</code>.</p>
+    <ul>
+      <li>인정 답안: (2) 세 자리를 나눠 각각 비교하는 조건(<code>${mode:0:1} -le 6</code> 등)도 인정하되, 자리 숫자 비교만 하면 5(r-x)처럼 기준에 없는 x 비트를 놓친다는 점을 쓰면 만점. 소유자 확인이 없으면 1점 감점.</li>
+      <li>채점 기준(15점): (1) 예 2점 + 이유 3점 (2) 5점 (3) 상황 3점 + 명령 2점.</li>
+    </ul>
+    <p>해설: 점검 스크립트가 취약한 것을 양호로 내는 미탐은 보고서에서 가장 위험한 오류다. 반대로 양호한 것을 취약으로 내는 오탐(False Positive)은 점검자가 확인하는 과정에서 걸러진다. 그래서 판정 로직은 기준의 뜻(어떤 비트가 켜지면 안 되는가)과 서비스의 실제 동작(최종 적용 값)을 그대로 구현해야 한다.</p>
+    <p>관련 개념: U-01, U-16. find의 <code>-perm /모드</code>는 "적은 비트 중 하나라도 켜짐", <code>-perm -모드</code>는 "적은 비트가 모두 켜짐"이다.</p>
+  </details>
+</section>
+
+<!-- ====================================================== 빠른 정답표 -->
+<h2 id="keys">빠른 정답표</h2>
+
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th class="c">번호</th><th class="c">유형</th><th>핵심 답</th></tr></thead>
+  <tbody>
+    <tr><td class="c">01</td><td class="c">단답</td><td>PermitRootLogin no / sshd -T | grep -i permitrootlogin</td></tr>
+    <tr><td class="c">02</td><td class="c">단답</td><td>minlen, dcredit, PASS_MAX_DAYS, PASS_MIN_DAYS, remember</td></tr>
+    <tr><td class="c">03</td><td class="c">단답</td><td>취약(15 &gt; 10회 이하 기준) → deny = 10 이하</td></tr>
+    <tr><td class="c">04</td><td class="c">단답</td><td>$3 == 0 / UID 0은 이름과 무관하게 root 권한</td></tr>
+    <tr><td class="c">05</td><td class="c">단답</td><td>chgrp wheel /usr/bin/su, chmod 4750 /usr/bin/su, auth required pam_wheel.so use_uid</td></tr>
+    <tr><td class="c">06</td><td class="c">단답</td><td>TMOUT=600, export TMOUT / set autologout=10</td></tr>
+    <tr><td class="c">07</td><td class="c">단답</td><td>alpha, delta / 비밀번호 재설정</td></tr>
+    <tr><td class="c">08</td><td class="c">단답</td><td>(나), (다), (마)</td></tr>
+    <tr><td class="c">09</td><td class="c">단답</td><td>shadow→400, xinetd.conf→600, services→644</td></tr>
+    <tr><td class="c">10</td><td class="c">단답</td><td>-4000, -2000, -s</td></tr>
+    <tr><td class="c">11</td><td class="c">단답</td><td>002, 020 / 640, 750</td></tr>
+    <tr><td class="c">12</td><td class="c">단답</td><td>79, 512, 513, 514, 23, 69/udp, 19, 7</td></tr>
+    <tr><td class="c">13</td><td class="c">단답</td><td>disable = yes, systemctl restart xinetd</td></tr>
+    <tr><td class="c">14</td><td class="c">단답</td><td>chmod 750 crontab·at, chmod 640 /etc/crontab·cron.deny</td></tr>
+    <tr><td class="c">15</td><td class="c">단답</td><td>novrfy, noexpn, restrictqrun, goaway</td></tr>
+    <tr><td class="c">16</td><td class="c">단답</td><td>allow-transfer { 192.168.1.54; }; / allow-update { none; }; / dig @192.168.1.53 example.com axfr</td></tr>
+    <tr><td class="c">17</td><td class="c">단답</td><td>(가), (나), (마)</td></tr>
+    <tr><td class="c">18</td><td class="c">단답</td><td>동기화 기준 / 후보 제외 / 연결 불가 / 최근 8회 모두 성공</td></tr>
+    <tr><td class="c">19</td><td class="c">서술</td><td>login.defs는 새 계정에만 → chage -m 1 -M 90 kim / 최소 기간은 재사용 제한 우회 방지</td></tr>
+    <tr><td class="c">20</td><td class="c">서술</td><td>Include 파일의 yes가 첫 값으로 우선 → 포함 파일 수정·재시작 → sshd -T 확인</td></tr>
+    <tr><td class="c">21</td><td class="c">서술</td><td>모든 호스트·사용자 무인증 신뢰 / 소유자·600 이하·"+" 없음 / r 계열 중지·파일 삭제</td></tr>
+    <tr><td class="c">22</td><td class="c">서술</td><td>대입 공격 차단 / 고의 잠금 DoS / 스프레이 → IP 차단·로그 분석·MFA</td></tr>
+    <tr><td class="c">23</td><td class="c">서술</td><td>정책–수집–시험–적용(재부팅)–기록 / EOL은 이전+보완 통제</td></tr>
+    <tr><td class="c">24</td><td class="c">서술</td><td>messages(info 이상, 3개 제외) / secure(authpriv 전부) / 민감 로그 분리 / 시간 상관 분석</td></tr>
+    <tr><td class="c">25</td><td class="c">서술</td><td>기준 목록 diff / 의심 파일 삭제·조사 / 그룹 제한 4750·nosuid·capability</td></tr>
+    <tr><td class="c">26</td><td class="c">실무</td><td>U-05 sysmgr, U-10 UID 1001, U-11 bin, U-13 kim $1$, U-02 기간, U-08 root 그룹</td></tr>
+    <tr><td class="c">27</td><td class="c">실무</td><td>U-21 rsyslog.conf 644, U-15 UID 1009, U-17 unit 666, U-26 /dev 일반 파일, U-30 umask 002</td></tr>
+    <tr><td class="c">28</td><td class="c">실무</td><td>U-44 tftp, U-52 Telnet, U-34 finger, U-35 익명, U-57 root 주석, U-53 배너, U-54 평문 FTP</td></tr>
+    <tr><td class="c">29</td><td class="c">실무</td><td>/data *·no_root_squash, /backup 공백 → 괄호 붙여 쓰기·root_squash, exportfs -ra</td></tr>
+    <tr><td class="c">30</td><td class="c">실무</td><td>숫자 비교 오류(466) → find -perm /7133 / Include 무시 → sshd -T</td></tr>
+  </tbody>
+</table>
+</div>
+
+</body>
+</html>

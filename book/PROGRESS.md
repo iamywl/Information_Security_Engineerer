@@ -15,7 +15,7 @@
   2. GLOSSARY 일괄 확정(Fable): 미결 [GLOSSARY] 줄 + 각 sNN-fix.md "GLOSSARY 추가 후보". 이후 check_terms 재실행·표기 반영(Sonnet).
   3. 교차 일관성(Opus/Sonnet): TLS 1.3 PFS 서술, DMARC·OpenPGP 옛 번호, 변조 방지/부정 조작 불가, chattr=파일 속성(s15), 반환/리턴 주소, NIST IR 8547 일정.
   4. Opus 대체 검수 장(s06~s25) 중 고위험 장(암호·네트워크 수치 많은 장) Fable 재검수 선별.
-  5. 새로 쓴 큰 절 재검수: s18 DHCP 절, s23 CORS 절.
+  5. [완료 2026-12-08] 새로 쓴 큰 절 재검수: s18 DHCP 절, s23 CORS 절(reports/p4-new-sections-*.md). 남은 것: s19 575행 "위조 DHCP 서버" 표기 통일, GLOSSARY 후보 9개.
   6. index.html 재생성, 최종 QA 일괄.
 - (이전) s01~s05 P3 완료·커밋. s06~s25 QA 완료(reports/sNN-qa.md: 공통 .deep 0개, 그림 겹침 s09·s19·s20·s22·s25, 괄호·병기 소수) → 반영 때 review+qa 함께.
 - **Fable 한도 소진(2026-12-08 02:00 UTC), 13:00 UTC(22:00 KST) 초기화.** s06~s10 검수 보고서는 `상태: 진행 중`으로 저장됨 — 재개 시 같은 보고서에서 이어서(에이전트 인계 규약). s11~s25 검수 미착수. Opus 반영(s01~s05)과 Sonnet 작업은 계속 가능.

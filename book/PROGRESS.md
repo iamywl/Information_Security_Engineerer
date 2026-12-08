@@ -206,3 +206,4 @@
 - [GLOSSARY] STS: Security Token Service(k15)와 기존 STS 행 구분 (k15-qa.md)
 - [k07-fix] PROMISC "나타나지 않을 수 있다"→"나타나지 않는다"로 k07에서 단정 — k06·s18도 맞출지 판단 필요. GLOSSARY 후보: Hulk DoS, Hash DoS, Slow HTTP Header/POST/Read DoS (k07-fix.md)
 - [필기 정정 후보] s17: Tripwire ReadOnly 마스크 "모두 본다" 오류, Tripwire SHA-2 선택지 서술, chkrootkit 출력 문구 (k17-write.md)
+- [실기 교차] k01에서 k18(침해사고 시나리오)로 가는 링크 없음 — 일괄 정리 때 1줄 추가 후보 (k18-qa.md)

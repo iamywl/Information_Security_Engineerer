@@ -210,3 +210,4 @@
 - [GLOSSARY] SSP 약어 충돌(Secure Simple Pairing / Stack Smashing Protector) (p4-scope-fix.md). [필기 정정 후보] s29 그림 29-33 "국내 소재" 표현 (k15-fix.md)
 - [교차 정정 진행] Nikto 2.5.0 기본 UA(Chrome 문자열) — k12·s17·s23; s17 정정 3건; k03 chkrootkit -q 출력 (k17-review.md)
 - [필기 정정 후보] s29 표(299행 부근) ISMS-P 2영역 "계약 만료 시 보안" 약칭 → "외부자 계약 변경 및 만료 시 보안" 확인 (k20-review.md, ISMS-P 항목명은 기억 근거)
+- [GLOSSARY] 스크러빙 센터/세척 센터 혼용 — 주표기 결정 후 k07 1곳 맞춤 (k19-review.md)

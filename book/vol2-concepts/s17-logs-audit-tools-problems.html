@@ -123,7 +123,7 @@
       <li>③ 옳다. <code>lastcomm root</code>, <code>lastcomm wget</code>처럼 쓴다. 요약은 <code>sa</code>로 본다.</li>
       <li>④ 틀리다. 레코드의 명령 이름 칸은 짧은 고정 길이이고 인자 칸이 없다. 어떤 파일을 건드렸는지는 auditd 같은 감사 도구로 남겨야 한다.</li>
     </ul>
-    <p>관련 개념: pacct는 사용자가 끌 수 없는(커널이 쓰는) 명령 실행 기록이라는 점에서 셸 히스토리를 보완한다. 플래그 S(슈퍼유저 권한 사용), F(fork 후 exec 없음), D(코어 덤프), X(SIGTERM으로 종료)도 함께 남는다.</p>
+    <p>관련 개념: 프로세스 계정 관리(Process Accounting)는 커널이 쓰는 명령 실행 기록이라 일반 사용자가 끌 수 없다는 점에서 셸 히스토리를 보완한다. root는 <code>accton off</code>로 끌 수 있으므로 원격 로그·auditd와 겹쳐 쓴다. 플래그 S(슈퍼유저 권한을 실제로 사용함, root 실행과 같은 뜻이 아니다), F(fork 후 exec 없음), D(코어 덤프), X(신호로 종료, 교재에 따라 SIGTERM으로 종료라 적기도 한다)도 함께 남는다. 플래그 정의는 acct(5) 설명서의 ASU·AFORK·ACORE·AXSIG다.</p>
   </details>
 </section>
 
@@ -380,7 +380,7 @@ authpriv.*      @10.0.0.51</code></pre>
       <li>① 옳다.</li>
       <li>② 틀리다. 161·162는 SNMP(Simple Network Management Protocol, 요청·트랩[Trap])다.</li>
       <li>③ 틀리다. 전통적 표준은 UDP 514이고, 포트 등록상 TCP 514는 원래 rsh(shell) 자리다(rsyslog가 TCP 전송에 514를 관례로 쓰기는 한다). TLS syslog(RFC 5425)는 TCP 6514를 쓴다. UDP 6514는 DTLS용으로 따로 정해진 것이다.</li>
-      <li>④ 틀리다. UDP 520은 RIP(Routing Information Protocol), TCP 443은 HTTPS(HTTP over TLS)다.</li>
+      <li>④ 틀리다. UDP 520은 RIP(Routing Information Protocol), TCP 443은 HTTP(HyperText Transfer Protocol)를 TLS 위에서 쓰는 HTTPS(HTTP over TLS)다.</li>
     </ul>
     <p>관련 개념: 서비스 포트는 SECTION 18에서 정리한다. syslog·SNMP·RIP·TFTP(Trivial File Transfer Protocol)처럼 UDP를 쓰는 관리용 프로토콜은 원래 설계에 보안 기능이 약해 후속 버전이나 보호 계층이 붙었다.</p>
   </details>
@@ -469,12 +469,12 @@ authpriv.*      @10.0.0.51</code></pre>
   <details class="ans"><summary>정답과 해설</summary>
     <p><span class="ans-key">정답 ③</span> append-only 속성은 덧붙이기만 허용하고 수정·삭제·이름 변경을 막는다.</p>
     <ul>
-      <li>① 틀리다. 확장 속성(Extended Attribute)은 <code>lsattr</code>로 확인한다.</li>
+      <li>① 틀리다. chattr 속성, 곧 파일 속성(File Attribute)은 <code>ls -l</code>이 아니라 <code>lsattr</code>로 확인한다. ls -l의 권한 문자열에는 나타나지 않는다.</li>
       <li>② 틀리다. +i(immutable)는 덧붙이기까지 모두 막는다. 로그에 걸면 로그가 더 이상 쌓이지 않는다.</li>
       <li>③ 옳다. 다만 root는 <code>chattr -a</code>로 속성을 풀 수 있으므로 원격 로그와 함께 써야 한다.</li>
       <li>④ 틀리다. 이름 변경도 거부되므로 순환 전후에 속성을 풀고 다시 거는 처리가 필요하다.</li>
     </ul>
-    <p>관련 개념: 로그는 "덧붙이기만 하는" 파일이라는 성질을 파일 시스템 수준에서 강제하는 장치다. 권한(0600), append-only, 원격 사본, 무결성 점검을 겹쳐서 쓴다.</p>
+    <p>관련 개념: 로그는 "덧붙이기만 하는" 파일이라는 성질을 파일 시스템 수준에서 강제하는 장치다. chattr가 다루는 파일 속성은 inode에 붙는 플래그(a, i 등)로, 이름:값 쌍으로 붙어 ACL·SELinux(Security-Enhanced Linux) 레이블을 담는 확장 속성(Extended Attribute, xattr, getfattr·setfattr로 다룸)과는 다른 기능이다. 권한(0600), append-only, 원격 사본, 무결성 점검을 겹쳐서 쓴다.</p>
   </details>
 </section>
 
@@ -483,15 +483,15 @@ authpriv.*      @10.0.0.51</code></pre>
   <p class="q-body">공격자의 흔적 지우기와 그 대응에 대한 설명으로 옳지 않은 것은?</p>
   <ol class="choices">
     <li>공격자가 <code>touch</code>로 바꿔치기한 파일의 수정 시각을 원래대로 되돌리면, 해시 기반 무결성 점검으로도 변경을 탐지할 수 없다.</li>
-    <li><code>unset HISTFILE</code> 같은 방법으로 셸 히스토리를 끌 수 있으므로, 사용자가 끌 수 없는 pacct나 auditd 기록을 함께 운영한다.</li>
+    <li><code>unset HISTFILE</code> 같은 방법으로 셸 히스토리를 끌 수 있으므로, 일반 사용자가 끌 수 없는 pacct나 auditd 기록을 함께 운영한다.</li>
     <li>로그 삭제 도구로 wtmp의 특정 레코드를 지우면 last 출력에서는 그 접속이 사라지지만, 원격 로그 사본과 대조하면 빈 구간이 드러난다.</li>
     <li>공격자가 syslog 데몬을 멈추면 그 뒤로는 로그가 남지 않으므로, 로그 서버에서 일정 시간 로그가 끊긴 호스트를 경보하는 것이 도움이 된다.</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
     <p><span class="ans-key">정답 ①</span> 해시는 파일 <strong>내용</strong>으로 계산하므로 시각을 되돌려도 내용이 바뀌었으면 해시가 달라진다.</p>
     <ul>
-      <li>① 틀리다. 시각 위조를 무력화하는 것이 해시 기반 무결성 점검의 존재 이유다. 크기·inode 변화도 함께 드러난다.</li>
-      <li>② 옳다. 사용자 공간의 기록은 사용자가 끌 수 있으므로 커널 수준의 기록으로 보완한다.</li>
+      <li>① 틀리다. 시각 위조를 무력화하는 것이 해시 기반 무결성 점검의 존재 이유다. 내용이 바뀐 파일이 같은 해시값을 갖게 만들기는 제2 역상 저항성(Second Preimage Resistance) 때문에 사실상 불가능하다. 크기·inode 변화도 함께 드러나고, touch는 ctime을 되돌리지 못하므로 ctime도 단서가 된다.</li>
+      <li>② 옳다. 사용자 공간의 기록은 그 사용자가 끌 수 있으므로 커널 수준의 기록으로 보완한다. root는 커널 기록도 끌 수 있으므로 원격 로그와 auditd 잠금(<code>auditctl -e 2</code>)을 겹친다.</li>
       <li>③ 옳다. 한 로그만 고치면 다른 출처의 로그와 앞뒤가 맞지 않게 된다.</li>
       <li>④ 옳다. 로그가 "없는 것" 자체가 신호다. 중앙 수집 시스템은 보통 수신이 끊긴 호스트를 경보한다.</li>
     </ul>
@@ -513,7 +513,7 @@ authpriv.*      @10.0.0.51</code></pre>
     <ul>
       <li>① 옳다. 기준값을 만드는 시점의 시스템이 깨끗해야 의미가 있다.</li>
       <li>② 옳다. 보고서는 규칙 묶음별 Added·Removed·Modified 개수와 파일 목록을 담는다.</li>
-      <li>③ 틀리다. 기준 DB에는 파일 내용이 아니라 속성과 해시만 들어 있어 복구할 수도 없다. 사후 탐지(detective) 통제다.</li>
+      <li>③ 틀리다. 기준 DB에는 파일 내용이 아니라 속성과 해시만 들어 있어 복구할 수도 없다. 탐지 통제(Detective Control)다.</li>
       <li>④ 옳다. 사이트 키는 정책·설정 파일, 로컬 키는 기준 DB·보고서를 보호한다.</li>
     </ul>
     <p>관련 개념: 무결성 점검 도구(Integrity Checker)는 "무엇이 바뀌었는가"를 알려 준다. 그것이 정상 패치인지 침해인지는 관리자가 판단하고, 정상이면 <code>--update</code>로 기준을 갱신한다.</p>
@@ -613,7 +613,7 @@ S.5....T.    /usr/bin/ps
       <li>③ 옳다. 설정 파일이 아닌 시스템 실행 파일의 S·5 변경은 루트킷(Rootkit)의 바꿔치기를 의심할 신호다. 패키지 DB 자체도 변조됐을 수 있으므로 외부의 신뢰할 수 있는 기준으로 확인한다.</li>
       <li>④ 틀리다. passwd의 M은 권한 변화(예: SetUID 비트 제거나 추가)를 뜻한다. 하드닝으로 바꾼 것인지 확인한다.</li>
     </ul>
-    <p>관련 개념: 아홉 칸의 순서는 S(크기) M(모드) 5(해시) D(장치) L(링크) U(소유자) G(그룹) T(수정 시각) P(권능)이다. 점(.)은 일치, ?는 검사 불가다.</p>
+    <p>관련 개념: 아홉 칸의 순서는 S(크기) M(모드) 5(해시) D(장치) L(링크) U(소유자) G(그룹) T(수정 시각) P(파일 capability, root 권한을 나눈 단위)이다. 점(.)은 일치, ?는 검사 불가다.</p>
   </details>
 </section>
 
@@ -671,7 +671,7 @@ S.5....T.    /usr/bin/ps
     <li>두 번째와 세 번째 필드의 <code>-</code>는 요청이 실패했음을 뜻한다.</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
-    <p><span class="ans-key">정답 ④</span> 두 번째(%l)는 identd 사용자 이름, 세 번째(%u)는 HTTP(HyperText Transfer Protocol) 인증 사용자로, 값이 없어서 <code>-</code>일 뿐이다.</p>
+    <p><span class="ans-key">정답 ④</span> 두 번째(%l)는 identd 사용자 이름, 세 번째(%u)는 HTTP 인증 사용자로, 값이 없어서 <code>-</code>일 뿐이다.</p>
     <ul>
       <li>① 옳다. %2F는 슬래시(/)다. 웹 루트 밖의 시스템 파일을 읽으려는 시도다.</li>
       <li>② 옳다. 정상 페이지가 아닌 passwd 파일 크기 정도의 응답이 200으로 나갔다. 응답 내용을 확인하고 소스의 파일 경로 처리를 점검한다.</li>
@@ -805,7 +805,7 @@ Dec  8 02:24:10 web02 sudo[6301]:   deploy : TTY=pts/1 ; PWD=/home/deploy ; USER
   <details class="ans"><summary>정답과 해설</summary>
     <p><span class="ans-key">모범답안</span></p>
     <ul>
-      <li>(1) SSH 무차별 대입(brute force) 공격, 또는 사전(dictionary) 대입 공격. 같은 IP에서 짧은 시간에 여러 계정(없는 계정 포함)으로 비밀번호 인증을 반복했다.</li>
+      <li>(1) SSH 무차별 대입 공격(Brute-force Attack), 또는 사전(dictionary) 대입 공격. 같은 IP에서 짧은 시간에 여러 계정(없는 계정 포함)으로 비밀번호 인증을 반복했다.</li>
       <li>(2) 성공. 같은 출발지 198.51.100.77에서 02:21:47에 deploy 계정이 <code>Accepted password</code>로 인증되고 세션이 열렸다(session opened).</li>
       <li>(3) deploy 계정에 sudo 권한이 있어 <code>sudo /bin/bash</code>로 root 셸을 실행했다(USER=root, COMMAND=/bin/bash).</li>
       <li>(4) 다음 가운데 두 가지: sshd에서 비밀번호 인증을 끄고 공개키만 허용(<code>PasswordAuthentication no</code>), root 원격 로그인 금지, 일정 횟수 실패 시 계정 잠금(Account Lockout, pam_faillock 등)이나 fail2ban으로 출발지 자동 차단, SSH 접속 허용 IP 제한, deploy 계정의 sudo 권한을 필요한 명령으로 최소화, 노출된 deploy 비밀번호 즉시 변경과 강한 비밀번호 정책.</li>
@@ -896,7 +896,7 @@ Dec  8 02:24:10 web02 sudo[6301]:   deploy : TTY=pts/1 ; PWD=/home/deploy ; USER
       <li>(1) (가) UNION 기반 SQL 인젝션(UNION-based SQL Injection): 디코딩하면 <code>no=3 UNION SELECT id,pw FROM members--</code>로, 회원 테이블의 계정·비밀번호를 결과에 덧붙여 빼내려 했다. 200과 큰 응답 크기는 성공 가능성을 시사한다. (다) 웹셸 실행(원격 명령 실행): 게시판 데이터 디렉터리의 x.php에 c 인자로 <code>cat /etc/passwd</code>를 넘겼고 200으로 응답했다. (나)에서 올린 웹셸로 보인다.</li>
       <li>(2) 기본 접근 로그(Access Log) 형식은 요청 줄(메서드·URI·프로토콜)만 남기고 POST 요청의 본문(body)은 기록하지 않기 때문이다. 올라간 파일 자체나 WAF(Web Application Firewall)·애플리케이션 로그로 확인한다.</li>
       <li>(3) <code>awk '$9 == 404 {print $1}' access_log | sort | uniq -c | sort -nr</code></li>
-      <li>채점 포인트: (1) 유형당 2점(근거 언급 시 만점). (2) "POST 본문 미기록" 2점. (3) 필드 번호($9, $1) 2점, sort를 uniq 앞에 둔 것 1점, 내림차순 정렬 1점. <code>grep " 404 "</code>로 거른 뒤 <code>awk '{print $1}'</code>를 쓴 답도 인정.</li>
+      <li>채점 포인트: (1) 유형당 2점(근거 언급 시 만점). (2) "POST 본문 미기록" 2점. (3) 필드 번호($9, $1) 2점, sort를 uniq 앞에 둔 것 1점, 내림차순 정렬 1점. <code>grep " 404 "</code>로 거른 뒤 <code>awk '{print $1}'</code>를 쓴 답도 인정. 다만 이 방법은 응답 크기 칸이 404바이트인 줄도 걸러 낼 수 있으므로 <code>$9</code> 비교가 더 정확하다.</li>
     </ul>
     <p>관련 개념: Combined 형식을 공백으로 나누면 1번째가 IP, 4~5번째가 시각, 6~8번째가 요청 줄, 9번째가 상태 코드, 10번째가 응답 바이트다. uniq는 붙어 있는 같은 줄만 합치므로 반드시 sort를 먼저 한다. 대응은 입력값을 바인딩(Binding)하는 쿼리(Prepared Statement), 업로드 디렉터리의 실행 권한 제거와 확장자 검증이다(SECTION 23·24).</p>
   </details>

@@ -33,8 +33,10 @@
 <!-- ====================================================== 1 -->
 <h2 id="s1">1. 로그 관리의 목적과 생명주기</h2>
 
+<p><strong>로그(Log)</strong>는 시스템·응용이 사건을 발생 시각과 함께 남긴 기록이다. <strong>감사 추적(Audit Trail)</strong>은 그 기록들을 사용자·사건 단위로 시간순으로 이어, 일어난 일의 순서를 재구성하고 검토할 수 있게 한 보안 관련 기록이다. 로그가 낱장의 일지라면 감사 추적은 그 일지를 사람과 사건별로 엮어 놓은 조사 기록이다.</p>
+
 <div class="motive"><strong>왜 로그를 남기나</strong>
-접근통제(Access Control)는 "들어오기 전"을 막는다. 그러나 정당한 사용자가 권한을 넘어서거나, 통제를 뚫고 누군가 들어왔을 때 그것을 알아내려면 "들어온 뒤"의 기록이 있어야 한다. 접근통제의 네 번째 단계인 <strong>책임추적성(accountability)</strong>은 이 기록, 곧 로그(log)와 감사 추적(audit trail) 위에 선다. 로그가 없으면 침입 여부도, 피해 범위도, 범인도 알 수 없다. 다만 로그는 남기기만 하면 끝이 아니다. 디스크를 채우고, 침입자가 지우고, 시각이 서로 맞지 않으면 쓸모가 없다. 이 장의 나머지 내용(순환, 원격 저장, 무결성[Integrity] 점검)은 모두 "믿을 수 있는 로그"를 만들기 위한 장치다.
+접근통제(Access Control)는 "들어오기 전"을 막는다. 그러나 정당한 사용자가 권한을 넘어서거나, 통제를 뚫고 누군가 들어왔을 때 그것을 알아내려면 "들어온 뒤"의 기록이 있어야 한다. 접근통제의 네 번째 단계인 <strong>책임추적성(accountability)</strong>은 이 기록, 곧 로그와 감사 추적 위에 선다. 로그가 없으면 침입 여부도, 피해 범위도, 범인도 알 수 없다. 다만 로그는 남기기만 하면 끝이 아니다. 디스크를 채우고, 침입자가 지우고, 시각이 서로 맞지 않으면 쓸모가 없다. 이 장의 나머지 내용(순환, 원격 저장, 무결성[Integrity] 점검)은 모두 "믿을 수 있는 로그"를 만들기 위한 장치다.
 </div>
 
 <figure class="fig">
@@ -62,7 +64,7 @@
 <tr><th>책임추적성</th><td>누가, 언제, 어디서, 무엇을 했는지 사용자 단위로 묶어 준다.</td><td>sudo 사용 기록(secure), 로그인 이력(wtmp)</td></tr>
 <tr><th>침해 탐지</th><td>비정상 패턴(대량 실패, 낯선 IP, 새벽 로그인)을 찾아낸다.</td><td>btmp·secure의 대입 공격 흔적</td></tr>
 <tr><th>사고 조사</th><td>침입 경로, 시각, 피해 범위를 재구성하는 증거가 된다.</td><td>여러 로그를 시간순으로 엮는 상관 분석</td></tr>
-<tr><th>규정 준수</th><td>법령·인증 기준이 요구하는 접속 기록 보관 의무를 이행한다.</td><td>보존 기간에 맞춘 logrotate·백업</td></tr>
+<tr><th>규정 준수</th><td>법령·인증 기준이 요구하는 접속 기록 보관 의무를 이행한다. 개인정보처리시스템의 접속기록(Access Record) 보관·점검 의무는 「개인정보의 안전성 확보조치 기준」이 정하며, 기간은 SECTION 30에서 다룬다.</td><td>보존 기간에 맞춘 logrotate·백업</td></tr>
 <tr><th>장애 분석</th><td>보안이 아니어도 서비스 장애의 원인을 찾는다.</td><td>커널·데몬 오류(messages)</td></tr>
 </tbody>
 </table>
@@ -357,7 +359,7 @@ user1            pts/0    192.168.10.25    Mon Dec  7 09:12:03 +0900 2026</code>
 <h3>pacct: 프로세스 계정 관리</h3>
 
 <div class="motive"><strong>왜 필요한가</strong>
-wtmp는 "누가 들어왔나"는 알려 주지만 "들어와서 무엇을 했나"는 모른다. 셸 히스토리(<code>~/.bash_history</code>)는 사용자가 지우거나 끌 수 있다. 프로세스 계정 관리(process accounting)는 커널이 <strong>프로세스가 끝날 때마다</strong> 한 건씩 기록하므로 사용자가 끌 수 없다. 원래는 CPU 사용량에 따라 요금을 매기려던(accounting) 기능이 보안 감사에 쓰이게 된 것이다. 남는 한계: 명령 이름만 남고 <strong>인자(argument)는 남지 않는다</strong>. 어떤 파일을 지웠는지까지 알려면 auditd 같은 감사 도구가 필요하다.
+wtmp는 "누가 들어왔나"는 알려 주지만 "들어와서 무엇을 했나"는 모른다. 셸 히스토리(<code>~/.bash_history</code>)는 사용자가 지우거나 끌 수 있다. 프로세스 계정 관리(process accounting)는 커널이 <strong>프로세스가 끝날 때마다</strong> 한 건씩 기록하므로 <strong>일반 사용자는</strong> 끌 수 없다. root는 <code>accton off</code>로 끄거나 pacct 파일을 지울 수 있지만, 끄는 행위 자체가 기록의 공백으로 드러나고 원격 로그·감사의 대상이 된다. 원래는 CPU 사용량에 따라 요금을 매기려던(accounting) 기능이 보안 감사에 쓰이게 된 것이다. 남는 한계: 명령 이름만 남고 <strong>인자(argument)는 남지 않는다</strong>. 어떤 파일을 지웠는지까지 알려면 auditd 같은 감사 도구가 필요하다.
 </div>
 
 <figure class="fig">
@@ -370,10 +372,10 @@ wtmp는 "누가 들어왔나"는 알려 주지만 "들어와서 무엇을 했나
 <path d="M360 58 L388 58" class="ln" marker-end="url(#a17-8)"/>
 <path d="M520 58 L548 58" class="ln" marker-end="url(#a17-8)"/>
 <rect x="10" y="110" width="700" height="36" rx="6" class="bx-plain"/><text x="360" y="133" class="t-c">한 레코드: 명령 이름 · 플래그 · 사용자 · 단말 · CPU 시간 · 시작 시각 (인자는 없음)</text>
-<text x="360" y="176" class="t-c t-s">플래그　S: 슈퍼유저 권한으로 실행　F: fork 후 exec 없이 종료　D: 코어 덤프 생성　X: SIGTERM으로 종료</text>
+<text x="360" y="176" class="t-c t-s">플래그　S: 슈퍼유저 권한을 사용함　F: fork 후 exec 없이 종료　D: 코어 덤프 생성　X: 신호(signal)로 종료</text>
 <text x="360" y="198" class="t-c t-s">경로는 배포판마다 다르다(RHEL /var/account/pacct, 데비안 /var/log/account/pacct, 솔라리스 /var/adm/pacct)</text>
 </svg>
-<figcaption><b>그림 17-8</b> 프로세스 계정 관리. 켜 두면 사용자가 지울 수 없는 명령 실행 기록이 남는다.</figcaption>
+<figcaption><b>그림 17-8</b> 프로세스 계정 관리. 켜 두면 일반 사용자가 지우거나 끌 수 없는 명령 실행 기록이 남는다(root는 끌 수 있다).</figcaption>
 </figure>
 
 <pre><code># accton /var/account/pacct          ← 기록 시작 (psacct/acct 패키지, 서비스로 켜기도 한다)
@@ -385,6 +387,7 @@ rm                S     root     pts/2      0.00 secs Mon Dec  7 03:57</code></p
 
 <ul>
 <li>열 순서: 명령 이름, 플래그, 사용자, 단말, CPU 시간, 시작 시각.</li>
+<li>S 플래그는 "root가 실행했다"가 아니라 "실행 중 슈퍼유저 권한을 실제로 사용했다"는 뜻이다. 그래서 같은 root가 실행한 tar에는 S가 없고 wget·rm에는 있다.</li>
 <li>03:20 무렵 root가 pts/2에서 wget으로 무언가를 내려받고 tar로 풀었다. 앞의 last 결과(03:16 외부 IP root 접속)와 시각이 이어진다.</li>
 <li>03:57의 rm은 로그아웃(03:58) 직전이다. 무엇을 지웠는지는 pacct에 없다. 인자가 남지 않기 때문이다.</li>
 </ul>
@@ -393,9 +396,15 @@ rm                S     root     pts/2      0.00 secs Mon Dec  7 03:57</code></p
 <ul>
 <li><strong>lastcomm은 pacct</strong>를 읽는다. wtmp가 아니다. "lastcomm으로 사용자의 로그인 시간을 확인한다"는 틀린 보기다.</li>
 <li>pacct는 <strong>명령 이름만</strong> 남긴다. "실행한 명령과 인자를 모두 기록한다"는 틀린 설명이다.</li>
+<li>플래그 X는 <strong>신호로 종료</strong>된 프로세스다. acct(5) 설명서의 AXSIG에 해당한다. 교재에 따라 "SIGTERM으로 종료"로 적기도 하지만 SIGTERM에 한정되지 않는다. S는 root 실행이 아니라 슈퍼유저 권한 <strong>사용</strong>이다.</li>
 <li><code>lastb</code>와 <code>last -f /var/log/btmp</code>는 같은 결과를 낸다.</li>
 <li>lastlog는 <strong>이력이 아니라 마지막 1건</strong>이다. 과거 로그인 전체는 last(wtmp)로 본다.</li>
 </ul>
+</div>
+
+<div class="deep"><strong>심화 — 고정 길이 레코드의 대가: Y2038과 wtmpdb·lastlog2</strong>
+<p>utmp 레코드의 시각 칸(<code>ut_tv</code>)은 64비트 리눅스에서도 옛 32비트 프로그램과 파일을 호환하려고 초 단위 값을 32비트 부호 있는 정수로 담는다. 32비트 초 카운터는 2038-01-19에 넘쳐 음수가 되는데, 이를 2038년 문제(Y2038)라 한다. wtmp·btmp·lastlog는 고정 길이 레코드를 그대로 이어 쓰는 파일이라 칸 크기만 슬쩍 늘릴 수 없다. 레코드 크기가 바뀌면 기존 파일과 그것을 읽는 모든 프로그램이 깨진다.</p>
+<p>그래서 최근 배포판은 형식을 통째로 바꾸고 있다. 데비안 13(trixie)은 util-linux에서 last·lastb를, login 패키지에서 lastlog를 뺐다. 대신 SQLite 데이터베이스에 기록하는 wtmpdb(<code>wtmpdb last</code>)와 lastlog2를 쓰고, 로그인 실패 이력은 <code>lslogins --failed</code>로 본다. 실무에서 "lastlog 명령이 없다"는 상황을 만나면 이 때문이다. 시험은 전통 파일(utmp·wtmp·btmp·lastlog)과 명령을 기준으로 묻는다. 이 사례는 "제자리 갱신이 빠른 고정 길이 레코드"라는 설계 선택(이 절 첫머리)이 수십 년 뒤 어떤 비용을 남기는지 보여 준다.</p>
 </div>
 
 <!-- ====================================================== 4 -->
@@ -474,7 +483,7 @@ Dec  7 09:25:10 web01 useradd[2555]: new user: name=backup2, UID=0, GID=0, home=
 <rect x="247" y="190" width="225" height="54" rx="6" class="bx-note"/><text x="359" y="213" class="t-c">btmp</text><text x="359" y="233" class="t-c t-s">실패 레코드 312건 → lastb</text>
 <rect x="485" y="190" width="225" height="54" rx="6" class="bx-note"/><text x="597" y="213" class="t-c">wtmp · lastlog</text><text x="597" y="233" class="t-c t-s">root 로그인 → last · lastlog</text>
 </svg>
-<figcaption><b>그림 17-10</b> 무차별 대입 공격의 흔적. 같은 출발지의 실패가 몰린 뒤 성공 한 건이 나오면 침입 성공 신호다. 세 로그가 같은 사건을 서로 다른 각도로 남긴다.</figcaption>
+<figcaption><b>그림 17-10</b> 무차별 대입 공격(Brute-force Attack)의 흔적. 같은 출발지의 실패가 몰린 뒤 성공 한 건이 나오면 침입 성공 신호다. 세 로그가 같은 사건을 서로 다른 각도로 남긴다.</figcaption>
 </figure>
 
 <div class="tip"><strong>대응</strong>
@@ -493,8 +502,8 @@ Dec  7 04:00:01 web01 CROND[3310]: (root) CMD (/tmp/.x/update.sh &gt;/dev/null 2
 
 <ul>
 <li>1행(messages): 네트워크 카드가 <strong>무차별 모드(promiscuous mode)</strong>로 바뀌었다. 자기에게 오지 않은 패킷(Packet)까지 받는 상태로, 스니퍼(Sniffer)가 설치되었을 가능성이 있다. <code>ip link</code>의 PROMISC 표시로도 확인한다.</li>
-<li>2행(messages): 배포판에 포함되지 않은 커널 모듈이 적재되었다(taint). 커널 모듈형 루트킷(Rootkit, LKM[Loadable Kernel Module] 루트킷)을 의심할 수 있다. 모듈 이름은 예시다.</li>
-<li>3행(cron): root 권한으로 <code>/tmp/.x/</code>라는 숨김 디렉터리의 스크립트가 매시 실행된다. 정상 관리 작업은 /tmp에 두지 않는다. 지속성(persistence) 확보용 예약 작업을 의심한다.</li>
+<li>2행(messages): 커널 소스 트리 밖에서 빌드된(out-of-tree) 모듈이 적재되어 커널이 taint 상태가 되었다. 가상화 게스트 도구나 GPU 드라이버 같은 정상 서드파티 드라이버도 이 메시지를 내므로, 이 줄만으로 악성이라 단정하지 않는다. 모듈 이름, 서명 검증 실패 메시지(<code>module verification failed</code>), 설치 이력을 함께 확인해 커널 모듈형 루트킷(Rootkit, LKM[Loadable Kernel Module] 루트킷) 여부를 가린다. 이 예에서는 처음 보는 이름의 모듈이 침입 직후(03:16 접속) 적재되었다는 점이 의심의 근거다. 모듈 이름은 예시다.</li>
+<li>3행(cron): root 권한으로 <code>/tmp/.x/</code>라는 숨김 디렉터리의 스크립트가 04:00에 실행되었다. 이 한 줄로는 실행 주기를 알 수 없으므로 <code>crontab -l -u root</code>와 <code>/etc/cron.d</code> 등에서 예약 내용을 확인한다. 정상 관리 작업은 /tmp에 두지 않는다. 지속성(persistence) 확보용 예약 작업을 의심한다.</li>
 </ul>
 
 <h3>xferlog: FTP 전송 로그</h3>
@@ -540,11 +549,16 @@ Mon Dec  7 02:43:55 2026 37 192.0.2.66 104857600 /var/ftp/pub/data/customer.zip 
 </ul>
 </div>
 
+<div class="deep"><strong>심화 — auditd 규칙의 정확한 의미</strong>
+<p>파일 감시 규칙 <code>-w /etc/passwd -p wa</code>는 편의 문법이다. 커널 안에서는 "시스템 호출이 끝날 때(exit), 대상 경로가 /etc/passwd이고 쓰기(w)나 속성 변경(a) 권한을 쓰는 호출이면 기록하라"는 시스템 호출 규칙(<code>-a always,exit -F path=/etc/passwd -F perm=wa</code>)으로 바뀐다. 그래서 auditd는 "파일이 바뀌었다"가 아니라 "어떤 프로세스가 어떤 시스템 호출로 그 파일을 건드렸다"를 남긴다. execve 시스템 호출을 감사하는 규칙을 걸면 실행된 명령의 인자(argv)까지 남는다. 명령 이름만 남기는 pacct와 다른 점이다.</p>
+<p>root는 <code>auditctl -e 0</code>이나 서비스 정지로 감사를 끌 수 있다. 이를 막는 것이 <code>auditctl -e 2</code>(불변 모드)다. 이 상태에서는 root도 재부팅 전까지 규칙을 바꾸거나 감사를 끌 수 없다. 재부팅 자체는 wtmp·원격 로그에 남으므로, 침입자가 감사를 끄려면 흔적을 남기는 행동을 해야 한다. 보통 규칙 파일의 맨 끝 줄에 둔다.</p>
+</div>
+
 <!-- ====================================================== 5 -->
 <h2 id="s5">5. syslog와 rsyslog 설정</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-초기에는 프로그램마다 자기 로그 파일을 제멋대로 만들었다. 파일 위치도 형식도 제각각이라 관리자가 일일이 찾아다녀야 했고, 한곳에 모으거나 다른 서버로 보낼 방법도 없었다. 1980년대 BSD의 sendmail과 함께 나온 <strong>syslog</strong>는 이를 "프로그램은 메시지를 syslog 데몬에 던지기만 하고, 어디에 쓸지는 데몬의 설정 파일 한 곳에서 정한다"로 바꿨다. 메시지마다 <strong>발생원(Facility)</strong>과 <strong>심각도(Severity. syslog.conf에서는 priority 또는 level이라 부른다)</strong> 꼬리표를 붙여, 규칙 한 줄로 분류한다. 남은 문제: 원래 syslog는 UDP(User Datagram Protocol)로 보내 손실·위조에 약했고 형식이 느슨했다. 이를 보완한 것이 TCP(Transmission Control Protocol)·TLS(Transport Layer Security)·필터를 지원하는 <strong>rsyslog</strong>와 <strong>syslog-ng</strong>이며, 전송 형식은 RFC 3164(BSD syslog)에서 RFC 5424(syslog 프로토콜)로 표준화되었다.
+초기에는 프로그램마다 자기 로그 파일을 제멋대로 만들었다. 파일 위치도 형식도 제각각이라 관리자가 일일이 찾아다녀야 했고, 한곳에 모으거나 다른 서버로 보낼 방법도 없었다. 1980년대 BSD의 sendmail과 함께 나온 <strong>syslog</strong>는 이를 "프로그램은 메시지를 syslog 데몬에 던지기만 하고, 어디에 쓸지는 데몬의 설정 파일 한 곳에서 정한다"로 바꿨다. 메시지마다 <strong>발생원(Facility)</strong>과 <strong>심각도(Severity, syslog.conf에서는 priority 또는 level이라 부른다)</strong> 꼬리표를 붙여, 규칙 한 줄로 분류한다. 남은 문제: 원래 syslog는 UDP(User Datagram Protocol)로 보내 손실·위조에 약했고 형식이 느슨했다. 이를 보완한 것이 TCP(Transmission Control Protocol)·TLS(Transport Layer Security)·필터를 지원하는 <strong>rsyslog</strong>와 <strong>syslog-ng</strong>이며, 전송 형식은 RFC 3164(BSD syslog)에서 RFC 5424(syslog 프로토콜)로 표준화되었다.
 </div>
 
 <figure class="fig">
@@ -727,7 +741,7 @@ local7.*                                                /var/log/boot.log</code>
 <rect x="380" y="100" width="100" height="30" rx="4" class="bx"/><text x="430" y="120" class="t-c t-b">R2</text>
 <rect x="490" y="100" width="100" height="30" rx="4" class="bx"/><text x="540" y="120" class="t-c t-b">R3</text>
 <rect x="600" y="100" width="100" height="30" rx="4" class="bx"/><text x="650" y="120" class="t-c t-b">R4</text>
-<rect x="10" y="140" width="250" height="40" rx="4" class="bx-plain"/><text x="20" y="158">sshd 로그인 실패</text><text x="20" y="174" class="t-s t-m">authpriv.notice</text>
+<rect x="10" y="140" width="250" height="40" rx="4" class="bx-plain"/><text x="20" y="158">sshd 로그인 실패</text><text x="20" y="174" class="t-s t-m">authpriv.info</text>
 <rect x="270" y="140" width="100" height="40" rx="4" class="bx"/><text x="320" y="164" class="t-c t-sb">none으로 제외</text>
 <rect x="380" y="140" width="100" height="40" rx="4" class="bx-proc"/><text x="430" y="164" class="t-c t-b">기록</text>
 <text x="540" y="164" class="t-c t-s">—</text><text x="650" y="164" class="t-c t-s">—</text>
@@ -775,7 +789,7 @@ Dec  7 02:00:03 web01 backup: nightly backup failed: /dev/sdb1 not mounted</code
 <thead><tr><th>구현</th><th>설정 파일</th><th>특징</th></tr></thead>
 <tbody>
 <tr><th>syslogd (sysklogd)</th><td><code>/etc/syslog.conf</code></td><td>전통 구현. UDP 전송만. 원격 수신은 <code>-r</code> 옵션으로 켠다.</td></tr>
-<tr><th>rsyslog</th><td><code>/etc/rsyslog.conf</code></td><td>현재 대부분 배포판 기본. 전통 문법 호환, TCP(@@)·TLS·속성 필터·DB 출력, 큐로 손실 방지.</td></tr>
+<tr><th>rsyslog</th><td><code>/etc/rsyslog.conf</code></td><td>현재 대부분 배포판 기본. 전통 문법 호환, TCP(@@)·TLS·속성 필터·DB 출력, 디스크 큐와 RELP로 손실을 줄임.</td></tr>
 <tr><th>syslog-ng</th><td><code>/etc/syslog-ng/syslog-ng.conf</code></td><td>source·filter·destination을 블록으로 정의하는 별도 문법. TCP·TLS 지원.</td></tr>
 <tr><th>systemd-journald</th><td><code>/etc/systemd/journald.conf</code></td><td>바이너리 저널, journalctl로 조회. 보통 rsyslog와 함께 쓴다.</td></tr>
 </tbody>
@@ -848,7 +862,7 @@ Dec  7 02:00:03 web01 backup: nightly backup failed: /dev/sdb1 not mounted</code
 <text x="360" y="248" class="t-c t-s">연결·재전송 · 순서 보장</text><text x="360" y="268" class="t-c t-s">평문(도청 가능)</text>
 <text x="600" y="248" class="t-c t-s">기밀성 · 무결성 · 서버 인증</text><text x="600" y="268" class="t-c t-s">RFC 5425</text>
 </svg>
-<figcaption><b>그림 17-18</b> syslog 전송 방식 세 가지(단순화). 신뢰성은 TCP가, 기밀성(Confidentiality)·무결성은 TLS가 더한다.</figcaption>
+<figcaption><b>그림 17-18</b> syslog 전송 방식 세 가지(단순화). 신뢰성은 TCP가 더하지만 완전하지는 않다(연결이 끊기면 송신 버퍼의 메시지를 잃을 수 있어 rsyslog는 RELP를 따로 둔다). 기밀성(Confidentiality)·무결성은 TLS가 더한다.</figcaption>
 </figure>
 
 <h3>설정 (실기 핵심)</h3>
@@ -864,7 +878,7 @@ $ModLoad imtcp
 $InputTCPServerRun 514
 $AllowedSender TCP, 192.168.0.0/24
 $template RemoteLogs,"/var/log/remote/%HOSTNAME%/%PROGRAMNAME%.log"
-*.*                    ?RemoteLogs
+if $fromhost-ip != '127.0.0.1' then ?RemoteLogs
 &amp; stop</code></pre>
 
 <table>
@@ -875,8 +889,9 @@ $template RemoteLogs,"/var/log/remote/%HOSTNAME%/%PROGRAMNAME%.log"
 <tr><td>서버 1~2</td><td>UDP 입력 모듈을 올리고 514에서 받는다. 새 문법으로는 <code>module(load="imudp")</code>, <code>input(type="imudp" port="514")</code>.</td></tr>
 <tr><td>서버 3~4</td><td>TCP 입력 모듈을 올리고 514에서 받는다.</td></tr>
 <tr><td>서버 5</td><td>TCP로는 192.168.0.0/24에서 오는 것만 받는다. 아무나 가짜 로그를 밀어 넣지 못하게 한다.</td></tr>
-<tr><td>서버 6~7</td><td>보낸 호스트 이름·프로그램 이름으로 디렉터리와 파일을 나눠 저장한다(동적 파일 이름, 앞에 <code>?</code>).</td></tr>
-<tr><td>서버 8</td><td><code>&amp;</code>는 "바로 앞 선택자와 같은 조건"이다. 원격 메시지를 저장한 뒤 stop으로 멈춰, 서버 자신의 messages에 섞이지 않게 한다.</td></tr>
+<tr><td>서버 6</td><td>보낸 호스트 이름·프로그램 이름으로 디렉터리와 파일 이름을 만드는 템플릿을 정의한다.</td></tr>
+<tr><td>서버 7</td><td>보낸 쪽 IP(<code>$fromhost-ip</code>)가 자기 자신(127.0.0.1)이 <strong>아닌</strong> 메시지, 곧 원격에서 온 메시지만 템플릿이 만든 파일에 저장한다(동적 파일 이름, 앞에 <code>?</code>). 서버 자신의 로컬 메시지는 보낸 쪽이 127.0.0.1로 잡히므로 걸리지 않는다.</td></tr>
+<tr><td>서버 8</td><td><code>&amp;</code>는 "바로 앞 선택자(필터)와 같은 조건"이다. 원격 메시지를 저장한 뒤 stop으로 처리를 멈춰, 뒤따르는 기본 규칙에 걸려 서버 자신의 messages에 섞이지 않게 한다. 그래서 이 두 줄은 기본 규칙보다 앞에 둔다. 7행을 <code>*.* ?RemoteLogs</code>로 쓰면 서버 자신의 메시지까지 원격 파일로 가고 stop 때문에 messages에는 남지 않는다.</td></tr>
 </tbody>
 </table>
 
@@ -897,6 +912,11 @@ $template RemoteLogs,"/var/log/remote/%HOSTNAME%/%PROGRAMNAME%.log"
 <li>원격 로그 서버의 목적은 "로그 손실 방지"보다 "<strong>침입자에 의한 삭제·변조로부터 증거 보존</strong>"이 핵심이다.</li>
 <li>UDP syslog는 전송 확인도, 암호화(Encryption)도, 출발지 인증도 없다. "UDP라서 순서와 전달이 보장된다"는 틀린 보기다.</li>
 </ul>
+</div>
+
+<div class="deep"><strong>심화 — syslog 전송의 신뢰성 단계: UDP → TCP → RELP → TLS</strong>
+<p>UDP syslog는 보내고 끝이다. 받았는지 아무도 모른다. TCP로 옮기면 전송 계층의 확인 응답과 재전송이 생기지만, 그 확인 응답은 "상대 커널이 바이트를 받았다"는 뜻일 뿐 "로그 서버 프로그램이 메시지를 처리해 저장했다"는 뜻이 아니다. 연결이 갑자기 끊기면 송신 측은 이미 보낸 것으로 처리한 버퍼 안의 메시지 몇 건을 잃을 수 있고, 어느 것을 잃었는지도 모른다. RELP(Reliable Event Logging Protocol)는 rsyslog가 만든 전송 규약으로, 메시지마다 번호를 붙이고 <strong>애플리케이션 수준의 확인 응답</strong>을 받아야 전송을 끝낸 것으로 친다. 끊기면 확인받지 못한 메시지를 다시 보낸다.</p>
+<p>TLS 전송은 이와 다른 축이다. 기밀성과 무결성을 더하지만, 클라이언트가 서버 인증서만 확인하는 설정이면 아무 호스트나 서버에 접속해 가짜 로그를 밀어 넣을 수 있다. 출발지 위조까지 막으려면 서버도 클라이언트 인증서를 확인하는 <strong>상호 인증(Mutual Authentication)</strong>을 설정한다. 정리하면 손실은 RELP(또는 디스크 큐)가, 도청·변조는 TLS가, 위조된 출발지는 상호 인증이 맡는다.</p>
 </div>
 
 <!-- ====================================================== 7 -->
@@ -1029,32 +1049,34 @@ include /etc/logrotate.d
 <h2 id="s8">8. 로그 보호와 변조 탐지</h2>
 
 <div class="motive"><strong>왜 따로 다루나</strong>
-공격자는 흔적을 지우는 단계를 공격 절차의 마지막에 반드시 넣는다. 텍스트 로그는 편집기로 줄만 지우면 되고, 바이너리 로그도 구조를 아는 도구(로그 와이퍼, zap 류)가 특정 사용자의 레코드만 골라 지운다. 로그를 "남기는" 것만큼 "지키는" 장치가 필요하다. 접근 권한, 덧붙이기 전용 속성, 원격 사본, 무결성 점검을 겹쳐 쓴다.
+공격자는 흔적을 지우는 단계를 공격 절차의 마지막에 넣는 경우가 많다. 텍스트 로그는 편집기로 줄만 지우면 되고, 바이너리 로그도 구조를 아는 도구(로그 와이퍼, zap 류)가 특정 사용자의 레코드만 골라 지운다. 로그를 "남기는" 것만큼 "지키는" 장치가 필요하다. 접근 권한, 덧붙이기 전용 속성, 원격 사본, 무결성 점검을 겹쳐 쓴다. 조사를 방해하려고 흔적을 지우거나 고치는 행위는 안티 포렌식(Anti-Forensics)의 한 형태다(SECTION 28).
 </div>
 
 <figure class="fig">
-<svg viewBox="0 0 720 300" role="img" aria-labelledby="f21t" xmlns="http://www.w3.org/2000/svg"><title id="f21t">바이너리 로그 레코드 삭제 공격 전후</title><defs><marker id="a17-21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
-<text x="135" y="20" class="t-c t-b">변조 전 wtmp</text>
-<rect x="10" y="34" width="250" height="28" rx="4" class="bx-plain"/><text x="22" y="53" class="t-m t-s">user1   pts/0  09:12</text>
-<rect x="10" y="68" width="250" height="28" rx="4" class="bx-cipher"/><text x="22" y="87" class="t-m t-s">root    pts/2  03:16  203.0.113.45</text>
-<rect x="10" y="102" width="250" height="28" rx="4" class="bx-plain"/><text x="22" y="121" class="t-m t-s">user2   pts/1  09:30</text>
-<rect x="10" y="136" width="250" height="28" rx="4" class="bx-plain"/><text x="22" y="155" class="t-m t-s">(로그아웃) pts/0  09:40</text>
-<rect x="290" y="75" width="140" height="60" rx="6" class="bx-cipher"/><text x="360" y="100" class="t-c t-b">로그 와이퍼</text><text x="360" y="120" class="t-c t-s">레코드 제거·0 채움</text>
-<path d="M260 105 L288 105" class="ln-bad" marker-end="url(#a17-21)"/>
-<path d="M430 105 L458 105" class="ln-bad" marker-end="url(#a17-21)"/>
+<svg viewBox="0 0 720 336" role="img" aria-labelledby="f21t" xmlns="http://www.w3.org/2000/svg"><title id="f21t">바이너리 로그 레코드 삭제 공격 전후</title><defs><marker id="a17-21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="135" y="20" class="t-c t-b">변조 전 wtmp (파일 순서 = 시간 순서)</text>
+<rect x="10" y="34" width="250" height="28" rx="4" class="bx-cipher"/><text x="22" y="53" class="t-m t-s">root    pts/2  03:16  203.0.113.45</text>
+<rect x="10" y="68" width="250" height="28" rx="4" class="bx-cipher"/><text x="22" y="87" class="t-m t-s">(로그아웃) pts/2  03:58</text>
+<rect x="10" y="102" width="250" height="28" rx="4" class="bx-plain"/><text x="22" y="121" class="t-m t-s">user1   pts/0  09:12</text>
+<rect x="10" y="136" width="250" height="28" rx="4" class="bx-plain"/><text x="22" y="155" class="t-m t-s">user2   pts/1  09:30</text>
+<rect x="10" y="170" width="250" height="28" rx="4" class="bx-plain"/><text x="22" y="189" class="t-m t-s">(로그아웃) pts/0  09:40</text>
+<rect x="290" y="86" width="140" height="60" rx="6" class="bx-cipher"/><text x="360" y="111" class="t-c t-b">로그 와이퍼</text><text x="360" y="131" class="t-c t-s">레코드 제거·0 채움</text>
+<path d="M260 116 L288 116" class="ln-bad" marker-end="url(#a17-21)"/>
+<path d="M430 116 L458 116" class="ln-bad" marker-end="url(#a17-21)"/>
 <text x="585" y="20" class="t-c t-b">변조 후 wtmp</text>
-<rect x="460" y="34" width="250" height="28" rx="4" class="bx-plain"/><text x="472" y="53" class="t-m t-s">user1   pts/0  09:12</text>
+<rect x="460" y="34" width="250" height="28" rx="4" class="bx"/><text x="585" y="53" class="t-c t-s">[0으로 채운 빈 레코드]</text>
 <rect x="460" y="68" width="250" height="28" rx="4" class="bx"/><text x="585" y="87" class="t-c t-s">[0으로 채운 빈 레코드]</text>
-<rect x="460" y="102" width="250" height="28" rx="4" class="bx-plain"/><text x="472" y="121" class="t-m t-s">user2   pts/1  09:30</text>
-<rect x="460" y="136" width="250" height="28" rx="4" class="bx-plain"/><text x="472" y="155" class="t-m t-s">(로그아웃) pts/0  09:40</text>
-<text x="585" y="180" class="t-c t-sb">last 출력에서 root 접속이 사라진다</text>
-<rect x="10" y="196" width="700" height="94" rx="6" class="bx-proc"/>
-<text x="24" y="218" class="t-b">탐지 단서</text>
-<text x="24" y="240" class="t-s">· 원격 로그 서버의 secure 사본에는 03:16 root 로그인이 남아 있다 → 로컬 wtmp와 대조하면 빈 구간이 드러난다</text>
-<text x="24" y="260" class="t-s">· utmpdump로 풀어 보면 0으로 채운 레코드, 시간이 거꾸로 가는 레코드가 보인다</text>
-<text x="24" y="280" class="t-s">· 로그 파일을 무결성 점검·해시 대상으로 등록해 두면 크기 감소나 내용 변경이 보고된다</text>
+<rect x="460" y="102" width="250" height="28" rx="4" class="bx-plain"/><text x="472" y="121" class="t-m t-s">user1   pts/0  09:12</text>
+<rect x="460" y="136" width="250" height="28" rx="4" class="bx-plain"/><text x="472" y="155" class="t-m t-s">user2   pts/1  09:30</text>
+<rect x="460" y="170" width="250" height="28" rx="4" class="bx-plain"/><text x="472" y="189" class="t-m t-s">(로그아웃) pts/0  09:40</text>
+<text x="585" y="218" class="t-c t-sb">last 출력에서 root 접속이 사라진다</text>
+<rect x="10" y="232" width="700" height="96" rx="6" class="bx-proc"/>
+<text x="24" y="254" class="t-b">탐지 단서</text>
+<text x="24" y="276" class="t-s">· 원격 로그 서버의 secure 사본에는 03:16 root 로그인이 남아 있다 → 로컬 wtmp와 대조하면 빈 구간이 드러난다</text>
+<text x="24" y="296" class="t-s">· utmpdump로 풀면 0으로 채운 레코드가, 시각을 고친 경우에는 시간이 거꾸로 가는 레코드가 보인다</text>
+<text x="24" y="316" class="t-s">· 로그 파일을 무결성 점검·해시 대상으로 등록해 두면 크기 감소나 내용 변경이 보고된다</text>
 </svg>
-<figcaption><b>그림 17-21</b> 바이너리 로그 변조의 전과 후. 한 로그만 고치면 다른 로그와 앞뒤가 맞지 않게 된다. 여러 출처를 대조하는 것이 가장 강한 탐지 수단이다.</figcaption>
+<figcaption><b>그림 17-21</b> 바이너리 로그 변조의 전과 후. wtmp는 레코드를 파일 끝에 덧붙이므로 03:16 root 접속이 09:12보다 앞에 있다. 와이퍼는 그 자리를 0으로 채우거나 레코드를 빼고 뒤를 당긴다. 한 로그만 고치면 다른 로그와 앞뒤가 맞지 않게 된다. 여러 출처를 대조하는 것이 가장 강한 탐지 수단이다.</figcaption>
 </figure>
 
 <table>
@@ -1063,9 +1085,9 @@ include /etc/logrotate.d
 <tr><td>텍스트 로그 편집·삭제</td><td><code>sed -i '/203.0.113.45/d' /var/log/secure</code>, <code>rm</code></td><td>원격 로그 서버, append-only 속성, 권한 0600</td></tr>
 <tr><td>바이너리 로그 레코드 삭제</td><td>로그 와이퍼로 wtmp·utmp·lastlog의 특정 레코드 제거</td><td>원격 로그와 대조, utmpdump로 이상 레코드 확인</td></tr>
 <tr><td>로그 데몬 정지</td><td><code>systemctl stop rsyslog</code>, 프로세스 kill</td><td>데몬 상태 감시, 원격 서버에서 "로그가 끊긴 호스트" 경보</td></tr>
-<tr><td>셸 히스토리 끄기</td><td><code>unset HISTFILE</code>, <code>ln -sf /dev/null ~/.bash_history</code></td><td>pacct·auditd처럼 사용자가 끌 수 없는 기록 병행</td></tr>
+<tr><td>셸 히스토리 끄기</td><td><code>unset HISTFILE</code>, <code>ln -sf /dev/null ~/.bash_history</code></td><td>일반 사용자가 끌 수 없는 pacct·auditd 기록 병행, auditd는 <code>auditctl -e 2</code>로 재부팅 전까지 잠금</td></tr>
 <tr><td>로그 폭주로 덮기</td><td>쓰레기 로그를 대량으로 보내 순환으로 진짜 로그를 밀어냄</td><td>용량 감시, 원격 보관, 크기 기준 순환 경보</td></tr>
-<tr><td>시각 위조</td><td><code>touch</code>로 파일 수정 시각 되돌리기</td><td>해시 기반 무결성 점검(시각이 아니라 내용을 비교)</td></tr>
+<tr><td>시각 위조</td><td><code>touch</code>로 파일 수정 시각 되돌리기</td><td>해시 기반 무결성 점검(시각이 아니라 내용을 비교), ctime 대조</td></tr>
 </tbody>
 </table>
 
@@ -1094,11 +1116,18 @@ include /etc/logrotate.d
 </ul>
 </div>
 
+<div class="deep"><strong>심화 — 로그 무결성의 정확한 목표: 순방향 보안</strong>
+<p>root를 얻은 침입자는 그 서버의 모든 파일과 키를 손에 넣는다. 그러니 "침입 뒤에 쓰이는 로그"를 그 서버 안에서 지킬 방법은 없다. 현실적인 목표는 한 단계 약하다. <strong>침입 시점 이전에 쓰인 로그</strong>는 침입자가 고치면 반드시 들키게 하는 것이다. 이 성질을 순방향 보안(Forward Security)이라 한다. 구현은 로그를 해시 체인(Hash Chain)으로 묶고, 일정 구간마다 인증용 키를 일방향 함수(One-way Function)로 다음 키로 갱신하면서 이전 키는 지우는 방식이다. 침입자는 현재 키만 얻으므로 과거 구간의 인증값을 다시 계산할 수 없다. systemd-journald의 봉인 기능(Forward Secure Sealing, <code>journalctl --setup-keys</code>로 키를 만들고 <code>--verify</code>로 검증)과 syslog 메시지 서명 표준이 이 생각을 따른다.</p>
+<p>이 장의 다른 장치들은 이 성질을 각자 근사한다. append-only 속성은 과거 내용을 덮어쓰지 못하게 하지만 root가 속성을 풀 수 있어 약하다. 원격 로그 서버는 과거 로그를 침입자의 권한이 닿지 않는 곳으로 옮겨 같은 효과를 낸다. 무결성 점검은 고친 흔적을 사후에 드러낸다. 어느 것도 "이미 전송·봉인되기 전의 마지막 몇 건"은 지키지 못한다.</p>
+</div>
+
 <!-- ====================================================== 9 -->
 <h2 id="s9">9. 무결성 점검: Tripwire와 AIDE</h2>
 
+<p><strong>파일 무결성 점검(File Integrity Checking)</strong>은 신뢰할 수 있는 시점의 파일 속성·해시를 기준값으로 저장해 두고, 이후 상태를 그 기준과 비교해 변경을 탐지하는 통제다. 예방이 아니라 탐지다. 바뀌는 것을 막지는 못하고, 바뀐 것을 알려 준다.</p>
+
 <div class="motive"><strong>왜 등장했나</strong>
-루트킷은 침입 흔적을 숨기려고 <code>ls</code>, <code>ps</code>, <code>netstat</code> 같은 시스템 명령을 자기 것으로 바꿔치기한다. 바꾼 ls는 공격자의 파일을 보여 주지 않으므로, 관리자가 그 ls로 아무리 살펴도 이상이 없어 보인다. 수정 시각도 <code>touch</code>로 원래대로 되돌려 놓는다. 1992년 퍼듀 대학의 진 김(Gene Kim)과 유진 스패퍼드(Eugene Spafford)가 만든 <strong>Tripwire</strong>는 발상을 바꿨다. 깨끗할 때 중요한 파일의 속성과 <strong>암호학(Cryptology)적 해시</strong>를 기준 데이터베이스(Baseline Database)로 찍어 두고, 나중에 다시 계산해 비교한다. 시각은 속일 수 있어도 해시는 속일 수 없다. 남는 한계: 기준값을 찍을 때 이미 감염돼 있으면 소용이 없고, 기준 DB 자체를 고치면 무력해지며, 커널까지 장악한 루트킷은 점검 도구가 읽는 내용을 속일 수 있다. 그래서 DB를 서명하고 읽기 전용 매체에 두며, 의심되면 깨끗한 매체로 부팅해 점검한다.
+루트킷은 침입 흔적을 숨기려고 <code>ls</code>, <code>ps</code>, <code>netstat</code> 같은 시스템 명령을 자기 것으로 바꿔치기한다. 바꾼 ls는 공격자의 파일을 보여 주지 않으므로, 관리자가 그 ls로 아무리 살펴도 이상이 없어 보인다. 수정 시각도 <code>touch</code>로 원래대로 되돌려 놓는다. 1992년 퍼듀 대학의 진 김(Gene Kim)과 유진 스패퍼드(Eugene Spafford)가 만든 <strong>Tripwire</strong>는 발상을 바꿨다. 깨끗할 때 중요한 파일의 속성과 <strong>암호학(Cryptology)적 해시</strong>를 기준 데이터베이스(Baseline Database)로 찍어 두고, 나중에 다시 계산해 비교한다. 시각은 touch로 되돌릴 수 있지만, 내용이 바뀐 파일이 같은 해시값을 갖게 만드는 일은 암호학적 해시의 제2 역상 저항성(Second Preimage Resistance) 때문에 사실상 불가능하다. 남는 한계: 기준값을 찍을 때 이미 감염돼 있으면 소용이 없고, 기준 DB 자체를 고치면 무력해지며, 커널까지 장악한 루트킷은 점검 도구가 읽는 내용을 속일 수 있다. 그래서 DB를 서명하고 읽기 전용 매체에 두며, 의심되면 깨끗한 매체로 부팅해 점검한다.
 </div>
 
 <figure class="fig">
@@ -1129,7 +1158,7 @@ include /etc/logrotate.d
 
 <figure class="fig">
 <svg viewBox="0 0 720 310" role="img" aria-labelledby="f24t" xmlns="http://www.w3.org/2000/svg"><title id="f24t">기준값 비교 예</title><defs></defs>
-<text x="360" y="22" class="t-c t-b">/usr/bin/ls 점검 예 — 시각은 되돌릴 수 있어도 해시는 못 속인다</text>
+<text x="360" y="22" class="t-c t-b">/usr/bin/ls 점검 예 — 시각은 되돌려도 해시는 맞출 수 없다</text>
 <rect x="10" y="38" width="120" height="30" rx="4" class="bx"/><text x="70" y="58" class="t-c t-b">속성</text>
 <rect x="140" y="38" width="200" height="30" rx="4" class="bx"/><text x="240" y="58" class="t-c t-b">기준 DB (설치 직후)</text>
 <rect x="350" y="38" width="200" height="30" rx="4" class="bx"/><text x="450" y="58" class="t-c t-b">현재 (점검 시)</text>
@@ -1142,8 +1171,13 @@ include /etc/logrotate.d
 <rect x="140" y="234" width="410" height="26" rx="3" class="bx-cipher"/><text x="70" y="254" class="t-c">SHA-256</text><text x="240" y="254" class="t-c t-m t-s">3a7f…c21e</text><text x="450" y="254" class="t-c t-m t-s">9d04…7b85</text><text x="635" y="254" class="t-c t-sb">다름</text>
 <rect x="10" y="272" width="700" height="30" rx="5" class="bx-cipher"/><text x="360" y="292" class="t-c">보고: Modified "/usr/bin/ls" → 루트킷의 바이너리 교체 의심, 깨끗한 매체로 확인</text>
 </svg>
-<figcaption><b>그림 17-24</b> 기준 DB와 현재 상태의 비교(값은 예시). 공격자가 mtime을 되돌려도 크기·inode·해시가 달라 변경이 드러난다.</figcaption>
+<figcaption><b>그림 17-24</b> 기준 DB와 현재 상태의 비교(값은 예시). 공격자가 mtime을 되돌려도 크기·inode·해시가 달라 변경이 드러난다. touch는 ctime(inode 변경 시각)을 되돌리지 못하므로 ctime도 변경 단서가 된다(Tripwire 속성 c).</figcaption>
 </figure>
+
+<div class="deep"><strong>심화 — 해시 비교가 믿을 만한 이유와 그 한계</strong>
+<p>기준 DB에 저장된 해시값 h는 설치 직후의 정상 파일 x에서 나왔다. 공격자가 바꾼 파일 x′가 점검을 통과하려면 H(x′) = h이면서 x′ ≠ x여야 한다. 이미 정해진 x에 대해 이런 x′를 찾는 문제가 <strong>제2 역상</strong> 찾기이고, 이를 막는 성질이 제2 역상 저항성이다. 충돌 저항성(Collision Resistance)은 공격자가 x와 x′를 <strong>둘 다</strong> 마음대로 고를 때의 성질이라 더 강한 요구다. MD5(Message-Digest Algorithm 5)는 충돌 저항성이 깨졌지만, 남이 이미 만들어 둔 파일에 대한 제2 역상 공격은 아직 현실적이지 않다. 그래서 MD5만 쓰는 기준 DB도 "설치 후 바꿔치기"는 대체로 잡아낸다.</p>
+<p>한계는 공격자가 기준값이 찍히기 <strong>전</strong>에 개입할 수 있을 때 드러난다. 배포 단계(공급망)에서 같은 MD5 값을 갖는 정상판·악성판 두 파일을 미리 만들어 정상판을 기준으로 등록하게 하면, 나중에 악성판으로 바꿔도 해시가 같다. 충돌 공격이 의미를 갖는 경우다. 해시를 SHA-2(Secure Hash Algorithm 2) 계열로 바꾸는 이유가 여기 있다. 또 해시는 내용만 본다. 시각 정보 가운데 mtime·atime은 <code>touch</code>(utimensat 시스템 호출)로 아무 값이나 넣을 수 있지만, ctime은 그 시스템 호출로 설정할 수 없고 inode가 바뀌는 순간 커널이 현재 시각으로 적는다. 시스템 시계 자체를 돌리지 않는 한 ctime은 되돌릴 수 없어, 포렌식 타임라인에서도 중요한 단서가 된다.</p>
+</div>
 
 <h3>명령과 정책 파일 (실기 핵심)</h3>
 
@@ -1174,7 +1208,7 @@ include /etc/logrotate.d
 <li><code>$(ReadOnly)</code>: 바뀌면 안 되는 파일. 권한·소유자·크기·시각·해시 등을 모두 본다.</li>
 <li><code>$(Growing)</code>: 커지기만 해야 하는 로그. 크기가 <strong>줄어들면</strong>(누가 줄을 지웠으면) 보고한다.</li>
 <li><code>!</code>: 감시에서 제외(stop point). lastlog는 로그인 때마다 내용이 바뀌므로 뺐다.</li>
-<li>미리 정의된 마스크로는 이 밖에 <code>$(Dynamic)</code>(내용은 자주 바뀌는 파일, 권한·소유자 위주), <code>$(IgnoreNone)</code>(모든 속성), <code>$(IgnoreAll)</code>(존재 여부만)가 있다. 속성 글자는 p(권한), i(inode), n(링크 수), u(UID), g(GID), s(크기), m(mtime), c(ctime), a(atime), M·S(MD5[Message-Digest Algorithm 5]·SHA 해시) 등이다.</li>
+<li>미리 정의된 마스크로는 이 밖에 <code>$(Dynamic)</code>(내용은 자주 바뀌는 파일, 권한·소유자 위주), <code>$(IgnoreNone)</code>(모든 속성), <code>$(IgnoreAll)</code>(존재 여부만)가 있다. 속성 글자는 p(권한), i(inode), n(링크 수), u(UID), g(GID), s(크기), m(mtime), c(ctime), a(atime), M·S(MD5·SHA 해시) 등이다. MD5는 충돌 공격이 알려져 있으므로 SHA-2 계열 해시를 함께 고른다.</li>
 </ul>
 
 <pre><code>Rule Name                        Severity Level    Added    Removed  Modified
@@ -1211,8 +1245,8 @@ Modified:
 <rect x="330" y="40" width="36" height="36" rx="3" class="bx"/><text x="348" y="63" class="t-c t-m">.</text>
 <rect x="390" y="40" width="36" height="36" rx="3" class="bx-note"/><text x="408" y="63" class="t-c t-m">c</text>
 <rect x="440" y="40" width="270" height="36" rx="3" class="bx-plain"/><text x="575" y="63" class="t-c t-m">/etc/ssh/sshd_config</text>
-<text x="28" y="96" class="t-c t-s">S 크기</text><text x="68" y="114" class="t-c t-s">M 모드</text><text x="108" y="96" class="t-c t-s">5 해시</text><text x="148" y="114" class="t-c t-s">D 장치</text><text x="188" y="96" class="t-c t-s">L 링크</text><text x="228" y="114" class="t-c t-s">U 소유자</text><text x="268" y="96" class="t-c t-s">G 그룹</text><text x="308" y="114" class="t-c t-s">T 수정시각</text><text x="348" y="96" class="t-c t-s">P 권능</text>
-<text x="408" y="96" class="t-c t-s">설정 파일</text><text x="575" y="96" class="t-c t-s">검사한 파일</text>
+<text x="28" y="96" class="t-c t-s">S 크기</text><text x="68" y="114" class="t-c t-s">M 모드</text><text x="108" y="96" class="t-c t-s">5 해시</text><text x="148" y="114" class="t-c t-s">D 장치</text><text x="188" y="96" class="t-c t-s">L 링크</text><text x="228" y="114" class="t-c t-s">U 소유자</text><text x="268" y="96" class="t-c t-s">G 그룹</text><text x="308" y="114" class="t-c t-s">T 수정시각</text><text x="348" y="96" class="t-c t-s">P capability</text>
+<text x="408" y="114" class="t-c t-s">설정 파일</text><text x="575" y="96" class="t-c t-s">검사한 파일</text>
 <rect x="10" y="136" width="700" height="64" rx="6" class="bx-note"/>
 <text x="360" y="160" class="t-c t-s">'.' = 패키지 DB와 같음 · 글자 = 그 속성이 다름 · '?' = 검사하지 못함</text>
 <text x="360" y="184" class="t-c t-s">설정 파일(c)의 S·5·T 변경은 흔하다. 그러나 /usr/bin 실행 파일에 5가 찍히면 교체를 의심한다.</text>
@@ -1220,7 +1254,7 @@ Modified:
 <figcaption><b>그림 17-25</b> <code>rpm -Va</code>(설치된 모든 패키지 검증) 출력의 한 줄. 9칸의 위치마다 검사 항목이 정해져 있다. 데비안 계열은 <code>dpkg --verify</code>나 debsums를 쓴다.</figcaption>
 </figure>
 
-<p>rpm -V는 별도 설치 없이 쓸 수 있지만, 기준값이 시스템 안의 패키지 DB에 있으므로 root를 뺏긴 상태에서는 DB도 고쳐졌을 수 있다. 결정적 판단은 신뢰할 수 있는 외부 매체의 기준값으로 한다.</p>
+<p>마지막 칸 P는 파일 capability가 다르다는 뜻이다. capability는 root 권한을 여러 조각으로 나눈 단위이고, 실행 파일에 붙여 그 조각만 주는 데 쓴다(SECTION 15). rpm -V는 별도 설치 없이 쓸 수 있지만, 기준값이 시스템 안의 패키지 DB에 있으므로 root를 뺏긴 상태에서는 DB도 고쳐졌을 수 있다. 결정적 판단은 신뢰할 수 있는 외부 매체의 기준값으로 한다.</p>
 
 <div class="tbl-wrap"><table>
 <thead><tr><th>도구</th><th>기준값 생성</th><th>점검</th><th>특징</th></tr></thead>
@@ -1235,7 +1269,7 @@ Modified:
 <div class="trap"><strong>시험 함정</strong>
 <ul>
 <li>Tripwire는 <strong>무결성 점검 도구(Integrity Checker)</strong>다. 취약점 스캐너(Vulnerability Scanner, Nessus), 포트 스캐너(Port Scanner, Nmap), 패스워드 크래커(Password Cracker, John the Ripper)와 섞어 놓은 보기에서 역할을 바꾸는 문제가 나온다.</li>
-<li>Tripwire는 변경을 <strong>탐지</strong>할 뿐 막거나 되돌리지 않는다. 사후 탐지(detective) 통제다.</li>
+<li>Tripwire는 변경을 <strong>탐지</strong>할 뿐 막거나 되돌리지 않는다. 탐지 통제(Detective Control)다.</li>
 <li>기준 DB는 반드시 <strong>깨끗한 상태</strong>에서 만들고, 공격자가 고칠 수 없는 곳(읽기 전용 매체, 서명)에 둔다.</li>
 <li>정상적인 패치 뒤에는 <code>--update</code>로 DB를 갱신해야 한다. 그러지 않으면 다음 점검부터 정상 변경이 계속 위반으로 보고된다.</li>
 </ul>
@@ -1244,8 +1278,10 @@ Modified:
 <!-- ====================================================== 10 -->
 <h2 id="s10">10. 취약점 점검 도구</h2>
 
+<p><strong>취약점 스캐너</strong>는 대상의 서비스·설정·버전 정보를 수집해 알려진 취약점(Vulnerability) 데이터베이스와 대조하는 자동 점검 도구다. 호스트 안에서 설정을 읽는 호스트 점검 도구와, 네트워크 밖에서 서비스에 접속해 보는 네트워크 스캐너로 나뉜다.</p>
+
 <div class="motive"><strong>왜 등장했나</strong>
-서버가 수십, 수백 대가 되면 관리자가 권한 설정, 패스워드, 열린 포트, 패치 상태를 손으로 다 볼 수 없다. 1990년 COPS가 호스트 하나의 설정 점검을 자동화했고, 1995년 SATAN이 "공격자가 네트워크 밖에서 보는 모습"을 자동으로 점검해 큰 논란을 일으켰다. 공격 도구와 점검 도구는 같은 일을 한다. 차이는 <strong>허가를 받았느냐</strong>와 <strong>결과를 고치는 데 쓰느냐</strong>뿐이다. 이후 SAINT, Nessus, OpenVAS가 취약점(Vulnerability) 정보를 플러그인으로 계속 더하는 구조로 발전했다. 남는 한계: 스캐너는 <strong>알려진</strong> 취약점만 찾고, 오탐(False Positive)·미탐(False Negative)이 있으며, 결과를 해석하고 고치는 것은 사람의 몫이다.
+서버가 수십, 수백 대가 되면 관리자가 권한 설정, 패스워드, 열린 포트, 패치 상태를 손으로 다 볼 수 없다. 1990년 COPS가 호스트 하나의 설정 점검을 자동화했고, 1995년 SATAN이 "공격자가 네트워크 밖에서 보는 모습"을 자동으로 점검해 큰 논란을 일으켰다. 공격 도구와 점검 도구는 같은 일을 한다. 차이는 <strong>허가를 받았느냐</strong>와 <strong>결과를 고치는 데 쓰느냐</strong>뿐이다. 이후 SAINT, Nessus, OpenVAS가 취약점 정보를 플러그인으로 계속 더하는 구조로 발전했다. 남는 한계: 스캐너는 <strong>알려진</strong> 취약점만 찾고, 오탐(False Positive)·미탐(False Negative)이 있으며, 결과를 해석하고 고치는 것은 사람의 몫이다.
 </div>
 
 <figure class="fig">
@@ -1318,7 +1354,7 @@ Modified:
 <text x="580" y="58" class="t-c t-s">같은 사실을 두 경로로 묻고</text><text x="580" y="78" class="t-c t-s">답이 다르면 누군가 속이고 있다</text>
 <text x="360" y="228" class="t-c t-s">chkrootkit·rkhunter는 이런 교차 비교와, 알려진 루트킷 파일·문자열 대조를 자동으로 한다(단순화).</text>
 </svg>
-<figcaption><b>그림 17-28</b> 교차 관점(cross-view) 비교. 같은 정보를 서로 다른 경로로 얻어 차이를 찾는다. 커널까지 속이는 루트킷이면 이 방법도 한계가 있어, 깨끗한 매체로 부팅해 점검한다.</figcaption>
+<figcaption><b>그림 17-28</b> 교차 관점 비교(Cross-View Comparison). 같은 정보를 서로 다른 경로로 얻어 차이를 찾는다. 커널까지 속이는 루트킷이면 이 방법도 한계가 있어, 깨끗한 매체로 부팅해 점검한다.</figcaption>
 </figure>
 
 <pre><code># chkrootkit              (출력 일부, 형태 예)
@@ -1347,6 +1383,11 @@ COMMAND  PID USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
 <li>주의: ss·netstat·lsof도 교체되었을 수 있으므로 무결성이 확인된 바이너리(읽기 전용 매체 등)로 다시 확인한다.</li>
 </ul>
 
+<div class="deep"><strong>심화 — 교차 관점 탐지가 커널 루트킷에 약한 이유</strong>
+<p>교차 관점 비교는 "두 경로 가운데 적어도 하나는 진실을 말한다"는 가정에 기댄다. 사용자 모드 루트킷은 ps·ls 같은 실행 파일이나 공유 라이브러리만 바꾸므로, 커널이 직접 보여 주는 /proc 목록과 비교하면 차이가 드러난다. 그런데 LKM 루트킷은 커널 안에 들어가 디렉터리 항목을 읽는 시스템 호출(getdents 등)이나 /proc 처리 경로 자체를 가로챈다. 그러면 ps도 /proc도 같은 거짓 목록을 받으므로 두 관점이 일치해 버리고, 비교로는 아무것도 드러나지 않는다.</p>
+<p>이때 남는 방법은 감염된 커널을 거치지 않는 관점을 만드는 것이다. 깨끗한 매체로 부팅해 디스크를 읽거나, 실행 중인 메모리를 떠서 다른 시스템에서 분석한다(메모리 포렌식, SECTION 28). 커널 모듈 서명 강제와 Secure Boot는 애초에 LKM 루트킷이 적재되지 못하게 하는 예방 쪽 대책이다.</p>
+</div>
+
 <div class="trap"><strong>시험 함정</strong>
 <ul>
 <li>도구–역할 짝: <strong>Tripwire = 무결성</strong>, <strong>Nessus·SATAN·SAINT·OpenVAS = 취약점 스캐너</strong>, <strong>Nmap = 포트 스캐너</strong>, <strong>John the Ripper·Crack = 패스워드 크래커</strong>, <strong>COPS·TIGER = 호스트 보안 점검</strong>, <strong>chkrootkit = 루트킷 탐지</strong>, <strong>tcpdump = 스니퍼</strong>. 하나를 바꿔 넣은 보기가 단골이다.</li>
@@ -1361,7 +1402,7 @@ COMMAND  PID USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
 <h3>웹 서버 접근 로그 형식</h3>
 
 <div class="motive"><strong>왜 웹 로그인가</strong>
-요즘 침입의 상당수는 SSH가 아니라 웹 애플리케이션으로 들어온다. 웹 공격(SQL 인젝션, 경로 조작, 웹셸[Web Shell])은 시스템 로그(secure)에는 흔적이 거의 없고, 웹 서버의 접근 로그(access log)에 요청 한 줄로 남는다. 형식이 표준화되어 있어서 필드 위치만 알면 grep·awk로 빠르게 걸러 낼 수 있다. 한계: 기본 형식에는 POST 본문이 남지 않으므로 POST로 보낸 공격 값은 볼 수 없다. 그 부분은 웹 방화벽(WAF, Web Application Firewall)이나 애플리케이션 로그가 맡는다.
+요즘 침입의 상당수는 SSH가 아니라 웹 애플리케이션으로 들어온다. 웹 공격(SQL 인젝션, 경로 조작, 웹셸[Web Shell])은 시스템 로그(secure)에는 흔적이 거의 없고, 웹 서버의 접근 로그(access log)에 HTTP(HyperText Transfer Protocol) 요청 한 줄로 남는다. 형식이 표준화되어 있어서 필드 위치만 알면 grep·awk로 빠르게 걸러 낼 수 있다. 한계: 기본 형식에는 POST 본문이 남지 않으므로 POST로 보낸 공격 값은 볼 수 없다. 그 부분은 웹 방화벽(WAF, Web Application Firewall)이나 애플리케이션 로그가 맡는다.
 </div>
 
 <figure class="fig">
@@ -1378,7 +1419,7 @@ COMMAND  PID USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
 <rect x="116" y="150" width="594" height="50" rx="4" class="bx-plain"/><text x="413" y="170" class="t-c t-m t-s">"sqlmap/1.7 (https://sqlmap.org)"</text><text x="413" y="190" class="t-c t-s">User-Agent 클라이언트 프로그램</text>
 <text x="360" y="230" class="t-c t-s">%h부터 %b까지 7개 = Common Log Format(CLF). 여기에 Referer와 User-Agent를 더하면 Combined Log Format.</text>
 </svg>
-<figcaption><b>그림 17-29</b> Apache(Apache HTTP[HyperText Transfer Protocol] Server) Combined 형식(<code>LogFormat "%h %l %u %t \"%r\" %&gt;s %b \"%{Referer}i\" \"%{User-Agent}i\"" combined</code>)의 한 줄. Nginx 기본 형식도 같은 배치다.</figcaption>
+<figcaption><b>그림 17-29</b> Apache(Apache HTTP Server)의 Combined 형식(<code>LogFormat "%h %l %u %t \"%r\" %&gt;s %b \"%{Referer}i\" \"%{User-Agent}i\"" combined</code>)의 한 줄. Nginx 기본 형식도 같은 배치다.</figcaption>
 </figure>
 
 <table>
@@ -1467,6 +1508,8 @@ grep "Accepted" /var/log/secure | awk '{print $9, $11}'</code></pre>
 
 <h3>여러 로그를 시간순으로 엮기</h3>
 
+<p>이 절의 상관 분석은 디지털 포렌식(Digital Forensics)의 타임라인 분석(Timeline Analysis, SECTION 28)의 일부다. 출처가 다른 로그를 하나의 시간 축에 올려, 한 로그만으로는 보이지 않는 사건의 순서와 빈틈을 찾는다.</p>
+
 <figure class="fig">
 <svg viewBox="0 0 720 300" role="img" aria-labelledby="f32t" xmlns="http://www.w3.org/2000/svg"><title id="f32t">침해사고 상관 분석 타임라인</title><defs></defs>
 <rect x="10" y="30" width="140" height="36" rx="5" class="bx-note"/><text x="80" y="53" class="t-c">secure(원격 사본)</text>
@@ -1492,7 +1535,7 @@ grep "Accepted" /var/log/secure | awk '{print $9, $11}'</code></pre>
 <li><strong>출발점 찾기</strong>: 인증 로그(secure, wtmp, btmp)와 웹 로그에서 최초 침입 시점과 출발지를 찾는다.</li>
 <li><strong>행위 추적</strong>: 그 시각 이후의 pacct, auditd, cron, messages를 본다.</li>
 <li><strong>변경 확인</strong>: 무결성 점검 결과로 바뀐 파일을 확인한다.</li>
-<li><strong>교차 검증</strong>: 원격 로그와 로컬 로그가 다르면 로컬이 변조된 것이다. 빠진 구간 자체가 증거가 된다.</li>
+<li><strong>교차 검증</strong>: 원격 로그와 로컬 로그가 다르면 로컬 변조를 강하게 의심한다. 단, UDP 전송 손실·전송 장애·순환 시점 차이로도 두 사본이 달라질 수 있으므로 이것을 먼저 배제한다. 빠진 구간 자체가 증거가 된다.</li>
 </ol>
 
 <div class="trap"><strong>시험 함정</strong>

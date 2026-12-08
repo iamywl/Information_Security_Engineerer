@@ -50,7 +50,7 @@
 | k12 | d | d | d | w | 174KB, K12-22 라벨 잘림 |
 | k13 | d | d | d | r | 151KB |
 | k14 | d | d | d | d → w 반영 | 148KB |
-| k15 | d | d | w | w | 163KB |
+| k15 | d | d | d | w | 163KB |
 | k16 | w | w | - | - | 집필 중 |
 | k17 | w | w | - | - | 집필 중 |
 | k18 | w | w | - | - | 집필 중 |
@@ -203,3 +203,4 @@
 - [GLOSSARY] 공동 책임 모델(k15) vs 공유 책임 모델(s26·s29) — 같은 원어 두 행, 주표기 하나로 (k15-write.md)
 - [범위] 필기 s25에 클라우드 보안 절 없음, 필기편에 제로 트러스트·SASE 없음 — 필기 SECTION 18·30 대응 보강 후보 (k15-write.md)
 - [GLOSSARY] 1416행 비고 "경로 추적" 정리 여부 (k11-fix.md)
+- [GLOSSARY] STS: Security Token Service(k15)와 기존 STS 행 구분 (k15-qa.md)

@@ -11,7 +11,7 @@
 <p class="book-head">실기편 · PART 3 애플리케이션 · K14</p>
 <h1>데이터베이스 보안</h1>
 <p class="lead">데이터베이스 보안(Database Security)은 DBMS(Database Management System)에 저장된 데이터의 기밀성(Confidentiality)·무결성(Integrity)·가용성(Availability)을 계정·권한·암호화(Encryption)·감사로 지키는 일이다. 실기에서는 원리를 외워 쓰는 것보다 <strong>권한 테이블을 조회해 누가 무엇을 할 수 있는지 읽어 내고, 점검 명령의 출력으로 양호·취약을 판정하고, 조치 SQL을 정확히 쓰는 능력</strong>을 본다. 이 장은 위협과 통제를 실습 관점에서 한 번 훑은 뒤 MySQL을 기준으로 계정 구조, 권한 테이블, GRANT·ROLE·VIEW, 취약점(Vulnerability) 점검 항목, 로그와 감사, 암호화 설정을 명령과 출력으로 따라간다. 집성·추론·폴리인스턴스화(Polyinstantiation)·DB 암호화(Database Encryption) 방식·접근제어 솔루션 배치의 원리는 <a href="../../pilgi/vol2-concepts/s24-secure-coding-db-concept.html#s11">필기 SECTION 24의 11~16절</a>에 있으므로 여기서는 한두 문장으로 줄이고 링크한다. SQL 인젝션(SQL Injection) 요청을 읽는 법은 <a href="k11-web-app-vuln.html">K11</a>, 윈도우 서버의 SQL Server 인증 모드는 <a href="k05-windows-vuln-check.html#k7">K05 7절</a>에서 다룬다.</p>
-<p>기준: KISA(Korea Internet &amp; Security Agency) 주요정보통신기반시설(CII, Critical Information Infrastructure) 기술적 취약점 분석·평가 방법 상세가이드(2026판)의 DBMS 항목. 항목 번호는 판마다 다시 매겨지므로 이 장은 번호 대신 <strong>항목의 요지와 판단 기준</strong>으로 익힌다. 출력 예는 리눅스에서 실행한 MySQL 8.0 Community Server의 mysql 클라이언트 형식이며, 사용자 이름·IP·해시·날짜는 예시 값이다. 5.7 이하와 문법이 다른 곳은 그 자리에서 밝힌다.</p>
+<p>기준: KISA(Korea Internet &amp; Security Agency) 주요정보통신기반시설(CII, Critical Information Infrastructure) 기술적 취약점 분석·평가 방법 상세가이드(2026판)의 DBMS 항목. 2026판의 DBMS 분야는 4분야 26항목(D-01~D-26)이다(6절 표). 항목 번호는 판마다 다시 매겨지므로 번호보다 <strong>항목의 요지와 판단 기준</strong>으로 익힌다. 출력 예는 리눅스에서 실행한 MySQL 8.0 Community Server의 mysql 클라이언트 형식이며, 사용자 이름·IP·해시·날짜는 예시 값이다. 5.7 이하와 문법이 다른 곳은 그 자리에서 밝힌다.</p>
 
 <nav class="toc">
 <strong>이 장의 순서</strong>
@@ -96,12 +96,12 @@ ERROR 1130 (HY000): Host '10.0.9.7' is not allowed to connect to this MySQL serv
 $ mysql -h 10.0.1.5 -u kim -p
 ERROR 1045 (28000): Access denied for user 'kim'@'10.0.9.7' (using password: YES)
 mysql&gt; SELECT * FROM hr.emp;
-ERROR 1142 (42000): SELECT command denied to user 'kim'@'10.0.2.%' for table 'emp'</code></pre>
+ERROR 1142 (42000): SELECT command denied to user 'kim'@'10.0.2.15' for table 'emp'</code></pre>
 <ul>
 <li>1~2행: 2003은 TCP(Transmission Control Protocol) 연결 자체가 안 된 것이다. 괄호 안 111은 리눅스 errno ECONNREFUSED(그 포트에서 듣는 프로세스가 없음)다. 서버가 루프백(Loopback)에만 바인드되어 있거나 방화벽(Firewall)이 막은 경우다.</li>
 <li>3~4행: 1130은 출발지 <code>10.0.9.7</code>과 맞는 호스트 값을 가진 계정 행이 하나도 없다는 뜻이다. 패스워드를 확인하기 전 단계에서 거부된다.</li>
-<li>5~6행: 1045는 계정 행은 찾았지만 인증에 실패한 것이다. <code>using password: YES</code>는 패스워드를 보냈다는 뜻이지 맞았다는 뜻이 아니다.</li>
-<li>7~8행: 1142는 로그인은 됐지만 그 테이블에 대한 권한이 없다는 뜻이다. 메시지에 찍힌 <code>'kim'@'10.0.2.%'</code>는 로그인할 때 맞춰진 계정 행이다(3절의 CURRENT_USER).</li>
+<li>5~6행: 1045는 호스트 단계는 통과했지만(출발지와 맞는 행은 있다) 그 사용자 이름에 맞는 계정 행이 없거나 패스워드(인증)가 틀린 경우다. 없는 사용자 이름으로 접속해도 1130이 아니라 1045가 난다. <code>using password: YES</code>는 패스워드를 보냈다는 뜻이지 맞았다는 뜻이 아니다.</li>
+<li>7~8행: 1142는 로그인은 됐지만 그 테이블에 대한 권한이 없다는 뜻이다. 메시지의 <code>'kim'@'10.0.2.15'</code>는 계정 행의 호스트 패턴(<code>10.0.2.%</code>)이 아니라 인증된 사용자 이름과 접속 출발지(클라이언트 호스트)로 보는 것이 맞다. 어느 계정 행으로 들어왔는지는 메시지로 단정하지 말고 <code>SELECT CURRENT_USER();</code>로 확인한다(3절).</li>
 </ul>
 
 <div class="tip"><strong>답안 쓰는 법 — 오류 메시지 판독</strong>
@@ -109,7 +109,7 @@ ERROR 1142 (42000): SELECT command denied to user 'kim'@'10.0.2.%' for table 'em
 
 <div class="trap"><strong>자주 틀리는 점</strong>
 <ul>
-<li>1130과 1045를 맞바꾼 답이 많다. 1130은 <strong>호스트</strong>가 어떤 계정 행과도 맞지 않을 때, 1045는 계정 행은 있지만 <strong>인증</strong>이 실패할 때다.</li>
+<li>1130과 1045를 맞바꾼 답이 많다. 1130은 <strong>호스트</strong>가 어떤 계정 행과도 맞지 않을 때, 1045는 호스트는 통과했지만 그 사용자 이름의 행이 없거나 <strong>인증</strong>이 실패할 때다. "없는 사용자 이름이면 1130"이 아니다.</li>
 <li>2003은 MySQL 서버가 보낸 오류가 아니라 클라이언트가 연결을 못 한 오류다. 서버 로그에는 아무것도 남지 않는다.</li>
 </ul>
 </div>
@@ -142,7 +142,7 @@ mysql&gt; SELECT COUNT(*) AS n, SUM(salary) AS total
 <ul>
 <li>첫 질의: 개발팀 4명의 합계 24,600(만 원). 4명이므로 결과 크기 제한(2명 이상)을 통과한다.</li>
 <li>둘째 질의: 같은 팀에서 2019년 입사자만 뺀 3명의 합계 18,400. 역시 통과한다.</li>
-<li>두 결과의 차 24,600 − 18,400 = 6,200이 정의 연봉이다. 개별 행을 한 번도 조회하지 않았고, 두 질의 모두 정책상 허용된 질의다. 이렇게 금지된 질의를 허용된 질의의 조합으로 바꿔 주는 보조 조건(여기서는 <code>hire_year &lt;&gt; 2019</code>)을 트래커라 부른다.</li>
+<li>두 결과의 차 24,600 − 18,400 = 6,200이 정의 연봉이다. 개별 행을 한 번도 조회하지 않았고, 두 질의 모두 정책상 허용된 질의다. 이렇게 금지된 질의를 허용된 질의의 조합으로 바꿔 주는 조건식(여기서는 둘째 질의의 <code>dept = '개발' AND hire_year &lt;&gt; 2019</code> 전체)을 트래커라 부른다. 알아내려는 조건이 C = C₁ ∧ C₂(개발팀이면서 2019년 입사)일 때 트래커는 T = C₁ ∧ ¬C₂이고, q(C) = q(C₁) − q(T)로 계산된다. <code>hire_year &lt;&gt; 2019</code> 조각만을 트래커라 부르지 않는다.</li>
 </ul>
 
 <figure class="fig">
@@ -160,13 +160,13 @@ mysql&gt; SELECT COUNT(*) AS n, SUM(salary) AS total
 <path d="M500 68 L558 100" class="ln-bad" marker-end="url(#ahk14c2)"/><path d="M500 152 L558 124" class="ln-bad" marker-end="url(#ahk14c2)"/>
 <text x="360" y="214" class="t-c t-s">두 질의 모두 결과가 2명 이상이라 결과 크기 제한(k = 2)을 통과한다</text>
 <text x="360" y="236" class="t-c t-s">검산: 6,200 + 5,900 + 6,800 + 5,700 = 24,600 / 5,900 + 6,800 + 5,700 = 18,400</text>
-<text x="360" y="258" class="t-c t-s">막는 법: 겹침 제한(Q2의 3명이 모두 Q1과 겹침), 결과 교란(반올림·잡음), 고정된 집계 뷰만 허용</text>
+<text x="360" y="258" class="t-c t-s">막는 법: 질의 중첩 제한(Q2의 3명이 모두 Q1과 겹침), 결과 교란, 고정 집계 뷰만 허용</text>
 </svg>
 <figcaption><b>그림 K14-3</b> 추론의 worked example. 허용된 집계 두 개의 차가 한 사람의 값이 된다. 접근통제는 두 질의를 모두 허용하므로 추론 통제가 따로 필요하다.</figcaption>
 </figure>
 
 <h3>MySQL에서 거는 추론 통제: 고정 집계 뷰</h3>
-<p>MySQL에는 결과 크기 제한이나 질의 겹침 검사를 하는 기능이 내장되어 있지 않다. 그래서 실무에서는 분석 계정이 임의의 WHERE 조건을 쓰지 못하게 기본 테이블 권한을 주지 않고, <strong>묶는 단위와 최소 인원을 고정한 집계 뷰</strong>에만 권한을 준다. 질의 이력 기반 통제(겹침 제한)는 애플리케이션이나 DB 접근제어(Database Access Control) 솔루션에서 구현한다.</p>
+<p>MySQL에는 결과 크기 제한이나 질의 중첩 제한을 하는 기능이 내장되어 있지 않다. 그래서 실무에서는 분석 계정이 임의의 WHERE 조건을 쓰지 못하게 기본 테이블 권한을 주지 않고, <strong>묶는 단위와 최소 인원을 고정한 집계 뷰</strong>에만 권한을 준다. 질의 이력 기반 통제(질의 중첩 제한)는 애플리케이션이나 DB 접근제어(Database Access Control) 솔루션에서 구현한다.</p>
 <pre><code>CREATE SQL SECURITY DEFINER VIEW hr.v_dept_stat AS
   SELECT dept,
          COUNT(*)                 AS n,
@@ -211,7 +211,7 @@ GRANT SELECT ON hr.v_dept_stat TO 'analyst'@'10.0.3.%';
 <li>정의 한 줄: 추론은 "허용된 질의 결과의 조합으로 허용되지 않은 정보를 알아냄", 집성은 "낮은 민감도의 데이터가 모여 높은 민감도가 됨".</li>
 <li>사례 대응: 문제의 질의 두 개를 가리키며 "Q1 − Q2 = 개인 값"처럼 계산을 쓴다.</li>
 <li>왜 접근통제로 못 막나: 각 질의는 정당한 권한의 정당한 질의다.</li>
-<li>통제: 추론은 결과 크기 제한·겹침 제한·교란·셀 은닉·고정 집계 뷰, 집성은 조회량 제한·감사 경보·결과물 등급 상향.</li>
+<li>통제: 추론은 결과 크기 제한·질의 중첩 제한·교란·셀 은닉·고정 집계 뷰, 집성은 조회량 제한·감사 경보·결과물 등급 상향.</li>
 </ol>
 </div>
 <div class="trap"><strong>자주 틀리는 점</strong>
@@ -307,10 +307,11 @@ DB 서버는 대개 같은 서버의 관리 도구, 내부망의 애플리케이
 <thead><tr><th>플러그인</th><th>저장 값(authentication_string)</th><th>판정 관점</th></tr></thead>
 <tbody>
 <tr><td><code>caching_sha2_password</code></td><td>솔트와 반복을 쓴 SHA-256 기반 값</td><td>8.0의 기본. 양호. 서버 캐시에 없는 첫 인증에는 TLS(Transport Layer Security)·유닉스 소켓 같은 보안 연결이나 RSA 공개키(Public Key) 교환이 필요하다</td></tr>
-<tr><td><code>mysql_native_password</code></td><td><code>*</code> + 패스워드에 SHA1을 두 번 적용한 값의 16진수 40자리</td><td>솔트가 없다. 8.0에서 사용 중단 예고(deprecated), 8.4에서 기본으로 꺼짐, 9.0에서 제거. 이전 대상</td></tr>
+<tr><td><code>mysql_native_password</code></td><td><code>*</code> + 패스워드에 SHA1을 두 번 적용한 값의 16진수 40자리</td><td>솔트가 없다. 8.0에서 사용 중단 예고(deprecated), 8.4에서 기본으로 꺼짐, 9.0에서 제거. 가이드의 안전한 암호화 알고리즘 항목(D-08)은 SHA-256 이상이면 양호, 미만이면 취약이므로 SHA-1(Secure Hash Algorithm 1) 기반인 이 플러그인은 <strong>취약</strong>이다. 조치는 caching_sha2_password로 변경</td></tr>
 <tr><td><code>auth_socket</code></td><td>빈 값(운영체제 사용자 이름으로 인증)</td><td>로컬 소켓 전용. 패스워드가 비어 있어도 원격 사용 불가</td></tr>
 </tbody>
 </table>
+<p>이 항목의 점검 명령은 <code>SELECT user, host, plugin FROM mysql.user;</code>이고, 조치는 <code>ALTER USER 'app'@'%' IDENTIFIED WITH caching_sha2_password BY '새 패스워드';</code>처럼 계정마다 플러그인을 바꾸는 것이다.</p>
 
 <figure class="fig">
 <svg viewBox="0 0 720 250" role="img" aria-labelledby="k14f6t" xmlns="http://www.w3.org/2000/svg"><title id="k14f6t">authentication_string의 필드 배치</title><defs></defs>
@@ -391,25 +392,25 @@ FLUSH PRIVILEGES;</code></pre>
 
 <figure class="fig">
 <svg viewBox="0 0 720 300" role="img" aria-labelledby="k14f7t" xmlns="http://www.w3.org/2000/svg"><title id="k14f7t">MySQL 권한 수준과 저장 테이블</title><defs><marker id="ahk14f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
-<text x="90" y="22" class="t-c t-b">수준</text><text x="280" y="22" class="t-c t-b">GRANT 문의 ON 절</text><text x="580" y="22" class="t-c t-b">저장되는 권한 테이블</text>
+<text x="90" y="22" class="t-c t-b">수준</text><text x="300" y="22" class="t-c t-b">GRANT 문의 ON 절</text><text x="580" y="22" class="t-c t-b">저장되는 권한 테이블</text>
 <rect x="20" y="34" width="140" height="40" rx="6" class="bx-cipher"/><text x="90" y="59" class="t-c t-b">전역</text>
 <rect x="20" y="84" width="140" height="40" rx="6" class="bx-key"/><text x="90" y="109" class="t-c t-b">데이터베이스</text>
 <rect x="20" y="134" width="140" height="40" rx="6" class="bx-plain"/><text x="90" y="159" class="t-c t-b">테이블</text>
 <rect x="20" y="184" width="140" height="40" rx="6" class="bx-plain"/><text x="90" y="209" class="t-c t-b">열</text>
 <rect x="20" y="234" width="140" height="40" rx="6" class="bx-proc"/><text x="90" y="259" class="t-c t-b">저장 루틴</text>
-<text x="190" y="59" class="t-m">ON *.*</text>
-<text x="190" y="109" class="t-m">ON shop.*</text>
-<text x="190" y="159" class="t-m">ON shop.orders</text>
-<text x="190" y="209" class="t-m">SELECT (email) ON shop.members</text>
-<text x="190" y="259" class="t-m">EXECUTE ON PROCEDURE shop.p1</text>
+<text x="176" y="59" class="t-m">ON *.*</text>
+<text x="176" y="109" class="t-m">ON shop.*</text>
+<text x="176" y="159" class="t-m">ON shop.orders</text>
+<text x="176" y="209" class="t-m">SELECT (email) ON shop.members</text>
+<text x="176" y="259" class="t-m">EXECUTE ON PROCEDURE shop.p1</text>
 <rect x="470" y="34" width="230" height="40" rx="6" class="bx"/><text x="585" y="52" class="t-c t-m">mysql.user</text><text x="585" y="68" class="t-c t-s">+ global_grants(동적 권한)</text>
 <rect x="470" y="84" width="230" height="40" rx="6" class="bx"/><text x="585" y="109" class="t-c t-m">mysql.db</text>
 <rect x="470" y="134" width="230" height="40" rx="6" class="bx"/><text x="585" y="159" class="t-c t-m">mysql.tables_priv</text>
 <rect x="470" y="184" width="230" height="40" rx="6" class="bx"/><text x="585" y="209" class="t-c t-m">mysql.columns_priv</text>
 <rect x="470" y="234" width="230" height="40" rx="6" class="bx"/><text x="585" y="259" class="t-c t-m">mysql.procs_priv</text>
-<path d="M440 54 L468 54" class="ln" marker-end="url(#ahk14f)"/><path d="M440 104 L468 104" class="ln" marker-end="url(#ahk14f)"/>
-<path d="M440 154 L468 154" class="ln" marker-end="url(#ahk14f)"/><path d="M440 204 L468 204" class="ln" marker-end="url(#ahk14f)"/>
-<path d="M440 254 L468 254" class="ln" marker-end="url(#ahk14f)"/>
+<path d="M450 54 L468 54" class="ln" marker-end="url(#ahk14f)"/><path d="M450 104 L468 104" class="ln" marker-end="url(#ahk14f)"/>
+<path d="M450 154 L468 154" class="ln" marker-end="url(#ahk14f)"/><path d="M450 204 L468 204" class="ln" marker-end="url(#ahk14f)"/>
+<path d="M450 254 L468 254" class="ln" marker-end="url(#ahk14f)"/>
 <text x="360" y="292" class="t-c t-s">위로 갈수록 범위가 넓다. 역할 관계는 mysql.role_edges·default_roles에 따로 저장된다(8.0)</text>
 </svg>
 <figcaption><b>그림 K14-7</b> 권한의 다섯 수준과 저장 테이블. 5.6 이전에 있던 mysql.host 테이블은 없어졌다.</figcaption>
@@ -445,14 +446,16 @@ FLUSH PRIVILEGES;</code></pre>
 | Grants for app@%                                                        |
 +-------------------------------------------------------------------------+
 | GRANT SELECT, INSERT, UPDATE, DELETE, PROCESS, FILE ON *.* TO `app`@`%` |
+| GRANT SYSTEM_VARIABLES_ADMIN ON *.* TO `app`@`%`                        |
 | GRANT ALL PRIVILEGES ON `shop`.* TO `app`@`%`                           |
 +-------------------------------------------------------------------------+
-2 rows in set (0.00 sec)</code></pre>
+3 rows in set (0.00 sec)</code></pre>
 <ul>
 <li>4행 <code>ON *.*</code>: 전역 권한이다. 애플리케이션 계정이 <strong>모든 DB</strong>(mysql 시스템 DB 포함)의 데이터를 읽고 바꿀 수 있다. 취약.</li>
 <li>4행 <code>PROCESS</code>: 다른 세션이 실행 중인 SQL 문장까지 볼 수 있다. 문장 안의 패스워드·암호 키가 노출된다. 애플리케이션에 불필요. 취약.</li>
 <li>4행 <code>FILE</code>: 서버 파일 시스템을 읽고 쓰는 권한이다(<code>LOAD_FILE()</code>, <code>SELECT … INTO OUTFILE</code>, <code>LOAD DATA INFILE</code>). SQL 인젝션과 만나면 웹셸(Web Shell) 업로드로 이어진다(6절 그림 K14-14). 취약.</li>
-<li>5행 <code>ALL PRIVILEGES ON shop.*</code>: DROP·ALTER·CREATE까지 포함한다. 애플리케이션이 실제로 쓰는 DML 권한으로 줄인다. 단, ALL PRIVILEGES에 GRANT OPTION은 포함되지 않는다.</li>
+<li>5행: 8.0의 동적 권한은 정적 권한과 섞이지 않고 전역 권한 줄 다음에 따로 한 줄로 나온다. <code>SYSTEM_VARIABLES_ADMIN</code>의 위험은 아래 global_grants 조회에서 본다.</li>
+<li>6행 <code>ALL PRIVILEGES ON shop.*</code>: DROP·ALTER·CREATE까지 포함한다. 애플리케이션이 실제로 쓰는 DML 권한으로 줄인다. 단, ALL PRIVILEGES에 GRANT OPTION은 포함되지 않는다.</li>
 </ul>
 <pre><code>-- 조치: 전역 권한을 모두 거두고, 필요한 DB·테이블 권한만 다시 준다
 REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'app'@'%';
@@ -483,7 +486,7 @@ RENAME USER 'app'@'%' TO 'app'@'10.0.2.15';</code></pre>
 </ul>
 
 <pre><code>mysql&gt; SELECT USER, HOST, PRIV, WITH_GRANT_OPTION FROM mysql.global_grants
-    -&gt;  WHERE USER NOT IN ('root', 'mysql.session', 'mysql.sys');
+    -&gt;  WHERE USER NOT IN ('root', 'mysql.session', 'mysql.sys', 'mysql.infoschema', 'debian-sys-maint');
 +------+------+------------------------+-------------------+
 | USER | HOST | PRIV                   | WITH_GRANT_OPTION |
 +------+------+------------------------+-------------------+
@@ -493,6 +496,25 @@ RENAME USER 'app'@'%' TO 'app'@'10.0.2.15';</code></pre>
 <ul>
 <li>8.0에서는 SUPER가 하던 일을 잘게 나눈 <strong>동적 권한</strong>(Dynamic Privilege)이 생겼고, 이것은 mysql.user의 열이 아니라 <code>mysql.global_grants</code>에 행으로 저장된다. mysql.user만 보면 놓친다.</li>
 <li><code>SYSTEM_VARIABLES_ADMIN</code>은 전역 시스템 변수를 바꿀 수 있는 권한이다. 애플리케이션 계정이 로그 설정을 끄거나 <code>local_infile</code>을 켤 수 있다. 취약.</li>
+<li>WHERE 절의 제외 목록은 관리자와 MySQL 내부 계정, 패키지 관리 계정이다. 이들은 설치할 때부터 동적 권한을 여러 개 가지므로 빼고 봐야 결과가 읽힌다.</li>
+</ul>
+
+<p>가이드의 관리자 권한 최소화 항목(D-04)은 같은 일을 <code>INFORMATION_SCHEMA.USER_PRIVILEGES</code>로 한다. 이 뷰는 정적·동적 전역 권한을 계정별로 함께 보여 준다.</p>
+<pre><code>mysql&gt; SELECT GRANTEE FROM INFORMATION_SCHEMA.USER_PRIVILEGES
+    -&gt;  WHERE PRIVILEGE_TYPE = 'SUPER';
++--------------------------------+
+| GRANTEE                        |
++--------------------------------+
+| 'debian-sys-maint'@'localhost' |
+| 'mysql.session'@'localhost'    |
+| 'root'@'%'                     |
+| 'root'@'localhost'             |
++--------------------------------+
+4 rows in set (0.00 sec)</code></pre>
+<ul>
+<li>GRANTEE는 <code>'user'@'host'</code> 꼴의 문자열이다. 관리자와 내부·패키지 계정 외의 이름이 나오면 취약이다. 여기서는 <code>'root'@'%'</code>가 원격 관리자라는 점(3절)이 문제다. 행 순서는 서버마다 다를 수 있다.</li>
+<li>조치: <code>REVOKE SUPER ON *.* FROM 계정;</code>으로 SUPER를 거두고, 꼭 필요한 일만 <code>BINLOG_ADMIN</code>, <code>SYSTEM_VARIABLES_ADMIN</code> 같은 동적 권한으로 좁혀 준다. SUPER는 8.0에서 사용 중단 예고된 권한이다.</li>
+<li><code>PRIVILEGE_TYPE</code>에 <code>'FILE'</code>, <code>'PROCESS'</code>, <code>'SYSTEM_VARIABLES_ADMIN'</code>을 넣으면 위의 두 조회를 한 번에 대신할 수 있다.</li>
 </ul>
 
 <h3>시스템 테이블(mysql DB)에 접근할 수 있는 계정</h3>
@@ -578,6 +600,7 @@ REVOKE SELECT, GRANT OPTION ON shop.orders FROM 'kim'@'10.0.2.%';</code></pre>
 <ul>
 <li>1행: <code>WITH GRANT OPTION</code>은 받은 권한을 남에게 다시 줄 수 있게 한다. 테이블 수준이면 tables_priv의 <code>Table_priv</code> 열에 Grant가 들어간다.</li>
 <li>5행: MySQL의 REVOKE에는 표준 SQL의 <code>CASCADE</code>·<code>RESTRICT</code> 절이 없다. 필기에서 배운 연쇄 회수와 달리, kim이 lee에게 넘긴 권한은 kim의 권한을 회수한 뒤에도 lee에게 남는다. 재위임 경로는 <code>mysql.tables_priv</code>의 <code>Grantor</code> 열로 확인해 lee에게서 따로 회수한다.</li>
+<li>답안 근거: 가이드의 GRANT OPTION 제한 항목(D-21)의 MySQL 점검은 <code>SELECT user, grant_priv FROM mysql.user;</code>(DBA 외 계정에 Y가 나오면 취약)이고 조치는 REVOKE다. 이 질의는 전역 수준만 보므로, 위처럼 테이블 수준에서 준 재위임은 <code>tables_priv</code>의 <code>Table_priv</code>에 Grant가 들어 있는지 따로 본다.</li>
 </ul>
 
 <h3>ROLE: 권한을 직무로 묶고, 켜야 쓴다</h3>
@@ -679,25 +702,31 @@ mysql&gt; SELECT TABLE_SCHEMA, TABLE_NAME, DEFINER, SECURITY_TYPE
 <!-- ====================================================== 6 -->
 <h2 id="k6">6. MySQL 취약점 점검 항목</h2>
 
-<p><strong>정의.</strong> DBMS 취약점 점검은 점검 기준의 DBMS 항목마다 계정 행, 권한 플래그, 시스템 변수, 파일 권한을 명령으로 수집해 기준값과 비교하고 양호·취약을 판정하는 활동이다. 점검의 순환(수집 → 판정 → 조치 → 재점검)은 <a href="k05-windows-vuln-check.html#k1">K05 1절</a>과 같다. 아래 표가 이 절의 지도다. 항목 이름은 기준 문서의 문구가 아니라 요지로 적었다.</p>
+<p><strong>정의.</strong> DBMS 취약점 점검은 점검 기준의 DBMS 항목마다 계정 행, 권한 플래그, 시스템 변수, 파일 권한을 명령으로 수집해 기준값과 비교하고 양호·취약을 판정하는 활동이다. 점검의 순환(수집 → 판정 → 조치 → 재점검)은 <a href="k05-windows-vuln-check.html#k1">K05 1절</a>과 같다. 2026판 상세가이드의 DBMS 분야는 1. 계정 관리(D-01~09), 2. 접근 관리(D-10~16), 3. 옵션 관리(D-17~24), 4. 패치 관리(D-25~26)의 4분야 26항목이다. 아래 표는 그중 MySQL에 해당하는 항목과, 가이드에는 없지만 실무에서 함께 보는 항목을 모은 이 절의 지도다. 항목 이름은 기준 문서의 문구가 아니라 요지로 적었다.</p>
 
 <div class="tbl-wrap"><table>
-<thead><tr><th>분야</th><th>항목 요지</th><th>점검 명령(MySQL)</th><th>양호 기준</th></tr></thead>
+<thead><tr><th>분야</th><th>코드</th><th>항목 요지</th><th>점검 명령(MySQL)</th><th>양호 기준</th></tr></thead>
 <tbody>
-<tr><td rowspan="3">계정 관리</td><td>기본 계정의 패스워드 변경·원격 사용 제한</td><td><code>SELECT user,host,plugin,authentication_string FROM mysql.user;</code></td><td>root에 패스워드(또는 소켓 인증), <code>'root'@'%'</code> 없음</td></tr>
-<tr><td>불필요·익명 계정 제거</td><td>같은 질의, <code>WHERE user=''</code></td><td>익명 계정·test DB·미사용 계정 없음</td></tr>
-<tr><td>사용자별 계정 부여(공용 계정 금지)</td><td>계정 목록과 사용자 대장 대조</td><td>사람마다 개별 계정, 공용 root 사용 없음</td></tr>
-<tr><td rowspan="3">패스워드</td><td>복잡도·길이</td><td><code>SHOW VARIABLES LIKE 'validate_password%';</code></td><td>검증 컴포넌트 설치, 조직 기준 이상</td></tr>
-<tr><td>사용 기간·재사용 제한</td><td><code>default_password_lifetime</code>, <code>password_history</code></td><td>주기 변경, 최근 사용분 재사용 금지</td></tr>
-<tr><td>로그인 실패 잠금</td><td><code>SHOW CREATE USER …;</code></td><td>사람 계정에 FAILED_LOGIN_ATTEMPTS 설정</td></tr>
-<tr><td rowspan="3">접근 관리</td><td>원격 접속 제한</td><td><code>bind_address</code>, host 값, <code>ss -lntp</code></td><td>필요한 주소에만 바인드, host에 <code>%</code> 없음</td></tr>
-<tr><td>관리 권한 최소화</td><td>mysql.user의 *_priv, global_grants</td><td>FILE·PROCESS·SUPER 등은 DBA만</td></tr>
-<tr><td>시스템 테이블 접근 제한</td><td>mysql.db의 <code>Db='mysql'</code></td><td>DBA 외 접근 없음</td></tr>
-<tr><td rowspan="2">파일 관리</td><td>DB를 거친 파일 입출력 제한</td><td><code>secure_file_priv</code>, <code>local_infile</code></td><td>지정 디렉터리 또는 NULL, local_infile OFF</td></tr>
-<tr><td>설정·데이터·로그 파일 권한</td><td><code>ls -l</code></td><td>설정 644 이하(비밀 포함 시 600), 데이터 750 이하</td></tr>
-<tr><td>로그·패치</td><td>감사 기록, 최신 패치</td><td>로그 변수, <code>SELECT VERSION();</code></td><td>정책에 맞는 기록, 지원 중인 최신 버전</td></tr>
+<tr><td rowspan="9">1. 계정 관리</td><td>D-01</td><td>기본 계정의 패스워드·정책 변경</td><td><code>SELECT user,host,plugin,authentication_string FROM mysql.user;</code></td><td>root에 패스워드(또는 소켓 인증), <code>'root'@'%'</code> 없음</td></tr>
+<tr><td>D-02</td><td>불필요 계정 제거 또는 잠금</td><td>같은 질의, <code>WHERE user=''</code></td><td>익명 계정·test DB·미사용 계정 없음(또는 잠금)</td></tr>
+<tr><td>D-03</td><td>패스워드 사용 기간·복잡도</td><td><code>SHOW VARIABLES LIKE 'validate_password%';</code>, <code>default_password_lifetime</code></td><td>검증 컴포넌트 설치, 기관 정책에 맞는 길이·조합·변경 주기</td></tr>
+<tr><td>D-04</td><td>관리자 권한 최소화</td><td>mysql.user의 *_priv, <code>INFORMATION_SCHEMA.USER_PRIVILEGES</code>, global_grants</td><td>FILE·PROCESS·SUPER 등은 DBA만</td></tr>
+<tr><td>D-05*</td><td>패스워드 재사용 제약</td><td><code>password_history</code>, <code>password_reuse_interval</code></td><td>최근 사용분 재사용 금지</td></tr>
+<tr><td>D-06</td><td>사용자별 계정 부여(공용 계정 금지)</td><td>계정 목록과 사용자 대장 대조</td><td>사람마다 개별 계정, 공용 root 사용 없음</td></tr>
+<tr><td>D-07</td><td>root 권한으로 서비스 구동 제한</td><td><code>ps -ef | grep mysqld</code>, 설정 파일 [mysqld]의 <code>user</code></td><td>mysql 같은 전용 계정으로 구동</td></tr>
+<tr><td>D-08</td><td>안전한 암호화 알고리즘(패스워드 저장)</td><td><code>SELECT user,host,plugin FROM mysql.user;</code></td><td>SHA-256 이상(caching_sha2_password)</td></tr>
+<tr><td>D-09*</td><td>로그인 실패 잠금</td><td><code>SHOW CREATE USER …;</code></td><td>사람 계정에 FAILED_LOGIN_ATTEMPTS 설정</td></tr>
+<tr><td rowspan="3">2. 접근 관리</td><td>D-10</td><td>원격 접속 제한</td><td><code>bind_address</code>, host 값, <code>ss -lntp</code></td><td>필요한 주소에만 바인드, host에 <code>%</code> 없음</td></tr>
+<tr><td>D-11</td><td>시스템 테이블 접근 제한</td><td>mysql.db의 <code>Db='mysql'</code></td><td>DBA 외 접근 없음</td></tr>
+<tr><td>D-14</td><td>주요 파일(설정 파일 등)의 접근 권한</td><td><code>ls -l</code></td><td>일반 사용자 수정 권한 없음(가이드 조치 값: 설정 파일 600 또는 640)</td></tr>
+<tr><td>3. 옵션 관리</td><td>D-21</td><td>인가되지 않은 GRANT OPTION 사용 제한</td><td><code>SELECT user, grant_priv FROM mysql.user;</code></td><td>DBA 외 <code>Grant_priv = 'N'</code></td></tr>
+<tr><td rowspan="2">4. 패치 관리</td><td>D-25</td><td>보안 패치·벤더 권고 적용</td><td><code>SELECT VERSION();</code></td><td>지원 중인 최신 패치 버전</td></tr>
+<tr><td>D-26*</td><td>감사 기록 정책</td><td>로그 변수, 감사 플러그인(7절)</td><td>기관 정책에 맞는 기록과 보관</td></tr>
+<tr><td rowspan="2">가이드 밖 실무 점검</td><td>—</td><td>DB를 거친 파일 입출력 제한</td><td><code>secure_file_priv</code>, <code>local_infile</code></td><td>지정 디렉터리 또는 NULL, local_infile OFF</td></tr>
+<tr><td>—</td><td>전송 구간 암호화(8절)</td><td><code>require_secure_transport</code></td><td>ON(원격 접속이 있을 때)</td></tr>
 </tbody>
 </table></div>
+<p>* 2026판의 대상 DBMS 목록에 MySQL이 없는 항목이다(D-05·D-09는 Oracle·Altibase·Tibero 등, D-26은 Oracle·MSSQL·Altibase·Tibero·PostgreSQL 등). MySQL 8.0에는 같은 기능이 있으므로 같은 관점으로 점검한다. 나머지 D-12·13·15~20·22~24는 Oracle·SQL Server·Windows용 항목이며 9절에서 이름과 요지만 정리한다.</p>
 
 <h3>기본 계정과 불필요 계정: mysql_secure_installation</h3>
 <p>설치 직후 기본 계정을 정리하는 표준 도구가 <code>mysql_secure_installation</code>이다. 실기에서는 이 도구가 묻는 질문 네 가지가 곧 계정 관리 항목의 조치 목록으로 나온다.</p>
@@ -756,20 +785,22 @@ All done!</code></pre>
 
 <h3>패스워드 정책: 복잡도, 사용 기간, 재사용, 실패 잠금</h3>
 <pre><code>mysql&gt; SHOW VARIABLES LIKE 'validate_password%';
-+--------------------------------------+--------+
-| Variable_name                        | Value  |
-+--------------------------------------+--------+
-| validate_password.check_user_name    | ON     |
-| validate_password.dictionary_file    |        |
-| validate_password.length             | 8      |
-| validate_password.mixed_case_count   | 1      |
-| validate_password.number_count       | 1      |
-| validate_password.policy             | MEDIUM |
-| validate_password.special_char_count | 1      |
-+--------------------------------------+--------+
-7 rows in set (0.00 sec)</code></pre>
++-------------------------------------------------+--------+
+| Variable_name                                   | Value  |
++-------------------------------------------------+--------+
+| validate_password.changed_characters_percentage | 0      |
+| validate_password.check_user_name               | ON     |
+| validate_password.dictionary_file               |        |
+| validate_password.length                        | 8      |
+| validate_password.mixed_case_count              | 1      |
+| validate_password.number_count                  | 1      |
+| validate_password.policy                        | MEDIUM |
+| validate_password.special_char_count            | 1      |
++-------------------------------------------------+--------+
+8 rows in set (0.00 sec)</code></pre>
 <ul>
 <li>결과가 <code>Empty set</code>이면 검증 컴포넌트가 설치되지 않은 것이다. 취약. <code>INSTALL COMPONENT 'file://component_validate_password';</code>로 설치한다.</li>
+<li><code>changed_characters_percentage = 0</code>: 패스워드를 바꿀 때 이전 패스워드와 달라야 하는 문자의 비율을 검사하지 않는다는 뜻이다. 이 변수가 없는 8.0 초기 판에서는 7행이 나온다.</li>
 <li><code>policy = MEDIUM</code>: 길이(LOW) 검사에 더해 숫자·대소문자·특수문자 개수를 검사한다. STRONG은 여기에 사전 파일 대조를 더한다.</li>
 <li><code>length = 8</code>, 각 문자 종류 1개 이상: 조직 기준(예: 3종류 조합 8자 이상 또는 2종류 조합 10자 이상)과 비교해 판정한다.</li>
 <li>5.7의 플러그인 방식에서는 변수 이름이 점 대신 밑줄이다(<code>validate_password_length</code>). 같은 기능이다.</li>
@@ -796,7 +827,7 @@ mysql&gt; SELECT user, host, password_last_changed FROM mysql.user WHERE user IN
 2 rows in set (0.00 sec)</code></pre>
 <ul>
 <li><code>default_password_lifetime = 0</code>: 패스워드가 만료되지 않는다. 계정별 설정이 없으면 취약.</li>
-<li><code>password_history = 0</code>, <code>password_reuse_interval = 0</code>: 직전 패스워드를 그대로 다시 쓸 수 있다.</li>
+<li><code>password_history = 0</code>, <code>password_reuse_interval = 0</code>: 직전 패스워드를 그대로 다시 쓸 수 있다. 재사용 제약과 아래의 로그인 실패 잠금은 가이드의 대상 DBMS 목록에 MySQL이 없지만, 8.0에는 같은 기능이 있으므로 같은 관점으로 점검한다.</li>
 <li>app의 패스워드는 3년 넘게 바뀌지 않았다. 다만 애플리케이션 계정을 만료시키면 서비스가 멈추므로, 서비스 계정은 <code>PASSWORD EXPIRE NEVER</code>로 두고 접속 호스트 제한·패스워드 금고 보관·정기 교체 절차로 보완했는지를 본다.</li>
 </ul>
 <pre><code>SET PERSIST default_password_lifetime = 90;
@@ -919,10 +950,10 @@ skip-name-resolve
 
 <pre><code>-- 공격 요청에 섞여 들어오는 SQL의 꼴(값은 줄임)
 ' UNION SELECT '&lt;?php … ?&gt;', NULL INTO OUTFILE '/var/www/html/s.php' -- 
-' UNION SELECT LOAD_FILE('/etc/mysql/debian.cnf'), NULL -- </code></pre>
+' UNION SELECT LOAD_FILE('/etc/passwd'), NULL -- </code></pre>
 <ul>
 <li>1행: 질의 결과를 웹 루트의 파일로 쓴다. INTO OUTFILE은 <strong>이미 있는 파일을 덮어쓰지 못하므로</strong> 공격자는 새 파일 이름을 쓴다. 생성된 파일의 소유자는 mysqld를 실행하는 운영체제 사용자(mysql)다.</li>
-<li>2행: 서버 파일을 읽어 응답에 싣는다. 읽기 대상 파일은 mysqld가 읽을 수 있어야 하고 크기가 <code>max_allowed_packet</code>보다 작아야 한다. 조건이 안 맞으면 NULL이 돌아온다.</li>
+<li>2행: 서버 파일을 읽어 응답에 싣는다. 읽기 대상 파일은 mysqld가 읽을 수 있어야 하고 크기가 <code>max_allowed_packet</code>보다 작아야 한다. 성공하려면 세 조건이 모두 맞아야 한다. 계정의 FILE 권한(4절), <code>secure_file_priv</code> 범위, 그리고 mysqld를 실행하는 운영체제 사용자(mysql)가 그 파일을 읽을 수 있을 것. 하나라도 안 맞으면 NULL이 돌아온다. 예를 들어 같은 꼴로 <code>/etc/mysql/debian.cnf</code>를 노려도 이 파일은 600 root(아래 소절)라 mysql 사용자는 읽지 못한다.</li>
 <li>로그에서 찾을 키워드: <code>INTO OUTFILE</code>, <code>INTO DUMPFILE</code>, <code>LOAD_FILE(</code>, <code>LOAD DATA</code>.</li>
 </ul>
 
@@ -940,7 +971,7 @@ $ cat /home/dba/.my.cnf
 user=root
 password=Sup3r!Root</code></pre>
 <ul>
-<li>2행: 서버 설정 파일은 비밀값이 없으면 644로 충분하다. 다른 사용자가 <strong>쓸 수</strong> 있으면 취약이다. mysql 프로그램은 누구나 쓸 수 있는 옵션 파일을 경고와 함께 무시한다.</li>
+<li>2행: 판단 기준은 일반 사용자의 <strong>수정 권한</strong>이 없는 것이므로 644는 취약이 아니다. 다른 사용자가 <strong>쓸 수</strong> 있으면 취약이다. 다만 가이드의 조치 값은 600 또는 640이므로 답안의 조치에는 <code>chmod 640</code>(또는 600)을 쓴다. mysql 프로그램은 누구나 쓸 수 있는 옵션 파일을 경고와 함께 무시한다.</li>
 <li>3행: 관리 스크립트용 자격 증명이 든 파일은 600(root만)이다. 양호.</li>
 <li>4~5행: 데이터·로그 디렉터리는 mysql 소유, 다른 사용자 접근 없음(750)이다. 양호. 다른 사용자가 읽을 수 있으면 데이터 파일을 그대로 복사해 DBMS 권한을 우회한다.</li>
 <li>7~11행: 클라이언트 옵션 파일에 root 패스워드가 평문으로 있고 644다. 같은 서버의 모든 사용자가 읽는다. 취약. <code>chmod 600</code>으로 바꾸고, 가능하면 패스워드를 파일에 두지 않는다. <code>mysql_config_editor</code>로 만든 로그인 경로 파일도 난독화(Obfuscation)일 뿐 암호화가 아니므로 600으로 둔다.</li>
@@ -950,7 +981,7 @@ password=Sup3r!Root</code></pre>
 <figure class="fig">
 <svg viewBox="0 0 720 270" role="img" aria-labelledby="k14f15t" xmlns="http://www.w3.org/2000/svg"><title id="k14f15t">MySQL 관련 파일과 권장 권한</title><defs></defs>
 <rect x="20" y="20" width="330" height="110" rx="8" class="bx-note"/><text x="185" y="42" class="t-c t-b">설정</text>
-<text x="36" y="66" class="t-s t-m">/etc/mysql/…/mysqld.cnf</text><text x="334" y="66" class="t-e t-sk">644 root</text>
+<text x="36" y="66" class="t-s t-m">/etc/mysql/…/mysqld.cnf</text><text x="334" y="66" class="t-e t-sk">640 root</text>
 <text x="36" y="88" class="t-s t-m">/etc/mysql/debian.cnf</text><text x="334" y="88" class="t-e t-sk">600 root</text>
 <text x="36" y="110" class="t-s t-m">mysqld-auto.cnf (SET PERSIST)</text><text x="334" y="110" class="t-e t-sk">640 mysql</text>
 <rect x="370" y="20" width="330" height="110" rx="8" class="bx-key"/><text x="535" y="42" class="t-c t-b">데이터·키</text>
@@ -963,10 +994,22 @@ password=Sup3r!Root</code></pre>
 <rect x="370" y="146" width="330" height="88" rx="8" class="bx-cipher"/><text x="535" y="168" class="t-c t-b">사용자 홈</text>
 <text x="386" y="192" class="t-s t-m">~/.my.cnf</text><text x="684" y="192" class="t-e t-sk">600 본인</text>
 <text x="386" y="214" class="t-s t-m">~/.mysql_history</text><text x="684" y="214" class="t-e t-sk">600 또는 /dev/null</text>
-<text x="360" y="258" class="t-c t-s">기준은 "다른 사용자가 쓸 수 없다, 비밀이 있으면 읽을 수도 없다". 숫자는 흔히 쓰는 예시 값이다</text>
+<text x="360" y="258" class="t-c t-s">기준은 "다른 사용자가 쓸 수 없다, 비밀이 있으면 읽을 수도 없다". 설정 파일 640은 가이드 조치 값</text>
 </svg>
-<figcaption><b>그림 K14-15</b> MySQL 관련 파일과 권장 권한(예시). 경로는 데비안·우분투 패키지 기준이며, 데이터 파일을 OS에서 읽을 수 있으면 DB 권한과 TDE(Transparent Data Encryption)가 아닌 부분은 모두 우회된다.</figcaption>
+<figcaption><b>그림 K14-15</b> MySQL 관련 파일과 권장 권한(예시). 설정 파일은 가이드의 조치 값(600 또는 640)을, 나머지는 흔히 쓰는 값을 적었다. 경로는 데비안·우분투 패키지 기준이며, 데이터 파일을 OS에서 읽을 수 있으면 DB 권한과 TDE(Transparent Data Encryption)가 아닌 부분은 모두 우회된다.</figcaption>
 </figure>
+
+<h3>서비스 구동 계정: root로 돌지 않는가</h3>
+<pre><code>$ ps -ef | grep [m]ysqld
+mysql      812     1  1 Nov19 ?        00:41:07 /usr/sbin/mysqld
+$ grep -n '^user' /etc/mysql/mysql.conf.d/mysqld.cnf
+4:user            = mysql</code></pre>
+<ul>
+<li>1~2행: 첫 열이 프로세스의 실행 사용자다. <code>mysql</code>이면 양호, <code>root</code>면 취약. <code>[m]ysqld</code>처럼 쓰면 grep 자신이 결과에 끼지 않는다.</li>
+<li>3~4행: 설정 파일의 [mysqld] 그룹에 <code>user = mysql</code>이 있어 root로 시작해도 이 사용자로 바꿔 구동한다.</li>
+<li>판단 근거: mysqld가 root로 돌면 앞 소절의 INTO OUTFILE·LOAD_FILE, UDF(User-Defined Function) 같은 DB를 거친 파일 쓰기·명령 실행이 모두 root 권한이 된다. 전용 계정이면 피해가 mysql 사용자의 권한 안에 갇힌다.</li>
+<li>조치: [mysqld]에 <code>user = mysql</code>을 지정하고, 데이터 디렉터리 소유자를 mysql로 맞춘 뒤 재시작한다. 재시작 뒤 <code>ps</code>로 다시 확인한다.</li>
+</ul>
 
 <h3>패치: 버전 확인</h3>
 <pre><code>$ mysql --version
@@ -1073,7 +1116,7 @@ mysql&gt; SELECT VERSION();
 <li>1~5행: 같은 출발지 <code>10.0.9.7</code>에서 app 계정으로 접속과 거부가 1초에 여러 번 반복된다. 연결 번호 57번부터 1289번까지 1,233개 연결이 모두 거부됐다. 패스워드 대입 공격이다.</li>
 <li>6행: 연결 1290에서 거부 줄 없이 <code>on shop</code>으로 접속이 성립했다. 대입이 성공했다. 성공 시각은 UTC 17:06:48, 한국 시각 11월 20일 02:06:48(업무 외 시간)이다.</li>
 <li>7행: <code>SELECT @@version_comment LIMIT 1</code>은 mysql 명령행 클라이언트가 접속 직후 자동으로 보내는 문장이다. 공격자가 애플리케이션이 아니라 대화형 클라이언트를 쓰고 있다는 단서다.</li>
-<li>8행: 자기 권한을 확인한다. 9행: 회원 연락처를 WHERE 없이 통째로 읽었다(유출). 10행: 서버 파일 읽기를 시도했다. 결과는 일반 로그에 남지 않으므로 FILE 권한 보유 여부(4절)로 성공 가능성을 판단한다.</li>
+<li>8행: 자기 권한을 확인한다. 9행: 회원 연락처를 WHERE 없이 통째로 읽었다(유출). 10행: 서버 파일 읽기를 시도했다. 결과는 일반 로그에 남지 않으므로 세 조건으로 성공 여부를 판단한다. 계정의 FILE 권한(4절), <code>secure_file_priv</code> 범위(6절), mysqld 실행 사용자(mysql)의 파일 읽기 권한. 이 서버의 debian.cnf는 600 root(6절)이므로 mysql 사용자는 읽지 못해 NULL이 돌아갔을 것이다. 그래도 시도 자체가 침해 지표(IoC, Indicator of Compromise)다.</li>
 <li>11행: 연결 종료. 이 세션에는 데이터 변경 문장이 없으므로 바이너리 로그에는 흔적이 없다. SELECT 유출은 일반 로그나 감사 로그로만 확인된다.</li>
 </ul>
 
@@ -1158,8 +1201,8 @@ mysql&gt; SELECT TABLE_SCHEMA, TABLE_NAME, CREATE_OPTIONS FROM information_schem
 +--------------+------------+----------------+
 | TABLE_SCHEMA | TABLE_NAME | CREATE_OPTIONS |
 +--------------+------------+----------------+
-| shop         | members    | ENCRYPTION='Y' |
-| shop         | orders     | ENCRYPTION='Y' |
+| shop         | members    | ENCRYPTION="Y" |
+| shop         | orders     | ENCRYPTION="Y" |
 +--------------+------------+----------------+
 2 rows in set (0.00 sec)
 
@@ -1169,7 +1212,7 @@ SET PERSIST innodb_redo_log_encrypt = ON;    -- 리두 로그
 SET PERSIST innodb_undo_log_encrypt = ON;    -- 언두 로그</code></pre>
 <ul>
 <li>2~3행: 테이블 단위로 TDE를 켠다. 애플리케이션의 SQL은 바뀌지 않는다. 디스크에 쓰일 때 암호화되고 메모리(버퍼 풀)로 읽힐 때 복호화(Decryption)된다.</li>
-<li>5~12행: 어떤 테이블이 암호화되어 있는지 확인하는 점검 질의다. 개인정보가 든 테이블이 목록에 없으면 취약이다.</li>
+<li>5~12행: 어떤 테이블이 암호화되어 있는지 확인하는 점검 질의다. 개인정보가 든 테이블이 목록에 없으면 취약이다. 입력은 <code>ENCRYPTION = 'Y'</code>(작은따옴표)지만 CREATE_OPTIONS에는 <code>ENCRYPTION="Y"</code>처럼 보인다. 버전에 따라 따옴표 모양이 다르게 보일 수 있으므로 등호 뒤를 맞추지 말고 <code>LIKE '%ENCRYPTION%'</code>으로 찾는다.</li>
 <li>14행: 마스터 키를 바꾸면 각 테이블스페이스의 키만 새 마스터 키로 다시 감싼다. 데이터 전체를 다시 암호화하지 않으므로 빠르다(그림 K14-18).</li>
 <li>15~17행: 테이블을 암호화해도 <strong>바이너리 로그·리두·언두 로그에는 평문 변경 내용이 남을 수 있다</strong>. 이 로그들의 암호화는 각각 따로 켠다.</li>
 </ul>
@@ -1355,7 +1398,24 @@ $ mysql --ssl-mode=VERIFY_IDENTITY --ssl-ca=/etc/mysql/ca.pem -h db01.example.co
 <tr><td>감사</td><td>감사 플러그인, 일반 로그</td><td>AUDIT 문, 통합 감사</td><td>SQL Server Audit</td></tr>
 </tbody>
 </table></div>
-<p>SQL Server의 인증 모드(윈도우 인증 / 혼합 모드)와 sa 계정 점검은 <a href="k05-windows-vuln-check.html#k7">K05 7절</a>에서 다룬다. Oracle에서 PUBLIC에 준 권한은 모든 사용자에게 적용되므로, MySQL의 익명 계정처럼 "누구에게나 열린 권한"으로 점검한다.</p>
+<p>가이드의 DBMS 분야에는 MySQL에 해당하지 않는 항목도 있고, 실기에서는 항목 이름이나 설정 이름으로 묻기 쉽다. 요지만 정리한다.</p>
+<div class="tbl-wrap"><table>
+<thead><tr><th>DBMS</th><th>코드</th><th>항목 요지</th><th>양호 기준(요지)</th></tr></thead>
+<tbody>
+<tr><td rowspan="3">SQL Server</td><td>D-16</td><td>Windows 인증 모드 사용</td><td>윈도우 인증 모드를 쓰고 sa 계정이 비활성. sa를 써야 하면(혼합 모드) 강력한 암호 정책 적용</td></tr>
+<tr><td>D-23</td><td>xp_cmdshell 사용 제한</td><td>비활성. 활성이면 public에 실행 권한이 없고 서비스 계정에 sysadmin이 없을 것 등</td></tr>
+<tr><td>D-24</td><td>Registry Procedure 권한 제한</td><td>레지스트리(Registry)를 다루는 확장 저장 프로시저를 DBA 외 guest·public에 주지 않음</td></tr>
+<tr><td rowspan="6">Oracle</td><td>D-12</td><td>리스너 패스워드 설정</td><td>리스너에 패스워드가 설정됨</td></tr>
+<tr><td>D-15</td><td>리스너 로그·trace 파일 변경 제한</td><td>리스너 설정 파일은 관리자만, 리스너로 파라미터를 바꿀 수 없게 옵션 설정</td></tr>
+<tr><td>D-17</td><td>Audit Table 접근 제한</td><td>감사 테이블 접근 권한이 관리자 계정에만</td></tr>
+<tr><td>D-18</td><td>DBA 계정 Role의 PUBLIC 설정 금지</td><td>DBA 계정의 Role이 PUBLIC으로 설정되지 않음</td></tr>
+<tr><td>D-19</td><td>OS 기반 인증·역할 끄기</td><td><code>OS_ROLES</code>, <code>REMOTE_OS_AUTHENTICATION</code>, <code>REMOTE_OS_ROLES</code> = FALSE</td></tr>
+<tr><td>D-22</td><td>자원 제한 기능 켜기</td><td><code>RESOURCE_LIMIT</code> = TRUE</td></tr>
+<tr><td>Oracle 등</td><td>D-20</td><td>인가되지 않은 Object owner 제한</td><td>객체 소유자가 SYS·SYSTEM·관리자 계정 등으로 한정</td></tr>
+<tr><td>Windows OS</td><td>D-13</td><td>불필요한 ODBC/OLE-DB 데이터 원본·드라이버 제거</td><td>불필요한 ODBC/OLE-DB가 설치되지 않음</td></tr>
+</tbody>
+</table></div>
+<p>SQL Server 인증 모드를 확인하는 화면과 명령은 <a href="k05-windows-vuln-check.html#k7">K05 7절</a>에 있다. Oracle에서 PUBLIC에 준 권한은 모든 사용자에게 적용되므로, MySQL의 익명 계정처럼 "누구에게나 열린 권한"으로 점검한다.</p>
 
 <div class="trap"><strong>자주 틀리는 점</strong>
 <ul>
@@ -1386,18 +1446,19 @@ $ mysql --ssl-mode=VERIFY_IDENTITY --ssl-ca=/etc/mysql/ca.pem -h db01.example.co
 <rect x="250" y="116" width="220" height="86" rx="8" class="bx-note"/><text x="360" y="138" class="t-c t-b">로그</text><text x="360" y="160" class="t-c t-s t-m">general_log · log_bin</text><text x="360" y="180" class="t-c t-s t-m">log_timestamps</text>
 <rect x="480" y="116" width="220" height="86" rx="8" class="bx"/><text x="590" y="138" class="t-c t-b">암호화·패치</text><text x="590" y="160" class="t-c t-s t-m">ENCRYPTION · Ssl_cipher</text><text x="590" y="180" class="t-c t-s t-m">SELECT VERSION()</text>
 </svg>
-<figcaption><b>그림 K14-22</b> 이 장의 점검 명령 지도. 분야마다 "어디를 보는가"를 한 줄로 기억한다.</figcaption>
+<figcaption><b>그림 K14-22</b> 이 장의 점검 명령 지도. 조회 대상별로 "어디를 보는가"를 한 줄로 기억한다. 가이드의 분야 구분(계정·접근·옵션·패치 관리, 6절 표)과는 다른 묶음이다.</figcaption>
 </figure>
 
 <div class="key"><strong>한눈에 정리</strong>
 <ul>
-<li><strong>추론</strong> = 허용된 결과의 조합으로 숨긴 값 계산(Q1 − Q2). 통제: 결과 크기 제한(k 미만·N − k 초과 거부), 겹침 제한, 교란, 셀 은닉, 고정 집계 뷰. <strong>집성</strong> = 모으면 민감도 상승. 통제: 조회량 제한·감사 경보·등급 상향.</li>
+<li><strong>추론</strong> = 허용된 결과의 조합으로 숨긴 값 계산(Q1 − Q2). 통제: 결과 크기 제한(k 미만·N − k 초과 거부), 질의 중첩 제한, 교란, 셀 은닉, 고정 집계 뷰. <strong>집성</strong> = 모으면 민감도 상승. 통제: 조회량 제한·감사 경보·등급 상향.</li>
 <li>MySQL 계정 = <code>'user'@'host'</code>. 실제 적용 계정은 <code>CURRENT_USER()</code>. 호스트가 구체적인 행부터 일치하므로 익명 <code>''@'localhost'</code>가 다른 계정을 가린다.</li>
-<li>오류 번호: 2003 연결 불가, 1130 호스트 불허, 1045 인증 실패, 1044·1142 권한 없음.</li>
+<li>오류 번호: 2003 연결 불가, 1130 호스트 불허, 1045 사용자 불일치·인증 실패, 1044·1142 권한 없음.</li>
 <li>권한 수준과 테이블: 전역(mysql.user, global_grants) · DB(mysql.db) · 테이블(tables_priv) · 열(columns_priv) · 루틴(procs_priv). 합집합으로 판정 → 전역 권한은 아래에서 못 뺀다.</li>
 <li>위험 권한: FILE, PROCESS, SUPER(동적 권한), GRANT OPTION, CREATE USER, SHUTDOWN, REPLICATION, mysql DB 접근. <code>USAGE</code> = 권한 없음. <code>ALL</code>에는 GRANT OPTION 없음.</li>
 <li>8.0: CREATE USER 먼저, 역할은 <code>SET DEFAULT ROLE</code>로 켜야 함, REVOKE에 CASCADE 없음, 뷰는 기본 SQL SECURITY DEFINER.</li>
-<li>점검: 익명·원격 root·test DB 제거(mysql_secure_installation), validate_password, default_password_lifetime·password_history, 계정별 FAILED_LOGIN_ATTEMPTS, bind_address·host·방화벽 세 겹, secure_file_priv(빈 값 = 취약, NULL·디렉터리 = 양호), local_infile OFF, 파일 권한, 서버 버전.</li>
+<li>가이드 2026판 DBMS 분야 = 계정 관리·접근 관리·옵션 관리·패치 관리의 4분야 26항목. MySQL 대상이 아닌 SQL Server(인증 모드·xp_cmdshell)·Oracle(리스너·OS 인증) 항목도 이름으로 나온다(9절).</li>
+<li>점검: 익명·원격 root·test DB 제거(mysql_secure_installation), 플러그인 SHA-256 이상(caching_sha2_password), mysqld 구동 계정 mysql, validate_password, default_password_lifetime·password_history, 계정별 FAILED_LOGIN_ATTEMPTS, bind_address·host·방화벽 세 겹, secure_file_priv(빈 값 = 취약, NULL·디렉터리 = 양호), local_infile OFF, 파일 권한(설정 파일 조치 값 600·640), 서버 버전.</li>
 <li>로그: 에러·일반·슬로·바이너리(변경만)·감사(플러그인). <code>log_timestamps = UTC</code> → 한국 시각 +9. 사본은 DBA가 못 지우는 곳에.</li>
 <li>암호화: TDE(마스터 키 → 테이블스페이스 키 → 페이지, 로그 암호화 별도, SQL 사용자에게는 평문), <code>AES_ENCRYPT</code> 기본 ECB → CBC + 행별 IV, 키를 SQL에 넣지 않기, 패스워드는 솔트 해시. 전송은 require_secure_transport + VERIFY_IDENTITY.</li>
 </ul>

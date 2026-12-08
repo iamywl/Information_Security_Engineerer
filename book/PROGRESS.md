@@ -42,7 +42,7 @@
 | k04 | d | d | d | r | 155KB |
 | k05 | d | d | d | r | 141KB |
 | k06 | d | d | d | r | 154KB |
-| k07 | d | d | d | d → w 반영(재개) | 160KB |
+| k07 | d | d | d | r | 160KB |
 | k08 | d | d | d | r | 151KB, 문제 32 |
 | k09 | d | d | d | r | 169KB |
 | k10 | d | d | d | r | 141KB |
@@ -204,3 +204,4 @@
 - [범위] 필기 s25에 클라우드 보안 절 없음, 필기편에 제로 트러스트·SASE 없음 — 필기 SECTION 18·30 대응 보강 후보 (k15-write.md)
 - [GLOSSARY] 1416행 비고 "경로 추적" 정리 여부 (k11-fix.md)
 - [GLOSSARY] STS: Security Token Service(k15)와 기존 STS 행 구분 (k15-qa.md)
+- [k07-fix] PROMISC "나타나지 않을 수 있다"→"나타나지 않는다"로 k07에서 단정 — k06·s18도 맞출지 판단 필요. GLOSSARY 후보: Hulk DoS, Hash DoS, Slow HTTP Header/POST/Read DoS (k07-fix.md)

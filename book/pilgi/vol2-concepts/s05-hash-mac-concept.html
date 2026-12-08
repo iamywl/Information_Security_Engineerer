@@ -10,7 +10,7 @@
 
 <p class="book-head">2권 개념+문제집 · PART 02 암호학 · SECTION 05</p>
 <h1>해시함수와 응용</h1>
-<p class="lead">암호화(Encryption)가 "남이 읽지 못하게" 하는 기술이라면 해시함수(Hash Function)는 "바뀌지 않았음을 확인하는" 기술이다. 이 장에서는 일방향 해시함수가 갖춰야 할 세 가지 성질과 생일 공격(Birthday Attack), 두 가지 내부 구조(Merkle–Damgård, 스펀지)를 먼저 잡고, MD5(Message-Digest Algorithm 5)에서 SHA-3(Secure Hash Algorithm 3)까지 알고리즘의 제원과 교체 이유를 정리한다. 이어서 해시만으로는 막을 수 없는 위조를 공유 키로 막는 메시지 인증 코드(MAC, Message Authentication Code)를 HMAC(Keyed-Hash Message Authentication Code)·CMAC(Cipher-based MAC) 중심으로 살피고, MAC이 끝내 풀지 못하는 부인방지(Non-repudiation, 부인 봉쇄) 문제를 짚어 다음 장의 전자서명(Digital Signature, 디지털 서명)으로 넘어간다. 출력 길이와 블록 크기, 약한 충돌 내성(Weak Collision Resistance)과 강한 충돌 내성(Strong Collision Resistance)의 구분, 해시·MAC·전자서명이 제공하는 서비스의 차이는 그대로 시험의 정답이 된다.</p>
+<p class="lead">암호화(Encryption)가 "남이 읽지 못하게" 하는 기술이라면 해시함수(Hash Function)는 "바뀌지 않았음을 확인하는" 기술이다. 이 장에서는 해시함수가 갖춰야 할 세 가지 성질과 생일 공격(Birthday Attack), 두 가지 내부 구조(Merkle–Damgård, 스펀지)를 먼저 잡고, MD5(Message-Digest Algorithm 5)에서 SHA-3(Secure Hash Algorithm 3)까지 알고리즘의 제원과 교체 이유를 정리한다. 이어서 해시만으로는 막을 수 없는 위조를 공유 키로 막는 메시지 인증 코드(MAC, Message Authentication Code)를 HMAC(Keyed-Hash Message Authentication Code)·CMAC(Cipher-based MAC) 중심으로 살피고, MAC이 끝내 풀지 못하는 부인방지(Non-repudiation, 부인 봉쇄) 문제를 짚어 다음 장의 전자서명(Digital Signature, 디지털 서명)으로 넘어간다. 출력 길이와 블록 크기, 약한 충돌 내성(Weak Collision Resistance)과 강한 충돌 내성(Strong Collision Resistance)의 구분, 해시·MAC·전자서명이 제공하는 서비스의 차이는 그대로 시험의 정답이 된다.</p>
 
 <nav class="toc">
 <strong>이 장의 순서</strong>
@@ -33,7 +33,7 @@
 <h2 id="s1">1. 일방향 해시함수란</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-대칭키(Symmetric Key)든 공개키(Public Key)든 암호화는 "남이 읽지 못하게" 하는 기술이다. 그런데 파일을 내려받았을 때 알고 싶은 것은 "누가 읽었는가"가 아니라 "한 글자라도 바뀌지 않았는가"다. 원본 전체를 따로 보관해 놓고 대조하면 되지만, 4GB 파일을 지키려고 4GB 사본을 안전한 곳에 또 둘 수는 없다. 그래서 큰 데이터를 <strong>짧은 고정 길이 값 하나로 대표</strong>시키고 그 값만 안전하게 보관·전달하는 방법이 필요했다. 이것이 일방향 해시함수다. 오류 검출용 체크섬(Checksum)이나 CRC(Cyclic Redundancy Check)도 짧은 값을 만들지만, 일부러 같은 값이 나오게 조작하는 공격자를 막도록 설계된 것은 아니다.
+대칭키(Symmetric Key)든 공개키(Public Key)든 암호화는 "남이 읽지 못하게" 하는 기술이다. 그런데 파일을 내려받았을 때 알고 싶은 것은 "누가 읽었는가"가 아니라 "한 글자라도 바뀌지 않았는가"다. 원본 전체를 따로 보관해 놓고 대조하면 되지만, 4GB 파일을 지키려고 4GB 사본을 안전한 곳에 또 둘 수는 없다. 그래서 큰 데이터를 <strong>짧은 고정 길이 값 하나로 대표</strong>시키고 그 값만 안전하게 보관·전달하는 방법이 필요했다. 이것이 해시함수다. 오류 검출용 체크섬(Checksum)이나 CRC(Cyclic Redundancy Check)도 짧은 값을 만들지만, 일부러 같은 값이 나오게 조작하는 공격자를 막도록 설계된 것은 아니다.
 </div>
 <figure class="fig">
 <svg viewBox="0 0 720 280" role="img" aria-labelledby="f1t" xmlns="http://www.w3.org/2000/svg"><title id="f1t">임의 길이 입력을 고정 길이 출력으로</title><defs><marker id="ah1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -70,7 +70,7 @@
 <path d="M430 228 L480 228" class="ln" marker-end="url(#ah1)"/>
 <text x="360" y="270" class="t-c t-s">입력이 아무리 길거나 짧아도 출력 길이는 같다. 같은 입력은 언제나 같은 출력을 낸다.</text>
 </svg>
-<figcaption><b>그림 5-1</b> 일방향 해시함수는 어떤 길이의 입력이든 정해진 길이의 해시값으로 바꾼다. 값은 SHA-256의 실제 결과다(가운데 생략).</figcaption>
+<figcaption><b>그림 5-1</b> 해시함수는 어떤 길이의 입력이든 정해진 길이의 해시값으로 바꾼다. 값은 SHA-256의 실제 결과다(가운데 생략).</figcaption>
 </figure>
 
 <p>일방향 해시함수(one-way hash function)는 임의 길이의 메시지를 받아 <strong>고정 길이의 해시값</strong>을 내는 함수다. 해시값은 메시지 다이제스트(message digest), 지문(fingerprint), 해시 코드라고도 부른다. 암호화와 달리 <strong>키가 없고</strong>, 해시값에서 원문으로 돌아가는 복호화(Decryption) 과정도 없다.</p>
@@ -1008,7 +1008,7 @@ SHA-1의 160비트는 충돌 강도가 80비트에 그친다. AES(Advanced Encry
 <figure class="fig">
 <svg viewBox="0 0 720 236" role="img" aria-labelledby="f20t" xmlns="http://www.w3.org/2000/svg"><title id="f20t">해시함수의 응용 분야</title><defs><marker id="ah20" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
 <rect x="270" y="100" width="180" height="50" rx="6" class="bx-proc"/>
-<text x="360.0" y="130" class="t-c t-b">일방향 해시함수</text>
+<text x="360.0" y="130" class="t-c t-b">해시함수</text>
 <rect x="20" y="20" width="200" height="50" rx="6" class="bx-plain"/>
 <text x="120.0" y="41" class="t-c">무결성 점검</text>
 <text x="120.0" y="59" class="t-c">파일 해시값 비교</text>
@@ -1473,7 +1473,7 @@ SHA-1의 160비트는 충돌 강도가 80비트에 그친다. AES(Advanced Encry
 <p>여기서 "만들 수 없다"는 공격자가 아무것도 못 본 상태를 가정한 말이 아니다. MAC이 <strong>안전하다</strong>는 것은, 공격자가 자기가 고른 메시지들의 태그를 얼마든지 받아 본 뒤에도 <strong>받아 본 적 없는 새 메시지</strong>의 올바른 태그를 하나도 만들 수 없다는 뜻이다. 이것을 선택 메시지 공격에 대한 위조 불가능성(Unforgeability under Chosen Message Attack)이라고 한다. 이 정의에 비추면 이미 받은 (메시지, 태그) 쌍을 그대로 다시 보내는 재전송은 위조가 아니고(9절에서 따로 막는다), 그림 5-34의 CBC-MAC 위조는 정의를 정면으로 깨는 공격이다.</p>
 
 <table>
-<thead><tr><th>구분</th><th>일방향 해시함수</th><th>메시지 인증 코드</th></tr></thead>
+<thead><tr><th>구분</th><th>해시함수</th><th>메시지 인증 코드</th></tr></thead>
 <tbody>
 <tr><th>입력</th><td>메시지</td><td>메시지 + <strong>공유 키</strong></td></tr>
 <tr><th>계산할 수 있는 사람</th><td>누구나</td><td>키를 가진 송신자와 수신자</td></tr>
@@ -1937,7 +1937,7 @@ CBC-MAC은 길이가 서로 다른 메시지를 함께 다루면 그림 5-34처�
 <tr><th>결합 방식</th><td>Encrypt-then-MAC 형태</td><td>MAC-then-Encrypt 형태</td></tr>
 <tr><th>처리</th><td>한 번에 처리, 병렬화 가능, 빠르다</td><td>블록마다 암호 연산 두 번, 순차 처리</td></tr>
 <tr><th>표준</th><td>NIST SP 800-38D</td><td>NIST SP 800-38C</td></tr>
-<tr><th>사용 예</th><td>TLS 1.2/1.3, IPsec, SSH</td><td>무선랜 WPA2(Wi-Fi Protected Access 2; CCMP, Counter Mode with CBC-MAC Protocol), 저전력 무선(블루투스 LE, 지그비)</td></tr>
+<tr><th>사용 예</th><td>TLS 1.2/1.3, IPsec, SSH</td><td>무선랜 WPA2(Wi-Fi Protected Access 2; CCMP, Counter Mode with CBC-MAC Protocol), 저전력 무선(블루투스[Bluetooth] LE, 지그비)</td></tr>
 </tbody>
 </table>
 
@@ -2179,7 +2179,7 @@ MAC은 둘 사이에서는 잘 작동한다. 밥은 태그가 맞으면 "키를 
 <rect x="570" y="14" width="130" height="34" rx="0" class="bx"/>
 <text x="635.0" y="36" class="t-c t-b">사용하는 키</text>
 <rect x="20" y="58" width="140" height="36" rx="0" class="bx-proc"/>
-<text x="90.0" y="81" class="t-c">일방향 해시함수</text>
+<text x="90.0" y="81" class="t-c">해시함수</text>
 <rect x="170" y="58" width="90" height="36" rx="0" class="bx-cipher"/>
 <text x="215.0" y="81" class="t-c t-b">×</text>
 <rect x="270" y="58" width="90" height="36" rx="0" class="bx-proc"/>
@@ -2221,7 +2221,7 @@ MAC은 둘 사이에서는 잘 작동한다. 밥은 태그가 맞으면 "키를 
 
 <div class="tbl-wrap">
 <table>
-<thead><tr><th>구분</th><th>일방향 해시함수</th><th>메시지 인증 코드</th><th>전자서명</th></tr></thead>
+<thead><tr><th>구분</th><th>해시함수</th><th>메시지 인증 코드</th><th>전자서명</th></tr></thead>
 <tbody>
 <tr><th>무결성</th><td class="c">○</td><td class="c">○</td><td class="c">○</td></tr>
 <tr><th>메시지 인증(출처 확인)</th><td class="c">×</td><td class="c">○</td><td class="c">○</td></tr>
@@ -2249,7 +2249,7 @@ MAC은 둘 사이에서는 잘 작동한다. 밥은 태그가 맞으면 "키를 
 
 <div class="key"><strong>해시함수와 응용 핵심</strong>
 <ul>
-<li><strong>일방향 해시함수</strong>: 임의 길이 입력 → 고정 길이 출력. 키 없음. 복호화 없음. 제공하는 서비스는 무결성. 입력 1비트가 바뀌면 출력의 절반가량이 바뀐다(쇄도 효과).</li>
+<li><strong>해시함수</strong>: 임의 길이 입력 → 고정 길이 출력. 키 없음. 복호화 없음. 제공하는 서비스는 무결성. 입력 1비트가 바뀌면 출력의 절반가량이 바뀐다(쇄도 효과).</li>
 <li><strong>세 가지 성질</strong>: 역상 저항성(해시값 → 입력 못 찾음), 제2 역상 저항성 = 약한 충돌 내성(주어진 메시지의 짝 못 찾음), 충돌 저항성 = 강한 충돌 내성(아무 쌍도 못 찾음). 충돌 저항성이 제2 역상 저항성을 포함한다.</li>
 <li><strong>생일 공격</strong>: n비트 해시의 충돌은 약 2<sup>n/2</sup>번. 역상·제2 역상은 2<sup>n</sup>. 23명이면 생일이 같은 쌍이 있을 확률 50% 초과. 충돌 강도는 출력 길이의 절반.</li>
 <li><strong>Merkle–Damgård</strong>: 패딩(1 0 … 0) + 길이 덧붙이기 → 블록 분할 → 고정 IV에서 시작해 압축 함수 반복 → 마지막 연쇄 변수가 해시값. 길이 확장 공격에 취약. MD5, SHA-1, SHA-2.</li>

@@ -39,7 +39,7 @@
 | k01 | d | d | d | r | 138KB |
 | k02 | d | d | d | r | 144KB |
 | k03 | d | d | d | r | |
-| k04 | d | d | d | d → w 반영 | 155KB |
+| k04 | d | d | d | r | 155KB |
 | k05 | d | d | d | r | 141KB |
 | k06 | d | d | d | r | 154KB |
 | k07 | d | d | d | w | 160KB |
@@ -199,3 +199,4 @@
 - [GLOSSARY] 디인증(s21) vs 인증 해제(k08) — Deauthentication 표기 확정 (k08-review.md)
 - [교차] KISA 2026판 DBMS 분야 D-01~D-26(4분야), SQL Server 인증 모드 = D-16 — k05 7절 "가이드 밖" 서술 정정(k14 fix에 포함) (k14-review.md)
 - [필기 정정 후보] s22·s23 예시 로그의 "200 0"·"302 0"은 %b 규칙상 "-" (k12-write.md)
+- [P4] 실기 장 사이 배점 체계(서술·실무 점수) 일관성 점검 (k04-fix.md)

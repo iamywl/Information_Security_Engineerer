@@ -51,11 +51,11 @@
 | 08 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | 문제 32 |
 | 09 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 10 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
-| 11 | 3종 완(qa d) | d(sweep) | - | - | 원어 병기 4회(최저) |
-| 12 | 3종 완(qa d) | d(sweep) | - | - | |
-| 13 | 3종 완(qa d) | d(sweep) | - | - | |
-| 14 | 3종 완(qa d) | d(sweep) | - | - | |
-| 15 | 3종 완(qa d) | d(sweep) | - | - | 원어 병기 4회 |
+| 11 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | 원어 병기 4회(최저) |
+| 12 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
+| 13 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
+| 14 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
+| 15 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | 원어 병기 4회 |
 | 16 | 3종 완(qa d) | d(sweep) | - | - | |
 | 17 | 3종 완(qa d) | d(sweep) | - | - | |
 | 18 | 3종 완(qa d) | d(sweep) | - | - | |
@@ -137,3 +137,5 @@
 - [전권] P2 자동 병기가 합성어를 쪼갠 곳 발견(공유 비밀(Shared Secret)키, 사용자 인증(User Authentication)서, 도청(Eavesdropping)자 등) — check_terms --splits 추가 후 전권 정리 (s06-review.md)
 - [s09] 반영 때 새로 쓴 미확인 사실 3건(AD 사전 인증 기본 요구, 동기화 패스키 서명 카운터 0, Argon2id 구성) — Fable 재검수 때 확인 (s09-fix.md)
 - [s08] 미반영 1건: 안전성 확보조치 기준 제5조(C-14) 원문 대조 후 반영. BlastRADIUS·TACACS+ over TLS 기억 근거 서술 (s08-fix.md)
+- [GLOSSARY] KEK 약어 충돌(Key Encryption Key / 보안 부팅 Key Exchange Key) (s12-review.md)
+- [기준] KISA 주요정보통신기반시설 기술적 취약점 분석·평가 상세가이드 2026판(U-xx 항목 재편) — s15 검수는 원문 대조, s14(윈도 W-xx)는 기억 근거. P4에서 s14·s15·s17 기준값을 2026판으로 교차 확인 (s15-review.md)

@@ -98,8 +98,8 @@
 <text x="330" y="181" class="t-s">권한 r-x(코드)  ·  ASLR이 시작 주소를 바꿈</text>
 <text x="330" y="246" class="t-sk">malloc()·new로 실행 중 동적 할당</text>
 <text x="330" y="264" class="t-s">권한 rw-  ·  청크 헤더(크기 정보)와 데이터가 번갈아</text>
-<text x="330" y="296" class="t-sk">초기값이 없는 전역·static 변수 (0으로 채움)</text>
-<text x="330" y="330" class="t-sk">초기값이 있는 전역·static 변수</text>
+<text x="330" y="296" class="t-sk">초깃값이 없는 전역·static 변수 (0으로 채움)</text>
+<text x="330" y="330" class="t-sk">초깃값이 있는 전역·static 변수</text>
 <text x="330" y="360" class="t-sk">컴파일된 기계어 명령</text>
 <text x="330" y="377" class="t-s">권한 r-x  ·  쓰기 금지</text>
 </svg>
@@ -110,7 +110,7 @@
 <thead><tr><th>영역</th><th>저장하는 것</th><th>생기는 시점</th><th>이 장의 공격</th></tr></thead>
 <tbody>
 <tr><th>코드(Text)</th><td>기계어 명령. 읽기·실행만 가능</td><td>실행 파일을 적재할 때</td><td>직접 덮어쓸 수 없으므로 "다른 곳에 놓은 코드로 점프"시키는 쪽을 택한다</td></tr>
-<tr><th>데이터·BSS</th><td>전역·static 변수(초기값 유무로 구분)</td><td>적재할 때</td><td>전역 버퍼 오버플로, GOT(Global Offset Table) 같은 주소 테이블 변조</td></tr>
+<tr><th>데이터·BSS</th><td>전역·static 변수(초깃값 유무로 구분)</td><td>적재할 때</td><td>전역 버퍼 오버플로, GOT(Global Offset Table) 같은 주소 테이블 변조</td></tr>
 <tr><th>힙(Heap)</th><td>malloc()으로 할당한 블록(청크)</td><td>실행 중 요청할 때</td><td>힙 버퍼 오버플로, 해제 후 사용(UAF, Use-After-Free)</td></tr>
 <tr><th>스택(Stack)</th><td>지역 변수, 저장된 프레임 포인터, 반환 주소, 인자</td><td>함수를 호출할 때마다</td><td>스택 버퍼 오버플로, 포맷 스트링(스택 읽기)</td></tr>
 </tbody>
@@ -205,8 +205,8 @@
 <ul>
 <li>스택은 <strong>높은 주소에서 낮은 주소로</strong> 자라지만, 배열은 <strong>낮은 주소에서 높은 주소로</strong> 채워진다. 그래서 넘친 데이터는 "먼저 저장된" SFP와 RET 쪽으로 간다. 방향을 반대로 적은 선지가 단골이다.</li>
 <li>스택 프레임 배치(높은 주소부터): <strong>인자 → RET → SFP → 지역 변수</strong>. RET과 SFP의 순서를 바꾼 그림에 속지 않는다.</li>
-<li>지역 변수는 스택, malloc() 블록은 힙, 초기값이 있는 전역 변수는 데이터, 초기값이 없는 전역 변수는 BSS(Block Started by Symbol). 영역을 엇갈리게 짝지은 선지가 나온다.</li>
-<li>교재에 따라 메모리를 코드·데이터·힙·스택 4영역으로 나누고, 이때는 BSS를 데이터 영역에 포함한다. 선지가 BSS를 따로 묻지 않으면 "초기값 없는 전역 변수 = 데이터 영역"도 옳은 진술이다.</li>
+<li>지역 변수는 스택, malloc() 블록은 힙, 초깃값이 있는 전역 변수는 데이터, 초깃값이 없는 전역 변수는 BSS(Block Started by Symbol). 영역을 엇갈리게 짝지은 선지가 나온다.</li>
+<li>교재에 따라 메모리를 코드·데이터·힙·스택 4영역으로 나누고, 이때는 BSS를 데이터 영역에 포함한다. 선지가 BSS를 따로 묻지 않으면 "초깃값 없는 전역 변수 = 데이터 영역"도 옳은 진술이다.</li>
 </ul>
 </div>
 
@@ -805,7 +805,7 @@ unlink(tmpl);                                  /* 필요 없으면 이름을 바
 <ul>
 <li>3~4행: 이름이 PID로 정해지고, O_EXCL이 없어 이미 있는 링크를 그대로 따라간다. tmpnam(), tempnam(), mktemp()처럼 "이름만 만들어 주는" 함수도 같은 문제를 갖는다. 이름을 받은 뒤 파일을 여는 사이에 틈이 남기 때문이다.</li>
 <li>7~8행: mkstemp()는 이름 생성과 배타적 생성(O_CREAT|O_EXCL)을 한 번에 한다. O_CREAT와 O_EXCL을 함께 주면 경로가 심볼릭 링크일 때도 따라가지 않고 실패한다.</li>
-<li>10행: 열린 파일 기술자로 계속 작업하고 이름은 지워 두면, 이후 이름을 이용한 바꿔치기가 불가능하다.</li>
+<li>10행: 열린 파일 디스크립터(File Descriptor, FD)로 계속 작업하고 이름은 지워 두면, 이후 이름을 이용한 바꿔치기가 불가능하다.</li>
 </ul>
 
 <table>
@@ -819,7 +819,7 @@ unlink(tmpl);                                  /* 필요 없으면 이름을 바
 </table>
 
 <div class="deep"><strong>심화 — TOCTOU가 사용자 공간에서 사라지지 않는 이유</strong>
-<p>access(), stat(), open()처럼 경로 이름을 받는 시스템 호출은 호출될 때마다 이름을 처음부터 다시 해석한다(디렉터리를 따라 내려가고 링크를 풀어 실제 파일을 찾는다). 두 호출 사이에 이름과 파일의 대응이 바뀌면 두 호출은 서로 다른 파일을 보게 되고, 사용자 프로그램에는 "검사하고 사용하기"를 하나로 묶어 주는 잠금이 없다. 그래서 대책은 모두 두 갈래다. ① 이름을 한 번만 해석해 파일 기술자를 얻고 그다음부터는 기술자로 다룬다: open() 뒤 fstat()으로 확인, 디렉터리 기술자를 기준으로 여는 openat(), 마지막 구성 요소가 링크면 실패하는 O_NOFOLLOW. ② "없으면 만든다"처럼 검사와 동작을 커널이 한 번에 처리하는 플래그를 쓴다: O_CREAT|O_EXCL, 그리고 이것을 쓰는 mkstemp(). fs.protected_symlinks는 프로그램을 고치지 않고 커널 쪽에서 위험한 링크 추적 자체를 거부하는 완화책이다. 다만 링크가 아닌 다른 바꿔치기(하드 링크, 파일 교체)까지 모두 막지는 못하므로(하드 링크는 별도 설정 fs.protected_hardlinks가 다룬다) 코드 수준 대책을 대신하지 못한다.</p>
+<p>access(), stat(), open()처럼 경로 이름을 받는 시스템 호출은 호출될 때마다 이름을 처음부터 다시 해석한다(디렉터리를 따라 내려가고 링크를 풀어 실제 파일을 찾는다). 두 호출 사이에 이름과 파일의 대응이 바뀌면 두 호출은 서로 다른 파일을 보게 되고, 사용자 프로그램에는 "검사하고 사용하기"를 하나로 묶어 주는 잠금이 없다. 그래서 대책은 모두 두 갈래다. ① 이름을 한 번만 해석해 파일 디스크립터를 얻고 그다음부터는 기술자로 다룬다: open() 뒤 fstat()으로 확인, 디렉터리 기술자를 기준으로 여는 openat(), 마지막 구성 요소가 링크면 실패하는 O_NOFOLLOW. ② "없으면 만든다"처럼 검사와 동작을 커널이 한 번에 처리하는 플래그를 쓴다: O_CREAT|O_EXCL, 그리고 이것을 쓰는 mkstemp(). fs.protected_symlinks는 프로그램을 고치지 않고 커널 쪽에서 위험한 링크 추적 자체를 거부하는 완화책이다. 다만 링크가 아닌 다른 바꿔치기(하드 링크, 파일 교체)까지 모두 막지는 못하므로(하드 링크는 별도 설정 fs.protected_hardlinks가 다룬다) 코드 수준 대책을 대신하지 못한다.</p>
 </div>
 
 <div class="trap"><strong>시험 함정</strong>
@@ -947,7 +947,7 @@ unlink(tmpl);                                  /* 필요 없으면 이름을 바
 <text x="545" y="214" class="t-c t-s">대개 허용되므로 통과한다.</text>
 <text x="545" y="232" class="t-c t-s">출발지 기반 이그레스 필터링이 대응</text>
 </svg>
-<figcaption><b>그림 16-24</b> 원격 백도어의 두 형태. 리버스 셸은 연결 방향을 뒤집어 인바운드 차단 정책을 우회한다(개념도).</figcaption>
+<figcaption><b>그림 16-24</b> 원격 백도어의 두 형태. 리버스 셸(Reverse Shell)은 연결 방향을 뒤집어 인바운드 차단 정책을 우회한다(개념도).</figcaption>
 </figure>
 
 <table>
@@ -1292,9 +1292,9 @@ $ readelf -l ./legacy | grep -A1 GNU_STACK
 </ul>
 </div>
 
-<div class="deep"><strong>심화 — 제어 흐름 무결성(CFI)과 섀도 스택</strong>
+<div class="deep"><strong>심화 — 제어 흐름 무결성(CFI)과 섀도 스택(Shadow Stack)</strong>
 <p>카나리는 유출되면, ASLR은 주소가 새면, DEP는 코드 재사용(RTL·ROP)으로 우회된다. 세 기법 모두 "공격자가 실행 흐름을 엉뚱한 곳으로 보내는 일" 자체는 검사하지 않기 때문이다. <strong>제어 흐름 무결성(CFI, Control-Flow Integrity)</strong>은 간접 분기(함수 포인터 호출, 간접 점프)와 리턴이 컴파일할 때 정해 둔 정당한 대상으로만 가는지를 실행 중에 검사하는 기법이다. 리턴 쪽을 지키는 대표 방법이 <strong>섀도 스택(Shadow Stack)</strong>이다. call할 때 반환 주소의 사본을 일반 쓰기로는 고칠 수 없는 별도 스택에 함께 넣고, ret할 때 두 값이 다르면 프로그램을 멈춘다. ROP 체인은 call 없이 ret만 이어 가므로 첫 ret에서 걸린다. 앞의 StackShield가 반환 주소를 Global Ret Stack에 백업한 것이 같은 발상의 소프트웨어판이다.</p>
-<p>하드웨어 지원으로는 인텔 CET(Control-flow Enforcement Technology)의 섀도 스택과 간접 분기 추적(IBT, 간접 분기가 허용된 착지 명령으로만 가게 함), ARM의 포인터 인증(Pointer Authentication. 반환 주소에 PAC라는 서명 값을 붙여 ret 전에 확인)과 BTI(Branch Target Identification)가 있다. GCC는 <code>-fcf-protection</code>으로 CET용 코드를 만든다. 윈도우의 CFG(Control Flow Guard)는 간접 호출 대상을 검사하는 소프트웨어 CFI다. 한계: CFI는 흐름만 지킨다. 그림 16-11처럼 권한 판단용 데이터만 바꾸는 공격(데이터 전용 공격)은 막지 못한다.</p>
+<p>하드웨어 지원으로는 인텔 CET(Control-flow Enforcement Technology)의 섀도 스택과 간접 분기 추적(IBT, 간접 분기가 허용된 착지 명령으로만 가게 함), ARM의 포인터 인증(Pointer Authentication. 반환 주소에 PAC라는 서명 값을 붙여 ret 전에 확인)과 BTI(Branch Target Identification)가 있다. GCC는 <code>-fcf-protection</code>으로 CET용 코드를 만든다. 윈도우의 CFG(Control Flow Guard)는 간접 호출 대상을 검사하는 소프트웨어 CFI다. 한계: CFI는 흐름만 지킨다. 그림 16-11처럼 권한 판단용 데이터만 바꾸는 공격(데이터 전용 공격[Data-Only Attack])은 막지 못한다.</p>
 </div>
 
 <!-- ====================================================== 8 -->

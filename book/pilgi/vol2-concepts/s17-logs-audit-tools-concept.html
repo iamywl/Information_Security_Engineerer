@@ -789,7 +789,7 @@ Dec  7 02:00:03 web01 backup: nightly backup failed: /dev/sdb1 not mounted</code
 <thead><tr><th>구현</th><th>설정 파일</th><th>특징</th></tr></thead>
 <tbody>
 <tr><th>syslogd (sysklogd)</th><td><code>/etc/syslog.conf</code></td><td>전통 구현. UDP 전송만. 원격 수신은 <code>-r</code> 옵션으로 켠다.</td></tr>
-<tr><th>rsyslog</th><td><code>/etc/rsyslog.conf</code></td><td>현재 대부분 배포판 기본. 전통 문법 호환, TCP(@@)·TLS·속성 필터·DB 출력, 디스크 큐와 RELP로 손실을 줄임.</td></tr>
+<tr><th>rsyslog</th><td><code>/etc/rsyslog.conf</code></td><td>현재 대부분 배포판 기본. 전통 문법 호환, TCP(@@)·TLS·속성 필터·DB 출력, 디스크 큐와 RELP(Reliable Event Logging Protocol)로 손실을 줄임.</td></tr>
 <tr><th>syslog-ng</th><td><code>/etc/syslog-ng/syslog-ng.conf</code></td><td>source·filter·destination을 블록으로 정의하는 별도 문법. TCP·TLS 지원.</td></tr>
 <tr><th>systemd-journald</th><td><code>/etc/systemd/journald.conf</code></td><td>바이너리 저널, journalctl로 조회. 보통 rsyslog와 함께 쓴다.</td></tr>
 </tbody>
@@ -1124,7 +1124,7 @@ include /etc/logrotate.d
 <!-- ====================================================== 9 -->
 <h2 id="s9">9. 무결성 점검: Tripwire와 AIDE</h2>
 
-<p><strong>파일 무결성 점검(File Integrity Checking)</strong>은 신뢰할 수 있는 시점의 파일 속성·해시를 기준값으로 저장해 두고, 이후 상태를 그 기준과 비교해 변경을 탐지하는 통제다. 예방이 아니라 탐지다. 바뀌는 것을 막지는 못하고, 바뀐 것을 알려 준다.</p>
+<p><strong>파일 무결성 점검(File Integrity Checking)</strong>은 신뢰할 수 있는 시점의 파일 속성(File Attribute)·해시를 기준값으로 저장해 두고, 이후 상태를 그 기준과 비교해 변경을 탐지하는 통제다. 예방이 아니라 탐지다. 바뀌는 것을 막지는 못하고, 바뀐 것을 알려 준다.</p>
 
 <div class="motive"><strong>왜 등장했나</strong>
 루트킷은 침입 흔적을 숨기려고 <code>ls</code>, <code>ps</code>, <code>netstat</code> 같은 시스템 명령을 자기 것으로 바꿔치기한다. 바꾼 ls는 공격자의 파일을 보여 주지 않으므로, 관리자가 그 ls로 아무리 살펴도 이상이 없어 보인다. 수정 시각도 <code>touch</code>로 원래대로 되돌려 놓는다. 1992년 퍼듀 대학의 진 김(Gene Kim)과 유진 스패퍼드(Eugene Spafford)가 만든 <strong>Tripwire</strong>는 발상을 바꿨다. 깨끗할 때 중요한 파일의 속성과 <strong>암호학(Cryptology)적 해시</strong>를 기준 데이터베이스(Baseline Database)로 찍어 두고, 나중에 다시 계산해 비교한다. 시각은 touch로 되돌릴 수 있지만, 내용이 바뀐 파일이 같은 해시값을 갖게 만드는 일은 암호학적 해시의 제2 역상 저항성(Second Preimage Resistance) 때문에 사실상 불가능하다. 남는 한계: 기준값을 찍을 때 이미 감염돼 있으면 소용이 없고, 기준 DB 자체를 고치면 무력해지며, 커널까지 장악한 루트킷은 점검 도구가 읽는 내용을 속일 수 있다. 그래서 DB를 서명하고 읽기 전용 매체에 두며, 의심되면 깨끗한 매체로 부팅해 점검한다.
@@ -1560,7 +1560,7 @@ grep "Accepted" /var/log/secure | awk '{print $9, $11}'</code></pre>
 <li><strong>logrotate</strong>: 주기(daily·weekly·monthly), <code>rotate N</code> = 옛 파일 N개 보관, compress·delaycompress, create·copytruncate, postrotate로 HUP.</li>
 <li><strong>로그 보호</strong>: 권한 0600, <code>chattr +a</code>(덧붙이기만), 원격 사본, 무결성 점검, NTP. 바이너리 로그도 변조된다.</li>
 <li><strong>점검 기준</strong>: 한국인터넷진흥원(KISA, Korea Internet &amp; Security Agency)이 낸 주요정보통신기반시설(CII, Critical Information Infrastructure) 취약점 분석·평가 상세가이드 2026년판 기준으로 /etc/(r)syslog.conf는 root(또는 bin·sys) 소유·640 이하(U-21), 로그 디렉터리의 로그 파일은 root 소유·644 이하(U-67), NTP 등 시각 동기화 설정(U-65). secure·btmp의 0600은 이보다 엄격한 값이다.</li>
-<li><strong>Tripwire</strong>: 깨끗할 때 기준 DB(--init) → 점검(--check) → 보고서 → 정상이면 --update. 사이트 키(정책·설정), 로컬 키(DB·보고서). AIDE·rpm -Va도 같은 생각.</li>
+<li><strong>Tripwire</strong>: 깨끗할 때 기준 DB(--init) → 점검(--check) → 보고서 → 정상이면 --update. 사이트 키(정책·설정), 로컬 키(DB·보고서). AIDE(Advanced Intrusion Detection Environment)·rpm -Va도 같은 생각.</li>
 <li><strong>도구 짝</strong>: COPS·TIGER(호스트 점검), SATAN·SAINT·Nessus·OpenVAS(취약점 스캐너), Nmap(포트), Nikto(웹), chkrootkit·rkhunter(루트킷), John the Ripper(패스워드), tcpdump(스니퍼).</li>
 <li><strong>웹 로그</strong>: CLF 7필드 + Referer·User-Agent = Combined. %27·../·cmd=·스캐너 UA·404 폭주·업로드 경로 .php의 200이 공격 신호. POST 본문은 남지 않는다.</li>
 </ul>

@@ -40,7 +40,7 @@
 | k02 | d | d | d | w | 144KB |
 | k03 | d | d | d | d → w 반영 | |
 | k04 | w | w | - | - | 집필 중 |
-| k05 | d | d | d | w | 141KB |
+| k05 | d | d | d | d → w 반영 | 141KB |
 | k06 | d | d | d | w | 154KB |
 | k07 | w | w | - | - | 집필 중 |
 | k08 | w | w | - | - | 집필 중 |
@@ -190,3 +190,4 @@
 - [필기 정정 후보] s14 WMIC 서술 (k01-write.md)
 - [GLOSSARY] DORA 행 원어 칸 정리 필요("Discover, Offer, Request, Ack, DORA") (p4-sweep-s13-s18.md)
 - [GLOSSARY] EUF-CMA 원어(adaptive 유무), 신청자·전자서명 알고리즘·사용자 인증 행 용도 점검 (p4-sweep-s01-s06.md)
+- [기준 자료] KISA 상세가이드 2026판 게시물 URL은 postSeq=22 (k05-review.md). 원문 사본은 임시 폴더라 보존되지 않음

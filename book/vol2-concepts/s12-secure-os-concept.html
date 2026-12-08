@@ -36,7 +36,7 @@
 <h3>커널, 셸, 시스템 호출</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-초기 컴퓨터에서는 프로그램 하나가 하드웨어 전체를 차지했다. 여러 프로그램이 한 기계를 함께 쓰기 시작하자 두 가지 문제가 생겼다. 하나는 자원 다툼(누가 CPU와 메모리를 언제 쓰는가)이고, 다른 하나는 보호(한 프로그램의 실수나 악의가 다른 프로그램과 운영체제 자신을 망가뜨리지 않게 하는 것)다. 해결책은 하드웨어를 직접 만지는 권한을 <strong>커널(Kernel)</strong> 하나에 몰아 두고, 나머지 프로그램은 <strong>시스템 호출(System Call)</strong>이라는 정해진 문으로만 커널에 부탁하게 하는 것이었다. 문이 하나로 좁혀지자 커널은 모든 요청을 검사할 수 있게 되었다. 이것이 뒤에 나오는 "완전한 중재"과 참조 모니터의 출발점이다. 남은 문제는 그 문지기(커널) 자신을 무엇으로 믿느냐이며, 이 장의 후반부가 그 답이다.
+초기 컴퓨터에서는 프로그램 하나가 하드웨어 전체를 차지했다. 여러 프로그램이 한 기계를 함께 쓰기 시작하자 두 가지 문제가 생겼다. 하나는 자원 다툼(누가 CPU와 메모리를 언제 쓰는가)이고, 다른 하나는 보호(한 프로그램의 실수나 악의가 다른 프로그램과 운영체제 자신을 망가뜨리지 않게 하는 것)다. 해결책은 하드웨어를 직접 만지는 권한을 <strong>커널(Kernel)</strong> 하나에 몰아 두고, 나머지 프로그램은 <strong>시스템 호출(System Call)</strong>이라는 정해진 문으로만 커널에 부탁하게 하는 것이었다. 문이 하나로 좁혀지자 커널은 모든 요청을 검사할 수 있게 되었다. 이것이 뒤에 나오는 "완전한 중재"와 참조 모니터의 출발점이다. 남은 문제는 그 문지기(커널) 자신을 무엇으로 믿느냐이며, 이 장의 후반부가 그 답이다.
 </div>
 
 <figure class="fig">
@@ -166,7 +166,7 @@ openat(AT_FDCWD, "/etc/shadow", O_RDONLY) = -1 EACCES (Permission denied)</code>
 <li><code>openat(...) = 3</code>: 커널이 파일을 열고 파일 디스크립터 3을 돌려줬다. 권한 검사는 이 시점에 커널이 한다.</li>
 <li><code>read(3, "test\n", 131072) = 5</code>: 최대 131072바이트를 요청했고 5바이트를 받았다. 다음 <code>read</code>가 0을 돌려주면 파일 끝이다.</li>
 <li><code>write(1, ...)</code>: 1번 디스크립터(표준 출력)로 썼다. 화면 출력도 커널에 부탁하는 일이다.</li>
-<li>마지막 줄의 <code>-1 EACCES</code>: 일반 사용자가 <code>/etc/shadow</code>를 열려 하자 커널이 거부했다. 접근통제(Access Control)를 집행하는 주체(Subject)가 <code>cat</code> 프로그램이 아니라 <strong>커널</strong>이라는 것을 보여 준다.</li>
+<li>마지막 줄의 <code>-1 EACCES</code>: 일반 사용자가 <code>/etc/shadow</code>를 열려 하자 커널이 거부했다. 접근을 요청한 주체(Subject)는 <code>cat</code> 프로세스이고, 그 요청을 판정해 거부한 것은 <strong>커널</strong>(참조 모니터 구실)이다. 접근통제(Access Control)를 집행하는 쪽이 응용 프로그램이 아니라 커널이라는 것을 보여 준다.</li>
 </ul>
 
 <div class="trap"><strong>시험 함정</strong>
@@ -289,7 +289,7 @@ openat(AT_FDCWD, "/etc/shadow", O_RDONLY) = -1 EACCES (Permission denied)</code>
 <rect x="594" y="134" width="86" height="40" rx="3" class="bx-key"/><text x="637" y="152" class="t-c t-sk">스택 3</text><text x="637" y="168" class="t-c t-sk">레지스터</text>
 <text x="540" y="206" class="t-c t-s">주소 공간을 바꾸지 않으므로 전환 부담이 작다</text>
 </svg>
-<figcaption><b>그림 12-7</b> 스레드는 코드·데이터·힙(Heap)을 공유하고 스택(Stack)과 레지스터만 따로 갖는다. 그래서 스레드 사이의 전환은 프로세스 사이의 전환보다 가볍다. 반대로 보안 경계(Security Perimeter)는 프로세스 단위이고, 같은 프로세스의 스레드끼리는 서로의 메모리를 막지 못한다.</figcaption>
+<figcaption><b>그림 12-7</b> 스레드는 코드·데이터·힙(Heap)을 공유하고 스택(Stack)과 레지스터만 따로 갖는다. 그래서 스레드 사이의 전환은 프로세스 사이의 전환보다 가볍다. 반대로 운영체제가 메모리를 격리하는 단위는 프로세스이고, 같은 프로세스의 스레드끼리는 서로의 메모리를 막지 못한다.</figcaption>
 </figure>
 
 <h4>실무: ps와 /proc으로 상태와 문맥 교환 보기</h4>
@@ -331,14 +331,14 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 
 <figure class="fig">
 <svg viewBox="0 0 720 230" role="img" aria-labelledby="f8t" xmlns="http://www.w3.org/2000/svg"><title id="f8t">FCFS와 SJF 간트 차트</title>
-<text x="70" y="20" class="t-b">FCFS (비선점): 도착 순서대로</text>
+<text x="70" y="20" class="t-b">FCFS (비선점형): 도착 순서대로</text>
 <rect x="70" y="28" width="192" height="34" class="bx-plain"/><text x="166" y="50" class="t-c">P1</text>
 <rect x="262" y="28" width="96" height="34" class="bx-key"/><text x="310" y="50" class="t-c">P2</text>
 <rect x="358" y="28" width="216" height="34" class="bx-proc"/><text x="466" y="50" class="t-c">P3</text>
 <rect x="574" y="28" width="120" height="34" class="bx-note"/><text x="634" y="50" class="t-c">P4</text>
 <text x="70" y="78" class="t-c t-s">0</text><text x="262" y="78" class="t-c t-s">8</text><text x="358" y="78" class="t-c t-s">12</text><text x="574" y="78" class="t-c t-s">21</text><text x="694" y="78" class="t-c t-s">26</text>
 <text x="70" y="98" class="t-sk">대기: P1 0, P2 8−1=7, P3 12−2=10, P4 21−3=18 → 합 35, 평균 8.75</text>
-<text x="70" y="128" class="t-b">SJF (비선점): 고를 때 가장 짧은 것</text>
+<text x="70" y="128" class="t-b">SJF (비선점형): 고를 때 가장 짧은 것</text>
 <rect x="70" y="136" width="192" height="34" class="bx-plain"/><text x="166" y="158" class="t-c">P1</text>
 <rect x="262" y="136" width="96" height="34" class="bx-key"/><text x="310" y="158" class="t-c">P2</text>
 <rect x="358" y="136" width="120" height="34" class="bx-note"/><text x="418" y="158" class="t-c">P4</text>
@@ -347,7 +347,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <text x="70" y="206" class="t-sk">대기: P1 0, P2 7, P4 12−3=9, P3 17−2=15 → 합 31, 평균 7.75</text>
 <text x="70" y="224" class="t-s">t=0에는 P1뿐이라 P1이 끝까지 돈다. t=8에 P2(4), P4(5), P3(9) 가운데 짧은 순서로 고른다.</text>
 </svg>
-<figcaption><b>그림 12-8</b> 비선점형(Non-preemptive) 기법 둘. 대기 시간 = 완료 − 도착 − 실행 시간(비선점이면 시작 − 도착과 같다). SJF는 평균 대기 시간을 줄이지만 P3처럼 긴 작업은 계속 밀릴 수 있다.</figcaption>
+<figcaption><b>그림 12-8</b> 비선점형(Non-preemptive) 기법 둘. 대기 시간 = 완료 − 도착 − 실행 시간(비선점형이면 시작 − 도착과 같다). SJF는 평균 대기 시간을 줄이지만 P3처럼 긴 작업은 계속 밀릴 수 있다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -360,7 +360,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <rect x="478" y="28" width="216" height="34" class="bx-proc"/><text x="586" y="50" class="t-c">P3</text>
 <text x="70" y="78" class="t-c t-s">0</text><text x="94" y="78" class="t-c t-s">1</text><text x="190" y="78" class="t-c t-s">5</text><text x="310" y="78" class="t-c t-s">10</text><text x="478" y="78" class="t-c t-s">17</text><text x="694" y="78" class="t-c t-s">26</text>
 <text x="70" y="98" class="t-sk">t=1 P2(4)가 P1의 남은 7보다 짧아 선점. 대기 = 완료 − 도착 − 실행: P1 9, P2 0, P4 2, P3 15 → 평균 6.5</text>
-<text x="70" y="128" class="t-b">RR (선점, 시간 할당량 4): 차례로 4씩, 다 못 쓰면 큐 뒤로</text>
+<text x="70" y="128" class="t-b">RR (선점형, 시간 할당량 4): 차례로 4씩, 다 못 쓰면 큐 뒤로</text>
 <rect x="70" y="136" width="96" height="34" class="bx-plain"/><text x="118" y="158" class="t-c">P1</text>
 <rect x="166" y="136" width="96" height="34" class="bx-key"/><text x="214" y="158" class="t-c">P2</text>
 <rect x="262" y="136" width="96" height="34" class="bx-proc"/><text x="310" y="158" class="t-c">P3</text>
@@ -369,11 +369,11 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <rect x="550" y="136" width="96" height="34" class="bx-proc"/><text x="598" y="158" class="t-c">P3</text>
 <rect x="646" y="136" width="24" height="34" class="bx-note"/><text x="658" y="158" class="t-c t-s">P4</text>
 <rect x="670" y="136" width="24" height="34" class="bx-proc"/><text x="682" y="158" class="t-c t-s">P3</text>
-<text x="70" y="186" class="t-c t-s">0</text><text x="166" y="186" class="t-c t-s">4</text><text x="262" y="186" class="t-c t-s">8</text><text x="358" y="186" class="t-c t-s">12</text><text x="454" y="186" class="t-c t-s">16</text><text x="550" y="186" class="t-c t-s">20</text><text x="646" y="186" class="t-c t-s">24</text><text x="694" y="186" class="t-c t-s">26</text>
+<text x="70" y="186" class="t-c t-s">0</text><text x="166" y="186" class="t-c t-s">4</text><text x="262" y="186" class="t-c t-s">8</text><text x="358" y="186" class="t-c t-s">12</text><text x="454" y="186" class="t-c t-s">16</text><text x="550" y="186" class="t-c t-s">20</text><text x="646" y="186" class="t-c t-s">24</text><text x="670" y="186" class="t-c t-s">25</text><text x="694" y="186" class="t-c t-s">26</text>
 <text x="70" y="206" class="t-sk">대기: P1 20−0−8=12, P2 8−1−4=3, P3 26−2−9=15, P4 25−3−5=17 → 평균 11.75</text>
-<text x="70" y="224" class="t-s">평균 대기는 길어도 어느 프로세스든 4단위 안에 한 번은 CPU를 받는다(응답성).</text>
+<text x="70" y="224" class="t-s">평균 대기는 길어도, 준비 큐에 n개가 있으면 어느 것이든 (n−1)×4단위 안에 다시 CPU를 받는다.</text>
 </svg>
-<figcaption><b>그림 12-9</b> 선점 기법 둘. SRT(Shortest Remaining Time)는 평균 대기 시간이 가장 짧고, RR은 응답 시간이 고르다. RR에서 같은 시각에 새로 도착한 프로세스와 할당량을 다 쓴 프로세스가 겹치면 새로 도착한 쪽을 앞에 넣었다.</figcaption>
+<figcaption><b>그림 12-9</b> 선점형(Preemptive) 기법 둘. SRT(Shortest Remaining Time)는 평균 대기 시간이 가장 짧고, RR은 응답 시간이 고르다. RR의 대기 상한 (n−1)q는 이 예에서 (4−1)×4 = 12다. P4는 t=3에 도착해 t=12에 처음 CPU를 받았고(9단위), P1은 t=4에 밀려난 뒤 t=16에 다시 받았다(12단위). 같은 시각에 새로 도착한 프로세스와 할당량을 다 쓴 프로세스가 겹치면 새로 도착한 쪽을 큐 앞에 넣는 것이 흔한 풀이 관례다(이 예에서는 겹치는 시각이 없다).</figcaption>
 </figure>
 
 <figure class="fig">
@@ -388,7 +388,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <text x="360" y="190" class="t-c t-b">선택: B (응답률이 가장 큼)</text>
 <text x="360" y="210" class="t-c t-s">SJF였다면 A가 먼저다. 오래 기다릴수록 분자가 커져 언젠가는 반드시 뽑힌다 → 기아 완화.</text>
 </svg>
-<figcaption><b>그림 12-10</b> HRN(Highest Response-ratio Next)은 비선점이며, 응답률이 큰 작업을 먼저 고른다.</figcaption>
+<figcaption><b>그림 12-10</b> HRN(Highest Response-ratio Next)은 비선점형이며, 응답률이 큰 작업을 먼저 고른다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -408,21 +408,22 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 </figure>
 
 <div class="tbl-wrap"><table>
-<thead><tr><th>기법</th><th class="c">선점</th><th>선택 기준</th><th>장점</th><th>단점</th></tr></thead>
+<thead><tr><th>기법</th><th class="c">선점 여부</th><th>선택 기준</th><th>장점</th><th>단점</th></tr></thead>
 <tbody>
-<tr><th>FCFS(FIFO)</th><td class="c">비선점</td><td>도착 순서</td><td>단순, 공정</td><td>호위 효과(긴 작업 뒤에 짧은 작업이 묶임)</td></tr>
-<tr><th>SJF</th><td class="c">비선점</td><td>실행 시간이 가장 짧은 것</td><td>평균 대기 시간 최소(비선점 중)</td><td>긴 작업의 기아, 실행 시간 예측 필요</td></tr>
-<tr><th>HRN</th><td class="c">비선점</td><td>응답률 = (대기 + 서비스) ÷ 서비스가 큰 것</td><td>SJF의 기아 완화</td><td>계산 부담</td></tr>
+<tr><th>FCFS(FIFO)</th><td class="c">비선점형</td><td>도착 순서</td><td>단순, 공정</td><td>호위 효과(긴 작업 뒤에 짧은 작업이 묶임)</td></tr>
+<tr><th>SJF</th><td class="c">비선점형</td><td>실행 시간이 가장 짧은 것</td><td>평균 대기 시간 최소(비선점형 중)</td><td>긴 작업의 기아, 실행 시간 예측 필요</td></tr>
+<tr><th>HRN</th><td class="c">비선점형</td><td>응답률 = (대기 + 서비스) ÷ 서비스가 큰 것</td><td>SJF의 기아 완화</td><td>계산 부담</td></tr>
 <tr><th>우선순위</th><td class="c">둘 다 가능</td><td>정해진 우선순위</td><td>중요 작업 우대</td><td>기아 → 에이징(aging)으로 해결</td></tr>
-<tr><th>RR</th><td class="c">선점</td><td>도착 순서 + 시간 할당량</td><td>응답 시간 균등, 대화형에 적합</td><td>할당량이 너무 작으면 문맥 교환 과다, 너무 크면 FCFS와 같아짐</td></tr>
-<tr><th>SRT</th><td class="c">선점</td><td>남은 실행 시간이 가장 짧은 것</td><td>평균 대기 시간 최소</td><td>기아, 잦은 선점</td></tr>
-<tr><th>다단계 큐</th><td class="c">선점</td><td>프로세스를 성격별 큐에 고정 배치</td><td>유형별 정책 적용</td><td>큐 사이 이동 없음 → 하위 큐 기아</td></tr>
-<tr><th>다단계 피드백 큐</th><td class="c">선점</td><td>큐 사이를 이동(강등·에이징)</td><td>유연, 대화형 우대</td><td>매개변수 설계가 복잡</td></tr>
+<tr><th>RR</th><td class="c">선점형</td><td>도착 순서 + 시간 할당량</td><td>응답 시간 균등, 대화형에 적합</td><td>할당량이 너무 작으면 문맥 교환 과다, 너무 크면 FCFS와 같아짐</td></tr>
+<tr><th>SRT</th><td class="c">선점형</td><td>남은 실행 시간이 가장 짧은 것</td><td>평균 대기 시간 최소</td><td>기아, 잦은 선점</td></tr>
+<tr><th>다단계 큐</th><td class="c">선점형</td><td>프로세스를 성격별 큐에 고정 배치</td><td>유형별 정책 적용</td><td>큐 사이 이동 없음 → 하위 큐 기아</td></tr>
+<tr><th>다단계 피드백 큐</th><td class="c">선점형</td><td>큐 사이를 이동(강등·에이징)</td><td>유연, 대화형 우대</td><td>매개변수 설계가 복잡</td></tr>
 </tbody></table></div>
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
-<li><strong>비선점 = FCFS, SJF, HRN</strong>. <strong>선점 = RR, SRT, 다단계 (피드백) 큐</strong>. 우선순위 기법은 둘 다로 구현할 수 있다. "SJF는 선점형(Preemptive)"이 단골 오답이다. SJF에 선점을 더한 것이 SRT다.</li>
+<li><strong>비선점형 = FCFS, SJF, HRN</strong>. <strong>선점형 = RR, SRT, 다단계 (피드백) 큐</strong>. 우선순위 기법은 둘 다로 구현할 수 있다. "SJF는 선점형(Preemptive)"이 단골 오답이다. SJF에 선점을 더한 것이 SRT다.</li>
+<li>다단계 큐를 선점형으로 분류하는 것은 수험서의 관례다. 엄밀히는 큐 사이를 고정 우선순위로 선점하거나 시간을 나누어 배분하며, 각 큐 안에서는 FCFS 같은 비선점형 알고리즘을 쓸 수도 있다. 시험에서는 표의 분류대로 답한다.</li>
 <li>HRN 공식의 분모는 <strong>서비스 시간</strong>이다. 분모를 대기 시간으로 바꾼 보기에 속지 않는다.</li>
 <li>대기 → 실행 전이는 없다. 웨이크업은 대기 → <strong>준비</strong>다.</li>
 <li>문맥 교환은 CPU 상태를 PCB에 저장·복원하는 일이고, 메모리를 디스크로 내보내는 것은 스와핑이다.</li>
@@ -462,10 +463,10 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <table>
 <thead><tr><th>필요조건</th><th>뜻</th><th>예방(조건 깨기)</th></tr></thead>
 <tbody>
-<tr><th>상호 배제<br>(mutual exclusion)</th><td>한 자원은 한 번에 한 프로세스만 쓴다.</td><td>공유 가능한 자원으로 바꾼다(예: 프린터 스풀링). 자원의 성질상 없애기 어려운 경우가 많다.</td></tr>
-<tr><th>점유와 대기<br>(hold and wait)</th><td>자원을 가진 채 다른 자원을 기다린다.</td><td>필요한 자원을 한꺼번에 요청하게 하거나, 새로 요청할 때 가진 것을 모두 반납하게 한다. 자원 이용률이 떨어진다.</td></tr>
-<tr><th>비선점<br>(no preemption)</th><td>가진 자원을 강제로 빼앗을 수 없다.</td><td>기다려야 하면 가진 자원을 내놓게 하거나, 운영체제가 강제로 회수한다.</td></tr>
-<tr><th>환형 대기<br>(circular wait)</th><td>대기 관계가 고리를 이룬다.</td><td>모든 자원에 번호를 매기고 <strong>번호가 커지는 순서로만</strong> 요청하게 한다.</td></tr>
+<tr><th>상호 배제<br>(Mutual Exclusion)</th><td>한 자원은 한 번에 한 프로세스만 쓴다.</td><td>공유 가능한 자원으로 바꾼다(예: 프린터 스풀링). 자원의 성질상 없애기 어려운 경우가 많다.</td></tr>
+<tr><th>점유와 대기<br>(Hold and Wait)</th><td>자원을 가진 채 다른 자원을 기다린다.</td><td>필요한 자원을 한꺼번에 요청하게 하거나, 새로 요청할 때 가진 것을 모두 반납하게 한다. 자원 이용률이 떨어진다.</td></tr>
+<tr><th>비선점<br>(No Preemption)</th><td>가진 자원을 강제로 빼앗을 수 없다.</td><td>기다려야 하면 가진 자원을 내놓게 하거나, 운영체제가 강제로 회수한다.</td></tr>
+<tr><th>환형 대기<br>(Circular Wait)</th><td>대기 관계가 고리를 이룬다.</td><td>모든 자원에 번호를 매기고 <strong>번호가 커지는 순서로만</strong> 요청하게 한다.</td></tr>
 </tbody>
 </table>
 
@@ -532,12 +533,24 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <figcaption><b>그림 12-14</b> 은행원 알고리즘(자원 한 종류, 12개). 요청을 받으면 "들어준 뒤의 상태"가 안전한지 미리 계산하고, 안전할 때만 실제로 할당한다.</figcaption>
 </figure>
 
+<div class="deep"><strong>심화 — 자원이 여러 종류일 때의 은행원 알고리즘과 탐지 알고리즘</strong>
+<p>그림 12-14는 자원 한 종류만 다뤘다. 자원이 m종류, 프로세스가 n개이면 값이 벡터와 행렬이 된다. 가용(Available, 길이 m 벡터), 최대 요구(Max, n×m), 할당(Allocation, n×m), 남은 요구(Need = Max − Allocation)다. 벡터 비교 X ≤ Y는 모든 자원 종류에서 X가 Y 이하라는 뜻이다.</p>
+<ol class="steps">
+<li>안전성 검사: Work ← Available로 두고 모든 프로세스를 "미완료"로 표시한다.</li>
+<li>미완료이면서 Need<sub>i</sub> ≤ Work인 프로세스 i를 찾는다. 없으면 4로 간다.</li>
+<li>i가 끝까지 실행한 뒤 반납한다고 보고 Work ← Work + Allocation<sub>i</sub>, i를 "완료"로 바꾼 뒤 2로 돌아간다.</li>
+<li>모두 "완료"면 안전 상태이고, 완료된 순서가 안전 순서다. 하나라도 남으면 불안전 상태다.</li>
+</ol>
+<p>요청을 받으면 먼저 요청량이 Need<sub>i</sub>와 Available 이하인지 확인하고, 들어줬다고 가정한 상태에서 위 검사를 돌려 안전할 때만 실제로 할당한다. 2단계에서 매번 n개를 훑고 벡터 비교에 m번 연산하므로 한 번의 검사에 대략 m·n² 연산이 든다.</p>
+<p>인스턴스가 여럿인 자원의 <strong>탐지 알고리즘</strong>은 같은 틀에서 Need 대신 지금 실제로 기다리는 양인 요청(Request) 행렬을 쓴다. 할당받은 것이 없는 프로세스는 처음부터 완료로 두고, 끝까지 완료되지 못한 프로세스들이 교착 상태에 빠진 것으로 판정한다. 회피는 "앞으로 최대 얼마를 요구할지"를 미리 알아야 하지만 탐지는 현재 요청만 보면 된다는 점이 다르다. 자원마다 인스턴스가 하나뿐이면 이 계산이 대기 그래프의 사이클 찾기로 줄어든다.</p>
+</div>
+
 <table>
 <thead><tr><th>처리 방식</th><th>시점</th><th>방법</th><th>대가</th></tr></thead>
 <tbody>
 <tr><th>예방(prevention)</th><td>사전</td><td>네 조건 가운데 하나 이상을 아예 성립하지 못하게 한다.</td><td>자원 이용률 저하, 기아 가능</td></tr>
 <tr><th>회피(avoidance)</th><td>사전</td><td>할당할 때마다 안전 상태를 유지하는지 검사한다. <strong>은행원 알고리즘</strong>.</td><td>최대 요구량을 미리 알아야 함, 계산 부담</td></tr>
-<tr><th>탐지(detection)</th><td>사후</td><td>교착 상태를 허용하고, 주기적으로 자원 할당 그래프(대기 그래프)에서 사이클을 찾는다.</td><td>탐지 주기만큼 방치</td></tr>
+<tr><th>탐지(detection)</th><td>사후</td><td>교착 상태를 허용하고 주기적으로 찾는다. 자원마다 인스턴스가 하나면 대기 그래프의 사이클을, 여럿이면 은행원 알고리즘과 비슷한 탐지 알고리즘을 쓴다.</td><td>탐지 주기만큼 방치</td></tr>
 <tr><th>복구(recovery)</th><td>사후</td><td>교착 상태의 프로세스를 종료하거나 자원을 선점해 다른 프로세스에 넘긴다.</td><td>희생자 선정, 같은 프로세스가 계속 희생되는 기아</td></tr>
 <tr><th>무시</th><td>—</td><td>드물게 일어난다고 보고 따로 처리하지 않는다(범용 운영체제 다수).</td><td>발생 시 수동 조치</td></tr>
 </tbody>
@@ -554,7 +567,8 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <li>네 조건 가운데 하나는 <strong>비선점</strong>이다. "선점"이라고 쓴 보기는 틀리다. 빼앗을 수 있으면 교착 상태는 풀린다.</li>
 <li><strong>은행원 알고리즘 = 회피</strong>. 예방이나 탐지로 바꾼 보기가 단골이다.</li>
 <li>자원 번호 순서로 요청하게 하는 것은 <strong>환형 대기</strong>를 깨는 <strong>예방</strong>이다.</li>
-<li>네 조건은 필요조건이다. 넷이 모두 성립해야 생기고, 하나만 깨면 막을 수 있다.</li>
+<li>네 조건은 필요조건이다. 넷이 모두 성립해야 생기고, 하나만 깨면 막을 수 있다. 거꾸로 넷이 모두 성립해도 교착 상태가 반드시 생기는 것은 아니다(충분조건이 아니다). 자원마다 인스턴스가 하나뿐이면 환형 대기가 곧 교착 상태다.</li>
+<li>스케줄링의 비선점형(Non-preemptive)은 CPU를 나눠 주는 방식의 분류이고, 교착 상태의 비선점(No Preemption)은 이미 할당된 자원을 강제로 회수할 수 없다는 자원의 성질이다. 선점형 스케줄러를 쓴다고 교착 상태의 비선점 조건이 깨지지는 않는다.</li>
 </ul>
 </div>
 
@@ -748,7 +762,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <li>각 줄은 <code>시작-끝 주소, 권한, 파일 내 오프셋, 장치, inode, 경로</code>다(일부 줄 생략).</li>
 <li><code>/usr/bin/cat</code>의 <code>r-xp</code> 구간이 <strong>텍스트</strong>다. 읽기·실행만 되고 쓰기(<code>w</code>)가 없다. <code>rw-p</code> 구간이 데이터·BSS다.</li>
 <li><code>[heap]</code>은 실행 파일 바로 위 낮은 쪽 주소에, <code>[stack]</code>은 맨 위 높은 주소(<code>7ffc…</code>)에 있다. 그림 12-19의 배치 그대로다.</li>
-<li><code>rw-p</code>인 힙과 스택에는 <code>x</code>가 없다. 데이터 영역에서 코드를 실행하지 못하게 하는 보호(NX/DEP, Data Execution Prevention)다. 공유 라이브러리가 스택과 힙 사이에 적재되는 것도 보인다. 주소 값은 실행할 때마다 달라진다(ASLR, Address Space Layout Randomization).</li>
+<li><code>rw-p</code>인 힙과 스택에는 <code>x</code>가 없다. 데이터 영역에서 코드를 실행하지 못하게 하는 보호(DEP[Data Execution Prevention], NX 비트로 구현)다. 공유 라이브러리가 스택과 힙 사이에 적재되는 것도 보인다. 주소 값은 실행할 때마다 달라진다(ASLR, Address Space Layout Randomization).</li>
 </ul>
 
 <pre><code>$ /usr/bin/time -v true 2&gt;&amp;1 | grep -i fault
@@ -830,9 +844,10 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <tr><th>보안 기능의 위치</th><td>응용 프로그램이나 별도 제품에 흩어짐</td><td>커널(보안 커널)에 통합, 참조 모니터 개념을 구현</td></tr>
 </tbody>
 </table>
+<p>이 표는 단순화한 대비다. 최근의 범용 운영체제도 root 권한을 기능별로 쪼개는 장치(리눅스 케이퍼빌리티[Capabilities])와 강제적 접근통제 모듈(아래 실무 예 참고)을 갖추고 있다. 그래서 실제 경계는 "root가 있느냐"보다 "기본 설정에서 커널이 강제적 접근통제를 집행하느냐"에 가깝다.</p>
 
 <h3>평가 기준과의 관계</h3>
-<p>보안 운영체제의 기능은 미국 국방부의 신뢰 컴퓨터 시스템 평가 기준(TCSEC[Trusted Computer System Evaluation Criteria], 일명 오렌지북)이 등급별로 요구한 기능과 겹친다. 아래 표는 이 장에서 다루는 기능이 TCSEC에서 처음 요구되는 등급이다. 평가 제도 자체(TCSEC, ITSEC[Information Technology Security Evaluation Criteria], CC[Common Criteria])는 SECTION 29에서 다룬다.</p>
+<p>보안 운영체제의 기능은 미국 국방부의 신뢰 컴퓨터 시스템 평가 기준(TCSEC[Trusted Computer System Evaluation Criteria], 일명 오렌지북)이 등급별로 요구한 기능과 겹친다. 아래 표는 이 장에서 다루는 기능이 TCSEC에서 처음 요구되는 등급이다. 평가 제도 자체(TCSEC, ITSEC[Information Technology Security Evaluation Criteria], CC[Common Criteria])는 SECTION 29에서 다룬다. TCSEC은 지금은 쓰지 않는 역사적 기준이며, 현재 국내외에서 보안 운영체제 제품은 공통평가기준(CC) 기반으로 평가·인증받는다. 그래도 아래 등급별 요구는 보안 운영체제 기능의 계보를 보여 주어 시험에 계속 나온다.</p>
 <table>
 <thead><tr><th class="c">TCSEC 등급</th><th>이 장과 관련해 새로 요구되는 기능</th></tr></thead>
 <tbody>
@@ -974,6 +989,17 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 </tbody>
 </table>
 
+<div class="deep"><strong>심화 — 페이지 테이블 항목의 보호 비트와 SMEP·SMAP</strong>
+<p>"하드웨어가 매 접근마다 검사한다"는 말은 x86-64에서 페이지 테이블 항목(PTE)의 비트로 구체화된다. 주소 변환을 할 때 MMU는 프레임 번호와 함께 다음 비트를 본다.</p>
+<ul>
+<li>P(Present): 1이 아니면 페이지 부재 예외가 난다.</li>
+<li>R/W: 0이면 읽기 전용이다. 쓰기를 시도하면 예외가 난다.</li>
+<li>U/S(User/Supervisor): 0이면 커널 전용 페이지라 사용자 모드에서 접근하면 예외가 난다. 사용자 프로그램이 커널 메모리를 읽지 못하는 1차 근거다.</li>
+<li>NX(No-eXecute, 인텔 표기 XD): 1이면 그 페이지의 내용을 명령으로 실행할 수 없다. 스택·힙 실행 방지(DEP)가 이 비트로 구현된다.</li>
+</ul>
+<p>U/S 비트는 사용자 모드가 커널 페이지에 닿는 것만 막고, 그 반대는 막지 않는다. 그래서 공격자가 커널의 함수 포인터를 사용자 영역의 코드로 돌려 커널 모드에서 실행시키는 공격이 가능했다. SMEP(Supervisor Mode Execution Prevention)은 커널 모드에서 사용자 페이지의 코드를 실행하지 못하게 하고, SMAP(Supervisor Mode Access Prevention)은 커널이 명시적으로 허용한 구간 밖에서 사용자 페이지의 데이터에 접근하지 못하게 한다. 커널도 필요한 범위 밖으로는 손대지 못하게 하는 최소 권한의 하드웨어 구현이다.</p>
+</div>
+
 <h3>보호 링</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
@@ -1063,7 +1089,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <tr><th>객체 재사용 방지<br>(object reuse protection)</th><td>반납된 메모리·디스크 블록을 다른 주체에게 다시 할당하기 전에 남은 내용을 지운다.</td><td>잔류 정보(Data Remanence, 잔여 정보, residual data) 노출</td><td>잔류 정보, 0으로 채움</td></tr>
 <tr><th>완전한 중재<br>(complete mediation)</th><td>주체가 객체에 접근하는 <strong>모든</strong> 요청을 빠짐없이, 매번 검사한다.</td><td>검사하지 않는 경로로의 우회, 회수된 권한의 계속 사용</td><td>우회 불가</td></tr>
 <tr><th>신뢰 경로<br>(trusted path)</th><td>사용자와 TCB(운영체제의 신뢰할 수 있는 부분)가 중간에 끼어든 프로그램 없이 직접 통신하는 통로를 보장한다.</td><td>가짜 로그온 화면(트로이 목마[Trojan Horse]형 로그인 스푸핑[Login Spoofing])</td><td>Ctrl+Alt+Del(SAS, Secure Attention Sequence)</td></tr>
-<tr><th>감사 및 감사 기록 축소<br>(audit &amp; audit log reduction)</th><td>보안 관련 사건을 기록해 책임을 추적하고, 방대한 기록에서 의미 있는 사건만 추려 분석하기 쉽게 한다. 감사 기록 자체도 보호한다.</td><td>책임 회피, 흔적 삭제</td><td>책임추적성(Accountability)</td></tr>
+<tr><th>감사 및 감사 기록 축소<br>(audit &amp; audit reduction)</th><td>보안 관련 사건을 기록해 책임을 추적하고, 방대한 기록에서 의미 있는 사건만 추려 분석하기 쉽게 한다. 감사 기록 자체도 보호한다.</td><td>책임 회피, 흔적 삭제</td><td>책임추적성(Accountability)</td></tr>
 </tbody></table></div>
 
 <h3>객체 재사용 방지</h3>
@@ -1103,7 +1129,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <h3>완전한 중재</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-접근 검사에는 비용이 든다. 그래서 "처음 한 번 허가했으면 그다음부터는 검사를 생략하자"는 유혹이 생긴다. 그러면 두 가지 구멍이 생긴다. 권한을 회수한 뒤에도 이미 허가받은 주체는 계속 접근하고, 검사하지 않는 경로가 하나라도 있으면 공격자는 그 길로 돌아간다. 살처(Saltzer)와 슈뢰더(Schroeder)가 보안 설계 원칙으로 정리한 완전한 중재은 <strong>모든 접근을, 매번</strong> 검사하라는 요구이며, 참조 모니터의 완전성(Completeness) 조건과 같은 말이다.
+접근 검사에는 비용이 든다. 그래서 "처음 한 번 허가했으면 그다음부터는 검사를 생략하자"는 유혹이 생긴다. 그러면 두 가지 구멍이 생긴다. 권한을 회수한 뒤에도 이미 허가받은 주체는 계속 접근하고, 검사하지 않는 경로가 하나라도 있으면 공격자는 그 길로 돌아간다. 살처(Saltzer)와 슈뢰더(Schroeder)가 보안 설계 원칙으로 정리한 완전한 중재는 <strong>모든 접근을, 매번</strong> 검사하라는 요구이며, 참조 모니터의 완전성(Completeness) 조건과 같은 말이다.
 </div>
 
 <figure class="fig">
@@ -1128,6 +1154,17 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 </figure>
 
 <p>현실의 운영체제도 이 원칙을 완벽히 지키지는 못한다. 전통적인 유닉스 권한 검사는 파일을 <code>open</code>할 때 한 번 하고, 이미 열린 파일 디스크립터로 하는 <code>read</code>와 <code>write</code>에는 다시 권한 비트를 보지 않는다. 그래서 파일을 연 뒤에 <code>chmod</code>로 권한을 빼도 열린 디스크립터로는 계속 읽힌다. 보안 운영체제는 이런 틈을 줄이는 방향으로 설계하며, 원시 장치 파일처럼 검사를 우회할 수 있는 경로는 관리 권한으로만 열리게 막는다.</p>
+<p>검사와 사용 사이에 시간 간격이 있으면 또 다른 틈이 생긴다. 검사한 시점과 실제로 쓰는 시점 사이에 대상이 바뀌면(예: 검사를 통과한 파일 경로를 다른 파일을 가리키는 심볼릭 링크[Symbolic Link]로 바꿔치기) 검사는 의미를 잃는다. 이것이 TOCTOU(Time-Of-Check to Time-Of-Use, 검사 시점과 사용 시점의 차이)에서 생기는 레이스 컨디션(Race Condition, 경쟁 조건)이며, 공격 기법으로는 SECTION 16에서 다룬다. 완전한 중재가 "매번" 검사하라고 할 때의 매번은 "사용하는 바로 그 대상을, 사용하는 그 시점에"라는 뜻이다.</p>
+
+<div class="deep"><strong>심화 — TOCTOU와 완전한 중재의 한계</strong>
+<p>전형적인 예는 setuid 프로그램이 <code>access(path, R_OK)</code>로 "실제 사용자에게 읽을 권한이 있는가"를 확인한 다음 <code>open(path, O_RDONLY)</code>로 여는 코드다. 두 호출은 모두 경로 이름으로 대상을 찾으므로, 그 사이에 공격자가 <code>path</code>를 <code>/etc/shadow</code>를 가리키는 심볼릭 링크로 바꾸면 검사는 자기 파일에 대해, 사용은 비밀 파일에 대해 이루어진다. 커널은 두 호출을 각각 올바르게 검사했지만, 프로그램이 만든 "검사 → 사용" 묶음은 원자적이지 않다.</p>
+<ul>
+<li>대상을 이름이 아니라 열린 객체로 고정한다. 먼저 <code>open</code>으로 파일 디스크립터를 얻은 뒤 <code>fstat</code>처럼 디스크립터를 받는 호출로 검사하면, 검사와 사용의 대상이 같은 객체임이 보장된다.</li>
+<li>심볼릭 링크를 따라가지 않게 연다(<code>O_NOFOLLOW</code>). 디렉터리를 먼저 연 디스크립터를 기준으로 <code>openat</code>을 쓰면 경로 중간이 바뀌는 문제도 줄어든다.</li>
+<li>권한 확인을 프로그램이 따로 하지 말고, 필요한 권한만 남긴 상태(유효 사용자 ID를 실제 사용자로 낮춤)에서 바로 열어 커널의 검사에 맡긴다.</li>
+</ul>
+<p>본문의 "open 때 한 번 검사"와 같은 뿌리다. 운영체제는 성능 때문에 검사 결과를 디스크립터에 묶어 두고, 그 대가로 회수된 권한이 열린 디스크립터에는 반영되지 않는다. 완전한 중재는 이상적인 요구이고, 실제 시스템은 어디서 검사 결과를 재사용하는지 알고 그 틈을 관리하는 방식으로 접근한다.</p>
+</div>
 
 <h3>신뢰 경로</h3>
 
@@ -1206,7 +1243,7 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <div class="trap"><strong>시험 함정</strong>
 <ul>
 <li>가짜 로그온 화면을 막는 것 = <strong>신뢰 경로</strong>. 반납된 자원의 잔류 정보를 지우는 것 = <strong>객체 재사용 방지</strong>. 모든 접근을 매번 검사 = <strong>완전한 중재</strong>. 방대한 로그에서 의미 있는 것만 추림 = <strong>감사 기록 축소</strong>.</li>
-<li>완전한 중재은 "한 번 허가하면 이후 검사를 생략해 성능을 높인다"가 <strong>아니다</strong>. 정반대다.</li>
+<li>완전한 중재는 "한 번 허가하면 이후 검사를 생략해 성능을 높인다"가 <strong>아니다</strong>. 정반대다.</li>
 <li>보안 운영체제의 커널은 DAC만이 아니라 MAC, RBAC도 집행한다. "MAC은 응용 프로그램이 각자 구현한다"는 틀린 보기다.</li>
 <li>식별(누구라고 주장)과 인증(그 주장을 확인)은 다른 단계다.</li>
 </ul>
@@ -1259,7 +1296,7 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <text x="485" y="218" class="t-sk">참조 모니터(개념)</text>
 <text x="485" y="236" class="t-sk">⊂ 보안 커널(구현) ⊂ TCB(전체)</text>
 </svg>
-<figcaption><b>그림 12-33</b> 개념 → 구현 → 전체로 범위가 넓어진다. "신뢰한다(trusted)"는 "안전하다"는 뜻이 아니라 "여기가 잘못되면 보안이 깨진다"는 뜻이다.</figcaption>
+<figcaption><b>그림 12-33</b> 개념 → 구현 → 전체로 범위가 넓어진다. "신뢰한다(trusted)"는 "안전하다"는 뜻이 아니라 "여기가 잘못되면 보안이 깨진다"는 뜻이다. 흔히 "참조 모니터 ⊂ 보안 커널 ⊂ TCB"로 줄여 적는데, 앞의 ⊂는 "그 안에 구현된다", 뒤의 ⊂는 "그 일부다"라는 뜻이다. 추상 개념이 구현물의 부분집합인 것은 아니다.</figcaption>
 </figure>
 
 <div class="tbl-wrap"><table>
@@ -1311,11 +1348,23 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <table>
 <thead><tr><th>조건</th><th>뜻</th><th>다른 표현</th><th>연결되는 개념</th></tr></thead>
 <tbody>
-<tr><th>격리성(Isolation)</th><td>참조 모니터는 부정한 변경이나 조작으로부터 보호되어야 한다.</td><td>변조 방지(Tamper Resistance, tamperproof), 부정 조작 불가</td><td>보호 링, 커널 메모리 보호</td></tr>
+<tr><th>격리성(Isolation)</th><td>참조 모니터는 부정한 변경이나 조작으로부터 보호되어야 한다.</td><td>부정 조작 불가(Tamperproof), 변조 불가</td><td>보호 링, 커널 메모리 보호</td></tr>
 <tr><th>완전성(Completeness)</th><td>우회할 수 없어야 하며 모든 접근에서 반드시 호출되어야 한다.</td><td>우회 불가, 항상 호출(always invoked)</td><td>완전한 중재</td></tr>
 <tr><th>검증 가능성(Verifiability)</th><td>올바르게 동작하는지 분석하고 시험할 수 있을 만큼 작고 단순해야 한다.</td><td>검증 가능(verifiable), 분석 가능한 크기</td><td>TCB 최소화</td></tr>
 </tbody>
 </table>
+
+<div class="deep"><strong>심화 — 세 요건의 원문 표현과 이름이 갈리는 이유</strong>
+<p>참조 모니터 요건은 영문 문헌에서 흔히 다음 세 구절로 인용된다. 이름이 교재마다 다른 것은 우리말 교재가 이 구절을 각자 명사 하나로 줄였기 때문이다.</p>
+<div class="tbl-wrap"><table>
+<thead><tr><th>원문 표현</th><th>우리말로 옮긴 이름들</th><th>정확한 뜻</th></tr></thead>
+<tbody>
+<tr><td>tamperproof</td><td>격리성, 부정 조작 불가, 변조 불가</td><td>참조 모니터 자신의 코드와 데이터를 감시 대상이 고칠 수 없다. "변조를 어렵게 한다"(Tamper Resistance)보다 강한 요구다.</td></tr>
+<tr><td>always invoked</td><td>완전성, 항상 호출, 우회 불가</td><td>모든 접근이 예외 없이 참조 모니터를 거친다. 완전한 중재와 같은 요구다.</td></tr>
+<tr><td>small enough to be subject to analysis and tests</td><td>검증 가능성, 분석 가능성</td><td>정확함을 분석과 시험으로 확인할 수 있을 만큼 작다. "증명되었다"가 아니라 "증명할 수 있을 만큼 작다"는 뜻이다.</td></tr>
+</tbody></table></div>
+<p>TCSEC은 보안 커널을 정의할 때 이 셋을 "모든 접근을 중재하고, 변경으로부터 보호되며, 올바름을 검증할 수 있어야 한다"는 형태로 옮겼고, B3 등급에서 TCB가 참조 모니터 요건을 만족하도록 요구한다. 그래서 "TCB가 참조 모니터를 구현한다"는 문장 자체는 틀리지 않는다. 시험의 함정은 "참조 모니터를 구현한 요소"라는 <strong>정의</strong>의 주어에 TCB를 넣는 경우다.</p>
+</div>
 
 <h3>TCB는 작을수록 좋다</h3>
 
@@ -1351,7 +1400,8 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
-<li><strong>참조 모니터 = 개념, 보안 커널 = 구현, TCB = 전체</strong>. 주어를 바꿔 놓은 보기가 가장 흔하다. "참조 모니터를 구현한 것이 TCB다"는 틀린 문장이다.</li>
+<li><strong>참조 모니터 = 개념, 보안 커널 = 구현, TCB = 전체</strong>. 정의의 주어를 바꿔 놓은 보기가 가장 흔하다. "참조 모니터 개념을 구현한 하드웨어·펌웨어·소프트웨어 요소를 TCB라 한다"는 틀린 정의다. 이 정의에 맞는 용어는 보안 커널이고, TCB는 그것을 포함하는 보호 메커니즘 전체다.</li>
+<li>격리성의 원어는 Tamperproof(부정 조작 불가)다. 변조 방지(Tamper Resistance)는 "변조를 어렵게 한다"는 더 약한 성질로, 주로 하드웨어 보안 모듈을 설명할 때 쓰는 말이다. 우리말 교재에서는 둘을 섞어 쓰기도 한다.</li>
 <li>세 조건은 <strong>격리성, 완전성, 검증 가능성</strong>이다. 기밀성(Confidentiality), 무결성(Integrity), 가용성 같은 다른 3요소를 섞어 놓는다. 완전성(Completeness)은 무결성(Integrity)이 아니다.</li>
 <li>TCB는 <strong>작을수록</strong> 좋다. "TCB에 많은 응용을 넣을수록 안전하다"는 틀린 보기다.</li>
 <li>보안 경계는 TCB의 안과 밖을 나누는 가상의 선이지 접근을 판정하는 주체가 아니다.</li>
@@ -1442,10 +1492,15 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 </figure>
 
 <ul>
-<li>PCR(Platform Configuration Register)에는 값을 <strong>직접 써넣는 명령이 없다</strong>. 유일한 갱신 방법이 확장이다. 초기화는 플랫폼을 다시 시작할 때 일어난다.</li>
+<li>PCR(Platform Configuration Register)에는 값을 <strong>직접 써넣는 명령이 없다</strong>. 유일한 갱신 방법이 확장이다. 초기화는 플랫폼을 다시 시작할 때 일어난다. 이것은 부팅 측정에 쓰는 PCR 기준이며, 용도가 다른 일부 PCR은 정해진 권한으로 재시작 없이 초기화할 수 있게 정의되어 있다. 그런 PCR도 부팅 측정값을 되돌리는 데는 쓸 수 없다.</li>
 <li>해시의 일방향성 때문에, 변조된 측정값이 한 번 섞이면 뒤에서 어떤 값을 더 확장해도 정상 최종값을 만들어 낼 수 없다. 뒤 단계(커널)가 같아도 최종값이 달라지는 것이 그 증거다.</li>
 <li>TPM 1.2는 SHA-1(Secure Hash Algorithm 1)만 썼고, TPM 2.0은 SHA-256 등 여러 해시 알고리즘을 지원해 알고리즘별 PCR 뱅크를 둔다(<code>tpm2_pcrread</code> 출력의 <code>sha256:</code>이 그 뱅크다).</li>
 </ul>
+
+<div class="deep"><strong>심화 — PCR 확장이 기대는 해시의 성질</strong>
+<p>"변조된 값이 한 번 섞이면 정상 최종값을 만들 수 없다"는 말을 정확히 쓰면 이렇다. 공격자가 변조된 부트로더를 넣은 뒤의 PCR 값을 X, 정상 부팅의 최종값을 T라 하자. 공격자가 원하는 것은 H(X ‖ m) = T가 되는 측정값 m을 하나 찾아 뒤에 확장하는 것이다. 출력 T를 정해 놓고 그에 맞는 입력을 찾는 문제이므로, 역상 저항성(Preimage Resistance)과 같은 종류의 어려움이 이 시도를 막는다. 앞부분 X가 고정되어 있다는 점만 다르다.</p>
+<p>다른 길은 처음부터 측정값을 같게 만드는 것이다. 변조된 부트로더의 해시가 정상 부트로더의 해시와 같으면 PCR은 끝까지 정상과 같다. 이미 배포된 정상 이미지와 같은 해시를 갖는 다른 이미지를 만들려면 제2 역상 저항성(Second Preimage Resistance)을 깨야 하고, 공격자가 정상 이미지의 제작 과정에도 손댈 수 있다면 해시가 같은 두 이미지를 함께 만드는 충돌(Collision) 공격으로 충분하다. TPM 1.2가 SHA-1만 쓴 것이 문제가 된 이유가 여기에 있다. SHA-1은 실제 충돌 쌍이 공개되어 충돌 저항성(Collision Resistance)이 깨졌다고 보며, TPM 2.0이 알고리즘별 PCR 뱅크를 두어 SHA-256 등으로 옮겨 갈 수 있게 한 것은 이 때문이다.</p>
+</div>
 
 <h3>신뢰 사슬: 측정한 뒤에 실행한다</h3>
 
@@ -1560,7 +1615,7 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <div class="trap"><strong>시험 함정</strong>
 <ul>
 <li>EK의 개인키는 <strong>TPM 밖으로 나오지 않는다</strong>. "관리자가 파일로 백업할 수 있다"는 틀린 보기다.</li>
-<li>PCR은 직접 쓸 수 없고 <strong>확장만</strong> 된다. "관리자가 정상 값을 다시 써넣을 수 있다"는 틀린 보기다.</li>
+<li>PCR은 직접 쓸 수 없고 <strong>확장만</strong> 된다(부팅 측정용 PCR 기준). "관리자가 정상 값을 다시 써넣을 수 있다"는 틀린 보기다.</li>
 <li>CRTM은 부팅 맨 처음에 실행되는 신뢰 사슬의 출발점이다. "운영체제가 올라온 뒤 앞 단계를 검증하는 소프트웨어"가 아니다.</li>
 <li>측정은 <strong>실행 전</strong>에, <strong>앞 단계가</strong> 다음 단계를 한다.</li>
 <li>봉인(로컬, PCR 일치 시 해제)과 원격 증명(외부 검증자에게 서명된 PCR 제출)을 바꿔 놓은 보기에 주의한다. TPM 표준화 기구는 <strong>TCG</strong>다.</li>
@@ -1573,7 +1628,7 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <h3>보안 부팅</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-측정 부팅은 무엇이 실행되었는지 기록할 뿐 실행 자체를 막지는 않는다. 부트킷은 운영체제보다 먼저 실행되어 그 뒤에 뜨는 백신과 보안 커널을 속인다. 그래서 UEFI(Unified Extensible Firmware Interface) 펌웨어에 "서명이 맞지 않는 부팅 코드는 아예 실행하지 않는다"는 기능을 넣었다. 이것이 보안 부팅(Secure Boot)이다. 펌웨어는 허용 서명 목록 <strong>db</strong>와 금지 서명 목록 <strong>dbx</strong>를 보관하며, 목록 자체는 KEK(Key Encryption Key)와 PK(Platform Key)로 보호된다. 남은 문제는 서명된 정상 코드의 취약점까지는 막지 못한다는 점이며, 이 때문에 취약한 버전을 dbx에 등록해 폐기한다.
+측정 부팅은 무엇이 실행되었는지 기록할 뿐 실행 자체를 막지는 않는다. 부트킷은 운영체제보다 먼저 실행되어 그 뒤에 뜨는 백신과 보안 커널을 속인다. 그래서 UEFI(Unified Extensible Firmware Interface) 펌웨어에 "서명이 맞지 않는 부팅 코드는 아예 실행하지 않는다"는 기능을 넣었다. 이것이 보안 부팅(Secure Boot)이다. 펌웨어는 허용 서명 목록 <strong>db</strong>와 금지 서명 목록 <strong>dbx</strong>를 보관하며, 목록 자체는 KEK(Key Exchange Key, 키 교환 키)와 PK(Platform Key)로 보호된다. db·dbx를 바꾸려면 KEK의 서명이, KEK를 바꾸려면 PK의 서명이 필요하다. 남은 문제는 서명된 정상 코드의 취약점까지는 막지 못한다는 점이며, 이 때문에 취약한 버전을 dbx에 등록해 폐기한다.
 </div>
 
 <figure class="fig">
@@ -1693,6 +1748,7 @@ $ sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 /dev/nvme0n1p3</code
 <li>BitLocker에서 TPM은 섹터를 직접 암호화하지 않는다. TPM은 VMK를 보호하고, 데이터는 FVEK로 암호화한다.</li>
 <li>디스크를 떼어 가도 못 읽는 이유는 <strong>봉인</strong>이지 원격 증명이 아니다. 잠금 해제에 네트워크는 필요 없다.</li>
 <li>TPM 전용보다 <strong>TPM + PIN</strong>이 안전하다.</li>
+<li>보안 부팅의 KEK는 <strong>키 교환 키(Key Exchange Key)</strong>로, db·dbx 갱신에 서명하는 키다. 키 관리에서 말하는 키 암호화 키(KEK, Key Encryption Key)와 약어만 같고 다른 것이다.</li>
 </ul>
 </div>
 
@@ -1736,6 +1792,11 @@ $ sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 /dev/nvme0n1p3</code
 </table>
 
 <p>x86 CPU의 하드웨어 가상화 지원(Intel VT-x, AMD-V)은 링 0~3과 별도로 하이퍼바이저용 실행 모드(VT-x의 VMX root 모드)를 둔다. 게스트 커널은 자기 링 0에서 돌지만, 특권 동작을 하면 하이퍼바이저로 넘어가 검사받는다. 하이퍼바이저가 커널보다 한 겹 더 안쪽에 있다는 뜻에서 "링 −1"이라고 부르기도 한다(비공식 표현).</p>
+
+<div class="deep"><strong>심화 — 가상화가 가능하려면: 민감 명령과 특권 명령</strong>
+<p>하이퍼바이저가 참조 모니터 자리에 서려면, 게스트가 하드웨어 상태를 바꾸거나 읽는 동작이 빠짐없이 하이퍼바이저로 넘어와야 한다(완전성). 고전적인 가상화 이론은 이를 명령의 두 집합으로 정리한다. <strong>민감 명령(Sensitive Instruction)</strong>은 시스템 상태(메모리 매핑, 인터럽트 설정, 실행 모드)를 바꾸거나 그 상태에 따라 동작이 달라지는 명령이고, <strong>특권 명령(Privileged Instruction)</strong>은 사용자 모드에서 실행하면 트랩(예외)이 나는 명령이다. 민감 명령이 모두 특권 명령이면, 게스트 커널을 사용자 권한으로 돌려도 민감 명령마다 트랩이 나서 하이퍼바이저가 대신 처리할 수 있다. 이것이 트랩 후 에뮬레이트(trap-and-emulate) 방식이며, 이 조건은 흔히 포펙-골드버그(Popek-Goldberg) 가상화 조건이라 부른다.</p>
+<p>원래의 x86은 이 조건을 만족하지 못했다. 사용자 모드에서 실행해도 트랩 없이 조용히 다르게 동작하는 민감 명령이 있었기 때문이다(예: 인터럽트 플래그 변경을 무시하는 <code>POPF</code>, 디스크립터 테이블 위치를 그대로 읽어 주는 <code>SGDT</code>). 그래서 초기 x86 가상화는 게스트 코드를 실행 전에 고쳐 쓰는 이진 변환이나 게스트 커널을 수정하는 반가상화를 썼고, VT-x·AMD-V는 VMX non-root 모드에서 이런 명령이 하이퍼바이저로 빠져나가도록(VM exit) 하드웨어를 바꾸어 이 조건을 다시 성립시켰다.</p>
+</div>
 
 <h3>가상 머신 탈출</h3>
 
@@ -1861,18 +1922,18 @@ kvm</code></pre>
 <ul>
 <li><strong>구조</strong>: 사용자 → 셸·응용(사용자 모드) → 시스템 호출 → 커널(커널 모드) → 하드웨어. 셸은 사용자 모드. 커널 모드 진입은 시스템 호출·예외·인터럽트뿐, 모드 비트는 사용자가 못 바꾼다.</li>
 <li><strong>프로세스</strong>: 생성·준비·실행·대기·종료. 디스패치(준비→실행), 시간 만료·선점(실행→준비), 블록(실행→대기), 웨이크업(대기→<strong>준비</strong>). 문맥 교환 = CPU 상태를 PCB에 저장·복원(스와핑과 다름).</li>
-<li><strong>스케줄링</strong>: 비선점 FCFS·SJF·HRN, 선점 RR·SRT·다단계 (피드백) 큐. HRN = (대기 + 서비스) ÷ 서비스.</li>
-<li><strong>교착 상태</strong>: 상호 배제·점유와 대기·<strong>비선점</strong>·환형 대기. 예방(조건 제거, 자원 번호 순서 = 환형 대기 제거) / 회피(<strong>은행원 알고리즘</strong>, 안전 상태) / 탐지(자원 할당 그래프 사이클) / 복구.</li>
+<li><strong>스케줄링</strong>: 비선점형 FCFS·SJF·HRN, 선점형 RR·SRT·다단계 (피드백) 큐. HRN = (대기 + 서비스) ÷ 서비스.</li>
+<li><strong>교착 상태</strong>: 상호 배제·점유와 대기·<strong>비선점</strong>·환형 대기. 예방(조건 제거, 자원 번호 순서 = 환형 대기 제거) / 회피(<strong>은행원 알고리즘</strong>, 안전 상태) / 탐지(인스턴스 하나면 대기 그래프 사이클) / 복구. 네 조건은 필요조건일 뿐 충분조건이 아니다. 교착 상태의 비선점은 스케줄링의 비선점형과 다른 말이다.</li>
 <li><strong>메모리</strong>: MMU가 페이지 테이블로 변환, TLB는 변환 캐시, 페이지 부재는 정상 동작. 페이징 = 고정 = <strong>내부</strong> 단편화, 세그먼테이션 = 가변 = <strong>외부</strong> 단편화. 4KB 페이지면 하위 12비트(16진수 세 자리)가 오프셋. 배치: 텍스트 &lt; 데이터 &lt; BSS &lt; 힙(↑) … 스택(↓).</li>
-<li><strong>보안 운영체제</strong>: 보안 기능을 <strong>커널</strong>에 통합, root도 정책으로 통제, 서버의 최종 방어선.</li>
+<li><strong>보안 운영체제</strong>: 보안 기능을 <strong>커널</strong>에 통합, root도 정책으로 통제, 서버의 최종 방어선. 현재 제품 평가는 CC 기반(TCSEC은 역사적 기준).</li>
 <li><strong>분리</strong>: 물리적(별도 장비) → 시간적(다른 시간대) → 논리적(운영체제의 영역 통제) → 암호적(알아볼 수 없게). 이 순서로 구현 복잡도 증가, 앞의 셋은 보안 수준 감소.</li>
 <li><strong>메모리 보호</strong>: 펜스 → 기준·한계 레지스터 → 태그 구조 → 세그먼테이션 → 페이징.</li>
 <li><strong>보호 링</strong>: 링 0(커널)이 최고 권한, 바깥→안은 관문으로만. 범용 OS는 링 0과 3만.</li>
 <li><strong>기능 여섯</strong>: 식별·인증 / 접근통제(DAC·MAC·RBAC를 커널이) / 객체 재사용 방지(재할당 전 삭제) / 완전한 중재(모든 접근을 매번) / 신뢰 경로(Ctrl+Alt+Del, SAS) / 감사·감사 기록 축소(책임추적성).</li>
-<li><strong>참조 모니터</strong>(개념) ⊂ <strong>보안 커널</strong>(구현) ⊂ <strong>TCB</strong>(보호 메커니즘 전체). 보안 경계 = TCB의 안과 밖. 조건 셋: <strong>격리성</strong>(변조 방지)·<strong>완전성</strong>(우회 불가, 항상 호출)·<strong>검증 가능성</strong>(작고 단순). TCB는 작을수록 좋다.</li>
+<li><strong>참조 모니터</strong>(개념) ⊂ <strong>보안 커널</strong>(구현) ⊂ <strong>TCB</strong>(보호 메커니즘 전체). 보안 경계 = TCB의 안과 밖. 조건 셋: <strong>격리성</strong>(부정 조작 불가)·<strong>완전성</strong>(우회 불가, 항상 호출)·<strong>검증 가능성</strong>(작고 단순). TCB는 작을수록 좋다.</li>
 <li><strong>TPM</strong>: TCG 표준 하드웨어 신뢰 기반. EK(신원, 개인키 반출 불가), SRK(저장 루트), AIK(증명 서명). PCR은 <strong>확장만</strong>: 새 PCR = Hash(기존 ‖ 측정값). 신뢰 사슬은 CRTM에서 시작해 "측정 후 실행".</li>
 <li><strong>봉인</strong> = PCR이 같을 때만 그 TPM이 해제(로컬), <strong>원격 증명</strong> = PCR에 AIK 서명해 외부 검증자에게 제출(논스로 재전송 방지[Anti-Replay]).</li>
-<li><strong>보안 부팅</strong> = UEFI가 서명 검증·차단(db·dbx, TPM 불필요). <strong>측정 부팅</strong> = 해시를 PCR에 기록(TPM 필요). PCR 0 펌웨어, 4 부트 매니저, 7 보안 부팅 정책.</li>
+<li><strong>보안 부팅</strong> = UEFI가 서명 검증·차단(db·dbx, TPM 불필요). <strong>측정 부팅</strong> = 해시를 PCR에 기록(TPM 필요). PCR 0 펌웨어, 4 부트 매니저, 7 보안 부팅 정책. 보안 부팅의 KEK = 키 교환 키(Key Exchange Key).</li>
 <li><strong>BitLocker</strong>: 볼륨 ← FVEK ← VMK ← 보호기(TPM, TPM+PIN, 복구 암호 48자리). 디스크만 옮기면 못 풀고, 부팅 변조 시 복구 키 요구. TPM + PIN이 더 안전.</li>
 <li><strong>가상화</strong>: Type 1(하드웨어 위, ESXi·Xen·Hyper-V) / Type 2(호스트 OS 위, VirtualBox·Workstation). VM 탈출 = 게스트가 격리를 벗어나 하이퍼바이저·다른 VM 접근 → 패치, 공유 기능 제거, 보안 수준별 호스트 분리, 관리망분리. 그 밖에 스프롤, 마이그레이션 도청, 자원 고갈. 컨테이너는 호스트 커널을 공유한다.</li>
 </ul>

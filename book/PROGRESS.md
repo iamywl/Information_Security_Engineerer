@@ -52,7 +52,7 @@
 | 09 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 10 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 11 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | 원어 병기 4회(최저) |
-| 12 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
+| 12 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 13 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 14 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
 | 15 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | 원어 병기 4회 |
@@ -139,3 +139,4 @@
 - [s08] 미반영 1건: 안전성 확보조치 기준 제5조(C-14) 원문 대조 후 반영. BlastRADIUS·TACACS+ over TLS 기억 근거 서술 (s08-fix.md)
 - [GLOSSARY] KEK 약어 충돌(Key Encryption Key / 보안 부팅 Key Exchange Key) (s12-review.md)
 - [기준] KISA 주요정보통신기반시설 기술적 취약점 분석·평가 상세가이드 2026판(U-xx 항목 재편) — s15 검수는 원문 대조, s14(윈도 W-xx)는 기억 근거. P4에서 s14·s15·s17 기준값을 2026판으로 교차 확인 (s15-review.md)
+- [교차] 참조 모니터 요건 "변조 방지(Tamper Resistance)" vs "부정 조작 불가(Tamperproof)" — s12 기준으로 s02·s08·s11 용례 통일 확인(P4) (s12-fix.md)

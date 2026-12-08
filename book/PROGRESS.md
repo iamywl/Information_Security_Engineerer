@@ -48,7 +48,7 @@
 | 06 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
 | 07 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | 문제 34 |
 | 08 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | 문제 32 |
-| 09 | 3종 완(qa d) | d(sweep) | w 반영 | d(Opus 대체) | |
+| 09 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 10 | 3종 완(qa d) | d(sweep) | 반영 d | r(Opus 대체) | |
 | 11 | 3종 완(qa d) | d(sweep) | - | - | 원어 병기 4회(최저) |
 | 12 | 3종 완(qa d) | d(sweep) | - | - | |
@@ -134,3 +134,4 @@
 - [GLOSSARY 제안] P3 검수에서 나온 GLOSSARY 변경 제안은 각 sNN-review.md에 있음(s01: MTTF·위험 수용 기준, 논스 이칭; s02: 3건) — P3 끝난 뒤 일괄 판정
 - [암호 현행] NIST IR 8547 최종(2026-10): RSA·DH·ECC 2030 이후 자제(deprecated)·2035 이후 금지 — s02·s04·s06·s07 키 길이 서술 일치 확인. PQC 표준 2024 확정(FIPS 203/204/205) (s04-review.md)
 - [전권] P2 자동 병기가 합성어를 쪼갠 곳 발견(공유 비밀(Shared Secret)키, 사용자 인증(User Authentication)서, 도청(Eavesdropping)자 등) — check_terms --splits 추가 후 전권 정리 (s06-review.md)
+- [s09] 반영 때 새로 쓴 미확인 사실 3건(AD 사전 인증 기본 요구, 동기화 패스키 서명 카운터 0, Argon2id 구성) — Fable 재검수 때 확인 (s09-fix.md)

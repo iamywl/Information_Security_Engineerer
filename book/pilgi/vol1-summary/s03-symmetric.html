@@ -34,8 +34,10 @@
 <path class="ln" d="M590,106V124M530,124H652M530,124V140M652,124V140M530,170V186M652,170V186"/>
 <rect class="bx" x="475" y="140" width="110" height="30" rx="6"/><text class="t-c t-b" x="530" y="160">동기식</text>
 <rect class="bx" x="595" y="140" width="115" height="30" rx="6"/><text class="t-c t-b" x="652" y="160">자기동기식</text>
-<rect class="bx-proc" x="475" y="186" width="235" height="84" rx="6"/>
-<text class="t-c" x="592" y="208">OTP (키 길이 = 평문 길이)</text><text class="t-c" x="592" y="230">LFSR 기반 키스트림</text><text class="t-c" x="592" y="252">RC4</text>
+<rect class="bx-proc" x="475" y="186" width="110" height="84" rx="6"/>
+<text class="t-c" x="530" y="208">OTP · LFSR</text><text class="t-c" x="530" y="230">RC4</text><text class="t-c t-s" x="530" y="252">모드: OFB · CTR</text>
+<rect class="bx-proc" x="595" y="186" width="115" height="84" rx="6"/>
+<text class="t-c t-s" x="652" y="216">모드: CFB</text><text class="t-c t-s" x="652" y="240">앞 암호문에 의존</text>
 <path class="ln" d="M70,270V282M345,270V282M70,282H345M195,270V282"/>
 <path class="ln" d="M195,282V296" marker-end="url(#m1)"/>
 <rect class="bx" x="4" y="298" width="436" height="92" rx="8"/>
@@ -47,10 +49,10 @@
 <rect class="bx-note" x="358" y="324" width="74" height="30" rx="5"/><text class="t-c t-b" x="395" y="344">CTR</text>
 <text class="t-c t-s" x="92" y="378">블록형 · 패딩 필요</text>
 <text class="t-c t-s" x="313" y="378">스트림형 · 패딩 불필요</text>
-<path class="ln-dash" d="M440,339H592V274" marker-end="url(#m1)"/>
+<path class="ln-dash" d="M440,339H652V274" marker-end="url(#m1)"/><path class="ln-dash" d="M530,339V274" marker-end="url(#m1)"/>
 <text class="t-c t-s" x="516" y="358">스트림 암호처럼 동작</text>
 </svg>
-<figcaption><b>그림 1</b> 블록/스트림 → 구조 → 알고리즘 → 운용 모드. 이 그림 하나를 머릿속에 그릴 수 있으면 절반은 끝난다.</figcaption>
+<figcaption><b>그림 1</b> 블록/스트림 → 구조 → 알고리즘 → 운용 모드. 동기식·자기동기식 칸의 "모드:"는 스트림 방식으로 동작하는 운용 모드다. OTP의 키 길이 = 평문 길이. 이 그림 하나를 머릿속에 그릴 수 있으면 절반은 끝난다.</figcaption>
 </figure>
 
 <div class="key"><strong>대칭키(Symmetric Key)의 본질 세 줄</strong>
@@ -309,6 +311,19 @@
 <li>동기식(Synchronous): 키스트림(Keystream)이 평문·암호문과 독립, 오류 비전파</li>
 <li>자기 동기식(Self-synchronizing): 앞 암호문에 의존, 오류가 잠시 퍼진 뒤 스스로 회복</li>
 <li>LFSR(Linear Feedback Shift Register): 선형이라 단독 사용 금지 · RC4(Rivest Cipher 4): 바이트 단위</li>
+</ul></div>
+<div class="card"><h4>운용 모드 보충</h4><ul>
+<li>PKCS(Public-Key Cryptography Standards)#7 패딩: 모자란 N바이트를 값 N으로 N개. 16바이트 블록에 20바이트 → 12바이트 <code>0C</code></li>
+<li>평문이 블록 배수여도 한 블록(16바이트 <code>10</code>) 추가</li>
+<li>IV: 공개해도 됨. 예측 불가 + 재사용 금지</li>
+<li>GCM(Galois/Counter Mode) = CTR + 인증 태그(Authentication Tag). 기밀성(Confidentiality)과 무결성(Integrity)을 함께 주는 AEAD(Authenticated Encryption with Associated Data)</li>
+<li>권장: 시험 보기는 ECB 비권장·CBC/CTR 권장, 실무는 GCM 우선</li>
+</ul></div>
+<div class="card"><h4>공격 짝</h4><ul>
+<li>차분 분석(Differential Cryptanalysis) = 선택 평문(CPA)</li>
+<li>선형 분석(Linear Cryptanalysis) = 기지 평문(KPA)</li>
+<li>공격자 능력: 암호문 단독 &lt; 기지 평문 &lt; 선택 평문 &lt; 선택 암호문</li>
+<li>케르크호프스 원리(Kerckhoffs's Principle): 알고리즘이 공개돼도 키만 비밀이면 안전해야 함</li>
 </ul></div>
 </div>
 

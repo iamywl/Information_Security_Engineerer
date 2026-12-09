@@ -76,7 +76,7 @@
 | k18 | d | d |
 | k19 | d | d |
 | k20 | d | d |
-| k21 | - | - |
+| k21 | d | d |
 
 ## 실기편 상태표 (book/silgi/, 2026-12-08 착수)
 
@@ -321,3 +321,4 @@
 - [P5 확인 필요] k20 ISMS-P 2영역 항목 번호·이름 고시 대조 (k20-student-fix.md)
 - [P5 의견] k18 strace EINPROGRESS가 문제에서 빠짐 — 다음 개정 때 실무형에 한 줄 추가 검토 (k18-student-fix2.md)
 - [P5 GLOSSARY 결정] PAC 동음이의(Proxy Auto-Config vs Privilege Attribute Certificate), 포워드 프록시, 리전, 인증서 투명성 (k15-student-fix.md)
+- [P5 확인 필요] k17 rkhunter ALLOW_SSH_ROOT_USER 비교 방식·PKGMGR 기준값 저장 시점, chkrootkit -s/-n, AIDE X 묶음 구성 (k17-student-fix.md)

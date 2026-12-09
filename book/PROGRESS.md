@@ -48,7 +48,7 @@
 | s21 | d | d |
 | s22 | d | - |
 | s23 | d | d |
-| s24 | d | - |
+| s24 | d | d |
 | s25 | d | - |
 | s26 | d | - |
 | s27 | d | - |
@@ -299,3 +299,4 @@
 - [P5 확인 필요] s17 KISA U-21/U-67/U-65 공식 항목명, 30번 해설 "SetUID passwd에 S 플래그" (s17-student-fix.md)
 - [P5 확인 필요] s20 Snort 2 within 기준점(이전 일치 끝 vs 끝+distance), 개념 8.3 (s20-student-fix.md)
 - [P5 결정 필요] 필기 문제편 실기형 채점 기준이 분수(1/3 등) 표기 — 실기편 배점 규칙(3·12·16점)을 필기편에도 적용할지 (s21-student-fix.md)
+- [P5 GLOSSARY 후보] Bearer 토큰, ORM, CI/CD, 출처 반사 (s23-student-fix.md)

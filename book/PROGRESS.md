@@ -56,11 +56,11 @@
 | s29 | d | d |
 | s30 | d | - |
 | s31 | d | - |
-| k01 | - | - |
-| k02 | - | - |
-| k03 | - | - |
-| k04 | - | - |
-| k05 | - | - |
+| k01 | d | - |
+| k02 | d | - |
+| k03 | d | - |
+| k04 | d | - |
+| k05 | d | - |
 | k06 | - | - |
 | k07 | - | - |
 | k08 | - | - |
@@ -303,3 +303,4 @@
 - [P5 GLOSSARY 후보] 오용 사례, 흐름 통제, 추론 통제, SAST, DAST, DTD, 스택 검사 (s24-student-fix.md)
 - [P5 GLOSSARY 후보] IXFR, EDNS0, PXE, SDID, PSD, TLD, FQDN, WebDAV, 응용 프로그램 풀 (s22-student-fix.md)
 - [P5 확인 필요] s26 ISO/IEC 38500 최신판 원칙 구성, ISMS-P 1.2.3 "수용 가능한 위험 수준" 원문 / GLOSSARY: 위험 선호, PBRM (s26-student-fix.md)
+- [P5 확인 필요] s29 ISO/IEC 27701:2025 현황, 보안기능 확인서 세부(국정원 지침), CMVP 시험기관 구조 (s29-student-fix.md)

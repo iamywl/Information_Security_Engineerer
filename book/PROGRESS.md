@@ -32,7 +32,7 @@
 | s05 | d | d |
 | s06 | d | d |
 | s07 | - | - |
-| s08 | - | - |
+| s08 | d | d |
 | s09 | - | - |
 | s10 | - | - |
 | s11 | - | - |
@@ -283,3 +283,4 @@
 - [P5] 요약본 30KB 초과 추가: s01 32.2KB
 - [P5 GLOSSARY 후보] 와이드 파이프(Wide-Pipe) (s05-student-fix.md)
 - [P5] 요약본 30KB 초과 추가: s02 31.2KB / GLOSSARY 후보 4 (s02-student-fix.md)
+- [P5 GLOSSARY 후보] 위수, 군 (s04-student-fix.md)

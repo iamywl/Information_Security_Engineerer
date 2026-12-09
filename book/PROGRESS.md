@@ -332,5 +332,5 @@
 - [P5 의견] k18 strace EINPROGRESS가 문제에서 빠짐 — 다음 개정 때 실무형에 한 줄 추가 검토 (k18-student-fix2.md)
 - [P5 GLOSSARY 결정] PAC 동음이의(Proxy Auto-Config vs Privilege Attribute Certificate), 포워드 프록시, 리전, 인증서 투명성 (k15-student-fix.md)
 - [P5 확인 필요] k17 rkhunter ALLOW_SSH_ROOT_USER 비교 방식·PKGMGR 기준값 저장 시점, chkrootkit -s/-n, AIDE X 묶음 구성 (k17-student-fix.md)
-- [P6 확인 필요] s31 q23 전자서명법 제2조 현행 용어(전자서명검증정보 서술 교체) — law.go.kr 직접 대조 필요 (p6-terms-pilgi-d.md)
-- [P6 GLOSSARY 결정] 취약성(디지털 증거 특성) vs 취약점 이칭 칸, ACE(CC 클래스) vs Access Control Entry (p6-terms-pilgi-d.md)
+- [해결 2026-12-09, p6-final-items.md] s31 q23 전자서명법 제2조 현행 용어(전자서명검증정보 서술 교체) — law.go.kr 직접 대조 필요 (p6-terms-pilgi-d.md)
+- [해결 2026-12-09: 변조 용이성(Fragility), ACE=보호프로파일 합성 평가] 취약성(디지털 증거 특성) vs 취약점 이칭 칸, ACE(CC 클래스) vs Access Control Entry (p6-terms-pilgi-d.md)

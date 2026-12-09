@@ -81,6 +81,10 @@
 | k21 | d | d |
 
 
+## P7 개념별 문제 보강 (2026-12-09 시작)
+기준: REVISION.md 2026-12-09 결정(필기 h3마다 4지선다 2개 이상, 실기 h3마다 1·h2마다 2 이상). 지시문 scratchpad/p7/PROB-BRIEF.md, 규칙 section-author.md "문제 보강". 시작 전: 필기 h3 943개·문제 1179(필기형 927), 실기 문제 655.
+장당 section-author 1개, 52개 병렬. 보고서 reports/<ch>-problems-add.md. 완료되면 정답 배치 측정 → 커밋 → PDF 재빌드.
+
 ## P6 사실 확인·GLOSSARY·PDF (2026-12-09 완료)
 
 - 사실 확인: 확인 필요 434건 원문 대조(reports/p6-fact-*.md) — 틀림 2(k13 Postfix awk, s31 해설 개정 연도), 부분 28, 확인 불가 82(원고 비단정, 유지). 전부 반영(p6-fact-*-fix.md). 정답 변경 0.

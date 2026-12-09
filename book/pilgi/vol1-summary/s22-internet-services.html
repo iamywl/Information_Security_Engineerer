@@ -43,8 +43,8 @@
 <path class="ln-dash" d="M60,54V180M290,54V180"/>
 <path class="ln" d="M60,78H288" marker-end="url(#s22m1)"/><text class="t-c t-s" x="175" y="72">제어 N → 21</text>
 <path class="ln" d="M60,112H288" marker-end="url(#s22m1)"/><text class="t-c t-s t-m" x="175" y="106">PORT h1..h4,p1,p2</text>
-<path class="ln-bad" d="M290,152H62" marker-end="url(#s22m1b)"/><text class="t-c t-sb" x="175" y="146">데이터 20 → N+1</text>
-<path class="ln-thin" d="M360,8V192"/>
+<path class="ln-bad" d="M290,152H62" marker-end="url(#s22m1b)"/><text class="t-c t-sb" x="175" y="146">데이터 20 → PORT로 알린 포트</text>
+<path class="ln-thin" d="M360,8V174"/>
 <text class="t-c t-b" x="545" y="16">수동(Passive) — 클라이언트가 연다</text>
 <rect class="bx-plain" x="390" y="26" width="80" height="28" rx="5"/><text class="t-c" x="430" y="45">C</text>
 <rect class="bx-proc" x="620" y="26" width="80" height="28" rx="5"/><text class="t-c" x="660" y="45">S</text>
@@ -52,10 +52,10 @@
 <path class="ln" d="M430,78H658" marker-end="url(#s22m1)"/><text class="t-c t-s" x="545" y="72">제어 N → 21</text>
 <path class="ln" d="M430,104H658" marker-end="url(#s22m1)"/><text class="t-c t-s t-m" x="545" y="98">PASV</text>
 <path class="ln" d="M660,128H432" marker-end="url(#s22m1)"/><text class="t-c t-s t-m" x="545" y="122">227 (h1..h4,p1,p2)</text>
-<path class="ln" d="M430,160H658" marker-end="url(#s22m1)"/><text class="t-c t-s" x="545" y="154">데이터 N+1 → 임의 포트 P</text>
-<text class="t-c t-s" x="360" y="196">포트 = p1 × 256 + p2 (예: 195,81 → 50001)</text>
+<path class="ln" d="M430,160H658" marker-end="url(#s22m1)"/><text class="t-c t-s" x="545" y="154">데이터 → 227로 알린 포트</text>
+<text class="t-c t-s" x="360" y="194">포트 = p1 × 256 + p2 (예: 195,81 → 50001)</text>
 </svg>
-<figcaption><b>그림 2</b> 능동은 클라이언트 쪽 방화벽(Firewall)·NAT(Network Address Translation) 문제, 수동은 서버가 수동 포트 범위를 열어야 하는 문제. N+1은 흔한 구현 관례일 뿐이고, 실제 데이터 포트는 PORT로 알린 임의 포트다.</figcaption>
+<figcaption><b>그림 2</b> 능동은 클라이언트 쪽 방화벽(Firewall)·NAT(Network Address Translation) 문제, 수동은 서버가 수동 포트 범위를 열어야 하는 문제. 데이터 연결(Data Connection)의 목적지 포트는 능동이면 PORT, 수동이면 227 응답에 적힌 두 숫자로 계산한다.</figcaption>
 </figure>
 
 <div class="cards">
@@ -190,7 +190,7 @@
 <tr><td><code>allow-transfer</code></td><td>전역 none, 영역별 2차 서버 IP(또는 TSIG[Transaction Signature] 키)</td><td>dig axfr 정보 수집</td></tr>
 <tr><td><code>recursion</code> / <code>allow-recursion</code></td><td>권한 전용 no, 아니면 내부망만</td><td>열린 리졸버(Open Resolver)·증폭·포이즈닝</td></tr>
 <tr><td><code>allow-query</code></td><td>권한 영역은 any</td><td>(내부 전용 서버만 제한)</td></tr>
-<tr><td><code>version</code></td><td>"unknown" 등 임의 문자열</td><td>version.bind chaos txt 노출</td></tr>
+<tr><td><code>version</code></td><td>"unknown" 등 임의 문자열(줄을 지우면 실제 버전이 나간다)</td><td>version.bind chaos txt 노출</td></tr>
 <tr><td><code>allow-update</code> / <code>dnssec-validation</code></td><td>none / auto</td><td>무단 변경 / 캐시 포이즈닝</td></tr>
 </tbody>
 </table>
@@ -222,7 +222,7 @@
 <div class="card"><h4>계산·기타 숫자</h4><ul>
 <li>FTP 포트 = p1×256+p2</li>
 <li>TFTP 블록 512바이트, 미만이면 마지막</li>
-<li>SPF(Sender Policy Framework) DNS 조회 10회 제한</li>
+<li>SPF(Sender Policy Framework) DNS 조회 10회 제한(include 안의 조회 포함, 넘으면 permerror)</li>
 <li>DNS TXID 16비트(65,536), 포트 무작위로 최대 약 2³²</li>
 </ul></div>
 <div class="card"><h4>SMTP 응답 코드</h4><ul>
@@ -237,15 +237,15 @@
 <div class="trap"><strong>이렇게 틀린다</strong>
 <ul>
 <li>1. 능동/수동은 <b>서버 기준</b>. 수동 모드(Passive Mode)의 서버 데이터 포트는 20이 아니다.</li>
-<li>2. FTP 바운스는 <b>PORT</b> 악용(PASV 아님).</li>
+<li>2. FTP 바운스는 <b>PORT</b> 악용(PASV 아님). TFTP는 <b>UDP</b> 69, 인증 없음, -s는 명령 차단이 아니라 디렉터리 제한. SFTP는 SSH 22의 하위 기능(연결 1개), FTPS는 FTP + TLS(21·990, 연결 2개).</li>
 <li>3. <b>ftpusers는 금지 목록</b>. root를 지우면 안 된다. user_list는 userlist_deny 값에 따라 뒤집힌다.</li>
-<li>4. TFTP는 <b>UDP</b> 69, 인증 없음. -s는 명령 차단이 아니라 디렉터리 제한.</li>
-<li>5. POP3·IMAP은 <b>가져오기</b> 전용. 서버 간 전송은 MTA(Mail Transfer Agent)의 SMTP.</li>
-<li>6. SPF는 <b>봉투</b>(MAIL FROM, 빈 반송이면 HELO) 검사. From: 위조를 막는 것은 DMARC. -all = fail, ~all = softfail.</li>
-<li>7. DKIM(DomainKeys Identified Mail)은 <b>도메인</b> 서명이고 암호화하지 않는다. PGP·S/MIME(Secure/Multipurpose Internet Mail Extensions)은 사용자 단위 종단 간(End-to-End) 보안.</li>
-<li>8. PGP 순서 <b>서명 → 압축 → 암호화 → Radix-64</b>. PGP = 신뢰의 웹(Web of Trust), S/MIME·PEM(Privacy Enhanced Mail) = X.509 CA(Certification Authority).</li>
-<li>9. PC→캐시 DNS = <b>재귀</b>, 캐시→루트·TLD = <b>반복</b>. DS는 <b>부모</b> 영역에. DNSSEC(DNS Security Extensions)에 기밀성 없음. DoT·DoH는 PC–리졸버 구간 암호화일 뿐 진위 증명은 못 한다.</li>
-<li>10. 배너 최소는 <b>ServerTokens Prod</b>(Minimal 아님). Indexes = 리스팅, FollowSymLinks = 링크. 413 = 본문 초과.</li>
+<li>4. POP3·IMAP은 <b>가져오기</b> 전용. 서버 간 전송은 MTA(Mail Transfer Agent)의 SMTP. 릴레이 제한과 SPF·DKIM(DomainKeys Identified Mail)·DMARC는 서로 대신하지 못한다.</li>
+<li>5. SPF는 <b>봉투</b>(MAIL FROM, 빈 반송이면 HELO) 검사. From: 위조를 막는 것은 DMARC(SPF·DKIM 중 하나만 "통과 + 정렬"이면 pass). -all = fail, ~all = softfail.</li>
+<li>6. DKIM은 <b>도메인</b> 서명이고 암호화하지 않는다. PGP 순서 <b>서명 → 압축 → 암호화 → Radix-64</b>. PGP = 신뢰의 웹(Web of Trust), S/MIME(Secure/Multipurpose Internet Mail Extensions)·PEM(Privacy Enhanced Mail) = X.509 CA(Certification Authority).</li>
+<li>7. PC→캐시 DNS = <b>재귀</b>, 캐시→루트·TLD = <b>반복</b>. DS는 <b>부모</b> 영역에. DNSSEC(DNS Security Extensions)에 기밀성 없음. DoT·DoH는 PC–리졸버 구간 암호화일 뿐 진위 증명은 못 한다(서로 대체재 아님).</li>
+<li>8. 배너 최소는 <b>ServerTokens Prod</b>(Minimal 아님). Indexes = 리스팅, FollowSymLinks = 링크. 413 = 본문 초과.</li>
+<li>9. SNMP 요청은 <b>에이전트의 161</b>, 트랩·인폼은 <b>관리자의 162</b>(방향을 바꾼 보기 주의). v2c도 커뮤니티 스트링이 <b>평문</b>이고 암호화는 v3부터. 보안 수준은 noAuthNoPriv·authNoPriv·authPriv 셋뿐(noAuthPriv 없음).</li>
+<li>10. SSH는 <b>서버 인증·키 교환이 먼저</b>, 사용자 인증(User Authentication)은 그 암호 채널 안에서. authorized_keys에는 사용자의 <b>공개키</b>(Public Key). 호스트 키가 바뀌었다는 경고 = 중간자 공격(MITM, Man-in-the-Middle Attack) 의심. r 계열(.rhosts)은 패스워드만 생략할 뿐 평문이다.</li>
 </ul></div>
 
 </body>

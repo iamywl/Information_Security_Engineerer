@@ -2,49 +2,36 @@
 """원고 HTML을 인쇄용 PDF 권으로 묶는다.
 
 사용:  python3 tools/build_pdf.py [권 이름 ...]   (book/ 폴더에서 실행)
-필요:  pip install weasyprint pypdf
+필요:  pip install pypdf, Chrome/Chromium (환경변수 CHROME로 경로 지정 가능,
+       없으면 PATH와 ~/.cache/ms-playwright에서 찾는다)
 결과:  book/pdf/*.pdf  (git에 넣지 않는다)
 
 권:
-  pilgi-summary   필기 1권 요약본
-  pilgi-concept   필기 2권 개념편
-  pilgi-problems  필기 문제집 (정답·해설 뺌)
-  pilgi-answers   필기 답지 (정답·해설·빠른 정답표)
-  silgi-concept   실기 실습편 (부록 포함)
-  silgi-problems  실기 문제집
-  silgi-answers   실기 답지
+  pilgi   필기 — 요약본 · 개념편 · 문제편(정답 뺌) · 답지
+  silgi   실기 — 실습편(부록 포함) · 문제편(정답 뺌) · 답지
 
 장마다 따로 렌더해(병렬) 이어 붙이고, 표지·목차 쪽과 PDF 책갈피를 단다.
 쪽 번호는 권 전체 기준으로 매긴다(장 렌더 때 시작 쪽을 넘긴다).
 """
-import glob, os, re, sys, tempfile
+import glob, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ProcessPoolExecutor
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # book/
 OUT = os.path.join(HERE, 'pdf')
 CSS = os.path.join(HERE, 'assets', 'style.css')
 
-def resolved_css():
-    # WeasyPrint는 SVG 안에서 var(--x)를 풀지 못해 도형이 검게 칠해진다.
-    # :root 변수값을 직접 넣은 사본을 쓴다.
-    src = open(CSS, encoding='utf8').read()
-    vals = {}
-    for m in re.finditer(r':root\s*\{(.*?)\}', src, re.S):
-        for k, v in re.findall(r'(--[\w-]+)\s*:\s*([^;]+);', m.group(1)):
-            vals[k] = v.strip()
-    for _ in range(3):
-        src = re.sub(r'var\((--[\w-]+)\s*(?:,\s*([^)]+))?\)',
-                     lambda m: vals.get(m.group(1), (m.group(2) or '').strip()), src)
-    return src
-
-VOLUMES = {
-    'pilgi-summary':  ('정보보안기사 필기 1권 — 요약본', 'pilgi/vol1-summary/s*.html', 'plain'),
-    'pilgi-concept':  ('정보보안기사 필기 2권 — 개념편', 'pilgi/vol2-concepts/s*-concept.html', 'plain'),
-    'pilgi-problems': ('정보보안기사 필기 — 문제집', 'pilgi/vol2-concepts/s*-problems.html', 'problems'),
-    'pilgi-answers':  ('정보보안기사 필기 — 답지', 'pilgi/vol2-concepts/s*-problems.html', 'answers'),
-    'silgi-concept':  ('정보보안기사 실기 — 실습편', 'silgi/concepts/k*.html', 'plain'),
-    'silgi-problems': ('정보보안기사 실기 — 문제집', 'silgi/problems/k*-problems.html', 'problems'),
-    'silgi-answers':  ('정보보안기사 실기 — 답지', 'silgi/problems/k*-problems.html', 'answers'),
+BOOKS = {
+    'pilgi': ('정보보안기사 필기', [
+        ('요약본', 'pilgi/vol1-summary/s*.html', 'plain'),
+        ('개념편', 'pilgi/vol2-concepts/s*-concept.html', 'plain'),
+        ('문제편', 'pilgi/vol2-concepts/s*-problems.html', 'problems'),
+        ('답지',   'pilgi/vol2-concepts/s*-problems.html', 'answers'),
+    ]),
+    'silgi': ('정보보안기사 실기', [
+        ('실습편', 'silgi/concepts/k*.html', 'plain'),
+        ('문제편', 'silgi/problems/k*-problems.html', 'problems'),
+        ('답지',   'silgi/problems/k*-problems.html', 'answers'),
+    ]),
 }
 
 PRINT_CSS = """
@@ -116,109 +103,109 @@ def chapter_html(path, mode):
         body = make_answers(body, title)
     return title, body_class(html), body
 
-RCSS = resolved_css()
+def find_chrome():
+    c = os.environ.get('CHROME')
+    if c:
+        return c
+    for n in ('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'):
+        p = shutil.which(n)
+        if p:
+            return p
+    for pat in ('~/.cache/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell',
+                '~/.cache/ms-playwright/chromium-*/chrome-linux64/chrome'):
+        hits = sorted(glob.glob(os.path.expanduser(pat)))
+        if hits:
+            return hits[-1]
+    sys.exit('Chrome/Chromium을 찾지 못했다. CHROME 환경변수로 경로를 지정하라.')
 
-def svg_rules(css):
-    # 'svg text {..}', 'svg .cls {..}' 규칙만 뽑는다(원본 순서 유지).
-    tag, cls = {}, []
-    for sel, decl in re.findall(r'(?m)^\s*svg\s+([.\w-]+)\s*\{([^}]*)\}', css):
-        decl = decl.strip().rstrip(';')
-        if sel.startswith('.'):
-            cls.append((sel[1:], decl))
-        else:
-            tag[sel] = tag.get(sel, '') + ';' + decl if sel in tag else decl
-    return tag, cls
+CHROME = find_chrome()
 
-SVG_TAG, SVG_CLS = svg_rules(RCSS)
+def print_pdf(doc, html_path, pdf_path):
+    from pypdf import PdfReader
+    with open(html_path, 'w', encoding='utf8') as fh:
+        fh.write(doc)
+    subprocess.run([CHROME, '--headless', '--no-sandbox', '--disable-gpu',
+                    '--no-pdf-header-footer', '--allow-file-access-from-files',
+                    f'--print-to-pdf={pdf_path}', 'file://' + html_path],
+                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
+    return len(PdfReader(pdf_path).pages)
 
-def inline_svg_styles(body):
-    # WeasyPrint 70은 페이지 CSS의 클래스 규칙을 인라인 SVG에 적용하지 않는다.
-    # 각 요소의 style 속성에 직접 넣는다(요소 규칙 → 클래스 규칙(CSS 순서) → 기존 style).
-    def fix_tag(m):
-        t = m.group(0)
-        name = m.group(1)
-        cm = re.search(r'\sclass="([^"]*)"', t)
-        classes = cm.group(1).split() if cm else []
-        parts = []
-        if name in SVG_TAG:
-            parts.append(SVG_TAG[name])
-        parts += [d for c, d in SVG_CLS if c in classes]
-        if not parts:
-            return t
-        sm = re.search(r'\sstyle="([^"]*)"', t)
-        if sm:
-            parts.append(sm.group(1))
-            t = t[:sm.start()] + t[sm.end():]
-        style = ';'.join(parts).replace('"', "'")
-        end = '/>' if t.endswith('/>') else '>'
-        return t[:-len(end)].rstrip() + f' style="{style}"' + end
-    def fix_svg(m):
-        return re.sub(r'<(?!/)([a-zA-Z]+)\b[^>]*>', fix_tag, m.group(0))
-    return re.sub(r'<svg\b.*?</svg>', fix_svg, body, flags=re.S)
+def open_details(body):
+    # 인쇄 때 접힌 <details>는 내용이 찍히지 않으므로 모두 펼친다
+    return re.sub(r'<details(?![^>]*\bopen\b)', '<details open', body)
 
 def render(args):
     path, mode, foot, start_page, tmpdir, idx = args
-    import weasyprint
     title, bcls, body = chapter_html(path, mode)
-    body = inline_svg_styles(body)
+    body = open_details(body)
     css = PRINT_CSS % {'foot': foot.replace('"', "'")}
-    css += "@page :first { counter-reset: page %d; }\n" % start_page
-    doc = f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><style>{RCSS}</style><style>{css}</style></head><body{bcls}>{body}</body></html>'
+    css += "html { counter-reset: page %d; }\n" % (start_page - 1)
+    base = 'file://' + os.path.dirname(path) + '/'
+    doc = f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><base href="{base}"><link rel="stylesheet" href="file://{CSS}"><style>{css}</style></head><body{bcls}>{body}</body></html>'
     out = os.path.join(tmpdir, f'{idx:03d}.pdf')
-    d = weasyprint.HTML(string=doc, base_url=os.path.dirname(path)).render()
-    d.write_pdf(out)
-    return idx, title, out, len(d.pages)
+    n = print_pdf(doc, os.path.join(tmpdir, f'{idx:03d}.html'), out)
+    return idx, title, out, n
 
-def front_matter(vol_title, chapters, tmpdir):
-    import weasyprint
-    rows = ''.join(f'<tr><td>{t}</td><td class="c">{p}</td></tr>' for t, p in chapters)
-    doc = f'''<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><style>{RCSS}</style>
+def front_matter(book_title, parts, tmpdir):
+    # parts: [(편 이름, [(장 제목, 시작 쪽), ...]), ...]
+    rows = ''
+    for pname, chs in parts:
+        first = chs[0][1] if chs else ''
+        rows += f'<tr class="part"><td>{pname}</td><td class="c">{first}</td></tr>'
+        rows += ''.join(f'<tr><td class="ch">{t}</td><td class="c">{p}</td></tr>' for t, p in chs)
+    doc = f'''<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" href="file://{CSS}">
 <style>@page {{ size: A4; margin: 20mm; }} body {{ max-width:none; }}
 .cover {{ height: 240mm; display:flex; flex-direction:column; justify-content:center; text-align:center; }}
 .cover h1 {{ font-size: 26pt; border:none; }} .cover p {{ color:#5a6675; }}
-h2 {{ break-before: page; }} td.c {{ text-align:right; width: 20mm; }}</style></head><body>
-<div class="cover"><p>도해로 이해하는 정보보안기사</p><h1>{vol_title}</h1><p>2026</p></div>
+h2 {{ break-before: page; }} td.c {{ text-align:right; width: 20mm; }}
+tr.part td {{ font-weight:700; padding-top: 3mm; border-bottom: 1px solid #1c2430; }} td.ch {{ padding-left: 6mm; }}
+table {{ width:100%; font-size: 9.5pt; }} td {{ padding: 1px 4px; }}</style></head><body>
+<div class="cover"><p>도해로 이해하는 정보보안기사</p><h1>{book_title}</h1><p>{' · '.join(p for p, _ in parts)}</p><p>2026</p></div>
 <h2>차례</h2><table>{rows}</table></body></html>'''
     out = os.path.join(tmpdir, 'front.pdf')
-    d = weasyprint.HTML(string=doc).render()
-    d.write_pdf(out)
-    return out, len(d.pages)
+    return out, print_pdf(doc, os.path.join(tmpdir, 'front.html'), out)
 
-def build(name, jobs=4):
+def build(name, jobs=6):
     from pypdf import PdfWriter, PdfReader
-    vol_title, pattern, mode = VOLUMES[name]
-    files = sorted(glob.glob(os.path.join(HERE, pattern)))
-    foot = vol_title.split(' — ')[-1]
+    book_title, parts = BOOKS[name]
+    jobs_list = []   # (편 번호, 파일, 모드, 꼬리말)
+    for pi, (pname, pattern, mode) in enumerate(parts):
+        for f in sorted(glob.glob(os.path.join(HERE, pattern))):
+            jobs_list.append((pi, f, mode, f'{book_title} {pname}'))
     os.makedirs(OUT, exist_ok=True)
+    def group(rows):
+        g = [(pname, []) for pname, _, _ in parts]
+        for (pi, *_), r in zip(jobs_list, rows):
+            g[pi][1].append(r)
+        return g
     with tempfile.TemporaryDirectory() as tmp:
-        # 1차: 쪽 수만 알아내려고 렌더(시작 쪽 1)
-        with ProcessPoolExecutor(jobs) as ex:
-            first = list(ex.map(render, [(f, mode, foot, 1, tmp, i) for i, f in enumerate(files)]))
-        first.sort()
-        # 표지·차례 쪽 수를 알아낸 뒤 각 장의 시작 쪽을 정한다(표지·차례도 쪽 수에 넣는다)
-        guess = [(t, 0) for _, t, _, _ in first]
-        _, front_pages = front_matter(vol_title, guess, tmp)
+        args = lambda starts: [(f, mode, foot, s, tmp, i)
+                               for i, ((pi, f, mode, foot), s) in enumerate(zip(jobs_list, starts))]
+        with ProcessPoolExecutor(jobs) as ex:          # 1차: 쪽 수만 알아낸다
+            first = sorted(ex.map(render, args([1] * len(jobs_list))))
+        _, front_pages = front_matter(book_title, group([(t, 0) for _, t, _, _ in first]), tmp)
         starts, p = [], front_pages + 1
         for _, _, _, n in first:
             starts.append(p); p += n
-        # 2차: 실제 쪽 번호로 다시 렌더
-        with ProcessPoolExecutor(jobs) as ex:
-            second = list(ex.map(render, [(f, mode, foot, s, tmp, i) for (i, f), s in zip(enumerate(files), starts)]))
-        second.sort()
-        front, _ = front_matter(vol_title, [(t, s) for (_, t, _, _), s in zip(second, starts)], tmp)
+        with ProcessPoolExecutor(jobs) as ex:          # 2차: 실제 쪽 번호로
+            second = sorted(ex.map(render, args(starts)))
+        front, _ = front_matter(book_title, group([(t, s) for (_, t, _, _), s in zip(second, starts)]), tmp)
         w = PdfWriter()
         w.append(PdfReader(front))
-        for (_, title, path, n), s in zip(second, starts):
+        part_items = {}
+        for (pi, *_), (_, title, path, n) in zip(jobs_list, second):
             page_index = len(w.pages)
             w.append(PdfReader(path))
-            w.add_outline_item(title, page_index)
-        w.add_metadata({'/Title': vol_title})
+            if pi not in part_items:
+                part_items[pi] = w.add_outline_item(title=parts[pi][0], page_number=page_index)
+            w.add_outline_item(title=title, page_number=page_index, parent=part_items[pi])
+        w.add_metadata({'/Title': book_title})
         out = os.path.join(OUT, f'{name}.pdf')
         with open(out, 'wb') as fh:
             w.write(fh)
-        print(f'{out}: {len(w.pages)}쪽, {len(files)}장')
+        print(f'{out}: {len(w.pages)}쪽, {len(jobs_list)}개 장')
 
 if __name__ == '__main__':
-    names = sys.argv[1:] or list(VOLUMES)
+    names = sys.argv[1:] or list(BOOKS)
     for n in names:
         build(n)

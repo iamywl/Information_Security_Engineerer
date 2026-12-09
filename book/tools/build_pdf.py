@@ -24,6 +24,19 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # book/
 OUT = os.path.join(HERE, 'pdf')
 CSS = os.path.join(HERE, 'assets', 'style.css')
 
+def resolved_css():
+    # WeasyPrint는 SVG 안에서 var(--x)를 풀지 못해 도형이 검게 칠해진다.
+    # :root 변수값을 직접 넣은 사본을 쓴다.
+    src = open(CSS, encoding='utf8').read()
+    vals = {}
+    for m in re.finditer(r':root\s*\{(.*?)\}', src, re.S):
+        for k, v in re.findall(r'(--[\w-]+)\s*:\s*([^;]+);', m.group(1)):
+            vals[k] = v.strip()
+    for _ in range(3):
+        src = re.sub(r'var\((--[\w-]+)\s*(?:,\s*([^)]+))?\)',
+                     lambda m: vals.get(m.group(1), (m.group(2) or '').strip()), src)
+    return src
+
 VOLUMES = {
     'pilgi-summary':  ('정보보안기사 필기 1권 — 요약본', 'pilgi/vol1-summary/s*.html', 'plain'),
     'pilgi-concept':  ('정보보안기사 필기 2권 — 개념편', 'pilgi/vol2-concepts/s*-concept.html', 'plain'),
@@ -103,13 +116,54 @@ def chapter_html(path, mode):
         body = make_answers(body, title)
     return title, body_class(html), body
 
+RCSS = resolved_css()
+
+def svg_rules(css):
+    # 'svg text {..}', 'svg .cls {..}' 규칙만 뽑는다(원본 순서 유지).
+    tag, cls = {}, []
+    for sel, decl in re.findall(r'(?m)^\s*svg\s+([.\w-]+)\s*\{([^}]*)\}', css):
+        decl = decl.strip().rstrip(';')
+        if sel.startswith('.'):
+            cls.append((sel[1:], decl))
+        else:
+            tag[sel] = tag.get(sel, '') + ';' + decl if sel in tag else decl
+    return tag, cls
+
+SVG_TAG, SVG_CLS = svg_rules(RCSS)
+
+def inline_svg_styles(body):
+    # WeasyPrint 70은 페이지 CSS의 클래스 규칙을 인라인 SVG에 적용하지 않는다.
+    # 각 요소의 style 속성에 직접 넣는다(요소 규칙 → 클래스 규칙(CSS 순서) → 기존 style).
+    def fix_tag(m):
+        t = m.group(0)
+        name = m.group(1)
+        cm = re.search(r'\sclass="([^"]*)"', t)
+        classes = cm.group(1).split() if cm else []
+        parts = []
+        if name in SVG_TAG:
+            parts.append(SVG_TAG[name])
+        parts += [d for c, d in SVG_CLS if c in classes]
+        if not parts:
+            return t
+        sm = re.search(r'\sstyle="([^"]*)"', t)
+        if sm:
+            parts.append(sm.group(1))
+            t = t[:sm.start()] + t[sm.end():]
+        style = ';'.join(parts).replace('"', "'")
+        end = '/>' if t.endswith('/>') else '>'
+        return t[:-len(end)].rstrip() + f' style="{style}"' + end
+    def fix_svg(m):
+        return re.sub(r'<(?!/)([a-zA-Z]+)\b[^>]*>', fix_tag, m.group(0))
+    return re.sub(r'<svg\b.*?</svg>', fix_svg, body, flags=re.S)
+
 def render(args):
     path, mode, foot, start_page, tmpdir, idx = args
     import weasyprint
     title, bcls, body = chapter_html(path, mode)
+    body = inline_svg_styles(body)
     css = PRINT_CSS % {'foot': foot.replace('"', "'")}
     css += "@page :first { counter-reset: page %d; }\n" % start_page
-    doc = f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" href="file://{CSS}"><style>{css}</style></head><body{bcls}>{body}</body></html>'
+    doc = f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><style>{RCSS}</style><style>{css}</style></head><body{bcls}>{body}</body></html>'
     out = os.path.join(tmpdir, f'{idx:03d}.pdf')
     d = weasyprint.HTML(string=doc, base_url=os.path.dirname(path)).render()
     d.write_pdf(out)
@@ -118,7 +172,7 @@ def render(args):
 def front_matter(vol_title, chapters, tmpdir):
     import weasyprint
     rows = ''.join(f'<tr><td>{t}</td><td class="c">{p}</td></tr>' for t, p in chapters)
-    doc = f'''<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" href="file://{CSS}">
+    doc = f'''<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><style>{RCSS}</style>
 <style>@page {{ size: A4; margin: 20mm; }} body {{ max-width:none; }}
 .cover {{ height: 240mm; display:flex; flex-direction:column; justify-content:center; text-align:center; }}
 .cover h1 {{ font-size: 26pt; border:none; }} .cover p {{ color:#5a6675; }}

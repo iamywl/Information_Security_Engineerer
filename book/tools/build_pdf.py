@@ -4,7 +4,7 @@
 사용:  python3 tools/build_pdf.py [권 이름 ...]   (book/ 폴더에서 실행)
 필요:  pip install pypdf, Chrome/Chromium (환경변수 CHROME로 경로 지정 가능,
        없으면 PATH와 ~/.cache/ms-playwright에서 찾는다)
-결과:  book/pdf/*.pdf  (git에 넣지 않는다)
+결과:  book/pdf/<권>-<YYYYMMDD-HHMM>.pdf  (git에 넣지 않는다. 기존 PDF는 지우거나 덮어쓰지 않는다)
 
 권:
   pilgi   필기 — 요약본 · 개념편 · 문제편(정답 뺌) · 답지
@@ -13,7 +13,7 @@
 장마다 따로 렌더해(병렬) 이어 붙이고, 표지·목차 쪽과 PDF 책갈피를 단다.
 쪽 번호는 권 전체 기준으로 매긴다(장 렌더 때 시작 쪽을 넘긴다).
 """
-import glob, os, re, shutil, subprocess, sys, tempfile
+import glob, os, re, shutil, subprocess, sys, tempfile, time
 from concurrent.futures import ProcessPoolExecutor
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # book/
@@ -48,6 +48,42 @@ details > summary { display: none; }
 a { color: inherit; text-decoration: none; }
 .toc { display: none; }
 """
+
+# 문제편·답지 인쇄 조판(문제집 모양). 원고 CSS를 덮어쓴다. .wb 안에서만 적용.
+WB_CSS = """
+@counter-style circ { system: fixed; symbols: "①" "②" "③" "④" "⑤"; suffix: " "; }
+.wb .tag, .wb .tip, .wb .book-head, .wb .jump { display: none; }
+.wb { font-size: 9.5pt; line-height: 1.55; }
+.wb h1 { font-size: 16pt; margin: 0 0 3mm; padding-bottom: 2mm; border-bottom: 2px solid #1c2430; column-span: all; }
+.wb .lead { font-size: 8.5pt; color: #5a6675; margin: 0 0 4mm; column-span: all; }
+.wb h2 { font-size: 10.5pt; background: #1c2430; color: #fff; padding: 1mm 3mm; margin: 4mm 0 3mm; border: none; column-span: all; }
+.wb .q { border: none; border-radius: 0; padding: 0; margin: 0 0 5mm; background: none; }
+.wb .q-head { display: block; float: left; margin: 0 .35em 0 0; }
+.wb .q-no { font-size: 10pt; font-weight: 800; margin: 0; }
+.wb .q-no::after { content: "."; }
+.wb .q-body { font-weight: 500; margin: 0 0 1.5mm; }
+.wb ol.choices { margin: 1mm 0 0; }
+.wb ol.choices li { padding: .3mm 0 .3mm 1.5em; }
+.wb ol.choices li::before { content: counter(ch, circ); border: none; width: auto; height: auto; top: .3mm; font-size: inherit; line-height: inherit; color: inherit; }
+.wb .q-box { border-radius: 0; background: none; border: 1px solid #9aa5b1; padding: 1.5mm 2.5mm; font-size: 9pt; }
+.wb pre { background: #f5f7fa; color: #1c2430; border: 1px solid #d5dbe3; border-radius: 0; padding: 2mm 3mm; font-size: 8pt; }
+.wb figure.fig { border: none; padding: 0; margin: 2mm 0; }
+.wb figure.fig figcaption { font-size: 8pt; }
+.wb .write-lines { height: 7mm; border-bottom: 1px solid #b8c0ca; }
+.wb table { font-size: 8.5pt; }
+.wb-pilgi-problems, .wb-pilgi-answers { column-count: 2; column-gap: 7mm; column-rule: .5pt solid #d5dbe3; }
+.wb-answers .q { margin-bottom: 3mm; padding-bottom: 2mm; border-bottom: .5pt dotted #b8c0ca; }
+.wb-answers .q-head { float: none; display: inline; }
+.wb-answers .q > p:first-of-type, .wb-answers .q-head + p { display: inline; }
+.wb-answers ul { margin: 1mm 0; padding-left: 4mm; }
+.wb-answers .ans-key { font-weight: 800; }
+"""
+
+def workbook(body, mode, path):
+    kind = 'pilgi' if '/pilgi/' in path else 'silgi'
+    body = re.sub(r'(<span class="q-no">)0*(\d+)', r'\1\2', body)       # 01 → 1
+    body = re.sub(r'\s*문제를 먼저 풀고 나서[^<]*', '', body)             # 화면용 안내 문장
+    return f'<div class="wb wb-{mode} wb-{kind}-{mode}">{body}</div>'
 
 def read(p):
     return open(p, encoding='utf8').read()
@@ -139,6 +175,9 @@ def render(args):
     title, bcls, body = chapter_html(path, mode)
     body = open_details(body)
     css = PRINT_CSS % {'foot': foot.replace('"', "'")}
+    if mode in ('problems', 'answers'):
+        body = workbook(body, mode, path)
+        css += WB_CSS
     css += "html { counter-reset: page %d; }\n" % (start_page - 1)
     base = 'file://' + os.path.dirname(path) + '/'
     doc = f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><base href="{base}"><link rel="stylesheet" href="file://{CSS}"><style>{css}</style></head><body{bcls}>{body}</body></html>'
@@ -200,7 +239,12 @@ def build(name, jobs=6):
                 part_items[pi] = w.add_outline_item(title=parts[pi][0], page_number=page_index)
             w.add_outline_item(title=title, page_number=page_index, parent=part_items[pi])
         w.add_metadata({'/Title': book_title})
-        out = os.path.join(OUT, f'{name}.pdf')
+        # PDF는 지우거나 덮어쓰지 않는다: 빌드마다 시각을 붙인 새 파일로 남긴다
+        stamp = time.strftime('%Y%m%d-%H%M')
+        out = os.path.join(OUT, f'{name}-{stamp}.pdf')
+        k = 2
+        while os.path.exists(out):
+            out = os.path.join(OUT, f'{name}-{stamp}-{k}.pdf'); k += 1
         with open(out, 'wb') as fh:
             w.write(fh)
         print(f'{out}: {len(w.pages)}쪽, {len(jobs_list)}개 장')

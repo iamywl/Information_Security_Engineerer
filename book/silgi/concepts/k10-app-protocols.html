@@ -237,7 +237,7 @@ $ dig @ns1.example.com example.com axfr           ← 조치 후
 
 $ host -l example.com ns1.example.com            ← 같은 시험의 다른 명령</code></pre>
 
-<p>AXFR 응답은 SOA로 시작해 같은 SOA로 끝난다. 그 사이에 영역의 모든 이름이 들어 있다. 공격자는 이 목록에서 VPN·DB·시험 서버처럼 공격할 가치가 있는 호스트와, 실수로 공개 영역에 들어간 사설 IP(Private IP Address), 곧 내부망 구조를 얻는다. 한 줄 질의로 정찰이 끝나므로 위험도가 높게 매겨진다(점검 항목 <strong>U-50 DNS ZoneTransfer 설정</strong>, 중요도 상).</p>
+<p>AXFR 응답은 SOA(Start of Authority)로 시작해 같은 SOA로 끝난다. 그 사이에 영역의 모든 이름이 들어 있다. 공격자는 이 목록에서 VPN·DB·시험 서버처럼 공격할 가치가 있는 호스트와, 실수로 공개 영역에 들어간 사설 IP(Private IP Address), 곧 내부망 구조를 얻는다. 한 줄 질의로 정찰이 끝나므로 위험도가 높게 매겨진다(점검 항목 <strong>U-50 DNS ZoneTransfer 설정</strong>, 중요도 상).</p>
 
 <figure class="fig">
 <svg viewBox="0 0 720 300" role="img" aria-labelledby="k10f4t" xmlns="http://www.w3.org/2000/svg"><title id="k10f4t">영역 전송 요청이 허용될 때와 거부될 때의 흐름과 로그</title><defs><marker id="k10f4a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k10f4b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -952,7 +952,7 @@ Timeout: No Response from 192.0.2.10</code></pre>
 </tbody>
 </table>
 
-<p>인증 알고리즘은 처음에 HMAC-MD5(Message-Digest Algorithm 5)-96과 HMAC-SHA-96(HMAC 값의 앞 96비트=12바이트만 싣는다)이었고, 뒤에 SHA-2(Secure Hash Algorithm 2) 계열이 추가되었다(HMAC-SHA-224/256/384/512, 싣는 인증값은 차례로 16/24/32/48바이트). 암호화는 DES(CBC 모드)와 AES-128(CFB[Cipher Feedback] 모드)이 표준이다. 오늘 새로 설정한다면 MD5·DES는 피하고 SHA(가능하면 SHA-256 이상)와 AES를 쓴다. "v3이면 안전하다"는 틀렸고, <strong>v3 + authPriv</strong>여야 한다.</p>
+<p>인증 알고리즘은 처음에 HMAC-MD5(Message-Digest Algorithm 5)-96과 HMAC-SHA-96(HMAC 값의 앞 96비트=12바이트만 싣는다)이었고, 뒤에 SHA-2(Secure Hash Algorithm 2) 계열이 추가되었다(HMAC-SHA-224/256/384/512, 싣는 인증값은 차례로 16/24/32/48바이트). 암호화는 DES(CBC[Cipher Block Chaining] 모드)와 AES-128(CFB[Cipher Feedback] 모드)이 표준이다. 오늘 새로 설정한다면 MD5·DES는 피하고 SHA(가능하면 SHA-256 이상)와 AES를 쓴다. "v3이면 안전하다"는 틀렸고, <strong>v3 + authPriv</strong>여야 한다.</p>
 
 <h3>v3 메시지의 모양</h3>
 
@@ -1213,7 +1213,7 @@ Router(config)# snmp-server user nmsuser NMSGRP v3 auth sha Auth#Pass2026 priv a
 <p><strong>정의.</strong> DHCP는 호스트가 UDP 67(서버)·68(클라이언트)로 Discover·Offer·Request·Ack 네 메시지를 주고받아 IP 주소·서브넷 마스크(Subnet Mask)·기본 게이트웨이·DNS 서버를 임대받는 프로토콜이며, 메시지에 인증이 없어 <strong>먼저 답한 서버를 믿는다</strong>. 네 메시지의 흐름, 릴레이 에이전트, 임대 갱신(T1·T2)은 <a href="../../pilgi/vol2-concepts/s18-network-basics-concept.html#s7">필기 SECTION 18의 7절</a>에 있다. 실기는 서버 로그와 캡처를 주고 DHCP 고갈(DHCP Starvation)과 가짜 DHCP 서버(Rogue DHCP Server)를 가려내게 한다.</p>
 
 <div class="motive"><strong>왜 DHCP에는 인증이 없나</strong>
-DHCP를 쓰는 단말은 막 부팅해 아직 IP 주소도, 믿을 서버 목록도, 나눠 가진 키도 없는 상태다. 그래서 "같은 망에 브로드캐스트(Broadcast)로 묻고 처음 온 답을 받는다"는 가장 단순한 방식을 택했다. 메시지 인증을 넣으려면 단말마다 키를 미리 심어야 하는데, 그 수고가 DHCP를 쓰는 이유(설정 없이 붙기)를 지워 버린다. 인증 옵션이 표준으로 정의되어 있기는 하지만 거의 쓰이지 않는다. 그 결과 방어는 단말이 아니라 단말이 꽂힌 스위치가 맡게 되었다(아래 스누핑과 포트 보안[Port Security]).</div>
+DHCP를 쓰는 단말은 막 부팅해 아직 IP 주소도, 믿을 서버 목록도, 나눠 가진 키도 없는 상태다. 그래서 "같은 망에 브로드캐스트(Broadcast)로 묻고 처음 온 답을 받는다"는 가장 단순한 방식을 택했다. 메시지 인증을 넣으려면 단말마다 키를 미리 심어야 하는데, 그 수고가 DHCP를 쓰는 이유(설정 없이 붙기)를 지워 버린다. 인증 옵션이 표준으로 정의되어 있기는 하지만 거의 쓰이지 않는다. 그 결과 방어는 단말이 아니라 단말이 꽂힌 스위치가 맡게 되었다(아래 스누핑[Snooping]과 포트 보안[Port Security]).</div>
 
 <h3>정상 임대의 로그</h3>
 
@@ -1238,7 +1238,7 @@ Dec 08 09:20:12 dhcp01 dhcpd[812]: DHCPACK on 192.168.0.57 to 00:0c:29:aa:bb:cc 
 <rect x="450" y="182" width="262" height="30" rx="4" class="bx-note"/><text x="460" y="202" class="t-s t-m">DHCPACK on 192.168.0.57 to …</text>
 <text x="580" y="236" class="t-c t-s">ISC dhcpd 로그(syslog)</text>
 </svg>
-<figcaption><b>그림 K10-21</b> 정상 임대 한 번은 같은 MAC 주소로 로그 네 줄을 남긴다. REQUEST 줄의 괄호 속 주소는 클라이언트가 고른 서버의 식별자(서버 ID)다.</figcaption>
+<figcaption><b>그림 K10-21</b> 정상 임대 한 번은 같은 MAC 주소(Media Access Control Address)로 로그 네 줄을 남긴다. REQUEST 줄의 괄호 속 주소는 클라이언트가 고른 서버의 식별자(서버 ID)다.</figcaption>
 </figure>
 
 <h3>고갈 공격: 처음 보는 MAC의 Discover 홍수</h3>

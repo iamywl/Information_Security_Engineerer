@@ -10,7 +10,7 @@
 
 <p class="book-head">실기편 · PART 3 애플리케이션 · K14</p>
 <h1>데이터베이스 보안 — 문제편</h1>
-<p class="lead">단답형 18문제, 서술형 7문제, 실무형 5문제. 추론(Inference)·집성(Aggregation)·폴리인스턴스화(Polyinstantiation) 같은 DB 보안 위협의 판별, MySQL 계정·권한 테이블(Grant Table) 조회와 판정, 취약점(Vulnerability) 점검 명령과 조치 SQL, 로그와 감사(Audit) 기록의 해석, TDE(Transparent Data Encryption)·컬럼 암호화(Encryption)·TLS(Transport Layer Security) 설정을 묻는다. 출력 예는 MySQL 8.0 형식이다. 개념은 <a href="../concepts/k14-db-sec.html">K14 개념(실습)편</a>, 원리는 <a href="../../pilgi/vol2-concepts/s24-secure-coding-db-concept.html#s11">필기 SECTION 24의 11~16절</a>에 있다. 문제 문장에는 원어를 적지 않았고, 해설에 적었다. 배점은 실제 시험처럼 단답형 3점, 서술형 12점, 실무형 16점이며 문항 머리에 적었다.</p>
+<p class="lead">단답형 18문제, 서술형 7문제, 실무형 5문제. 추론(Inference)·집성(Aggregation)·폴리인스턴스화(Polyinstantiation) 같은 DB 보안 위협의 판별, MySQL 계정·권한 테이블(Grant Table) 조회와 판정, 취약점(Vulnerability) 점검 명령과 조치 SQL, 로그와 감사(Audit) 기록의 해석, TDE(Transparent Data Encryption)·컬럼 암호화(Encryption)·TLS(Transport Layer Security) 설정을 묻는다. 출력 예는 MySQL 8.0 형식이다. 개념은 <a href="../concepts/k14-db-sec.html">K14 개념(실습)편</a>, 원리는 <a href="../../pilgi/vol2-concepts/s24-secure-coding-db-concept.html#s11">필기 SECTION 24의 11~16절</a>에 있다. 문제 문장에는 원어를 적지 않았고, 해설에 적었다. 배점은 실제 시험처럼 단답형 3점, 서술형 12점, 실무형 16점이며 문항 머리에 적었다. 해설의 "N행"은 개념편과 같이 코드 블록의 첫 줄(명령 줄·이어짐 줄·표 테두리·빈 줄 포함)부터 센 줄 번호다.</p>
 
 <nav class="toc">
 <strong>이 문제편의 순서</strong>
@@ -40,23 +40,24 @@
 </section>
 
 <section class="q" id="q02">
-  <div class="q-head"><span class="q-no">02</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">MySQL 계정</span><span class="tag">난이도 중</span></div>
-  <p class="q-body">lee가 DB 서버 콘솔에서 패스워드 없이 <code>mysql -u lee</code>로 접속했더니 로그인이 되었다. 이어서 다음 질의를 실행했다. ㉠ lee가 실제로 어떤 계정의 권한으로 로그인했는지 쓰고, ㉡ 이런 일이 생기게 한 계정을 없애는 SQL 한 줄을 쓰시오. (lee의 계정은 <code>'lee'@'%'</code>다.)</p>
-<pre><code>mysql&gt; SELECT USER(), CURRENT_USER();
-+---------------+----------------+
-| USER()        | CURRENT_USER() |
-+---------------+----------------+
-| lee@localhost | @localhost     |
-+---------------+----------------+
+  <div class="q-head"><span class="q-no">02</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">권한 점검</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">점검자가 위험 권한을 가진 계정을 찾으려고 MySQL 8.0 서버에서 다음 질의를 실행했고, 결과에 batch 계정이 없으므로 "batch는 위험 권한 없음"으로 판정했다. 그런데 같은 날 감사 기록에는 <code>'batch'@'10.0.5.21'</code> 세션이 <code>SET GLOBAL general_log = OFF;</code>를 오류 없이 실행한 줄이 있다. ㉠ 이 점검이 놓친 MySQL 8.0 권한의 종류를 쓰고, ㉡ 그 권한이 저장되는 시스템 테이블의 이름을 쓰시오.</p>
+<pre><code>mysql&gt; SELECT user, host FROM mysql.user
+    -&gt;  WHERE 'Y' IN (File_priv, Super_priv, Process_priv, Grant_priv);
++------+-----------+
+| user | host      |
++------+-----------+
+| root | localhost |
++------+-----------+
 1 row in set (0.00 sec)</code></pre>
   <div class="write-lines"></div><div class="write-lines"></div>
   <details class="ans"><summary>모범답안과 해설</summary>
-    <p><span class="ans-key">모범답안</span> ㉠ 익명 계정 <code>''@'localhost'</code> ㉡ <code>DROP USER ''@'localhost';</code></p>
-    <p><strong>인정 답안</strong> ㉠ "사용자 이름이 빈 localhost 계정", "anonymous 계정". ㉡ mysql_secure_installation의 익명 계정 제거도 부분 인정(SQL을 요구했으므로 0.75점).</p>
+    <p><span class="ans-key">모범답안</span> ㉠ 동적 권한(여기서는 <code>SYSTEM_VARIABLES_ADMIN</code>) ㉡ <code>mysql.global_grants</code></p>
+    <p><strong>인정 답안</strong> ㉠ 권한 이름 <code>SYSTEM_VARIABLES_ADMIN</code>만 써도 인정. ㉡ <code>global_grants</code>(접두어 생략).</p>
     <p><strong>채점 기준</strong></p>
-    <ul><li>㉠ 익명 계정이라는 판단: 1.5점.</li><li>㉡ DROP USER 문법이 맞으면 1.5점. <code>DELETE FROM mysql.user WHERE user=''</code>는 FLUSH PRIVILEGES를 함께 써야 하고 권한 행이 남으므로 1점.</li><li>DROP USER 뒤에 FLUSH PRIVILEGES를 덧붙여도 감점하지 않는다(필요는 없다).</li></ul>
-    <p><strong>해설</strong> <code>USER()</code>는 클라이언트가 댄 이름과 출발지, <code>CURRENT_USER()</code>는 서버가 인증과 권한 검사에 실제로 쓴 계정 행이다. 서버는 호스트 값이 구체적인 행부터 비교하므로, localhost에서 온 lee는 <code>'lee'@'%'</code>보다 익명 계정(Anonymous Account) <code>''@'localhost'</code>에 먼저 맞는다. 사용자 이름이 빈 행은 "아무 이름"으로 취급되기 때문이다.</p>
-    <p>관련 개념: 익명 계정은 그 자체로 인증 없는 접속 통로이면서, 다른 계정을 가려 권한 판단을 헷갈리게 한다. 권한은 언제나 CURRENT_USER 기준으로 적용된다.</p>
+    <ul><li>㉠ 1.5점. "SUPER"라고 쓰면 0점(질의에 Super_priv가 들어 있었는데 batch가 나오지 않았다).</li><li>㉡ 1.5점. "mysql.user"는 0점.</li></ul>
+    <p><strong>해설</strong> 전역 시스템 변수를 <code>SET GLOBAL</code>로 바꾸려면 SUPER나 <code>SYSTEM_VARIABLES_ADMIN</code>이 필요하다. 질의는 Super_priv까지 봤으므로 남는 것은 8.0의 동적 권한(Dynamic Privilege)이다. 동적 권한은 SUPER가 하던 일을 잘게 나눠 이름을 붙인 전역 권한이며, mysql.user의 <code>*_priv</code> 열이 아니라 mysql.global_grants의 행으로 저장된다. 그래서 mysql.user만 보는 점검은 이것을 놓친다. 점검은 <code>SELECT USER, HOST, PRIV FROM mysql.global_grants …;</code>, 정적·동적 전역 권한을 함께 보여 주는 <code>information_schema.USER_PRIVILEGES</code>, 또는 계정 하나의 권한 조회로 한다.</p>
+    <p>관련 개념: 권한을 잘게 나누면 필요한 일만 주기 쉬워져 최소 권한(Least Privilege)에 유리하지만, 권한이 저장되는 곳이 늘어 점검 범위도 넓어진다. 로그 설정을 끌 수 있는 권한은 감사 기록을 지우는 것과 같은 효과를 내므로 DBA 외 계정에 주지 않는다(가이드의 관리자 권한 최소화 항목, <a href="../concepts/k14-db-sec.html#k4">개념편 4절</a>).</p>
   </details>
 </section>
 
@@ -85,25 +86,31 @@
   <div class="write-lines"></div><div class="write-lines"></div>
   <details class="ans"><summary>모범답안과 해설</summary>
     <p><span class="ans-key">모범답안</span> ㉠ mysql.user ㉡ mysql.db ㉢ mysql.tables_priv ㉣ mysql.columns_priv</p>
-    <p><strong>인정 답안</strong> <code>mysql.</code> 접두어 생략 인정. ㉠에 "mysql.user(8.0의 동적 권한은 global_grants)"처럼 덧붙이면 좋다.</p>
+    <p><strong>인정 답안</strong> <code>mysql.</code> 접두어 생략 인정. ㉠에 8.0의 동적 권한이 따로 저장된다는 점을 덧붙이면 좋다(02번).</p>
     <p><strong>채점 기준</strong></p>
     <ul><li>빈칸마다 0.75점.</li></ul>
-    <p><strong>해설</strong> 저장 루틴 권한은 mysql.procs_priv에 있다. 8.0에서 생긴 동적 권한(SYSTEM_VARIABLES_ADMIN 등)은 mysql.user의 열이 아니라 mysql.global_grants의 행으로 저장된다. 5.6 이전에 있던 mysql.host 테이블은 없어졌다.</p>
+    <p><strong>해설</strong> 저장 루틴 권한은 mysql.procs_priv에 있다. 5.6 이전에 있던 mysql.host 테이블은 없어졌다.</p>
     <p>관련 개념: 권한 검사는 전역 → DB → 테이블 → 열 순서로 보며 어느 수준이든 권한이 있으면 허용하는 합집합이다. 그래서 전역 권한 점검이 가장 먼저다.</p>
   </details>
 </section>
 
 <section class="q" id="q05">
   <div class="q-head"><span class="q-no">05</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">권한 조회</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
-  <p class="q-body">애플리케이션 계정 <code>'shop_app'@'10.0.2.15'</code>에 부여된 권한을, 그 권한을 다시 만드는 GRANT 문 형태로 출력하는 MySQL 명령을 쓰시오.</p>
-  <div class="write-lines"></div>
+  <p class="q-body">다음은 MySQL 명령 하나의 출력이다. ㉠ 이 출력을 만든 명령을 계정까지 정확히 쓰고, ㉡ 4행 <code>GRANT USAGE ON *.*</code>가 뜻하는 바를 쓰시오.</p>
+<pre><code>+---------------------------------------------------------+
+| Grants for rpt@10.0.7.%                                 |
++---------------------------------------------------------+
+| GRANT USAGE ON *.* TO `rpt`@`10.0.7.%`                  |
+| GRANT SELECT ON `sales`.`v_monthly` TO `rpt`@`10.0.7.%` |
++---------------------------------------------------------+</code></pre>
+  <div class="write-lines"></div><div class="write-lines"></div>
   <details class="ans"><summary>모범답안과 해설</summary>
-    <p><span class="ans-key">모범답안</span> <code>SHOW GRANTS FOR 'shop_app'@'10.0.2.15';</code></p>
-    <p><strong>인정 답안</strong> 따옴표 대신 백틱 사용 인정. 자기 계정이면 <code>SHOW GRANTS;</code>(문제는 특정 계정을 지정했으므로 FOR 절이 없으면 1.5점).</p>
+    <p><span class="ans-key">모범답안</span> ㉠ <code>SHOW GRANTS FOR 'rpt'@'10.0.7.%';</code> ㉡ 전역 권한이 하나도 없다(계정이 존재한다는 표시일 뿐이다).</p>
+    <p><strong>인정 답안</strong> ㉠ 따옴표 대신 백틱 사용 인정. ㉡ "권한 없음", "접속만 가능하고 권한은 없음".</p>
     <p><strong>채점 기준</strong></p>
-    <ul><li>SHOW GRANTS: 2점. FOR 'user'@'host' 정확: 1점. 호스트 부분 누락 시 기본값 '%'가 되어 다른 계정을 보므로 감점.</li></ul>
-    <p><strong>해설</strong> 계정 하나의 모든 수준 권한과 역할(Role) 부여가 한 번에 나온다. 역할이 주는 권한까지 펼쳐 보려면 <code>USING '역할'</code>을 붙인다. 출력의 <code>GRANT USAGE ON *.*</code>는 "권한 없음"이다.</p>
-    <p>관련 개념: 전체 계정을 훑을 때는 권한 테이블이나 <code>information_schema.USER_PRIVILEGES</code>를 조회하고, 계정 하나를 판정할 때는 SHOW GRANTS를 근거로 쓴다.</p>
+    <ul><li>㉠ SHOW GRANTS 1.5점, FOR 'rpt'@'10.0.7.%' 정확 0.5점. 호스트를 빼면 기본값 '%' 계정을 보게 되므로 0.5점을 주지 않는다.</li><li>㉡ 1점. "모든 권한", "전역 사용 권한"이라고 쓰면 0점.</li></ul>
+    <p><strong>해설</strong> SHOW GRANTS는 계정 하나의 모든 수준 권한과 역할(Role) 부여를 그 권한을 다시 만드는 GRANT 문 꼴로 보여 준다. 머리 줄 <code>Grants for rpt@10.0.7.%</code>에서 계정을 읽는다. 이 계정은 전역 권한 없이 sales.v_monthly 뷰 하나만 읽을 수 있으므로 최소 권한에 맞다.</p>
+    <p>관련 개념: 전체 계정을 훑을 때는 권한 테이블이나 <code>information_schema.USER_PRIVILEGES</code>를 조회하고, 계정 하나를 판정할 때는 SHOW GRANTS 출력을 근거로 쓴다(<a href="../concepts/k14-db-sec.html#k4">개념편 4절</a>).</p>
   </details>
 </section>
 
@@ -199,17 +206,17 @@ mysql&gt; SELECT COUNT(*) AS n, SUM(salary) AS total FROM hr.emp
 </section>
 
 <section class="q" id="q11">
-  <div class="q-head"><span class="q-no">11</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">집성</span><span class="tag">난이도 하</span></div>
+  <div class="q-head"><span class="q-no">11</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">DB 보안 위협</span><span class="tag">난이도 하</span></div>
   <p class="q-body">다음 사례에서 나타난 DB 보안 위협의 이름을 쓰시오.</p>
-  <div class="q-box"><p>고객센터 상담원 계정은 고객 한 명의 연락처와 구매 등급을 조회할 권한이 있다. 한 상담원이 이 권한으로 사흘에 걸쳐 전 고객 20만 명의 연락처와 등급을 내려받아 목록으로 만들었다. 한 건 한 건은 업무상 허용된 조회였지만, 완성된 목록은 회사가 영업비밀로 지정한 수준의 정보가 되었다.</p></div>
+  <div class="q-box"><p>병원 원무과 직원 계정은 환자 한 명의 이름, 진료과, 다음 예약일을 조회할 권한이 있다. 한 직원이 이 권한으로 한 달 동안 매일 수십 건씩 조회해 특정 진료과 환자 전원의 명단과 예약 일정을 표로 정리했다. 그는 어떤 값도 계산해 내지 않았고 권한 밖의 열을 본 적도 없지만, 완성된 표는 병원이 가장 높은 등급으로 관리하는 정보가 되었다.</p></div>
   <div class="write-lines"></div>
   <details class="ans"><summary>모범답안과 해설</summary>
     <p><span class="ans-key">모범답안</span> 집성</p>
     <p><strong>인정 답안</strong> "집합성", "aggregation". "추론"은 오답.</p>
     <p><strong>채점 기준</strong></p>
     <ul><li>집성: 3점(부분 점수 없음).</li></ul>
-    <p><strong>해설</strong> 집성(Aggregation)은 민감도가 낮은 데이터가 모여 전체의 민감도가 높아지는 현상이다. 권한 밖의 값을 계산해 내는 추론과 달리, 허용된 조회를 많이 하는 것만으로 일어난다.</p>
-    <p>관련 개념: 권한은 정상이므로 회수로 풀리지 않는다. 1회·1일 조회 건수 제한, 대량 조회 감사 경보, 모은 결과물의 등급 상향, 내려받기 승인 절차로 통제한다.</p>
+    <p><strong>해설</strong> 집성(Aggregation)은 민감도가 낮은 데이터가 모여 전체의 민감도가 높아지는 현상이다. 허용된 결과를 조합해 숨긴 값을 <strong>계산해 내는</strong> 추론(Inference)과 달리, 허용된 조회를 많이 하는 것만으로 일어난다. 사례의 "계산하지 않았다, 권한 밖을 보지 않았다"가 추론이 아니라는 단서다.</p>
+    <p>관련 개념: 권한은 정상이므로 회수로 풀리지 않는다. 1회·1일 조회 건수 제한, 대량 조회 감사 경보, 모은 결과물의 등급 상향, 내려받기 승인 절차로 통제한다(<a href="../concepts/k14-db-sec.html#k2">개념편 2절</a>).</p>
   </details>
 </section>
 
@@ -223,7 +230,7 @@ mysql&gt; SELECT COUNT(*) AS n, SUM(salary) AS total FROM hr.emp
     <p><strong>채점 기준</strong></p>
     <ul><li>기법 이름: 3점(부분 점수 없음).</li></ul>
     <p><strong>해설</strong> 폴리인스턴스화(Polyinstantiation)는 추론 통로(은닉 채널[Covert Channel])를 막기 위해 같은 겉보기 키(Apparent Key)의 튜플을 등급별로 여러 개 허용한다. 대가는 데이터 중복과 "어느 행이 진짜인가"라는 일관성 문제다.</p>
-    <p>관련 개념: 기밀성(Confidentiality)과 무결성(Integrity)을 맞바꾸는 대표 사례다. 원리는 <a href="../../pilgi/vol2-concepts/s24-secure-coding-db-concept.html#s13">필기 SECTION 24의 13절</a>.</p>
+    <p>관련 개념: 기밀성(Confidentiality)과 무결성(Integrity)을 맞바꾸는 대표 사례다. 정의와 예는 <a href="../concepts/k14-db-sec.html#k2">개념편 2절</a>, 원리는 <a href="../../pilgi/vol2-concepts/s24-secure-coding-db-concept.html#s13">필기 SECTION 24의 13절</a>.</p>
   </details>
 </section>
 
@@ -354,37 +361,64 @@ mysql&gt; SELECT COUNT(*) AS n, SUM(salary) AS total FROM hr.emp
 </section>
 
 <section class="q" id="q21">
-  <div class="q-head"><span class="q-no">21</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">(12점)</span><span class="tag">권한 회수</span><span class="tag">난이도 상</span></div>
-  <p class="q-body">관리자가 계정 report에서 hr 데이터베이스만 조회하지 못하게 하려고 <code>REVOKE SELECT ON hr.* FROM 'report'@'10.0.3.%';</code>를 실행했으나 "There is no such grant defined …" 오류가 났다. report의 권한을 조회하니 <code>GRANT SELECT ON *.* TO `report`@`10.0.3.%`</code>였다. 오류의 원인을 MySQL 권한 검사 방식으로 설명하고, 의도대로 조치하는 SQL을 쓰시오. (report는 sales 데이터베이스만 조회하면 된다.)</p>
-  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <div class="q-head"><span class="q-no">21</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">(12점)</span><span class="tag">서버 파일 점검</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">리눅스 DB 서버에서 MySQL 관련 운영체제 설정을 점검한 결과다. (1) mysqld 구동 계정을 판정하고 그 위험을 쓰고, (2) 세 파일 각각을 양호/취약으로 판정해 근거를 쓰고, (3) 조치 명령을 쓰시오.</p>
+<pre><code>$ ps -eo user,pid,args | grep [m]ysqld
+root      1422 /usr/sbin/mysqld --defaults-file=/etc/my.cnf
+$ ls -l /etc/my.cnf /root/.my.cnf /home/ops/.my.cnf
+-rw-rw-r-- 1 root ops  1630 Sep  2 14:20 /etc/my.cnf
+-rw------- 1 root root   61 Sep  2 14:22 /root/.my.cnf
+-rw-r--r-- 1 ops  ops    57 Oct 11 09:05 /home/ops/.my.cnf
+$ grep -n '^user\|^password' /etc/my.cnf /home/ops/.my.cnf
+/etc/my.cnf:5:user = root
+/home/ops/.my.cnf:3:password=Op$2026!x</code></pre>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
   <details class="ans"><summary>모범답안과 해설</summary>
     <p><span class="ans-key">모범답안</span></p>
     <ul>
-      <li>원인: SELECT 권한이 DB 수준(mysql.db)이 아니라 전역 수준(mysql.user, <code>ON *.*</code>)에 부여되어 있다. MySQL은 전역 → DB → 테이블 → 열 순서로 보며 어느 수준이든 권한이 있으면 허용하는 합집합 방식이라, 기본 설정에서는 전역 권한을 DB 수준 REVOKE로 일부만 뺄 수 없다. hr.*에 대한 DB 수준 권한 행은 원래 없으므로 오류가 난다.</li>
-      <li>조치: <code>REVOKE SELECT ON *.* FROM 'report'@'10.0.3.%';</code> 후 <code>GRANT SELECT ON sales.* TO 'report'@'10.0.3.%';</code></li>
+      <li>(1) 취약. 2행의 실행 사용자가 root이고, 8행에서 설정 파일이 <code>user = root</code>로 지정한다. mysqld가 root로 돌면 INTO OUTFILE·LOAD_FILE·UDF 같은 DB를 거친 파일 쓰기·읽기와 명령 실행이 모두 root 권한이 되어, SQL 인젝션 한 번이 서버 전체 장악으로 이어진다.</li>
+      <li>(2) ① <code>/etc/my.cnf</code>(4행, 664, 그룹 ops): 그룹 쓰기 권한 때문에 일반 사용자 ops가 수정할 수 있다 → 취약. 누구나 구동 계정·파일 경로 같은 서버 설정을 바꿔 재시작 때 적용시킬 수 있다. ② <code>/root/.my.cnf</code>(5행, 600 root): 양호. ③ <code>/home/ops/.my.cnf</code>(6행, 644): 9행처럼 패스워드가 평문으로 들어 있는데 다른 사용자가 읽을 수 있다 → 취약.</li>
+      <li>(3) <code>/etc/my.cnf</code>의 [mysqld]에 <code>user = mysql</code>로 고치고, <code>chown -R mysql:mysql</code>로 데이터 디렉터리 소유자를 맞춘 뒤 재시작하고 <code>ps</code>로 다시 확인한다. <code>chown root:mysql /etc/my.cnf</code> 후 <code>chmod 640 /etc/my.cnf</code>(또는 600). <code>chmod 600 /home/ops/.my.cnf</code>, 가능하면 파일에서 패스워드를 뺀다.</li>
     </ul>
     <p><strong>채점 기준</strong></p>
-    <ul><li>전역 수준에 부여되었다는 원인 3.5점, 합집합(위에서 준 것은 아래에서 못 뺌) 설명 3.5점.</li><li>조치 SQL 두 줄 5점(전역 회수 2.5점, 필요한 DB에 재부여 2.5점). 총 12점.</li><li><code>partial_revokes</code>를 켜서 hr만 제외하는 방법을 쓰면 원인 설명이 맞을 때 조치 점수 2.5점 인정. 요구는 sales만 조회이므로 전역 권한 자체가 최소 권한(Least Privilege) 위반이다.</li></ul>
-    <p><strong>해설</strong> 전역 SELECT는 mysql 시스템 데이터베이스까지 읽게 해 패스워드 해시가 노출된다. 그러므로 hr만 빼는 것보다 전역 권한 자체를 없애는 것이 최소 권한에 맞다.</p>
-    <p>관련 개념: 8.0의 <code>partial_revokes</code>(기본 꺼짐)는 전역 권한에서 특정 스키마를 제외하는 기능이지만, 권한의 의미가 복잡해져 감사가 어려워진다(<a href="../concepts/k14-db-sec.html#k4">개념편 4절</a>).</p>
+    <ul><li>(1) 판정과 근거 줄 2점, 위험(DB를 거친 파일·명령 실행이 root 권한) 2점.</li><li>(2) 파일마다 1.5점(판정 0.5점, 근거 1점). /etc/my.cnf를 "다른 사용자가 읽을 수 있어서 취약"이라고만 쓰면 근거 점수 0.5점(기준은 수정 권한이다).</li><li>(3) 구동 계정 변경(user = mysql, 소유자 정리, 재시작·확인) 1.5점, /etc/my.cnf 권한 1점, ops의 .my.cnf 권한 1점. 총 12점.</li></ul>
+    <p><strong>해설</strong> 가이드의 root 권한 서비스 구동 제한 항목(D-07)은 DBMS가 전용 계정으로 구동되는지를, 주요 파일 접근 권한 항목(D-14)은 일반 사용자가 설정 파일을 수정할 수 없는지를 본다. 설정 파일 판정의 기준은 "소유자 외 사용자의 쓰기"이고, 비밀이 든 파일은 "다른 사용자의 읽기"까지 본다. 누구나 쓸 수 있는(666) 옵션 파일이라면 MySQL 프로그램이 경고와 함께 아예 무시한다. mysqld는 root로 시작되면 <code>user</code> 옵션이 가리키는 사용자로 바꿔 구동하는데, 그 값이 root이면 바꾸지 않은 것과 같다. 데이터 디렉터리 소유자를 맞추지 않고 구동 계정만 바꾸면 서버가 파일을 열지 못해 시작에 실패한다.</p>
+    <p>관련 개념: DBMS 권한 통제는 운영체제 권한 위에 서 있다. 구동 계정이 root이면 DB 안의 작은 권한 실수가 운영체제 최고 권한으로 커지고, 설정 파일을 누구나 고칠 수 있으면 DB 안의 통제 전체를 재시작 한 번으로 바꿀 수 있다(<a href="../concepts/k14-db-sec.html#k6">개념편 6절</a>).</p>
   </details>
 </section>
 
 <section class="q" id="q22">
   <div class="q-head"><span class="q-no">22</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">(12점)</span><span class="tag">파일 입출력</span><span class="tag">난이도 상</span><span class="tag hot">빈출</span></div>
-  <p class="q-body">웹 서버와 MySQL이 같은 서버에서 동작한다. 공격자가 SQL 인젝션 취약점을 이용해 질의 결과를 웹 문서 디렉터리의 새 파일로 저장하고, 그 파일을 브라우저로 호출해 명령을 실행했다. 이 공격이 성공하는 데 필요한 DB 쪽 조건 세 가지를 쓰고, 각 조건을 끊는 조치를 쓰시오.</p>
+  <p class="q-body">웹 서버와 MySQL이 같은 서버에서 동작한다. 웹 애플리케이션의 오류 로그에서 SQL 인젝션 시도의 흔적을 발견하고 DB 서버를 점검했다. (1) 공격이 실패한 이유를 오류로 판정하고, (2) 질의 결과를 파일로 쓰는 공격이 성공하는 데 필요한 DB 쪽 세 조건 각각의 현재 상태를 양호/취약으로 판정해 근거를 쓰고, (3) 취약한 조건의 조치와, 이미 공격이 실패했는데도 조치해야 하는 이유를 쓰시오.</p>
+<pre><code># 웹 애플리케이션 오류 로그(요지). 요청 값: id=1' UNION SELECT '&lt;?php … ?&gt;' INTO OUTFILE '/srv/www/up/g.php' -- 
+[01-Dec-2026 12:12:44] PDOException: SQLSTATE[HY000]: General error: 1290 The MySQL server is running with the --secure-file-priv option so it cannot execute this statement
+
+-- 애플리케이션 계정 webapp의 권한 조회 결과
++-------------------------------------------------------------------+
+| Grants for webapp@localhost                                       |
++-------------------------------------------------------------------+
+| GRANT SELECT, INSERT, UPDATE, FILE ON *.* TO `webapp`@`localhost` |
++-------------------------------------------------------------------+
+mysql&gt; SELECT @@secure_file_priv;
++-----------------------+
+| @@secure_file_priv    |
++-----------------------+
+| /var/lib/mysql-files/ |
++-----------------------+
+$ ls -ld /srv/www/up
+drwxrwxrwx 2 www-data www-data 4096 Nov 30 18:00 /srv/www/up</code></pre>
   <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
   <details class="ans"><summary>모범답안과 해설</summary>
     <p><span class="ans-key">모범답안</span></p>
     <ul>
-      <li>① 애플리케이션 계정에 FILE 권한이 있다 → <code>REVOKE FILE ON *.* FROM '앱계정'@'호스트';</code></li>
-      <li>② <code>secure_file_priv</code>가 빈 값이라 임의 경로에 쓸 수 있다 → 설정 파일에 <code>secure-file-priv = /var/lib/mysql-files</code>(또는 NULL로 기능 금지) 지정 후 재시작.</li>
-      <li>③ mysqld 실행 사용자(mysql)가 웹 문서 디렉터리에 쓸 수 있다 → 웹 루트의 소유·권한을 조정해 mysql 사용자의 쓰기 권한 제거(가능하면 DB와 웹 서버 분리).</li>
+      <li>(1) 오류 1290은 <code>secure_file_priv</code>가 허용한 디렉터리(/var/lib/mysql-files/) 밖으로 쓰려 해서 서버가 거부했다는 뜻이다. 세 조건 가운데 <code>secure_file_priv</code> 조건에서 끊겼다.</li>
+      <li>(2) ① 계정의 FILE 권한: 8행처럼 애플리케이션 계정 webapp에 전역 FILE이 있다 → 취약. ② <code>secure_file_priv</code>: 전용 디렉터리로 지정되어 있다 → 양호. ③ 쓰기 대상 디렉터리: <code>/srv/www/up</code>이 777(drwxrwxrwx)이라 mysql 사용자도 쓸 수 있다 → 취약.</li>
+      <li>(3) <code>REVOKE FILE ON *.* FROM 'webapp'@'localhost';</code>, 업로드 디렉터리 권한을 <code>chmod 755</code> 등으로 줄여 mysql 사용자의 쓰기를 없앤다(가능하면 업로드 디렉터리의 스크립트 실행도 막는다). 이유: 세 조건이 모두 참이어야 성공하므로 지금은 하나가 막았지만, 그 하나가 설정 변경·이전 작업으로 빈 값이 되는 순간 바로 뚫린다. 나머지 둘도 양호로 만들어 두는 것이 심층 방어(Defense in Depth)다. 근본 대책은 애플리케이션의 매개변수화 질의다.</li>
     </ul>
     <p><strong>채점 기준</strong></p>
-    <ul><li>조건마다 1.75점, 조치마다 1.75점(합계 10.5점).</li><li>"세 조건이 모두 참이어야 하므로 하나만 끊어도 막힌다"는 설명 1.5점. 총 12점.</li><li>근본 대책(매개변수화 질의)만 쓰고 DB 쪽 조건을 쓰지 않으면 1점만 인정한다.</li></ul>
-    <p><strong>해설</strong> 공격 문장의 꼴은 <code>' UNION SELECT '&lt;?php … ?&gt;', NULL INTO OUTFILE '/var/www/html/x.php' -- </code>다. INTO OUTFILE은 이미 있는 파일을 덮어쓰지 못하므로 새 이름을 쓰며, 생성된 파일의 소유자는 mysql이다. 세 조건이 모두 참이어야 하므로 하나만 끊어도 막히지만, 점검에서는 셋 모두를 양호로 만든다. 이것이 심층 방어(Defense in Depth)다.</p>
-    <p>관련 개념: SQL 인젝션(SQL Injection)의 근본 대책은 애플리케이션의 매개변수화 질의(<a href="../concepts/k11-web-app-vuln.html">K11</a>)이고, DB 쪽 통제는 그것이 뚫렸을 때 웹셸(Web Shell)로 번지는 것을 막는다.</p>
+    <ul><li>(1) 끊긴 조건 식별 2점, 오류 번호·메시지를 근거로 듦 1점.</li><li>(2) 조건마다 1.5점(판정 0.5점, 근거 1점).</li><li>(3) 조치 둘 각 1.5점, 이미 막혔는데도 조치하는 이유 1.5점. 총 12점.</li><li>(1)에서 "FILE 권한이 없어서"라고 쓰면 0점(그 경우의 오류는 1045 Access denied다).</li></ul>
+    <p><strong>해설</strong> 공격 문장의 꼴은 <code>UNION SELECT … INTO OUTFILE '새 경로'</code>다. 실패 오류가 어느 조건에서 끊겼는지를 알려 준다. FILE 권한이 없으면 1045 Access denied, <code>secure_file_priv</code> 범위 밖이면 1290, 운영체제 권한이 없으면 <code>Errcode: 13 - Permission denied</code>다. 이 사례는 <code>secure_file_priv</code>가 빈 값(제한 없음)이었다면 777 디렉터리에 웹셸(Web Shell)이 그대로 만들어졌을 상황이다.</p>
+    <p>관련 개념: SQL 인젝션(SQL Injection)의 근본 대책은 애플리케이션의 매개변수화 질의(<a href="../concepts/k11-web-app-vuln.html">K11</a>)이고, DB 쪽 세 조건은 그것이 뚫렸을 때 웹셸로 번지는 것을 막는 겹이다(<a href="../concepts/k14-db-sec.html#k6">개념편 6절</a>).</p>
   </details>
 </section>
 
@@ -408,30 +442,45 @@ mysql&gt; SELECT COUNT(*) AS n, SUM(salary) AS total FROM hr.emp
 
 <section class="q" id="q24">
   <div class="q-head"><span class="q-no">24</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">(12점)</span><span class="tag">DB 접근제어</span><span class="tag">난이도 중</span></div>
-  <p class="q-body">다음 구성에서 게이트웨이 방식 DB 접근제어 솔루션을 도입했다. 운영자가 게이트웨이를 거치지 않고 DB에 직접 접속하는 문제를 막기 위한 조치를 DB 서버 쪽에서 두 가지, 그리고 게이트웨이로는 볼 수 없는 접속 경로와 그 보완책을 쓰시오.</p>
+  <p class="q-body">다음 구성에서 게이트웨이 방식 DB 접근제어 솔루션을 도입하고, "DBA는 반드시 게이트웨이를 거쳐 접속한다"는 정책을 세웠다. 이름이 <code>dba_</code>로 시작하는 계정이 DBA 개인 계정이고, app·repl은 애플리케이션·복제용 서비스 계정이다. 아래 계정 목록을 보고 (1) 게이트웨이 우회를 허용하는 계정 두 개와 근거, (2) 그 조치 SQL, (3) 계정 정리만으로 부족한 이유와 DB 서버 쪽에서 더할 조치, (4) <code>dba_choi</code>의 접속 경로가 게이트웨이에 보이지 않는 이유와 보완책을 쓰시오.</p>
   <figure class="fig">
   <svg viewBox="0 0 720 170" role="img" aria-labelledby="k14p1t" xmlns="http://www.w3.org/2000/svg"><title id="k14p1t">게이트웨이 방식 DB 접근제어 구성</title><defs><marker id="ahk14p1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ahk14p1b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
-  <rect x="20" y="30" width="150" height="56" rx="8" class="bx-plain"/><text x="95" y="54" class="t-c t-b">운영자 PC</text><text x="95" y="74" class="t-c t-s t-m">10.0.8.0/24</text>
-  <rect x="270" y="30" width="180" height="56" rx="8" class="bx-proc"/><text x="360" y="54" class="t-c t-b">게이트웨이</text><text x="360" y="74" class="t-c t-s t-m">10.0.1.20</text>
-  <rect x="550" y="30" width="150" height="56" rx="8" class="bx-key"/><text x="625" y="54" class="t-c t-b">DB 서버</text><text x="625" y="74" class="t-c t-s t-m">10.0.1.5:3306</text>
+  <rect x="20" y="30" width="150" height="56" rx="8" class="bx-plain"/><text x="95" y="54" class="t-c t-b">DBA PC</text><text x="95" y="74" class="t-c t-s t-m">172.16.8.0/24</text>
+  <rect x="270" y="30" width="180" height="56" rx="8" class="bx-proc"/><text x="360" y="54" class="t-c t-b">게이트웨이</text><text x="360" y="74" class="t-c t-s t-m">172.16.1.30</text>
+  <rect x="550" y="30" width="150" height="56" rx="8" class="bx-key"/><text x="625" y="54" class="t-c t-b">DB 서버</text><text x="625" y="74" class="t-c t-s t-m">172.16.1.10:3306</text>
   <path d="M170 58 L268 58" class="ln" marker-end="url(#ahk14p1)"/><path d="M450 58 L548 58" class="ln" marker-end="url(#ahk14p1)"/>
   <path d="M95 86 L95 130 L625 130 L625 88" class="ln-bad-dash" marker-end="url(#ahk14p1b)"/>
-  <text x="360" y="152" class="t-c t-sb">현재 DB 계정: 'dba_kim'@'%', 서버 방화벽 없음</text>
+  <text x="360" y="122" class="t-c t-s">정책상 금지된 직접 경로</text>
+  <text x="360" y="156" class="t-c t-sb">앱 서버 172.16.2.15, 복제 서버 172.16.1.11 / DB 서버 방화벽: 3306 모든 출발지 허용</text>
   </svg>
   <figcaption><b>그림 K14-P1</b> 문제 24의 구성. 점선은 게이트웨이를 거치지 않는 직접 접속 경로다.</figcaption>
   </figure>
-  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+<pre><code>mysql&gt; SELECT user, host FROM mysql.user WHERE user NOT LIKE 'mysql.%' ORDER BY user;
++----------+-------------+
+| user     | host        |
++----------+-------------+
+| app      | 172.16.2.15 |
+| dba_choi | localhost   |
+| dba_han  | 172.16.1.30 |
+| dba_lee  | %           |
+| dba_park | 172.16.8.%  |
+| repl     | 172.16.1.11 |
+| root     | localhost   |
++----------+-------------+
+7 rows in set (0.00 sec)</code></pre>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
   <details class="ans"><summary>모범답안과 해설</summary>
     <p><span class="ans-key">모범답안</span></p>
     <ul>
-      <li>DB 서버 방화벽: 3306 포트를 게이트웨이(10.0.1.20)와 애플리케이션 서버 주소만 허용.</li>
-      <li>계정 host 제한: 사람 계정을 게이트웨이 주소로만 만든다. <code>RENAME USER 'dba_kim'@'%' TO 'dba_kim'@'10.0.1.20';</code></li>
-      <li>볼 수 없는 경로: DB 서버 콘솔·SSH(Secure Shell)로 들어가 로컬(유닉스 소켓)로 접속하는 경로. 보완: 서버 OS 접근통제(접근 서버·계정 통제)와 DB 감사(Database Auditing) 기록, 또는 에이전트(Agent) 방식 병행.</li>
+      <li>(1) 8행 <code>'dba_lee'@'%'</code>: 어느 출발지에서나 접속할 수 있어 DBA PC에서 DB 서버로 바로 들어온다. 9행 <code>'dba_park'@'172.16.8.%'</code>: DBA PC 대역 자체를 허용하므로 게이트웨이를 거치지 않는 직접 경로가 정책처럼 열려 있다. (7행 <code>dba_han</code>은 게이트웨이 주소로만 허용되어 정책에 맞다.)</li>
+      <li>(2) <code>RENAME USER 'dba_lee'@'%' TO 'dba_lee'@'172.16.1.30';</code> <code>RENAME USER 'dba_park'@'172.16.8.%' TO 'dba_park'@'172.16.1.30';</code></li>
+      <li>(3) 계정 host는 인증 단계에서야 막으므로 3306은 여전히 모든 출발지에 열려 있고, 계정을 하나 잘못 만들면 우회 경로가 다시 생긴다. DB 서버 방화벽에서 3306을 게이트웨이(172.16.1.30), 앱 서버(172.16.2.15), 복제 서버(172.16.1.11)만 허용한다.</li>
+      <li>(4) dba_choi는 DB 서버에 SSH(Secure Shell)로 들어와 로컬(유닉스 소켓)로 접속하는 계정이다. 네트워크를 지나지 않으므로 게이트웨이도 스니핑(Sniffing) 방식도 보지 못한다. 보완: 서버 접속 자체를 접근 통제(접근 서버, 계정 관리)하고 DB 감사(Database Auditing) 로그를 남기거나, DB 서버 안에 설치하는 에이전트(Agent) 방식을 함께 쓴다.</li>
     </ul>
     <p><strong>채점 기준</strong></p>
-    <ul><li>방화벽 3.5점, 계정 host 제한 3.5점(SQL까지 쓰면 만점, 개념만 2.5점). 가이드 조치 예시 꼴인 <code>UPDATE mysql.user SET host = '10.0.1.20' WHERE user = 'dba_kim'; FLUSH PRIVILEGES;</code>도 인정한다. 다만 이 방법은 mysql.db 같은 다른 권한 테이블의 host를 바꾸지 않으므로 RENAME USER가 정확하다.</li><li>로컬 접속 경로 2.5점, 보완책 2.5점. 총 12점.</li></ul>
-    <p><strong>해설</strong> 게이트웨이(프록시[Proxy]) 방식은 길목에 있을 때만 의미가 있다. DB 쪽에서 "게이트웨이에서 온 접속만 받는다"를 방화벽과 계정 host 두 겹으로 강제해야 한다. 로컬 접속은 네트워크를 거치지 않으므로 게이트웨이와 스니핑(Sniffing) 방식 모두 보지 못하고, DB 서버 안에 설치하는 에이전트 방식만 포착한다.</p>
-    <p>관련 개념: 게이트웨이 방식의 대표 약점은 우회 접속과 단일 장애점(SPOF, Single Point of Failure)이다. 배치별 비교는 <a href="../../pilgi/vol2-concepts/s24-secure-coding-db-concept.html#s15">필기 SECTION 24의 15절</a>.</p>
+    <ul><li>(1) 계정마다 1.5점(근거 없이 계정만이면 0.75점). dba_han이나 서비스 계정 app·repl을 우회 계정으로 쓰면 그 항목 0점.</li><li>(2) 계정마다 1.5점. <code>UPDATE mysql.user SET host = '172.16.1.30' WHERE user = …; FLUSH PRIVILEGES;</code>도 인정하되, 다른 권한 테이블의 host까지 옮기는 RENAME USER가 정확하다.</li><li>(3) 부족한 이유 1점, 방화벽 허용 대상 2점(게이트웨이만 허용하고 앱·복제 서버를 빼면 1점, 서비스가 끊긴다).</li><li>(4) 이유 1.5점, 보완 1.5점. 총 12점.</li></ul>
+    <p><strong>해설</strong> 게이트웨이(프록시[Proxy]) 방식은 길목에 있을 때만 의미가 있다. 그래서 DB 쪽에서 "사람 계정은 게이트웨이에서 온 접속만 받는다"를 계정 host와 방화벽 두 겹으로 강제한다. 서비스 계정은 게이트웨이를 거치지 않는 것이 정상이므로 출발지를 그 서버 하나로 좁혀 두는 것으로 판정한다. 우회 계정을 찾는 질의는 <code>WHERE user LIKE 'dba\_%' AND host NOT IN ('172.16.1.30', 'localhost')</code>처럼 쓸 수 있다.</p>
+    <p>관련 개념: 게이트웨이 방식의 대표 약점은 우회 접속과 단일 장애점(SPOF, Single Point of Failure)이다. 배치별 비교는 <a href="../../pilgi/vol2-concepts/s24-secure-coding-db-concept.html#s15">필기 SECTION 24의 15절</a>, 우회 차단은 <a href="../concepts/k14-db-sec.html#k9">개념편 9절</a>.</p>
   </details>
 </section>
 
@@ -483,7 +532,7 @@ mysql&gt; SELECT COUNT(*) AS n, SUM(salary) AS total FROM hr.emp
   <details class="ans"><summary>모범답안과 해설</summary>
     <p><span class="ans-key">모범답안</span></p>
     <ul>
-      <li>(1) ① 결과 1행 <code>''@'%'</code>: 익명 계정이 모든 호스트에서 패스워드 없이(pw_empty = 1) 접속을 허용한다. ② 결과 2행 <code>'admin'@'%'</code>: 전역 관리자 계정이 모든 호스트에서 접속 가능해 게이트웨이 우회와 원격 대입 공격에 노출된다. ③ 결과 7행 <code>'test_kim'@'%'</code>: 퇴사자의 불필요 계정이 남아 있고 원격 접속까지 열려 있다.</li>
+      <li>(1) ① 6행 <code>''@'%'</code>: 익명 계정이 모든 호스트에서 패스워드 없이(pw_empty = 1) 접속을 허용한다. ② 7행 <code>'admin'@'%'</code>: 전역 관리자 계정이 모든 호스트에서 접속 가능해 게이트웨이 우회와 원격 대입 공격에 노출된다. ③ 12행 <code>'test_kim'@'%'</code>: 퇴사자의 불필요 계정이 남아 있고 원격 접속까지 열려 있다.</li>
       <li>(2) <code>'root'@'localhost'</code>는 pw_empty = 1이지만 auth_socket 플러그인이라 운영체제 root 사용자가 소켓으로 접속할 때만 인증되므로 패스워드 미설정 취약이 아니다. <code>mysql.session</code>·<code>mysql.sys</code>는 MySQL 내부용 잠긴 계정이므로 불필요 계정으로 삭제하지 않는다.</li>
       <li>(3) <code>DROP USER ''@'%';</code> &nbsp; <code>DROP USER 'test_kim'@'%';</code> &nbsp; <code>RENAME USER 'admin'@'%' TO 'admin'@'10.0.1.20';</code> 그리고 admin의 플러그인 이전: <code>ALTER USER 'admin'@'10.0.1.20' IDENTIFIED WITH caching_sha2_password BY '…';</code></li>
     </ul>
@@ -495,39 +544,61 @@ mysql&gt; SELECT COUNT(*) AS n, SUM(salary) AS total FROM hr.emp
 </section>
 
 <section class="q" id="q27">
-  <div class="q-head"><span class="q-no">27</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">(16점)</span><span class="tag">권한 재설계</span><span class="tag">난이도 상</span></div>
-  <p class="q-body">쇼핑몰 웹 애플리케이션 계정의 권한이 다음과 같다. 애플리케이션 서버는 10.0.2.15 한 대이고, 애플리케이션이 실제로 하는 일은 "상품(shop.products) 조회, 주문(shop.orders) 조회·추가·수정, 회원(shop.members)의 id·name·email 조회"뿐이다. (1) 문제점 네 가지를 출력의 근거와 함께 쓰고, (2) 최소 권한으로 다시 설계한 SQL을 쓰시오.</p>
-<pre><code>mysql&gt; SHOW GRANTS FOR 'web'@'%';
-+---------------------------------------------------------------------------------------------------------+
-| Grants for web@%                                                                                        |
-+---------------------------------------------------------------------------------------------------------+
-| GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, PROCESS, FILE ON *.* TO `web`@`%` WITH GRANT OPTION |
-| GRANT ALL PRIVILEGES ON `shop`.* TO `web`@`%`                                                           |
-+---------------------------------------------------------------------------------------------------------+
-2 rows in set (0.00 sec)</code></pre>
+  <div class="q-head"><span class="q-no">27</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">(16점)</span><span class="tag">뷰 설계</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">대학 학사 DB의 성적 테이블은 <code>edu.grade(student_id, dept, course, score, grade_year)</code>다. 교육 분석팀 계정 <code>'edu_stat'@'10.40.6.%'</code>는 학과·과목별 평균 점수만 보면 된다. 개인 점수가 드러나지 않도록 다음 요구를 세웠다.</p>
+  <div class="q-box">
+    <p>요구 1. 수강생이 10명 미만인 학과·과목 조합은 결과에서 뺀다.</p>
+    <p>요구 2. 평균은 소수점 첫째 자리에서 반올림해 정수로 보인다.</p>
+    <p>요구 3. 분석팀은 기본 테이블 edu.grade를 직접 조회하지 못한다.</p>
+  </div>
+  <p class="q-body">(1) 요구를 만족하는 뷰 <code>edu.v_course_stat</code>를 만드는 SQL과 권한 부여 SQL을 쓰시오. (2) 뷰를 만든 뒤 서버를 점검했더니 다음과 같았다. <code>v_grade_all</code>의 정의는 <code>SELECT student_id, dept, course, score FROM edu.grade</code>다. 문제점과 조치를 쓰시오. (3) (1)의 뷰를 <code>SQL SECURITY INVOKER</code>로 만들면 어떻게 되는지 쓰시오. (4) 나중에 "학과별 평균" 뷰를 하나 더 공개하려 할 때 주의할 점을 쓰시오.</p>
+<pre><code>mysql&gt; SELECT TABLE_SCHEMA, TABLE_NAME, DEFINER, SECURITY_TYPE
+    -&gt;   FROM information_schema.VIEWS WHERE TABLE_SCHEMA = 'edu';
++--------------+---------------+---------------------+---------------+
+| TABLE_SCHEMA | TABLE_NAME    | DEFINER             | SECURITY_TYPE |
++--------------+---------------+---------------------+---------------+
+| edu          | v_course_stat | edu_owner@localhost | DEFINER       |
+| edu          | v_grade_all   | root@localhost      | DEFINER       |
+| edu          | v_my_grade    | portal@10.40.2.15   | INVOKER       |
++--------------+---------------+---------------------+---------------+
+
+-- 분석팀 계정 edu_stat의 권한 조회 결과
++-----------------------------------------------------------------+
+| Grants for edu_stat@10.40.6.%                                   |
++-----------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `edu_stat`@`10.40.6.%`                    |
+| GRANT SELECT ON `edu`.`v_course_stat` TO `edu_stat`@`10.40.6.%` |
+| GRANT SELECT ON `edu`.`v_grade_all` TO `edu_stat`@`10.40.6.%`   |
++-----------------------------------------------------------------+</code></pre>
   <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
   <details class="ans"><summary>모범답안과 해설</summary>
     <p><span class="ans-key">모범답안</span></p>
     <ul>
-      <li>(1) ① <code>ON *.*</code> 전역 권한: mysql 시스템 DB를 포함한 모든 DB의 데이터를 읽고 바꾸고 테이블을 만들고 지울 수 있다. ② <code>FILE</code>: SQL 인젝션 시 서버 파일 읽기·웹셸 쓰기 통로. ③ <code>PROCESS</code>: 다른 세션의 SQL 문장(비밀값 포함)을 볼 수 있다. ④ <code>WITH GRANT OPTION</code>: 탈취 시 공격자가 다른 계정에 권한을 재위임할 수 있다. 이 밖에 ⑤ host <code>%</code>(어디서나 접속), ⑥ <code>ALL PRIVILEGES ON shop.*</code>(DROP·ALTER 포함)도 문제점으로 인정.</li>
-      <li>(2)
-<pre><code>REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'web'@'%';
-RENAME USER 'web'@'%' TO 'web'@'10.0.2.15';
-GRANT SELECT                 ON shop.products TO 'web'@'10.0.2.15';
-GRANT SELECT, INSERT, UPDATE ON shop.orders   TO 'web'@'10.0.2.15';
-GRANT SELECT (id, name, email) ON shop.members TO 'web'@'10.0.2.15';
-SHOW GRANTS FOR 'web'@'10.0.2.15';</code></pre></li>
+      <li>(1)
+<pre><code>CREATE SQL SECURITY DEFINER VIEW edu.v_course_stat AS
+  SELECT dept, course,
+         COUNT(*)            AS n,
+         ROUND(AVG(score))   AS avg_score
+    FROM edu.grade
+   GROUP BY dept, course
+  HAVING COUNT(*) &gt;= 10;
+
+GRANT SELECT ON edu.v_course_stat TO 'edu_stat'@'10.40.6.%';
+-- edu.grade에 대한 권한은 주지 않는다</code></pre></li>
+      <li>(2) 문제점: 17행처럼 edu_stat에게 <code>v_grade_all</code>의 SELECT가 있다. 이 뷰는 개인별 점수를 그대로 보여 주고 7행처럼 root를 DEFINER로 하는 DEFINER 뷰라, edu_stat은 기본 테이블 권한 없이도 모든 학생의 점수를 읽는다. 집계 뷰로 건 통제가 통째로 무력화된다. 조치: <code>REVOKE SELECT ON edu.v_grade_all FROM 'edu_stat'@'10.40.6.%';</code> 쓰지 않는 뷰면 삭제하고, 필요하면 필요한 테이블만 읽는 전용 계정을 DEFINER로 다시 만든다.</li>
+      <li>(3) 기본 테이블을 호출자(edu_stat)의 권한으로 검사하므로, edu.grade 권한이 없는 edu_stat의 조회는 거부된다. 동작하게 하려고 edu.grade 권한을 주면 뷰를 거치지 않고 기본 테이블을 직접 읽을 수 있어 요구 3이 깨진다.</li>
+      <li>(4) 학과별 평균과 학과·과목별 평균을 함께 공개하면, 10명 미만이라 빠진 과목 칸을 학과 합계(평균 × 인원)에서 나머지 과목 합계를 빼 되살릴 수 있다. 공개하는 집계 전체를 함께 검토해 역산에 쓰이는 칸도 감추거나(2차 은닉), 인원수 공개를 줄이고 반올림 같은 교란을 유지한다.</li>
     </ul>
     <p><strong>채점 기준</strong></p>
-    <ul><li>(1) 문제점 네 가지 각 1.5점(근거 없이 나열만이면 각 0.75점).</li><li>(2) 전체 회수 2.5점, 호스트 한정 2.5점, 테이블별 권한 2.5점, 열 권한 2.5점. 총 16점. 확인 명령은 가점 없이 권장.</li><li>DELETE나 shop.* 전체 권한을 다시 주면 해당 항목 0점.</li><li>FLUSH PRIVILEGES를 덧붙여도 감점 없음. 호스트 한정을 <code>UPDATE mysql.user SET host = '10.0.2.15' WHERE user = 'web'; FLUSH PRIVILEGES;</code>로 쓰면 인정하되, 이어지는 GRANT도 새 호스트로 써야 한다.</li></ul>
-    <p><strong>해설</strong> <code>REVOKE ALL PRIVILEGES, GRANT OPTION FROM 계정</code>은 ON 절 없이 모든 수준의 권한을 한 번에 거두는 형태다. 호스트를 바꾸는 것은 <code>RENAME USER</code>이고, 권한은 새 이름으로 따라간다. 회원 테이블은 열 권한으로 패스워드 해시 등 나머지 열을 감춘다.</p>
-    <p>관련 개념: 애플리케이션 계정의 최소 권한(Least Privilege)은 SQL 인젝션이 성공했을 때의 피해 범위를 정한다. 권한을 GRANT 문 형태로 보여 주는 SHOW GRANTS 출력이 판정과 조치 확인의 근거다.</p>
+    <ul><li>(1) 6점: <code>GROUP BY dept, course</code> 1.5점, <code>HAVING COUNT(*) &gt;= 10</code> 1.5점(<code>WHERE</code>에 쓰면 0점, 집계 조건은 HAVING이다), <code>ROUND(AVG(score))</code> 또는 <code>ROUND(AVG(score), 0)</code> 1점, DEFINER(생략해도 기본값)와 기본 테이블 권한 미부여 1점, GRANT 1점.</li><li>(2) 4점: 문제 뷰 식별 1.5점, 이유(개인 점수 노출 + DEFINER 뷰라 기본 테이블 권한 없이 읽힘) 1.5점, 조치 1점.</li><li>(3) 3점: 거부된다 1.5점, 기본 테이블 권한을 주면 우회된다 1.5점.</li><li>(4) 3점: 차감으로 은닉 칸 복원 2점, 대책 1점. 총 16점.</li></ul>
+    <p><strong>해설</strong> 고정 집계 뷰는 분석 계정이 임의의 WHERE 조건을 쓰지 못하게 해 트래커(Tracker)를 막는 추론 통제다. 묶는 단위(GROUP BY), 최소 인원(HAVING의 셀 은닉[Cell Suppression]), 반올림(결과 교란[Output Perturbation])이 각각 한 겹이다. DEFINER 뷰는 뷰를 만든 계정의 권한으로 기본 테이블을 읽으므로 사용자에게 뷰 권한만 주면 되지만, 같은 원리로 개인 정보를 그대로 보여 주는 DEFINER 뷰 하나가 기본 테이블 권한을 준 것과 같은 구멍이 된다. 그래서 점검은 information_schema.VIEWS의 DEFINER·SECURITY_TYPE과 각 계정이 가진 뷰 권한을 함께 본다.</p>
+    <p>관련 개념: 추론 통제는 뷰 하나가 아니라 공개하는 집계 전체를 놓고 설계한다(<a href="../concepts/k14-db-sec.html#k2">개념편 2절</a> 심화, 뷰의 실행 권한은 <a href="../concepts/k14-db-sec.html#k5">5절</a>).</p>
   </details>
 </section>
 
 <section class="q" id="q28">
   <div class="q-head"><span class="q-no">28</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">(16점)</span><span class="tag">로그 분석</span><span class="tag">난이도 상</span><span class="tag hot">빈출</span></div>
-  <p class="q-body">회원 정보 유출 신고를 받고 DB 서버의 일반 질의 로그를 확인했다. 서버의 <code>log_timestamps</code>는 UTC이고, report 계정은 통계 부서의 정상 업무 계정으로 <code>SHOW GRANTS</code> 결과는 <code>GRANT SELECT, FILE ON *.* TO `report`@`10.0.3.%`</code>, <code>secure_file_priv</code>는 빈 값이다. (1) 사건의 한국 시각 범위, (2) 행위의 성격(위협 유형)과 근거 줄, (3) 권한 검사로 막히지 않은 이유, (4) 마지막 Query 줄이 만든 결과물의 위치와 조사 방법, (5) 재발 방지 조치 세 가지를 쓰시오.</p>
+  <p class="q-body">회원 정보 유출 신고를 받고 DB 서버의 일반 질의 로그를 확인했다. 서버의 <code>log_timestamps</code>는 UTC이고, report 계정은 통계 부서의 정상 업무 계정으로 권한 조회 결과는 <code>GRANT SELECT, FILE ON *.* TO `report`@`10.0.3.%`</code>, <code>secure_file_priv</code>는 빈 값이다. (1) 사건의 한국 시각 범위, (2) 행위의 성격(위협 유형)과 근거 줄, (3) 권한 검사로 막히지 않은 이유, (4) 마지막 Query 줄이 만든 결과물의 위치와 조사 방법, (5) 재발 방지 조치 세 가지를 쓰시오.</p>
 <pre><code>2026-11-27T15:40:03.551201Z	  812 Connect	report@10.0.3.44 on shop using TCP/IP
 2026-11-27T15:40:03.551874Z	  812 Query	SELECT @@version_comment LIMIT 1
 2026-11-27T15:40:19.002311Z	  812 Query	SELECT COUNT(*) FROM members
@@ -547,7 +618,7 @@ SHOW GRANTS FOR 'web'@'10.0.2.15';</code></pre></li>
       <li>(5) report의 권한을 필요한 통계 뷰·테이블 SELECT로 축소하고 FILE 회수, <code>secure_file_priv</code>를 전용 디렉터리나 NULL로 지정, 대량 조회·업무 외 시간 접속 감사 경보와 상시 감사 로그, 개인정보 열은 집계 뷰로만 제공 중 세 가지.</li>
     </ul>
     <p><strong>채점 기준</strong></p>
-    <ul><li>(1) 2.5점(날짜가 바뀌는 점까지 맞아야 만점, UTC 그대로 쓰면 0점).</li><li>(2) 유형 1.5점, 근거 줄 2점. 유형은 "권한 오남용(내부자)에 의한 대량 유출"도 인정한다.</li><li>(3) 2.5점.</li><li>(4) DB 서버에 생성된다는 점 1.5점, 조사 방법 1.5점.</li><li>(5) 조치 세 가지 4.5점(개당 1.5점). 총 16점.</li></ul>
+    <ul><li>(1) 2.5점(날짜가 바뀌는 점까지 맞아야 만점, UTC 그대로 쓰면 0점).</li><li>(2) 유형 1.5점, 근거 줄 2점. 유형은 "권한 오남용(내부자)에 의한 대량 유출"도 인정한다.</li><li>(3) 2.5점.</li><li>(4) DB 서버에 생성된다는 점 1.5점, 조사 방법(파일 확보·해시, 생성 이후 접근·반출 흔적) 1.5점. systemd PrivateTmp는 몰라도 감점하지 않는다(가점도 없다).</li><li>(5) 조치 세 가지 4.5점(개당 1.5점). 총 16점.</li></ul>
     <p><strong>해설</strong> 이 사건에는 데이터 변경이 없으므로 바이너리 로그에는 흔적이 없다. 일반 질의 로그나 감사 로그(Audit Log)가 없었다면 유출 범위를 산정할 수 없었다. 집성(Aggregation)형 유출은 권한 회수만으로 막을 수 없으므로 양(조회 건수)과 시간대를 보는 감사 경보가 핵심 통제다. 유출이 확인되면 개인정보 유출 통지·신고 절차로 넘어간다(법규는 필기 SECTION 30).</p>
     <p>관련 개념: 로그 분석 답안은 "사실 → 판단 → 원인 → 즉시 조치 → 재발 방지"의 순서로 쓴다(<a href="../concepts/k14-db-sec.html#k7">개념편 7절</a>).</p>
   </details>
@@ -555,7 +626,7 @@ SHOW GRANTS FOR 'web'@'10.0.2.15';</code></pre></li>
 
 <section class="q" id="q29">
   <div class="q-head"><span class="q-no">29</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">(16점)</span><span class="tag">설정 점검</span><span class="tag">난이도 중</span></div>
-  <p class="q-body">애플리케이션 서버(10.0.2.15)에서만 접속을 받는 MySQL 8.0 서버의 점검 결과다. 아래 일곱 변수와 패스워드 검증 컴포넌트에 대해 "항목 · 현재 값 · 판정(양호/취약) · 조치"를 표로 쓰시오.</p>
+  <p class="q-body">애플리케이션 서버(10.0.2.15)에서만 접속을 받는 MySQL 8.0 서버(서비스 주소 10.0.1.5)의 점검 결과다. 아래 일곱 변수와 패스워드 검증 컴포넌트에 대해 "항목 · 현재 값 · 판정(양호/취약) · 조치"를 표로 쓰시오.</p>
 <pre><code>mysql&gt; SHOW VARIABLES WHERE Variable_name IN ('bind_address', 'default_password_lifetime',
     -&gt;   'general_log', 'local_infile', 'require_secure_transport', 'secure_file_priv',
     -&gt;   'skip_name_resolve');
@@ -617,11 +688,11 @@ mysql&gt; SELECT @@block_encryption_mode, @@general_log;
     <p><span class="ans-key">모범답안</span></p>
     <ul>
       <li>① 패스워드를 복호화 가능한 방식인 AES(Advanced Encryption Standard)로 저장한다. 키를 가진 사람이나 키를 빼낸 공격자가 모든 패스워드를 되살린다. → 솔트와 반복을 쓰는 패스워드 전용 해시(bcrypt, PBKDF2[Password-Based Key Derivation Function 2], Argon2 등)로 애플리케이션에서 저장하고, 로그인 때는 같은 방식으로 해시해 비교한다.</li>
-      <li>② 암호 키가 소스 코드에 하드코딩되어 있고 SQL 문장에 문자열로 들어간다. 일반 로그(general_log = 1), 슬로 로그, SHOW PROCESSLIST에 키가 그대로 남는다. → 키를 KMS·HSM 등 DB 밖 키 관리 장치에 두고, 애플리케이션이 암호화한 값만 DB로 보내거나(API 방식) 키를 DB 서버 모듈이 관리하는 방식으로 바꾼다. 일반 로그는 조사 기간에만 켠다.</li>
+      <li>② 암호 키가 소스 코드에 하드코딩되어 있고 SQL 문장에 문자열로 들어간다. 일반 로그(general_log = 1), 슬로 로그, SHOW PROCESSLIST에 키가 그대로 남는다. 일반 로그에는 키뿐 아니라 매개변수로 넘긴 패스워드·전화번호도 값이 채워진 꼴로 평문 기록된다. → 키를 KMS·HSM 등 DB 밖 키 관리 장치에 두고, 애플리케이션이 암호화한 값만 DB로 보내거나(API 방식) 키를 DB 서버 모듈이 관리하는 방식으로 바꾼다. 일반 로그는 조사 기간에만 켠다.</li>
       <li>③ 운용 모드가 기본값 ECB라 같은 전화번호가 같은 암호문이 되어 일치·빈도 정보가 샌다. 키 길이도 128비트다. → aes-256-cbc 등으로 바꾸고 행마다 무작위 IV(<code>RANDOM_BYTES(16)</code>)를 써서 함께 저장하거나, 애플리케이션에서 GCM(Galois/Counter Mode) 모드의 AES 같은 인증 암호를 쓴다.</li>
     </ul>
     <p><strong>채점 기준</strong></p>
-    <ul><li>문제점 셋 각 2.5점, 개선안 셋 각 2.5점.</li><li>코드가 매개변수화 질의로 SQL 인젝션은 막고 있음을 구별해 쓰면 1점(SQL 인젝션을 문제점으로 쓰면 그 항목은 0점). 총 16점.</li><li>①에 "SHA-256 한 번"처럼 솔트·반복 없는 해시를 쓰면 개선안 점수 1.25점.</li><li>②에서 "키를 더 길게"만 쓰면 개선안 0점(키의 위치가 문제다).</li></ul>
+    <ul><li>문제점 셋 각 2.5점, 개선안 셋 각 2.5점.</li><li>코드가 매개변수화 질의로 SQL 인젝션은 막고 있음을 구별해 쓰면 1점(SQL 인젝션을 문제점으로 쓰면 그 항목은 0점). 총 16점.</li><li>①의 개선안: 솔트와 반복을 함께 쓰는 해시(bcrypt·PBKDF2·Argon2 등)면 2.5점, 솔트는 있지만 반복이 없는 해시(예: "SHA-256 + 솔트")면 1.75점, 솔트·반복 모두 없는 해시("SHA-256 한 번")면 1.25점.</li><li>②에서 "키를 더 길게"만 쓰면 개선안 0점(키의 위치가 문제다).</li></ul>
     <p><strong>해설</strong> 이 코드는 매개변수화 질의(<code>prepare</code>/<code>execute</code>)를 써서 SQL 인젝션은 막고 있지만, 키를 문자열로 SQL에 이어 붙였다. 키가 상수라 인젝션 통로는 아니어도, 키가 SQL 문장의 일부가 되는 순간 DB가 남기는 모든 기록에 함께 남는다. 하드코드된 중요정보(Hard-coded Credentials)는 KISA(Korea Internet &amp; Security Agency)의 보안약점(Weakness) 항목이기도 하다. 해시함수(Hash Function)는 암호화가 아니며, 되돌릴 수 없다는 점이 패스워드 저장에 맞는 이유다.</p>
     <p>관련 개념: 결정적 암호화(ECB)는 같은 평문 여부를 숨기지 못하고, CBC(Cipher Block Chaining)는 기밀성만 준다. 무결성까지 필요하면 인증 암호(AE, Authenticated Encryption)를 쓴다(<a href="../concepts/k14-db-sec.html#k8">개념편 8절</a>).</p>
   </details>
@@ -633,17 +704,17 @@ mysql&gt; SELECT @@block_encryption_mode, @@general_log;
 <thead><tr><th class="c">번호</th><th>핵심 답</th><th class="c">번호</th><th>핵심 답</th></tr></thead>
 <tbody>
 <tr><td class="c"><a href="#q01">01</a></td><td>사용자 이름 + 호스트, mysql.user</td><td class="c"><a href="#q16">16</a></td><td>VERIFY_IDENTITY, PREFERRED는 평문 하향</td></tr>
-<tr><td class="c"><a href="#q02">02</a></td><td>익명 ''@'localhost', DROP USER ''@'localhost';</td><td class="c"><a href="#q17">17</a></td><td>바이너리 로그, mysqlbinlog</td></tr>
+<tr><td class="c"><a href="#q02">02</a></td><td>동적 권한, mysql.global_grants</td><td class="c"><a href="#q17">17</a></td><td>바이너리 로그, mysqlbinlog</td></tr>
 <tr><td class="c"><a href="#q03">03</a></td><td>인증 전, 출발지에 맞는 계정 행 없음</td><td class="c"><a href="#q18">18</a></td><td><code>SET DEFAULT ROLE 'app_read' TO …</code></td></tr>
 <tr><td class="c"><a href="#q04">04</a></td><td>user · db · tables_priv · columns_priv</td><td class="c"><a href="#q19">19</a></td><td>추론 = 계산, 집성 = 모음 / 통제 각 2</td></tr>
-<tr><td class="c"><a href="#q05">05</a></td><td>SHOW GRANTS FOR 'shop_app'@'10.0.2.15';</td><td class="c"><a href="#q20">20</a></td><td>인증 없는 접근 + 일치 순서 가림</td></tr>
-<tr><td class="c"><a href="#q06">06</a></td><td>빈 값 = 무제한(취약), NULL = 금지</td><td class="c"><a href="#q21">21</a></td><td>전역 권한, 합집합 → 전역 회수 후 sales.* 부여</td></tr>
-<tr><td class="c"><a href="#q07">07</a></td><td>mysql_secure_installation</td><td class="c"><a href="#q22">22</a></td><td>FILE · secure_file_priv · 웹 루트 쓰기</td></tr>
+<tr><td class="c"><a href="#q05">05</a></td><td>SHOW GRANTS FOR 'rpt'@'10.0.7.%';, USAGE = 권한 없음</td><td class="c"><a href="#q20">20</a></td><td>인증 없는 접근 + 일치 순서 가림</td></tr>
+<tr><td class="c"><a href="#q06">06</a></td><td>빈 값 = 무제한(취약), NULL = 금지</td><td class="c"><a href="#q21">21</a></td><td>mysqld root 구동·my.cnf 그룹 쓰기·ops .my.cnf 644 취약 → user = mysql, 640·600</td></tr>
+<tr><td class="c"><a href="#q07">07</a></td><td>mysql_secure_installation</td><td class="c"><a href="#q22">22</a></td><td>1290 → secure_file_priv에서 차단, FILE·777 디렉터리 취약</td></tr>
 <tr><td class="c"><a href="#q08">08</a></td><td>검증 미설치, INSTALL COMPONENT …</td><td class="c"><a href="#q23">23</a></td><td>정상 질의엔 평문, 파일·백업 탈취 방어</td></tr>
-<tr><td class="c"><a href="#q09">09</a></td><td>FAILED_LOGIN_ATTEMPTS, PASSWORD_LOCK_TIME</td><td class="c"><a href="#q24">24</a></td><td>방화벽·계정 host, 로컬 접속은 감사로</td></tr>
+<tr><td class="c"><a href="#q09">09</a></td><td>FAILED_LOGIN_ATTEMPTS, PASSWORD_LOCK_TIME</td><td class="c"><a href="#q24">24</a></td><td>dba_lee@%·dba_park@172.16.8.% → RENAME, 방화벽, 로컬은 감사·에이전트</td></tr>
 <tr><td class="c"><a href="#q10">10</a></td><td>6,700, 트래커</td><td class="c"><a href="#q25">25</a></td><td>bind-address · 방화벽 · host, 심층 방어</td></tr>
 <tr><td class="c"><a href="#q11">11</a></td><td>집성</td><td class="c"><a href="#q26">26</a></td><td>''@'%' · admin@'%' · test_kim 취약, root(auth_socket) 아님</td></tr>
-<tr><td class="c"><a href="#q12">12</a></td><td>폴리인스턴스화</td><td class="c"><a href="#q27">27</a></td><td>전역·FILE·PROCESS·GRANT OPTION → 테이블·열 권한</td></tr>
+<tr><td class="c"><a href="#q12">12</a></td><td>폴리인스턴스화</td><td class="c"><a href="#q27">27</a></td><td>GROUP BY·HAVING ≥ 10·ROUND 뷰, v_grade_all 회수, INVOKER면 거부</td></tr>
 <tr><td class="c"><a href="#q13">13</a></td><td>ECB, block_encryption_mode</td><td class="c"><a href="#q28">28</a></td><td>11-28 00:40~00:46 KST, 집성형 유출, DB 서버 /tmp</td></tr>
 <tr><td class="c"><a href="#q14">14</a></td><td>ALTER INSTANCE ROTATE INNODB MASTER KEY;</td><td class="c"><a href="#q29">29</a></td><td>secure_file_priv NULL만 양호</td></tr>
 <tr><td class="c"><a href="#q15">15</a></td><td>require_secure_transport = ON</td><td class="c"><a href="#q30">30</a></td><td>패스워드 AES → 솔트 해시, 키 노출, ECB</td></tr>

@@ -69,7 +69,7 @@
 | k11 | d | d |
 | k12 | d | d |
 | k13 | d | d |
-| k14 | - | - |
+| k14 | d | d |
 | k15 | - | - |
 | k16 | - | - |
 | k17 | - | - |
@@ -316,3 +316,4 @@
 - [P5 확인 필요] k07 nmap 재전송 시 포트·seq 변경, martian source 기록 조건, Tomcat maxPostSize (k07-student-fix.md)
 - [P5 GLOSSARY 후보] 모니터 모드, U/L 비트, MODP, MDM (k08-student-fix.md)
 - [P5 확인 필요] k12 TRACE 응답 내부 단계, 기본 핸들러·mod_dav 405/204 동작 (k12-student-fix.md)
+- [P5 확인 필요] k13 DMARC 트리 탐색 라벨 생략 지점, bits= = {auth_ssf}, 큐 보관 5일 (k13-student-fix.md)

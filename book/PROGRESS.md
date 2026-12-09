@@ -30,7 +30,7 @@
 | s03 | d | d |
 | s04 | d | - |
 | s05 | d | - |
-| s06 | d | - |
+| s06 | d | d |
 | s07 | - | - |
 | s08 | - | - |
 | s09 | - | - |
@@ -277,3 +277,4 @@
 - [해결 score-qa·score-fix.md] k01 q02·q23 섞임 없음, k02 q14 "disable만 쓰면 1점"과 항목 배점 불일치 (rescore-k01-k07.md)
 - [해결 p4-glossary-3.md] 누적 추가 후보: STP·BPDU 등 16개(p4-fix-new-s18-s19), s18 13행(p4-fix-s18), RMON·프로브·폴링, HTTP 응답 분할·열린 리다이렉트·XPath 인젝션, 패스워드/키 기반 KDF, 전자서명 비고
 - [P5 GLOSSARY 후보] 예약 작업(Scheduled Task) (k18-student-fix.md)
+- [P5 GLOSSARY 후보] EDNS0, MPM, GeoIP 차단 (s19-student-fix.md)

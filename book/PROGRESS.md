@@ -75,7 +75,7 @@
 | k17 | - | - |
 | k18 | d | d |
 | k19 | - | - |
-| k20 | - | - |
+| k20 | d | d |
 | k21 | - | - |
 
 ## 실기편 상태표 (book/silgi/, 2026-12-08 착수)
@@ -317,3 +317,4 @@
 - [P5 GLOSSARY 후보] 모니터 모드, U/L 비트, MODP, MDM (k08-student-fix.md)
 - [P5 확인 필요] k12 TRACE 응답 내부 단계, 기본 핸들러·mod_dav 405/204 동작 (k12-student-fix.md)
 - [P5 확인 필요] k13 DMARC 트리 탐색 라벨 생략 지점, bits= = {auth_ssf}, 큐 보관 5일 (k13-student-fix.md)
+- [P5 확인 필요] k14 MySQL 오류 1290/1045/1143 문구, world-writable 옵션 파일 무시, 일반 로그 Execute 줄 (k14-student-fix.md)

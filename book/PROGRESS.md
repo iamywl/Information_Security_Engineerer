@@ -50,7 +50,7 @@
 | s23 | d | d |
 | s24 | d | d |
 | s25 | d | d |
-| s26 | d | - |
+| s26 | d | d |
 | s27 | d | - |
 | s28 | d | - |
 | s29 | d | - |
@@ -301,3 +301,4 @@
 - [P5 결정 필요] 필기 문제편 실기형 채점 기준이 분수(1/3 등) 표기 — 실기편 배점 규칙(3·12·16점)을 필기편에도 적용할지 (s21-student-fix.md)
 - [P5 GLOSSARY 후보] Bearer 토큰, ORM, CI/CD, 출처 반사 (s23-student-fix.md)
 - [P5 GLOSSARY 후보] 오용 사례, 흐름 통제, 추론 통제, SAST, DAST, DTD, 스택 검사 (s24-student-fix.md)
+- [P5 GLOSSARY 후보] IXFR, EDNS0, PXE, SDID, PSD, TLD, FQDN, WebDAV, 응용 프로그램 풀 (s22-student-fix.md)

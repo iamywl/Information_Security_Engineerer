@@ -74,7 +74,7 @@
 | k16 | - | - |
 | k17 | - | - |
 | k18 | d | d |
-| k19 | - | - |
+| k19 | d | d |
 | k20 | d | d |
 | k21 | - | - |
 
@@ -320,3 +320,4 @@
 - [P5 확인 필요] k14 MySQL 오류 1290/1045/1143 문구, world-writable 옵션 파일 무시, 일반 로그 Execute 줄 (k14-student-fix.md)
 - [P5 확인 필요] k20 ISMS-P 2영역 항목 번호·이름 고시 대조 (k20-student-fix.md)
 - [P5 의견] k18 strace EINPROGRESS가 문제에서 빠짐 — 다음 개정 때 실무형에 한 줄 추가 검토 (k18-student-fix2.md)
+- [P5 GLOSSARY 결정] PAC 동음이의(Proxy Auto-Config vs Privilege Attribute Certificate), 포워드 프록시, 리전, 인증서 투명성 (k15-student-fix.md)

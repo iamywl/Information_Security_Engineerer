@@ -163,8 +163,8 @@ br-hq: #3, ESTABLISHED, IKEv2, 71c0a9e43b2d8f05_i* 2e94d1b07c6a3f18_r
   established 1204s ago, rekeying in 12650s
   office: #5, reqid 2, INSTALLED, TUNNEL, ESP:AES_GCM_16-256
     installed 1204s ago, rekeying in 2210s, expires in 2996s
-    in  c4a7330e,      0 bytes,      0 packets
-    out 8b52e019,  96320 bytes,    688 packets,     0s ago
+    in  c4a7330e,      0 bytes,     0 packets
+    out 8b52e019,  96320 bytes,   688 packets,     0s ago
     local  10.20.0.0/16
     remote 10.1.0.0/16</code></pre></div>
   <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
@@ -289,9 +289,9 @@ Server Temp Key: X25519, 253 bits</code></pre></div>
   <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
   <details class="ans"><summary>모범답안과 해설</summary>
     <p><span class="ans-key">모범답안</span> ㉠ 갖는다. <code>Server Temp Key: X25519</code>(임시 키 교환)와 스위트 이름의 ECDHE(Elliptic Curve Diffie-Hellman Ephemeral)가 근거다. ㉡ 한 IP에 여러 도메인을 둔 서버라면 SNI가 없어 서버가 기본(다른 도메인의) 인증서를 보낼 수 있다. ㉢ 없다(체인 검증 결과일 뿐이고 이름 일치는 SAN을 따로 확인한다).</p>
-    <p><strong>인정 답안:</strong> ㉠ "PFS 있음, Server Temp Key 줄", "ECDHE 스위트" ㉡ "SNI 미전송으로 다른 인증서를 받음", "엉뚱한 인증서로 판정" ㉢ 없다, 판정 불가.</p>
+    <p><strong>인정 답안:</strong> ㉠ "PFS 있음, Server Temp Key 줄"(OpenSSL 3.5 이후 이름인 Peer Temp Key로 써도 인정), "ECDHE 스위트" ㉡ "SNI 미전송으로 다른 인증서를 받음", "엉뚱한 인증서로 판정" ㉢ 없다, 판정 불가.</p>
     <p><strong>채점 기준:</strong> 각 1점, 총 3점. ㉠은 판정 0.5 + 근거 줄 0.5. ㉢을 "있다"로 쓰면 0점.</p>
-    <p><strong>해설:</strong> 전방향 안전성(PFS, Perfect Forward Secrecy)은 세션 키가 임시 Diffie-Hellman 값에서 나와, 나중에 서버 개인키(Private Key)가 유출되어도 지난 세션을 풀 수 없는 성질이다. <code>Server Temp Key</code>는 이번 핸드셰이크에서 쓴 임시 키 교환의 그룹을 보여 주며, RSA 키 전송(Key Transport) 스위트라면 이런 임시 키가 없다. <code>-servername</code>은 ClientHello에 SNI(Server Name Indication)를 넣는 옵션이다. 관련 개념: s_client의 검증 결과(<code>Verification: OK</code>, <code>Verify return code: 0</code>)는 인증서 체인이 신뢰하는 루트까지 이어졌다는 뜻이고, 따로 <code>-verify_hostname</code>을 주지 않으면 호스트 이름은 대조하지 않는다. 브라우저는 CN이 아니라 SAN(Subject Alternative Name) 목록으로 이름을 대조하므로 점검에서도 SAN을 직접 본다. <code>Signature type: RSA-PSS</code>는 서버가 RSA 인증서의 키로 서명했다는 뜻이며 키 교환 방식과는 다른 항목이다.</p>
+    <p><strong>해설:</strong> 전방향 안전성(PFS, Perfect Forward Secrecy)은 세션 키가 임시 Diffie-Hellman 값에서 나와, 나중에 서버 개인키(Private Key)가 유출되어도 지난 세션을 풀 수 없는 성질이다. <code>Server Temp Key</code>는 이번 핸드셰이크에서 쓴 임시 키 교환의 그룹을 보여 주며, RSA 키 전송(Key Transport) 스위트라면 이런 임시 키가 없다. <code>-servername</code>은 ClientHello에 SNI(Server Name Indication)를 넣는 옵션이다. 관련 개념: s_client의 검증 결과(<code>Verification: OK</code>, <code>Verify return code: 0</code>)는 인증서 체인이 신뢰하는 루트까지 이어졌다는 뜻이고, 따로 <code>-verify_hostname</code>을 주지 않으면 호스트 이름은 대조하지 않는다. 브라우저는 CN이 아니라 SAN(Subject Alternative Name) 목록으로 이름을 대조하므로 점검에서도 SAN을 직접 본다. <code>Signature type: RSA-PSS</code>는 서버가 RSA 인증서의 키로 서명했다는 뜻이며 키 교환 방식과는 다른 항목이다. 위 출력은 OpenSSL 3.0~3.4의 형식이다. TLS 1.2에서 서버가 타원곡선 점 형식 확장을 보내면 <code>Server Temp Key</code> 앞에 <code>Supported Elliptic Curve Point Formats:</code> 행이 하나 더 찍힌다. 3.5부터는 마지막 행 이름이 <code>Peer Temp Key</code>로 바뀌고, <code>Signature type</code>은 <code>rsa_pss_rsae_sha256</code>처럼 TLS 서명 방식 이름으로 찍힌다. 어느 판이든 판정 근거는 같다.</p>
   </details>
 </section>
 

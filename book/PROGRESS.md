@@ -35,7 +35,7 @@
 | s08 | d | d |
 | s09 | d | d |
 | s10 | d | d |
-| s11 | - | - |
+| s11 | d | d |
 | s12 | - | - |
 | s13 | - | - |
 | s14 | - | - |
@@ -288,3 +288,4 @@
 - [P5 전권 점검 필요] 문제편 그림의 SVG <title>(마우스오버 문구)이 정답을 드러내는 경우(s13 Q06에서 발견) — 전 문제편 일괄 점검 (s13-student.md)
 - [P5 GLOSSARY 후보] ACS 두 번째 뜻 Assertion Consumer Service (s09-student-fix.md)
 - [P5 GLOSSARY 후보] 통제자(controller), 맹목적 쓰기(Blind Write) (s10-student-fix.md)
+- [P5 의견] s07 HKDF를 KBKDF 아래 둔 분류가 느슨함 — 검토 후보 (s07-student-fix.md)

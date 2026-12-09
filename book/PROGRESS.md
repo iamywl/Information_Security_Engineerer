@@ -60,7 +60,7 @@
 | k02 | d | d |
 | k03 | d | d |
 | k04 | d | - |
-| k05 | d | - |
+| k05 | d | d |
 | k06 | d | d |
 | k07 | d | - |
 | k08 | d | - |
@@ -309,3 +309,4 @@
 - [P5 확인 필요] k01 RID 500 잠금 적용, net accounts 출력 형식 / GLOSSARY: SRM (k01-student-fix.md)
 - [P5 정답 배치 패스 때 점검] 쉬운 문제 교체로 난이도 하 비율이 목표(20%)보다 낮아진 장 있음(s31 12.5%) — 전 장 난이도 분포 재측정
 - [P5 GLOSSARY 후보] 양벌규정, 아이핀(i-PIN), 전자서명검증정보, 통신제한조치 (s31-student-fix.md)
+- [P5 확인 필요] k06 nmap 기본 SYN 윈도우 1024 판별 / k03 28번 해설 FORTIFY의 %n 거부 문장 (student-fix 보고서)

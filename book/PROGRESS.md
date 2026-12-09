@@ -51,7 +51,7 @@
 | s24 | d | d |
 | s25 | d | d |
 | s26 | d | d |
-| s27 | d | - |
+| s27 | d | d |
 | s28 | d | - |
 | s29 | d | - |
 | s30 | d | - |
@@ -302,3 +302,4 @@
 - [P5 GLOSSARY 후보] Bearer 토큰, ORM, CI/CD, 출처 반사 (s23-student-fix.md)
 - [P5 GLOSSARY 후보] 오용 사례, 흐름 통제, 추론 통제, SAST, DAST, DTD, 스택 검사 (s24-student-fix.md)
 - [P5 GLOSSARY 후보] IXFR, EDNS0, PXE, SDID, PSD, TLD, FQDN, WebDAV, 응용 프로그램 풀 (s22-student-fix.md)
+- [P5 확인 필요] s26 ISO/IEC 38500 최신판 원칙 구성, ISMS-P 1.2.3 "수용 가능한 위험 수준" 원문 / GLOSSARY: 위험 선호, PBRM (s26-student-fix.md)

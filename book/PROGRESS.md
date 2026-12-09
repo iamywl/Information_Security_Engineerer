@@ -45,7 +45,7 @@
 | s18 | d | d |
 | s19 | d | d |
 | s20 | d | d |
-| s21 | d | - |
+| s21 | d | d |
 | s22 | d | - |
 | s23 | d | - |
 | s24 | - | - |
@@ -297,3 +297,4 @@
 - [P5 확인 필요] s15 pam_securetty 파일 없을 때 판정, 27③ ruserok .rhosts 권한 검사 / GLOSSARY 후보: EUID, POST, initramfs, 단일 사용자 모드, cgroup (s15-student-fix.md)
 - [P5 확인 필요] s16 저작권법 제101조의3 호 번호 원문 대조 (s16-student-fix.md)
 - [P5 확인 필요] s17 KISA U-21/U-67/U-65 공식 항목명, 30번 해설 "SetUID passwd에 S 플래그" (s17-student-fix.md)
+- [P5 확인 필요] s20 Snort 2 within 기준점(이전 일치 끝 vs 끝+distance), 개념 8.3 (s20-student-fix.md)

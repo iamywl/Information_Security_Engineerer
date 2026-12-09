@@ -38,7 +38,7 @@
 | s11 | d | d |
 | s12 | - | - |
 | s13 | - | - |
-| s14 | - | - |
+| s14 | d | d |
 | s15 | - | - |
 | s16 | - | - |
 | s17 | - | - |
@@ -289,3 +289,5 @@
 - [P5 GLOSSARY 후보] ACS 두 번째 뜻 Assertion Consumer Service (s09-student-fix.md)
 - [P5 GLOSSARY 후보] 통제자(controller), 맹목적 쓰기(Blind Write) (s10-student-fix.md)
 - [P5 의견] s07 HKDF를 KBKDF 아래 둔 분류가 느슨함 — 검토 후보 (s07-student-fix.md)
+- [P5 확인 필요] s11 레인보 테이블 명명 유래(열마다 다른 축소 함수=무지개, Oechslin 2003) / GLOSSARY 후보: 웨어 레벨링, 미탐·오탐 / 요약본 32.7KB (s11-student-fix.md)
+- [P5 전권 문제] 필기 정답 선지가 가장 긴 비율 장마다 ~50%(우연 25%), s15·s22 등 정답 번호 주기 반복. s12 이후 반영분은 FIX-BRIEF에 포함, s01~s11·s19는 별도 일괄 패스 필요 (2026-12-09 측정)

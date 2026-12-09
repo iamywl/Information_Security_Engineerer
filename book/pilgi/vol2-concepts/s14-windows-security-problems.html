@@ -281,7 +281,7 @@ C:\work&gt; dir /r
       <text class="t-c t-b" x="260" y="69">Winlogon</text>
       <rect class="bx-proc" x="370" y="36" width="130" height="56" rx="6"/>
       <text class="t-c t-b" x="435" y="60">( A )</text>
-      <text class="t-c t-s" x="435" y="80">lsass.exe</text>
+      <text class="t-c t-s" x="435" y="80">자격 증명 검증</text>
       <rect class="bx-key" x="560" y="36" width="150" height="56" rx="6"/>
       <text class="t-c t-b" x="635" y="60">( B )</text>
       <text class="t-c t-s" x="635" y="80">계정 · 패스워드 해시</text>
@@ -311,7 +311,7 @@ C:\work&gt; dir /r
     <li>A: LSA, B: SRM, C: 사용자 SID와 패스워드 평문</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
-    <p><span class="ans-key">정답 ③</span> lsass.exe로 동작하는 것은 LSA, 해시를 보관하는 곳은 SAM, 토큰에는 SID와 특권이 담긴다.</p>
+    <p><span class="ans-key">정답 ③</span> Winlogon에게서 자격 증명을 받아 검증하는 것은 LSA(프로세스 이름 lsass.exe), 해시를 보관하는 곳은 SAM, 토큰에는 SID와 특권이 담긴다.</p>
     <ul>
       <li>① 틀리다. A와 B가 뒤바뀌었다. 그리고 접근 토큰에는 패스워드 해시가 들어가지 않는다.</li>
       <li>② 틀리다. SRM은 로그온 뒤 객체 접근을 검사하는 요소이다. 토큰은 "누구인가"를 담을 뿐 접근 가능한 파일 목록을 담지 않는다. 파일 쪽 정보는 각 객체의 접근통제 목록에 있다.</li>
@@ -555,17 +555,17 @@ webadm          S-1-5-21-3623811015-3361044348-30300820-1001</code></pre>
     <p>이를 막으려면 레지스트리 <code>HKLM\SYSTEM\CurrentControlSet\Control\Lsa</code> 아래의 ( 나 ) 값을 설정하여 익명 연결로 정보를 열거하지 못하게 한다.</p>
   </div>
   <ol class="choices">
-    <li>(가) C$　(나) AutoShareServer</li>
+    <li>(가) ADMIN$　(나) AutoShareServer</li>
     <li>(가) ADMIN$　(나) RestrictAnonymous</li>
-    <li>(가) IPC$　(나) AutoAdminLogon</li>
+    <li>(가) IPC$　(나) AutoShareServer</li>
     <li>(가) IPC$　(나) RestrictAnonymous</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
     <p><span class="ans-key">정답 ④</span> 널 세션은 IPC$에 익명으로 연결하는 것이고, RestrictAnonymous로 제한한다.</p>
     <ul>
-      <li>① 틀리다. C$는 관리자 인증이 있어야 연결된다. AutoShareServer는 드라이브 기본 공유의 자동 생성을 끄는 값이다.</li>
+      <li>① 틀리다. ADMIN$는 관리자 인증이 있어야 연결되는 기본 공유다. AutoShareServer는 C$·ADMIN$ 같은 기본 공유의 자동 생성을 끄는 값으로, 위치도 Lsa가 아니라 <code>…\LanmanServer\Parameters</code>이다.</li>
       <li>② 틀리다. 조치 값은 맞지만 널 세션이 쓰는 공유는 ADMIN$가 아니라 IPC$이다.</li>
-      <li>③ 틀리다. 공유는 맞지만 AutoAdminLogon은 자동 로그온을 설정하는 값이다.</li>
+      <li>③ 틀리다. 공유는 맞지만 AutoShareServer는 기본 공유 재생성을 막는 값이다. IPC$는 이 값으로 없앨 수도 없고 없애서도 안 된다(원격 관리와 여러 서비스가 쓰는 통로). 또 이 값은 Lsa 키가 아니라 LanmanServer\Parameters에 있다.</li>
       <li>④ 옳다. IPC$에 빈 계정과 빈 패스워드로 연결하는 것이 널 세션이며, RestrictAnonymous 값을 1 이상으로 두어 익명 열거를 막는다.</li>
     </ul>
     <p>관련 개념: IPC$는 지울 수 없으므로 "익명으로는 쓸모 있는 정보를 얻지 못하게" 하는 쪽으로 막는다. 보안 옵션의 「SAM 계정과 공유의 익명 열거 허용 안 함」을 사용으로 두는 것이 같은 취지의 설정이다.</p>
@@ -621,20 +621,20 @@ webadm          S-1-5-21-3623811015-3361044348-30300820-1001</code></pre>
 
 <section class="q" id="q22">
   <div class="q-head"><span class="q-no">22</span><span class="tag pilgi">필기</span><span class="tag">자동 실행 키</span><span class="tag">난이도 중</span></div>
-  <p class="q-body">침해가 의심되는 윈도우 서버에서, 재부팅한 뒤에도 악성 프로그램이 다시 실행되도록 등록해 둔 흔적을 찾으려고 한다. 어느 사용자가 로그온하든 프로그램이 자동으로 실행되도록 등록하는 대표적인 레지스트리 키는?</p>
+  <p class="q-body">침해가 의심되는 윈도우 서버에서, 재부팅한 뒤에도 악성 프로그램이 다시 실행되도록 등록해 둔 흔적을 찾으려고 한다. 어느 사용자가 로그온하든 로그온할 때마다 프로그램이 자동으로 실행되도록 등록하는 대표적인 레지스트리 키는?</p>
   <ol class="choices">
-    <li>HKEY_LOCAL_MACHINE\SAM\SAM</li>
-    <li>HKEY_CURRENT_CONFIG\Software\Fonts</li>
+    <li>HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run</li>
+    <li>HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce</li>
     <li>HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Run</li>
-    <li>HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Lsa</li>
+    <li>HKEY_LOCAL_MACHINE\SAM\SAM</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
     <p><span class="ans-key">정답 ③</span> CurrentVersion\Run 키에 등록된 프로그램은 로그온할 때마다 실행된다.</p>
     <ul>
-      <li>① 틀리다. 계정 정보가 들어 있는 SAM 하이브의 위치이다.</li>
-      <li>② 틀리다. 현재 하드웨어 프로필의 글꼴 표시 설정으로, 프로그램 자동 실행과 관계가 없다.</li>
+      <li>① 틀리다. 자동 실행 키는 맞지만 HKCU(HKEY_CURRENT_USER)는 지금 로그온한 사용자의 설정이므로, 그 사용자가 로그온할 때만 실행된다. "어느 사용자가 로그온하든"에 맞지 않는다.</li>
+      <li>② 틀리다. RunOnce에 등록한 항목은 다음 로그온 때 한 번 실행되고 지워진다. "로그온할 때마다"에 맞지 않는다(악성코드가 매번 자신을 다시 등록하는 경우는 있으므로 점검 때는 함께 본다).</li>
       <li>③ 옳다. HKLM 아래의 Run 키는 모든 사용자에게, HKCU 아래의 같은 경로는 해당 사용자에게만 적용된다. 한 번만 실행하고 지워지는 RunOnce 키도 함께 확인한다.</li>
-      <li>④ 틀리다. 익명 접근 제한(RestrictAnonymous) 같은 보안 관련 설정이 들어 있는 키이다.</li>
+      <li>④ 틀리다. 계정 정보(패스워드 해시 등)가 들어 있는 SAM 하이브의 위치로, SYSTEM 계정만 읽을 수 있다. 자동 실행 지점이 아니다.</li>
     </ul>
     <p>관련 개념: 악성코드는 살아남으려고 자동 실행 지점에 자신을 등록한다. Run·RunOnce 키, 시작프로그램 폴더, 서비스 등록, 예약 작업이 대표적인 점검 지점이며, 취약점 점검 항목에도 「시작프로그램 목록 분석」이 있다.</p>
   </details>
@@ -645,7 +645,7 @@ webadm          S-1-5-21-3623811015-3361044348-30300820-1001</code></pre>
   <p class="q-body">윈도우 서버의 계정 관리 취약점에 대한 조치로 옳지 않은 것은?</p>
   <ol class="choices">
     <li>기본 관리자 계정인 Administrator의 이름을 추측하기 어려운 이름으로 바꾼다.</li>
-    <li>Guest 계정은 이름만 다른 것으로 바꾸고, 방문자가 쓸 수 있도록 사용 상태로 유지한다.</li>
+    <li>Guest 계정은 추측하기 어려운 이름으로 바꾸어 두면 활성 상태로 남겨도 계정 관리 기준을 충족한다.</li>
     <li>퇴직자 계정이나 시험용 계정처럼 쓰지 않는 계정을 삭제하고, Administrators 그룹에는 꼭 필요한 계정만 남긴다.</li>
     <li>로그온 실패가 일정 횟수에 이르면 계정이 잠기도록 계정 잠금 임계값을 5회 이하의 값으로 설정한다.</li>
   </ol>
@@ -653,7 +653,7 @@ webadm          S-1-5-21-3623811015-3361044348-30300820-1001</code></pre>
     <p><span class="ans-key">정답 ②</span> Guest 계정은 사용 안 함으로 설정한다.</p>
     <ul>
       <li>① 옳다. 계정 이름을 알면 패스워드만 맞히면 되므로, 누구나 아는 기본 이름을 바꾼다.</li>
-      <li>② 틀리다. Guest는 불특정 다수가 인증 없이 쓰는 계정이므로 비활성화한다. 외부인에게 접근을 줘야 하면 별도의 일반 계정을 만들어 권한을 제한한다.</li>
+      <li>② 틀리다. 이름 변경은 Administrator에 대한 조치이고, Guest의 양호 기준은 "사용 안 함"이다. Guest는 불특정 다수가 인증 없이 쓰는 계정이어서 이름을 바꿔도 RID 501로 식별되므로 비활성화한다. 외부인에게 접근을 줘야 하면 별도의 일반 계정을 만들어 권한을 제한한다.</li>
       <li>③ 옳다. 관리되지 않는 계정은 공격자가 쓰기 좋은 통로이며, 관리자 그룹은 최소 인원으로 유지한다.</li>
       <li>④ 옳다. 임계값 0은 "잠그지 않음"을 뜻하므로 취약이다. 1~5 범위의 값으로 설정한다.</li>
     </ul>

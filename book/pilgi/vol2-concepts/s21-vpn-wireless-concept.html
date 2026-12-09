@@ -598,7 +598,7 @@ MAC만으로는 "이 패킷이 변조되지 않았다"는 것만 확인할 뿐, 
 </figure>
 
 <ul>
-<li>송신자는 SA를 만들 때 카운터를 0으로 두고, 첫 패킷에 1을 싣는다. 32비트 카운터가 한 바퀴 돌기 전에 새 SA를 맺어야 한다(재사용 금지). 고속 링크에서는 32비트가 금방 한 바퀴 돌므로 64비트 확장 순서번호(ESN, Extended Sequence Number)도 정의되어 있다. 헤더에는 여전히 하위 32비트만 싣고, 상위 32비트는 양쪽이 각자 세어 ICV 계산에만 넣는다.</li>
+<li>송신자는 SA를 만들 때 카운터를 0으로 두고, 첫 패킷에 1을 싣는다. 32비트 카운터가 한 바퀴 돌기 전에 새 SA를 맺어야 한다(재사용 금지). 고속 링크에서는 32비트가 금방 한 바퀴 돌므로 64비트 확장 순서번호(Extended Sequence Number, ESN)도 정의되어 있다. 헤더에는 여전히 하위 32비트만 싣고, 상위 32비트는 양쪽이 각자 세어 ICV 계산에만 넣는다.</li>
 <li>수신 측의 재전송 검사는 선택이지만, 송신 측은 순서번호를 항상 채운다.</li>
 <li>윈도 갱신 전에 ICV를 검증하는 이유: 위조 패킷의 큰 번호로 윈도를 밀어 버리면 정상 패킷이 모두 "너무 오래됨"으로 버려지는 서비스 거부가 가능하기 때문이다.</li>
 </ul>
@@ -721,7 +721,7 @@ SA마다 키를 관리자가 손으로 넣는 수동 키 방식은 키를 바꾸
 <li><code>left</code>·<code>right</code>: 이쪽과 상대 게이트웨이의 공인 주소. 바깥(새) IP 헤더에 들어간다.</li>
 <li><code>leftsubnet</code>·<code>rightsubnet</code>: 터널로 보호할 내부 대역. IKEv2의 트래픽 선택자(TS)가 되고 SPD 항목으로 설치된다.</li>
 <li><code>authby=secret</code>: 사전 공유키(PSK)로 상호 인증한다. 키 값은 별도 파일 <code>ipsec.secrets</code>에 둔다.</li>
-<li><code>ike=aes256-sha256-modp2048!</code>: IKE SA의 암호(AES-256), 무결성·PRF(Pseudorandom Function, SHA-256), DH(Diffie-Hellman Key Exchange) 그룹(2048비트 MODP). 끝의 <code>!</code>는 이 조합만 허용한다는 뜻이다.</li>
+<li><code>ike=aes256-sha256-modp2048!</code>: IKE SA의 암호(AES-256), 무결성·PRF(Pseudorandom Function, SHA-256), DH(Diffie-Hellman Key Exchange) 그룹(2048비트 MODP[Modular Exponential]). 끝의 <code>!</code>는 이 조합만 허용한다는 뜻이다.</li>
 <li><code>esp=aes256gcm16-modp2048!</code>: Child SA(ESP)는 AES-256-GCM(16바이트 ICV)으로 암호화와 무결성을 함께 처리하고, 재협상 때 DH를 새로 해 PFS(Perfect Forward Secrecy, 전방향 안전성)를 얻는다.</li>
 <li><code>type=tunnel</code>: 터널 모드(<code>transport</code>면 전송 모드).</li>
 <li><code>auto=start</code>: 데몬이 시작되면 바로 협상을 시작한다.</li>
@@ -880,9 +880,9 @@ src 198.51.100.2 dst 203.0.113.1
 <tr><th>ServerHello</th><td>선택한 버전과 스위트, 서버 Random, 세션 ID</td><td>스위트를 "선택"하는 쪽은 서버</td></tr>
 <tr><th>Certificate</th><td>서버 인증서 체인(X.509)</td><td>클라이언트가 체인·유효기간·폐지·도메인명 검증</td></tr>
 <tr><th>ServerKeyExchange</th><td>(EC)DHE 공개값과 그에 대한 서버 서명</td><td>RSA 키 전송(Key Transport) 스위트에서는 보내지 않는다</td></tr>
-<tr><th>ClientKeyExchange</th><td>RSA: 서버 공개키로 암호화한 48바이트 pre-master secret / (EC)DHE: 클라이언트 공개값</td><td>항상 보낸다</td></tr>
+<tr><th>ClientKeyExchange</th><td>RSA: 서버 공개키로 암호화한 48바이트 사전 마스터 비밀(Pre-Master Secret) / (EC)DHE: 클라이언트 공개값</td><td>항상 보낸다</td></tr>
 <tr><th>CertificateVerify</th><td>클라이언트가 개인키(Private Key)로 서명한 핸드셰이크 해시</td><td>클라이언트 인증서를 보냈을 때만. 개인키 소유 증명(Proof of Possession)</td></tr>
-<tr><th>Finished</th><td>master secret과 지금까지 모든 핸드셰이크 메시지의 해시로 만든 검증값(12바이트)</td><td>새 키로 보호되는 첫 메시지. 다운그레이드·변조 탐지</td></tr>
+<tr><th>Finished</th><td>마스터 비밀(Master Secret)과 지금까지 모든 핸드셰이크 메시지의 해시로 만든 검증값(12바이트)</td><td>새 키로 보호되는 첫 메시지. 다운그레이드·변조 탐지</td></tr>
 </tbody>
 </table>
 
@@ -1005,7 +1005,7 @@ TLS 1.2까지는 수십 년간 덧붙인 선택지가 많아 RSA 키 전송, CBC
 <ul>
 <li><b>PSK 단독 모드(psk_ke)</b>: 재개용 PSK만으로 키를 유도하고 DH를 하지 않는다. 그 PSK가 노출되면 PSK로 맺은 세션이 풀린다. PSK와 (EC)DHE를 함께 쓰는 모드(psk_dhe_ke)는 새 DH 덕분에 PFS를 유지한다.</li>
 <li><b>0-RTT 데이터</b>: 첫 메시지에 실려 가므로 DH 결과가 나오기 전에 PSK에서 나온 키로만 암호화된다. 이 데이터에는 PFS가 없고, 연결 사이의 재전송을 막는 보장도 없다.</li>
-<li><b>세션 티켓 암호화 키</b>: 서버가 상태를 저장하지 않고 재개를 지원하려고, 재개 비밀을 자기 키로 암호화한 티켓을 클라이언트에 맡긴다. 이 키를 오래 바꾸지 않다가 노출되면 그 키로 만든 티켓의 재개 비밀이 모두 드러난다. TLS 1.2의 세션 티켓은 원래 세션의 master secret을 그대로 담으므로, 티켓 키가 노출되면 (EC)DHE로 맺은 원래 세션까지 풀린다.</li>
+<li><b>세션 티켓 암호화 키</b>: 서버가 상태를 저장하지 않고 재개를 지원하려고, 재개 비밀을 자기 키로 암호화한 티켓을 클라이언트에 맡긴다. 이 키를 오래 바꾸지 않다가 노출되면 그 키로 만든 티켓의 재개 비밀이 모두 드러난다. TLS 1.2의 세션 티켓은 원래 세션의 마스터 비밀을 그대로 담으므로, 티켓 키가 노출되면 (EC)DHE로 맺은 원래 세션까지 풀린다.</li>
 </ul>
 <p>그래서 "TLS 1.3 = 항상 PFS"는 "(EC)DHE를 거치는 전체 핸드셰이크와 psk_dhe_ke 재개에서는 PFS"로 고쳐 읽는다.</p>
 </div>
@@ -1090,7 +1090,7 @@ SSL-Session:
 <li><code>Certificate chain</code>: <code>s:</code>는 주체(subject), <code>i:</code>는 발행자(issuer)다. 0번의 발행자가 1번의 주체와 같아야 체인이 이어진다.</li>
 <li><code>Cipher is ECDHE-RSA-AES128-GCM-SHA256</code>: ECDHE 키 교환(PFS), RSA 인증서, AES-128-GCM. 서버가 고른 스위트다.</li>
 <li><code>Compression: NONE</code>: TLS 압축이 꺼져 있다(CRIME[Compression Ratio Info-leak Made Easy] 대응).</li>
-<li><code>Master-Key</code>: 이 세션의 48바이트 master secret. 클라이언트 쪽 값이라 보이는 것이며, 네트워크에는 실리지 않는다.</li>
+<li><code>Master-Key</code>: 이 세션의 48바이트 마스터 비밀. 클라이언트 쪽 값이라 보이는 것이며, 네트워크에는 실리지 않는다.</li>
 <li><code>Verify return code: 0 (ok)</code>: 인증서 검증 최종 성공. 자체 서명 인증서(Self-signed Certificate)면 18, 체인이 끊기면 20 같은 다른 코드가 나온다.</li>
 </ol>
 
@@ -1176,7 +1176,7 @@ AES128-SHA                  SSLv3   Kx=RSA   Au=RSA  Enc=AES(128)     Mac=SHA1</
 <text x="20" y="108" class="t-s">① 사용자가 주소창에 bank.example 입력 → 브라우저는 먼저 http://로 접속</text>
 <text x="20" y="128" class="t-s">② 중간자가 서버와는 HTTPS로 통신하고, 사용자에게는 https 링크를 http로 바꿔 평문으로 전달</text>
 <text x="20" y="148" class="t-s">③ 사용자가 입력한 아이디·비밀번호를 중간자가 평문으로 읽는다 (인증서 경고도 뜨지 않음)</text>
-<rect x="20" y="166" width="680" height="48" rx="6" class="bx-proc"/><text x="360" y="186" class="t-c t-s">대응: HSTS(Strict-Transport-Security 헤더) → 브라우저가 해당 도메인에 http 요청 자체를 하지 않는다</text><text x="360" y="204" class="t-c t-s">첫 방문도 보호하려면 HSTS 프리로드 목록에 등록</text>
+<rect x="20" y="166" width="680" height="48" rx="6" class="bx-proc"/><text x="360" y="186" class="t-c t-s">대응: HSTS(Strict-Transport-Security 헤더) → 브라우저가 해당 도메인에 http 요청 자체를 하지 않는다</text><text x="360" y="204" class="t-c t-s">첫 방문도 보호하려면 HSTS 사전 등록 목록에 등록</text>
 </svg>
 <figcaption><b>그림 21-32</b> SSL 스트리핑. 암호를 깨는 것이 아니라 HTTPS로 넘어가는 순간을 가로챈다.</figcaption>
 </figure>
@@ -1195,7 +1195,7 @@ AES128-SHA                  SSLv3   Kx=RSA   Au=RSA  Enc=AES(128)     Mac=SHA1</
 <tr><th>DROWN</th><td>2016</td><td>SSL 2.0</td><td>같은 RSA 키를 쓰는 SSLv2 서버를 이용해 TLS 세션 해독</td><td>SSLv2 완전 비활성화, 키 공유 금지</td></tr>
 <tr><th>Lucky 13</th><td>2013</td><td>TLS CBC(MAC-then-Encrypt)</td><td>MAC 검증 시간 차이로 평문 추측</td><td>상수 시간 구현(Constant-time Implementation), AEAD</td></tr>
 <tr><th>Sweet32</th><td>2016</td><td>64비트 블록 암호(DES[Data Encryption Standard]를 세 번 적용하는 3DES[Triple DES] 등)</td><td>긴 세션에서 블록 충돌(생일 공격[Birthday Attack])</td><td>3DES 제거, AES</td></tr>
-<tr><th>SSL 스트리핑</th><td>2009</td><td>HTTP→HTTPS 전환 과정</td><td>중간자가 https 링크를 http로 바꿈</td><td>HSTS, 프리로드</td></tr>
+<tr><th>SSL 스트리핑</th><td>2009</td><td>HTTP→HTTPS 전환 과정</td><td>중간자가 https 링크를 http로 바꿈</td><td>HSTS, HSTS 사전 등록 목록(HSTS Preload List)</td></tr>
 </tbody>
 </table>
 </div>
@@ -1392,7 +1392,7 @@ AES128-SHA                  SSLv3   Kx=RSA   Au=RSA  Enc=AES(128)     Mac=SHA1</
 <table>
 <thead><tr><th>WEP의 결함</th><th>원인</th><th>결과</th><th>후속 기술의 해결</th></tr></thead>
 <tbody>
-<tr><th>IV가 짧다</th><td>24비트 = 약 1,677만 개뿐, 평문 전송. 생일 역설(Birthday Paradox)로 약 5천 프레임이면 충돌 확률이 절반에 이른다</td><td>같은 IV → 같은 키스트림 재사용</td><td>TKIP(Temporal Key Integrity Protocol) 48비트 TSC, CCMP(Counter Mode with CBC-MAC Protocol) 48비트 PN</td></tr>
+<tr><th>IV가 짧다</th><td>24비트 = 약 1,677만 개뿐, 평문 전송. 생일 역설(Birthday Paradox)로 약 5천 프레임이면 충돌 확률이 절반에 이른다</td><td>같은 IV → 같은 키스트림 재사용</td><td>TKIP(Temporal Key Integrity Protocol) 48비트 TSC(TKIP Sequence Counter), CCMP(Counter Mode with CBC-MAC Protocol) 48비트 PN</td></tr>
 <tr><th>약한 IV</th><td>RC4 키 스케줄(Key Schedule) 단계의 통계적 편향 + IV가 키 앞에 그대로 붙음</td><td>특정 IV 프레임을 모으면 키 바이트를 통계적으로 복구(FMS[발견자 Fluhrer·Mantin·Shamir의 머리글자] 계열 공격)</td><td>TKIP 패킷별 키 혼합, CCMP는 AES로 교체</td></tr>
 <tr><th>무결성이 약하다</th><td>ICV가 키를 쓰는 MAC이 아니라 키 없는 CRC-32(선형)</td><td>암호문 비트를 뒤집고 ICV도 맞춰 고칠 수 있다(비트 플리핑)</td><td>Michael MIC(Message Integrity Code), CCMP의 CBC-MAC</td></tr>
 <tr><th>재전송 방지 없음</th><td>순서 카운터가 없다</td><td>캡처한 프레임을 그대로 다시 보내도 수락</td><td>TSC·PN 순서 검사</td></tr>
@@ -1446,7 +1446,7 @@ WEP이 무너졌을 때 IEEE 802.11i 표준은 아직 완성 전이었고, 이�
 <text x="360" y="222" class="t-c t-s">RC4는 그대로 · 패킷마다 다른 키 · 48비트 카운터로 IV 재사용·재전송 방지 · CRC 대신 MIC</text>
 <text x="360" y="240" class="t-c t-s">MIC 검증 실패가 60초 안에 두 번이면 60초 동안 통신을 끊는 대응책(countermeasure)을 둔다</text>
 </svg>
-<figcaption><b>그림 21-39</b> TKIP(단순화). 두 단계 키 혼합으로 패킷마다 RC4 키를 바꿔 WEP의 IV 재사용과 약한 IV 문제를 피한다. 그림 속 약어: TA(Transmitter Address) = 송신자 MAC 주소, TSC(TKIP Sequence Counter) = 패킷마다 1씩 느는 48비트 카운터, TTAK = 1단계 키 혼합의 출력(TK·TA·TSC 상위 32비트로 만든 중간 키, TSC 상위 비트가 바뀔 때만 다시 계산), MSDU(MAC Service Data Unit) = 상위 계층에서 내려온 데이터 단위.</figcaption>
+<figcaption><b>그림 21-39</b> TKIP(단순화). 두 단계 키 혼합으로 패킷마다 RC4 키를 바꿔 WEP의 IV 재사용과 약한 IV 문제를 피한다. 그림 속 약어: TA(Transmitter Address) = 송신자 MAC 주소, TSC(TKIP Sequence Counter) = 패킷마다 1씩 느는 48비트 카운터, TTAK(TKIP-mixed Transmit Address and Key) = 1단계 키 혼합의 출력(TK·TA·TSC 상위 32비트로 만든 중간 키, TSC 상위 비트가 바뀔 때만 다시 계산), MSDU(MAC Service Data Unit) = 상위 계층에서 내려온 데이터 단위.</figcaption>
 </figure>
 
 <h3>WPA2와 CCMP</h3>
@@ -1479,7 +1479,7 @@ TKIP는 기존 하드웨어를 살리기 위한 타협이었다. 2004년 완성�
 <thead><tr><th>항목</th><th>WEP</th><th>WPA</th><th>WPA2</th><th>WPA3</th></tr></thead>
 <tbody>
 <tr><th>기반</th><td>802.11 원 표준(1997, 1999년 개정판)</td><td>802.11i 초안(2003)</td><td>802.11i(2004)</td><td>Wi-Fi Alliance(2018)</td></tr>
-<tr><th>데이터 보호</th><td>RC4</td><td>TKIP(RC4)</td><td>CCMP(AES-CCM)</td><td>CCMP / 192비트 모드는 GCMP-256</td></tr>
+<tr><th>데이터 보호</th><td>RC4</td><td>TKIP(RC4)</td><td>CCMP(AES-CCM)</td><td>CCMP / 192비트 모드는 GCMP(Galois/Counter Mode Protocol)-256</td></tr>
 <tr><th>무결성</th><td>CRC-32</td><td>Michael MIC(64비트)</td><td>CBC-MAC</td><td>CCM·GCM의 인증 태그(Authentication Tag)</td></tr>
 <tr><th>IV·카운터</th><td>IV 24비트</td><td>TSC 48비트</td><td>PN 48비트</td><td>PN 48비트</td></tr>
 <tr><th>개인용 인증</th><td>공유 WEP 키</td><td>PSK</td><td>PSK</td><td><strong>SAE(Simultaneous Authentication of Equals)</strong></td></tr>
@@ -1735,7 +1735,7 @@ PSK는 모든 사용자가 같은 비밀번호를 나눠 쓴다. 퇴사자가 �
 <thead><tr><th>공격</th><th>내용</th><th>대응</th></tr></thead>
 <tbody>
 <tr><th>워드라이빙</th><td>차량·도보로 이동하며 무선 AP와 보안 설정을 수집</td><td>WPA2/WPA3, 출력 조정</td></tr>
-<tr><th>무선 스니핑</th><td>모니터 모드로 범위 안의 프레임을 수집</td><td>강한 암호화(CCMP), 상위 계층 TLS</td></tr>
+<tr><th>무선 스니핑</th><td>모니터 모드(Monitor Mode)로 범위 안의 프레임을 수집</td><td>강한 암호화(CCMP), 상위 계층 TLS</td></tr>
 <tr><th>악성 AP(rogue AP)</th><td>내부망에 허가 없이 연결된 AP. 방화벽을 우회하는 뒷문</td><td>WIPS·유선 스캔으로 탐지, 스위치 포트 802.1X</td></tr>
 <tr><th>이블 트윈</th><td>정상과 같은 SSID의 가짜 AP로 유인해 중간자 공격·자격 증명 수집</td><td>EAP 서버 인증서 검증, WIPS, 사용자 교육</td></tr>
 <tr><th>인증 해제·연결 해제 플러딩</th><td>위조한 관리 프레임으로 연결을 끊음(DoS[Denial of Service], 핸드셰이크 수집)</td><td>PMF(802.11w)</td></tr>
@@ -2319,7 +2319,7 @@ PC에서는 메일 첨부 하나를 실행하면 그 프로그램이 사용자�
 <ul>
 <li>하위 프로토콜: Handshake(22), ChangeCipherSpec(20), Alert(21), Application Data(23) / 레코드: 단편화(2<sup>14</sup>) → 압축 → MAC → 암호화 → 헤더(5바이트).</li>
 <li><strong>TLS 1.2</strong>: ClientHello → ServerHello → Certificate → ServerKeyExchange → CertificateRequest → ServerHelloDone → (Certificate) → ClientKeyExchange → (CertificateVerify) → CCS·Finished ×2. 2-RTT.</li>
-<li>pre-master → PRF(+두 Random) → master secret 48바이트 → 키 블록.</li>
+<li>사전 마스터 비밀 → PRF(+두 Random) → 마스터 비밀 48바이트 → 키 블록.</li>
 <li><strong>TLS 1.3</strong>: 1-RTT(0-RTT 선택), 키 교환은 (EC)DHE·PSK만(인증서 기반 전체 핸드셰이크는 항상 PFS, PSK 단독 재개·0-RTT 데이터는 예외), AEAD만, HKDF, ServerHello 뒤 전부 암호화, 압축·재협상 삭제.</li>
 <li>스위트 = 키 교환_인증_WITH_암호_해시. RSA 키 전송은 PFS 없음.</li>
 <li>Heartbleed(OpenSSL 구현, 메모리 유출) · POODLE(SSL 3.0 CBC 패딩) · BEAST(TLS 1.0 CBC IV) · CRIME(압축) · FREAK/Logjam(수출용 RSA/DH) · DROWN(SSLv2) · SSL 스트리핑(HSTS로 대응).</li>

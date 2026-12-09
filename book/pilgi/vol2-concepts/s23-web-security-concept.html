@@ -181,7 +181,7 @@ HTTP(HyperText Transfer Protocol)는 문서를 가져오기 위해 만든 단순
 <figcaption><b>그림 23-4</b> 같은 검색을 GET과 POST로 보낸 경우. GET은 파라미터가 요청 줄에 있어 로그로 공격 문자열을 볼 수 있고, POST는 본문을 따로 기록하지 않는 한 로그만으로는 내용을 알 수 없다.</figcaption>
 </figure>
 
-<p>비밀번호·세션 ID 같은 민감 정보를 GET 쿼리스트링에 넣으면 접근 로그, 프록시 로그, 브라우저 방문 기록, 다른 사이트로 넘어갈 때의 Referer 헤더에 남는다. 그래서 민감 정보는 POST 본문으로 보내고 HTTPS(HTTP over TLS)로 암호화(Encryption)한다. POST라고 해서 내용이 숨겨지는 것은 아니다. 평문(Plaintext) HTTP라면 POST 본문도 도청(Eavesdropping)으로 그대로 보인다.</p>
+<p>비밀번호·세션 ID 같은 민감 정보를 GET 쿼리스트링에 넣으면 접근 로그, 프록시(Proxy) 로그, 브라우저 방문 기록, 다른 사이트로 넘어갈 때의 Referer 헤더에 남는다. 그래서 민감 정보는 POST 본문으로 보내고 HTTPS(HTTP over TLS[Transport Layer Security])로 암호화(Encryption)한다. POST라고 해서 내용이 숨겨지는 것은 아니다. 평문(Plaintext) HTTP라면 POST 본문도 도청(Eavesdropping)으로 그대로 보인다.</p>
 
 <h3>메서드와 위험 메서드</h3>
 
@@ -280,7 +280,7 @@ HTTP(HyperText Transfer Protocol)는 문서를 가져오기 위해 만든 단순
 <tr><th>User-Agent</th><td>요청</td><td>클라이언트 프로그램 정보</td><td>위조 가능. 자동화 도구의 기본 값이 로그에 남는 경우가 많다</td></tr>
 <tr><th>Referer</th><td>요청</td><td>이 요청을 일으킨 이전 페이지 주소</td><td>CSRF 보조 검증에 쓰지만 생략·위조될 수 있다. URL의 민감 정보가 외부로 샌다</td></tr>
 <tr><th>Cookie / Set-Cookie</th><td>요청 / 응답</td><td>쿠키 전송 / 발급</td><td>세션 ID 탈취 대상. Secure·HttpOnly·SameSite(SECTION 13)</td></tr>
-<tr><th>Authorization</th><td>요청</td><td>인증 정보(Basic, Bearer 토큰[소지자 토큰: 가진 쪽을 인증된 것으로 보는 토큰])</td><td>Basic은 Base64 인코딩일 뿐 암호화가 아니다</td></tr>
+<tr><th>Authorization</th><td>요청</td><td>인증 정보(Basic, Bearer 토큰[Bearer Token, 소지자 토큰: 가진 쪽을 인증된 것으로 보는 토큰])</td><td>Basic은 Base64 인코딩일 뿐 암호화가 아니다</td></tr>
 <tr><th>Content-Type</th><td>양쪽</td><td>본문의 MIME(Multipurpose Internet Mail Extensions) 형식</td><td>업로드 검증에 이 값만 믿으면 위조로 우회된다</td></tr>
 <tr><th>Location</th><td>응답</td><td>이동할 주소(3xx)</td><td>열린 리다이렉트, CRLF 인젝션 지점</td></tr>
 <tr><th>Server / X-Powered-By</th><td>응답</td><td>서버·언어 제품과 버전</td><td>정보 노출. 제거하거나 최소화한다</td></tr>
@@ -390,7 +390,7 @@ HTTP(HyperText Transfer Protocol)는 문서를 가져오기 위해 만든 단순
 </table>
 </div>
 
-<p>2017판에만 독립 범주로 있던 XXE(XML External Entity)는 XML 파서가 문서 안의 외부 개체 선언(<code>&lt;!ENTITY x SYSTEM "file:///etc/passwd"&gt;</code>)을 처리해 서버 파일을 읽어 들이거나 내부망에 요청을 보내게 되는 취약점이다. 대책은 XML 파서에서 DTD·외부 개체 처리를 끄는 것이며, 2021판에서는 "보안 구성 오류"로 분류한다.</p>
+<p>2017판에만 독립 범주로 있던 XXE(XML External Entity)는 XML 파서가 문서 안의 외부 개체 선언(<code>&lt;!ENTITY x SYSTEM "file:///etc/passwd"&gt;</code>)을 처리해 서버 파일을 읽어 들이거나 내부망에 요청을 보내게 되는 취약점이다. 대책은 XML 파서에서 DTD(Document Type Definition)·외부 개체 처리를 끄는 것이며, 2021판에서는 "보안 구성 오류"로 분류한다.</p>
 
 <h3>표에 이름만 나오는 취약점</h3>
 
@@ -402,8 +402,8 @@ HTTP(HyperText Transfer Protocol)는 문서를 가져오기 위해 만든 단순
 <tbody>
 <tr><td>열린 리다이렉트</td><td>이동할 주소를 요청 파라미터에서 받아 검증 없이 <code>Location</code> 헤더나 스크립트의 이동 주소로 쓰는 취약점. 믿을 만한 도메인의 링크로 시작하므로 피싱(Phishing) 사이트로 보내는 데 악용된다</td><td>이동 대상을 허용 목록(내부 경로, 등록된 도메인)으로 제한하거나, 주소 대신 식별 번호를 받아 서버가 주소를 정한다</td></tr>
 <tr><td>HTTP 응답 분할</td><td>응답 헤더 값에 들어가는 입력에 CR LF를 넣어 헤더를 추가하거나 응답을 둘로 나눈 것처럼 꾸미는 취약점. 쿠키 설정, 캐시 오염, XSS로 이어진다</td><td>헤더에 쓰는 입력에서 CR·LF를 제거하거나 거부한다</td></tr>
-<tr><td>LDAP 인젝션(LDAP Injection) · XPath 인젝션(XPath Injection)</td><td>입력이 LDAP 검색 필터나 XPath 질의의 문법(<code>*</code>, <code>(</code>, <code>)</code>, <code>'</code>, <code>or</code>)으로 해석되어 조건이 바뀌는 인젝션. SQL 인젝션과 구조가 같다</td><td>질의 문법의 특수 문자를 이스케이프하거나 매개변수화된 질의를 쓴다</td></tr>
-<tr><td>안전하지 않은 역직렬화</td><td>신뢰할 수 없는 직렬화 데이터를 객체로 복원하는 과정에서, 공격자가 고른 클래스의 코드가 실행되거나 객체 상태가 조작되는 취약점</td><td>신뢰할 수 없는 입력은 역직렬화하지 않고 JSON 같은 데이터 전용 형식을 쓴다. 써야 하면 서명으로 무결성을 검증하고 복원할 클래스를 허용 목록으로 제한한다</td></tr>
+<tr><td>LDAP 인젝션(LDAP Injection) · XPath(XML Path Language) 인젝션(XPath Injection)</td><td>입력이 LDAP 검색 필터나 XPath 질의의 문법(<code>*</code>, <code>(</code>, <code>)</code>, <code>'</code>, <code>or</code>)으로 해석되어 조건이 바뀌는 인젝션. SQL 인젝션과 구조가 같다</td><td>질의 문법의 특수 문자를 이스케이프하거나 매개변수화된 질의를 쓴다</td></tr>
+<tr><td>안전하지 않은 역직렬화</td><td>신뢰할 수 없는 직렬화 데이터를 객체로 복원하는 과정에서, 공격자가 고른 클래스의 코드가 실행되거나 객체 상태가 조작되는 취약점</td><td>신뢰할 수 없는 입력은 역직렬화하지 않고 JSON 같은 데이터 전용 형식을 쓴다. 써야 하면 서명으로 무결성(Integrity)을 검증하고 복원할 클래스를 허용 목록으로 제한한다</td></tr>
 </tbody>
 </table>
 </div>
@@ -722,7 +722,7 @@ ps2.setString(1, "%" + q + "%");</code></pre>
 <h2 id="s5">5. XSS(크로스 사이트 스크립팅)</h2>
 
 <div class="motive"><strong>왜 생겼나 — 무엇이 해결했나 — 무엇이 남았나</strong>
-게시판·검색·댓글처럼 사용자 입력을 다시 화면에 보여 주는 기능이 늘면서, 입력을 HTML에 그대로 끼워 넣는 코드가 흔해졌다. 브라우저는 서버가 보낸 HTML 안의 <code>&lt;script&gt;</code>를 "그 사이트가 보낸 코드"로 믿고 그 사이트의 권한(쿠키, DOM, 같은 출처 요청)으로 실행한다. 그래서 공격자의 스크립트가 <strong>피해자의 브라우저에서, 신뢰받는 사이트의 이름으로</strong> 실행된다. 이것이 XSS(Cross-Site Scripting)다. 처음 대책은 <code>&lt;script&gt;</code> 문자열을 지우는 블랙리스트(Blacklist) 필터였으나 이벤트 핸들러(<code>onerror</code>), 대소문자, 인코딩으로 쉽게 우회되었다. 지금의 근본 대책은 <strong>출력하는 위치(문맥)에 맞는 인코딩</strong>이고, 그래도 놓친 곳을 대비해 브라우저가 스크립트 출처를 제한하는 <strong>CSP</strong>와 쿠키 탈취를 막는 <strong>HttpOnly</strong>를 겹쳐 쓴다. 스크립트가 실행되면 쿠키 말고도 화면 조작, 키 입력 가로채기, 피해자 이름으로 요청 보내기가 모두 가능하므로 HttpOnly만으로는 남는 위험이 크다.
+게시판·검색·댓글처럼 사용자 입력을 다시 화면에 보여 주는 기능이 늘면서, 입력을 HTML에 그대로 끼워 넣는 코드가 흔해졌다. 브라우저는 서버가 보낸 HTML 안의 <code>&lt;script&gt;</code>를 "그 사이트가 보낸 코드"로 믿고 그 사이트의 권한(쿠키, DOM, 같은 출처 요청)으로 실행한다. 그래서 공격자의 스크립트가 <strong>피해자의 브라우저에서, 신뢰받는 사이트의 이름으로</strong> 실행된다. 이것이 XSS(Cross-Site Scripting)다. 처음 대책은 <code>&lt;script&gt;</code> 문자열을 지우는 블랙리스트(Blacklist) 필터였으나 이벤트 핸들러(Event Handler, <code>onerror</code>), 대소문자, 인코딩으로 쉽게 우회되었다. 지금의 근본 대책은 <strong>출력하는 위치(문맥)에 맞는 인코딩</strong>이고, 그래도 놓친 곳을 대비해 브라우저가 스크립트 출처를 제한하는 <strong>CSP</strong>와 쿠키 탈취를 막는 <strong>HttpOnly</strong>를 겹쳐 쓴다. 스크립트가 실행되면 쿠키 말고도 화면 조작, 키 입력 가로채기, 피해자 이름으로 요청 보내기가 모두 가능하므로 HttpOnly만으로는 남는 위험이 크다.
 </div>
 
 <h3>저장형(Stored) XSS</h3>
@@ -1204,7 +1204,7 @@ sendFile(response, new File(STORE_DIR, info.savedName()));</code></pre>
 <tbody>
 <tr><td><code>../</code>, <code>..\</code></td><td>상위 디렉터리(유닉스 / 윈도우 구분자)</td><td>기본형</td></tr>
 <tr><td><code>%2e%2e%2f</code>, <code>..%2f</code></td><td>URL 인코딩한 <code>../</code></td><td>문자열 필터 우회</td></tr>
-<tr><td><code>%252e%252e%252f</code></td><td>이중 인코딩(<code>%25</code> = <code>%</code>)</td><td>한 번만 디코딩하고 검사하는 필터 우회</td></tr>
+<tr><td><code>%252e%252e%252f</code></td><td>이중 인코딩(Double Encoding, <code>%25</code> = <code>%</code>)</td><td>한 번만 디코딩하고 검사하는 필터 우회</td></tr>
 <tr><td><code>....//</code></td><td><code>../</code>를 한 번 지우면 <code>../</code>가 남는다</td><td>"한 번만 제거" 필터 우회</td></tr>
 <tr><td><code>/etc/passwd</code>, <code>C:\Windows\win.ini</code></td><td>대표 확인 대상 파일</td><td>로그에서 이 이름이 보이면 경로 조작 시도</td></tr>
 </tbody>
@@ -1253,7 +1253,7 @@ sendFile(response, new File(STORE_DIR, info.savedName()));</code></pre>
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
-<li>업로드 대책으로 "확장자 블랙리스트"나 "Content-Type 검사"를 고르면 틀린다. 허용 목록(화이트리스트, Whitelist)과 실행 권한 제거, 웹 루트 밖 저장이 정답 쪽이다.</li>
+<li>업로드 대책으로 "확장자 블랙리스트"나 "Content-Type 검사"를 고르면 틀린다. 허용 목록인 화이트리스트(Whitelist)와 실행 권한 제거, 웹 루트 밖 저장이 정답 쪽이다.</li>
 <li>경로 조작의 대표 문자열은 <code>../</code>이고 URL 인코딩은 <code>%2e%2e%2f</code>다. <code>%2e</code> = <code>.</code>, <code>%2f</code> = <code>/</code>, <code>%5c</code> = <code>\</code>.</li>
 <li>디렉터리 리스팅을 막는 Apache 설정은 <code>Options -Indexes</code>(또는 Options에서 Indexes를 빼기)다. <code>FollowSymLinks</code>는 심볼릭 링크 추적에 관한 옵션이다. 다만 Options는 부호(+/-) 없는 값이 오면 옵션 목록 전체를 대체하므로, <code>Options FollowSymLinks</code>라고만 써도 Indexes가 꺼진다. <code>+FollowSymLinks</code>는 더하기만 하므로 상속된 Indexes가 남는다.</li>
 <li>LFI·RFI는 파일을 "포함해 실행", 경로 조작은 파일을 "읽기"다.</li>
@@ -1298,7 +1298,7 @@ system("ping -c 3 " . escapeshellarg($ip));                                     
 
 <ul>
 <li>3행: 입력이 셸 명령 문자열에 그대로 섞인다.</li>
-<li>7행: IP 주소 형식이 아니면 거부한다. <code>;</code>, 공백, <code>|</code>가 든 값은 IP 형식이 될 수 없으므로 이 검사만으로도 대부분 막힌다.</li>
+<li>7행: IP 주소(Internet Protocol Address) 형식이 아니면 거부한다. <code>;</code>, 공백, <code>|</code>가 든 값은 IP 형식이 될 수 없으므로 이 검사만으로도 대부분 막힌다.</li>
 <li>8행: <code>escapeshellarg</code>는 값을 작은따옴표로 감싸 셸이 한 개의 인자로만 보게 한다. 검증과 이스케이프를 겹쳐 쓴다.</li>
 <li>더 좋은 방법은 외부 명령을 부르지 않는 것이다. 같은 기능을 언어의 라이브러리로 구현하거나, 셸 없이 프로그램과 인자를 배열로 넘기는 API(Java <code>ProcessBuilder("ping","-c","3",ip)</code>)를 쓴다.</li>
 </ul>
@@ -1559,7 +1559,7 @@ referrer-policy: strict-origin-when-cross-origin</code></pre>
 <p><strong>CORS(Cross-Origin Resource Sharing, 교차 출처 자원 공유)는 서버가 응답 헤더로 "이 출처의 스크립트는 내 응답을 읽어도 된다"고 밝히면, 브라우저가 동일 출처 정책(SOP, Same-Origin Policy)의 읽기 제한을 그 출처에 한해 풀어 주는 메커니즘이다.</strong> 출처(Origin)는 스킴·호스트·포트 세 가지의 조합이고, 셋 중 하나라도 다르면 다른 출처다(SECTION 13). 보안 헤더 가운데 앞의 것들은 브라우저의 동작을 <em>조이는</em> 헤더인데, CORS 헤더는 반대로 SOP를 <em>푸는</em> 헤더다. 그래서 잘못 쓰면 방어가 아니라 구멍이 된다.</p>
 
 <div class="motive"><strong>왜 등장했나</strong>
-SOP는 다른 출처의 응답을 스크립트가 읽지 못하게 막는다. 그런데 프런트엔드(<code>app.example</code>)와 API 서버(<code>api.example</code>)를 나누는 구성이 흔해지면서, 정당하게 다른 출처의 응답을 읽어야 하는 경우가 생겼다. 예전에는 <code>&lt;script&gt;</code> 태그가 출처 제한을 받지 않는 점을 이용해 응답을 스크립트로 받아 실행하는 우회(JSONP, JSON with Padding: JSON 데이터를 함수 호출로 감싸 스크립트로 보내는 방식)를 썼지만, 이는 상대 서버가 보낸 코드를 내 페이지에서 그대로 실행하는 것이라 위험했다. CORS는 "읽기를 허용할지"를 <strong>응답하는 서버가 명시적으로 선택</strong>하게 만든 표준 방식이다. 남은 문제는 설정 실수다. 허용 출처를 느슨하게 비교하면 아무 사이트나 로그인한 사용자의 데이터를 읽어 간다.
+SOP는 다른 출처의 응답을 스크립트가 읽지 못하게 막는다. 그런데 프런트엔드(<code>app.example</code>)와 API 서버(<code>api.example</code>)를 나누는 구성이 흔해지면서, 정당하게 다른 출처의 응답을 읽어야 하는 경우가 생겼다. 예전에는 <code>&lt;script&gt;</code> 태그가 출처 제한을 받지 않는 점을 이용해 응답을 스크립트로 받아 실행하는 우회인 JSONP(JSON with Padding, JSON 데이터를 함수 호출로 감싸 스크립트로 보내는 방식)를 썼지만, 이는 상대 서버가 보낸 코드를 내 페이지에서 그대로 실행하는 것이라 위험했다. CORS는 "읽기를 허용할지"를 <strong>응답하는 서버가 명시적으로 선택</strong>하게 만든 표준 방식이다. 남은 문제는 설정 실수다. 허용 출처를 느슨하게 비교하면 아무 사이트나 로그인한 사용자의 데이터를 읽어 간다.
 </div>
 
 <figure class="fig">

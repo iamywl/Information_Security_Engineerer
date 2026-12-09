@@ -581,7 +581,7 @@ auth  required  pam_shells.so      ← /etc/shells에 등록된 셸을 가진 �
 <text x="240" y="218" class="t-c t-s">192.168.1.10에서 1MB 파일을 바이너리로 올렸고(i)</text>
 <text x="240" y="240" class="t-c t-s">2초 걸려 정상 완료(c)했다</text>
 </svg>
-<figcaption><b>그림 22-12</b> 표준 xferlog 형식(wu-ftpd 호환)의 14개 필드. 오른쪽 범례는 번호 순서다. ⑩ 사용자 이름은 익명이면 패스워드 자리에 입력한 문자열이 남고, ⑫ 인증 방식은 0(없음)·1(RFC 931 ident)이다. 방향 ⑧과 완료 여부 ⑭가 같은 글자 i를 다른 뜻(올리기 / 미완료)으로 쓴다.</figcaption>
+<figcaption><b>그림 22-12</b> 표준 xferlog 형식(wu-ftpd 호환)의 14개 필드. 오른쪽 범례는 번호 순서다. ⑩ 사용자 이름은 익명이면 패스워드 자리에 입력한 문자열이 남고, ⑫ 인증 방식은 0(없음)·1(RFC 931 ident[Identification Protocol])이다. 방향 ⑧과 완료 여부 ⑭가 같은 글자 i를 다른 뜻(올리기 / 미완료)으로 쓴다.</figcaption>
 </figure>
 
 <pre><code># 익명 사용자가 /pub의 큰 파일을 반복해서 받아 간 흔적
@@ -680,7 +680,7 @@ Tue Mar  4 11:05:41 2025 4 198.51.100.66 2097152 /incoming/tool.exe b _ i a gues
 <table>
 <thead><tr><th>명령</th><th>뜻</th><th>보안 관점</th></tr></thead>
 <tbody>
-<tr><td><code>HELO</code> / <code>EHLO</code></td><td>자기 호스트 이름을 알리며 세션 시작. EHLO는 확장 기능(ESMTP) 목록을 받는다</td><td>이름은 자칭이라 위조 가능</td></tr>
+<tr><td><code>HELO</code> / <code>EHLO</code></td><td>자기 호스트 이름을 알리며 세션 시작. EHLO는 확장 기능(ESMTP, Extended SMTP) 목록을 받는다</td><td>이름은 자칭이라 위조 가능</td></tr>
 <tr><td><code>MAIL FROM</code></td><td>봉투 발신자(반송 주소, Return-Path가 된다)</td><td><strong>SPF</strong>가 검사하는 도메인</td></tr>
 <tr><td><code>RCPT TO</code></td><td>봉투 수신자. 여러 번 보낼 수 있다</td><td>수신 도메인이 자사가 아니면 릴레이 여부 판정</td></tr>
 <tr><td><code>DATA</code></td><td>헤더와 본문 전송. 한 줄에 마침표(.)만 오면 끝</td><td>From: 헤더는 <strong>DMARC</strong>가 기준으로 삼는 도메인</td></tr>
@@ -873,7 +873,7 @@ mx                             ← example.com의 MX 레코드가 가리키는 �
 <li>레코드 평가에 필요한 DNS 조회(include, a, mx 등)는 <strong>10회</strong>로 제한된다. 넘으면 permerror다.</li>
 <li><code>+all</code>은 "전 세계 모든 IP가 우리 도메인으로 보내도 된다"는 뜻이라 SPF를 두지 않은 것보다 나쁘다.</li>
 <li>예전에 따로 있던 SPF 전용 레코드 타입(99)은 폐지되었고, 현재 표준(RFC 7208)은 TXT 레코드만 쓴다.</li>
-<li>검사하는 신원은 둘이다. 기본은 봉투 MAIL FROM의 도메인이고, 반송 메일처럼 MAIL FROM이 비어 있으면(<code>&lt;&gt;</code>) HELO/EHLO에 적힌 호스트 이름으로 검사한다. MAIL FROM과 별도로 HELO 신원도 검사하도록 표준이 권장한다.</li>
+<li>검사하는 신원은 둘이다. 기본은 봉투 MAIL FROM의 도메인이고, 반송 메일(Non-Delivery Report, NDR)처럼 MAIL FROM이 비어 있으면(<code>&lt;&gt;</code>) HELO/EHLO에 적힌 호스트 이름으로 검사한다. MAIL FROM과 별도로 HELO 신원도 검사하도록 표준이 권장한다.</li>
 </ul>
 
 <h3>DKIM(DomainKeys Identified Mail)</h3>
@@ -1286,7 +1286,7 @@ SPF·DKIM·DMARC는 "도메인 단위"로 위조를 막을 뿐, 메일 내용을
 <figcaption><b>그림 22-25</b> DNS 이름 공간. 도메인(이름의 가지)과 영역(한 관리 주체가 책임지는 범위)은 같지 않다. 영역은 위임 지점에서 잘린다.</figcaption>
 </figure>
 
-<p>루트 바로 아래 단계인 com·org·kr 같은 이름을 <strong>최상위 도메인</strong>(TLD, Top-Level Domain)이라 하고, 그 영역을 맡는 서버가 TLD 서버다. 루트까지 빠짐없이 적어 나무에서의 위치가 하나로 정해지는 이름을 <strong>완전한 도메인 이름</strong>(FQDN, Fully Qualified Domain Name)이라 한다. <code>www.example.com.</code>처럼 맨 끝의 점이 루트를 뜻하며, 영역 파일에서 이 점을 빠뜨리면 영역 이름이 뒤에 덧붙어 <code>www.example.com.example.com.</code>이 되는 실수가 흔하다.</p>
+<p>루트 바로 아래 단계인 com·org·kr 같은 이름을 <strong>최상위 도메인</strong>(Top-Level Domain, TLD)이라 하고, 그 영역을 맡는 서버가 TLD 서버다. 루트까지 빠짐없이 적어 나무에서의 위치가 하나로 정해지는 이름을 <strong>완전한 도메인 이름</strong>(Fully Qualified Domain Name, FQDN)이라 한다. <code>www.example.com.</code>처럼 맨 끝의 점이 루트를 뜻하며, 영역 파일에서 이 점을 빠뜨리면 영역 이름이 뒤에 덧붙어 <code>www.example.com.example.com.</code>이 되는 실수가 흔하다.</p>
 
 <h3>재귀 질의와 반복 질의</h3>
 
@@ -1380,7 +1380,7 @@ ftp     IN  CNAME www.example.com.      ; 별칭 → 정식 이름
 <text x="360" y="276" class="t-c t-s">1차에서 레코드를 고치고 serial을 올리지 않으면 2차는 바뀐 것을 모른다(실무 단골 실수).</text>
 <text x="360" y="294" class="t-c t-s">1차는 NOTIFY 메시지로 2차에게 변경을 즉시 알릴 수도 있다.</text>
 </svg>
-<figcaption><b>그림 22-27</b> SOA 레코드의 일곱 값. 첫째 값 MNAME은 영역의 주(1차) 네임서버, 둘째 값 RNAME은 관리자 메일 주소다. RNAME에는 @를 쓸 수 없어 첫 점이 @를 뜻한다(admin.example.com. = admin@example.com).</figcaption>
+<figcaption><b>그림 22-27</b> SOA(Start of Authority) 레코드의 일곱 값. 첫째 값 MNAME은 영역의 주(1차) 네임서버, 둘째 값 RNAME은 관리자 메일 주소다. RNAME에는 @를 쓸 수 없어 첫 점이 @를 뜻한다(admin.example.com. = admin@example.com).</figcaption>
 </figure>
 
 <div class="tbl-wrap">
@@ -1904,7 +1904,7 @@ Server: Apache                                            ← ServerTokens Prod<
 <tbody>
 <tr><td><code>Options Indexes</code></td><td>색인 파일 없는 디렉터리의 목록 자동 생성</td><td><code>-Indexes</code> 또는 Options에서 Indexes 제거</td></tr>
 <tr><td><code>Options FollowSymLinks</code></td><td>심볼릭 링크를 따라감</td><td>제거, 필요 시 <code>SymLinksIfOwnerMatch</code></td></tr>
-<tr><td><code>Options ExecCGI</code>, <code>Includes</code></td><td>CGI(Common Gateway Interface) 실행, SSI(서버 사이드 인클루드)</td><td>필요한 디렉터리에만. SSI는 <code>IncludesNOEXEC</code></td></tr>
+<tr><td><code>Options ExecCGI</code>, <code>Includes</code></td><td>CGI(Common Gateway Interface) 실행, SSI(Server-Side Includes, 서버 사이드 인클루드)</td><td>필요한 디렉터리에만. SSI는 <code>IncludesNOEXEC</code></td></tr>
 <tr><td><code>ServerTokens</code></td><td>Server 헤더의 상세도</td><td><code>Prod</code></td></tr>
 <tr><td><code>ServerSignature</code></td><td>서버 생성 페이지 하단 서명 줄</td><td><code>Off</code></td></tr>
 <tr><td><code>LimitRequestBody</code></td><td>요청 본문 최대 바이트(0 = 무제한). 기본값 1073741824(1GiB), 2.4.53 이하는 기본값 0(무제한). 2.4.72부터 <code>10M</code>처럼 B·K·M·G 접미사 허용</td><td>업무에 맞는 값(예: 10MB = 10485760)</td></tr>
@@ -1939,7 +1939,7 @@ Server: Apache                                            ← ServerTokens Prod<
 <thead><tr><th>점검 목적</th><th>Apache</th><th>IIS</th></tr></thead>
 <tbody>
 <tr><td>디렉터리 목록 금지</td><td><code>Options -Indexes</code></td><td>디렉터리 검색 "사용 안 함"</td></tr>
-<tr><td>버전 정보 숨김</td><td><code>ServerTokens Prod</code>, <code>ServerSignature Off</code></td><td>X-Powered-By 헤더 제거, Server 헤더 제거(요청 필터링의 removeServerHeader 등), 상세 오류 숨김</td></tr>
+<tr><td>버전 정보 숨김</td><td><code>ServerTokens Prod</code>, <code>ServerSignature Off</code></td><td>X-Powered-By 헤더 제거, Server 헤더 제거(요청 필터링[Request Filtering]의 removeServerHeader 등), 상세 오류 숨김</td></tr>
 <tr><td>요청 크기 제한</td><td><code>LimitRequestBody</code></td><td>요청 필터링 maxAllowedContentLength</td></tr>
 <tr><td>허용 메서드 제한</td><td><code>&lt;LimitExcept GET POST&gt;</code>, <code>TraceEnable Off</code></td><td>요청 필터링의 HTTP 동사(verbs) 거부, WebDAV(Web Distributed Authoring and Versioning, 웹으로 파일 올리기·삭제를 허용하는 HTTP 확장) 제거</td></tr>
 <tr><td>최소 권한 실행</td><td><code>User</code>/<code>Group</code> 비특권 계정</td><td>응용 프로그램 풀 ID(ApplicationPoolIdentity)</td></tr>

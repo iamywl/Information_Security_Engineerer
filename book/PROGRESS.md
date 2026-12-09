@@ -42,7 +42,7 @@
 | s15 | d | d |
 | s16 | d | - |
 | s17 | d | - |
-| s18 | d | - |
+| s18 | d | d |
 | s19 | d | d |
 | s20 | d | - |
 | s21 | d | - |
@@ -294,3 +294,4 @@
 - [P5 확인 필요] s14 PAC 티켓 서명·전체 PAC 서명 도입 시기("2020년 이후"로만 기술) / GLOSSARY: SPN 동음이의(Service Principal Name) (s14-student-fix.md)
 - [P5 GLOSSARY 후보] 정형 기법, 실제/유효 사용자 ID, 평문 키 보호기, 플랫폼 키 (s12-student-fix.md)
 - [P5 전권 문제] 필기 23개 장에서 01부터 4문항 묶음이 모두 ①~④ 순열(세 개 알면 네 번째 확정). FIX-BRIEF (b)에 포함. s01~s14·s19는 장별 반영이 끝난 뒤 별도 "정답 배치 패스"(선지 재배열 + 정답 최장 비율 30% 이하 + title 점검) 필요
+- [P5 확인 필요] s15 pam_securetty 파일 없을 때 판정, 27③ ruserok .rhosts 권한 검사 / GLOSSARY 후보: EUID, POST, initramfs, 단일 사용자 모드, cgroup (s15-student-fix.md)

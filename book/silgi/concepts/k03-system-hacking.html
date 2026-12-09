@@ -57,7 +57,7 @@
 <thead><tr><th>증거</th><th>판단할 것</th><th>이 장의 절</th><th>답안 핵심어</th></tr></thead>
 <tbody>
 <tr><td>소스 코드</td><td>경계 검사 없는 복사, 사용자 입력이 서식 문자열로 쓰임, 검사와 사용의 분리</td><td>2, 5, 6</td><td>취약 함수명, 버퍼 크기, 대체 함수</td></tr>
-<tr><td>실행 파일</td><td>실제 버퍼 위치(오프셋), 스택 카나리(Stack Canary)·NX·PIE(Position Independent Executable)·RELRO(Relocation Read-Only) 적용 여부</td><td>2, 4</td><td>오프셋 값, 보호 기법 이름과 빌드 옵션</td></tr>
+<tr><td>실행 파일</td><td>실제 버퍼 위치(오프셋), 스택 카나리(Stack Canary)·NX(No-eXecute, 데이터 영역 실행 금지)·PIE(Position Independent Executable)·RELRO(Relocation Read-Only) 적용 여부</td><td>2, 4</td><td>오프셋 값, 보호 기법 이름과 빌드 옵션</td></tr>
 <tr><td>실행 흔적</td><td>어떤 주소에서 죽었는가, 무엇이 무엇을 덮었는가, 어떤 순서로 파일에 접근했는가</td><td>3, 5, 6</td><td>EIP(Instruction Pointer)·RIP 값, 리틀 엔디언(Little Endian) 해석, 시스템 호출(System Call) 순서</td></tr>
 <tr><td>침입 후 흔적</td><td>재진입 통로인 백도어(Backdoor)와 은닉 장치인 루트킷(Rootkit)이 있는가</td><td>7, 8</td><td>SetUID 파일, UID 0 계정, 대기 포트, 변조 파일</td></tr>
 </tbody>
@@ -142,12 +142,12 @@
 <text x="30" y="262" class="t-s">낮은 주소</text>
 <path d="M90 240 L90 40" class="ln-bad" marker-end="url(#k3a3)"/>
 <text x="80" y="140" class="t-e t-sb">쓰기 방향</text>
-<rect x="400" y="132" width="300" height="34" rx="6" class="bx-cipher"/><text x="550" y="154" class="t-c t-s">16바이트 초과 → authed가 먼저 바뀜</text>
-<rect x="400" y="64" width="300" height="68" rx="6" class="bx-cipher"/><text x="550" y="92" class="t-c t-s">더 길면 SFP·RET까지 → ret 시점에</text><text x="550" y="114" class="t-c t-s">엉뚱한 주소로 점프(크래시 또는 흐름 탈취)</text>
-<rect x="400" y="186" width="300" height="40" rx="6" class="bx-proc"/><text x="550" y="211" class="t-c t-s">16바이트 이하(널 포함) → 정상</text>
+<rect x="400" y="137" width="300" height="28" rx="6" class="bx-cipher"/><text x="550" y="156" class="t-c t-s">쓰인 바이트(널 포함) 17 이상 → authed 변조</text>
+<rect x="400" y="62" width="300" height="66" rx="6" class="bx-cipher"/><text x="550" y="89" class="t-c t-s">더 길면 SFP·RET까지 → ret 시점에</text><text x="550" y="111" class="t-c t-s">엉뚱한 주소로 점프(크래시 또는 흐름 탈취)</text>
+<rect x="400" y="186" width="300" height="40" rx="6" class="bx-proc"/><text x="550" y="211" class="t-c t-s">쓰인 바이트(널 포함) 16 이하 → 정상</text>
 <text x="360" y="288" class="t-c t-s">32비트, 보호 기법 없음, 정렬·패딩 없음을 가정한 단순화 배치</text>
 </svg>
-<figcaption><b>그림 K03-3</b> 지역 배열은 낮은 주소부터 채워지므로 넘친 바이트는 먼저 선언된 변수·SFP·RET 쪽으로 간다. 실제 배치는 컴파일러에 따라 다르다.</figcaption>
+<figcaption><b>그림 K03-3</b> "쓰인 바이트"는 입력 길이 + 종료 널 1이다. 입력 16바이트면 17바이트가 쓰여 넘친다. 지역 배열은 낮은 주소부터 채워지므로 넘친 바이트는 먼저 선언된 변수·SFP·RET 쪽으로 간다. 실제 배치는 컴파일러에 따라 다르다.</figcaption>
 </figure>
 
 <h3>취약 함수 빠르게 찾기</h3>
@@ -197,7 +197,7 @@ src/check.c:16:    sprintf(line, "user=%s", argv[1]);   /* 결과 길이 제한 
 
 <h3>디스어셈블에서 실제 오프셋 읽기</h3>
 
-<p>문제는 흔히 소스 대신 gdb 디스어셈블 결과를 주고 "반환 주소까지 몇 바이트인가"를 묻는다. 답은 선언 크기가 아니라 <strong>버퍼 시작 주소가 EBP(Base Pointer)에서 얼마나 떨어져 있는가</strong>에서 나온다.</p>
+<p>문제는 흔히 소스 대신 gdb 디스어셈블 결과를 주고 "반환 주소까지 몇 바이트인가"를 묻는다. 답은 선언 크기가 아니라 <strong>버퍼 시작 주소가 EBP(Base Pointer)에서 얼마나 떨어져 있는가</strong>에서 나온다. 아래는 앞의 <code>check_pw</code>와 다른 함수 <code>vuln</code>이다. 소스에는 <code>char buf[64];</code>와 <code>strcpy(buf, arg);</code>가 있고, 지역 변수가 몇 개 더 있다.</p>
 
 <pre><code>(gdb) set disassembly-flavor intel
 (gdb) disassemble vuln
@@ -219,25 +219,27 @@ End of assembler dump.</code></pre>
 <ul>
 <li><strong>1행</strong>: gdb의 기본 표기는 AT&amp;T 문법(<code>mov %esp,%ebp</code>, 원본이 왼쪽)이다. 인텔 문법으로 바꾸면 대상이 왼쪽에 온다. 문제의 표기가 어느 쪽인지 먼저 확인한다.</li>
 <li><strong>&lt;+0&gt;~&lt;+3&gt;</strong>: 함수 프롤로그. 호출자의 EBP를 저장해 SFP를 만들고, 현재 ESP(스택 포인터)를 새 EBP로 삼은 뒤 지역 변수 공간 0x58(88)바이트를 확보한다.</li>
-<li><strong>&lt;+9&gt;</strong>: <code>[ebp+0x8]</code>은 첫 번째 인자다(EBP+4가 RET, EBP+8부터 인자). cdecl 규약은 인자를 오른쪽부터 넣으므로 이것이 <code>strcpy</code>의 둘째 인자, 곧 원본이다.</li>
+<li><strong>&lt;+6&gt;</strong>: 호출 직전에 스택 포인터를 16바이트 경계에 맞추려고 여는 정렬용 공간이다. 버퍼 위치와 무관하므로 오프셋 계산에 넣지 않는다.</li>
+<li><strong>&lt;+9&gt;</strong>: <code>[ebp+0x8]</code>은 첫 번째 인자다(EBP+4가 RET, EBP+8부터 인자). cdecl(32비트 C의 기본 호출 규약[Calling Convention]: 인자를 오른쪽부터 스택에 push하고 호출한 쪽이 정리한다)은 인자를 오른쪽부터 넣으므로 이것이 <code>strcpy</code>의 둘째 인자, 곧 원본이다.</li>
 <li><strong>&lt;+12&gt;~&lt;+15&gt;</strong>: <code>lea eax,[ebp-0x48]</code>은 주소 계산이다. 버퍼가 EBP − 0x48에서 시작하며 이것이 <code>strcpy</code>의 첫째 인자(목적지)다.</li>
-<li><strong>&lt;+16&gt;</strong>: <code>strcpy@plt</code>를 부른다. 길이 인자가 없다는 것이 디스어셈블에서도 보인다(인자 push가 두 번뿐).</li>
+<li><strong>&lt;+16&gt;</strong>: <code>strcpy@plt</code>를 부른다. <code>@plt</code>는 공유 라이브러리 함수를 부르는 중계 코드 PLT(Procedure Linkage Table)를 거친다는 표시다. PLT는 GOT(Global Offset Table)에 적힌 실제 주소로 점프한다(4절). 길이 인자가 없다는 것이 디스어셈블에서도 보인다(인자 push가 두 번뿐).</li>
 <li><strong>&lt;+25&gt;~&lt;+26&gt;</strong>: 에필로그. <code>leave</code>가 SFP를 EBP로 되돌리고 <code>ret</code>이 RET 값을 EIP로 꺼낸다. 덮어쓰기의 결과는 이 두 줄에서 드러난다.</li>
 </ul>
 
 <figure class="fig">
-<svg viewBox="0 0 720 250" role="img" xmlns="http://www.w3.org/2000/svg"><title>디스어셈블로 반환 주소 오프셋 계산</title>
-<rect x="60" y="40" width="600" height="44" class="bx-plain"/><text x="360" y="67" class="t-c">버퍼: ebp−0x48 ~ ebp−0x01 (0x48 = 72바이트)</text>
-<rect x="60" y="84" width="300" height="44" class="bx-key"/><text x="210" y="111" class="t-c">SFP: ebp ~ ebp+3 (4)</text>
-<rect x="360" y="84" width="300" height="44" class="bx-key"/><text x="510" y="111" class="t-c">RET: ebp+4 ~ ebp+7 (4)</text>
-<path d="M60 150 L360 150" class="ln-thin"/><path d="M60 144 L60 156" class="ln-thin"/><path d="M360 144 L360 156" class="ln-thin"/>
-<text x="210" y="172" class="t-c t-s">버퍼 시작 → RET 시작 = 0x48 + 4 = 76</text>
-<path d="M60 190 L660 190" class="ln-thin"/><path d="M60 184 L60 196" class="ln-thin"/><path d="M660 184 L660 196" class="ln-thin"/>
-<text x="360" y="212" class="t-c t-s">RET를 완전히 덮는 입력 길이 = 76 + 4 = 80</text>
+<svg viewBox="0 0 720 270" role="img" xmlns="http://www.w3.org/2000/svg"><title>디스어셈블로 반환 주소 오프셋 계산</title>
 <text x="360" y="22" class="t-c t-b">오프셋 = (lea의 ebp−N에서 N) + SFP 크기</text>
-<text x="360" y="240" class="t-c t-s">선언이 char buf[64]여도 실제 거리는 72 + 4. 차이 8바이트는 정렬 등으로 생긴 공간</text>
+<text x="60" y="50" class="t-s">낮은 주소</text><text x="660" y="50" class="t-e t-s">높은 주소 →</text>
+<rect x="60" y="60" width="420" height="50" class="bx-plain"/><text x="270" y="82" class="t-c">버퍼: ebp−0x48 ~ ebp−0x01</text><text x="270" y="101" class="t-c t-s">0x48 = 72바이트</text>
+<rect x="480" y="60" width="90" height="50" class="bx-key"/><text x="525" y="82" class="t-c">SFP</text><text x="525" y="101" class="t-c t-s">ebp ~ +3</text>
+<rect x="570" y="60" width="90" height="50" class="bx-key"/><text x="615" y="82" class="t-c">RET</text><text x="615" y="101" class="t-c t-s">ebp+4 ~ +7</text>
+<path d="M60 134 L570 134" class="ln-thin"/><path d="M60 128 L60 140" class="ln-thin"/><path d="M570 128 L570 140" class="ln-thin"/>
+<text x="315" y="156" class="t-c t-s">버퍼 시작 → RET 시작 = 72 + 4 = 76</text>
+<path d="M60 180 L660 180" class="ln-thin"/><path d="M60 174 L60 186" class="ln-thin"/><path d="M660 174 L660 186" class="ln-thin"/>
+<text x="360" y="202" class="t-c t-s">RET를 완전히 덮는 입력 길이 = 76 + 4 = 80</text>
+<text x="360" y="246" class="t-c t-s">선언이 char buf[64]여도 실제 거리는 72 + 4. 차이 8바이트는 정렬 등으로 생긴 공간</text>
 </svg>
-<figcaption><b>그림 K03-4</b> 버퍼 시작이 ebp−0x48이면 RET까지 76바이트(32비트). 64비트는 SFP가 8바이트라 rbp−N에서 N + 8이다.</figcaption>
+<figcaption><b>그림 K03-4</b> 메모리는 버퍼 → SFP → RET 순서로 한 줄로 이어진다(칸 폭은 비율이 아니다). 버퍼 시작이 ebp−0x48이면 RET까지 76바이트(32비트). 64비트는 SFP가 8바이트라 rbp−N에서 N + 8이다.</figcaption>
 </figure>
 
 <p class="eq">RET 오프셋 = (버퍼 시작이 EBP에서 떨어진 거리) + SFP 크기(32비트 4, 64비트 8)</p>
@@ -275,12 +277,16 @@ End of assembler dump.</code></pre>
 <tr><td><code>vuln[3112]</code></td><td>프로세스 이름[PID]</td><td>어느 프로그램이 죽었는가. 같은 이름이 짧은 간격으로 반복되면 반복 시도를 의심</td></tr>
 <tr><td><code>segfault at 41414141</code></td><td>접근하다 실패한 주소</td><td>0x41 = 'A'. 입력 문자가 주소로 쓰였다</td></tr>
 <tr><td><code>ip 41414141</code></td><td>그때의 명령 포인터</td><td>EIP 자체가 입력 값 → <strong>반환 주소가 덮였다</strong>(실행 흐름이 입력에 넘어감)</td></tr>
-<tr><td><code>sp ffffd0e0</code></td><td>그때의 스택 포인터</td><td>ret이 RET(0xffffd0dc)를 꺼낸 직후 값. 스택 주소대가 0xffff…(64비트 커널 위 32비트 프로세스의 스택)</td></tr>
+<tr><td><code>sp ffffd0e0</code></td><td>그때의 스택 포인터</td><td>ret이 RET(0xffffd0dc)를 꺼낸 직후 값. <code>ret</code>은 4바이트를 꺼내고 ESP를 4 올리므로 <strong>RET가 있던 자리 = sp − 4</strong>(64비트는 − 8). 스택 주소대가 0xffff…(64비트 커널 위 32비트 프로세스의 스택)</td></tr>
 <tr><td><code>error 14</code></td><td>페이지 폴트 오류 코드(16진수)</td><td>사용자 모드(User Mode)에서 매핑되지 않은 주소의 명령을 가져오려다 실패(아래 심화)</td></tr>
 </tbody>
 </table>
 
-<p>위 줄은 읽기 쉽게 <code>ip</code>·<code>sp</code>를 8자리로 줄여 적은 것이다. 스택이 0xffff…인 것은 64비트 커널에서 도는 32비트 프로세스라는 뜻인데(32비트 커널이면 0xbfff…), 64비트 커널은 <code>ip</code>·<code>sp</code>를 포인터 폭(16자리)으로 0을 채워 찍으므로 실제 줄은 <code>ip 0000000041414141 sp 00000000ffffd0e0</code>이다. 또 최근 커널은 줄 끝에 <code>likely on CPU 2 (core 2, socket 0)</code> 같은 CPU 정보가 붙는다. 자릿수만 다를 뿐 읽는 법은 같다.</p>
+<p>시험 지문의 <code>ip</code>·<code>sp</code>는 8자리로도, 0을 채운 16자리(<code>ip 0000000041414141 sp 00000000ffffd0e0</code>)로도 나온다. 값은 같고 읽는 법도 같다.</p>
+
+<div class="deep"><strong>심화 — 자릿수와 스택 주소대가 다른 이유</strong>
+<p>스택이 0xffff…인 것은 64비트 커널에서 도는 32비트 프로세스라는 뜻이다(32비트 커널이면 0xbfff…). 64비트 커널은 <code>ip</code>·<code>sp</code>를 포인터 폭(16자리)으로 0을 채워 찍으므로 실제 줄은 16자리이고, 위 예는 읽기 쉽게 8자리로 줄여 적었다. 최근 커널은 줄 끝에 <code>likely on CPU 2 (core 2, socket 0)</code> 같은 CPU 정보도 붙인다.</p>
+</div>
 
 <p>판단의 핵심은 <strong>at 값과 ip 값이 같은가</strong>다. 같으면 "그 주소로 점프해 명령을 가져오다" 죽은 것, 곧 실행 흐름이 이미 바뀐 것이다. at만 입력 값이고 ip가 정상 코드 주소면, 정상 명령이 입력에서 온 포인터로 메모리를 읽거나 쓰다 죽은 것이다(덮인 포인터를 역참조).</p>
 
@@ -308,7 +314,7 @@ End of assembler dump.</code></pre>
 <text x="350" y="273" class="t-c t-s">leave: EBP ← 0x41414141,  ret: EIP ← 0x41414141, ESP = 0xffffd0e0</text>
 <text x="350" y="295" class="t-c t-s">→ dmesg의 ip 41414141, sp ffffd0e0과 일치</text>
 </svg>
-<figcaption><b>그림 K03-5</b> 크래시 전후. 왼쪽 값(SFP·RET·인자)은 설명용 예시다. 80바이트가 버퍼 72 → SFP 4 → RET 4를 덮고, 문자열 끝의 널 한 바이트가 인자 칸의 가장 낮은 주소 바이트를 0x00으로 만든다.</figcaption>
+<figcaption><b>그림 K03-5</b> 크래시 전후. 왼쪽 값(SFP·RET·인자)은 설명용 예시다. 80바이트가 버퍼 72 → SFP 4 → RET 4를 덮고, 문자열 끝의 널 한 바이트가 인자 칸의 가장 낮은 주소 바이트를 0x00으로 만든다. x86은 리틀 엔디언이라 가장 낮은 주소 바이트가 값의 끝자리이므로 0xffffd2f5가 0xffffd200이 된다(아래 "리틀 엔디언으로 덤프 읽기" 참고).</figcaption>
 </figure>
 
 <h3>코어 덤프를 gdb로 열기</h3>
@@ -335,7 +341,7 @@ eip            0x41414141          0x41414141
 0xffffd0e0:	0xffffd200</code></pre>
 
 <ul>
-<li><strong>1~3행</strong>: <code>ulimit -c</code>가 0이면 코어 파일을 만들지 않는다. 분석용으로만 잠시 푼다. 운영 서버에서 코어 파일은 메모리 속 비밀번호·키를 담을 수 있어 기본으로 막아 두는 편이 안전하다. 같은 이유로 SetUID 프로그램은 기본값 <code>fs.suid_dumpable = 0</code>에서 코어를 남기지 않는다. 일반 사용자가 실행한 SetUID 프로그램이 죽으면 dmesg 줄만 남을 수 있으므로, 관리자가 root로 같은 입력을 재현해 코어를 얻거나 <code>sysctl fs.suid_dumpable</code> 값을 먼저 확인한다.</li>
+<li><strong>1~3행</strong>: <code>ulimit -c</code>가 0이면 코어 파일을 만들지 않는다. 0이 아니어도(unlimited여도) 아래 <code>fs.suid_dumpable</code> 때문에 코어가 없을 수 있다. 분석용으로만 잠시 푼다. 운영 서버에서 코어 파일은 메모리 속 비밀번호·키를 담을 수 있어 기본으로 막아 두는 편이 안전하다. 같은 이유로 SetUID 프로그램은 기본값 <code>fs.suid_dumpable = 0</code>에서 코어를 남기지 않는다. 일반 사용자가 실행한 SetUID 프로그램이 죽으면 dmesg 줄만 남을 수 있으므로, 관리자가 root로 같은 입력을 재현해 코어를 얻거나 <code>sysctl fs.suid_dumpable</code> 값을 먼저 확인한다. 이 값을 1로 올리면 모든 프로세스가 코어를 남겨 위험하고, 2는 root만 읽을 수 있는 코어를 남기는 절충이다. 분석이 끝나면 0으로 되돌린다.</li>
 <li><strong>4~5행</strong>: <code>core_pattern</code>이 파일 이름이면 현재 디렉터리에 저장되고, <code>|</code>로 시작하면 systemd-coredump 같은 프로그램으로 넘어간다. 그때는 <code>coredumpctl list</code>, <code>coredumpctl gdb PID</code>로 연다.</li>
 <li><strong>8행</strong>: 죽을 때의 명령행이다. 코어에는 명령행이 최대 79자까지만 남는다. 그래서 입력은 80바이트였는데 <code>./vuln </code>(7자) 뒤로 'A'가 72개만 보인다. 긴 'A'열 자체가 오버플로 시도의 증거다.</li>
 <li><strong>9~10행</strong>: SIGSEGV로 죽었고, 맨 위 프레임 #0의 주소가 0x41414141이며 그 주소에 해당하는 함수가 없다(<code>??</code>).</li>
@@ -427,7 +433,7 @@ eip            0x64636261          0x64636261
 <!-- ====================================================== 4 -->
 <h2 id="s4">4. 바이너리 보호 기법 점검</h2>
 
-<p>메모리 보호 기법은 오버플로 자체를 없애지 못하고, 공격이 거쳐야 하는 단계 가운데 하나를 끊는 장치다. 스택 카나리(Stack Canary)는 반환 주소 변조를 리턴 직전에 탐지하고, DEP(Data Execution Prevention)/NX는 데이터 영역의 실행을 막고, ASLR(Address Space Layout Randomization)은 주소를 예측하기 어렵게 하고, RELRO(Relocation Read-Only)는 GOT(Global Offset Table)를 읽기 전용으로 만든다. 각 기법의 동작은 <a href="../../pilgi/vol2-concepts/s16-system-attacks-concept.html#s7">필기 SECTION 16의 7절</a>에 있다. 실기에서는 <strong>어떤 실행 파일에 무엇이 적용됐는지 명령 출력으로 판정하고, 빠진 것을 켜는 빌드 옵션·설정을 쓰는</strong> 문제가 나온다.</p>
+<p>메모리 보호 기법은 오버플로 자체를 없애지 못하고, 공격이 거쳐야 하는 단계 가운데 하나를 끊는 장치다. 보호 기법이 모두 꺼진 실행 파일에서는 오버플로 한 줄이 곧 흐름 탈취가 되고, 그 파일이 SetUID root면 곧 root 탈취다. 그래서 코드 점검과 별도로 실행 파일마다 보호 기법 적용 여부를 확인한다. 스택 카나리(Stack Canary)는 반환 주소 변조를 리턴 직전에 탐지하고, DEP(Data Execution Prevention)/NX는 데이터 영역의 실행을 막고, ASLR(Address Space Layout Randomization)은 주소를 예측하기 어렵게 하고, RELRO(Relocation Read-Only)는 GOT(Global Offset Table)를 읽기 전용으로 만든다. 각 기법의 동작은 <a href="../../pilgi/vol2-concepts/s16-system-attacks-concept.html#s7">필기 SECTION 16의 7절</a>에 있다. 실기에서는 <strong>어떤 실행 파일에 무엇이 적용됐는지 명령 출력으로 판정하고, 빠진 것을 켜는 빌드 옵션·설정을 쓰는</strong> 문제가 나온다.</p>
 
 <figure class="fig">
 <svg viewBox="0 0 720 260" role="img" xmlns="http://www.w3.org/2000/svg"><title>공격 단계와 그 단계를 끊는 보호 기법</title><defs><marker id="k3a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -450,6 +456,10 @@ eip            0x64636261          0x64636261
 
 <p>② 칸의 반환 주소 보호에는 두 방식이 있다. StackGuard·SSP는 버퍼와 반환 주소 사이에 카나리 값을 두고 리턴 직전에 비교하는 방식이고, Stack Shield는 함수 시작 때 반환 주소를 별도 영역에 복사해 두었다가 리턴 직전에 스택의 값과 비교하는 방식이다. 오늘날 GCC의 <code>-fstack-protector</code> 계열은 앞의 방식이다.</p>
 
+<p><strong>카나리의 자리와 검사</strong>: 카나리는 지역 버퍼 위, 저장된 프레임 포인터 SFP 바로 아래(곧 버퍼와 SFP 사이)에 놓인다. 버퍼에서 SFP·반환 주소까지 연속으로 덮으려면 카나리를 먼저 지나야 한다. 비교 기준인 원본 값은 프로세스가 시작할 때 무작위로 정해져 스레드 영역(Thread-Local Storage)에 보관되고, 함수 에필로그가 리턴 직전에 스택의 값과 비교해 다르면 <code>__stack_chk_fail</code>을 부른다.</p>
+
+<p><strong>카나리가 막지 못하는 것</strong>: 카나리는 "버퍼에서 반환 주소까지 연속으로 덮는" 변조만 본다. 그래서 ① 힙 버퍼 오버플로처럼 스택 밖에서 일어나는 변조, ② 함수 포인터·GOT처럼 반환 주소가 아닌 제어값의 변조, ③ 포맷 스트링의 <code>%n</code>처럼 특정 주소에 직접 쓰는 경우(5절), ④ 카나리 값이 유출된 경우, ⑤ 카나리보다 아래의 지역 변수만 바꾸는 데이터 전용 공격(Data-Only Attack, 아래 심화)은 탐지하지 못한다. ②는 Full RELRO, ①은 힙 할당기의 검사(3절 glibc 중단 메시지)가 일부를 맡는다.</p>
+
 <h3>운영체제 쪽: ASLR 설정</h3>
 
 <pre><code>$ cat /proc/sys/kernel/randomize_va_space
@@ -460,7 +470,7 @@ kernel.randomize_va_space = 2
 # sysctl --system</code></pre>
 
 <ul>
-<li><strong>1~2행</strong>: 0은 ASLR 꺼짐 → <strong>취약</strong>. 1은 스택·공유 라이브러리 등만 무작위화, 2는 힙(brk 영역)까지 무작위화(기본값, 양호).</li>
+<li><strong>1~2행</strong>: 0은 ASLR 꺼짐 → <strong>취약</strong>. 1은 스택·공유 라이브러리 등만 무작위화, 2는 힙(brk 영역. brk는 힙을 늘리는 시스템 호출이다)까지 무작위화(기본값, 양호).</li>
 <li><strong>3~4행</strong>: 실행 중인 커널에 즉시 적용한다. 재부팅하면 사라진다.</li>
 <li><strong>5~6행</strong>: 영구 적용. 설정 파일에 적고 <code>sysctl --system</code>(또는 <code>/etc/sysctl.conf</code>에 적었다면 <code>sysctl -p</code>)으로 다시 읽는다.</li>
 </ul>
@@ -487,9 +497,13 @@ $ readelf -sW ./app | grep -E '__stack_chk_fail|_chk@'
 <tr><td>5</td><td>GNU_RELRO 세그먼트(Segment)</td><td>있음(최소 Partial RELRO)</td><td>없음 → <code>-Wl,-z,relro</code></td></tr>
 <tr><td>6~8</td><td>BIND_NOW / NOW</td><td>있음 + GNU_RELRO = Full RELRO</td><td>없음 → Partial. <code>-Wl,-z,now</code> 추가</td></tr>
 <tr><td>9~10</td><td><code>__stack_chk_fail</code></td><td>참조함 = 카나리 삽입</td><td>없음 → <code>-fstack-protector-strong</code></td></tr>
-<tr><td>11</td><td><code>__*_chk</code> 함수</td><td>참조함 = FORTIFY_SOURCE 적용</td><td>없음 → <code>-D_FORTIFY_SOURCE=2</code>(최적화 <code>-O1</code> 이상. GCC 12 이상은 더 넓게 검사하는 <code>=3</code>도 있다)</td></tr>
+<tr><td>11</td><td><code>__*_chk</code> 함수(FORTIFY_SOURCE는 크기를 아는 버퍼에 쓰는 위험 함수를 크기 검사 버전으로 바꿔 주는 컴파일 옵션)</td><td>참조함 = FORTIFY_SOURCE 적용</td><td>없음 → <code>-D_FORTIFY_SOURCE=2</code>(최적화 <code>-O1</code> 이상. GCC 12 이상은 더 넓게 검사하는 <code>=3</code>도 있다)</td></tr>
 </tbody>
 </table>
+
+<p><strong>왜 BIND_NOW가 있어야 Full RELRO인가</strong>: GOT는 실행 파일이 부르는 공유 라이브러리 함수의 실제 주소를 담는 표이고, PLT는 코드가 그 함수를 부를 때 거치는 중계 코드다. 코드는 <code>strcpy@plt</code>를 부르고, PLT는 GOT의 해당 칸(<code>.got.plt</code> 영역)에 적힌 주소로 점프한다. 기본 동작인 지연 바인딩(Lazy Binding)은 시작할 때 주소를 채우지 않고, 함수를 <strong>처음 부를 때</strong> 동적 링커가 주소를 찾아 그 칸에 써 넣는다. 실행 도중에 써야 하므로 <code>.got.plt</code>는 쓰기 가능하게 남는다. <code>-z relro</code>만 주면 시작할 때 재배치가 끝나는 <code>.got</code> 등만 읽기 전용으로 바꾸고 <code>.got.plt</code>는 그대로 두는데, 이것이 Partial RELRO다. <code>-z now</code>(동적 섹션의 BIND_NOW·NOW 표시)는 시작할 때 모든 함수 주소를 한꺼번에 채우게 하므로 그 뒤에는 <code>.got.plt</code>에 쓸 일이 없고, 그래서 함께 읽기 전용으로 잠글 수 있다. 이것이 Full RELRO다. 대가는 시작 시간이 조금 늘어나는 것이다.</p>
+
+<p>GOT가 쓰기 가능하면 공격자는 메모리 쓰기 결함(오버플로, 포맷 스트링의 <code>%n</code>)으로 GOT 칸 하나를 바꿔, 다음에 그 함수가 불리는 순간 원하는 주소로 흐름을 돌릴 수 있다. 이것이 GOT 덮어쓰기(GOT Overwrite)이고, 반환 주소를 건드리지 않으므로 카나리에 걸리지 않는다.</p>
 
 <figure class="fig">
 <svg viewBox="0 0 720 300" role="img" xmlns="http://www.w3.org/2000/svg"><title>RELRO 판정 흐름</title><defs><marker id="k3a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -500,7 +514,7 @@ $ readelf -sW ./app | grep -E '__stack_chk_fail|_chk@'
 <rect x="530" y="200" width="170" height="50" rx="8" class="bx-proc"/><text x="615" y="224" class="t-c t-b">Full RELRO</text><text x="615" y="242" class="t-c t-s">GOT 전체 읽기 전용</text>
 <path d="M300 58 L140 110" class="ln" marker-end="url(#k3a7)"/><text x="200" y="78" class="t-s">없음</text>
 <path d="M420 58 L520 100" class="ln" marker-end="url(#k3a7)"/><text x="480" y="74" class="t-s">있음</text>
-<path d="M500 144 L430 200" class="ln" marker-end="url(#k3a7)"/><text x="440" y="176" class="t-s">없음</text>
+<path d="M500 144 L430 200" class="ln" marker-end="url(#k3a7)"/><text x="418" y="170" class="t-s">없음</text>
 <path d="M590 144 L610 200" class="ln" marker-end="url(#k3a7)"/><text x="612" y="176" class="t-s">있음</text>
 <text x="360" y="285" class="t-c t-s">-z relro만 → Partial, -z relro -z now → Full</text>
 </svg>
@@ -563,7 +577,7 @@ Full RELRO      Canary found      NX enabled    PIE enabled     No RPATH   No RU
 </div>
 
 <div class="deep"><strong>심화 — 보호 기법이 모두 켜져 있어도 남는 것</strong>
-<p>네 기법은 모두 "제어 흐름을 빼앗는 일"을 어렵게 한다. 그러나 2절의 <code>authed</code>처럼 권한 판단에 쓰이는 데이터만 바꾸는 데이터 전용 공격(Data-Only Attack)은 반환 주소도 GOT도 건드리지 않으므로 카나리가 배치를 바꿔 주지 않는 한 막지 못한다. 또 주소가 한 번 새어 나가면(포맷 스트링의 <code>%p</code> 출력 등, 5절) ASLR의 효과는 그 프로세스에서 사라지고, 카나리 값이 새면 카나리도 무력해진다. 그래서 점검 보고서는 "보호 기법 적용"과 "취약 코드 수정"을 별개 항목으로 둔다. 보호 기법은 수정이 배포될 때까지의 완화책이다.</p>
+<p>네 기법은 모두 "제어 흐름을 빼앗는 일"을 어렵게 한다. 그러나 2절의 <code>authed</code>처럼 권한 판단에 쓰이는 데이터만 바꾸는 데이터 전용 공격(Data-Only Attack)은 반환 주소도 GOT도 건드리지 않으므로 카나리가 배치를 바꿔 주지 않는 한 막지 못한다. 또 주소가 한 번 새어 나가면(포맷 스트링의 <code>%p</code> 출력 등, 5절) ASLR의 효과는 그 프로세스에서 사라지고(배치는 프로세스를 다시 시작할 때 새로 정해지므로, 유출이 확인되면 패치와 함께 재시작한다), 카나리 값이 새면 카나리도 무력해진다. 그래서 점검 보고서는 "보호 기법 적용"과 "취약 코드 수정"을 별개 항목으로 둔다. 보호 기법은 수정이 배포될 때까지의 완화책이다.</p>
 </div>
 
 <div class="trap"><strong>자주 틀리는 점</strong>
@@ -680,7 +694,7 @@ Dec  8 10:12:22 srv01 kernel: authd[1422]: segfault at 80 ip b7e5c1d3 sp bffff1c
 <tr><td><code>%08x</code></td><td>0을 채운 8자리 고정 16진수가 이어짐</td></tr>
 <tr><td><code>%p</code></td><td><code>0x…</code> 값, <code>(nil)</code></td><td>주소 유출 → ASLR 우회 단서</td></tr>
 <tr><td><code>%s</code></td><td>깨진 문자열 또는 segfault(error 4)</td><td>임의 주소 읽기, 서비스 거부</td></tr>
-<tr><td><code>%n</code>, <code>%hn</code>, <code>%hhn</code></td><td>출력에는 아무것도 안 나타남, 크래시(error 6) 또는 이상 동작</td><td>메모리 쓰기(변조) 시도</td></tr>
+<tr><td><code>%n</code>, <code>%hn</code>, <code>%hhn</code></td><td>출력에는 아무것도 안 나타남, 크래시(error 6) 또는 이상 동작. 인자 자리의 값을 주소로 보고 그곳에 쓰므로, 크래시면 <code>at</code> 값이 그 자리의 스택 값이다</td><td>메모리 쓰기(변조) 시도</td></tr>
 </tbody>
 </table>
 
@@ -688,7 +702,7 @@ Dec  8 10:12:22 srv01 kernel: authd[1422]: segfault at 80 ip b7e5c1d3 sp bffff1c
 <ul>
 <li>취약점 이름: "포맷 스트링 취약점(Format String Vulnerability)". 원인 한 줄: "사용자 입력이 서식 문자열 인자로 사용되어 입력 속 서식 지정자가 해석된다."</li>
 <li>조치 코드: <code>syslog(LOG_WARNING, "%s", msg);</code>, <code>fprintf(stderr, "%s", msg);</code>. 서식은 상수, 입력은 데이터.</li>
-<li>보조 조치: <code>-Wformat-security</code>(<code>-Werror=format-security</code>), 입력에서 <code>%</code> 거부·이스케이프(보조일 뿐), Full RELRO(<code>%n</code>을 이용한 GOT 덮어쓰기 차단).</li>
+<li>보조 조치: <code>-Wformat-security</code>(<code>-Werror=format-security</code>), 입력에서 <code>%</code> 거부·이스케이프(보조일 뿐), Full RELRO(<code>%n</code>을 이용한 GOT 덮어쓰기 차단). 주소가 로그로 새었다면 패치 후 프로세스를 재시작해 메모리 배치를 바꾼다(4절 심화).</li>
 </ul>
 </div>
 
@@ -720,7 +734,7 @@ Dec  8 10:12:22 srv01 kernel: authd[1422]: segfault at 80 ip b7e5c1d3 sp bffff1c
 <li><strong>2행</strong>: 누구나 파일을 만들 수 있는 <code>/tmp</code>에 <strong>고정된 이름</strong>을 쓴다. 다른 사용자가 이 이름을 미리 차지하거나 바꿔치기할 수 있다.</li>
 <li><strong>3행</strong>: <code>access()</code>는 실제 사용자 ID, 곧 RUID(Real UID)로 권한을 검사한다. 실행한 일반 사용자가 쓸 수 있는지를 본다.</li>
 <li><strong>4행</strong>: <code>open()</code>은 유효 사용자 ID, 곧 EUID(Effective UID)로 검사하므로 root로 연다. 그리고 이름을 <strong>다시</strong> 해석한다. 3행과 4행 사이에 이름이 다른 파일을 가리키게 되면 root 권한으로 그 파일을 비우고(<code>O_TRUNC</code>) 쓴다.</li>
-<li>판정 근거 세 가지: 높은 권한(SetUID root) + 공용 디렉터리의 예측 가능한 이름 + 검사와 사용의 분리(비원자적 처리).</li>
+<li>성립 조건(판정 근거) 네 가지: ① 높은 권한(SetUID root)으로 파일을 다룬다, ② 누구나 쓸 수 있는 공용 디렉터리(<code>/tmp</code>)를 쓴다, ③ 파일 이름을 예측할 수 있다(고정 이름, PID 붙인 이름), ④ 검사와 사용이 분리된 비원자적 처리다. ②와 ③은 "공용 디렉터리의 예측 가능한 이름" 하나로 묶어 세 가지로 쓰기도 한다. 어느 하나만 깨도 이 공격은 성립하지 않으므로, 대응은 조건마다 짝지어 쓴다(아래 "고친 코드"와 추가 조치).</li>
 </ul>
 
 <h3>시스템 호출 추적으로 보기</h3>
@@ -775,7 +789,7 @@ fs.protected_symlinks = 0</code></pre>
 <ul>
 <li><strong>1~2행</strong>: <code>/tmp</code>는 1777(<code>drwxrwxrwt</code>)이다. 스티키 비트(Sticky Bit, <code>t</code>)는 남의 파일 <strong>삭제</strong>를 막을 뿐 이름을 먼저 차지하거나 링크를 만드는 것은 막지 못한다.</li>
 <li><strong>3~5행</strong>: 일반 사용자가 만든 링크가 시스템 파일을 가리킨다. 정상 작업에서 이런 링크가 <code>/tmp</code>에 있을 이유가 없다. 숨김 이름(<code>.x1</code>)도 의심을 더한다.</li>
-<li><strong>6~7행</strong>: 0이면 커널의 링크 추적 제한이 꺼져 있다. 대부분의 현행 배포판은 1이 기본값이므로 누군가 낮춘 것인지 확인한다.</li>
+<li><strong>6~7행</strong>: 0이면 커널의 링크 추적 제한이 꺼져 있다. 대부분의 현행 배포판은 1이 기본값이므로 누군가 낮춘 것인지 확인한다. 1이어도 완화책일 뿐이다. 스티키 비트가 걸린 누구나 쓰기 디렉터리에만 적용되고(사용자가 쓸 수 있는 다른 디렉터리에는 효과가 없다), 값이 다시 0으로 낮춰지면 그 즉시 같은 프로그램이 다시 취약해진다.</li>
 </ul>
 
 <figure class="fig">
@@ -805,9 +819,9 @@ fs.protected_symlinks = 0</code></pre>
  8  if (seteuid(0) == -1) exit(1);          /* 필요할 때만 되돌린다 */</code></pre>
 
 <ul>
-<li><strong>1~3행</strong>: <code>mkstemp()</code>는 예측할 수 없는 이름을 만들고 <code>O_CREAT|O_EXCL</code>로 "없을 때만 새로 만들기"를 커널이 한 번에(원자적으로) 처리한다. 같은 이름이 이미 있으면, 그것이 링크여도 실패한다. 권한은 0600이다.</li>
-<li><strong>6~8행</strong>: 검사(access)를 따로 하지 않고, 실제 사용자 권한으로 낮춘 채 연다. 열 수 있으면 곧 권한이 있다는 뜻이므로 검사와 사용이 하나가 된다. <code>O_NOFOLLOW</code>는 마지막 경로 요소가 링크면 실패시킨다. <code>seteuid()</code>는 사용자 ID만 바꾸므로, SetGID도 걸린 프로그램이면 그룹 권한(EGID)이 남는다. 그때는 6행 앞에서 <code>setegid(getgid())</code>로 그룹부터 낮추고, 되돌릴 때는 <code>seteuid(0)</code> 뒤에 그룹을 되돌린다.</li>
-<li>추가 조치: 이 프로그램에 SetUID가 꼭 필요한지 검토(제거), <code>fs.protected_symlinks = 1</code>, <code>fs.protected_hardlinks = 1</code>.</li>
+<li><strong>1~3행</strong>: <code>mkstemp()</code>는 예측할 수 없는 이름을 만들고 <code>O_CREAT|O_EXCL</code>로 "없을 때만 새로 만들기"를 커널이 한 번에(원자적으로) 처리한다. 같은 이름이 이미 있으면, 그것이 링크여도 실패한다. 권한은 0600이다. 이름 짓는 함수 <code>mktemp()</code>·<code>tmpnam()</code>·<code>tempnam()</code>은 이름만 돌려주고 파일은 만들지 않으므로, 이름을 받은 뒤 여는 사이에 틈이 남아 대책이 되지 못한다. 이름이 필요 없으면 <code>tmpfile()</code>도 된다.</li>
+<li><strong>6~8행</strong>: 검사(access)를 따로 하지 않고, 실제 사용자 권한으로 낮춘 채 연다. 열 수 있으면 곧 권한이 있다는 뜻이므로 검사와 사용이 하나가 된다. <code>O_NOFOLLOW</code>는 마지막 경로 요소가 링크면 실패시킨다. SetGID도 걸린 프로그램이면 그룹도 낮춰야 한다(아래 심화).</li>
+<li>추가 조치: 이 프로그램에 SetUID가 꼭 필요한지 검토(제거), 임시 파일은 <code>/tmp</code> 대신 그 프로그램만 쓰는 전용 디렉터리(소유자 root, 권한 700)에 만든다(다른 사용자가 그 안에 이름을 만들 수 없다), <code>fs.protected_symlinks = 1</code>, <code>fs.protected_hardlinks = 1</code>. 이미 시스템 파일이 훼손됐다면 백업에서 복원하고, <code>/etc/shadow</code>처럼 인증 정보가 걸린 파일이면 계정 암호 재설정까지 검토한다.</li>
 </ul>
 
 <figure class="fig">
@@ -825,6 +839,10 @@ fs.protected_symlinks = 0</code></pre>
 <figcaption><b>그림 K03-14</b> TOCTOU 조치의 원리. 이름 대신 파일 디스크립터(File Descriptor)로 다루면 바꿔치기할 대상이 없다.</figcaption>
 </figure>
 
+<div class="deep"><strong>심화 — SetGID도 걸린 프로그램에서 권한을 낮추는 순서</strong>
+<p><code>seteuid()</code>는 유효 사용자 ID만 바꾸므로, SetGID도 걸린 프로그램은 <code>seteuid(getuid())</code> 뒤에도 그룹 권한(EGID)이 남아 그 그룹의 파일을 열 수 있다. 그래서 낮출 때는 <code>setegid(getgid())</code>로 <strong>그룹부터</strong> 낮추고 사용자를 낮추며, 되돌릴 때는 반대로 <code>seteuid(0)</code>로 root를 먼저 되찾은 뒤 그룹을 되돌린다. 이 순서가 굳어진 이유는 영구히 낮출 때(<code>setgid()</code>·<code>setuid()</code>) 드러난다. 그룹 ID를 임의 값으로 바꾸는 데는 root 권한이 필요하므로, 사용자 ID를 먼저 버리면 그 뒤로는 저장된 그룹 ID까지 지울 수 없다. 임시로 낮추는 <code>setegid()</code>는 실제·저장된 그룹 ID로는 권한 없이도 바꿀 수 있지만, 같은 순서를 지키는 것이 안전하다.</p>
+</div>
+
 <div class="deep"><strong>심화 — 왜 사용자 프로그램에서 "검사 후 사용"을 안전하게 만들 수 없는가</strong>
 <p>경로 이름을 받는 시스템 호출(<code>access</code>, <code>stat</code>, <code>open</code>)은 호출할 때마다 이름을 처음부터 다시 해석한다. 두 호출 사이를 묶어 주는 잠금이 사용자 공간에는 없으므로, 어떤 순서로 검사를 늘어놓아도 마지막 검사와 사용 사이에는 틈이 남는다. 그래서 올바른 대책은 언제나 ① 이름을 한 번만 해석해 파일 디스크립터를 얻고 이후 기술자로만 다루거나(<code>open</code> 후 <code>fstat</code>, 디렉터리 기술자 기준의 <code>openat</code>), ② 검사와 동작을 커널이 한 번에 하는 플래그(<code>O_CREAT|O_EXCL</code>, <code>O_NOFOLLOW</code>)를 쓰는 것, 둘 중 하나다. <code>stat</code>으로 확인한 뒤 <code>open</code>하는 "검사 추가"는 틈의 위치를 옮길 뿐이다.</p>
 </div>
@@ -833,7 +851,8 @@ fs.protected_symlinks = 0</code></pre>
 <ul>
 <li>취약점 이름: "레이스 컨디션(경쟁 조건), 그중 TOCTOU". 공격 수단: "심볼릭 링크 바꿔치기".</li>
 <li>근거 문장: "access()와 open() 사이에 /tmp/rpt.out이 /etc/passwd를 가리키는 링크로 바뀌어, SetUID root 권한으로 시스템 파일이 덮였다."</li>
-<li>대응 네 가지: mkstemp(무작위 이름·배타적 생성), 권한을 낮춘 뒤 open(검사와 사용 통합), O_NOFOLLOW·open 후 fstat, 불필요한 SetUID 제거. 시스템 설정으로 fs.protected_symlinks = 1.</li>
+<li>대응 네 가지: mkstemp(무작위 이름·배타적 생성), 권한을 낮춘 뒤 open(검사와 사용 통합), O_NOFOLLOW·open 후 fstat, 불필요한 SetUID 제거. 공용 디렉터리 대신 전용 디렉터리(700), 시스템 설정으로 fs.protected_symlinks = 1.</li>
+<li>"성립 조건과 대응을 짝지어라": 높은 권한 ↔ SetUID 제거·권한 낮춘 open, 공용 디렉터리 ↔ 전용 디렉터리(700)·protected_symlinks, 예측 가능한 이름 ↔ mkstemp, 비원자적 처리 ↔ O_EXCL·O_NOFOLLOW·fstat.</li>
 </ul>
 </div>
 
@@ -875,7 +894,7 @@ fs.protected_symlinks = 0</code></pre>
 3b1f…e90a  /usr/bin/bash</code></pre>
 
 <ul>
-<li><strong>1행</strong>: <code>-perm -4000</code>은 SetUID, <code>-perm -2000</code>은 SetGID 비트가 켜진 파일이다(앞의 <code>-</code>는 "이 비트를 포함"). <code>-xdev</code>는 다른 파일 시스템으로 넘어가지 않는다. 결과를 파일로 남긴다.</li>
+<li><strong>1행</strong>: <code>-perm -4000</code>은 SetUID, <code>-perm -2000</code>은 SetGID 비트가 켜진 파일이다(앞의 <code>-</code>는 "이 비트를 모두 포함"). 기호 표기 <code>-perm -u+s</code>도 같고, <code>-perm /4000</code>("이 비트 가운데 하나라도 포함")도 비트가 하나뿐이라 결과가 같다. 부호 없는 <code>-perm 4000</code>은 권한이 <strong>정확히</strong> 4000인 파일만 찾으므로 <code>rwsr-xr-x</code>(4755) 같은 실제 SetUID 파일을 놓친다. 옛 문법 <code>-perm +4000</code>은 지금의 GNU find에서 쓰지 않는다(<code>/</code>로 바뀌었다). <code>-xdev</code>는 다른 파일 시스템으로 넘어가지 않는다. 결과를 파일로 남긴다.</li>
 <li><strong>2~4행</strong>: 기준 목록과 비교해 새로 생긴 한 줄만 본다. <code>57a58</code>은 "첫 파일 57행 뒤에 둘째 파일 58행이 추가됨"이다.</li>
 <li><strong>4행 판정</strong>: <code>/var/tmp</code>의 숨김 디렉터리 속 숨김 파일, root 소유, SetUID(<code>s</code>), 새벽 시각 생성. 정상 패키지가 설치하는 위치가 아니다.</li>
 <li><strong>5~7행</strong>: 해시가 셸과 같다(해시는 줄여 적었다). <strong>root 소유 SetUID 셸 복사본</strong>이다. <code>-p</code> 옵션(권한 유지)으로 실행하면 누구나 EUID 0의 셸을 얻는 백도어로 판정한다. bash는 실제 UID와 유효 UID가 다르게 시작되면 <code>-p</code> 없이는 유효 UID를 실제 UID로 되돌리므로, 침입자는 <code>/var/tmp/.cache/.sh -p</code>처럼 실행한다.</li>
@@ -924,7 +943,7 @@ lrwxrwxrwx 1 root root 0 Dec  8 10:31 /proc/2741/exe -&gt; /tmp/.x (deleted)</co
 <li><strong>1~4행</strong>: <code>-t</code> TCP(Transmission Control Protocol), <code>-l</code> 대기(LISTEN)만, <code>-n</code> 숫자로, <code>-p</code> 프로세스 표시. 31337 포트를 숨김 이름 프로세스 <code>.x</code>가 연다. 문서화된 서비스가 아니면 <strong>바인드 셸</strong>(Bind Shell, 포트를 열고 접속을 기다리는 백도어)을 의심한다.</li>
 <li><strong>5~8행</strong>: 연결된(established) 세션 가운데 <code>bash</code>가 외부 203.0.113.7의 4444 포트에 <strong>나가는</strong> 연결을 갖고 있다. 셸은 스스로 네트워크에 접속하는 프로그램이 아니다.</li>
 <li><strong>9~13행</strong>: 그 bash의 표준 입력(0)·출력(1)·오류(2)가 모두 같은 소켓이다. 셸의 입출력이 원격지에 연결된 것, 곧 <strong>리버스 셸</strong>(Reverse Shell, 안에서 밖으로 접속해 셸을 넘겨주는 형태)이다. 인바운드를 막는 방화벽(Firewall)을 피하려는 방식이다.</li>
-<li><strong>14~15행</strong>: 31337 대기 프로세스의 실행 파일이 <code>/tmp/.x</code>였고 이미 지워졌다(<code>(deleted)</code>). 실행 중인 프로세스는 지워진 파일도 메모리에 유지한다. 증거 보존을 위해 <code>cp /proc/2741/exe /root/evidence/x.bin</code>처럼 복사해 둘 수 있다.</li>
+<li><strong>14~15행</strong>: 31337 대기 프로세스의 실행 파일이 <code>/tmp/.x</code>였고 이미 지워졌다(<code>(deleted)</code>). 실행 중인 프로세스는 지워진 파일도 메모리에 유지한다. 증거 보존을 위해 <code>cp /proc/2741/exe /root/evidence/x.bin</code>처럼 복사해 둘 수 있다. 반대로 <code>kworker</code> 같은 진짜 커널 스레드는 사용자 공간 실행 파일이 없어 <code>/proc/PID/exe</code> 링크를 읽을 수 없다. 커널 스레드 비슷한 이름의 프로세스가 실행 파일 경로를 가지고 있으면 위장이다.</li>
 </ul>
 
 <figure class="fig">
@@ -942,7 +961,7 @@ lrwxrwxrwx 1 root root 0 Dec  8 10:31 /proc/2741/exe -&gt; /tmp/.x (deleted)</co
 <path d="M520 184 L430 184" class="ln-bad" marker-end="url(#k3a16)"/><path d="M290 184 L200 184" class="ln-bad" marker-end="url(#k3a16)"/>
 <text x="360" y="245" class="t-c t-s">ss에서 바인드 셸 = 서버 쪽 LISTEN 상태의 낯선 포트</text><text x="360" y="268" class="t-c t-s">리버스 셸 = 셸 프로세스의 ESTAB 연결(로컬은 임시 포트, 원격 포트가 고정값)</text>
 </svg>
-<figcaption><b>그림 K03-16</b> 두 원격 셸의 연결 방향과 ss에 남는 모양. 대응은 인바운드뿐 아니라 아웃바운드도 허용 목록(Allowlist)으로 통제하는 Egress 필터링(Egress Filtering)이다. 설정은 K09·K16에서 다룬다.</figcaption>
+<figcaption><b>그림 K03-16</b> 두 원격 셸의 연결 방향과 ss에 남는 모양. 대응은 인바운드뿐 아니라 아웃바운드도 허용 목록(Allowlist)으로 통제하는 Egress 필터링(Egress Filtering)이다. 서버의 외부 접속을 프록시(Proxy)로만 허용하는 방법도 같은 목적이다. 설정은 K09·K16에서 다룬다.</figcaption>
 </figure>
 
 <h3>④ 지속성 장치</h3>
@@ -1028,7 +1047,7 @@ ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI… x@kali</code></pre>
 <text x="600" y="180" class="t-c t-s">찾기 어렵다</text>
 <text x="600" y="214" class="t-c t-s">부트킷·펌웨어는</text>
 <text x="600" y="236" class="t-c t-s">커널보다도 아래</text>
-<text x="360" y="288" class="t-c t-s">오른쪽 둘째 줄은 그 층을 확인하는 수단</text>
+<text x="360" y="288" class="t-c t-s">가운데 상자의 → 줄은 그 층을 확인하는 수단</text>
 </svg>
 <figcaption><b>그림 K03-17</b> 루트킷이 끼어드는 층과 탐지 수단. 점검 도구 자체의 설정과 결과 해석은 <a href="k17-check-tools.html">K17</a>에서 다룬다.</figcaption>
 </figure>

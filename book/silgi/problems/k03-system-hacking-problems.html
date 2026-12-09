@@ -125,46 +125,56 @@ call   strcpy@plt</code></pre></div>
 <p class="q-body"><code>readelf -l</code> 출력에 GNU_RELRO 세그먼트가 있고 <code>readelf -d</code> 출력에 BIND_NOW·NOW가 없다. ① 이 실행 파일의 RELRO 수준과 ② GOT 전체를 읽기 전용으로 만들기 위해 추가할 링커 옵션을 쓰시오.</p>
 <div class="write-lines"></div>
 <details class="ans"><summary>모범답안과 해설</summary>
-<p><span class="ans-key">모범답안</span> ① Partial RELRO ② <code>-z now</code>(gcc에서는 <code>-Wl,-z,now</code>)</p>
+<p><span class="ans-key">모범답안</span> ① Partial RELRO(Relocation Read-Only) ② <code>-z now</code>(gcc에서는 <code>-Wl,-z,now</code>)</p>
 <p>채점 기준: 각 1.5점. ①에 "Full"이면 ①은 0점.</p>
 <p>해설: RELRO(Relocation Read-Only)는 <code>-z relro</code>만 주면 재배치가 끝난 .got 등만 읽기 전용으로 바꾸고, 지연 바인딩(Lazy Binding) 때문에 .got.plt는 쓰기 가능하게 남긴다(Partial). <code>-z now</code>로 시작할 때 모든 심볼을 해석하게 하면 .got.plt까지 읽기 전용이 된다(Full). GOT(Global Offset Table) 덮어쓰기를 막는 것은 Full RELRO다.</p>
 </details>
 </section>
 
 <section class="q" id="q09">
-<div class="q-head"><span class="q-no">09</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">카나리</span><span class="tag">난이도 중</span></div>
-<p class="q-body">실행 파일의 심볼 표에 <code>__stack_chk_fail</code>이 외부 함수로 참조되어 있다. 이 실행 파일에 적용된 보호 기법의 이름을 쓰시오.</p>
+<div class="q-head"><span class="q-no">09</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">보호 기법 판정</span><span class="tag">난이도 중</span></div>
+<p class="q-body">32비트 실행 파일 <code>mgr</code>의 외부 참조 심볼 목록이다. 이 목록만으로 적용 여부를 확인할 수 있는 컴파일 단계 보호 기법 두 가지를 각각의 근거 심볼과 함께 쓰시오.</p>
+<div class="q-box"><pre><code>$ readelf -sW ./mgr | grep UND
+     0: 00000000     0 NOTYPE  LOCAL  DEFAULT  UND
+     2: 00000000     0 FUNC    GLOBAL DEFAULT  UND strlen@GLIBC_2.0 (2)
+     3: 00000000     0 FUNC    GLOBAL DEFAULT  UND __memcpy_chk@GLIBC_2.3.4 (3)
+     5: 00000000     0 FUNC    GLOBAL DEFAULT  UND puts@GLIBC_2.0 (2)
+     6: 00000000     0 FUNC    GLOBAL DEFAULT  UND __stack_chk_fail@GLIBC_2.4 (4)</code></pre></div>
 <div class="write-lines"></div>
 <details class="ans"><summary>모범답안과 해설</summary>
-<p><span class="ans-key">모범답안</span> 스택 카나리(Stack Canary)</p>
-<p>인정 답안: SSP, Stack Smashing Protector, StackGuard, 스택 가드, 스택 보호(-fstack-protector).</p>
-<p>채점 기준: 모범답안이나 위 인정 답안이면 3점(부분 점수 없음). "ASLR", "NX"는 0점.</p>
-<p>해설: 스택 카나리(Stack Canary)를 넣으면 컴파일러가 함수 에필로그에 카나리 비교 코드를 넣고, 값이 다르면 <code>__stack_chk_fail</code>을 불러 "stack smashing detected"를 출력하고 프로세스를 중단한다. 그래서 이 함수의 참조가 카나리 적용의 증거다.</p>
+<p><span class="ans-key">모범답안</span> ① 스택 카나리(Stack Canary) — 근거 <code>__stack_chk_fail</code> ② FORTIFY_SOURCE — 근거 <code>__memcpy_chk</code></p>
+<p>인정 답안: ①은 SSP, Stack Smashing Protector, StackGuard, 스택 보호(-fstack-protector). ②는 _FORTIFY_SOURCE, 포티파이 소스, "-D_FORTIFY_SOURCE=2 적용".</p>
+<p>채점 기준: 기법마다 이름 1점 + 근거 심볼 0.5점(합 3점). 두 기법을 모두 "스택 카나리"로 묶거나 <code>__memcpy_chk</code>를 카나리의 근거로 쓰면 ②는 0점. "ASLR", "NX", "PIE", "RELRO"는 0점(심볼 목록으로 판정하는 항목이 아니다).</p>
+<p>해설: 스택 카나리를 넣으면 컴파일러가 함수 에필로그에 카나리 비교 코드를 넣고, 값이 다르면 <code>__stack_chk_fail</code>을 부른다. 그래서 이 함수의 참조가 카나리 적용의 증거다. <code>__memcpy_chk</code>처럼 <code>__</code>로 시작해 <code>_chk</code>로 끝나는 함수는 FORTIFY_SOURCE가 크기를 아는 버퍼에 대한 <code>memcpy</code>를 크기 검사 버전으로 바꿔 넣은 흔적이다. 두 심볼 모두 이름에 "chk"가 있지만 하는 일이 다르다. NX는 GNU_STACK 플래그, PIE는 <code>readelf -h</code>의 Type, RELRO는 GNU_RELRO와 BIND_NOW로 판정한다.</p>
 </details>
 </section>
 
 <section class="q" id="q10">
-<div class="q-head"><span class="q-no">10</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">포맷 스트링</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
-<p class="q-body">printf 계열 함수의 서식 지정자 가운데, 지금까지 출력한 문자 수를 인자가 가리키는 메모리에 기록하는 지정자를 쓰시오.</p>
+<div class="q-head"><span class="q-no">10</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">오프 바이 원</span><span class="tag">난이도 중</span></div>
+<p class="q-body">다음 코드는 복사 전에 길이를 검사하는데도 넘침이 생긴다. ① 넘침을 일으키는 입력 길이(바이트, 널 제외)의 최솟값, ② 이런 오류의 이름, ③ 2행에서 고쳐야 할 비교 연산자를 쓰시오.</p>
+<div class="q-box"><pre><code>1  char tag[24];
+2  if (strlen(in) &gt; sizeof(tag)) return -1;
+3  strcpy(tag, in);</code></pre></div>
 <div class="write-lines"></div>
 <details class="ans"><summary>모범답안과 해설</summary>
-<p><span class="ans-key">모범답안</span> %n</p>
-<p>인정 답안: %hn, %hhn(크기만 다른 같은 계열)도 인정.</p>
-<p>채점 기준: %n(또는 인정 답안)이면 3점(부분 점수 없음). %x·%p·%s처럼 값을 읽어 출력만 하는 지정자는 0점.</p>
-<p>해설: 포맷 스트링 공격(Format String Attack)에서 %x·%p·%s는 읽기(정보 유출, %s는 크래시도)이고, 메모리에 쓰는 것은 %n 계열뿐이다. 그래서 %n이 섞인 입력은 메모리 변조 시도로 판정한다.</p>
+<p><span class="ans-key">모범답안</span> ① 24바이트 ② 오프 바이 원 ③ <code>&gt;=</code>(<code>strlen(in) &gt;= sizeof(tag)</code>)</p>
+<p>인정 답안: ②는 off-by-one, off-by-one error, 경계 하나 차이 오류. ③은 "<code>&gt; sizeof(tag) - 1</code>"도 인정.</p>
+<p>채점 기준: 빈칸마다 1점. ①에 25를 쓰면 0점(25바이트 입력은 검사에서 거부된다).</p>
+<p>해설: 입력이 정확히 24바이트면 <code>24 &gt; 24</code>가 거짓이라 검사를 통과하고, <code>strcpy</code>는 24바이트에 종료 널 1바이트를 더해 25바이트를 쓴다. 넘치는 것은 널 한 바이트뿐이지만, 바로 위에 저장된 프레임 포인터나 다른 변수의 가장 낮은 주소 바이트(리틀 엔디언이라 값의 끝자리)가 0x00이 되어 흐름이 바뀔 수 있다. 경계를 하나 잘못 세는 이 오류를 오프 바이 원(Off-by-one Error)이라 한다. 널 자리를 남기려면 <code>&gt;=</code>로 비교한다.</p>
 </details>
 </section>
 
 <section class="q" id="q11">
 <div class="q-head"><span class="q-no">11</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">포맷 스트링</span><span class="tag">난이도 중</span></div>
-<p class="q-body">사용자 이름을 그대로 서식 문자열로 쓰는 프로그램의 로그다. 공격자가 이름 칸에 넣은 서식 지정자를 쓰시오(한 종류).</p>
-<div class="q-box"><pre><code>Dec  8 11:02:44 srv01 authd[1422]: login failed: user=0x80485c2-(nil)-0xbffff6c8</code></pre></div>
+<p class="q-body">사용자 이름을 그대로 서식 문자열로 쓰는 VPN 인증 프로그램의 로그다. 공격자가 이름 칸에 반복해 넣은 서식 지정자를 폭 지정까지 포함해 쓰시오(한 종류).</p>
+<div class="q-box"><pre><code>Dec  9 08:15:20 vpn02 vpnauth[2290]: auth reject: name=park
+Dec  9 08:15:37 vpn02 vpnauth[2290]: auth reject: name=080485c2.00000100.bffff6c8.00000000</code></pre></div>
 <div class="write-lines"></div>
 <details class="ans"><summary>모범답안과 해설</summary>
-<p><span class="ans-key">모범답안</span> %p</p>
-<p>인정 답안: "%p-%p-%p".</p>
-<p>채점 기준: %p(인정 답안 포함)이면 3점(부분 점수 없음). %x는 0점. glibc의 %x는 0x 접두어를 붙이지 않고 널 포인터를 (nil)로 찍지 않는다.</p>
-<p>해설: glibc의 %p는 포인터를 <code>0x</code> 접두어와 함께 16진수로, 널 포인터는 <code>(nil)</code>로 출력한다. 스택에 있던 코드 주소(0x0804…)와 스택 주소(0xbfff…)가 로그로 새었다. 이런 주소 유출은 ASLR 우회의 단서가 된다.</p>
+<p><span class="ans-key">모범답안</span> %08x (입력은 <code>%08x.%08x.%08x.%08x</code>)</p>
+<p>인정 답안: %.8x, %8.8x(모두 0을 채운 8자리 16진수를 낸다).</p>
+<p>채점 기준: %08x(인정 답안 포함)이면 3점. 폭 없이 %x만 쓰면 1점(읽기 지정자 계열은 맞지만 0x100이 <code>100</code>, 0이 <code>0</code>으로 찍혀 출력과 맞지 않는다). %p는 0점(0x 접두어와 <code>(nil)</code>이 없다).</p>
+<p>해설: 네 값이 모두 정확히 8자리이고, 작은 값 0x100과 0도 <code>00000100</code>, <code>00000000</code>으로 앞을 0으로 채웠다. 폭 없는 %x는 앞자리 0을 찍지 않으므로 이런 모양이 나오려면 0 채움 플래그와 폭 8을 준 %08x여야 한다. 0x 접두어가 없고 0이 <code>(nil)</code>이 아니므로 %p도 아니다. 0x0804…는 코드 주소, 0xbfff…는 스택 주소로 보이는 값이라 메모리 정보가 로그로 샜다.</p>
 </details>
 </section>
 
@@ -192,14 +202,24 @@ call   strcpy@plt</code></pre></div>
 </section>
 
 <section class="q" id="q14">
-<div class="q-head"><span class="q-no">14</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">커널 설정</span><span class="tag">난이도 중</span></div>
-<p class="q-body">스티키 비트가 설정된 누구나 쓸 수 있는 디렉터리에서, 다른 사용자가 만든 심볼릭 링크를 따라가지 못하게 하는 리눅스 커널 매개변수의 이름과 권장값을 쓰시오.</p>
+<div class="q-head"><span class="q-no">14</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">코어 덤프</span><span class="tag">난이도 중</span></div>
+<p class="q-body">일반 사용자 계정으로 실행한 프로그램이 죽었는데 코어 파일이 남지 않았다. 다음 출력을 보고, 코어가 남지 않은 원인이 되는 리눅스 커널 매개변수의 이름과 그 값(기본값)을 쓰시오.</p>
+<div class="q-box"><pre><code>$ ulimit -c
+unlimited
+$ cat /proc/sys/kernel/core_pattern
+core
+$ ls -l /usr/local/bin/pwchk
+-rwsr-xr-x 1 root root 14220 Dec  2 10:05 /usr/local/bin/pwchk
+$ dmesg | tail -1
+[51207.330481] pwchk[5120]: segfault at 0 ip 080491d2 sp ffffcd40 error 4 in pwchk[8049000+1000]
+$ ls core*
+ls: cannot access 'core*': No such file or directory</code></pre></div>
 <div class="write-lines"></div>
 <details class="ans"><summary>모범답안과 해설</summary>
-<p><span class="ans-key">모범답안</span> fs.protected_symlinks = 1</p>
-<p>인정 답안: /proc/sys/fs/protected_symlinks에 1.</p>
-<p>채점 기준: 이름 2점, 값 1점. fs.protected_hardlinks만 쓰면 0점(하드 링크용).</p>
-<p>해설: 1이면 이런 디렉터리 안의 링크는 링크 소유자가 따라가는 사람이거나 디렉터리 소유자일 때만 따라간다. 대부분 배포판의 기본값이지만 프로그램의 TOCTOU 결함을 고치지는 않는 완화책이다.</p>
+<p><span class="ans-key">모범답안</span> fs.suid_dumpable = 0</p>
+<p>인정 답안: /proc/sys/fs/suid_dumpable이 0, "suid_dumpable 0".</p>
+<p>채점 기준: 이름 2점, 값 1점. "ulimit -c"나 "core_pattern"을 원인으로 쓰면 0점(출력에서 둘 다 코어를 허용하는 상태다).</p>
+<p>해설: <code>ulimit -c</code>는 unlimited이고 <code>core_pattern</code>도 현재 디렉터리의 파일 이름이라 보통 프로그램이면 코어가 남는다. 차이는 <code>pwchk</code>가 root 소유 SetUID 파일(<code>rws</code>)이라는 점이다. 권한이 바뀐 프로세스는 메모리에 비밀번호·키 같은 높은 권한의 정보를 담을 수 있으므로, 커널은 <code>fs.suid_dumpable</code>이 기본값 0일 때 이런 프로세스의 코어를 만들지 않는다. 분석이 필요하면 관리자가 root로 같은 입력을 재현해 코어를 얻는다. 값 1은 모든 프로세스의 코어를 남겨 위험하고, 2는 root만 읽을 수 있는 코어를 남긴다. 덧붙여 <code>at 0</code>, ip가 프로그램 코드 안, error 4이므로 이 크래시는 널 포인터를 읽다 난 것이다.</p>
 </details>
 </section>
 
@@ -231,27 +251,38 @@ call   strcpy@plt</code></pre></div>
 
 <section class="q" id="q17">
 <div class="q-head"><span class="q-no">17</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">원격 셸</span><span class="tag">난이도 중</span></div>
-<p class="q-body">다음 출력에서 확인되는 원격 셸의 형태를 쓰시오(서버에 대기 포트를 열지 않는 형태).</p>
-<div class="q-box"><pre><code># ss -tnp state established | grep bash
-0  0  10.0.0.15:45122  203.0.113.7:4444  users:(("bash",pid=5120,fd=0),("bash",pid=5120,fd=1),("bash",pid=5120,fd=2))</code></pre></div>
+<p class="q-body">침해가 의심되는 서버에서 얻은 출력이다. 확인되는 원격 셸의 형태와, 그렇게 판단한 근거 한 가지를 쓰시오.</p>
+<div class="q-box"><pre><code># ss -tlnp
+State   Recv-Q  Send-Q   Local Address:Port   Peer Address:Port  Process
+LISTEN  0       128            0.0.0.0:22          0.0.0.0:*      users:(("sshd",pid=744,fd=3))
+# ss -tnp state established | grep -v sshd
+Recv-Q  Send-Q   Local Address:Port    Peer Address:Port   Process
+0       0            10.0.0.21:51870  198.51.100.23:443    users:(("sh",pid=7731,fd=0),("sh",pid=7731,fd=1),("sh",pid=7731,fd=2))</code></pre></div>
 <div class="write-lines"></div>
 <details class="ans"><summary>모범답안과 해설</summary>
-<p><span class="ans-key">모범답안</span> 리버스 셸(Reverse Shell)</p>
-<p>인정 답안: reverse shell, 역방향 셸, 역접속 셸.</p>
-<p>채점 기준: 리버스 셸(인정 답안 포함)이면 3점(부분 점수 없음). "바인드 셸(Bind Shell)"은 0점.</p>
-<p>해설: 서버의 bash가 외부 203.0.113.7의 4444 포트로 나가는 연결을 갖고 있고, 표준 입력·출력·오류(fd 0·1·2)가 모두 그 소켓이다. 안에서 밖으로 접속해 셸을 넘긴 리버스 셸이며, 인바운드를 막는 방화벽(Firewall)을 우회한다. 바인드 셸은 서버에 LISTEN 포트가 보인다.</p>
+<p><span class="ans-key">모범답안</span> 리버스 셸(Reverse Shell). 근거: 셸 프로세스 <code>sh</code>가 외부 주소 198.51.100.23:443으로 나가는 연결을 갖고 있고, 그 표준 입력·출력·오류(fd 0·1·2)가 모두 이 연결이다.</p>
+<p>인정 답안: 형태는 reverse shell, 역접속 셸. 근거는 "셸의 fd 0·1·2가 외부 연결 소켓", "서버 쪽 로컬 포트가 임시 포트(Ephemeral Port, 51870)이고 원격 포트가 고정값 — 안에서 밖으로 접속", "LISTEN은 sshd뿐인데 셸이 외부와 연결돼 있음" 가운데 하나.</p>
+<p>채점 기준: 형태 2점 + 근거 1점. "바인드 셸(Bind Shell)"은 형태 0점. 근거로 "443이므로 정상 웹 통신"이라 쓰면 근거 0점.</p>
+<p>해설: 셸은 스스로 네트워크에 접속하는 프로그램이 아니다. 그런 셸의 입출력이 외부 연결에 묶여 있으면 원격지가 셸을 조작하는 것이다. 연결 방향은 서버의 임시 포트에서 외부의 고정 포트로 향하므로 서버가 먼저 접속한 리버스 셸이고, 인바운드를 막는 방화벽(Firewall)을 피하려는 방식이다. 원격 포트 443은 웹 통신으로 위장하려고 고른 것이라 포트 번호로 정상 여부를 판단하면 안 된다. 바인드 셸이면 <code>ss -tlnp</code>에 문서에 없는 LISTEN 포트가 보였을 것이다.</p>
 </details>
 </section>
 
 <section class="q" id="q18">
-<div class="q-head"><span class="q-no">18</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">루트킷</span><span class="tag">난이도 중</span></div>
-<p class="q-body">원래 없던 <code>/etc/ld.so.preload</code> 파일이 생겼고 어떤 패키지에도 속하지 않는 공유 라이브러리를 가리킨다. 이 흔적으로 의심되는 루트킷의 유형(동작 계층 기준 두 가지 분류 중 하나)을 쓰시오.</p>
+<div class="q-head"><span class="q-no">18</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">루트킷</span><span class="tag">난이도 상</span></div>
+<p class="q-body">서버를 재부팅한 뒤 모듈을 내린(rmmod) 기록은 없다. 다음 출력에서 의심되는 루트킷의 유형과, 그렇게 판단한 결정적 근거를 쓰시오.</p>
+<div class="q-box"><pre><code># dmesg | grep -i taint
+[ 2031.554810] ipt_logx: loading out-of-tree module taints kernel.
+[ 2031.555102] ipt_logx: module verification failed: signature and/or required key missing - tainting kernel
+# lsmod | grep -c ipt_logx
+0
+# ls /sys/module | grep -c ipt_logx
+0</code></pre></div>
 <div class="write-lines"></div>
 <details class="ans"><summary>모범답안과 해설</summary>
-<p><span class="ans-key">모범답안</span> 사용자 모드 루트킷</p>
-<p>인정 답안: 유저 모드 루트킷, 유저랜드 루트킷, 라이브러리 후킹형(사용자 모드라는 말이 있으면).</p>
-<p>채점 기준: 사용자 모드 루트킷(인정 답안 포함)이면 3점(부분 점수 없음). "커널 모드(Kernel Mode)"는 0점.</p>
-<p>해설: <code>/etc/ld.so.preload</code>의 라이브러리는 동적 링크되는 모든 프로그램에 먼저 적재되어 라이브러리 함수를 가로챌 수 있다. 커널을 건드리지 않고 사용자 공간에서 결과를 거르므로 사용자 모드 루트킷이다. 커널 모듈로 시스템 호출(System Call)을 가로채는 것은 커널 모드(Kernel Mode) 루트킷이다.</p>
+<p><span class="ans-key">모범답안</span> 커널 모드(Kernel Mode) 루트킷. 근거: 커널 로그에는 서명 없는 외부 모듈 <code>ipt_logx</code>가 적재된 taint 기록이 있는데, 내린 기록 없이 <code>lsmod</code>와 <code>/sys/module</code> 목록 어디에도 없다. 모듈이 스스로 목록에서 빠진 은닉이다.</p>
+<p>인정 답안: 유형은 커널 레벨 루트킷, LKM(Loadable Kernel Module) 루트킷.</p>
+<p>채점 기준: 유형 1점 + 근거 2점. 근거로 "taint 기록이 있다", "서명이 없다"만 쓰면 근거 0점(정상 외부 모듈도 같은 기록을 남긴다). 유형을 "사용자 모드"로 쓰면 유형 0점.</p>
+<p>해설: out-of-tree·무서명 taint는 그래픽 드라이버나 가상화 도구처럼 따로 빌드한 정상 모듈도 남기므로 그것만으로는 판정하지 못한다. 핵심은 불일치다. 커널은 적재된 모듈마다 <code>/proc/modules</code>(lsmod가 읽는 곳)와 <code>/sys/module</code>에 항목을 만들고, rmmod 없이 이 둘에서 사라지는 일은 정상 동작으로 생기지 않는다. 커널 안에서 목록을 조작한 것이므로 커널 모드 루트킷이고, 시스템 안의 모든 도구가 같은 거짓 결과를 받을 수 있으므로 외부 매체·메모리 분석과 재설치로 대응한다.</p>
 </details>
 </section>
 
@@ -300,12 +331,25 @@ call   strcpy@plt</code></pre></div>
 
 <section class="q" id="q21">
 <div class="q-head"><span class="q-no">21</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">(12점)</span><span class="tag">ASLR·PIE</span><span class="tag">난이도 상</span></div>
-<p class="q-body">어떤 서버의 <code>kernel.randomize_va_space</code>는 2인데, 한 실행 파일의 코드 영역 주소는 실행할 때마다 같았다. 이유를 <code>readelf -h</code>로 확인할 항목과 함께 서술하고, 조치를 쓰시오.</p>
+<p class="q-body">어떤 서버에서 같은 프로그램 <code>agentd</code>를 두 번 실행하고, 실행할 때마다 메모리 맵의 일부를 확인했다. ① 출력에서 무작위화된 것과 고정된 것을 구분하고, ② 그 원인을 추정한 뒤 추정을 확인할 방법(명령과 판정 기준)을 쓰고, ③ 조치를 서술하시오.</p>
+<div class="q-box"><pre><code>$ cat /proc/sys/kernel/randomize_va_space
+2
+(1회차) $ grep -E 'agentd|libc' /proc/3021/maps | head -2
+08048000-08049000 r--p 00000000 fd:00 1311      /usr/sbin/agentd
+f7c00000-f7c22000 r--p 00000000 fd:00 2290      /usr/lib/libc.so.6
+(2회차) $ grep -E 'agentd|libc' /proc/3388/maps | head -2
+08048000-08049000 r--p 00000000 fd:00 1311      /usr/sbin/agentd
+f7a4e000-f7a70000 r--p 00000000 fd:00 2290      /usr/lib/libc.so.6</code></pre></div>
 <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
 <details class="ans"><summary>모범답안과 해설</summary>
-<p><span class="ans-key">모범답안</span> 실행 파일이 PIE(위치 독립 실행 파일)로 빌드되지 않았기 때문이다. ASLR은 스택·라이브러리·힙의 시작 주소를 무작위화하지만, 고정 주소로 링크된 실행 파일(ELF 형식 Type이 EXEC)의 코드·데이터 영역은 정해진 주소에 적재해야 하므로 무작위화되지 않는다. <code>readelf -h</code>의 Type이 <code>EXEC (Executable file)</code>이면 비PIE, <code>DYN</code>이면 PIE다. 조치는 <code>-fPIE -pie</code>로 재빌드하는 것이다.</p>
-<p>채점 기준(12점): PIE 미적용 지적 4.5점, ASLR이 코드 영역을 옮기지 못하는 이유 3점, Type EXEC/DYN 확인 3점, 재빌드 옵션 1.5점.</p>
-<p>해설: PIE(Position Independent Executable)가 아니면 코드 영역 안의 함수·코드 조각 주소와 GOT 위치가 고정이라, ASLR이 켜져 있어도 그 주소들은 예측 가능하다. 그래서 점검에서 ASLR 설정과 PIE 여부를 따로 본다.</p>
+<p><span class="ans-key">모범답안</span></p>
+<ul>
+<li>① libc의 시작 주소는 실행마다 다르므로(0xf7c00000 → 0xf7a4e000) 운영체제의 ASLR은 동작한다. 그러나 <code>agentd</code> 자신의 영역은 두 번 모두 0x08048000으로 고정이다.</li>
+<li>② 원인: 실행 파일이 PIE(위치 독립 실행 파일)로 빌드되지 않았다. ASLR은 스택·라이브러리·힙의 시작 주소를 무작위화하지만, 고정 주소로 링크된 실행 파일은 링크할 때 정한 주소에 적재해야 하므로 코드·데이터 영역을 옮기지 못한다. 확인: <code>readelf -h /usr/sbin/agentd</code>의 Type이 <code>EXEC (Executable file)</code>이면 비PIE, <code>DYN</code>이면 PIE다(또는 checksec의 PIE 열이 "No PIE").</li>
+<li>③ 조치: <code>-fPIE -pie</code>로 재빌드하고 재배포한다. 재빌드 전까지는 실행 파일 영역의 주소가 예측 가능하다는 점을 점검 결과에 적는다.</li>
+</ul>
+<p>채점 기준(12점): ① 판독 3점(라이브러리는 바뀜 1.5점 + 실행 파일 영역은 고정 1.5점), ② PIE 미적용 지적 3점 + ASLR이 비PIE 실행 파일을 옮기지 못하는 이유 1.5점 + 확인 명령과 판정 기준 3점(명령 1점 + EXEC/DYN 기준 2점), ③ 재빌드 옵션 1.5점. "randomize_va_space를 2로 바꾼다"는 ③에서 0점(이미 2다).</p>
+<p>해설: 메모리 맵은 실행 중인 프로세스에 무엇이 어디에 적재됐는지 보여 준다. 같은 프로그램을 다시 실행해 시작 주소가 바뀌면 ASLR이 동작하는 것이다. 이 출력은 둘 다를 함께 보여 준다. 라이브러리는 움직였으니 커널 설정은 정상이고, 움직이지 않은 것은 실행 파일 자신뿐이므로 원인은 실행 파일 쪽, 곧 PIE 여부다. 0x08048000은 32비트 비PIE 실행 파일이 흔히 쓰는 고정 적재 주소다. 그래서 점검에서 ASLR 설정과 PIE 여부를 따로 본다.</p>
 </details>
 </section>
 
@@ -341,13 +385,14 @@ call   strcpy@plt</code></pre></div>
 <thead><tr><th>성립 조건</th><th>대응</th></tr></thead>
 <tbody>
 <tr><td>① 프로그램이 높은 권한(SetUID root)으로 파일을 연다</td><td>SetUID 제거, 파일 작업 전 seteuid(getuid())로 권한을 낮춘 뒤 open(최소 권한[Least Privilege])</td></tr>
-<tr><td>② 누구나 쓸 수 있는 공용 디렉터리(/tmp)를 쓴다</td><td>전용 디렉터리(권한 700) 사용, fs.protected_symlinks = 1</td></tr>
+<tr><td>② 누구나 쓸 수 있는 공용 디렉터리(/tmp)를 쓴다</td><td>전용 디렉터리(소유자 root, 권한 700) 사용, fs.protected_symlinks = 1</td></tr>
 <tr><td>③ 파일 이름을 예측할 수 있다(고정 이름, PID)</td><td>mkstemp로 무작위 이름 생성</td></tr>
 <tr><td>④ 검사와 사용이 분리된 비원자적 처리(access 후 open, 링크 추적)</td><td>O_CREAT|O_EXCL·O_NOFOLLOW로 생성, open 후 fstat으로 연 파일 자체 확인</td></tr>
 </tbody>
 </table>
-<p>채점 기준(12점): 조건 하나당 1.25점(최대 5점), 대응 짝 하나당 1.75점(최대 7점). 대응이 조건과 어긋나게 짝지어지면 그 짝은 0점.</p>
-<p>해설: TOCTOU(Time-Of-Check to Time-Of-Use)는 경로 이름을 두 번 해석하는 데서 생긴다. 조건 하나만 깨도 공격이 성립하지 않지만, 실무 답안은 코드 수정(③④)과 시스템 설정(②), 권한 축소(①)를 함께 쓴다. 스택 카나리·ASLR·NX는 메모리 오염 대책이라 여기에 쓰면 감점 요소다.</p>
+<p>인정 답안: ②와 ③을 "공용 디렉터리의 예측 가능한 이름" 하나로 묶어 세 가지로 써도 된다. 그 묶음의 대응은 mkstemp, 전용 디렉터리(700), fs.protected_symlinks = 1 가운데 어느 것이든 인정한다.</p>
+<p>채점 기준(12점): 조건 5점 — 높은 권한 1.5점, 공용 디렉터리·예측 가능한 이름 2점(따로 써도 묶어 써도 2점), 비원자적 처리 1.5점. 대응 7점 — 높은 권한의 대응 2점, 공용 디렉터리·이름의 대응 3점(하나면 2점, 서로 다른 두 가지 이상이면 3점), 비원자적 처리의 대응 2점. 대응이 조건과 어긋나게 짝지어지면 그 짝의 대응 점수는 0점.</p>
+<p>해설: TOCTOU(Time-Of-Check to Time-Of-Use)는 경로 이름을 두 번 해석하는 데서 생긴다. 조건 하나만 깨도 공격이 성립하지 않지만, 실무 답안은 코드 수정(③④)과 시스템 설정(②), 권한 축소(①)를 함께 쓴다. fs.protected_symlinks는 스티키 비트(Sticky Bit)가 걸린 공용 디렉터리에서만 효과가 있는 완화책이라 코드 수정을 대신하지 못한다. 스택 카나리·ASLR·NX는 메모리 오염 대책이라 여기에 쓰면 감점 요소다.</p>
 </details>
 </section>
 
@@ -359,7 +404,7 @@ call   strcpy@plt</code></pre></div>
 <p><span class="ans-key">모범답안</span></p>
 <ul>
 <li>사용자 모드: ps·ls·netstat 같은 명령 바이너리를 바꾸거나 /etc/ld.so.preload 등으로 라이브러리 함수를 가로챈다. 바뀐 프로그램만 속으므로 패키지 무결성(Integrity) 검증(rpm -Va, debsums), 해시 비교, 다른 경로(/proc 직접 나열)와의 교차 비교로 드러난다.</li>
-<li>커널 모드: 커널 모듈, 곧 LKM(Loadable Kernel Module) 등으로 시스템 호출이나 커널 자료구조를 조작한다. 모든 프로그램이 같은 커널을 거치므로 시스템 안의 어떤 도구도 같은 거짓 결과를 받는다. 흔적은 taint 기록, 목록에서 사라진 모듈 같은 간접 증거뿐이고, 외부 매체 부팅 후 디스크 검사나 메모리 덤프 분석이 필요하다.</li>
+<li>커널 모드: 커널 모듈, 곧 LKM(Loadable Kernel Module) 등으로 시스템 호출(System Call)이나 커널 자료구조를 조작한다. 모든 프로그램이 같은 커널을 거치므로 시스템 안의 어떤 도구도 같은 거짓 결과를 받는다. 흔적은 taint 기록, 목록에서 사라진 모듈 같은 간접 증거뿐이고, 외부 매체 부팅 후 디스크 검사나 메모리 덤프 분석이 필요하다.</li>
 <li>믿으면 안 되는 이유: 점검 도구도 감염된 시스템의 명령·라이브러리·커널을 통해 정보를 얻고, 비교 기준인 패키지 데이터베이스도 root 권한으로 바뀔 수 있다.</li>
 <li>대안: 감염 전에 만든 기준 해시를 오프라인 매체에 두고 비교, 신뢰 매체로 부팅해 읽기 전용으로 검사, 메모리를 떠서 다른 시스템에서 분석. 커널 모드 감염이 확인되면 재설치.</li>
 </ul>
@@ -425,7 +470,7 @@ No RELRO        No canary found   NX disabled   No PIE          /usr/local/bin/r
 
 <section class="q" id="q27">
 <div class="q-head"><span class="q-no">27</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">(16점)</span><span class="tag">보호 기법 점검</span><span class="tag">난이도 상</span></div>
-<p class="q-body">서버의 실행 파일 세 개와 커널 설정을 점검한 결과다. 실행 파일마다 미적용 보호 기법과 조치 옵션을 쓰고, 커널 설정의 문제와 조치를 쓰시오.</p>
+<p class="q-body">서버의 실행 파일 세 개와 커널 설정을 점검한 결과다. (1) 실행 파일마다 미적용 보호 기법과 조치 옵션을 쓰고, (2) 커널 설정의 문제와 조치를 쓰시오. (3) 담당자는 "agent_a는 NX가 적용되어 스택에 넣은 코드가 실행되지 않으므로 반환 주소가 덮여도 안전하다"고 보고했다. 이 판단이 틀린 이유를 이 서버의 점검 결과를 근거로 공격 기법 이름과 함께 쓰시오.</p>
 <div class="q-box">
 <table>
 <thead><tr><th>항목</th><th>agent_a</th><th>agent_b</th><th>agent_c</th></tr></thead>
@@ -448,61 +493,64 @@ No RELRO        No canary found   NX disabled   No PIE          /usr/local/bin/r
 <li>agent_a: PIE 미적용(Type EXEC) → <code>-fPIE -pie</code>. RELRO가 Partial(GNU_RELRO 있음, NOW 없음) → <code>-Wl,-z,now</code> 추가해 Full RELRO. 카나리·NX·FORTIFY는 적용됨.</li>
 <li>agent_b: NX 미적용(RWE) → <code>-Wl,-z,noexecstack</code>(execstack 제거). RELRO 없음 → <code>-Wl,-z,relro,-z,now</code>. 카나리 없음 → <code>-fstack-protector-strong</code>. FORTIFY 없음 → <code>-D_FORTIFY_SOURCE=2</code>(최적화 -O1 이상). PIE는 적용됨.</li>
 <li>agent_c: 모두 적용(양호). 단 코드 취약점이 없다는 뜻은 아니다.</li>
-<li>커널: randomize_va_space = 1이라 힙(brk)이 무작위화되지 않는다. <code>sysctl -w kernel.randomize_va_space=2</code>로 즉시 적용하고 /etc/sysctl.conf 또는 /etc/sysctl.d/에 기록해 영구 적용한다.</li>
+<li>(2) 커널: randomize_va_space = 1이라 힙(brk)이 무작위화되지 않는다. <code>sysctl -w kernel.randomize_va_space=2</code>로 즉시 적용하고 /etc/sysctl.conf 또는 /etc/sysctl.d/에 기록해 영구 적용한다.</li>
+<li>(3) NX는 데이터 영역에 넣은 코드의 실행만 막는다. 반환 주소를 libc의 기존 함수(<code>system</code> 등)로 돌리는 RTL(Return-to-libc)이나, 기존 코드 조각을 이어 붙이는 ROP(Return-Oriented Programming)는 원래 실행 권한이 있는 코드만 쓰므로 NX에 걸리지 않는다. 두 공격은 점프할 주소를 알아야 하는데, agent_a는 PIE가 아니라(EXEC) 실행 파일의 코드 주소가 고정이고 Partial RELRO라 GOT도 쓰기 가능하다. 따라서 "NX가 있어 안전"이 아니라 "주소가 고정돼 코드 재사용 공격이 가능"으로 판정해야 한다(카나리가 있어 연속 덮어쓰기는 탐지되지만, 카나리 값 유출이나 GOT 변조처럼 카나리를 거치지 않는 경로가 남는다).</li>
 </ul>
-<p>채점 기준(16점): agent_a 3.5점(항목 2개 판정 1.25점씩 + 옵션 1점), agent_b 7점(항목 4개 각 1.25점 + 옵션 2점), agent_c 양호 판정 1.5점, 커널 설정 문제 2점 + 조치(즉시·영구) 2점.</p>
-<p>해설: Type이 DYN이면 PIE, GNU_STACK이 RW면 NX 적용, GNU_RELRO만 있으면 Partial이고 BIND_NOW까지 있어야 Full RELRO다. __stack_chk_fail은 카나리, __strcpy_chk 같은 __*_chk 함수는 FORTIFY_SOURCE의 증거다. 시스템 측 ASLR 설정은 실행 파일과 별도로 점검한다.</p>
+<p>채점 기준(16점): (1) agent_a 3.5점(항목 2개 판정 1.25점씩 + 옵션 1점), agent_b 6점(항목 4개 각 1점 + 옵션 2점), agent_c 양호 판정 1점. (2) 커널 설정 문제 1.5점 + 조치(즉시·영구) 1.5점. (3) 기법 이름(RTL 또는 ROP) 1점 + 이 서버의 근거(agent_a가 비PIE라 코드 주소 고정) 1.5점.</p>
+<p>해설: Type이 DYN이면 PIE, GNU_STACK이 RW면 NX 적용, GNU_RELRO만 있으면 Partial이고 BIND_NOW까지 있어야 Full RELRO다. __stack_chk_fail은 카나리, __strcpy_chk 같은 __*_chk 함수는 FORTIFY_SOURCE의 증거다. 시스템 측 ASLR 설정은 실행 파일과 별도로 점검한다. 보호 기법은 하나씩 따로 판정하되, 결론은 조합으로 내린다. NX만 있고 주소가 고정이면 코드 재사용 공격이 남는다.</p>
 </details>
 </section>
 
 <section class="q" id="q28">
 <div class="q-head"><span class="q-no">28</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">(16점)</span><span class="tag">로그 분석</span><span class="tag">난이도 상</span><span class="tag hot">빈출</span></div>
-<p class="q-body">사내 인증 데몬의 로그다. 물음에 답하시오.</p>
+<p class="q-body">사내 인증 데몬의 로그다. 이 데몬은 FORTIFY_SOURCE 없이 빌드되었다. 물음에 답하시오.</p>
 <div class="q-box"><pre><code>1  Dec  8 13:40:02 gw01 ssoauthd[3318]: invalid user: kim
-2  Dec  8 13:40:31 gw01 ssoauthd[3318]: invalid user: bfffe9c0.100.b7fcf5a0.0
-3  Dec  8 13:40:47 gw01 ssoauthd[3318]: invalid user: 0xbfffe9c0-0x100-0xb7fcf5a0-(nil)
-4  Dec  8 13:41:05 gw01 kernel: ssoauthd[3318]: segfault at 100 ip b7e61f4b sp bfffe4d0 error 4 in libc.so.6[b7e00000+1b5000]
-5  Dec  8 13:41:06 gw01 systemd[1]: ssoauthd.service: Main process exited, code=dumped, status=11/SEGV</code></pre></div>
-<p class="q-body">(1) 의심되는 취약점의 이름을 쓰시오. (2) 2·3·4행에서 공격자가 넣은 것으로 추정되는 서식 지정자와 각 행의 의미를 쓰시오. (3) 소스 코드에서 어떤 형태의 호출을 찾아야 하는지 쓰시오. (4) 조치를 쓰시오.</p>
+2  Dec  8 13:40:31 gw01 ssoauthd[3318]: invalid user: 0x100-0xbfffe9c0-0xb7fcf5a0-(nil)
+3  Dec  8 13:40:52 gw01 kernel: ssoauthd[3318]: segfault at 100 ip b7e5a2c1 sp bfffe3f0 error 6 in libc.so.6[b7e00000+1b5000]
+4  Dec  8 13:40:53 gw01 systemd[1]: ssoauthd.service: Main process exited, code=dumped, status=11/SEGV</code></pre></div>
+<p class="q-body">(1) 의심되는 취약점의 이름을 쓰시오. (2) 2행에서 공격자가 넣은 것으로 추정되는 서식 지정자와 그 의미를 쓰시오. (3) 3행을 일으킨 서식 지정자를 추정하고, 그 근거를 3행의 값 두 가지로 쓰시오. (4) 소스 코드에서 어떤 형태의 호출을 찾아야 하는지 쓰시오. (5) 조치를 쓰시오.</p>
 <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
 <details class="ans"><summary>모범답안과 해설</summary>
 <p><span class="ans-key">모범답안</span></p>
 <ul>
 <li>(1) 포맷 스트링 취약점.</li>
-<li>(2) 2행: %x(예: %x.%x.%x.%x). 앞자리 0 없이 길이가 제각각인 8자리 이하 16진수 네 개 = 스택 값 유출. 0xbfff…는 스택 주소, 0xb7…는 라이브러리 주소로 보이고, 100과 0은 작은 정수다. 3행: %p. 0x 접두어와, 값 0을 나타내는 (nil)은 glibc %p의 출력 형식 = 주소 유출. 호출 지점이 같아 2행과 같은 스택 칸을 읽었으므로 자리마다 값이 같다. 4행: %s 여러 개. 첫째 자리(스택 주소)는 문자열로 읽히고, 둘째 자리의 작은 값(0x100)을 문자열 주소로 읽다 libc 안(ip가 b7e00000~b7fb5000 범위)에서 읽기 오류(error 4)로 죽었다 = 서비스 거부가 실제로 발생. 5행은 그 결과 서비스가 코어를 남기고 종료된 기록.</li>
-<li>(3) 사용자 이름이 들어간 문자열을 서식 문자열 자리에 그대로 넘기는 호출: <code>syslog(pri, buf)</code>, <code>printf(buf)</code>, <code>fprintf(fp, buf)</code>, <code>snprintf(dst, n, buf)</code>처럼 서식 자리에 변수 하나만 있고 뒤에 인자가 없는 호출. <code>-Wformat-security</code> 경고로 찾을 수 있다.</li>
-<li>(4) 서식을 상수로 고정(<code>syslog(LOG_WARNING, "invalid user: %s", user)</code>), <code>-Werror=format-security</code>로 재빌드, Full RELRO·PIE 적용, 유출된 주소가 있으므로 재시작해 배치를 바꾸고 패치 배포, 입력 칸의 % 문자 거부는 보조 수단. 같은 출발지의 시도를 차단하고 다른 서버의 같은 데몬도 점검.</li>
+<li>(2) %p(예: %p-%p-%p-%p). 0x 접두어와, 값 0을 나타내는 (nil)은 glibc %p의 출력 형식이다. 스택의 인자 자리 네 칸이 출력된 것으로, 0xbfff…는 스택 주소, 0xb7…는 라이브러리 주소로 보이는 값이다 = 메모리 주소 유출(ASLR 우회 단서).</li>
+<li>(3) %n(쓰기 지정자). 근거 ① <code>error 6</code>은 사용자 모드의 쓰기 실패다. 읽기 지정자 %s였다면 error 4였을 것이다. 근거 ② 실패한 주소 <code>at 100</code>이 2행에서 본 첫째 인자 자리의 값 0x100과 같다. %n은 인자 자리의 값을 주소로 보고 그곳에 지금까지 출력한 글자 수를 쓰므로, 첫째 자리의 작은 정수 0x100을 주소로 삼아 쓰려다 libc 안(ip가 b7e00000~b7fb5000 범위)에서 죽었다. 4행은 그 결과 서비스가 코어를 남기고 종료된 기록이다. 메모리 변조 시도이자 실제 서비스 거부다.</li>
+<li>(4) 사용자 이름이 들어간 문자열을 서식 문자열 자리에 그대로 넘기는 호출: <code>syslog(pri, buf)</code>, <code>printf(buf)</code>, <code>fprintf(fp, buf)</code>, <code>snprintf(dst, n, buf)</code>처럼 서식 자리에 변수 하나만 있고 뒤에 인자가 없는 호출. <code>-Wformat-security</code> 경고로 찾을 수 있다.</li>
+<li>(5) 서식을 상수로 고정(<code>syslog(LOG_WARNING, "invalid user: %s", user)</code>), <code>-Werror=format-security</code>로 재빌드, Full RELRO·PIE 적용(%n을 이용한 GOT 덮어쓰기 차단, 주소 무작위화), 주소가 유출되었으므로 패치 후 재시작해 메모리 배치를 바꾼다. 입력 칸의 % 문자 거부는 보조 수단. 같은 출발지의 시도를 차단하고 다른 서버의 같은 데몬도 점검.</li>
 </ul>
-<p>채점 기준(16점): (1) 2.5점, (2) 행마다 지정자 1점 + 의미 1.5점(7.5점, 5행 언급 가점 없음. 2행 지정자는 %08x·%lx 등 %x 계열이면 인정), (3) 2.5점, (4) 서식 고정 2.5점 + 기타 1점.</p>
-<p>해설: 입력 원문이 로그에 없어도 출력 형식으로 쓴 지정자를 추정할 수 있다. %x와 %p는 0x 접두어와 (nil) 표기로 구별한다. %x는 앞자리 0을 찍지 않으므로(0x100 → <code>100</code>) 8자리로 가지런히 0이 채워진 출력이면 %08x를 쓴 것이다. 같은 PID가 짧은 간격으로 유출 확인 → 크래시로 이어지는 순서는 포맷 스트링 공격(Format String Attack) 시도의 전형적 모습이다. %n이 섞이면 메모리 변조 시도로 위험도를 올린다.</p>
+<p>채점 기준(16점): (1) 2점, (2) 지정자 1점 + 의미 1.5점, (3) 지정자 2점 + 근거 두 가지 각 1.5점(error 6 = 쓰기, at 값 = 2행 첫째 자리 값), (4) 2.5점, (5) 서식 고정 2.5점 + 기타(재빌드·RELRO·재시작 중 하나 이상) 1.5점.</p>
+<p>해설: 입력 원문이 로그에 없어도 출력 형식과 크래시 정보로 쓴 지정자를 추정할 수 있다. %p는 0x 접두어와 (nil) 표기로 알아본다. %n은 출력에 아무것도 남기지 않으므로 크래시 줄의 error 값(6 = 쓰기)과 at 값으로 판단한다. 같은 PID가 짧은 간격으로 주소 유출 확인 → 쓰기 시도로 이어진 순서는 포맷 스트링 공격(Format String Attack)이 정찰에서 변조 단계로 넘어간 모습이라 위험도를 가장 높게 매긴다. 이번에는 쓰려던 주소가 잘못되어 죽었지만, 공격자가 인자 자리에 원하는 주소를 놓는 데 성공하면 GOT나 반환 주소를 바꿀 수 있다. 지문에서 FORTIFY_SOURCE가 없다고 밝힌 이유는, <code>-D_FORTIFY_SOURCE=2</code>로 빌드하면 glibc가 쓰기 가능한 메모리에 놓인 서식 문자열의 %n을 거부하고 프로세스를 중단시켜 segfault 대신 중단 메시지가 남기 때문이다.</p>
 </details>
 </section>
 
 <section class="q" id="q29">
 <div class="q-head"><span class="q-no">29</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">(16점)</span><span class="tag">레이스 컨디션</span><span class="tag">난이도 상</span></div>
-<p class="q-body">root 권한으로 도는 백업 보조 프로그램(SetUID root)의 시스템 호출을 추적하고 직후 파일 상태를 확인했다. 물음에 답하시오.</p>
+<p class="q-body">백업 보조 프로그램(SetUID root)에 대한 경보를 받고 관리자가 시스템 호출을 추적한 뒤 파일 상태를 확인했다. 물음에 답하시오.</p>
 <div class="q-box"><pre><code># strace -f -tt -e trace=access,openat,write -p 6120
 14:20:05.118204 access("/tmp/bkp.lst", W_OK) = 0
-14:20:05.118933 openat(AT_FDCWD, "/tmp/bkp.lst", O_WRONLY|O_CREAT|O_TRUNC, 0644) = 4
-14:20:05.119120 write(4, "/home/lee/docs\n", 15) = 15
-# ls -l /tmp/bkp.lst /etc/shadow
-lrwxrwxrwx 1 lee  lee   11 Dec  8 14:20 /tmp/bkp.lst -&gt; /etc/shadow
----------- 1 root root  15 Dec  8 14:20 /etc/shadow
+14:20:05.118933 openat(AT_FDCWD, "/tmp/bkp.lst", O_WRONLY|O_CREAT|O_TRUNC, 0644) = -1 EACCES (Permission denied)
+# ls -l /tmp/bkp.lst
+lrwxrwxrwx 1 lee lee 11 Dec  8 14:20 /tmp/bkp.lst -&gt; /etc/shadow
+# ls -l --time-style=long-iso /etc/shadow
+---------- 1 root root 1287 2026-11-30 09:41 /etc/shadow
+# ls -ld /tmp
+drwxrwxrwt 21 root root 4096 Dec  8 14:19 /tmp
 # sysctl fs.protected_symlinks
-fs.protected_symlinks = 0</code></pre></div>
-<p class="q-body">(1) 취약점의 이름을 쓰시오. (2) 검사와 사용 사이의 시간 차이를 계산하시오. (3) 공격이 성공했다고 판단한 근거를 두 가지 쓰시오. (4) 발생한 피해를 쓰시오. (5) 프로그램 코드와 시스템 설정 측면의 조치를 쓰시오.</p>
+fs.protected_symlinks = 1</code></pre></div>
+<p class="q-body">(1) 시도된 공격의 이름을 쓰시오. (2) 검사와 사용 사이의 시간 차이를 계산하시오. (3) 공격 시도가 있었다고 판단한 근거와, 공격이 실패했다고 판단한 근거를 각각 쓰시오. (4) 실패하게 만든 장치와 그 동작을 쓰시오. (5) 그 장치가 있는데도 프로그램을 고쳐야 하는 이유를 쓰고, 코드 조치를 쓰시오.</p>
 <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
 <details class="ans"><summary>모범답안과 해설</summary>
 <p><span class="ans-key">모범답안</span></p>
 <ul>
 <li>(1) 레이스 컨디션(경쟁 조건), 그중 TOCTOU. 수단은 심볼릭 링크 바꿔치기.</li>
 <li>(2) 14:20:05.118933 − 14:20:05.118204 = 0.000729초 = 약 0.73밀리초(729마이크로초).</li>
-<li>(3) ① 지금의 /tmp/bkp.lst가 일반 사용자 lee 소유의 심볼릭 링크이고 /etc/shadow를 가리킨다. access()가 lee의 권한(RUID)으로 통과했다는 것은 검사 시점에는 lee가 쓸 수 있는 파일이었다는 뜻이므로, 그 뒤 링크로 바뀌었다. ② /etc/shadow의 크기가 write한 바이트 수와 같은 15바이트이고 수정 시각이 같다. O_TRUNC로 비워진 뒤 목록 내용으로 덮였다.</li>
-<li>(4) /etc/shadow의 모든 계정 암호 해시가 사라져 계정 인증이 불가능해졌다(가용성 침해, 로그인 장애). 쓰인 내용이 공격자가 정할 수 있는 값이었다면 계정 조작까지 이어질 수 있었다.</li>
-<li>(5) 코드: access() 검사를 없애고 권한을 실제 사용자로 낮춘 상태(seteuid(getuid()))에서 open, 임시 파일은 mkstemp(무작위 이름·O_EXCL), O_NOFOLLOW 사용, open 후 fstat으로 확인, 불필요하면 SetUID 제거. 시스템: fs.protected_symlinks = 1(및 fs.protected_hardlinks = 1)을 즉시·영구 적용. 복구: 백업에서 /etc/shadow 복원 후 전체 암호 재설정 검토.</li>
+<li>(3) 시도 근거: 지금의 /tmp/bkp.lst는 일반 사용자 lee 소유의 심볼릭 링크이고 /etc/shadow를 가리킨다. access()가 lee의 권한(RUID)으로 통과했다는 것은 검사 시점에는 lee가 쓸 수 있는 파일이었다는 뜻이므로, 그 뒤 같은 이름이 링크로 바뀌었다. 실패 근거: 같은 이름을 root 권한으로 연 openat이 −1 EACCES로 거부되었고 write가 없다. /etc/shadow의 크기(1287바이트)와 수정 시각(11-30)도 공격 시각과 무관하게 그대로다.</li>
+<li>(4) 커널 설정 fs.protected_symlinks = 1. /tmp처럼 스티키 비트가 걸린 누구나 쓰기 디렉터리에서는, 링크 소유자가 따라가는 사람(여기서는 root)이거나 디렉터리 소유자일 때만 링크를 따라간다. lee 소유 링크를 root가 따라가려 했으므로 거부되었다.</li>
+<li>(5) 이유: 이 설정은 완화책일 뿐 검사와 사용이 분리된 결함은 그대로다. 스티키 비트가 걸린 공용 디렉터리에만 적용되고, 값이 0으로 낮춰지거나 설정이 다른 서버로 옮기면 즉시 다시 취약해진다. 코드 조치: access() 검사를 없애고 권한을 실제 사용자로 낮춘 상태(seteuid(getuid()))에서 open, 임시 파일은 mkstemp(무작위 이름·O_EXCL)나 전용 디렉터리(700), O_NOFOLLOW 사용, open 후 fstat으로 확인, 불필요하면 SetUID 제거.</li>
 </ul>
-<p>채점 기준(16점): (1) 2점, (2) 2점(단위 포함), (3) 근거당 2점(두 가지 4점), (4) 2점, (5) 코드 4점 + 설정 1점 + 복구 1점.</p>
-<p>해설: strace의 access → openat 순서와 마이크로초 시각이 경쟁 창의 직접 증거다. 링크 크기 11은 대상 경로 "/etc/shadow"의 글자 수다. 경쟁 창이 1밀리초 미만이어도 반복 시도로 맞출 수 있으므로 "짧아서 안전"은 성립하지 않는다. 메모리 오염이 아니므로 카나리·NX·ASLR은 대책이 아니다.</p>
+<p>채점 기준(16점): (1) 2점, (2) 2점(단위 포함), (3) 시도 근거 2점 + 실패 근거 2점, (4) 장치 이름 1점 + 동작 1점, (5) 이유 2점 + 코드 조치 4점(서로 다른 조치 두 가지 이상이면 만점, 한 가지면 2점). "/etc/shadow가 훼손되었으므로 백업에서 복원"처럼 피해가 있었다고 쓰면 (3)의 실패 근거는 0점.</p>
+<p>해설: strace의 access → openat 순서와 마이크로초 시각이 경쟁 창의 직접 증거이고, openat의 반환값(−1 EACCES)과 대상 파일의 크기·시각이 결과의 증거다. 링크 크기 11은 대상 경로 "/etc/shadow"의 글자 수다. 시도는 실패했어도 lee 계정이 공격을 시도했다는 사실은 남으므로 계정 조사와 함께 다른 SetUID 프로그램도 점검한다. 경쟁 창이 1밀리초 미만이어도 반복 시도로 맞출 수 있으므로 "짧아서 안전"은 성립하지 않는다. 메모리 오염이 아니므로 카나리·NX·ASLR은 대책이 아니다.</p>
 </details>
 </section>
 
@@ -556,15 +604,15 @@ fs.protected_symlinks = 0</code></pre></div>
 <table>
 <thead><tr><th class="c">번호</th><th>모범답안</th><th class="c">번호</th><th>모범답안</th></tr></thead>
 <tbody>
-<tr><td class="c">01</td><td>gets → fgets</td><td class="c">10</td><td>%n</td></tr>
-<tr><td class="c">02</td><td>48바이트(0x2c + 4)</td><td class="c">11</td><td>%p</td></tr>
+<tr><td class="c">01</td><td>gets → fgets</td><td class="c">10</td><td>24바이트, 오프 바이 원, &gt;=</td></tr>
+<tr><td class="c">02</td><td>48바이트(0x2c + 4)</td><td class="c">11</td><td>%08x</td></tr>
 <tr><td class="c">03</td><td>88바이트(0x50 + 8)</td><td class="c">12</td><td>access = RUID, open = EUID</td></tr>
 <tr><td class="c">04</td><td>반환 주소(RET)</td><td class="c">13</td><td>mkstemp</td></tr>
-<tr><td class="c">05</td><td>ABCD</td><td class="c">14</td><td>fs.protected_symlinks = 1</td></tr>
+<tr><td class="c">05</td><td>ABCD</td><td class="c">14</td><td>fs.suid_dumpable = 0</td></tr>
 <tr><td class="c">06</td><td>힙(brk 영역)</td><td class="c">15</td><td>-4000</td></tr>
 <tr><td class="c">07</td><td>NX(DEP), -z noexecstack</td><td class="c">16</td><td>해시(다이제스트) 불일치</td></tr>
-<tr><td class="c">08</td><td>Partial RELRO, -z now</td><td class="c">17</td><td>리버스 셸</td></tr>
-<tr><td class="c">09</td><td>스택 카나리(SSP)</td><td class="c">18</td><td>사용자 모드 루트킷</td></tr>
+<tr><td class="c">08</td><td>Partial RELRO, -z now</td><td class="c">17</td><td>리버스 셸(셸의 fd 0·1·2가 외부 연결)</td></tr>
+<tr><td class="c">09</td><td>스택 카나리(__stack_chk_fail), FORTIFY_SOURCE(__memcpy_chk)</td><td class="c">18</td><td>커널 모드 루트킷(taint 기록 있는데 lsmod·/sys/module에 없음)</td></tr>
 </tbody>
 </table>
 </div>

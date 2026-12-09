@@ -28,7 +28,7 @@
 | s01 | d | d |
 | s02 | d | d |
 | s03 | d | d |
-| s04 | d | - |
+| s04 | d | d |
 | s05 | d | d |
 | s06 | d | d |
 | s07 | - | - |
@@ -282,3 +282,4 @@
 - [P5 확인 필요] s01 DoA = Degree of Assurance 1차 출처 미확인(관용 약어로 표기) / GLOSSARY 후보: DR, UPS (s01-student-fix.md)
 - [P5] 요약본 30KB 초과 추가: s01 32.2KB
 - [P5 GLOSSARY 후보] 와이드 파이프(Wide-Pipe) (s05-student-fix.md)
+- [P5] 요약본 30KB 초과 추가: s02 31.2KB / GLOSSARY 후보 4 (s02-student-fix.md)

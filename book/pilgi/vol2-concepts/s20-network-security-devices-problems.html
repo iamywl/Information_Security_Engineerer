@@ -62,7 +62,7 @@
     <li>198.51.100.7 → 10.1.1.10, TCP 443</li>
     <li>198.51.100.7 → 10.1.1.20, TCP 25</li>
     <li>203.0.113.5 → 10.1.1.10, TCP 80</li>
-    <li>203.0.113.155 → 10.1.1.30, TCP 22</li>
+    <li>203.0.113.155 → 10.1.2.130, TCP 22</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
     <p><span class="ans-key">정답 ①</span> 1번 규칙에 먼저 일치하므로 차단 대역(2번)에서 온 패킷이라도 허용된다.</p>
@@ -70,7 +70,7 @@
       <li>① 통과. 목적지 10.1.1.10, TCP(Transmission Control Protocol) 443이 1번과 맞는다. 비교는 거기서 끝나므로 2번은 보지 않는다.</li>
       <li>② 차단. 1번(목적지 불일치)을 지나 2번에서 출발지 198.51.100.0/24가 맞아 거부된다. 3번은 비교하지 않는다.</li>
       <li>③ 차단. 목적지는 같지만 포트 80은 1번과 맞지 않고, 2~4번에도 맞지 않아 5번에서 거부된다.</li>
-      <li>④ 차단. 4번은 출발지가 10.1.2.0/24여야 하는데 203.0.113.155는 해당하지 않으므로 5번에서 거부된다.</li>
+      <li>④ 차단. 4번은 출발지가 10.1.2.0/24여야 한다. 이 패킷은 목적지가 그 대역일 뿐 출발지 203.0.113.155는 해당하지 않으므로 5번에서 거부된다. 출발지 칸과 목적지 칸을 바꿔 읽으면 통과로 착각한다.</li>
     </ul>
     <p>관련 개념: 첫 일치(first match) 원칙 때문에 특정 대역 차단처럼 좁은 규칙은 넓은 허용 규칙보다 위에 두어야 한다. 이 표에서 2번 규칙의 의도(198.51.100.0/24 전면 차단)를 살리려면 2번을 1번 위로 옮겨야 한다.</p>
   </details>
@@ -101,16 +101,16 @@
   <div class="q-head"><span class="q-no">04</span><span class="tag pilgi">필기</span><span class="tag">상태 검사</span><span class="tag">난이도 중</span></div>
   <p class="q-body">상태 검사(Stateful Inspection) 방화벽에 대한 설명으로 옳은 것은?</p>
   <ol class="choices">
+    <li>연결의 첫 패킷을 규칙으로 판단해 허용하면 상태 테이블에 등록하고, 이후 패킷은 규칙 대신 테이블과 대조해 처리한다.</li>
     <li>모든 패킷을 응용 계층까지 해석해 프로토콜 명령을 검사하므로 애플리케이션 게이트웨이보다 느리다.</li>
-    <li>연결의 첫 패킷을 규칙으로 판단해 허용하면 그 연결을 상태 테이블에 등록하고, 이후 오가는 패킷은 규칙 대신 테이블과 대조해 처리한다.</li>
     <li>상태 테이블은 TCP 연결만 기록하므로, 내부에서 보낸 DNS 질의에 대한 UDP 응답은 따로 허용 규칙을 두지 않으면 차단된다.</li>
     <li>패킷마다 이전 패킷과 관계없이 독립적으로 판단하므로 연결 없이 도착한 ACK 패킷도 응답으로 보고 통과시킨다.</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
-    <p><span class="ans-key">정답 ②</span> 첫 패킷은 규칙으로, 이후 패킷은 상태 테이블(State Table)로 판단하는 것이 상태 검사의 핵심이다.</p>
+    <p><span class="ans-key">정답 ①</span> 첫 패킷은 규칙으로, 이후 패킷은 상태 테이블(State Table)로 판단하는 것이 상태 검사의 핵심이다.</p>
     <ul>
-      <li>① 틀리다. 상태 검사는 기본적으로 헤더와 연결 상태를 보는 방식이라 패킷 필터에 가까운 속도를 낸다. 응용 계층 명령 검사는 애플리케이션 게이트웨이의 몫이다.</li>
-      <li>② 옳다. 테이블에는 양쪽 IP·포트, TCP 상태, 만료 시간이 기록되고, 응답 패킷은 이 기록과 맞으면 통과한다.</li>
+      <li>① 옳다. 테이블에는 양쪽 IP·포트, TCP 상태, 만료 시간이 기록되고, 응답 패킷은 이 기록과 맞으면 통과한다.</li>
+      <li>② 틀리다. 상태 검사는 기본적으로 헤더와 연결 상태를 보는 방식이라 패킷 필터에 가까운 속도를 낸다. 응용 계층 명령 검사는 애플리케이션 게이트웨이의 몫이다.</li>
       <li>③ 틀리다. UDP(User Datagram Protocol)에는 연결이 없지만 상태 검사 방화벽은 "내부에서 나간 요청과 주소·포트가 뒤집힌 패킷"을 짧은 시간 동안 응답으로 받아 주는 의사 상태(Pseudo-state)로 기록한다. 그래서 DNS(Domain Name System) 응답에 별도 규칙이 필요 없다(개념편 3.4절 심화).</li>
       <li>④ 틀리다. 상태가 없는 패킷 필터의 약점이다. 상태 검사 방화벽은 테이블에 없는 ACK(Acknowledgment) 패킷을 버린다.</li>
     </ul>
@@ -131,7 +131,7 @@
     <li>ㄱ, ㄴ</li>
     <li>ㄱ, ㄴ, ㄹ</li>
     <li>ㄴ, ㄷ</li>
-    <li>ㄱ, ㄷ, ㄹ</li>
+    <li>ㄱ, ㄴ, ㄷ, ㄹ</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
     <p><span class="ans-key">정답 ②</span> ㄱ, ㄴ, ㄹ이 서킷 게이트웨이(Circuit-level Gateway)의 특징이고, ㄷ은 애플리케이션 게이트웨이의 특징이다.</p>
@@ -139,7 +139,7 @@
       <li>① 틀리다. ㄹ도 옳은 설명이므로 빠져서는 안 된다.</li>
       <li>② 옳다. SOCKS 서버는 회로(연결)를 세울 때만 목적지와 사용자를 확인하고, 이후에는 바이트를 해석하지 않고 넘긴다. 그래서 클라이언트가 SOCKS 프로토콜을 써야 한다.</li>
       <li>③ 틀리다. ㄷ은 서비스별 프록시가 필요한 애플리케이션 게이트웨이의 설명이고, ㄱ과 ㄹ이 빠졌다.</li>
-      <li>④ 틀리다. ㄴ이 빠지고 틀린 ㄷ이 들어갔다.</li>
+      <li>④ 틀리다. ㄷ은 서비스마다 전용 프록시가 필요한 애플리케이션 게이트웨이의 특징이므로 들어가서는 안 된다.</li>
     </ul>
     <p>관련 개념: 서킷 게이트웨이는 "범용 프록시"다. 하나의 프록시로 여러 서비스를 다룰 수 있어 애플리케이션 게이트웨이의 번거로움을 줄였지만, 내용을 보지 않으므로 응용 계층 공격은 걸러 내지 못한다.</p>
   </details>
@@ -154,18 +154,18 @@
     <p>(다) 허용된 연결의 정보를 테이블에 기억해 두고, 그 연결에 속하는 패킷만 통과시킨다.</p>
   </div>
   <ol class="choices">
-    <li>패킷 필터링 – 서킷 게이트웨이 – 하이브리드</li>
-    <li>상태 검사 – 애플리케이션 게이트웨이 – 패킷 필터링</li>
-    <li>패킷 필터링 – 하이브리드 – 상태 검사</li>
+    <li>상태 검사 – 애플리케이션 게이트웨이 – 서킷 게이트웨이</li>
+    <li>패킷 필터링 – 서킷 게이트웨이 – 상태 검사</li>
     <li>패킷 필터링 – 애플리케이션 게이트웨이 – 상태 검사</li>
+    <li>패킷 필터링 – 하이브리드 – 상태 검사</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
-    <p><span class="ans-key">정답 ④</span> 헤더만 비교(패킷 필터링), 명령 단위 통제와 인증(애플리케이션 게이트웨이), 연결 테이블(상태 검사)이다.</p>
+    <p><span class="ans-key">정답 ③</span> 헤더만 비교(패킷 필터링), 명령 단위 통제와 인증(애플리케이션 게이트웨이), 연결 테이블(상태 검사)이다.</p>
     <ul>
-      <li>① 틀리다. 서킷 게이트웨이는 명령을 해석하지 않으므로 (나)가 아니다. (다)도 하이브리드의 설명이 아니다.</li>
-      <li>② 틀리다. (가)와 (다)가 뒤바뀌었다.</li>
-      <li>③ 틀리다. 하이브리드는 여러 방식을 서비스별로 섞어 쓰는 구성이지 (나)의 동작 방식이 아니다.</li>
-      <li>④ 옳다. 세 설명의 핵심어(ACL, 명령 단위·인증, 테이블)가 각 방식과 정확히 대응한다.</li>
+      <li>① 틀리다. (가)는 헤더만 비교해 라우터 ACL로도 구현되는 패킷 필터링이다. 상태 검사는 연결 상태를 테이블로 기억해야 하므로 단순한 ACL과 다르다. 이 선지는 (가)가 틀렸으므로 (다)를 따질 필요도 없다.</li>
+      <li>② 틀리다. 서킷 게이트웨이는 연결을 세우는 단계에서만 정책을 확인하고 그 뒤의 데이터는 해석하지 않고 중계하므로, 명령 단위로 허용·차단하는 (나)가 아니다.</li>
+      <li>③ 옳다. 세 설명의 핵심어(ACL, 명령 단위·인증, 테이블)가 각 방식과 정확히 대응한다.</li>
+      <li>④ 틀리다. 하이브리드는 여러 방식을 서비스별로 섞어 쓰는 구성이지 (나)의 동작 방식이 아니다.</li>
     </ul>
     <p>관련 개념: 방식 구분은 "무엇을 근거로 판단하는가"로 외운다. 헤더 → 패킷 필터링, 헤더+연결 상태 → 상태 검사, 연결 수립 요청 → 서킷 게이트웨이, 응용 명령·데이터 → 애플리케이션 게이트웨이.</p>
   </details>
@@ -221,7 +221,7 @@
     <li>외부 라우터와 내부 라우터(또는 방화벽) 사이에 경계망(DMZ)을 둔다.</li>
     <li>외부에 공개해야 하는 웹 서버, 메일 서버, 외부용 DNS(Domain Name System) 서버를 DMZ에 둔다.</li>
     <li>DMZ의 서버가 침해되어도 공격자는 내부 라우터를 한 번 더 넘어야 내부망에 닿는다.</li>
-    <li>공개 웹 서버가 조회하는 고객 DB 서버도 웹 서버와 같은 DMZ에 두어, 내부 라우터를 거치지 않고 빠르게 응답하게 한다.</li>
+    <li>고객 DB 서버도 공개 웹 서버와 같은 DMZ에 두어, 내부 라우터를 거치지 않고 빠르게 조회하게 한다.</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
     <p><span class="ans-key">정답 ④</span> DMZ에는 외부에 공개할 서버만 둔다. 고객 DB처럼 중요한 자료를 가진 서버는 내부망에 두어야 DMZ의 웹 서버가 뚫려도 한 겹이 더 남는다.</p>
@@ -260,18 +260,18 @@
   <div class="q-head"><span class="q-no">11</span><span class="tag pilgi">필기</span><span class="tag">iptables 체인</span><span class="tag">난이도 하</span></div>
   <p class="q-body">리눅스 서버가 두 네트워크 사이에서 라우터 겸 방화벽으로 동작한다. 외부에서 들어와 이 서버를 거쳐 내부 호스트로 전달되는 패킷을 필터링하려면 filter 테이블의 어느 체인에 규칙을 넣어야 하는가?</p>
   <ol class="choices">
-    <li>FORWARD</li>
     <li>INPUT</li>
     <li>OUTPUT</li>
     <li>POSTROUTING</li>
+    <li>FORWARD</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
-    <p><span class="ans-key">정답 ①</span> 다른 호스트로 가는 길에 이 서버를 거쳐 가는 패킷은 FORWARD 체인을 지난다.</p>
+    <p><span class="ans-key">정답 ④</span> 다른 호스트로 가는 길에 이 서버를 거쳐 가는 패킷은 FORWARD 체인을 지난다.</p>
     <ul>
-      <li>① 옳다. 라우팅 결정에서 "자기 앞이 아니다"로 판정된 패킷이 FORWARD를 지난다.</li>
-      <li>② 틀리다. INPUT은 이 서버 자신이 목적지인 패킷(예: 서버의 SSH[Secure Shell] 데몬으로 가는 패킷)만 지난다.</li>
-      <li>③ 틀리다. OUTPUT은 이 서버의 프로세스가 직접 만들어 내보내는 패킷이 지난다.</li>
-      <li>④ 틀리다. POSTROUTING은 nat·mangle 테이블에 있는 체인으로, 주로 SNAT에 쓰인다. filter 테이블에는 없다.</li>
+      <li>① 틀리다. INPUT은 이 서버 자신이 목적지인 패킷(예: 서버의 SSH[Secure Shell] 데몬으로 가는 패킷)만 지난다.</li>
+      <li>② 틀리다. OUTPUT은 이 서버의 프로세스가 직접 만들어 내보내는 패킷이 지난다.</li>
+      <li>③ 틀리다. POSTROUTING은 nat·mangle 테이블에 있는 체인으로, 주로 SNAT에 쓰인다. filter 테이블에는 없다.</li>
+      <li>④ 옳다. 라우팅 결정에서 "자기 앞이 아니다"로 판정된 패킷이 FORWARD를 지난다.</li>
     </ul>
     <p>관련 개념: filter 테이블의 체인은 INPUT, FORWARD, OUTPUT 세 개다. "누구 앞으로 온 패킷인가"를 기준으로 자기 앞(INPUT), 거쳐 감(FORWARD), 자기가 보냄(OUTPUT)으로 나눈다.</p>
   </details>
@@ -311,16 +311,16 @@ iptables -A INPUT -p icmp -j REJECT</code></pre>
   <ol class="choices">
     <li>10.10.0.0/16 대역에서 오는 SSH 새 연결은 차단된다.</li>
     <li>외부에서 보낸 ping 요청은 아무 응답 없이 조용히 버려진다.</li>
-    <li>외부에서 TCP 3306번 포트로 새 연결을 시도하면 응답 없이 버려진다.</li>
     <li>이 서버가 외부 DNS 서버에 질의하면 응답 패킷이 기본 정책에 걸려 이름 해석이 되지 않는다.</li>
+    <li>외부에서 TCP 3306번 포트로 새 연결을 시도하면 응답 없이 버려진다.</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
-    <p><span class="ans-key">정답 ③</span> 3306번에 맞는 허용 규칙이 없으므로 체인 끝에서 기본 정책 DROP이 적용된다.</p>
+    <p><span class="ans-key">정답 ④</span> 3306번에 맞는 허용 규칙이 없으므로 체인 끝에서 기본 정책 DROP이 적용된다.</p>
     <ul>
       <li>① 틀리다. 바로 위의 <code>--dport 22 -j ACCEPT</code>가 출발지 제한 없이 먼저 일치한다. 차단 규칙은 가려져 영원히 적용되지 않는다.</li>
       <li>② 틀리다. ICMP(Internet Control Message Protocol)는 마지막 규칙에서 REJECT된다. REJECT는 기본으로 ICMP port unreachable 오류를 돌려주므로 "응답 없이"가 아니다.</li>
-      <li>③ 옳다. NEW 상태라 2번째 규칙(ESTABLISHED,RELATED)에도 맞지 않고, 포트 22·80·443도 아니며 ICMP도 아니다. 정책 DROP은 아무 응답도 보내지 않는다.</li>
-      <li>④ 틀리다. 서버가 보낸 질의는 OUTPUT에서 허용되고, 그에 대한 UDP(User Datagram Protocol) 응답은 연결 추적(Connection Tracking)에서 ESTABLISHED로 분류되어 2번째 규칙에서 허용된다.</li>
+      <li>③ 틀리다. 서버가 보낸 질의는 OUTPUT에서 허용되고, 그에 대한 UDP(User Datagram Protocol) 응답은 연결 추적(Connection Tracking)에서 ESTABLISHED로 분류되어 2번째 규칙에서 허용된다.</li>
+      <li>④ 옳다. NEW 상태라 2번째 규칙(ESTABLISHED,RELATED)에도 맞지 않고, 포트 22·80·443도 아니며 ICMP도 아니다. 정책 DROP은 아무 응답도 보내지 않는다.</li>
     </ul>
     <p>관련 개념: iptables 해석 문제는 패킷마다 "상태(NEW인가 ESTABLISHED인가) → 위에서부터 첫 일치 → 없으면 정책" 순서로 판정한다. 같은 포트에 대해 허용과 차단이 함께 있으면 순서부터 의심한다.</p>
   </details>
@@ -332,7 +332,7 @@ iptables -A INPUT -p icmp -j REJECT</code></pre>
   <ol class="choices">
     <li>LOG는 패킷 정보를 커널 로그에 기록한 뒤, 같은 체인의 다음 규칙으로 넘어가 비교를 계속한다.</li>
     <li>DROP은 패킷을 버리면서 송신자에게 ICMP 오류 메시지를 돌려준다.</li>
-    <li>REJECT는 패킷을 버리고 아무 응답도 보내지 않으므로 포트 스캔에 정보를 주지 않는다.</li>
+    <li>REJECT는 패킷을 버리고 송신자에게 아무 응답도 보내지 않으므로 포트 스캔을 하는 쪽에 정보를 주지 않는다.</li>
     <li>ACCEPT로 허용된 패킷도 같은 체인의 아래쪽 규칙에서 DROP에 일치하면 버려진다.</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
@@ -375,8 +375,8 @@ iptables -A INPUT -p icmp -j REJECT</code></pre>
   <ol class="choices">
     <li>알려진 공격 패턴의 데이터베이스와 일치하는지 비교하므로 오탐률은 낮지만 신종 공격은 놓치기 쉽다.</li>
     <li>정상 행위의 기준(프로파일)에서 벗어난 행위를 찾으므로, 알려지지 않은 공격도 잡을 수 있으나 오탐이 많다.</li>
-    <li>새로운 공격이 나타날 때마다 그 공격의 시그니처를 추가해야만 탐지할 수 있다.</li>
-    <li>상태 전이 분석, 페트리넷, 패턴 매칭처럼 공격의 진행 순서나 문자열을 정의해 두는 기법이 대표적이다.</li>
+    <li>새로운 공격이 나타날 때마다 그 공격의 시그니처를 탐지 규칙 데이터베이스에 추가해야만 탐지할 수 있다.</li>
+    <li>상태 전이 분석, 페트리넷, 패턴 매칭처럼 공격이 진행되는 순서나 문자열을 미리 정의해 두는 기법이 대표적이다.</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
     <p><span class="ans-key">정답 ②</span> 이상 탐지(Anomaly Detection)는 "평소와 다름"을 찾으므로 신종 공격에 강하고 오탐에 약하다.</p>
@@ -421,16 +421,16 @@ iptables -A INPUT -p icmp -j REJECT</code></pre>
   <ol class="choices">
     <li>(가) False Negative(미탐)　(나) False Positive(오탐)</li>
     <li>(가) True Positive(정탐)　(나) True Negative</li>
-    <li>(가) False Positive(오탐)　(나) True Negative</li>
     <li>(가) False Positive(오탐)　(나) False Negative(미탐)</li>
+    <li>(가) False Positive(오탐)　(나) True Negative</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
-    <p><span class="ans-key">정답 ④</span> 정상인데 경보 = False Positive, 공격인데 경보 없음 = False Negative.</p>
+    <p><span class="ans-key">정답 ③</span> 정상인데 경보 = False Positive, 공격인데 경보 없음 = False Negative.</p>
     <ul>
       <li>① 틀리다. 두 용어가 뒤바뀌었다.</li>
       <li>② 틀리다. (가)는 판정이 틀렸으므로 True가 아니다. (나)도 공격을 놓친 것이라 True Negative가 아니다.</li>
-      <li>③ 틀리다. (나)를 True Negative로 본 것이 잘못이다. True Negative는 정상을 정상으로 맞게 판정한 경우이다.</li>
-      <li>④ 옳다. Positive·Negative는 IDS의 판정(경보 여부), True·False는 그 판정이 맞았는지를 나타낸다.</li>
+      <li>③ 옳다. Positive·Negative는 IDS의 판정(경보 여부), True·False는 그 판정이 맞았는지를 나타낸다.</li>
+      <li>④ 틀리다. (나)를 True Negative로 본 것이 잘못이다. True Negative는 정상을 정상으로 맞게 판정한 경우이다.</li>
     </ul>
     <p>관련 개념: 용어를 "판정 + 정오"로 쪼개 읽으면 헷갈리지 않는다. (나)처럼 인코딩·분할로 시그니처를 피하는 수법을 막으려고 IDS는 전처리(정규화) 단계를 둔다. 전처리기는 IP 단편과 TCP 세그먼트(Segment)를 보호 대상 호스트와 같은 방식으로 재조립하고, URL의 % 인코딩을 표준 형태로 되돌린 뒤 룰과 비교한다(개념편 7.2절).</p>
   </details>
@@ -513,18 +513,18 @@ iptables -A INPUT -p icmp -j REJECT</code></pre>
   <figcaption><b>그림 20-P1</b> 문제 22의 페이로드</figcaption>
   </figure>
   <ol class="choices">
-    <li><code>content:"board"; offset:4; depth:6;</code></li>
     <li><code>content:"GET"; offset:1; depth:3;</code></li>
+    <li><code>content:"board"; offset:4; depth:6;</code></li>
     <li><code>content:"view"; offset:5; depth:5;</code></li>
-    <li><code>content:"php"; offset:2; depth:12;</code></li>
+    <li><code>content:"view.php"; offset:2; depth:12;</code></li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
-    <p><span class="ans-key">정답 ①</span> 탐색 창 4~9 안에 "board"(5~9)가 통째로 들어 있다.</p>
+    <p><span class="ans-key">정답 ②</span> 탐색 창 4~9 안에 "board"(5~9)가 통째로 들어 있다.</p>
     <ul>
-      <li>① 일치. offset 4부터 depth 6바이트, 곧 위치 4~9를 찾는다. b(5)부터 d(9)까지가 창 안에 있다.</li>
-      <li>② 불일치. 창은 1~3("ET·")이다. "GET"은 0~2에 있으므로 시작 위치가 창 밖이다.</li>
+      <li>① 불일치. 창은 1~3("ET·")이다. "GET"은 0~2에 있으므로 시작 위치가 창 밖이다.</li>
+      <li>② 일치. offset 4부터 depth 6바이트, 곧 위치 4~9를 찾는다. b(5)부터 d(9)까지가 창 안에 있다.</li>
       <li>③ 불일치. 창은 5~9("board")이다. "view"는 11~14에 있다.</li>
-      <li>④ 불일치. offset 2부터 depth 12바이트이므로 창은 2~13이다. "php"는 16~18에 있다.</li>
+      <li>④ 불일치. offset 2부터 depth 12바이트이므로 창은 2~13이다. "view.php"는 11~18에 있어, 시작은 창 안이지만 끝(18)이 창을 넘는다.</li>
     </ul>
     <p>관련 개념: offset은 "몇 바이트 건너뛰고 시작하나", depth는 "그 지점부터 몇 바이트 안에서 찾나"이다. 찾는 문자열 전체가 창 안에 들어와야 일치한다. 위치를 한정하면 오탐이 줄고 검사 속도가 빨라진다.</p>
   </details>
@@ -599,7 +599,7 @@ iptables -A INPUT -p icmp -j REJECT</code></pre>
   <div class="q-head"><span class="q-no">26</span><span class="tag pilgi">필기</span><span class="tag">WAF</span><span class="tag">난이도 중</span></div>
   <p class="q-body">웹 방화벽(WAF)에 대한 설명으로 옳지 않은 것은?</p>
   <ol class="choices">
-    <li>HTTP 요청의 URL, 파라미터, 쿠키(Cookie), 본문을 해석해 SQL 인젝션과 XSS(Cross-Site Scripting) 같은 공격을 차단한다.</li>
+    <li>HTTP 요청의 URL, 파라미터, 쿠키(Cookie), 본문을 해석해 SQL 인젝션과 XSS(Cross-Site Scripting) 같은 웹 애플리케이션 공격을 차단한다.</li>
     <li>응답에 포함된 주민등록번호 같은 개인정보를 가려 정보 유출을 막을 수 있다.</li>
     <li>리버스 프록시 형태로 웹 서버 앞에 두거나, 웹 서버의 모듈로 설치할 수 있다.</li>
     <li>웹 서버의 개인키를 WAF에 등록해 두면, 스위치에서 미러링으로 받은 복사본만 가지고도 ECDHE로 키를 교환한 HTTPS 요청까지 복호화해 검사할 수 있다.</li>
@@ -626,17 +626,17 @@ iptables -A INPUT -p icmp -j REJECT</code></pre>
     <p>ㄹ. 논리적 망분리 – 업무용 PC와 인터넷용 PC, 네트워크 회선을 물리적으로 따로 구성한다.</p>
   </div>
   <ol class="choices">
-    <li>ㄱ</li>
-    <li>ㄱ, ㄴ</li>
     <li>ㄱ, ㄷ</li>
+    <li>ㄱ, ㄴ</li>
+    <li>ㄱ</li>
     <li>ㄱ, ㄷ, ㄹ</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
-    <p><span class="ans-key">정답 ③</span> ㄱ과 ㄷ이 옳다. UTM은 오히려 단일 장애점이 되고, ㄹ은 물리적 망분리(Network Separation)의 설명이다.</p>
+    <p><span class="ans-key">정답 ①</span> ㄱ과 ㄷ이 옳다. UTM은 오히려 단일 장애점이 되고, ㄹ은 물리적 망분리(Network Separation)의 설명이다.</p>
     <ul>
-      <li>① 틀리다. ㄷ도 옳은 설명이다.</li>
+      <li>① 옳다. NAC는 단말 단위 접속 통제, 허니팟은 "정상 접근이 없다"는 성질 덕분에 오탐이 거의 없는 탐지 수단이다.</li>
       <li>② 틀리다. ㄴ이 틀렸다. 관리 지점이 준다는 앞부분은 맞지만, 모든 기능이 한 장비에 모이므로 그 장비가 멈추면 모든 보안 기능이 함께 멈춘다. 장애 하나의 영향 범위는 오히려 커진다(단일 장애점[SPOF]).</li>
-      <li>③ 옳다. NAC는 단말 단위 접속 통제, 허니팟은 "정상 접근이 없다"는 성질 덕분에 오탐이 거의 없는 탐지 수단이다.</li>
+      <li>③ 틀리다. ㄷ도 옳은 설명이다.</li>
       <li>④ 틀리다. ㄹ은 물리적 망분리이다. 논리적 망분리는 PC 한 대에서 가상화(SBC[Server Based Computing]·CBC[Client Based Computing])로 영역을 나눈다.</li>
     </ul>
     <p>관련 개념: 장비 비교 문제는 "무엇을 통제하나"(트래픽·단말·HTTP·로그)와 "통합의 대가"(SPOF, 성능)를 함께 기억하면 풀린다.</p>
@@ -669,7 +669,7 @@ iptables -A INPUT -p icmp -j REJECT</code></pre>
   <div class="q-head"><span class="q-no">29</span><span class="tag pilgi">필기</span><span class="tag">IPS 배치 · 장애 대비</span><span class="tag">난이도 중</span></div>
   <p class="q-body">인터넷 쇼핑몰이 경계에 IPS를 인라인으로 두고, 같은 구간의 트래픽 복사본을 NIDS로도 받아 분석한다. 장비 배치와 장애 대비에 대한 설명으로 옳은 것은?</p>
   <ol class="choices">
-    <li>IPS를 fail-close로 설정하면, IPS가 멈췄을 때 트래픽이 검사 없이 통과하므로 서비스는 유지되지만 그동안의 공격도 통과한다.</li>
+    <li>IPS를 fail-close로 설정하면, IPS가 멈췄을 때 트래픽이 검사 없이 그대로 통과하므로 서비스는 유지되지만 그동안의 공격도 함께 통과한다.</li>
     <li>스위치의 SPAN 포트로 복사본을 받으면 스위치에 부하가 몰려도 복사본이 빠짐없이 전달되므로, TAP보다 수집 누락이 적다.</li>
     <li>NIDS를 TAP에 연결해 두면, NIDS가 공격을 탐지하는 즉시 TAP이 그 패킷을 회선에서 폐기해 서버에 닿지 못하게 한다.</li>
     <li>서비스 중단이 곧 매출 손실이므로 IPS를 fail-open(바이패스)으로 두는 경우가 많으며, 장애 동안에는 검사 없이 트래픽이 지나간다.</li>
@@ -981,11 +981,11 @@ alert tcp $EXTERNAL_NET any -&gt; $HOME_NET 21 (msg:"FTP root login attempt"; fl
   </thead>
   <tbody>
     <tr><td class="c">01</td><td class="c">③</td><td class="c">09</td><td class="c">④</td><td class="c">17</td><td class="c">③</td><td class="c">25</td><td class="c">①</td></tr>
-    <tr><td class="c">02</td><td class="c">①</td><td class="c">10</td><td class="c">②</td><td class="c">18</td><td class="c">④</td><td class="c">26</td><td class="c">④</td></tr>
-    <tr><td class="c">03</td><td class="c">④</td><td class="c">11</td><td class="c">①</td><td class="c">19</td><td class="c">②</td><td class="c">27</td><td class="c">③</td></tr>
-    <tr><td class="c">04</td><td class="c">②</td><td class="c">12</td><td class="c">③</td><td class="c">20</td><td class="c">①</td><td class="c">28</td><td class="c">②</td></tr>
-    <tr><td class="c">05</td><td class="c">②</td><td class="c">13</td><td class="c">③</td><td class="c">21</td><td class="c">④</td><td class="c">29</td><td class="c">④</td></tr>
-    <tr><td class="c">06</td><td class="c">④</td><td class="c">14</td><td class="c">①</td><td class="c">22</td><td class="c">①</td><td class="c">30</td><td class="c">①</td></tr>
+    <tr><td class="c">02</td><td class="c">①</td><td class="c">10</td><td class="c">②</td><td class="c">18</td><td class="c">③</td><td class="c">26</td><td class="c">④</td></tr>
+    <tr><td class="c">03</td><td class="c">④</td><td class="c">11</td><td class="c">④</td><td class="c">19</td><td class="c">②</td><td class="c">27</td><td class="c">①</td></tr>
+    <tr><td class="c">04</td><td class="c">①</td><td class="c">12</td><td class="c">③</td><td class="c">20</td><td class="c">①</td><td class="c">28</td><td class="c">②</td></tr>
+    <tr><td class="c">05</td><td class="c">②</td><td class="c">13</td><td class="c">④</td><td class="c">21</td><td class="c">④</td><td class="c">29</td><td class="c">④</td></tr>
+    <tr><td class="c">06</td><td class="c">③</td><td class="c">14</td><td class="c">①</td><td class="c">22</td><td class="c">②</td><td class="c">30</td><td class="c">①</td></tr>
     <tr><td class="c">07</td><td class="c">①</td><td class="c">15</td><td class="c">④</td><td class="c">23</td><td class="c">②</td><td class="c">31</td><td class="c">③</td></tr>
     <tr><td class="c">08</td><td class="c">③</td><td class="c">16</td><td class="c">②</td><td class="c">24</td><td class="c">③</td><td class="c"></td><td class="c"></td></tr>
   </tbody>

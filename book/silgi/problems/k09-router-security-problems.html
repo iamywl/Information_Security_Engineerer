@@ -100,13 +100,26 @@
 
 <section class="q" id="q05">
   <div class="q-head"><span class="q-no">05</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">관리 접근</span><span class="tag">난이도 하</span></div>
-  <p class="q-body">표준 ACL 10을 만들어 관리망에서만 원격 터미널 라인에 접속하게 하려 한다. <code>line vty 0 15</code> 아래에 입력할 명령을 한 줄 쓰시오.</p>
+  <p class="q-body">관리망 10.10.99.0/24만 원격 터미널 라인에 접속하게 하려고 다음과 같이 설정했는데, 관리망 밖에서 SSH 로그인 시도가 계속 기록된다. (가) 아직 보호되지 않은 라인 범위와 (나) 그 라인 아래에 추가할 명령 한 줄을 쓰시오.</p>
+  <pre><code>access-list 10 permit 10.10.99.0 0.0.0.255
+access-list 10 deny   any log
+!
+line vty 0 4
+ transport input ssh
+ login local
+ access-class 10 in
+ exec-timeout 5 0
+line vty 5 15
+ transport input ssh
+ login local
+ exec-timeout 5 0</code></pre>
+  <div class="write-lines"></div>
   <div class="write-lines"></div>
   <details class="ans"><summary>모범답안과 해설</summary>
-    <p><span class="ans-key">모범답안</span> <code>access-class 10 in</code></p>
+    <p><span class="ans-key">모범답안</span> (가) <code>line vty 5 15</code>(VTY[Virtual Terminal Line] 5~15) &nbsp; (나) <code>access-class 10 in</code></p>
     <ul>
-      <li>채점 기준: <code>access-class</code>, 번호, <code>in</code>이 모두 있어야 3점(부분 점수 없음). <code>ip access-group 10 in</code>은 인터페이스 명령이므로 0점.</li>
-      <li>해설: KISA(Korea Internet &amp; Security Agency) 상세가이드 "VTY 접근(ACL) 설정"(N-06)의 조치다. VTY(Virtual Terminal Line)에 들어오는 텔넷(Telnet)·SSH(Secure Shell) 접속의 출발지를 걸러 관리망 밖의 무차별 대입 공격(Brute-force Attack)이 인증 단계까지 오지 못하게 한다.</li>
+      <li>채점 기준: (가) 1점, (나) 2점. (나)는 <code>access-class</code>, 번호, <code>in</code>이 모두 있어야 2점(부분 점수 없음). <code>ip access-group 10 in</code>은 인터페이스 명령이므로 0점. <code>line vty 0 15</code> 전체에 다시 거는 답도 정답.</li>
+      <li>해설: VTY 0~4에는 출발지 제한이 있지만 5~15에는 없다. 동시 접속이 다섯 개를 넘거나 공격자가 세션을 여러 개 열면 여섯 번째 접속부터는 출발지 제한이 없는 라인으로 들어온다. 로그가 남는 것이 그 증거다. KISA(Korea Internet &amp; Security Agency) 상세가이드 "VTY 접근(ACL) 설정"(N-06)의 조치다. VTY(Virtual Terminal Line)에 들어오는 텔넷(Telnet)·SSH(Secure Shell) 접속의 출발지를 걸러 관리망 밖의 무차별 대입 공격(Brute-force Attack)이 인증 단계까지 오지 못하게 한다.</li>
     </ul>
     <p>관련 개념: 같은 ACL 문법이 인터페이스(<code>ip access-group</code>), 라인(<code>access-class</code>), SNMP[Simple Network Management Protocol] 커뮤니티 설정(<code>snmp-server community … RO 번호</code>)에서 "누구를 고를 것인가"를 표현하는 데 쓰인다. VTY 라인이 0~15까지 있으면 모든 범위에 걸어야 빈틈이 없다.</p>
   </details>
@@ -130,15 +143,15 @@
 <section class="q" id="q07">
   <div class="q-head"><span class="q-no">07</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">패스워드</span><span class="tag">난이도 중</span></div>
   <p class="q-body">라우터 설정 파일에서 다음 줄을 발견했다. (가) 이 형태로 저장되게 만든 전역 설정 명령과 (나) 이 값의 원문을 쓰시오. (IOS 유형 7은 앞 두 자리가 오프셋이고, 고정 키 문자열 <code>dsfd;kfoA,.iyewrkldJKDHSUBsgvca69834ncxv9873254k;fg87</code>의 해당 위치부터 한 글자씩 XOR한다.)</p>
-  <pre><code>username backup password 7 02050D480809</code></pre>
+  <pre><code>username netops password 7 096E454A4B53</code></pre>
   <div class="write-lines"></div>
   <div class="write-lines"></div>
   <details class="ans"><summary>모범답안과 해설</summary>
-    <p><span class="ans-key">모범답안</span> (가) <code>service password-encryption</code> &nbsp; (나) <code>cisco</code></p>
+    <p><span class="ans-key">모범답안</span> (가) <code>service password-encryption</code> &nbsp; (나) <code>Bk#26</code></p>
     <ul>
       <li>채점 기준: 각 1.5점.</li>
-      <li>해설: 오프셋 02이므로 키의 세 번째 글자부터 f(0x66), d(0x64), ;(0x3B), k(0x6B), f(0x66)를 쓴다. 0x05⊕0x66 = 0x63(c), 0x0D⊕0x64 = 0x69(i), 0x48⊕0x3B = 0x73(s), 0x08⊕0x6B = 0x63(c), 0x09⊕0x66 = 0x6F(o).</li>
-      <li>조치: <code>username backup algorithm-type scrypt secret 새패스워드</code>(또는 <code>username backup secret 새패스워드</code>)로 바꾸고 패스워드도 새로 정한다. 이미 노출된 값이기 때문이다.</li>
+      <li>해설: 오프셋 09이므로 키의 열 번째 글자(맨 앞을 0번으로 세어 9번)부터 ,(0x2C), .(0x2E), i(0x69), y(0x79), e(0x65)를 쓴다. 0x6E⊕0x2C = 0x42(B), 0x45⊕0x2E = 0x6B(k), 0x4A⊕0x69 = 0x23(#), 0x4B⊕0x79 = 0x32(2), 0x53⊕0x65 = 0x36(6). 대소문자와 기호까지 맞아야 정답이다.</li>
+      <li>조치: <code>username netops algorithm-type scrypt secret 새패스워드</code>(또는 <code>username netops secret 새패스워드</code>)로 바꾸고 패스워드도 새로 정한다. 이미 노출된 값이기 때문이다.</li>
     </ul>
     <p>관련 개념: 유형 7은 키가 공개된 가역 인코딩이어서 암호화(Encryption)가 아니다. <code>service password-encryption</code>은 어깨너머로 보는 것만 막는 보조 수단이고, <code>secret</code>을 쓸 수 없는 곳(라인 패스워드)에만 의미가 있다.</p>
   </details>
@@ -146,12 +159,26 @@
 
 <section class="q" id="q08">
   <div class="q-head"><span class="q-no">08</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">DoS 대응</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
-  <p class="q-body">출발지를 피해자 주소로 위조한 ICMP echo 요청을 어떤 네트워크의 브로드캐스트 주소로 보내 응답을 피해자에게 몰아주는 공격이 있다. 이 공격에서 자기 망이 증폭기로 쓰이지 않게 라우터 인터페이스에 입력하는 명령을 쓰시오.</p>
+  <p class="q-body">사용자망(10.20.0.0/24)에 붙은 라우터 인터페이스의 상태다. 출발지를 피해자 주소로 위조한 ICMP echo 요청을 어떤 네트워크의 브로드캐스트 주소로 보내 응답을 피해자에게 몰아주는 공격에 이 망이 증폭기로 쓰일 수 있다는 지적을 받았다. (가) 그 근거가 되는 출력 줄을 그대로 옮겨 쓰고, (나) 이를 막는 명령과 입력하는 설정 모드를 쓰시오.</p>
+  <pre><code>R1# show ip interface GigabitEthernet0/1
+GigabitEthernet0/1 is up, line protocol is up
+  Internet address is 10.20.0.1/24
+  Broadcast address is 255.255.255.255
+  ...
+  Directed broadcast forwarding is enabled
+  Outgoing access list is not set
+  Inbound  access list is not set
+  Proxy ARP is disabled
+  ...
+  ICMP redirects are never sent
+  ICMP unreachables are never sent
+  ICMP mask replies are never sent</code></pre>
+  <div class="write-lines"></div>
   <div class="write-lines"></div>
   <details class="ans"><summary>모범답안과 해설</summary>
-    <p><span class="ans-key">모범답안</span> <code>no ip directed-broadcast</code> (인터페이스 설정 모드)</p>
+    <p><span class="ans-key">모범답안</span> (가) <code>Directed broadcast forwarding is enabled</code> &nbsp; (나) <code>no ip directed-broadcast</code>, 인터페이스 설정 모드(<code>interface GigabitEthernet0/1</code> 아래)</p>
     <ul>
-      <li>채점 기준: 명령이 정확해야 3점(부분 점수 없음). 공격 이름(Smurf)만 쓰면 0점.</li>
+      <li>채점 기준: (가) 1점, (나) 명령 1.5점·모드 0.5점. 공격 이름(Smurf 공격[Smurf Attack])만 쓰면 0점. (가)에 <code>Broadcast address is 255.255.255.255</code>를 쓰면 0점(인터페이스가 보내는 브로드캐스트 주소일 뿐 전달 여부와 무관).</li>
       <li>해설: Smurf 공격(Smurf Attack)이다. directed broadcast(예: 10.20.0.255로 보낸 유니캐스트[Unicast] 패킷)를 라우터가 2계층 브로드캐스트(Broadcast)로 바꿔 전달하면 그 망의 모든 호스트가 응답한다. IOS 12.0부터 기본으로 꺼져 있다. KISA "Directed-broadcast 차단"(N-31).</li>
     </ul>
     <p>관련 개념: 이 명령은 피해자가 아니라 <strong>증폭망</strong>의 대책이다. 피해자 쪽은 echo-reply 속도 제한과 상위 ISP 협조로 대응한다. UDP(User Datagram Protocol) echo·chargen을 쓰는 변형이 Fraggle(Fraggle Attack)이다.</p>
@@ -174,7 +201,7 @@
 </section>
 
 <section class="q" id="q10">
-  <div class="q-head"><span class="q-no">10</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">불필요 서비스</span><span class="tag">난이도 중</span></div>
+  <div class="q-head"><span class="q-no">10</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">IP 옵션</span><span class="tag">난이도 중</span></div>
   <p class="q-body">보내는 쪽이 IP 옵션으로 경로를 지정한 패킷을 라우터가 처리하지 않고 버리게 하는 명령과, 그 명령을 입력하는 설정 모드를 쓰시오.</p>
   <div class="write-lines"></div>
   <details class="ans"><summary>모범답안과 해설</summary>
@@ -217,7 +244,7 @@
 </section>
 
 <section class="q" id="q13">
-  <div class="q-head"><span class="q-no">13</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">스푸핑 방지</span><span class="tag">난이도 중</span></div>
+  <div class="q-head"><span class="q-no">13</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">인터페이스 명령</span><span class="tag">난이도 중</span></div>
   <p class="q-body">라우터가 패킷의 출발지 주소로 가는 경로를 라우팅 테이블에서 찾아, 그 경로의 출구 인터페이스가 패킷이 들어온 인터페이스와 같을 때만 통과시키도록 하는 인터페이스 명령을 쓰시오. (CEF는 켜져 있다.)</p>
   <div class="write-lines"></div>
   <details class="ans"><summary>모범답안과 해설</summary>
@@ -239,7 +266,7 @@
     <p><span class="ans-key">모범답안</span> (가) intercept(가로채기) 모드 &nbsp; (나) watch(감시) 모드</p>
     <ul>
       <li>채점 기준: 각 1.5점. 기능 이름 TCP(Transmission Control Protocol) Intercept까지 쓰면 좋지만 필수는 아니다.</li>
-      <li>해설: <code>ip tcp intercept mode intercept|watch</code>로 고른다. watch 모드의 기본 대기 시간은 30초다. intercept 모드가 서버를 더 확실히 보호하지만 라우터의 메모리·CPU를 더 쓴다.</li>
+      <li>해설: 모드는 전역 설정에서 고르며, 고르지 않으면 intercept 모드다. watch 모드의 기본 대기 시간은 30초다. intercept 모드가 서버를 더 확실히 보호하지만 라우터의 메모리·CPU를 더 쓴다.</li>
     </ul>
     <p>관련 개념: intercept 모드는 SYN 프록시(SYN Proxy)와 같은 생각이다. 위조 출발지의 SYN은 ACK를 돌려주지 못하므로 라우터에서 끝나고, 서버의 백로그 큐(Backlog Queue)는 차지 않는다.</p>
   </details>
@@ -314,17 +341,19 @@ R1(config-line)# login local</code></pre>
 
 <section class="q" id="q19">
   <div class="q-head"><span class="q-no">19</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">(12점)</span><span class="tag">ACL 원리</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
-  <p class="q-body">라우터 ACL의 처리 원칙 세 가지를 쓰고, 다음 ACL을 외부 인터페이스 인바운드에 적용했을 때 외부에서 내부 서버로 텔넷 접속이 가능한지와 그 이유를 쓰시오.</p>
-  <pre><code>access-list 130 permit ip any any
-access-list 130 deny tcp any any eq telnet</code></pre>
+  <p class="q-body">라우터 ACL의 처리 원칙 세 가지를 쓰시오. 그리고 다음 ACL을 외부 인터페이스 인바운드에 적용했을 때, 외부에서 서버 203.0.113.20으로 가는 (가) SSH(TCP 22) 접속, (나) SNMP(UDP 161) 요청, (다) ping(ICMP echo)이 각각 통과하는지와 그 이유를 쓰시오.</p>
+  <pre><code>access-list 140 permit tcp any 203.0.113.0 0.0.0.255
+access-list 140 deny   tcp any any eq 22
+access-list 140 deny   udp any any eq snmp
+access-list 140 permit udp any any eq domain</code></pre>
   <div class="write-lines"></div>
   <div class="write-lines"></div>
   <div class="write-lines"></div>
   <details class="ans"><summary>모범답안과 해설</summary>
-    <p><span class="ans-key">모범답안</span> ① 항목을 위에서 아래로 순서대로 비교한다. ② 처음 일치한 항목의 동작(permit·deny)을 적용하고 비교를 멈춘다. ③ 끝까지 일치하는 항목이 없으면 목록 끝의 보이지 않는 "모두 거부"(암묵적 거부)가 적용된다. 주어진 ACL에서는 텔넷 패킷도 IP 패킷이므로 첫 줄 <code>permit ip any any</code>와 일치해 허용되고, 둘째 줄은 비교되지 않는다. 따라서 텔넷 접속이 가능하다. 둘째 줄을 첫 줄 위로 올려야 한다.</p>
+    <p><span class="ans-key">모범답안</span> ① 항목을 위에서 아래로 순서대로 비교한다. ② 처음 일치한 항목의 동작(permit·deny)을 적용하고 비교를 멈춘다. ③ 끝까지 일치하는 항목이 없으면 목록 끝의 보이지 않는 "모두 거부"(암묵적 거부)가 적용된다. (가) 통과한다. SSH도 목적지가 203.0.113.0/24인 TCP이므로 첫 줄과 먼저 일치해 허용되고, 둘째 줄(22번 거부)은 비교되지 않는다. (나) 차단된다. UDP이므로 TCP 조건인 첫째·둘째 줄과 일치하지 않고, 셋째 줄 <code>deny udp any any eq snmp</code>(161)와 일치해 거부된다. (다) 차단된다. ICMP는 네 줄 어디에도 일치하지 않으므로 목록 끝의 암묵적 거부가 적용된다.</p>
     <ul>
-      <li>채점 기준: 원칙 세 가지 각 2.5점(7.5점), 텔넷 가능 판단 2점, 이유(첫 일치) 2.5점. 총 12점. 수정 방법은 가산 요소.</li>
-      <li>해설: <code>show access-lists 130</code>에서 둘째 줄에 일치 횟수가 나타나지 않는 것이 증거다. 구체적인 조건을 위에, 넓은 조건을 아래에 두는 것이 작성 원칙이다.</li>
+      <li>채점 기준: 원칙 세 가지 각 2.5점(7.5점), (가) 통과 판단과 첫 일치 이유 2점, (나) 차단 판단과 셋째 줄 근거 1.5점, (다) 차단 판단과 암묵적 거부 1점. 총 12점. 둘째 줄을 첫째 줄 위로 올리는 수정 방법은 가산 요소.</li>
+      <li>해설: (가)는 "22번 거부 줄이 있으니 막힌다"고 쓰기 쉬운 함정이다. 한 줄씩 위에서부터 프로토콜→출발지→목적지→포트 순으로 맞춰 보고, 처음 맞는 줄에서 멈춘다. 운영 중이라면 <code>show access-lists 140</code>에서 둘째 줄의 일치 횟수가 늘지 않는 것으로 확인한다. 구체적인 조건을 위에, 넓은 조건을 아래에 두는 것이 작성 원칙이다.</li>
     </ul>
     <p>관련 개념: 첫 일치 방식은 처리 비용을 줄이지만 순서가 의미를 바꾼다. 암묵적 거부(Implicit Deny)는 기본 거부(Default Deny) 정책을 장비 수준에서 구현한 것이며, 거부 양을 보려면 <code>deny ip any any log</code>를 명시한다.</p>
   </details>
@@ -399,7 +428,7 @@ R2(config-if)# ip access-group 15 out</code></pre>
 
 <section class="q" id="q23">
   <div class="q-head"><span class="q-no">23</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">(12점)</span><span class="tag">DoS 대응</span><span class="tag">난이도 중</span></div>
-  <p class="q-body">라우터의 TCP Intercept 기능이 SYN Flood로부터 서버를 보호하는 원리를 두 모드(intercept, watch)로 나누어 서술하고, 각 모드의 부담을 비교하시오.</p>
+  <p class="q-body">SYN Flood 공격의 원리를 쓰고, 라우터의 TCP Intercept 기능이 서버를 보호하는 방식을 두 동작 모드로 나누어 각각 서술한 뒤, 두 모드의 부담을 비교하시오.</p>
   <div class="write-lines"></div>
   <div class="write-lines"></div>
   <div class="write-lines"></div>
@@ -407,7 +436,7 @@ R2(config-if)# ip access-group 15 out</code></pre>
     <p><span class="ans-key">모범답안</span> SYN Flood는 위조 출발지의 SYN을 대량으로 보내 서버의 반쯤 열린 연결 대기열(백로그 큐)을 채우는 공격이다. intercept 모드에서는 라우터가 보호 대상 서버로 가는 SYN을 받아 서버 대신 SYN+ACK를 보내고, 클라이언트의 ACK가 오면 그때 서버와 연결을 맺어 두 연결을 잇는다. 위조 출발지는 ACK를 돌려주지 못하므로 SYN이 서버에 닿지 않는다. watch 모드에서는 SYN을 서버에 그대로 넘기고 지켜보다가 정해진 시간(기본 30초) 안에 연결이 성립하지 않으면 서버에 RST를 보내 반쯤 열린 연결을 정리한다. intercept 모드는 모든 연결의 핸드셰이크를 대행하므로 라우터의 메모리·CPU를 많이 쓰고, watch 모드는 부담이 작지만 서버가 SYN을 받기는 한다.</p>
     <ul>
       <li>채점 기준: SYN Flood 원리 2.5점, intercept 동작 3.5점, watch 동작 3.5점, 부담 비교 2.5점. 총 12점.</li>
-      <li>해설: 설정은 <code>access-list 160 permit tcp any host 서버 eq www</code>, <code>ip tcp intercept list 160</code>, <code>ip tcp intercept mode intercept</code>다. 플랫폼에 따라 지원하지 않으면 방화벽·DDoS(Distributed Denial of Service) 장비의 SYN 프록시나 서버의 SYN 쿠키(SYN Cookie)를 쓴다.</li>
+      <li>해설: 모드 이름(intercept·watch)은 쓰지 않고 동작만 정확히 서술해도 동작 점수를 준다. 설정 명령은 개념편 12.4절에 있다. 플랫폼에 따라 지원하지 않으면 방화벽·DDoS(Distributed Denial of Service) 장비의 SYN 프록시나 서버의 SYN 쿠키(SYN Cookie)를 쓴다.</li>
     </ul>
     <p>관련 개념: 두 모드는 "핸드셰이크를 끝까지 확인한 뒤 넘긴다(대리)"와 "넘기고 나중에 정리한다(감시)"의 차이다. KISA "DDoS 공격 방어 설정 또는 DDoS 장비 사용"(N-23)이 TCP Intercept를 방어 설정의 예로 든다.</p>
   </details>
@@ -498,25 +527,27 @@ end</code></pre>
 
 <section class="q" id="q27">
   <div class="q-head"><span class="q-no">27</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">(16점)</span><span class="tag">ACL 작성</span><span class="tag">난이도 상</span><span class="tag hot">빈출</span></div>
-  <p class="q-body">그림 K09-P2의 경계 라우터 R1에 다음 조건을 만족하는 이름 확장 ACL <code>OUTSIDE-IN</code>을 작성하고 적용 명령까지 쓰시오.</p>
+  <p class="q-body">그림 K09-P2의 경계 라우터 R1에 다음 조건을 만족하는 이름 확장 ACL <code>EDGE-IN</code>을 작성하고 적용 명령까지 쓰시오. 이 문제에서는 192.0.2.0/24를 기관 대역으로 쓴다.</p>
   <figure class="fig">
-  <svg viewBox="0 0 720 230" role="img" aria-labelledby="k9p1t" xmlns="http://www.w3.org/2000/svg"><title id="k9p1t">문제 27의 경계 라우터 구성</title><defs></defs>
-  <rect x="20" y="80" width="140" height="70" rx="10" class="bx"/><text x="90" y="110" class="t-c t-b">인터넷</text><text x="90" y="130" class="t-c t-s">공격자 198.51.100.66</text>
-  <rect x="280" y="75" width="150" height="80" rx="10" class="bx-proc"/><text x="355" y="108" class="t-c t-b">R1</text><text x="355" y="130" class="t-c t-s">경계 라우터</text>
-  <rect x="560" y="20" width="150" height="80" rx="6" class="bx-key"/><text x="635" y="44" class="t-c t-b">DMZ</text><text x="635" y="64" class="t-c t-s">웹 203.0.113.10</text><text x="635" y="84" class="t-c t-s">메일 203.0.113.25</text>
-  <rect x="560" y="130" width="150" height="80" rx="6" class="bx-plain"/><text x="635" y="154" class="t-c t-b">내부망</text><text x="635" y="174" class="t-c t-s">10.10.0.0/16</text><text x="635" y="194" class="t-c t-s">NAT 203.0.113.200</text>
-  <path d="M160 115 L280 115" class="ln"/><path d="M430 100 L560 60" class="ln"/><path d="M430 130 L560 170" class="ln"/>
-  <text x="220" y="106" class="t-c t-s">G0/0</text><text x="495" y="66" class="t-c t-s">G0/1</text><text x="495" y="172" class="t-c t-s">G0/2</text>
-  <text x="360" y="222" class="t-c t-s">DMZ와 NAT 주소는 모두 203.0.113.0/24 안에 있다</text>
+  <svg viewBox="0 0 720 250" role="img" aria-labelledby="k9p1t" xmlns="http://www.w3.org/2000/svg"><title id="k9p1t">문제 27의 경계 라우터 구성</title><defs></defs>
+  <rect x="10" y="60" width="200" height="110" rx="10" class="bx"/><text x="110" y="86" class="t-c t-b">인터넷</text><text x="110" y="110" class="t-c t-s">공격자 198.51.100.140</text><text x="110" y="130" class="t-c t-s">협력사 관리망</text><text x="110" y="148" class="t-c t-s">203.0.113.0/28</text>
+  <rect x="290" y="75" width="140" height="80" rx="10" class="bx-proc"/><text x="360" y="108" class="t-c t-b">R1</text><text x="360" y="130" class="t-c t-s">경계 라우터</text>
+  <rect x="540" y="10" width="170" height="104" rx="6" class="bx-key"/><text x="625" y="32" class="t-c t-b">DMZ</text><text x="625" y="54" class="t-c t-s">웹 192.0.2.80</text><text x="625" y="74" class="t-c t-s">DNS 192.0.2.53</text><text x="625" y="94" class="t-c t-s">관리 서버 192.0.2.99</text>
+  <rect x="540" y="130" width="170" height="80" rx="6" class="bx-plain"/><text x="625" y="154" class="t-c t-b">내부망</text><text x="625" y="174" class="t-c t-s">10.10.0.0/16</text><text x="625" y="194" class="t-c t-s">NAT 192.0.2.200</text>
+  <path d="M210 115 L290 115" class="ln"/><path d="M430 100 L540 62" class="ln"/><path d="M430 130 L540 170" class="ln"/>
+  <text x="250" y="106" class="t-c t-s">G0/0</text><text x="485" y="70" class="t-c t-s">G0/1</text><text x="485" y="168" class="t-c t-s">G0/2</text>
+  <text x="360" y="238" class="t-c t-s">DMZ와 NAT 주소는 모두 192.0.2.0/24 안에 있다</text>
   </svg>
   <figcaption><b>그림 K09-P2</b> 문제 27의 구성. 외부 인터페이스는 G0/0이다.</figcaption>
   </figure>
   <div class="q-box">
-  <p>① 공격자 198.51.100.66에서 오는 모든 패킷을 차단하고 기록한다.</p>
-  <p>② 외부에서 들어오는 패킷 중 출발지가 기관 대역 203.0.113.0/24인 것을 차단하고 기록한다.</p>
-  <p>③ 웹 서버의 HTTP(80)·HTTPS(443), 메일 서버의 SMTP(25)로 가는 연결을 허용한다.</p>
-  <p>④ 기관 쪽에서 먼저 연 TCP 연결의 응답을 허용한다.</p>
-  <p>⑤ 그 밖의 모든 패킷은 차단하고 기록한다.</p>
+  <p>① 공격자 198.51.100.140이 웹 서버로 보내는 패킷만 차단하고 기록한다. 공격자도 기관의 다른 공개 서비스(DNS 질의)는 계속 쓸 수 있어야 한다.</p>
+  <p>② 외부에서 들어오는 패킷 중 출발지가 기관 대역 192.0.2.0/24인 것을 차단하고 기록한다.</p>
+  <p>③ 웹 서버는 HTTPS(443)만 허용한다. HTTP(80)는 열지 않는다.</p>
+  <p>④ DNS 서버로 오는 질의(UDP 53)를 허용한다.</p>
+  <p>⑤ 협력사 관리망 203.0.113.0/28(203.0.113.0~203.0.113.15)에서 관리 서버로 가는 SSH만 허용한다.</p>
+  <p>⑥ 기관 쪽에서 먼저 연 TCP 연결의 응답을 허용한다.</p>
+  <p>⑦ 그 밖의 모든 패킷은 차단하고 기록한다.</p>
   </div>
   <div class="write-lines"></div>
   <div class="write-lines"></div>
@@ -524,23 +555,23 @@ end</code></pre>
   <div class="write-lines"></div>
   <details class="ans"><summary>모범답안과 해설</summary>
     <p><span class="ans-key">모범답안</span></p>
-    <pre><code>R1(config)# ip access-list extended OUTSIDE-IN
-R1(config-ext-nacl)# deny   ip host 198.51.100.66 any log
-R1(config-ext-nacl)# deny   ip 203.0.113.0 0.0.0.255 any log
-R1(config-ext-nacl)# permit tcp any host 203.0.113.10 eq www
-R1(config-ext-nacl)# permit tcp any host 203.0.113.10 eq 443
-R1(config-ext-nacl)# permit tcp any host 203.0.113.25 eq smtp
-R1(config-ext-nacl)# permit tcp any 203.0.113.0 0.0.0.255 established
+    <pre><code>R1(config)# ip access-list extended EDGE-IN
+R1(config-ext-nacl)# deny   ip host 198.51.100.140 host 192.0.2.80 log
+R1(config-ext-nacl)# deny   ip 192.0.2.0 0.0.0.255 any log
+R1(config-ext-nacl)# permit tcp any host 192.0.2.80 eq 443
+R1(config-ext-nacl)# permit udp any host 192.0.2.53 eq domain
+R1(config-ext-nacl)# permit tcp 203.0.113.0 0.0.0.15 host 192.0.2.99 eq 22
+R1(config-ext-nacl)# permit tcp any 192.0.2.0 0.0.0.255 established
 R1(config-ext-nacl)# deny   ip any any log
 R1(config-ext-nacl)# exit
 R1(config)# interface GigabitEthernet0/0
-R1(config-if)# ip access-group OUTSIDE-IN in</code></pre>
+R1(config-if)# ip access-group EDGE-IN in</code></pre>
     <ul>
-      <li>채점 기준: ①·② 차단 줄이 허용 줄보다 위 3점, ③ 세 줄(포트 조건이 목적지 뒤) 4점, ④ <code>established</code> 2.5점, ⑤ 마지막 거부와 log 1.5점, 적용 인터페이스·방향(G0/0 in) 3.5점, 이름 ACL 선언 1.5점. 총 16점.</li>
-      <li>인정 답안: <code>eq www</code> 대신 <code>eq 80</code>, <code>eq smtp</code> 대신 <code>eq 25</code>. ④의 목적지를 <code>host 203.0.113.200</code>으로 좁힌 것도 인정(서버가 먼저 여는 연결까지 고려하면 /24가 넓다).</li>
-      <li>해설: ①을 ③ 아래에 두면 공격자의 웹 요청이 ③에서 먼저 허용된다. ②는 우리 주소를 사칭한 외부 패킷(Land 공격 포함)을 막는다. ③을 <code>permit tcp any eq www host 203.0.113.10</code>처럼 쓰면 출발지 포트 조건이 되어 의도와 다르다.</li>
+      <li>채점 기준: 이름 ACL 선언 1점, ① 목적지를 웹 서버 한 대로 좁힌 차단 줄이 허용 줄보다 위 2.5점, ② 출발지 대역 차단 1.5점, ③ 443만 허용(포트 조건이 목적지 뒤) 1.5점, ④ UDP 목적지 포트 53 2점, ⑤ 출발지 <code>203.0.113.0 0.0.0.15</code>와 목적지 포트 22 2.5점, ⑥ <code>established</code> 1.5점, ⑦ 마지막 거부와 log 1점, 적용 인터페이스·방향(G0/0 in) 2.5점. 총 16점.</li>
+      <li>인정 답안: <code>eq domain</code> 대신 <code>eq 53</code>. ①을 <code>deny tcp host 198.51.100.140 host 192.0.2.80 eq 443 log</code>로 좁힌 것도 인정(웹 서버에는 443 말고는 어차피 ⑦에서 막힌다). ④에 큰 응답용 <code>permit tcp any host 192.0.2.53 eq domain</code>을 더한 것은 가산 요소. ⑥의 목적지를 <code>host 192.0.2.200</code>으로 좁힌 것도 인정.</li>
+      <li>해설: ①을 <code>deny ip host 198.51.100.140 any</code>로 쓰면 조건("DNS[Domain Name System] 질의는 계속")을 어기므로 ① 점수를 주지 않는다. ①을 ③ 아래에 두면 공격자의 HTTPS(HTTP over TLS) 요청이 ③에서 먼저 허용된다. ⑤의 /28은 마스크 255.255.255.240이므로 와일드카드는 0.0.0.15다. 0.0.0.255로 쓰면 협력사 밖 203.0.113.16~255까지 열린다. ⑤를 <code>permit tcp 203.0.113.0 0.0.0.15 eq 22 host 192.0.2.99</code>처럼 쓰면 출발지 포트 조건이 되어 의도와 다르다.</li>
     </ul>
-    <p>관련 개념: 확장 ACL은 출발지 가까이, 곧 외부에서 들어오는 지점(외부 인터페이스 in)에 둔다. 인바운드 ACL은 라우터 자신으로 오는 패킷도 검사하므로, 이 ACL을 붙이면 외부에서 라우터로 오는 SSH도 마지막 줄에서 막힌다. ISP와 BGP(Border Gateway Protocol)를 쓴다면 그 세션을 허용하는 줄이 따로 필요하다.</p>
+    <p>관련 개념: 확장 ACL은 출발지 가까이, 곧 외부에서 들어오는 지점(외부 인터페이스 in)에 둔다. "특정 대상만 막고 나머지는 일반 규칙대로"라는 조건이면 차단 줄의 목적지·포트를 조건만큼만 좁혀야 한다. 인바운드 ACL은 라우터 자신으로 오는 패킷도 검사하므로, 이 ACL을 붙이면 외부에서 라우터로 오는 SSH도 마지막 줄에서 막힌다. ISP와 BGP(Border Gateway Protocol)를 쓴다면 그 세션을 허용하는 줄이 따로 필요하다.</p>
   </details>
 </section>
 
@@ -581,35 +612,40 @@ Extended IP access list 110
 </section>
 
 <section class="q" id="q29">
-  <div class="q-head"><span class="q-no">29</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">(16점)</span><span class="tag">DoS 분석</span><span class="tag">난이도 상</span></div>
-  <p class="q-body">웹 서버 203.0.113.10의 응답이 급격히 느려졌다. 경계 라우터에 모든 줄이 permit인 분류용 ACL을 잠시 붙여 다음 결과를 얻었고, 서버에서는 반쯤 열린 연결이 수천 개 보였다. (가) 공격 유형과 판단 근거, (나) 라우터에서 이 서버를 보호하는 TCP Intercept 설정(ACL 포함 3줄), (다) 출발지 주소를 ACL로 차단하는 방법이 효과가 없는 이유를 쓰시오.</p>
-  <pre><code>R1# show access-lists CLASSIFY
-Extended IP access list CLASSIFY
-    10 permit icmp any any echo-reply (210 matches)
-    20 permit udp any eq domain any (1840 matches)
-    30 permit tcp any host 203.0.113.10 established (40211 matches)
-    40 permit tcp any host 203.0.113.10 (2984113 matches)
-    50 permit ip any any (90233 matches)
+  <div class="q-head"><span class="q-no">29</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">(16점)</span><span class="tag">트래픽 분석</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">HTTPS 서버 192.0.2.44의 응답이 급격히 느려졌다. 경계 라우터의 외부 인터페이스 들어오는 방향에 모든 줄이 permit인 분류용 ACL을 잠시 붙여 일치 횟수를 얻고, 서버에서 443번 포트의 연결 상태를 확인했다. (가) 공격 유형과 판단 근거, (나) 서버 설정을 바꾸지 않고 경계 라우터에서 이 서버를 보호하는 설정(보호 대상을 고르는 ACL 포함 3줄), (다) 출발지 주소를 ACL로 차단하는 방법이 효과가 없는 이유를 쓰시오.</p>
+  <pre><code>R1# show access-lists COUNT-IN
+Extended IP access list COUNT-IN
+    10 permit udp any eq ntp any (1310 matches)
+    20 permit icmp any any (502 matches)
+    30 permit tcp any host 192.0.2.44 established (35870 matches)
+    40 permit tcp any host 192.0.2.44 eq 443 (1752306 matches)
+    50 permit tcp any any (6120 matches)
+    60 permit ip any any (71458 matches)
 
-server$ ss -tan state syn-recv | head -4
-Recv-Q Send-Q   Local Address:Port      Peer Address:Port
-0      0         203.0.113.10:80      198.51.100.4:3312
-0      0         203.0.113.10:80        192.0.2.77:51004
-0      0         203.0.113.10:80      198.51.100.231:8800</code></pre>
+server$ ss -tan '( sport = :443 )' | head -6
+State     Recv-Q Send-Q    Local Address:Port      Peer Address:Port
+SYN-RECV  0      0            192.0.2.44:443     198.51.100.9:40122
+SYN-RECV  0      0            192.0.2.44:443    203.0.113.201:1187
+ESTAB     0      0            192.0.2.44:443    198.51.100.70:55010
+SYN-RECV  0      0            192.0.2.44:443   198.51.100.188:9031
+SYN-RECV  0      0            192.0.2.44:443     203.0.113.97:61200
+server$ ss -tan state syn-recv '( sport = :443 )' | wc -l
+4097</code></pre>
   <div class="write-lines"></div>
   <div class="write-lines"></div>
   <div class="write-lines"></div>
   <div class="write-lines"></div>
   <details class="ans"><summary>모범답안과 해설</summary>
-    <p><span class="ans-key">모범답안</span> (가) 출발지를 위조한 SYN Flood다. 웹 서버로 가는 TCP 가운데 ACK·RST가 있는 세그먼트는 30번에서 걸리므로 40번에 일치하는 것은 ACK가 없는 세그먼트, 곧 연결을 여는 SYN이다. 40번이 약 298만 건으로 30번(약 4만 건)보다 압도적으로 많고, 서버에 SYN_RECV(반쯤 열린 연결)가 쌓이며 상대 주소가 제각각이다. (나)</p>
-    <pre><code>R1(config)# access-list 160 permit tcp any host 203.0.113.10 eq www
-R1(config)# ip tcp intercept list 160
+    <p><span class="ans-key">모범답안</span> (가) 출발지를 위조한 SYN Flood다. 서버로 가는 TCP 가운데 ACK·RST가 있는 세그먼트는 30번에서 먼저 걸리므로, 그 아래 40번에 일치하는 것은 ACK가 없는 세그먼트, 곧 연결을 여는 SYN이다. 40번이 약 175만 건으로 30번(약 3.6만 건)보다 압도적으로 많다. 서버에는 SYN-RECV(반쯤 열린 연결)가 4,096개(첫 줄은 머리글) 쌓였고, 상대 주소와 포트가 제각각이다. 수천 개의 서로 다른 주소가 동시에 핸드셰이크만 시작하고 끝내지 않는 것은 출발지 위조의 전형이다. (나) TCP Intercept를 쓴다.</p>
+    <pre><code>R1(config)# access-list 185 permit tcp any host 192.0.2.44 eq 443
+R1(config)# ip tcp intercept list 185
 R1(config)# ip tcp intercept mode intercept</code></pre>
     <p>(다) 출발지 주소가 무작위로 위조되므로 차단할 주소 목록을 정할 수 없고, 막더라도 다음 패킷은 다른 주소로 온다. 위조 주소가 실제 정상 사용자의 주소일 수도 있어 정상 사용자를 막는 부작용도 생긴다.</p>
     <ul>
-      <li>채점 기준: (가) 유형 2.5점 + 근거(30·40번 순서 해석, SYN_RECV) 3점, (나) 세 줄 각 1.5점(4.5점), (다) 무작위 위조로 목록화 불가 4.5점, 부작용 1.5점. 총 16점.</li>
-      <li>인정 답안: (나)의 3행은 기본 모드가 intercept이므로 생략해도 인정한다. 서버에서의 SYN 쿠키(SYN Cookie) 적용, 속도 제한(<code>rate-limit</code>)을 함께 쓴 답안은 가산 요소로 본다.</li>
-      <li>해설: 20번(출발지 포트 53의 UDP)과 10번(echo-reply)은 평소 수준이므로 DNS(Domain Name System) 반사나 Smurf 공격이 아니다. 판단은 "무엇이 비정상적으로 많은가"를 다른 줄과 비교해 내린다.</li>
+      <li>채점 기준: (가) 유형 2.5점 + 근거(30·40번 순서 해석, SYN-RECV 누적) 3점, (나) 세 줄 각 1.5점(4.5점), (다) 무작위 위조로 목록화 불가 4.5점, 부작용 1.5점. 총 16점.</li>
+      <li>인정 답안: (나)의 ACL 번호는 100~199·2000~2699 범위면 어느 것이든, 이름 확장 ACL도 인정한다. 3행은 기본 모드가 intercept이므로 생략해도 인정하고, <code>mode watch</code>로 쓴 것도 인정한다(서버가 SYN을 받기는 하므로 intercept보다 보호가 약하다). 대상 ACL의 포트를 <code>www</code>(80)로 쓰면 443 서버를 보호하지 못하므로 그 줄은 0점. 서버에서의 SYN 쿠키(SYN Cookie) 적용, 속도 제한(<code>rate-limit</code>)을 함께 쓴 답안은 가산 요소로 본다.</li>
+      <li>해설: 10번(출발지 포트 123의 UDP)과 20번(ICMP 전체)은 평소 수준이므로 NTP(Network Time Protocol) 반사·증폭이나 Smurf 공격이 아니다. 50번(서버가 아닌 곳으로 가는 TCP)도 평소 수준이므로 공격은 이 서버 하나를 겨냥한다. 판단은 "무엇이 비정상적으로 많은가"를 다른 줄과 비교해 내린다. 서버의 ESTAB 줄은 정상 사용자의 연결이다.</li>
     </ul>
     <p>관련 개념: 분류용 ACL은 순서(첫 일치)를 이용해 트래픽을 겹치지 않게 나눈다. <code>established</code> 줄 아래의 TCP 줄에는 ACK·RST가 없는 세그먼트만 남는다는 점이 이 기법의 핵심이다. 회선 자체가 차는 규모라면 경계 라우터가 아니라 ISP의 상위망 차단이 필요하다.</p>
   </details>
@@ -666,10 +702,10 @@ interface GigabitEthernet0/0
     <tr><td class="c">02</td><td class="c">단답</td><td>192.168.40.0 ~ 192.168.47.255, 2,048개</td></tr>
     <tr><td class="c">03</td><td class="c">단답</td><td>(가) ㄱ, ㄴ (나) ㅂ, ㅇ</td></tr>
     <tr><td class="c">04</td><td class="c">단답</td><td>(가) 표준 ACL 1~99(1300~1999) (나) 확장 ACL 100~199(2000~2699)</td></tr>
-    <tr><td class="c">05</td><td class="c">단답</td><td>access-class 10 in</td></tr>
+    <tr><td class="c">05</td><td class="c">단답</td><td>(가) line vty 5 15 (나) access-class 10 in</td></tr>
     <tr><td class="c">06</td><td class="c">단답</td><td>enable secret 패스워드</td></tr>
-    <tr><td class="c">07</td><td class="c">단답</td><td>(가) service password-encryption (나) cisco</td></tr>
-    <tr><td class="c">08</td><td class="c">단답</td><td>no ip directed-broadcast</td></tr>
+    <tr><td class="c">07</td><td class="c">단답</td><td>(가) service password-encryption (나) Bk#26</td></tr>
+    <tr><td class="c">08</td><td class="c">단답</td><td>(가) Directed broadcast forwarding is enabled (나) no ip directed-broadcast, 인터페이스 모드</td></tr>
     <tr><td class="c">09</td><td class="c">단답</td><td>(가) 시간 제한 없음 (나) exec-timeout 5 0</td></tr>
     <tr><td class="c">10</td><td class="c">단답</td><td>no ip source-route, 전역 설정 모드</td></tr>
     <tr><td class="c">11</td><td class="c">단답</td><td>(가) no cdp run (나) no cdp enable</td></tr>
@@ -680,7 +716,7 @@ interface GigabitEthernet0/0
     <tr><td class="c">16</td><td class="c">단답</td><td>(가) 5회 이하 (나) 10분 이하</td></tr>
     <tr><td class="c">17</td><td class="c">단답</td><td>(가) informational(6) (나) SMTP</td></tr>
     <tr><td class="c">18</td><td class="c">단답</td><td>ip route 203.0.113.80 255.255.255.255 Null0</td></tr>
-    <tr><td class="c">19</td><td class="c">서술</td><td>순차 비교·첫 일치·암묵적 거부 / 텔넷 가능(첫 줄 permit ip any any에서 끝남)</td></tr>
+    <tr><td class="c">19</td><td class="c">서술</td><td>순차 비교·첫 일치·암묵적 거부 / (가) SSH 통과(첫 줄 tcp 허용에서 끝남) (나) SNMP 차단(셋째 줄) (다) ping 차단(암묵적 거부)</td></tr>
     <tr><td class="c">20</td><td class="c">서술</td><td>access-list 15 deny 10.10.20.0 0.0.0.255, permit any / R2 G0/1 out / 표준은 목적지를 모름</td></tr>
     <tr><td class="c">21</td><td class="c">서술</td><td>password 평문·유형 7 가역, secret 솔트 해시(5·8·9) / secret 우선 / 유형 7은 즉시 복호</td></tr>
     <tr><td class="c">22</td><td class="c">서술</td><td>Ingress: 밖→안 불가능 출발지 차단 / Egress: 안→밖 자기 대역 아닌 출발지 차단 / strict 들어온 인터페이스 일치, loose 경로 존재</td></tr>
@@ -688,9 +724,9 @@ interface GigabitEthernet0/0
     <tr><td class="c">24</td><td class="c">서술</td><td>ACK·RST 있는 것 허용, 첫 SYN 차단 / 상태 미기억·ACK 위조 통과 / 상태 검사 방화벽</td></tr>
     <tr><td class="c">25</td><td class="c">서술</td><td>위조 갱신으로 경로 탈취 / 출처·무결성 보장, 기밀성·정당 이웃 오광고는 아님 / passive-interface로 갱신·이웃 차단</td></tr>
     <tr><td class="c">26</td><td class="c">실무</td><td>enable password 평문, directed-broadcast, http server, SNMP public RW, 라인 패스워드, telnet, exec-timeout 0 0, access-class 없음 등 / 각 조치</td></tr>
-    <tr><td class="c">27</td><td class="c">실무</td><td>deny host .66 log → deny 203.0.113.0/24 출발지 log → permit www·443·smtp → permit established → deny ip any any log / G0/0 in</td></tr>
+    <tr><td class="c">27</td><td class="c">실무</td><td>deny ip host .140 host 웹 log → deny 192.0.2.0/24 출발지 log → permit 443(웹)·udp 53(DNS)·203.0.113.0 0.0.0.15→관리 서버 22 → permit established → deny ip any any log / G0/0 in</td></tr>
     <tr><td class="c">28</td><td class="c">실무</td><td>10번이 모든 TCP 허용 / 첫 일치로 기관 대역행 TCP가 20·30 미도달 / 10번 삭제, established 줄 추가, 마지막 거부</td></tr>
-    <tr><td class="c">29</td><td class="c">실무</td><td>위조 출발지 SYN Flood(40번 폭증, SYN_RECV) / ACL 160 + ip tcp intercept list 160 + mode intercept / 무작위 위조라 목록화 불가</td></tr>
+    <tr><td class="c">29</td><td class="c">실무</td><td>위조 출발지 SYN Flood(40번 폭증, SYN-RECV 4,096개) / access-list 185 … host 192.0.2.44 eq 443 + ip tcp intercept list 185 + mode intercept / 무작위 위조라 목록화 불가</td></tr>
     <tr><td class="c">30</td><td class="c">실무</td><td>목적지 칸 오용, 172.16 와일드카드 0.15.255.255, permit ip any any 누락, out → in</td></tr>
   </tbody>
 </table>

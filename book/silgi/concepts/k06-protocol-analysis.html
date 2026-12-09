@@ -340,10 +340,25 @@ Interface: 192.168.10.30 --- 0x7
 <figcaption><b>그림 K06-6</b> ARP 캐시 비교. 게이트웨이(192.168.10.1)의 MAC이 같은 링크의 다른 호스트(.66) MAC과 같아졌다. 공격의 패킷 흐름과 탐지 도구는 <a href="k07-network-attack-analysis.html">K07</a>에서 다룬다.</figcaption>
 </figure>
 
-<p>조치는 두 갈래다. 단말에서는 게이트웨이 항목을 정적으로 고정한다. 리눅스 <code>ip neigh replace 192.168.10.1 lladdr 00:1a:2b:3c:4d:5e dev eth0 nud permanent</code>(또는 <code>arp -s 192.168.10.1 00:1a:2b:3c:4d:5e</code>), 윈도우 <code>arp -s 192.168.10.1 00-1a-2b-3c-4d-5e</code>(최신 윈도우에서 거부되면 <code>netsh interface ipv4 add neighbors "이더넷" 192.168.10.1 00-1a-2b-3c-4d-5e</code>). 리눅스의 <code>ip neigh</code>·<code>arp -s</code>와 윈도우 <code>arp -s</code>로 넣은 항목은 재부팅하면 사라지므로(윈도우 <code>arp -s</code> 항목은 TCP/IP를 다시 시작해도 사라진다) 시작 스크립트에 넣는다. 윈도우 <code>netsh … add neighbors</code>는 기본 저장 방식이 영구(<code>store=persistent</code>)라서 재부팅 뒤에도 남는다. <code>store=active</code>를 주면 다음 부팅 때 사라진다. 망 전체로는 스위치(Switch)의 DAI(Dynamic ARP Inspection)처럼 DHCP 할당 기록과 ARP를 대조하는 기능을 켠다.</p>
+<p>조치는 두 갈래다. <strong>단말에서는 게이트웨이 항목을 정적 항목으로 고정하고, 망에서는 스위치(Switch)의 DAI(Dynamic ARP Inspection)처럼 DHCP 할당 기록과 ARP를 대조하는 기능을 켠다.</strong> 정적 항목을 넣는 명령은 운영체제마다 다르고, 재부팅 뒤에 남는지도 다르다.</p>
+<div class="tbl-wrap"><table>
+<thead><tr><th>운영체제</th><th>명령(게이트웨이 192.168.10.1 고정)</th><th class="c">재부팅 뒤</th></tr></thead>
+<tbody>
+<tr><td>리눅스</td><td><code>ip neigh replace 192.168.10.1 lladdr 00:1a:2b:3c:4d:5e dev eth0 nud permanent</code></td><td class="c">사라짐</td></tr>
+<tr><td>리눅스</td><td><code>arp -s 192.168.10.1 00:1a:2b:3c:4d:5e</code></td><td class="c">사라짐</td></tr>
+<tr><td>윈도우</td><td><code>arp -s 192.168.10.1 00-1a-2b-3c-4d-5e</code>(TCP/IP를 다시 시작해도 사라진다)</td><td class="c">사라짐</td></tr>
+<tr><td>윈도우</td><td><code>netsh interface ipv4 add neighbors "이더넷" 192.168.10.1 00-1a-2b-3c-4d-5e</code>(최신 윈도우에서 <code>arp -s</code>가 거부될 때)</td><td class="c">남음(기본 <code>store=persistent</code>, <code>store=active</code>면 사라짐)</td></tr>
+</tbody>
+</table></div>
+<p>재부팅하면 사라지는 방식은 시작 스크립트에 넣어 매번 다시 등록한다.</p>
 
 <div class="deep"><strong>심화 — ARP가 속기 쉬운 구조적 이유</strong>
 <p>ARP에는 상태도 인증도 없다. 요청과 응답을 짝지어 확인하지 않으므로, 구현에 따라서는 자기가 묻지 않은 응답으로도 캐시를 갱신한다. 리눅스는 기본 설정(<code>net.ipv4.conf.*.arp_accept = 0</code>)에서 요청하지 않은 ARP로 <em>새 항목</em>을 만들지 않지만, 이미 있는 항목은 들어온 ARP로 갱신한다. 그래서 공격자는 게이트웨이처럼 이미 캐시에 있는 항목을 노려 주기적으로 위조 응답을 보낸다. 정적 항목이 효과가 있는 이유도 여기에 있다. 정적(PERMANENT) 항목은 들어오는 ARP로 바뀌지 않는다. 근본 대책은 ARP 자체가 아니라 그 바깥(스위치의 DAI, 포트 보안[Port Security], 802.1X)에 있다.</p>
+</div>
+
+<div class="deep"><strong>심화 — 끊기지 않고 가로채려면: 양방향 위조와 IP 포워딩</strong>
+<p>그림 K06-6처럼 피해자 PC의 캐시만 바꾸면 PC에서 <em>나가는</em> 트래픽만 공격자에게 온다. 돌아오는 트래픽까지 보려면 공격자는 게이트웨이에도 "PC의 IP는 내 MAC"이라는 위조 응답을 보낸다. 그래서 스푸핑 도구의 ARP 캡처에는 <strong>같은 출발지 MAC이 두 방향(PC 쪽, 게이트웨이 쪽)으로 번갈아 보내는 응답</strong>이 짧은 주기로 반복된다. 주기적으로 다시 보내는 것은 캐시 항목이 만료되거나 진짜 응답으로 덮이기 전에 위조 값을 유지하려는 것이다.</p>
+<p>양쪽 트래픽을 받은 공격자가 패킷을 원래 목적지로 넘겨 주지 않으면 피해자의 통신이 끊겨 곧 들킨다. 그래서 공격 호스트에서는 IP 포워딩(IP Forwarding)을 켠다. 리눅스에서는 <code>net.ipv4.ip_forward = 1</code>(<code>sysctl -w net.ipv4.ip_forward=1</code>)이다. 이 상태가 중간자 공격(MITM, Man-in-the-Middle Attack)이다. 탐지 쪽에서는 arpwatch처럼 IP와 MAC의 대응 관계를 기록해 두었다가 바뀌면 알리는 ARP 감시 도구를 쓴다. 공격 흐름과 탐지 도구는 <a href="k07-network-attack-analysis.html">K07</a>에서 자세히 다룬다.</p>
 </div>
 
 <div class="tip"><strong>답안 쓰는 법 — ARP 문제</strong>
@@ -443,7 +458,7 @@ Interface: 192.168.10.30 --- 0x7
 <tr><td class="c">4–5</td><td><code>4f 2a</code></td><td>식별자(Identification)</td><td>20266. 같은 원래 패킷에서 나온 단편끼리 같은 값을 갖는다</td></tr>
 <tr><td class="c">6–7</td><td><code>40 00</code></td><td>플래그 3비트 + 단편 오프셋(Fragment Offset) 13비트</td><td>0100 0000 0000 0000 → DF(Don't Fragment)=1, MF(More Fragments)=0, 오프셋 0. 단편화하지 말라는 표시이며 실제로 쪼개지지 않았다</td></tr>
 <tr><td class="c">8</td><td><code>40</code></td><td>TTL</td><td>64. 리눅스 계열의 기본 초기값과 같다. 같은 링크에서 잡았으므로 아직 줄지 않았다</td></tr>
-<tr><td class="c">9</td><td><code>06</code></td><td>프로토콜</td><td>6 = TCP. 1 ICMP, 17(0x11) UDP, 50 ESP, 51 AH</td></tr>
+<tr><td class="c">9</td><td><code>06</code></td><td>프로토콜</td><td>6 = TCP. 1 ICMP, 17(0x11) UDP, 50 ESP, 51 AH. ESP와 AH는 IPsec(Internet Protocol Security)의 두 프로토콜이며 아래 체크섬 심화 상자에서 다시 나온다</td></tr>
 <tr><td class="c">10–11</td><td><code>55 ec</code></td><td>헤더 체크섬</td><td>아래에서 직접 계산해 확인한다</td></tr>
 <tr><td class="c">12–15</td><td><code>c0 a8 0a 05</code></td><td>출발지 주소</td><td>c0=192, a8=168, 0a=10, 05=5</td></tr>
 <tr><td class="c">16–19</td><td><code>c0 a8 0a 50</code></td><td>목적지 주소</td><td>50=80 → 192.168.10.80</td></tr>
@@ -504,10 +519,10 @@ Interface: 192.168.10.30 --- 0x7
 <li>비트를 반전한다: 0xffff − 0xaa13 = 0x55ec. 이것이 체크섬이다.</li>
 <li>받는 쪽은 체크섬을 포함한 10개 단어를 같은 방식으로 더한다. 결과가 0xffff(반전하면 0)이면 헤더가 손상되지 않았다.</li>
 </ol>
-<p>라우터는 패킷을 넘길 때마다 TTL을 1 줄이므로 <strong>체크섬도 매 홉 다시 계산한다</strong>. TTL이 들어 있는 단어 0x4006이 0x3f06으로 0x0100만큼 줄면, 체크섬은 그만큼 늘어 0x56ec가 된다(1의 보수 연산이라 감소분이 그대로 더해진다).</p>
+<p>라우터는 패킷을 넘길 때마다 TTL을 1 줄이므로 <strong>체크섬도 매 홉 다시 계산한다</strong>. TTL이 들어 있는 단어 0x4006이 0x3f06으로 0x0100만큼 줄면, 체크섬은 그만큼 늘어 0x56ec가 된다. 이유는 계산 순서에 있다. 단어 합(접은 값)이 0x0100 줄어 0xaa13 − 0x0100 = 0xa913이 되고, 체크섬은 이 합을 반전한 값이므로 반대로 0x0100 커진다: ~0xa913 = 0xffff − 0xa913 = 0x56ec.</p>
 
 <div class="deep"><strong>심화 — 체크섬은 위조를 막지 못한다</strong>
-<p>인터넷 체크섬은 전송 중 비트 오류를 잡기 위한 장치다. 계산에 비밀값이 없으므로 패킷을 바꾼 공격자는 체크섬도 다시 계산해 넣으면 된다. 그래서 보안에서 말하는 무결성(Integrity)은 메시지 인증 코드인 MAC(Message Authentication Code, MAC 주소와 다른 말)이나 전자서명(Digital Signature)으로 지킨다. IPsec(Internet Protocol Security)의 AH(Authentication Header)·ESP(Encapsulating Security Payload)와 TLS(Transport Layer Security)의 레코드 보호가 그 예다. 오류 검출 능력에도 한계가 있다. 1의 보수 합은 단어의 순서를 바꿔도 값이 같고, 0x0000과 0xffff를 구별하지 못한다. 이더넷의 FCS가 쓰는 CRC(Cyclic Redundancy Check)는 훨씬 많은 오류 패턴을 잡지만 역시 비밀값이 없어 위조를 막지 못한다. IPv6은 상위 계층(TCP·UDP)과 링크 계층의 검사에 맡기고 IP 헤더 체크섬을 아예 없앴다.</p>
+<p>인터넷 체크섬은 전송 중 비트 오류를 잡기 위한 장치다. 계산에 비밀값이 없으므로 패킷을 바꾼 공격자는 체크섬도 다시 계산해 넣으면 된다. 그래서 보안에서 말하는 무결성(Integrity)은 메시지 인증 코드인 MAC(Message Authentication Code, MAC 주소와 다른 말)이나 전자서명(Digital Signature)으로 지킨다. IPsec의 AH(Authentication Header)·ESP(Encapsulating Security Payload)와 TLS(Transport Layer Security)의 레코드 보호가 그 예다. 오류 검출 능력에도 한계가 있다. 1의 보수 합은 단어의 순서를 바꿔도 값이 같고, 0x0000과 0xffff를 구별하지 못한다. 이더넷의 FCS가 쓰는 CRC(Cyclic Redundancy Check)는 훨씬 많은 오류 패턴을 잡지만 역시 비밀값이 없어 위조를 막지 못한다. IPv6은 상위 계층(TCP·UDP)과 링크 계층의 검사에 맡기고 IP 헤더 체크섬을 아예 없앴다.</p>
 </div>
 
 <h3>플래그와 단편 오프셋 읽기</h3>
@@ -574,7 +589,7 @@ Interface: 192.168.10.30 --- 0x7
 <li>세 줄의 <code>length</code>를 더하면 1500 + 1500 + 1060 = 4060이다. 원래 패킷은 4020(헤더 20 + 데이터 4000)이므로 헤더 두 개(40바이트)가 늘었다.</li>
 </ul>
 
-<p>단편화 덤프에서 보안상 판단할 것은 세 가지다. ① 오프셋 × 8 + 데이터 길이가 다음 단편의 시작을 넘는가(겹침: Teardrop 계열), ② 재조립 뒤 길이가 65,535를 넘는가(Ping of Death), ③ 첫 단편이 너무 작아 TCP 헤더가 둘로 쪼개졌는가(작은 단편으로 필터 우회). 공격 판별은 <a href="k07-network-attack-analysis.html">K07</a>에서 다룬다.</p>
+<p>단편화 덤프에서 보안상 판단할 것은 세 가지다. ① 오프셋 × 8 + 데이터 길이가 다음 단편의 시작을 넘는가(겹침: Teardrop 계열. 겹친 단편을 재조립하다 남은 길이 계산이 잘못되어 커널이 멈추거나 재부팅되는 공격이고, 겹친 구간을 IDS와 대상 호스트가 서로 다르게 채우면 탐지를 우회하는 데도 쓰인다), ② 재조립 뒤 길이가 65,535를 넘는가(Ping of Death. 재조립 결과가 IP 최대 길이 65,535바이트를 넘어 버퍼가 넘치게 하는 공격), ③ 첫 단편이 너무 작아 TCP 헤더가 둘로 쪼개졌는가(작은 단편으로 필터 우회). 공격 판별은 <a href="k07-network-attack-analysis.html">K07</a>에서 다룬다.</p>
 
 <div class="deep"><strong>심화 — 오프셋이 왜 8바이트 단위인가</strong>
 <p>IPv4 전체 길이 필드는 16비트라서 패킷은 최대 65,535바이트다. 단편 오프셋에 플래그 3비트를 떼어 주고 남은 13비트로는 0~8,191밖에 적지 못한다. 단위를 8바이트로 잡으면 8,191 × 8 = 65,528까지 가리킬 수 있어 최대 패킷의 모든 위치를 덮는다. 그 대가로 마지막을 뺀 단편의 데이터 길이는 8의 배수여야 한다. 반대로 오프셋 최댓값 65,528에 데이터를 더 붙이면 65,535를 넘는 재조립이 가능해지는데, 이것이 Ping of Death가 노린 틈이다.</p>
@@ -634,7 +649,7 @@ Interface: 192.168.10.30 --- 0x7
 <ul>
 <li>IP 헤더: TTL 0x80 = 128(윈도우 기본값), 프로토콜 0x01 = ICMP, 전체 길이 60 = IP 20 + ICMP 40. 윈도우 ping은 기본적으로 DF를 켜지 않는다(<code>flags [none]</code>).</li>
 <li>오프셋 20부터 ICMP: <code>08</code> 유형 8(에코 요청), <code>00</code> 코드 0, <code>4d3a</code> 체크섬, <code>0001</code> 식별자 1, <code>0021</code> 순서 번호(Sequence Number) 33(이 프로세스가 보낸 33번째 요청이라는 뜻이 아니라 단순히 증가하는 값이다).</li>
-<li>나머지 32바이트가 데이터다. 리눅스 ping은 기본 56바이트를 보내며 데이터 앞부분에 송신 시각(<code>struct timeval</code>, 64비트 리눅스에서 16바이트, 32비트에서 8바이트)을 넣는다. 데이터 모양으로 송신 운영체제를 가늠할 수 있다.</li>
+<li>나머지 32바이트가 데이터다. 리눅스 ping은 기본 56바이트를 보내며 데이터 앞부분에 송신 시각을 넣고 나머지를 1씩 증가하는 바이트 값으로 채운다. 데이터 모양으로 송신 운영체제를 가늠할 수 있다.</li>
 <li>응답의 TTL 64는 응답한 장비(게이트웨이)의 초기값이다. 식별자·순서 번호는 요청을 그대로 돌려준다. ping은 이 둘로 요청과 응답을 짝짓는다.</li>
 </ul>
 <p>ICMP 체크섬은 IP 헤더와 달리 <strong>ICMP 메시지 전체</strong>(헤더 + 데이터)를 덮는다. 계산법은 같다. 에코 응답은 유형만 8에서 0으로 바뀌므로 첫 단어가 0x0800에서 0x0000으로 0x0800 줄고, 체크섬은 0x0800 늘어 0x553a가 된다.</p>
@@ -647,7 +662,7 @@ Interface: 192.168.10.30 --- 0x7
 <rect x="220" y="34" width="70" height="40" rx="2" class="bx-plain"/><text x="255" y="50.5" class="t-c t-s">식별자</text><text x="255" y="67.5" class="t-c t-s">2</text>
 <rect x="290" y="34" width="70" height="40" rx="2" class="bx-plain"/><text x="325" y="50.5" class="t-c t-s">순서 번호</text><text x="325" y="67.5" class="t-c t-s">2</text>
 <rect x="20" y="78" width="340" height="30" rx="2" class="bx"/><text x="190" y="98" class="t-c t-s">데이터(윈도우 32, 리눅스 56바이트 기본)</text>
-<text x="540" y="22" class="t-c t-b">오류형 (유형 3·5·11·12)</text>
+<text x="540" y="22" class="t-c t-b">오류형 (유형 3·11)</text>
 <rect x="380" y="34" width="60" height="40" rx="2" class="bx-key"/><text x="410" y="50.5" class="t-c t-s">유형</text><text x="410" y="67.5" class="t-c t-s">3 / 11</text>
 <rect x="440" y="34" width="60" height="40" rx="2" class="bx-key"/><text x="470" y="50.5" class="t-c t-s">코드</text><text x="470" y="67.5" class="t-c t-s">3 / 0</text>
 <rect x="500" y="34" width="80" height="40" rx="2" class="bx-key"/><text x="540" y="50.5" class="t-c t-s">체크섬</text><text x="540" y="67.5" class="t-c t-s">2바이트</text>
@@ -662,7 +677,7 @@ Interface: 192.168.10.30 --- 0x7
 <path d="M270 214 L560 214" class="ln-thin"/>
 <text x="415" y="232" class="t-c t-s">송신 호스트는 이 부분의 포트로 어느 소켓의 패킷이 실패했는지 찾는다</text>
 </svg>
-<figcaption><b>그림 K06-11</b> ICMP 메시지 구조. 오류 메시지는 실패한 원래 패킷의 IP 헤더와 그 뒤 최소 8바이트를 싣는다. 8바이트면 TCP·UDP의 포트 번호가 들어간다.</figcaption>
+<figcaption><b>그림 K06-11</b> ICMP 메시지 구조. 오류 메시지는 실패한 원래 패킷의 IP 헤더와 그 뒤 최소 8바이트를 싣는다. 8바이트면 TCP·UDP의 포트 번호가 들어간다. 다른 오류형도 뒷부분은 같지만 둘째 4바이트가 다르다. 리다이렉트(유형 5)는 여기에 새 게이트웨이 주소를, 매개변수 문제(유형 12)는 첫 바이트에 잘못된 위치를 가리키는 포인터를 싣는다.</figcaption>
 </figure>
 
 <pre><code>IP 10.10.0.1 &gt; 192.168.10.5: ICMP time exceeded in-transit, length 68
@@ -686,14 +701,18 @@ net.ipv4.conf.eth0.accept_redirects = 0
 net.ipv4.conf.eth0.send_redirects = 0</code></pre>
 <ul>
 <li><code>icmp_echo_ignore_broadcasts = 1</code>: 브로드캐스트 주소로 온 에코 요청에 응답하지 않는다. Smurf(Smurf Attack)의 증폭기가 되지 않게 하는 설정이며 1이 양호하다.</li>
-<li><code>accept_redirects = 0</code>: ICMP 리다이렉트를 받아들이지 않는다. 라우터가 아닌 서버는 0이 양호하다. 포워딩을 하지 않는 호스트는 <code>all</code>과 인터페이스(<code>eth0</code> 등) 값 중 하나라도 1이면 리다이렉트를 받으므로 <code>all</code>만 0이어서는 꺼지지 않는다. <code>default</code>는 앞으로 생길 인터페이스의 초깃값일 뿐이라 이미 있는 인터페이스 값을 바꾸지 않는다. 그래서 all·default·쓰는 인터페이스마다 모두 0으로 둔다. <code>send_redirects = 0</code>은 자신이 리다이렉트를 보내지 않게 하며, 이것도 all과 인터페이스 값 중 하나라도 1이면 보내므로 같은 방식으로 모두 0으로 둔다.</li>
+<li><code>accept_redirects = 0</code>: ICMP 리다이렉트를 받아들이지 않는다. 라우터가 아닌 서버는 0이 양호하다. <strong>결론: <code>all</code>·<code>default</code>·쓰는 인터페이스(<code>eth0</code> 등) 세 곳 모두 0으로 둔다.</strong> <code>send_redirects = 0</code>(자신이 리다이렉트를 보내지 않음)도 같은 방식으로 세 곳 모두 0으로 둔다. 왜 세 곳인지는 아래 심화 상자에 있다.</li>
 <li><code>icmp_echo_ignore_all = 1</code>로 ping 응답 자체를 끌 수 있다. 다만 관리·장애 진단이 어려워지므로 보통은 경계 방화벽에서 외부 에코 요청만 막는다.</li>
 </ul>
+
+<div class="deep"><strong>심화 — all·default·인터페이스 값의 관계</strong>
+<p>포워딩을 하지 않는 호스트는 <code>all</code>과 인터페이스 값 중 <em>하나라도</em> 1이면 리다이렉트를 받는다. 그래서 <code>all</code>만 0이어서는 꺼지지 않는다. <code>default</code>는 앞으로 생길 인터페이스의 초깃값일 뿐이라 이미 있는 인터페이스 값을 바꾸지 않는다. <code>send_redirects</code>도 <code>all</code>과 인터페이스 값 중 하나라도 1이면 보낸다. 결국 지금 있는 인터페이스와 앞으로 생길 인터페이스를 모두 막으려면 세 곳을 다 0으로 두어야 한다.</p>
+</div>
 
 <div class="tip"><strong>답안 쓰는 법 — ICMP 문제</strong>
 <ul>
 <li>단답은 "유형·코드" 쌍으로 쓴다: 에코 요청 8/0, 응답 0/0, 포트 도달 불가 3/3, 단편화 필요 3/4, TTL 만료 11/0, 리다이렉트 5.</li>
-<li>서술 골격(ICMP를 다 막으면 안 되는 이유): "ICMP는 오류 보고 수단이다 → 유형 3 코드 4가 막히면 경로 MTU 탐색이 실패해 큰 패킷이 사라진다 → 에코 요청·리다이렉트·타임스탬프는 막고 단편화 필요·시간 초과는 허용한다".</li>
+<li>서술 골격(ICMP를 다 막으면 안 되는 이유): "ICMP는 오류 보고 수단이다 → 경로 MTU 탐색은 DF=1인 패킷이 MTU가 작은 링크를 만나 버려질 때 오는 유형 3 코드 4(다음 홉 MTU 포함)로 크기를 줄인다 → 이 메시지가 막히면 탐색이 실패해 큰 패킷만 사라진다(PMTU 블랙홀) → 에코 요청·리다이렉트·타임스탬프는 막고 단편화 필요·시간 초과는 허용한다".</li>
 </ul>
 </div>
 
@@ -769,7 +788,7 @@ net.ipv4.conf.eth0.send_redirects = 0</code></pre>
 <li>오프셋 4–7: 초기 순서 번호(ISN, Initial Sequence Number) 0x9a3b1c00 = 2,587,565,056. 운영체제는 이 값을 예측하기 어렵게 고른다. 예측할 수 있으면 TCP 세션 가로채기와 위조 연결의 발판이 된다.</li>
 <li>오프셋 8–11: ACK(Acknowledgment) 플래그가 꺼진 첫 SYN이므로 0이다.</li>
 <li>오프셋 12 <code>a0</code>: 상위 니블 0xa = 10 → 헤더 40바이트(데이터 오프셋[Data Offset]). 하위 니블은 예약 비트다. 오프셋 13 <code>02</code>: SYN만 켜져 있다.</li>
-<li>오프셋 14–15 <code>fa f0</code>: 수신 윈도우(Receive Window) 64,240바이트. SYN에 실린 윈도우에는 확장 계수를 적용하지 않는다.</li>
+<li>오프셋 14–15 <code>fa f0</code>: 수신 윈도우(Receive Window) 64,240바이트. SYN에 실린 윈도우에는 확장 계수(아래 옵션 그림 K06-14의 Window Scale)를 적용하지 않는다.</li>
 <li>오프셋 16–17 <code>54 2c</code>: 체크섬. 오프셋 18–19 <code>00 00</code>: 긴급 포인터(Urgent Pointer). URG가 꺼져 있으면 의미가 없다.</li>
 </ul>
 
@@ -891,7 +910,8 @@ net.ipv4.conf.eth0.send_redirects = 0</code></pre>
 <figcaption><b>그림 K06-14</b> TCP 옵션은 종류(Kind)·길이(Length)·값 순서로 붙는다. 종류 0(옵션 끝)과 1(NOP)만 길이 바이트가 없다. Window Scale과 SACK(Selective Acknowledgment) 허용은 SYN에서만 협상한다.</figcaption>
 </figure>
 
-<p>옵션은 "종류 1바이트 → 길이 1바이트(종류와 길이 자신 포함) → 값" 순서로 읽는다. MSS(Maximum Segment Size) 1460은 이더넷 MTU 1500에서 IP·TCP 기본 헤더 40을 뺀 값이다. SACK(Selective Acknowledgment)은 빠진 구간만 다시 보내게 하는 기능이다. Window Scale 옵션 7은 이후 세그먼트(Segment)의 윈도우 값에 2<sup>7</sup> = 128을 곱하라는 뜻이다. 옵션 조합과 순서, 초기 윈도우, TTL은 운영체제마다 달라 OS 핑거프린팅(OS Fingerprinting)의 근거가 된다.</p>
+<p>옵션은 "종류 1바이트 → 길이 1바이트(종류와 길이 자신 포함) → 값" 순서로 읽는다. MSS(Maximum Segment Size) 1460은 이더넷 MTU 1500에서 IP·TCP 기본 헤더 40을 뺀 값이다. SACK(Selective Acknowledgment)은 빠진 구간만 다시 보내게 하는 기능이다. Window Scale 옵션 7은 이후 세그먼트(Segment)의 윈도우 값에 2<sup>7</sup> = 128을 곱하라는 뜻이다. 이 계수는 옵션을 보낸 쪽이 <strong>자기가 이후에 보내는 윈도우 값</strong>에 적용하는 것이라, 양쪽 계수가 서로 다를 수 있다. 상대 세그먼트의 윈도우를 환산할 때는 상대가 SYN(또는 SYN+ACK)에 실어 보낸 계수를 쓴다. 옵션 조합과 순서, 초기 윈도우, TTL은 운영체제마다 달라 OS 핑거프린팅(OS Fingerprinting)의 근거가 된다.</p>
+<p>같은 이유로 <strong>스캐너가 직접 만든 SYN은 운영체제가 만든 SYN과 모양이 다르다.</strong> nmap의 기본 SYN 스캔 패킷은 흔히 윈도우가 1024처럼 작은 고정 값이고, 옵션은 MSS 하나뿐이라 TCP 헤더가 24바이트(데이터 오프셋 6)이며, IP 헤더에 DF가 켜져 있지 않다. 위 예제처럼 MSS·SACK·타임스탬프·Window Scale을 모두 붙이고(헤더 40바이트) DF를 켠 리눅스 SYN과 나란히 놓으면 차이가 바로 보인다. 이런 SYN이 같은 출발지에서 여러 포트로 이어지면 SYN 스캔(반개방 스캔[Half-open Scan])을 의심한다. SYN 스캔은 SYN을 보내 SYN+ACK가 오면 열림, RST가 오면 닫힘으로 판단하고, 열린 포트에도 ACK 대신 RST를 보내 연결을 완성하지 않는 기법이다. 스캔 기법별 판별은 <a href="k07-network-attack-analysis.html">K07</a>에서 다룬다.</p>
 
 <h3>순서 번호와 확인 응답 번호 계산</h3>
 <pre><code># tcpdump -nn -S -i eth0 'host 192.168.10.80 and tcp port 80'
@@ -1036,7 +1056,7 @@ net.ipv4.conf.eth0.send_redirects = 0</code></pre>
 <ul>
 <li>IP 전체 길이 61 = IP 20 + UDP 41. UDP 길이 필드는 <strong>UDP 헤더를 포함한</strong> 길이다(8 + 33).</li>
 <li><code>6699+</code>: DNS ID 0x1a2b = 6699, <code>+</code>는 재귀 요청(RD). <code>A?</code>는 A 레코드 질의다. 응답 줄의 <code>1/0/0</code>은 응답·권한·추가 레코드 수다. 클라이언트는 질의와 ID·포트가 맞는 응답만 받아들인다. 이 16비트 ID와 출발지 포트를 맞히는 것이 DNS 캐시 포이즈닝(DNS Cache Poisoning)의 관건이어서, 질의마다 출발지 포트를 무작위로 바꾸는 것이 기본 대책이다.</li>
-<li>응답 길이 49 = 질의 33 + 응답 레코드 16(이름 압축 포인터 2, 유형 2, 클래스 2, TTL 4, 길이 2, 주소 4).</li>
+<li>응답 길이 49 = 질의 33 + 응답 레코드 16(이름 압축 포인터 2[앞에 나온 이름을 다시 쓰지 않고 그 위치를 2바이트 값으로 가리키는 방식], 유형 2, 클래스 2, TTL 4, 길이 2, 주소 4).</li>
 <li>응답 줄의 <code>www.example.com. A 203.0.113.80</code>처럼 레코드 앞에 이름이 붙는 것은 <code>-v</code>를 줬을 때다. <code>-v</code> 없이는 이름이 빠져 <code>6699 1/0/0 A 203.0.113.80 (49)</code>로 찍힌다. 시험 지문은 대개 뒤쪽 모양이다.</li>
 <li>UDP 체크섬은 IPv4에서 선택 사항이라 0x0000(계산 안 함)일 수 있다. IPv6에서는 필수다.</li>
 </ul>
@@ -1052,7 +1072,7 @@ net.ipv4.conf.eth0.send_redirects = 0</code></pre>
 <!-- ====================================================== 7 -->
 <h2 id="s7">7. tcpdump와 캡처 필터(BPF)</h2>
 
-<p><strong>정의.</strong> tcpdump는 libpcap 라이브러리로 인터페이스의 패킷을 잡아 프로토콜별로 해석해 한 줄씩 보여 주거나 pcap 파일로 저장하는 명령행 캡처 도구이고, 무엇을 잡을지는 BPF(Berkeley Packet Filter) 문법으로 쓴 <strong>캡처 필터(Capture Filter)</strong>로 정한다. tcpdump는 기본적으로 인터페이스를 무차별 모드(Promiscuous Mode)로 바꾼다(<code>-p</code>를 주면 바꾸지 않는다). 출력 한 줄의 구조는 <a href="../../pilgi/vol2-concepts/s18-network-basics-concept.html#s12">필기 SECTION 18의 12절</a>에 있다.</p>
+<p><strong>정의.</strong> tcpdump는 libpcap 라이브러리로 인터페이스의 패킷을 잡아 프로토콜별로 해석해 한 줄씩 보여 주거나 pcap 파일로 저장하는 명령행 캡처 도구이고, 무엇을 잡을지는 BPF(Berkeley Packet Filter) 문법으로 쓴 <strong>캡처 필터(Capture Filter)</strong>로 정한다. tcpdump는 기본적으로 인터페이스를 무차별 모드(Promiscuous Mode)로 바꾼다(<code>-p</code>를 주면 바꾸지 않는다). 무차별 모드는 목적지가 자기 MAC이 아닌 프레임도 버리지 않고 받아 위로 올리는 모드다. 패킷마다 앞에서부터 몇 바이트까지 잡을지는 snaplen(Snapshot Length, <code>-s</code> 옵션)으로 정한다. 출력 한 줄의 구조는 <a href="../../pilgi/vol2-concepts/s18-network-basics-concept.html#s12">필기 SECTION 18의 12절</a>에 있다.</p>
 <figure class="fig">
 <svg viewBox="0 0 720 224" role="img" aria-labelledby="k6f17t" xmlns="http://www.w3.org/2000/svg"><title id="k6f17t">캡처 필터와 표시 필터가 작동하는 위치</title><defs><marker id="k6f17a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k6f17b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="k6f17d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
 <rect x="10" y="40" width="96" height="50" rx="6" class="bx"/><text x="58" y="61.5" class="t-c t-s">NIC</text><text x="58" y="78.5" class="t-c t-s">(무차별 모드)</text>
@@ -1084,7 +1104,7 @@ net.ipv4.conf.eth0.send_redirects = 0</code></pre>
 <tr><td><code>-X</code>, <code>-XX</code></td><td>16진수+ASCII(IP부터 / 이더넷부터)</td><td><code>-x</code>, <code>-xx</code></td><td>16진수만</td></tr>
 <tr><td><code>-A</code></td><td>내용을 ASCII로(평문 프로토콜 보기)</td><td><code>-c 100</code></td><td>100개 잡고 종료</td></tr>
 <tr><td><code>-w file.pcap</code></td><td>해석하지 않고 원본을 파일로</td><td><code>-r file.pcap</code></td><td>저장한 파일 읽기(필터 적용 가능)</td></tr>
-<tr><td><code>-s 0</code></td><td>패킷 전체 길이를 잡음(옛 버전의 짧은 기본값 대비)</td><td><code>-tttt</code></td><td>날짜를 포함한 시각</td></tr>
+<tr><td><code>-s N</code></td><td>패킷마다 앞 N바이트만 잡음(snaplen). <code>-s 0</code>은 전체 길이(옛 버전의 짧은 기본값 대비)</td><td><code>-tttt</code></td><td>날짜를 포함한 시각</td></tr>
 <tr><td><code>-p</code></td><td>무차별 모드로 바꾸지 않음</td><td><code>-d</code></td><td>필터를 컴파일한 BPF 코드 출력</td></tr>
 </tbody>
 </table></div>
@@ -1246,7 +1266,18 @@ net.ipv4.conf.eth0.send_redirects = 0</code></pre>
 </tbody>
 </table></div>
 
-<p>분석에 자주 쓰는 메뉴는 다음과 같다. <strong>Follow TCP Stream</strong>(Analyze → Follow)은 한 연결의 데이터를 이어 붙여 대화처럼 보여 준다. 평문 로그인·명령 실행 내용을 확인할 때 쓴다. <strong>Statistics → Conversations / Endpoints</strong>는 주소 쌍·호스트별 패킷 수와 바이트 수를 보여 줘 트래픽이 몰린 곳을 찾는다. <strong>Protocol Hierarchy</strong>는 프로토콜 비율, <strong>I/O Graphs</strong>는 시간별 양을 보여 준다(DoS[Denial of Service]의 시작 시점). <strong>Expert Information</strong>은 재전송·잘못된 체크섬·ARP 중복 같은 이상을 모아 준다. <strong>File → Export Objects → HTTP</strong>는 HTTP로 오간 파일을 꺼낸다(악성코드 다운로드 분석).</p>
+<p>분석 메뉴는 "무엇을 알고 싶은가"에 맞춰 고른다.</p>
+<div class="tbl-wrap"><table>
+<thead><tr><th>알고 싶은 것(상황)</th><th>메뉴</th></tr></thead>
+<tbody>
+<tr><td>한 연결에서 오간 내용(평문 로그인, 실행된 명령)</td><td><strong>Follow TCP Stream</strong>(Analyze → Follow): 데이터를 이어 붙여 대화처럼 보여 준다</td></tr>
+<tr><td>트래픽이 어느 주소 쌍·호스트에 몰렸나</td><td><strong>Statistics → Conversations / Endpoints</strong>: 패킷 수·바이트 수 순위</td></tr>
+<tr><td>어떤 프로토콜이 얼마나 섞였나(낯선 프로토콜 발견)</td><td><strong>Statistics → Protocol Hierarchy</strong>: 프로토콜별 비율</td></tr>
+<tr><td>언제부터 트래픽이 치솟았나(DoS[Denial of Service] 시작 시점)</td><td><strong>Statistics → I/O Graphs</strong>: 시간별 양</td></tr>
+<tr><td>재전송·잘못된 체크섬·ARP 중복 같은 이상이 있나</td><td><strong>Analyze → Expert Information</strong>: 이상 징후 모음</td></tr>
+<tr><td>HTTP로 내려받은 파일 자체(악성코드 다운로드 분석)</td><td><strong>File → Export Objects → HTTP</strong>: 오간 파일을 꺼낸다</td></tr>
+</tbody>
+</table></div>
 
 <div class="trap"><strong>자주 틀리는 점</strong>
 <ul>
@@ -1414,9 +1445,9 @@ CLOSE-WAIT 1      0        192.168.10.80:8080      192.168.10.9:44120  users:(("
 ESTAB      0      0        192.168.10.80:41552    198.51.100.66:4444   users:(("bash",pid=4012,fd=3))</code></pre>
 <ul>
 <li>옵션: <code>-t</code> TCP, <code>-u</code> UDP, <code>-a</code> 대기 포함 전부, <code>-l</code> 대기만, <code>-n</code> 숫자로, <code>-p</code> 프로세스(root 필요). <code>ss -tlnp</code>는 "열린 TCP 포트와 그 프로세스"를 보는 가장 흔한 조합이다. <code>ss -tn state syn-recv</code>처럼 상태로 거를 수도 있다.</li>
-<li>LISTEN 줄의 Recv-Q는 연결 완료 후 응용이 아직 받아 가지 않은 연결 수, Send-Q는 대기열 최대 길이(backlog)다. 다른 상태에서는 읽지 않은 바이트 수와 상대가 확인하지 않은 바이트 수다.</li>
+<li>LISTEN 줄의 Recv-Q는 연결 완료 후 응용이 아직 받아 가지 않은 연결 수, Send-Q는 대기열 최대 길이(backlog, 응용이 <code>listen()</code>에 준 "연결을 몇 개까지 줄 세워 둘 것인가"의 값)다. 다른 상태에서는 읽지 않은 바이트 수와 상대가 확인하지 않은 바이트 수다.</li>
 <li><code>0.0.0.0:22</code>: 모든 인터페이스에서 대기. <code>127.0.0.1:3306</code>: 루프백(Loopback)에서만 대기하므로 외부에서 접속할 수 없다. DB를 외부에 열 필요가 없으면 이 형태가 양호하다.</li>
-<li><code>SYN-RECV</code>: SYN+ACK를 보내고 ACK를 기다린다. 한두 줄은 정상이지만 서로 다른 출발지로 수백 줄이면 SYN Flood다.</li>
+<li><code>SYN-RECV</code>: SYN+ACK를 보내고 ACK를 기다린다. 한두 줄은 정상이지만 서로 다른 출발지로 수백 줄이면 SYN Flood다(아래 "SYN-RECV가 쌓일 때").</li>
 <li><code>TIME-WAIT</code>: 이 서버가 먼저 끊은 연결이다(그림 K06-15의 서버). 부하가 큰 웹 서버에서는 수천 개도 정상이다.</li>
 <li><code>SYN-RECV</code>·<code>TIME-WAIT</code> 줄에 프로세스 칸이 비어 있는 것은 정상이다. 앞쪽은 아직 응용이 <code>accept()</code>로 받아 가기 전이고, 뒤쪽은 응용이 이미 닫은 소켓이라 어느 프로세스에도 속하지 않는다.</li>
 <li><code>CLOSE-WAIT</code>: 상대가 FIN을 보냈는데 <strong>이 서버의 응용이 소켓을 닫지 않았다</strong>. 계속 쌓이면 응용 버그(소켓 누수)다.</li>
@@ -1457,7 +1488,7 @@ ESTAB      0      0        192.168.10.80:41552    198.51.100.66:4444   users:(("
 <text x="360" y="346" class="t-c t-s">2×MSL 후 CLOSED</text>
 <text x="706" y="372" class="t-e t-sb">붉은 칸이 수백 개씩 쌓이면: SYN-RECV → SYN Flood 의심, CLOSE-WAIT → 응용이 소켓을 닫지 않음</text>
 </svg>
-<figcaption><b>그림 K06-22</b> 같은 연결을 양쪽에서 ss로 보면 상태 이름이 다르다. 여기서는 클라이언트가 먼저 닫는 경우다(그림 K06-15는 서버가 먼저 닫는 경우). 먼저 FIN을 보낸 쪽이 TIME-WAIT를 거친다. netstat은 같은 상태를 SYN_RECV, TIME_WAIT처럼 밑줄로 적는다.</figcaption>
+<figcaption><b>그림 K06-22</b> 같은 연결을 양쪽에서 ss로 보면 상태 이름이 다르다. 여기서는 클라이언트가 먼저 닫는 경우다(그림 K06-15는 서버가 먼저 닫는 경우). 먼저 FIN을 보낸 쪽이 TIME-WAIT를 거친다. TIME-WAIT는 MSL(Maximum Segment Lifetime, 세그먼트 하나가 망 안에 머무를 수 있는 최대 시간)의 두 배를 기다린 뒤 CLOSED가 된다. 늦게 도착한 옛 세그먼트가 같은 포트 쌍의 새 연결에 섞이지 않게 하려는 것이다. netstat은 같은 상태를 SYN_RECV, TIME_WAIT처럼 밑줄로 적는다.</figcaption>
 </figure>
 
 <pre><code>C:\&gt; netstat -ano | findstr :4444
@@ -1469,6 +1500,25 @@ Image Name                     PID Session Name        Session#    Mem Usage
 ========================= ======== ================ =========== ============
 powershell.exe                6120 Console                    1     78,512 K</code></pre>
 <p>윈도우 <code>netstat -ano</code>의 <code>-o</code>가 PID 열을 붙이고, <code>tasklist</code>로 그 PID의 프로그램을 찾는다(<code>netstat -b</code>는 관리자 권한으로 실행 파일 이름을 바로 보여 준다). 윈도우는 대기 상태를 <code>LISTENING</code>으로 적는다.</p>
+
+<h3>SYN-RECV가 쌓일 때: SYN 큐와 커널 대응</h3>
+<p><strong>정의.</strong> SYN Flood는 응답할 생각이 없는(대개 위조된) 출발지로 SYN을 대량으로 보내, 서버가 SYN+ACK를 보내고 ACK를 기다리는 반쯤 열린 연결로 대기열을 가득 채우는 서비스 거부 공격이다. 리눅스 리스닝 소켓에는 큐가 둘 있다. 반쯤 열린 연결(SYN-RECV)이 기다리는 <strong>SYN 큐</strong>와, 3-way handshake를 마치고 응용이 <code>accept()</code>로 받아 가기를 기다리는 <strong>accept 큐</strong>다. 둘을 묶어 백로그 큐(Backlog Queue)라고 부르며, SYN 큐가 차면 새 SYN, 곧 정상 사용자의 연결 요청도 버려진다.</p>
+<pre><code># sysctl net.ipv4.tcp_syncookies net.ipv4.tcp_max_syn_backlog net.ipv4.tcp_synack_retries net.core.somaxconn
+net.ipv4.tcp_syncookies = 1
+net.ipv4.tcp_max_syn_backlog = 4096
+net.ipv4.tcp_synack_retries = 2
+net.core.somaxconn = 4096</code></pre>
+<div class="tbl-wrap"><table>
+<thead><tr><th>커널 값</th><th>뜻</th><th>SYN Flood 대응</th></tr></thead>
+<tbody>
+<tr><td><code>net.ipv4.tcp_syncookies</code></td><td>SYN 쿠키(SYN Cookie) 사용 여부. 1은 SYN 큐가 넘칠 때만 쓴다(2는 항상)</td><td><strong>0이면 1로</strong>. 가장 먼저 확인할 값</td></tr>
+<tr><td><code>net.ipv4.tcp_max_syn_backlog</code></td><td>SYN 큐에 둘 반쯤 열린 연결의 상한</td><td>늘린다(공격을 견디는 시간을 번다)</td></tr>
+<tr><td><code>net.ipv4.tcp_synack_retries</code></td><td>ACK가 오지 않을 때 SYN+ACK를 다시 보내는 횟수</td><td>줄인다(예: 2). 반쯤 열린 연결이 빨리 정리된다</td></tr>
+<tr><td><code>net.core.somaxconn</code></td><td>응용이 <code>listen()</code>에 줄 수 있는 backlog의 상한</td><td>백로그를 늘릴 때 함께 올린다</td></tr>
+</tbody>
+</table></div>
+<p>SYN 쿠키는 SYN 큐에 상태를 저장하지 않는 방법이다. 서버는 출발지·목적지 주소와 포트, 시각, MSS를 비밀값과 함께 섞어 만든 값을 SYN+ACK의 초기 순서 번호로 보내고, 큐에는 아무것도 남기지 않는다. 정상 클라이언트가 ACK를 보내면 그 확인 응답 번호에서 1을 뺀 값이 자기가 만든 쿠키와 맞는지 검증해 그때 연결을 만든다. 위조 출발지는 ACK를 보내지 않으므로 서버 자원을 차지하지 못한다. SYN 큐가 실제로 몇 개에서 차는지는 <code>tcp_max_syn_backlog</code> 하나로 정해지지 않고 응용의 <code>listen()</code> backlog·<code>somaxconn</code>·커널 버전에 따라 달라지므로, 늘릴 때는 세 값을 함께 본다. <code>sysctl -w</code>로 바꾼 값은 재부팅하면 돌아가므로 <code>/etc/sysctl.conf</code>(또는 <code>/etc/sysctl.d/</code>)에 적는다.</p>
+<p>커널 밖의 대응도 있다. 방화벽·IPS(Intrusion Prevention System)의 SYN 프록시(SYN Proxy)는 장비가 클라이언트와 먼저 3-way handshake를 끝내고 완성된 연결만 서버로 넘긴다. 출발지별 SYN 속도 제한, 공격 규모가 회선을 넘으면 상위 회선의 DDoS(Distributed Denial of Service) 방어 서비스를 쓴다. 공격 판별과 대응 전체는 <a href="k07-network-attack-analysis.html">K07</a>에서 다룬다.</p>
 
 <h3>인터페이스와 경로</h3>
 <pre><code>$ ip addr show eth0
@@ -1493,7 +1543,7 @@ C:\&gt; ipconfig /flushdns     # DNS 확인자 캐시 비우기</code></pre>
 <div class="tip"><strong>답안 쓰는 법 — netstat·ss</strong>
 <ul>
 <li>"불필요한 서비스 확인 명령"은 <code>netstat -tulnp</code> 또는 <code>ss -tulnp</code>(윈도우 <code>netstat -ano</code>)로 쓰고, 옵션 뜻을 한 줄로 붙인다.</li>
-<li>판단은 "상태 + 개수 + 출발지 분포"로 쓴다: "서로 다른 출발지의 SYN_RECV가 다수 → SYN Flood 의심 → SYN 쿠키(SYN Cookie, <code>net.ipv4.tcp_syncookies = 1</code>)·백로그 확대로 대응".</li>
+<li>판단은 "상태 + 개수 + 출발지 분포"로 쓴다: "서로 다른 출발지의 SYN_RECV가 다수 → SYN Flood 의심 → SYN 쿠키(<code>net.ipv4.tcp_syncookies = 1</code>)를 먼저 켜고, 백로그 확대·SYN+ACK 재전송 횟수 축소를 더한다".</li>
 </ul>
 </div>
 
@@ -1563,22 +1613,26 @@ www.example.com.	3600	IN	A	203.0.113.80
 ;; MSG SIZE  rcvd: 60</code></pre>
 <ul>
 <li><code>status</code>: NOERROR(정상), NXDOMAIN(그런 이름 없음), SERVFAIL(서버 처리 실패, DNSSEC[DNS Security Extensions] 검증 실패 포함), REFUSED(질의 거부).</li>
-<li><code>flags</code>: <code>qr</code> 응답, <code>rd</code> 재귀 요청, <code>ra</code> 재귀 가능, <code>aa</code> 권한 있는 응답, <code>ad</code> DNSSEC 검증됨, <code>tc</code> 잘림. 외부 주소에 대해 <code>ra</code>가 켜진 응답을 주는 서버는 누구의 재귀 질의든 처리하는 열린 리졸버(Open Resolver)일 수 있어 DNS 증폭 공격(DNS Amplification Attack)에 악용된다.</li>
+<li><code>flags</code>: <code>qr</code> 응답, <code>rd</code> 재귀 요청, <code>ra</code> 재귀 가능, <code>aa</code> 권한 있는 응답, <code>ad</code> DNSSEC 검증됨, <code>tc</code> 잘림. 외부 주소에 대해 <code>ra</code>가 켜진 응답을 주는 서버는 누구의 재귀 질의든 처리하는 열린 리졸버(Open Resolver)일 수 있어 DNS 증폭 공격(DNS Amplification Attack)에 악용된다. BIND(Berkeley Internet Name Domain)에서는 <code>allow-recursion { 내부 대역; };</code>으로 재귀를 내부 사용자에게만 허용하고, 재귀가 필요 없는 권한 서버(Authoritative Server)는 <code>recursion no;</code>로 끈다.</li>
 <li>ANSWER SECTION의 <code>3600</code>은 레코드 TTL(초)이다. IP 헤더의 TTL과 다른 개념이다. 리졸버 캐시에서 온 답이면 남은 시간이 표시되어 질의할 때마다 줄어든다.</li>
-<li><code>MSG SIZE rcvd: 60</code>: 받은 DNS 메시지 크기(헤더 12 + 질문 21 + 응답 16 + EDNS OPT 11). dig 9.18은 기본으로 DNS 쿠키를 보내므로, 서버가 쿠키를 돌려주면 OPT 영역에 <code>; COOKIE:</code> 줄이 생기고 크기도 그만큼 커진다.</li>
+<li><code>OPT PSEUDOSECTION</code>·<code>EDNS</code>: EDNS(Extension Mechanisms for DNS)는 UDP로 주고받는 DNS 메시지가 원래 512바이트를 넘지 못하던 제한을 풀고 플래그를 늘리는 확장이다. 질의에 OPT라는 가짜 레코드를 붙여 "UDP로 이만큼(<code>udp: 1232</code>)까지 받을 수 있다"고 알린다. 실제 레코드가 아니어서 dig는 "가짜 섹션(PSEUDOSECTION)"으로 따로 보여 준다.</li>
+<li><code>MSG SIZE rcvd: 60</code>: 받은 DNS 메시지 크기(헤더 12 + 질문 21 + 응답 16 + EDNS OPT 레코드 11).</li>
 </ul>
+<div class="deep"><strong>심화 — dig 출력의 COOKIE 줄</strong>
+<p>dig 9.18은 기본으로 DNS 쿠키(DNS Cookie)를 보낸다. DNS 쿠키는 클라이언트와 서버가 주고받는 짧은 임의 값으로, 출발지를 위조한 질의·응답을 걸러 내는 가벼운 장치다. 서버가 쿠키를 지원해 돌려주면 OPT 영역에 <code>; COOKIE:</code> 줄이 생기고 MSG SIZE도 그만큼 커진다. 위 출력은 쿠키를 돌려주지 않은 서버의 경우다.</p>
+</div>
 <pre><code>$ dig +short www.example.com
 203.0.113.80
 $ dig -x 203.0.113.80 +short          # 역방향(PTR) 질의: 80.113.0.203.in-addr.arpa
 www.example.com.
 $ dig @ns1.example.com example.com axfr
 ; Transfer failed.</code></pre>
-<p>마지막 줄은 영역 전송(AXFR) 요청이 거부된 결과다. 허용돼 있으면 SOA 레코드로 시작해 영역의 모든 레코드(내부 호스트 이름 포함)가 쏟아지고 SOA로 끝난다. 공격자에게 내부 지도를 넘기는 셈이므로 BIND(Berkeley Internet Name Domain)에서는 <code>allow-transfer { 보조 서버 주소; };</code>로 보조 서버에만 허용하는 것이 양호한 설정이다. 윈도우 nslookup은 대화형 모드의 <code>ls -d example.com</code>으로 같은 시도를 한다. 상세한 점검은 <a href="k10-app-protocols.html">K10</a>에서 다룬다.</p>
+<p>마지막 줄은 영역 전송(AXFR) 요청이 거부된 결과다. 허용돼 있으면 SOA 레코드(Start of Authority, 영역의 시작을 알리며 주 서버·관리자·일련번호 같은 관리 정보를 담는 레코드)로 시작해 영역의 모든 레코드(내부 호스트 이름 포함)가 쏟아지고 SOA로 끝난다. 공격자에게 내부 지도를 넘기는 셈이므로 BIND에서는 <code>allow-transfer { 보조 서버 주소; };</code>로 보조 서버에만 허용하는 것이 양호한 설정이다. 윈도우 nslookup은 대화형 모드의 <code>ls -d example.com</code>으로 같은 시도를 한다. 상세한 점검은 <a href="k10-app-protocols.html">K10</a>에서 다룬다.</p>
 
 <div class="trap"><strong>자주 틀리는 점</strong>
 <ul>
 <li>"Non-authoritative answer"는 틀린 답이라는 뜻이 아니다. 권한 있는 서버가 아닌 리졸버(캐시)가 준 답이라는 뜻이다.</li>
-<li>dig는 질의 결과를 그대로 보여 줄 뿐 <code>/etc/hosts</code>를 보지 않는다. 응용 프로그램은 hosts 파일을 먼저 볼 수 있으므로, dig 결과와 브라우저가 접속한 주소가 다르면 hosts 파일 변조(파밍)를 의심한다.</li>
+<li>dig는 질의 결과를 그대로 보여 줄 뿐 <code>/etc/hosts</code>를 보지 않는다. 응용 프로그램은 hosts 파일을 먼저 볼 수 있으므로, dig 결과와 브라우저가 접속한 주소가 다르면 hosts 파일 변조를 의심한다. 이렇게 이름 풀이를 조작해 사용자를 진짜와 똑같이 꾸민 가짜 사이트로 보내는 공격이 파밍(Pharming)이다.</li>
 <li>영역 전송은 TCP 53을 쓴다. "DNS는 UDP 53"만 외우면 방화벽 규칙 문제에서 틀린다.</li>
 </ul>
 </div>

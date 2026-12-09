@@ -66,7 +66,7 @@
 | k08 | d | d |
 | k09 | d | d |
 | k10 | d | - |
-| k11 | - | - |
+| k11 | d | d |
 | k12 | - | - |
 | k13 | - | - |
 | k14 | - | - |
@@ -314,3 +314,4 @@
 - [P5 확인 필요] k04 sshd -T without-password 표기, RHEL /var/spool/cron 700, 공개 읽기 sudoers.d 처리, chrony 소스 선택 (k04-student-fix.md)
 - [P5 확인 필요] k09 %SEC-6-IPACCESSLOGNP 메시지명 / GLOSSARY: GTSM, ECMP, Zone-Based Firewall, bogon, LSRR/SSRR (k09-student-fix.md)
 - [P5 확인 필요] k07 nmap 재전송 시 포트·seq 변경, martian source 기록 조건, Tomcat maxPostSize (k07-student-fix.md)
+- [P5 GLOSSARY 후보] 모니터 모드, U/L 비트, MODP, MDM (k08-student-fix.md)

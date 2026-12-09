@@ -10,7 +10,7 @@
 
 <p class="book-head">2권 개념+문제집 · PART 04 시스템 보안 · SECTION 17</p>
 <h1>로그 관리와 시스템 보안 도구 — 문제편</h1>
-<p class="lead">로그 관리와 시스템 보안 도구에서 되풀이해 출제되는 유형을 36문제로 묶었다. 1~28번은 필기형 4지선다, 29~36번은 실기형(단답형 2문제, 서술형 2문제, 실무형 4문제)이다. 바이너리 로그와 확인 명령, 텍스트 로그 해석, syslog 설정, 원격 로그 서버, logrotate, 로그 보호, Tripwire와 점검 도구, 웹·FTP(File Transfer Protocol) 로그 분석 순서로 배열했다. 로그나 설정을 보여 주고 해석하게 하는 문제가 많다. 줄마다 "언제, 어디서, 누가, 무엇을, 결과는"을 채우며 읽는다.</p>
+<p class="lead">로그 관리와 시스템 보안 도구에서 되풀이해 출제되는 유형을 39문제로 묶었다. 1~31번은 필기형 4지선다, 32~39번은 실기형(단답형 2문제, 서술형 2문제, 실무형 4문제)이다. 바이너리 로그와 확인 명령, 텍스트 로그 해석, syslog 설정, 원격 로그 서버, logrotate, 로그 보호, Tripwire와 점검 도구, 웹·FTP(File Transfer Protocol) 로그 분석 순서로 배열했다. 로그나 설정을 보여 주고 해석하게 하는 문제가 많다. 줄마다 "언제, 어디서, 누가, 무엇을, 결과는"을 채우며 읽는다.</p>
 
 <div class="tip"><strong>푸는 요령</strong>
 <ul>
@@ -20,7 +20,7 @@
 </ul>
 </div>
 
-<h2>필기형 (01~28)</h2>
+<h2>필기형 (01~31)</h2>
 
 <section class="q" id="q01">
   <div class="q-head"><span class="q-no">01</span><span class="tag pilgi">필기</span><span class="tag">바이너리 로그</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
@@ -92,7 +92,7 @@
     <li>계정마다 가장 최근 로그인 한 건만 유지하며, 파일 안에서 레코드의 위치는 계정의 UID로 정해진다.</li>
     <li>로그인할 때마다 새 레코드를 파일 끝에 덧붙이므로 한 계정의 전체 로그인 이력을 확인할 수 있다.</li>
     <li>로그인 실패가 정해진 횟수 이상 일어난 계정만 골라 기록한다.</li>
-    <li><code>ls -l</code>로 본 크기가 <code>du</code>로 본 실제 사용량보다 훨씬 크면 파일이 변조된 것으로 판단해야 한다.</li>
+    <li><code>ls -l</code>로 본 크기가 <code>du</code>로 본 사용량보다 훨씬 큰 것은 그만큼 많은 로그인 레코드가 쌓여 있기 때문이다.</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
     <p><span class="ans-key">정답 ①</span> lastlog는 "UID × 레코드 크기" 위치의 칸을 로그인 때마다 덮어쓰는 구조다.</p>
@@ -100,7 +100,7 @@
       <li>① 옳다. 그래서 lastlog 명령은 계정별로 한 줄씩, 마지막 로그인의 단말·출발지·시각을 보여 준다.</li>
       <li>② 틀리다. 덮어쓰기 구조라 이력이 남지 않는다. 전체 이력은 wtmp(last)에서 본다.</li>
       <li>③ 틀리다. 실패 기록은 btmp(리눅스)나 loginlog(솔라리스)의 몫이다.</li>
-      <li>④ 틀리다. 쓰지 않은 UID 칸은 디스크 블록을 차지하지 않는 희소(sparse) 파일이어서, 큰 UID(예: 65534) 계정이 있으면 논리 크기만 커진다. 정상 현상이다.</li>
+      <li>④ 틀리다. lastlog는 레코드를 쌓지 않고 UID 위치에 덮어쓴다. 쓰지 않은 UID 칸은 디스크 블록을 차지하지 않는 희소(sparse) 파일이어서, 큰 UID(예: 65534) 계정이 있으면 그 위치까지 논리 크기(ls -l)만 커지고 실제 사용량(du)은 작다. 레코드 수와도, 변조와도 관계없는 정상 현상이다.</li>
     </ul>
     <p>관련 개념: lastlog는 "이 계정이 마지막으로 언제 어디서 들어왔나"를 빨리 답하려고 만든 색인 파일이다. 로그인한 적이 없어야 할 시스템 계정에 기록이 있으면 침해를 의심한다.</p>
   </details>
@@ -113,7 +113,7 @@
     <li><code>accton</code> 명령에 기록 파일 경로를 주어 기록을 시작한다.</li>
     <li>프로세스가 종료될 때 커널이 명령 이름, 사용자, 단말, CPU 시간 등을 한 레코드로 기록한다.</li>
     <li><code>lastcomm</code> 명령으로 사용자별·명령별 실행 이력을 조회할 수 있다.</li>
-    <li>명령 이름과 함께 명령행 인자 전체가 저장되므로, rm으로 어떤 파일을 지웠는지까지 확인할 수 있다.</li>
+    <li>명령 이름과 함께 인자도 저장되므로, rm으로 지운 파일 이름까지 확인할 수 있다.</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
     <p><span class="ans-key">정답 ④</span> pacct에는 명령 이름만 남고 인자는 남지 않는다.</p>
@@ -136,20 +136,20 @@ root     pts/1        198.51.100.200   Mon Dec  7 02:05 - 02:47  (00:42)
 user3    pts/0        10.10.5.21       Mon Dec  7 01:58 - 02:10  (00:12)
 reboot   system boot  5.14.0-427.el9.x Sun Dec  6 23:30   still running</code></pre>
   <ol class="choices">
-    <li>user3은 현재 로그인해 있지 않다.</li>
+    <li>user3은 01:58에 처음 로그인한 뒤 22:41까지 계속 접속해 있었다.</li>
     <li>root 세션은 12분 동안 유지되었다.</li>
     <li>시스템은 12월 6일 23시 30분에 부팅된 뒤 다시 부팅되지 않았다.</li>
-    <li>btmp를 읽은 결과이므로 네 줄 모두 로그인에 실패한 기록이다.</li>
+    <li>user3은 pts/0과 pts/2 두 세션을 같은 시간대에 동시에 열어 두었다.</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
     <p><span class="ans-key">정답 ③</span> reboot 줄의 "still running"은 그 부팅 이후 종료·재부팅 기록이 없다는 뜻이다.</p>
     <ul>
-      <li>① 틀리다. 첫 줄의 user3은 pts/2에서 "still logged in" 상태다. 짝이 되는 로그아웃 레코드가 아직 없다.</li>
+      <li>① 틀리다. 01:58의 pts/0 세션은 02:10에 끝났다(00:12). 22:41의 pts/2는 따로 시작한 새 세션이고, "still logged in"이므로 user3은 지금도 로그인해 있다.</li>
       <li>② 틀리다. root는 02:05~02:47, 괄호 안 접속 시간이 00:42로 42분이다. 12분은 user3의 pts/0 세션이다.</li>
       <li>③ 옳다. last는 wtmp를 최신 순으로 보여 주며, 부팅 레코드가 맨 아래에 있고 그 뒤 shutdown이나 다른 reboot 기록이 없다.</li>
-      <li>④ 틀리다. last는 wtmp(성공한 로그인과 로그아웃, 재부팅)를 읽는다. 실패 기록은 lastb로 본다.</li>
+      <li>④ 틀리다. pts/0 세션은 01:58~02:10, pts/2 세션은 22:41부터다. 두 시각 범위가 겹치지 않으므로 동시 접속이 아니다. 동시에 열려 있었다면 한 세션이 끝나기 전에 다른 세션의 시작 시각이 나온다.</li>
     </ul>
-    <p>관련 개념: 보안 관점에서 이 출력의 핵심은 새벽 02:05에 외부 IP 198.51.100.200에서 root로 직접 원격 로그인한 줄이다. root 원격 로그인을 막아 두었어야 하고, 같은 시각의 secure와 pacct를 이어서 확인해야 한다.</p>
+    <p>관련 개념: last는 wtmp(성공한 로그인과 로그아웃, 재부팅)를 읽고, 같은 단말의 로그인·로그아웃 레코드를 짝지어 "시작 - 끝 (접속 시간)"을 만든다. 보안 관점에서 이 출력의 핵심은 새벽 02:05에 외부 IP 198.51.100.200에서 root로 직접 원격 로그인한 줄이다. root 원격 로그인을 막아 두었어야 하고, 같은 시각의 secure와 pacct를 이어서 확인해야 한다.</p>
   </details>
 </section>
 
@@ -165,16 +165,16 @@ root     ssh:notty    192.0.2.77       Tue Dec  8 04:11 - 04:11  (00:00)</code><
   <ol class="choices">
     <li>192.0.2.77에서 여러 계정으로 SSH 로그인에 성공한 기록이다.</li>
     <li>한 출발지에서 흔한 계정 이름을 차례로 넣어 본 사전 대입 공격의 정황이며, 이 명령은 btmp 파일을 읽는다.</li>
-    <li><code>ssh:notty</code>는 공격자가 서버의 물리 콘솔에서 직접 로그인을 시도했다는 뜻이다.</li>
-    <li>root가 목록에 있으므로 이 기록만으로 root 계정이 탈취되었다고 단정할 수 있다.</li>
+    <li><code>ssh:notty</code>는 SSH 연결은 맺었지만 단말을 받기 전에 끊긴 시도라는 뜻이며, 이 명령은 wtmp에서 실패 기록만 골라 보여 준다.</li>
+    <li>root 줄이 있으므로 이 서버의 sshd는 root의 원격 로그인을 허용(PermitRootLogin yes)하도록 설정되어 있다.</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
     <p><span class="ans-key">정답 ②</span> lastb는 실패 기록(btmp)이고, 1분 사이에 같은 IP가 root·admin·test·oracle·guest를 차례로 시도했다.</p>
     <ul>
       <li>① 틀리다. lastb의 출력은 모두 실패다. 성공 여부는 last나 secure의 Accepted 줄로 확인한다.</li>
       <li>② 옳다. 존재 여부와 상관없이 흔한 계정명을 돌려 가며 넣는 것이 사전 대입의 전형이다.</li>
-      <li>③ 틀리다. SSH(Secure Shell)로 접속했으나 인증 전에 끊겨 가상 단말(pts)을 받지 못했다는 뜻이다. 콘솔이면 tty1 같은 단말이 찍힌다.</li>
-      <li>④ 틀리다. 실패 기록일 뿐이다. 탈취 여부는 같은 IP의 성공 로그인(wtmp, secure의 Accepted)이 있는지로 판단한다.</li>
+      <li>③ 틀리다. 앞부분은 맞다. SSH(Secure Shell)로 접속했으나 인증 전에 끊겨 가상 단말(pts)을 받지 못했다는 뜻이다(콘솔이면 tty1 같은 단말이 찍힌다). 그러나 lastb는 wtmp가 아니라 별도 파일 btmp를 읽는다. wtmp에는 실패 기록이 들어가지 않는다.</li>
+      <li>④ 틀리다. 실패 기록만으로는 설정을 알 수 없다. PermitRootLogin no로 막아 두어도 sshd는 거부 사유를 알려 주지 않고 인증 실패로 처리하므로 root로 시도한 기록은 남을 수 있다. 설정은 sshd_config에서 확인하고, 탈취 여부는 같은 IP의 성공 로그인(wtmp, secure의 Accepted)으로 판단한다.</li>
     </ul>
     <p>관련 개념: btmp는 실패한 사용자 이름 칸에 비밀번호를 잘못 입력한 문자열이 들어갈 수 있어 root만 읽도록(0600) 만든다. 대응은 root 원격 로그인 금지, 공개키(Public Key) 인증, 실패 잠금, fail2ban 같은 자동 차단이다.</p>
   </details>
@@ -188,7 +188,7 @@ root     ssh:notty    192.0.2.77       Tue Dec  8 04:11 - 04:11  (00:00)</code><
 (다) Dec  8 01:07:02 db01 sudo[3201]:  dbadmin : TTY=pts/0 ; PWD=/home/dbadmin ; USER=root ; COMMAND=/usr/bin/systemctl restart postgresql
 (라) Dec  8 01:09:30 db01 su[3230]: pam_unix(su-l:auth): authentication failure; logname=dbadmin uid=1002 euid=0 tty=pts/0 ruser=dbadmin rhost=  user=root</code></pre>
   <ol class="choices">
-    <li>(가)는 postgres 계정의 비밀번호가 틀렸다는 뜻이므로, 이 서버에 postgres 계정이 존재함을 알 수 있다.</li>
+    <li>(가)를 보면 이 서버에 postgres 계정은 있고 비밀번호만 틀렸음을 알 수 있다.</li>
     <li>(나)는 비밀번호가 아닌 공개키 인증으로 dbadmin이 로그인에 성공한 기록이다.</li>
     <li>(다)는 dbadmin이 sudo로 root 권한을 빌려 실행한 명령이 인자까지 기록된 것이다.</li>
     <li>(라)는 dbadmin이 su로 root가 되려 했으나 인증에 실패한 기록이다.</li>
@@ -231,17 +231,17 @@ root     ssh:notty    192.0.2.77       Tue Dec  8 04:11 - 04:11  (00:00)</code><
   <p class="q-body">rsyslog 설정에 다음 한 줄이 있다. mail facility에서 발생한 메시지 가운데 /var/log/mail.warn에 기록되는 등급만 바르게 나열한 것은?</p>
   <div class="q-box"><p><code>mail.warning　　/var/log/mail.warn</code></p></div>
   <ol class="choices">
-    <li>warning 하나만</li>
+    <li>warning 하나만(더 심각한 등급은 별도 규칙 필요)</li>
     <li>debug, info, notice, warning</li>
-    <li>warning을 뺀 나머지 모든 등급</li>
+    <li>warning과 err 두 등급만</li>
     <li>warning, err, crit, alert, emerg</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
     <p><span class="ans-key">정답 ④</span> 점(.) 뒤의 등급은 "그 등급 이상(같거나 더 심각한 것)"을 뜻한다.</p>
     <ul>
-      <li>① 틀리다. warning 하나만 고르려면 <code>mail.=warning</code>처럼 등호를 붙여야 한다.</li>
+      <li>① 틀리다. 점(.)만 쓰면 더 심각한 등급도 이미 포함된다. warning 하나만 고르려면 <code>mail.=warning</code>처럼 등호를 붙여야 한다.</li>
       <li>② 틀리다. 방향이 반대다. 덜 심각한 쪽(debug 방향)이 아니라 더 심각한 쪽을 고른다.</li>
-      <li>③ 틀리다. 그런 뜻의 표기는 없다. 느낌표(!)는 "그 등급 이상 제외"다.</li>
+      <li>③ 틀리다. "이상"에는 위쪽 끝이 없다. crit·alert·emerg도 함께 고른다. 특정 등급부터 빼려면 느낌표(!, 그 등급 이상 제외)를 쓴 선택자를 세미콜론으로 덧붙인다.</li>
       <li>④ 옳다. warning(4)부터 emerg(0)까지 다섯 등급이 기록된다.</li>
     </ul>
     <p>관련 개념: "이상"을 기본으로 둔 까닭은 관리자가 보통 "이 정도 이상 심각한 것은 전부 보고 싶다"고 생각하기 때문이다. 정확히 한 등급만, 또는 어떤 등급부터 제외하려면 <code>=</code>, <code>!</code>를 쓴다.</p>
@@ -258,7 +258,7 @@ cron.*                                       /var/log/cron</code></pre>
   <ol class="choices">
     <li>daemon.notice 메시지</li>
     <li>authpriv.err 메시지</li>
-    <li>cron.info 메시지</li>
+    <li>cron.warning 이상 메시지</li>
     <li>kern.debug 메시지</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
@@ -266,7 +266,7 @@ cron.*                                       /var/log/cron</code></pre>
     <ul>
       <li>① 옳다. <code>*.info</code>는 모든 facility의 info 이상을 고르며, daemon은 none으로 빠지지 않았다.</li>
       <li>② 틀리다. <code>authpriv.none</code>으로 authpriv는 어떤 등급이든 messages에서 빠진다. secure에만 기록된다.</li>
-      <li>③ 틀리다. <code>cron.none</code>으로 빠지고 /var/log/cron에만 기록된다.</li>
+      <li>③ 틀리다. <code>cron.none</code>은 등급과 관계없이 cron facility 전부를 뺀다. warning 이상이어도 /var/log/cron에만 기록된다.</li>
       <li>④ 틀리다. debug(7)는 info(6)보다 덜 심각하므로 <code>*.info</code>에 해당하지 않는다. 다른 줄에도 걸리지 않으므로 어디에도 기록되지 않는다.</li>
     </ul>
     <p>관련 개념: 이 네 줄은 RHEL 계열 기본 설정의 뼈대다. 비밀번호 관련 메시지(authpriv)를 권한이 제한된 secure로만 보내려고, 누구나 보기 쉬운 messages에서는 none으로 일부러 뺀다.</p>
@@ -284,16 +284,16 @@ cron.*                                       /var/log/cron</code></pre>
   </div>
   <ol class="choices">
     <li>ㄱ, ㄴ</li>
-    <li>ㄴ, ㄹ</li>
     <li>ㄱ, ㄷ</li>
+    <li>ㄴ, ㄹ</li>
     <li>ㄷ, ㄹ</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
-    <p><span class="ans-key">정답 ③</span> ㄱ(등호 = 그 등급만)과 ㄷ(느낌표 = 그 등급 이상 제외)만 옳다.</p>
+    <p><span class="ans-key">정답 ②</span> ㄱ(등호 = 그 등급만)과 ㄷ(느낌표 = 그 등급 이상 제외)만 옳다.</p>
     <ul>
       <li>① 틀리다. ㄴ이 틀렸다. <code>kern.none</code>이 커널 메시지를 빼므로 "커널 메시지를 포함한"이 틀렸다.</li>
-      <li>② 틀리다. ㄴ과 ㄹ 모두 틀렸다. ㄹ에서 쉼표로 나열한 facility는 뒤의 등급을 함께 받으므로 uucp와 news 모두 crit 이상이다.</li>
-      <li>③ 옳다. ㄱ은 err 하나만, ㄷ은 mail 전부에서 warning 이상(warning·err·crit·alert·emerg)을 빼서 notice·info·debug만 남긴다.</li>
+      <li>② 옳다. ㄱ은 err 하나만, ㄷ은 mail 전부에서 warning 이상(warning·err·crit·alert·emerg)을 빼서 notice·info·debug만 남긴다.</li>
+      <li>③ 틀리다. ㄴ과 ㄹ 모두 틀렸다. ㄹ에서 쉼표로 나열한 facility는 뒤의 등급을 함께 받으므로 uucp와 news 모두 crit 이상이다.</li>
       <li>④ 틀리다. ㄹ이 틀렸다.</li>
     </ul>
     <p>관련 개념: 쉼표는 facility를, 세미콜론은 선택자를 잇는다. 세미콜론 뒤에 none이나 !를 쓰면 앞에서 고른 범위에서 빼는 효과를 낸다.</p>
@@ -305,16 +305,16 @@ cron.*                                       /var/log/cron</code></pre>
   <p class="q-body">네트워크로 수신한 syslog 메시지가 <code>&lt;38&gt;</code>로 시작한다. 이 메시지의 facility.priority로 옳은 것은? (facility 번호: kern 0, user 1, mail 2, daemon 3, auth 4, syslog 5, lpr 6)</p>
   <ol class="choices">
     <li>lpr.warning</li>
-    <li>auth.info</li>
     <li>syslog.info</li>
+    <li>auth.info</li>
     <li>auth.crit</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
-    <p><span class="ans-key">정답 ②</span> PRI = facility × 8 + priority. 38 ÷ 8 = 몫 4(auth), 나머지 6(info).</p>
+    <p><span class="ans-key">정답 ③</span> PRI = facility × 8 + priority. 38 ÷ 8 = 몫 4(auth), 나머지 6(info).</p>
     <ul>
       <li>① 틀리다. 몫과 나머지를 거꾸로 읽은 값(facility 6, priority 4)이다. lpr.warning의 PRI는 6×8+4 = 52이다.</li>
-      <li>② 옳다. 4×8 + 6 = 38.</li>
-      <li>③ 틀리다. syslog(5).info(6)는 5×8+6 = 46이다.</li>
+      <li>② 틀리다. syslog(5).info(6)는 5×8+6 = 46이다.</li>
+      <li>③ 옳다. 4×8 + 6 = 38.</li>
       <li>④ 틀리다. auth.crit는 4×8+2 = 34이다.</li>
     </ul>
     <p>관련 개념: priority가 0~7의 8단계이므로 8을 곱해 facility를 위쪽에 얹는다. 거꾸로 풀 때는 8로 나눠 몫을 facility, 나머지를 priority로 읽는다. logger의 기본값 user.notice는 1×8+5 = 13이다.</p>
@@ -329,18 +329,18 @@ authpriv.*      @10.0.0.51</code></pre>
   <ol class="choices">
     <li>첫 줄은 UDP로, 둘째 줄은 TCP로 메시지를 전송한다.</li>
     <li>원격 전송 규칙에 걸린 메시지는 같은 설정 파일의 다른 규칙에 맞더라도 로컬 파일에는 기록되지 않는다.</li>
-    <li>둘째 줄은 단일 @를 썼으므로 TLS로 암호화되어 전송된다.</li>
-    <li>첫 줄은 info 이상 메시지를 10.0.0.50의 514 포트로 TCP 전송하고, 둘째 줄은 포트를 생략했으므로 기본 514 포트로 UDP 전송한다.</li>
+    <li>authpriv.debug 메시지는 <code>*.info</code>에 걸리지 않으므로 어느 원격 서버로도 전송되지 않는다.</li>
+    <li>첫 줄은 info 이상을 10.0.0.50:514로 TCP 전송하고, 둘째 줄은 기본 포트 514로 UDP 전송한다.</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
     <p><span class="ans-key">정답 ④</span> <code>@@</code>는 TCP(Transmission Control Protocol), <code>@</code>는 UDP(User Datagram Protocol)이며 포트를 생략하면 514다.</p>
     <ul>
       <li>① 틀리다. 반대로 말했다. 골뱅이 두 개가 TCP다.</li>
       <li>② 틀리다. 한 메시지는 맞는 규칙 <strong>모두</strong>에서 처리된다. 로컬 파일 규칙이 있으면 로컬에도 남는다(stop을 쓴 경우만 예외).</li>
-      <li>③ 틀리다. @와 @@는 평문(Plaintext) 전송이다. TLS(Transport Layer Security)는 별도의 TLS 드라이버 설정이 필요하며 표준 포트는 6514다.</li>
+      <li>③ 틀리다. 첫 줄에는 걸리지 않지만, 둘째 줄 <code>authpriv.*</code>는 모든 등급을 고르므로 10.0.0.51로 UDP 전송된다. 규칙은 줄마다 따로 평가된다.</li>
       <li>④ 옳다. 문법 그대로의 해석이다.</li>
     </ul>
-    <p>관련 개념: 원격 사본과 로컬 사본을 함께 두는 것이 정상 구성이다. 로컬은 빠른 확인용, 원격은 침입자의 삭제에 대비한 증거 보존용이다.</p>
+    <p>관련 개념: @와 @@는 모두 평문(Plaintext) 전송이다. 암호화(Encryption)하려면 TLS(Transport Layer Security) 드라이버 설정이 따로 필요하며 표준 포트는 6514다. 원격 사본과 로컬 사본을 함께 두는 것이 정상 구성이다. 로컬은 빠른 확인용, 원격은 침입자의 삭제에 대비한 증거 보존용이다.</p>
   </details>
 </section>
 
@@ -348,18 +348,18 @@ authpriv.*      @10.0.0.51</code></pre>
   <div class="q-head"><span class="q-no">15</span><span class="tag pilgi">필기</span><span class="tag">원격 로그 서버</span><span class="tag">난이도 중</span></div>
   <p class="q-body">원격 로그 서버(중앙 로그 서버) 운영에 대한 설명으로 옳지 않은 것은?</p>
   <ol class="choices">
+    <li>UDP syslog는 전송 확인은 없지만, 수신 서버가 출발지 IP로 송신자를 인증하므로 위조 메시지는 걸러진다.</li>
     <li>침입자가 피해 서버의 로컬 로그를 지워도 원격 사본이 남아 사고 조사의 증거를 보존할 수 있다.</li>
-    <li>여러 서버의 로그를 한곳에서 시간순으로 엮을 수 있어 상관 분석이 쉬워진다.</li>
-    <li>전통적인 UDP 방식 syslog는 전송 확인과 암호화를 제공하므로 전송 구간에 별도 보호 조치가 필요 없다.</li>
+    <li>여러 서버의 로그를 한곳에서 시간순으로 엮을 수 있어 상관 분석이 쉬워지며, 이를 위해 각 서버의 시계를 맞춘다.</li>
     <li>로그 서버가 받을 출발지를 제한하지 않으면 공격자가 위조된 로그를 대량으로 보내 분석을 방해할 수 있다.</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
-    <p><span class="ans-key">정답 ③</span> UDP syslog에는 전송 확인도, 암호화(Encryption)도, 출발지 인증도 없다.</p>
+    <p><span class="ans-key">정답 ①</span> UDP syslog에는 전송 확인도, 암호화도, 출발지 인증도 없다.</p>
     <ul>
-      <li>① 옳다. 원격 로그 서버를 두는 가장 큰 이유다.</li>
-      <li>② 옳다. 단, 모든 서버의 시계가 NTP(Network Time Protocol)로 맞아 있어야 한다.</li>
-      <li>③ 틀리다. UDP는 손실돼도 모르고, 평문이라 도청(Eavesdropping)되며, 출발지 위조가 쉽다. 신뢰성은 TCP, 기밀성(Confidentiality)·무결성(Integrity)은 TLS(6514)로 보완한다.</li>
-      <li>④ 옳다. rsyslog의 AllowedSender나 방화벽(Firewall)으로 관리 대상 서버만 받게 한다.</li>
+      <li>① 틀리다. 전통 syslog 프로토콜에는 송신자 인증 기능이 없다. 출발지 IP로 받을 호스트를 제한(AllowedSender, 방화벽[Firewall])할 수는 있지만, 연결 설정이 없는 UDP는 출발지 IP를 위조하기 쉬워 이것을 인증이라 할 수 없다. 손실돼도 모르고, 평문이라 도청(Eavesdropping)된다. 신뢰성은 TCP, 기밀성(Confidentiality)·무결성(Integrity)·상호 인증(Mutual Authentication)은 TLS(6514)로 보완한다.</li>
+      <li>② 옳다. 원격 로그 서버를 두는 가장 큰 이유다.</li>
+      <li>③ 옳다. 모든 서버의 시계가 NTP(Network Time Protocol)로 맞아 있어야 시간순 대조가 의미를 갖는다.</li>
+      <li>④ 옳다. rsyslog의 AllowedSender나 방화벽으로 관리 대상 서버만 받게 한다. 다만 UDP에서는 위조된 출발지 IP까지 막지는 못한다.</li>
     </ul>
     <p>관련 개념: 로그 서버는 모든 서버의 증거가 모이는 곳이라 그 자체가 고가치 표적이다. 수집 외 서비스를 두지 않고, 관리 계정을 운영 서버와 분리한다.</p>
   </details>
@@ -369,20 +369,20 @@ authpriv.*      @10.0.0.51</code></pre>
   <div class="q-head"><span class="q-no">16</span><span class="tag pilgi">필기</span><span class="tag">syslog 포트</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
   <p class="q-body">syslog 원격 전송의 전통적인 표준 포트와, TLS로 보호하는 syslog의 표준 포트를 순서대로 짝지은 것은?</p>
   <ol class="choices">
+    <li>UDP 514, TCP 443</li>
+    <li>TCP 514, TCP 6514</li>
     <li>UDP 514, TCP 6514</li>
-    <li>UDP 161, UDP 162</li>
-    <li>TCP 514, UDP 6514</li>
-    <li>UDP 520, TCP 443</li>
+    <li>UDP 514, UDP 6514</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
-    <p><span class="ans-key">정답 ①</span> syslog는 UDP 514, syslog over TLS는 TCP 6514다.</p>
+    <p><span class="ans-key">정답 ③</span> syslog는 UDP 514, syslog over TLS는 TCP 6514다.</p>
     <ul>
-      <li>① 옳다.</li>
-      <li>② 틀리다. 161·162는 SNMP(Simple Network Management Protocol, 요청·트랩[Trap])다.</li>
-      <li>③ 틀리다. 전통적 표준은 UDP 514이고, 포트 등록상 TCP 514는 원래 rsh(shell) 자리다(rsyslog가 TCP 전송에 514를 관례로 쓰기는 한다). TLS syslog(RFC 5425)는 TCP 6514를 쓴다. UDP 6514는 DTLS(Datagram Transport Layer Security)용으로 따로 정해진 것이다.</li>
-      <li>④ 틀리다. UDP 520은 RIP(Routing Information Protocol), TCP 443은 HTTP(HyperText Transfer Protocol)를 TLS 위에서 쓰는 HTTPS(HTTP over TLS)다.</li>
+      <li>① 틀리다. TCP 443은 HTTP(HyperText Transfer Protocol)를 TLS 위에서 쓰는 HTTPS(HTTP over TLS)의 포트다. TLS를 쓴다고 443을 쓰는 것이 아니라, 프로토콜마다 TLS용 포트를 따로 정한다(syslog는 6514).</li>
+      <li>② 틀리다. 전통적 표준은 UDP 514이고, 포트 등록상 TCP 514는 원래 rsh(shell) 자리다(rsyslog가 TCP 전송에 514를 관례로 쓰기는 한다).</li>
+      <li>③ 옳다. TLS syslog(RFC 5425)는 TCP 6514를 쓴다.</li>
+      <li>④ 틀리다. TLS는 TCP 위에서 동작하므로 TLS syslog는 TCP 6514다. UDP 6514는 데이터그램용 변형인 DTLS(Datagram Transport Layer Security) syslog에 따로 정해진 것이다.</li>
     </ul>
-    <p>관련 개념: 서비스 포트는 SECTION 18에서 정리한다. syslog·SNMP·RIP·TFTP(Trivial File Transfer Protocol)처럼 UDP를 쓰는 관리용 프로토콜은 원래 설계에 보안 기능이 약해 후속 버전이나 보호 계층이 붙었다.</p>
+    <p>관련 개념: 서비스 포트는 SECTION 18에서 정리한다. syslog·SNMP(Simple Network Management Protocol, UDP 161·162)·RIP(Routing Information Protocol, UDP 520)·TFTP(Trivial File Transfer Protocol)처럼 UDP를 쓰는 관리용 프로토콜은 원래 설계에 보안 기능이 약해 후속 버전이나 보호 계층이 붙었다.</p>
   </details>
 </section>
 
@@ -400,7 +400,7 @@ authpriv.*      @10.0.0.51</code></pre>
   <ol class="choices">
     <li>5주마다 한 번 로그를 순환한다.</li>
     <li>현재 파일을 빼고 옛 파일을 최대 5개 보관하므로 대략 5주치 이전 로그가 남는다.</li>
-    <li>로그 파일이 비어 있어도 매주 반드시 순환한다.</li>
+    <li>빈 파일은 순환하지 않지만, 보관 개수를 맞추려고 가장 오래된 옛 파일은 매주 지운다.</li>
     <li>순환 뒤에는 새 파일을 만들지 않고, 프로그램이 직접 만들 때까지 기다린다.</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
@@ -408,7 +408,7 @@ authpriv.*      @10.0.0.51</code></pre>
     <ul>
       <li>① 틀리다. rotate는 주기가 아니라 보관할 옛 파일 수다. 주기는 weekly(매주)다.</li>
       <li>② 옳다. 여섯 번째 순환부터는 가장 오래된 파일이 지워진다.</li>
-      <li>③ 틀리다. notifempty는 빈 파일은 순환하지 않는다는 뜻이다.</li>
+      <li>③ 틀리다. 앞부분(notifempty)은 맞다. 그러나 옛 파일을 지우는 일은 순환의 한 단계라서, 순환하지 않은 주에는 아무 파일도 지우지 않는다.</li>
       <li>④ 틀리다. <code>create 0640 app app</code>은 순환 직후 권한 0640, 소유자 app, 그룹 app으로 새 파일을 만든다.</li>
     </ul>
     <p>관련 개념: 보존 기간 요구가 있으면 "주기 × rotate 개수"가 그 기간 이상이 되도록 정하거나, 지워지기 전에 백업·원격 저장소로 옮긴다.</p>
@@ -441,7 +441,7 @@ authpriv.*      @10.0.0.51</code></pre>
   <p class="q-body">logrotate의 create 방식과 copytruncate 방식에 대한 설명으로 옳은 것은?</p>
   <ol class="choices">
     <li>create 방식은 이름만 바꾸므로 데몬에 신호를 보내지 않아도 데몬이 자동으로 새 파일에 기록한다.</li>
-    <li>copytruncate 방식은 복사와 자르기 사이에 기록된 내용을 잃을 수 있다.</li>
+    <li>copytruncate 방식은 원본을 복사한 뒤 잘라 내므로, 복사와 자르기 사이에 기록된 내용을 잃을 수 있다.</li>
     <li>copytruncate 방식은 원본 파일의 inode가 바뀌므로 반드시 데몬을 재시작해야 한다.</li>
     <li>두 방식 모두 순환 직후 원본 이름은 옛 내용을 그대로 갖고, 새로 쓰는 파일에 번호가 붙는다.</li>
   </ol>
@@ -462,19 +462,19 @@ authpriv.*      @10.0.0.51</code></pre>
   <p class="q-body">로그 파일에 <code>chattr +a</code> 속성을 설정하는 것에 대한 설명으로 옳은 것은?</p>
   <ol class="choices">
     <li>설정된 속성은 <code>ls -l</code> 출력의 권한 문자열에 a로 표시된다.</li>
-    <li>로그 파일에는 <code>+i</code> 속성이 덧붙이기만 허용하므로 <code>+a</code>보다 더 적합하다.</li>
-    <li>속성을 해제하기 전에는 root라도 내용 덮어쓰기와 삭제가 거부되지만, 새 내용을 덧붙이는 것은 허용된다.</li>
+    <li><code>+a</code> 속성은 파일 소유자라면 일반 사용자도 <code>chattr</code>로 걸고 풀 수 있다.</li>
+    <li>속성을 풀기 전에는 root라도 덮어쓰기·삭제가 거부되지만 덧붙이기는 허용된다.</li>
     <li>이 속성이 있어도 logrotate가 파일 이름을 바꾸는 데에는 아무 영향이 없다.</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
     <p><span class="ans-key">정답 ③</span> append-only 속성은 덧붙이기만 허용하고 수정·삭제·이름 변경을 막는다.</p>
     <ul>
       <li>① 틀리다. chattr 속성, 곧 파일 속성(File Attribute)은 <code>ls -l</code>이 아니라 <code>lsattr</code>로 확인한다. ls -l의 권한 문자열에는 나타나지 않는다.</li>
-      <li>② 틀리다. +i(immutable)는 덧붙이기까지 모두 막는다. 로그에 걸면 로그가 더 이상 쌓이지 않는다.</li>
+      <li>② 틀리다. a(append-only)와 i(immutable) 속성은 CAP_LINUX_IMMUTABLE 권한, 사실상 root만 걸고 풀 수 있다. 파일 소유자라도 일반 사용자는 못 한다. 그래서 일반 사용자 권한의 침입자는 속성을 풀 수 없다.</li>
       <li>③ 옳다. 다만 root는 <code>chattr -a</code>로 속성을 풀 수 있으므로 원격 로그와 함께 써야 한다.</li>
       <li>④ 틀리다. 이름 변경도 거부되므로 순환 전후에 속성을 풀고 다시 거는 처리가 필요하다.</li>
     </ul>
-    <p>관련 개념: 로그는 "덧붙이기만 하는" 파일이라는 성질을 파일 시스템 수준에서 강제하는 장치다. chattr가 다루는 파일 속성은 inode에 붙는 플래그(a, i 등)로, 이름:값 쌍으로 붙어 ACL·SELinux(Security-Enhanced Linux) 레이블을 담는 확장 속성(Extended Attribute, xattr, getfattr·setfattr로 다룸)과는 다른 기능이다. 권한(0600), append-only, 원격 사본, 무결성 점검을 겹쳐서 쓴다.</p>
+    <p>관련 개념: 로그는 "덧붙이기만 하는" 파일이라는 성질을 파일 시스템 수준에서 강제하는 장치다. +i(immutable)는 덧붙이기까지 막으므로 로그에 걸면 로그가 더 이상 쌓이지 않는다. chattr가 다루는 파일 속성은 inode에 붙는 플래그(a, i 등)로, 이름:값 쌍으로 붙어 ACL·SELinux(Security-Enhanced Linux) 레이블을 담는 확장 속성(Extended Attribute, xattr, getfattr·setfattr로 다룸)과는 다른 기능이다. 권한(0600), append-only, 원격 사본, 무결성 점검을 겹쳐서 쓴다.</p>
   </details>
 </section>
 
@@ -485,7 +485,7 @@ authpriv.*      @10.0.0.51</code></pre>
     <li>공격자가 <code>touch</code>로 바꿔치기한 파일의 수정 시각을 원래대로 되돌리면, 해시 기반 무결성 점검으로도 변경을 탐지할 수 없다.</li>
     <li><code>unset HISTFILE</code> 같은 방법으로 셸 히스토리를 끌 수 있으므로, 일반 사용자가 끌 수 없는 pacct나 auditd 기록을 함께 운영한다.</li>
     <li>로그 삭제 도구로 wtmp의 특정 레코드를 지우면 last 출력에서는 그 접속이 사라지지만, 원격 로그 사본과 대조하면 빈 구간이 드러난다.</li>
-    <li>공격자가 syslog 데몬을 멈추면 그 뒤로는 로그가 남지 않으므로, 로그 서버에서 일정 시간 로그가 끊긴 호스트를 경보하는 것이 도움이 된다.</li>
+    <li>공격자가 syslog 데몬을 멈추면 그 뒤로는 syslog를 거치는 로그가 남지 않으므로, 로그 서버에서 일정 시간 로그가 끊긴 호스트를 경보하는 것이 도움이 된다.</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
     <p><span class="ans-key">정답 ①</span> 해시는 파일 <strong>내용</strong>으로 계산하므로 시각을 되돌려도 내용이 바뀌었으면 해시가 달라진다.</p>
@@ -505,15 +505,15 @@ authpriv.*      @10.0.0.51</code></pre>
   <ol class="choices">
     <li>시스템이 깨끗한 상태일 때 중요한 파일의 속성과 해시를 기준 데이터베이스로 만들어 둔다.</li>
     <li>주기적으로 현재 상태를 기준 데이터베이스와 비교해 추가·삭제·변경된 파일을 보고한다.</li>
-    <li>변경을 탐지하면 해당 파일을 기준 데이터베이스의 내용으로 자동 복구하여 침해를 차단한다.</li>
+    <li>보고서는 기준 DB에 저장해 둔 원본 내용과 대조해 파일에서 바뀐 줄을 그대로 보여 준다.</li>
     <li>정책 파일과 기준 데이터베이스를 키로 서명해 공격자가 위조하기 어렵게 한다.</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
-    <p><span class="ans-key">정답 ③</span> Tripwire는 변경을 탐지해 보고할 뿐, 차단하거나 복구하지 않는다.</p>
+    <p><span class="ans-key">정답 ③</span> 기준 DB에는 파일 내용이 아니라 속성과 해시만 들어 있다.</p>
     <ul>
       <li>① 옳다. 기준값을 만드는 시점의 시스템이 깨끗해야 의미가 있다.</li>
       <li>② 옳다. 보고서는 규칙 묶음별 Added·Removed·Modified 개수와 파일 목록을 담는다.</li>
-      <li>③ 틀리다. 기준 DB에는 파일 내용이 아니라 속성과 해시만 들어 있어 복구할 수도 없다. 탐지 통제(Detective Control)다.</li>
+      <li>③ 틀리다. 기준 DB에는 원본 내용이 없으므로 "바뀌었다"는 사실과 어떤 속성(크기, 해시, 권한 등)이 바뀌었는지만 알려 준다. 어떤 줄이 바뀌었는지는 백업본과 직접 비교해야 한다. 같은 이유로 자동 복구도 하지 않는다. 탐지 통제(Detective Control)다.</li>
       <li>④ 옳다. 사이트 키(Site Key)는 정책·설정 파일, 로컬 키(Local Key)는 기준 DB·보고서를 보호한다.</li>
     </ul>
     <p>관련 개념: 무결성 점검 도구(Integrity Checker)는 "무엇이 바뀌었는가"를 알려 준다. 그것이 정상 패치인지 침해인지는 관리자가 판단하고, 정상이면 <code>--update</code>로 기준을 갱신한다.</p>
@@ -574,7 +574,7 @@ authpriv.*      @10.0.0.51</code></pre>
   !/var/www/html/cache ;
 }</code></pre>
   <ol class="choices">
-    <li>/var/log/httpd의 로그 파일에 새 줄이 덧붙어 크기가 커지는 것도 ReadOnly와 같은 기준으로 매번 위반으로 보고된다.</li>
+    <li>/var/log/httpd의 로그에 새 줄이 덧붙어 크기가 커질 때마다 위반으로 보고된다.</li>
     <li>/var/www/html 아래 PHP 파일의 내용이 바뀌면 위반으로 보고된다.</li>
     <li>/var/log/httpd의 access_log 크기가 이전 점검 때보다 줄어들면 위반으로 보고된다.</li>
     <li>/var/www/html/cache 아래 파일은 점검 대상에서 빠진다.</li>
@@ -582,9 +582,9 @@ authpriv.*      @10.0.0.51</code></pre>
   <details class="ans"><summary>정답과 해설</summary>
     <p><span class="ans-key">정답 ①</span> Growing은 "커지는 것은 정상, 줄어드는 것은 이상"으로 보는 마스크다.</p>
     <ul>
-      <li>① 틀리다. 로그는 커지는 것이 정상이므로 Growing을 쓴 것이다. 커질 때마다 보고하면 경보가 무의미해진다.</li>
+      <li>① 틀리다. 로그는 커지는 것이 정상이므로 Growing을 쓴 것이다. Growing은 크기 자체(s)와 해시를 보지 않고 "커지는 중인가(l)"를 본다. ReadOnly처럼 커질 때마다 보고하면 경보가 무의미해진다.</li>
       <li>② 옳다. ReadOnly는 내용(해시), 크기, 권한, 소유자 등 대부분의 속성을 감시한다. 웹 소스 변조나 웹셸(Web Shell) 삽입이 여기서 잡힌다.</li>
-      <li>③ 옳다. 크기가 줄었다는 것은 누군가 줄을 지웠거나 파일을 바꿨다는 뜻일 수 있다(정상 순환이면 그 사실을 확인한 뒤 갱신한다).</li>
+      <li>③ 옳다. 크기가 줄었다는 것은 누군가 줄을 지웠거나 파일을 바꿨다는 뜻일 수 있다. 정상 logrotate 순환으로 줄어도 똑같이 보고된다(create 방식이면 inode 변경도 함께). 순환 직후 점검해 정상 순환임을 확인하고 <code>--update</code>로 기준을 갱신한다.</li>
       <li>④ 옳다. 느낌표(!)는 감시 제외(stop point)다. 자주 바뀌는 캐시를 빼서 오탐(False Positive)을 줄인다.</li>
     </ul>
     <p>관련 개념: 마스크를 파일 성격에 맞게 고르는 것이 무결성 점검 운영의 핵심이다. 바뀌면 안 되는 것은 ReadOnly, 커지기만 하는 것은 Growing, 내용이 자주 바뀌는 것은 Dynamic, 존재만 볼 것은 IgnoreAll.</p>
@@ -621,20 +621,20 @@ S.5....T.    /usr/bin/ps
   <div class="q-head"><span class="q-no">26</span><span class="tag pilgi">필기</span><span class="tag">보안 도구</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
   <p class="q-body">보안 도구와 주된 용도의 짝으로 옳지 않은 것은?</p>
   <ol class="choices">
-    <li>Tripwire — 파일 무결성 점검</li>
-    <li>Nessus — 네트워크 취약점 스캐닝</li>
-    <li>John the Ripper — 포트 스캐닝과 서비스 버전 탐지</li>
-    <li>chkrootkit — 루트킷 흔적 탐지</li>
+    <li>AIDE — 파일 무결성 점검</li>
+    <li>SAINT — 네트워크 취약점 스캐닝</li>
+    <li>John the Ripper — 포트 스캐닝</li>
+    <li>chkrootkit — 루트킷 흔적·숨긴 프로세스 탐지</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
     <p><span class="ans-key">정답 ③</span> John the Ripper는 패스워드 해시를 대입 공격으로 풀어 보는 패스워드 크래커(Password Cracker)다.</p>
     <ul>
-      <li>① 옳다. 기준 DB와 현재 해시를 비교한다.</li>
-      <li>② 옳다. 플러그인 기반 취약점 스캐너(Vulnerability Scanner)다. SATAN·SAINT·OpenVAS가 같은 분류다.</li>
-      <li>③ 틀리다. 포트 스캐닝과 서비스 버전 탐지는 Nmap의 일이다. 관리자는 John the Ripper로 약한 패스워드를 쓰는 계정을 찾아낸다.</li>
-      <li>④ 옳다. 시스템 바이너리의 알려진 흔적, 숨긴 프로세스, 무차별 모드(Promiscuous Mode) 인터페이스 등을 점검한다.</li>
+      <li>① 옳다. AIDE(Advanced Intrusion Detection Environment)는 Tripwire처럼 기준 DB와 현재 속성·해시를 비교하는 오픈소스 무결성 점검 도구다.</li>
+      <li>② 옳다. SATAN의 후속작인 취약점 스캐너(Vulnerability Scanner)다. Nessus·OpenVAS가 같은 분류다.</li>
+      <li>③ 틀리다. 포트 스캐닝은 Nmap의 일이다. 관리자는 John the Ripper로 약한 패스워드를 쓰는 계정을 찾아낸다.</li>
+      <li>④ 옳다. 시스템 바이너리의 알려진 흔적, 숨긴 프로세스, 무차별 모드(Promiscuous Mode) 인터페이스 등을 점검한다. rkhunter가 같은 분류다.</li>
     </ul>
-    <p>관련 개념: 도구 이름과 역할의 짝은 반복 출제된다. COPS·TIGER(호스트 점검), Nikto(웹 서버 스캐너), tcpdump(스니퍼[Sniffer])까지 묶어 외운다.</p>
+    <p>관련 개념: 도구 이름과 역할의 짝은 반복 출제된다. Tripwire·AIDE·Samhain(무결성), COPS·TIGER(호스트 점검), Nikto(웹 서버 스캐너), tcpdump(스니퍼[Sniffer])까지 묶어 외운다.</p>
   </details>
 </section>
 
@@ -644,9 +644,9 @@ S.5....T.    /usr/bin/ps
 <pre><code>Tue Dec  8 02:14:09 2026 3 198.51.100.66 2097152 /var/ftp/pub/upload/tool.tar.gz b _ i a anon@ ftp 0 * c</code></pre>
   <ol class="choices">
     <li>실제 계정을 가진 사용자가 서버에서 파일을 내려받은 기록이다.</li>
-    <li>익명 사용자가 서버로 약 2MB 크기의 파일을 올렸고 전송이 완료되었다.</li>
-    <li>파일이 ASCII 모드로 전송되었다.</li>
-    <li>전송이 중간에 끊겨 파일 일부만 저장되었다.</li>
+    <li>익명 사용자가 약 2MB 파일을 서버로 올렸고 전송은 완료되었다.</li>
+    <li>파일이 ASCII 모드로 전송되어 줄바꿈 문자가 변환되었을 수 있다.</li>
+    <li>전송이 중간에 끊겨 파일 일부만 서버에 저장된 미완료 전송이다.</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
     <p><span class="ans-key">정답 ②</span> 방향 i(서버로 들어옴), 접근 모드 a(익명), 완료 상태 c(완료), 크기 2,097,152바이트(2MiB).</p>
@@ -668,24 +668,103 @@ S.5....T.    /usr/bin/ps
     <li>요청 URI를 디코딩하면 <code>../../../etc/passwd</code>가 되며, 경로 조작(디렉터리 트래버설) 공격 시도이다.</li>
     <li>상태 코드 200과 응답 크기를 볼 때 파일 내용이 노출되었을 가능성이 있다.</li>
     <li>마지막 필드는 User-Agent로, 브라우저가 아닌 명령행 도구가 쓰였음을 보여 준다.</li>
-    <li>두 번째와 세 번째 필드의 <code>-</code>는 요청이 실패했음을 뜻한다.</li>
+    <li>두 번째 필드의 <code>-</code>는 클라이언트가 Referer를 보내지 않았다는 뜻이다.</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
-    <p><span class="ans-key">정답 ④</span> 두 번째(%l)는 identd 사용자 이름, 세 번째(%u)는 HTTP 인증 사용자로, 값이 없어서 <code>-</code>일 뿐이다.</p>
+    <p><span class="ans-key">정답 ④</span> 두 번째(%l)는 ident 응답, 세 번째(%u)는 HTTP 인증 사용자로, 값이 없어서 <code>-</code>일 뿐이다. Referer는 여덟 번째 필드다.</p>
     <ul>
       <li>① 옳다. %2F는 슬래시(/)다. 웹 루트 밖의 시스템 파일을 읽으려는 시도다.</li>
       <li>② 옳다. 정상 페이지가 아닌 passwd 파일 크기 정도의 응답이 200으로 나갔다. 응답 내용을 확인하고 소스의 파일 경로 처리를 점검한다.</li>
       <li>③ 옳다. curl 같은 도구 이름이 User-Agent에 나오면 자동화된 요청일 가능성이 크다. 다만 User-Agent는 위조할 수 있으므로 단독 근거로 쓰지 않는다.</li>
-      <li>④ 틀리다. 성공·실패는 상태 코드(여기서는 200)로 본다.</li>
+      <li>④ 틀리다. Referer는 상태 코드·바이트 뒤의 따옴표 필드(여기서는 <code>"-"</code>)다. 두 번째 필드는 ident(접속한 쪽 호스트의 identd에 사용자 이름을 묻는 오래된 프로토콜) 응답 자리로, Apache(Apache HTTP Server)는 기본으로 조회하지 않아 거의 언제나 <code>-</code>다.</li>
     </ul>
     <p>관련 개념: Combined 형식의 필드 순서는 IP, identd, 인증 사용자, 시각, 요청 줄, 상태, 바이트, Referer, User-Agent이다. 앞 7개만 있으면 CLF(Common Log Format)다.</p>
   </details>
 </section>
 
-<h2>실기형 (29~36)</h2>
-
 <section class="q" id="q29">
-  <div class="q-head"><span class="q-no">29</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">바이너리 로그</span><span class="tag">난이도 중</span></div>
+  <div class="q-head"><span class="q-no">29</span><span class="tag pilgi">필기</span><span class="tag">auditd</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">관리자가 다음 명령을 차례로 실행했다. 이에 대한 설명으로 옳은 것은?</p>
+<pre><code># auditctl -w /etc/shadow -p wa -k shadow_chg
+# auditctl -e 2
+# ausearch -k shadow_chg</code></pre>
+  <ol class="choices">
+    <li><code>-p wa</code>는 /etc/shadow를 쓰거나(w) 읽을 때(a) 기록하라는 뜻이다.</li>
+    <li><code>ausearch -k shadow_chg</code>는 첫 줄 규칙에 붙인 검색용 키로 그 규칙이 남긴 감사 기록만 골라 보여 준다.</li>
+    <li><code>auditctl -e 2</code>를 실행한 뒤에도 root는 <code>auditctl -e 0</code>으로 감사를 끄거나 규칙을 바꿀 수 있다.</li>
+    <li>이 규칙은 /etc/shadow에서 바뀐 줄의 내용을 기록하며, 어떤 프로세스가 바꿨는지는 남기지 않는다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ②</span> <code>-k</code>는 규칙에 이름표를 붙이고, <code>ausearch -k</code>는 그 이름표로 기록을 찾는다.</p>
+    <ul>
+      <li>① 틀리다. a는 읽기가 아니라 속성(attribute) 변경이다. 권한 글자는 r(읽기), w(쓰기), x(실행), a(속성 변경) 넷이다. 읽기까지 감시하려면 r을 넣는다.</li>
+      <li>② 옳다. 감사 기록은 양이 많으므로 규칙마다 키를 붙여 두고 키로 걸러 본다.</li>
+      <li>③ 틀리다. <code>-e 2</code>는 불변(immutable) 모드다. 이 상태에서는 root도 재부팅 전까지 규칙을 바꾸거나 감사를 끌 수 없다. 그래서 보통 규칙 파일의 맨 끝 줄에 둔다.</li>
+      <li>④ 틀리다. 반대다. 파일 감시 규칙은 내부적으로 시스템 호출(System Call) 규칙으로 바뀌어 "어떤 프로세스(PID, 실행 파일, 사용자)가 어떤 시스템 호출로 그 파일을 건드렸나"를 남긴다. 바뀐 내용 자체는 남지 않는다.</li>
+    </ul>
+    <p>관련 개념: auditd는 리눅스 커널의 감사 서브시스템(Linux Audit)을 쓰는 데몬이다. 명령 이름만 남기는 pacct, 사용자가 끌 수 있는 셸 히스토리와 달리 파일 접근과 시스템 호출을 커널 수준에서 남기고, <code>-e 2</code>로 root의 변경까지 막을 수 있어 흔적 지우기 대응의 마지막 겹이 된다.</p>
+  </details>
+</section>
+
+<section class="q" id="q30">
+  <div class="q-head"><span class="q-no">30</span><span class="tag pilgi">필기</span><span class="tag">pacct 플래그</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">다음은 프로세스 계정 관리 기록을 조회한 결과이다. 해석으로 옳은 것은?</p>
+<pre><code>$ lastcomm
+sleep             X     user2    pts/1      0.00 secs Tue Dec  8 10:07
+passwd            S     user2    pts/1      0.01 secs Tue Dec  8 10:05
+cat                     root     pts/0      0.00 secs Tue Dec  8 10:03
+myapp             D     user2    pts/1      0.35 secs Tue Dec  8 10:01</code></pre>
+  <ol class="choices">
+    <li>passwd 줄의 S는 user2가 su로 root가 된 뒤 passwd를 실행했다는 뜻이다.</li>
+    <li>cat은 root가 실행했는데 S가 없으므로, 파일 권한상 슈퍼유저 권한이 있어야만 읽히는 파일을 읽었을 것이다.</li>
+    <li>myapp 줄의 D는 그 프로세스가 코어 덤프를 남기고 끝났다는 뜻이다.</li>
+    <li>sleep 줄의 X는 정상적으로 exit해 끝났다는 뜻이며, 신호로 끝난 프로세스에는 따로 표시가 없다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ③</span> D는 코어 덤프(Core Dump) 생성(acct의 ACORE)이다.</p>
+    <ul>
+      <li>① 틀리다. 사용자 칸이 user2 그대로다. S는 "실행 중 슈퍼유저 권한을 실제로 사용했다"는 뜻이다. passwd는 SetUID root 프로그램이라 일반 사용자가 실행해도 root 권한으로 동작하고, 비밀번호 파일을 고치면서 그 권한을 쓰므로 S가 붙는다.</li>
+      <li>② 틀리다. 방향이 반대다. 권한 검사를 root 권한으로 넘어서야 하는 파일을 읽었다면 S가 붙는다. S가 없다는 것은 root라도 이번 실행에서는 특권이 필요 없었다는 뜻이다(누구나 읽을 수 있는 파일 등).</li>
+      <li>③ 옳다. 비정상 종료의 단서가 된다. 맨 아래 줄이 가장 오래된 기록이다(lastcomm은 최근 기록부터 찍는다).</li>
+      <li>④ 틀리다. X는 신호(signal)로 종료된 프로세스다(AXSIG). 교재에 따라 "SIGTERM으로 종료"라 적기도 하지만 SIGTERM에 한정되지 않는다. 정상 종료에는 플래그가 없다.</li>
+    </ul>
+    <p>관련 개념: 플래그 네 개는 S(슈퍼유저 권한 사용, ASU), F(fork 후 exec 없이 종료, AFORK), D(코어 덤프, ACORE), X(신호로 종료, AXSIG)다. 시험 함정은 S를 "root가 실행"으로 읽게 하는 것이다. 사용자는 사용자 칸으로, 특권 사용은 S로 본다.</p>
+  </details>
+</section>
+
+<section class="q" id="q31">
+  <div class="q-head"><span class="q-no">31</span><span class="tag pilgi">필기</span><span class="tag">루트킷 추적</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">침해가 의심되는 리눅스 서버에서 다음 결과를 얻었다. 분석으로 가장 적절한 것은?</p>
+<pre><code># ps -ef | grep 2417
+(출력 없음)
+# ls -d /proc/2417
+/proc/2417
+# ss -antp | grep 4444
+LISTEN 0  5   0.0.0.0:4444   0.0.0.0:*   users:(("kworker",pid=2417,fd=3))
+# lsof -p 2417 | grep txt
+kworker 2417 root  txt  REG  0,23  51200  1093 /dev/shm/.k (deleted)</code></pre>
+  <ol class="choices">
+    <li>ps에 나오지 않으므로 PID 2417은 이미 끝났고, /proc/2417은 지워지지 않은 흔적일 뿐이다.</li>
+    <li>이름이 kworker이므로 커널 작업 스레드이며, 4444 포트 대기는 커널이 하는 정상 동작이다.</li>
+    <li>ss와 lsof가 PID 2417을 보여 주므로 ps 실행 파일은 교체되지 않았다고 판단할 수 있다.</li>
+    <li>/proc에는 있고 ps에는 없는 PID가 4444 포트를 열고 있어, 숨긴 백도어의 정황이다.</li>
+  </ol>
+  <details class="ans"><summary>정답과 해설</summary>
+    <p><span class="ans-key">정답 ④</span> 같은 PID를 서로 다른 경로로 물었을 때 ps만 답이 다르다(교차 관점 비교[Cross-View Comparison]).</p>
+    <ul>
+      <li>① 틀리다. /proc/PID 디렉터리는 커널이 프로세스가 살아 있는 동안만 보여 준다. ss에 그 PID의 대기 소켓도 있으므로 실행 중이다.</li>
+      <li>② 틀리다. 커널 스레드는 사용자 공간의 실행 파일이 없다. lsof의 txt 줄에 /dev/shm/.k라는 실행 파일이 있으므로 이름만 커널 스레드처럼 꾸민 사용자 프로세스다. /dev/shm은 메모리 기반 임시 디렉터리라 재부팅하면 흔적이 사라지는 곳이다.</li>
+      <li>③ 틀리다. 같은 PID가 ps에만 보이지 않는 것이 바로 ps가 교체되었거나 가로채인 신호다. ss·lsof도 교체될 수 있으므로 무결성이 확인된 바이너리로 다시 확인한다.</li>
+      <li>④ 옳다. 실행 파일이 <code>(deleted)</code>이므로 프로세스를 죽이기 전에 <code>/proc/2417/exe</code>를 복사해 증거로 확보한다.</li>
+    </ul>
+    <p>관련 개념: 사용자 모드(User Mode) 루트킷은 ps·ls 같은 도구를 바꿔 특정 PID를 숨기지만 커널이 보여 주는 /proc까지는 못 바꾼다. 그래서 ps와 /proc, ss(포트 → PID), lsof(PID → 실행 파일·사용자)를 대조하면 드러난다. 커널까지 가로채는 LKM(Loadable Kernel Module) 루트킷이면 이 비교도 속으므로 깨끗한 매체로 부팅해 점검한다.</p>
+  </details>
+</section>
+
+<h2>실기형 (32~39)</h2>
+
+<section class="q" id="q32">
+  <div class="q-head"><span class="q-no">32</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">바이너리 로그</span><span class="tag">난이도 중</span></div>
   <p class="q-body">다음 표의 빈칸 (1)~(4)에 알맞은 말을 쓰시오. (리눅스 기준)</p>
   <div class="q-box">
     <table>
@@ -713,8 +792,8 @@ S.5....T.    /usr/bin/ps
   </details>
 </section>
 
-<section class="q" id="q30">
-  <div class="q-head"><span class="q-no">30</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">rsyslog 설정</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+<section class="q" id="q33">
+  <div class="q-head"><span class="q-no">33</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">rsyslog 설정</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
   <p class="q-body">다음 요구 사항을 만족하는 rsyslog 규칙을 각각 한 줄로 작성하시오.</p>
   <div class="q-box">
     <p>(1) authpriv facility의 모든 메시지를 /var/log/secure에 기록한다.</p>
@@ -739,8 +818,8 @@ kern.=crit        /var/log/kern-crit.log
   </details>
 </section>
 
-<section class="q" id="q31">
-  <div class="q-head"><span class="q-no">31</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">PRI 계산</span><span class="tag">난이도 상</span></div>
+<section class="q" id="q34">
+  <div class="q-head"><span class="q-no">34</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">PRI 계산</span><span class="tag">난이도 상</span></div>
   <p class="q-body">syslog 메시지의 PRI 값은 facility 번호와 priority 번호로 계산한다. local0의 facility 번호가 16이고 authpriv가 10일 때, 다음 물음에 답하시오.</p>
   <div class="q-box">
     <p>(1) local3.err 메시지의 PRI 값</p>
@@ -762,8 +841,8 @@ kern.=crit        /var/log/kern-crit.log
   </details>
 </section>
 
-<section class="q" id="q32">
-  <div class="q-head"><span class="q-no">32</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">원격 로그 서버</span><span class="tag">난이도 중</span></div>
+<section class="q" id="q35">
+  <div class="q-head"><span class="q-no">35</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">원격 로그 서버</span><span class="tag">난이도 중</span></div>
   <p class="q-body">원격 로그 서버를 운영하는 보안상의 목적을 두 가지 쓰고, 전통적인 UDP 방식 syslog 전송의 약점 두 가지와 각각의 보완 방법을 서술하시오.</p>
   <div class="write-lines"></div>
   <div class="write-lines"></div>
@@ -782,8 +861,8 @@ kern.=crit        /var/log/kern-crit.log
   </details>
 </section>
 
-<section class="q" id="q33">
-  <div class="q-head"><span class="q-no">33</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">secure 분석</span><span class="tag">난이도 상</span></div>
+<section class="q" id="q36">
+  <div class="q-head"><span class="q-no">36</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">secure 분석</span><span class="tag">난이도 상</span></div>
   <p class="q-body">다음은 웹 서버 web02의 /var/log/secure 일부이다. 물음에 답하시오.</p>
 <pre><code>Dec  8 02:10:01 web02 sshd[5101]: Failed password for invalid user admin from 198.51.100.77 port 40001 ssh2
 Dec  8 02:10:03 web02 sshd[5101]: Failed password for invalid user admin from 198.51.100.77 port 40001 ssh2
@@ -815,8 +894,8 @@ Dec  8 02:24:10 web02 sudo[6301]:   deploy : TTY=pts/1 ; PWD=/home/deploy ; USER
   </details>
 </section>
 
-<section class="q" id="q34">
-  <div class="q-head"><span class="q-no">34</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">logrotate</span><span class="tag">난이도 중</span></div>
+<section class="q" id="q37">
+  <div class="q-head"><span class="q-no">37</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">logrotate</span><span class="tag">난이도 중</span></div>
   <p class="q-body">다음 logrotate 설정을 보고 물음에 답하시오.</p>
 <pre><code>/var/log/nginx/*.log {
     daily
@@ -853,8 +932,8 @@ Dec  8 02:24:10 web02 sudo[6301]:   deploy : TTY=pts/1 ; PWD=/home/deploy ; USER
   </details>
 </section>
 
-<section class="q" id="q35">
-  <div class="q-head"><span class="q-no">35</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">Tripwire</span><span class="tag">난이도 중</span></div>
+<section class="q" id="q38">
+  <div class="q-head"><span class="q-no">38</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">Tripwire</span><span class="tag">난이도 중</span></div>
   <p class="q-body">Tripwire의 동작 절차를 네 단계로 서술하고, 기준 데이터베이스를 반드시 깨끗한 상태에서 만들고 따로 보호해야 하는 이유를 쓰시오.</p>
   <div class="write-lines"></div>
   <div class="write-lines"></div>
@@ -876,8 +955,8 @@ Dec  8 02:24:10 web02 sudo[6301]:   deploy : TTY=pts/1 ; PWD=/home/deploy ; USER
   </details>
 </section>
 
-<section class="q" id="q36">
-  <div class="q-head"><span class="q-no">36</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">웹 로그 분석</span><span class="tag">난이도 상</span></div>
+<section class="q" id="q39">
+  <div class="q-head"><span class="q-no">39</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">웹 로그 분석</span><span class="tag">난이도 상</span></div>
   <p class="q-body">다음은 웹 서버 접근 로그(Combined 형식) 일부이다. 물음에 답하시오.</p>
 <pre><code>(가) 198.51.100.5 - - [08/Dec/2026:15:01:12 +0900] "GET /item.php?no=3%20UNION%20SELECT%20id,pw%20FROM%20members-- HTTP/1.1" 200 4821 "-" "Mozilla/5.0"
 (나) 198.51.100.5 - - [08/Dec/2026:15:03:40 +0900] "POST /board/upload.php HTTP/1.1" 200 312 "-" "Mozilla/5.0"
@@ -910,13 +989,14 @@ Dec  8 02:24:10 web02 sudo[6301]:   deploy : TTY=pts/1 ; PWD=/home/deploy ; USER
     <tr><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th><th class="c">번호</th><th class="c">정답</th></tr>
   </thead>
   <tbody>
-    <tr><td class="c">01</td><td class="c">③</td><td class="c">08</td><td class="c">①</td><td class="c">15</td><td class="c">③</td><td class="c">22</td><td class="c">③</td></tr>
-    <tr><td class="c">02</td><td class="c">②</td><td class="c">09</td><td class="c">②</td><td class="c">16</td><td class="c">①</td><td class="c">23</td><td class="c">④</td></tr>
-    <tr><td class="c">03</td><td class="c">④</td><td class="c">10</td><td class="c">④</td><td class="c">17</td><td class="c">②</td><td class="c">24</td><td class="c">①</td></tr>
-    <tr><td class="c">04</td><td class="c">①</td><td class="c">11</td><td class="c">①</td><td class="c">18</td><td class="c">①</td><td class="c">25</td><td class="c">④</td></tr>
-    <tr><td class="c">05</td><td class="c">④</td><td class="c">12</td><td class="c">③</td><td class="c">19</td><td class="c">②</td><td class="c">26</td><td class="c">③</td></tr>
-    <tr><td class="c">06</td><td class="c">③</td><td class="c">13</td><td class="c">②</td><td class="c">20</td><td class="c">③</td><td class="c">27</td><td class="c">②</td></tr>
-    <tr><td class="c">07</td><td class="c">②</td><td class="c">14</td><td class="c">④</td><td class="c">21</td><td class="c">①</td><td class="c">28</td><td class="c">④</td></tr>
+    <tr><td class="c">01</td><td class="c">③</td><td class="c">09</td><td class="c">②</td><td class="c">17</td><td class="c">②</td><td class="c">25</td><td class="c">④</td></tr>
+    <tr><td class="c">02</td><td class="c">②</td><td class="c">10</td><td class="c">④</td><td class="c">18</td><td class="c">①</td><td class="c">26</td><td class="c">③</td></tr>
+    <tr><td class="c">03</td><td class="c">④</td><td class="c">11</td><td class="c">①</td><td class="c">19</td><td class="c">②</td><td class="c">27</td><td class="c">②</td></tr>
+    <tr><td class="c">04</td><td class="c">①</td><td class="c">12</td><td class="c">②</td><td class="c">20</td><td class="c">③</td><td class="c">28</td><td class="c">④</td></tr>
+    <tr><td class="c">05</td><td class="c">④</td><td class="c">13</td><td class="c">③</td><td class="c">21</td><td class="c">①</td><td class="c">29</td><td class="c">②</td></tr>
+    <tr><td class="c">06</td><td class="c">③</td><td class="c">14</td><td class="c">④</td><td class="c">22</td><td class="c">③</td><td class="c">30</td><td class="c">③</td></tr>
+    <tr><td class="c">07</td><td class="c">②</td><td class="c">15</td><td class="c">①</td><td class="c">23</td><td class="c">④</td><td class="c">31</td><td class="c">④</td></tr>
+    <tr><td class="c">08</td><td class="c">①</td><td class="c">16</td><td class="c">③</td><td class="c">24</td><td class="c">①</td><td class="c"></td><td class="c"></td></tr>
   </tbody>
 </table>
 
@@ -926,14 +1006,14 @@ Dec  8 02:24:10 web02 sudo[6301]:   deploy : TTY=pts/1 ; PWD=/home/deploy ; USER
     <tr><th class="c">번호</th><th class="c">유형</th><th>핵심 답</th></tr>
   </thead>
   <tbody>
-    <tr><td class="c">29</td><td class="c">단답</td><td>(1) utmp (2) 로그인·로그아웃·재부팅 이력 (3) lastb (4) pacct</td></tr>
-    <tr><td class="c">30</td><td class="c">실무</td><td><code>authpriv.* /var/log/secure</code> / <code>kern.=crit /var/log/kern-crit.log</code> / <code>*.info @@192.168.0.100:514</code></td></tr>
-    <tr><td class="c">31</td><td class="c">단답</td><td>(1) 155 (2) authpriv.info (3) kern.emerg</td></tr>
-    <tr><td class="c">32</td><td class="c">서술</td><td>증거 보존·통합 분석 / 손실(→TCP), 평문·위조(→TLS 6514, 출발지 제한)</td></tr>
-    <tr><td class="c">33</td><td class="c">실무</td><td>SSH 무차별(사전) 대입 / 성공(같은 IP의 Accepted password for deploy) / sudo /bin/bash / 공개키 인증·실패 잠금·sudo 최소화 등</td></tr>
-    <tr><td class="c">34</td><td class="c">실무</td><td>매일·14개 / delaycompress / nginx에 USR1로 로그 재오픈 / postrotate 한 번만 실행</td></tr>
-    <tr><td class="c">35</td><td class="c">서술</td><td>정책 서명 → --init → --check → 검토 후 --update / 오염된 기준·DB 변조 시 탐지 불가</td></tr>
-    <tr><td class="c">36</td><td class="c">실무</td><td>(가) UNION SQL 인젝션(SQL Injection) (다) 웹셸 명령 실행 / POST 본문 미기록 / <code>awk '$9 == 404 {print $1}' access_log | sort | uniq -c | sort -nr</code></td></tr>
+    <tr><td class="c">32</td><td class="c">단답</td><td>(1) utmp (2) 로그인·로그아웃·재부팅 이력 (3) lastb (4) pacct</td></tr>
+    <tr><td class="c">33</td><td class="c">실무</td><td><code>authpriv.* /var/log/secure</code> / <code>kern.=crit /var/log/kern-crit.log</code> / <code>*.info @@192.168.0.100:514</code></td></tr>
+    <tr><td class="c">34</td><td class="c">단답</td><td>(1) 155 (2) authpriv.info (3) kern.emerg</td></tr>
+    <tr><td class="c">35</td><td class="c">서술</td><td>증거 보존·통합 분석 / 손실(→TCP), 평문·위조(→TLS 6514, 출발지 제한)</td></tr>
+    <tr><td class="c">36</td><td class="c">실무</td><td>SSH 무차별(사전) 대입 / 성공(같은 IP의 Accepted password for deploy) / sudo /bin/bash / 공개키 인증·실패 잠금·sudo 최소화 등</td></tr>
+    <tr><td class="c">37</td><td class="c">실무</td><td>매일·14개 / delaycompress / nginx에 USR1로 로그 재오픈 / postrotate 한 번만 실행</td></tr>
+    <tr><td class="c">38</td><td class="c">서술</td><td>정책 서명 → --init → --check → 검토 후 --update / 오염된 기준·DB 변조 시 탐지 불가</td></tr>
+    <tr><td class="c">39</td><td class="c">실무</td><td>(가) UNION SQL 인젝션(SQL Injection) (다) 웹셸 명령 실행 / POST 본문 미기록 / <code>awk '$9 == 404 {print $1}' access_log | sort | uniq -c | sort -nr</code></td></tr>
   </tbody>
 </table>
 

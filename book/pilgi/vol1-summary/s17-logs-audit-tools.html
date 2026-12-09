@@ -43,7 +43,7 @@
 <tr><td><code>/var/log/wtmp</code></td><td>로그인·로그아웃·<b>재부팅</b> 이력(누적)</td><td>last (last reboot)</td><td>wtmpx</td></tr>
 <tr><td><code>/var/log/btmp</code></td><td>로그인 <b>실패</b>(0600)</td><td>lastb = last -f btmp</td><td>loginlog(연속 실패)</td></tr>
 <tr><td><code>/var/log/lastlog</code></td><td>계정별 <b>최근 1건</b>(UID 위치, sparse)</td><td>lastlog</td><td>lastlog</td></tr>
-<tr><td><code>/var/account/pacct</code></td><td>종료된 명령(<b>인자 없음</b>), 플래그 S 권한 사용 · F fork만 · D 코어 · X 신호 종료</td><td>lastcomm · sa (켜기 accton)</td><td>pacct</td></tr>
+<tr><td><code>/var/account/pacct</code></td><td>종료된 명령(<b>인자 없음</b>), 플래그 S 권한 사용 · F fork만 · D 코어 · X 신호 종료</td><td>lastcomm(최근 기록이 위) · sa (켜기 accton)</td><td>pacct</td></tr>
 </tbody>
 </table></div>
 
@@ -200,8 +200,8 @@
 <div class="cards">
 <div class="card"><h4>로그 보호</h4><ul>
 <li>secure·btmp 0600</li>
-<li>점검 기준(한국인터넷진흥원[KISA, Korea Internet &amp; Security Agency] 2026 가이드): (r)syslog.conf root·640 이하, 로그 파일 root·644 이하, 시각 동기화(NTP)</li>
-<li><code>chattr +a</code> 덧붙이기만(확인 <code>lsattr</code>), +i는 덧붙이기도 금지</li>
+<li>점검 기준(한국인터넷진흥원[KISA, Korea Internet &amp; Security Agency] 2026 가이드): (r)syslog.conf root·640 이하(U-21), 로그 파일 root·644 이하(U-67), 시각 동기화 NTP(U-65)</li>
+<li><code>chattr +a</code> 덧붙이기만(확인 <code>lsattr</code>), +i는 덧붙이기도 금지. a·i를 걸고 푸는 것은 root만</li>
 <li>+a는 이름 변경도 막아 logrotate와 충돌</li>
 <li>원격 사본 + 서로 다른 로그 대조 = 최강 탐지</li>
 <li>공격: sed·rm, 로그 와이퍼(wtmp 레코드 삭제), 데몬 정지, <code>unset HISTFILE</code></li>
@@ -212,6 +212,17 @@
 <li><b>U</b> 소유자 · <b>G</b> 그룹 · <b>T</b> 시각 · <b>P</b> capability(파일 권한 분할)</li>
 <li><code>.</code> 일치 · <code>?</code> 검사 불가 · <code>c</code> 설정 파일</li>
 <li>/usr/bin 실행 파일에 5 = 교체 의심</li>
+</ul></div>
+<div class="card"><h4>auditd</h4><ul>
+<li><code>auditctl -w 경로 -p wa -k 키</code>: r 읽기 · w 쓰기 · x 실행 · <b>a 속성 변경</b></li>
+<li><code>ausearch -k 키</code>로 조회. 남는 것 = 어느 프로세스가 어떤 시스템 호출(System Call)로 건드렸나(내용 아님)</li>
+<li><code>auditctl -e 2</code> 불변: root도 재부팅 전까지 못 바꿈</li>
+<li>journald: <code>journalctl -u sshd</code> · <code>-p err</code> · <code>-f</code></li>
+</ul></div>
+<div class="card"><h4>Tripwire Growing</h4><ul>
+<li>마스크 <code>+pinugtdl-srbamcCMSH</code>: 크기·해시는 안 보고 "커지는 중(l)"과 inode(i)를 본다</li>
+<li>줄면 보고 → <b>정상 logrotate 순환도 보고</b>된다</li>
+<li>순환 직후 점검·확인 후 <code>--update</code>, 또는 순환 파일에 i·l 뺀 마스크</li>
 </ul></div>
 </div>
 
@@ -230,6 +241,16 @@
 </tbody>
 </table></div>
 
+<div class="cards">
+<div class="card"><h4>숨긴 백도어 추적(교차 관점 비교)</h4><ul>
+<li>ps에 없고 <code>/proc/PID</code>에 있음 = 숨긴 프로세스(ps 교체·가로채기)</li>
+<li><code>ss -antp</code>: 낯선 LISTEN 포트 → PID·이름(이름은 위장 가능)</li>
+<li><code>lsof -i :포트</code> / <code>lsof -p PID</code>: txt 줄 = 실행 파일, <code>(deleted)</code>면 <code>/proc/PID/exe</code>부터 복사</li>
+<li><code>ip link</code>의 PROMISC = 스니퍼 의심</li>
+<li>점검 도구도 교체될 수 있음 → 신뢰 매체의 바이너리로 재확인. LKM(Loadable Kernel Module) 루트킷은 /proc까지 속임</li>
+</ul></div>
+</div>
+
 <h2>8. 웹 로그</h2>
 <figure class="fig">
 <svg viewBox="0 0 720 125" role="img">
@@ -244,7 +265,7 @@
 <rect class="bx-note" x="560" y="10" width="70" height="64" rx="3"/><text class="t-c t-s" x="595" y="30">Referer</text><text class="t-c t-s" x="595" y="48">이전 쪽</text>
 <rect class="bx-note" x="630" y="10" width="80" height="64" rx="3"/><text class="t-c t-s" x="670" y="30">User-Agent</text><text class="t-c t-s" x="670" y="48">프로그램</text>
 <path class="ln-thin" d="M10,86H560M560,82V90M10,82V90"/><text class="t-c t-s" x="285" y="102">CLF (7필드)</text>
-<path class="ln-thin" d="M10,110H710M710,106V114"/><text class="t-c t-s" x="635" y="104">Combined</text>
+<path class="ln-thin" d="M10,110H710M710,106V114"/><text class="t-c t-s" x="635" y="104">Combined = CLF + 2필드</text>
 </svg>
 <figcaption><b>그림 6</b> 공백으로 나눈 awk 필드 번호까지 외워 두면 실기 명령 작성이 바로 된다.</figcaption>
 </figure>
@@ -286,7 +307,7 @@
 <h2>10. 시험 함정 TOP 10</h2>
 <div class="trap"><strong>1. utmp와 wtmp 뒤바꾸기</strong>utmp = 현재(who), wtmp = 이력(last). 과거 로그인 기록을 utmp에서 본다는 보기는 틀렸다.</div>
 <div class="trap"><strong>2. btmp를 성공 기록으로</strong>btmp = 실패(lastb). 계정별 최근 성공 1건은 lastlog.</div>
-<div class="trap"><strong>3. lastcomm은 wtmp?</strong>lastcomm은 pacct. 명령 이름만 남고 인자는 없다.</div>
+<div class="trap"><strong>3. lastcomm은 wtmp?</strong>lastcomm은 pacct. 명령 이름만 남고 인자는 없다. 플래그 S는 root 실행이 아니라 슈퍼유저 권한 <b>사용</b>(SetUID passwd도 S).</div>
 <div class="trap"><strong>4. 바이너리라서 안전?</strong>wtmp·utmp도 로그 와이퍼로 레코드를 지울 수 있다. 원격 사본과 대조해야 드러난다.</div>
 <div class="trap"><strong>5. mail.err = err만?</strong>err 이상(err·crit·alert·emerg). err만은 <code>mail.=err</code>.</div>
 <div class="trap"><strong>6. @와 @@</strong>@ = UDP, @@ = TCP. 둘 다 평문. 암호화(Encryption)는 TLS(6514).</div>

@@ -80,6 +80,8 @@
 </tbody>
 </table>
 
+<div class="tip"><strong>단편화로 필터 피하기</strong> Tiny Fragment 공격(Tiny Fragment Attack) = 첫 조각을 아주 작게(8바이트) 해 포트·플래그 같은 헤더 정보를 둘째 조각으로 넘긴다. Fragment Overlap 공격(Overlapping Fragment Attack) = 겹치는 오프셋의 뒤 조각이 재조합 때 헤더 값(포트)을 덮어쓴다. 대응: 재조합 후 검사, 너무 작은 첫 조각·겹치는 조각 차단. 그 밖의 회피: 느린 스캔(-T0·-T1), 디코이(-D), idle(좀비) 스캔(-sI, IP ID 증가로 판정).</div>
+
 <h2>3. 스니핑과 스푸핑</h2>
 <figure class="fig">
 <svg viewBox="0 0 720 210" role="img" xmlns="http://www.w3.org/2000/svg">
@@ -113,6 +115,7 @@
 <tbody>
 <tr><td>MAC(Media Access Control) 플러딩(스위치 재밍[Switch Jamming])</td><td>스위치(Switch) CAM 테이블(CAM, Content Addressable Memory Table)</td><td>무작위 MAC 대량 학습 → 허브(Hub)처럼 플러딩</td><td>포트 보안(Port Security)</td></tr>
 <tr><td>ARP 스푸핑(ARP Spoofing)</td><td>ARP 캐시(ARP Cache)</td><td>IP 둘이 같은 MAC</td><td>정적 ARP, DAI</td></tr>
+<tr><td>ARP 리다이렉트(ARP Redirect)</td><td>LAN(Local Area Network) 모든 호스트의 ARP 캐시(게이트웨이 항목)</td><td>게이트웨이 IP ↔ 공격자 MAC 위조 응답을 브로드캐스트(Broadcast). 원리는 ARP 스푸핑과 같고 범위만 다르다(스니핑 기법으로 따로 센다)</td><td>정적 ARP, DAI</td></tr>
 <tr><td>IP 스푸핑(IP Spoofing)</td><td>출발지 IP</td><td>외부 인터페이스에 내부·사설 출발지</td><td>Ingress·Egress, uRPF(Unicast Reverse Path Forwarding), ISN(Initial Sequence Number) 무작위화</td></tr>
 <tr><td>DNS(Domain Name System) 스푸핑·캐시 포이즈닝</td><td>DNS 응답·리졸버 캐시</td><td>같은 ID(16비트)의 응답 다수</td><td>포트 무작위화, DNSSEC(DNS Security Extensions)</td></tr>
 <tr><td>ICMP(Internet Control Message Protocol) 리다이렉트</td><td>라우팅 테이블(Routing Table)</td><td>ICMP type 5</td><td>accept_redirects=0(all·default·인터페이스 모두)</td></tr>
@@ -123,16 +126,18 @@
 
 <h2>4. 세션 하이재킹</h2>
 <figure class="fig">
-<svg viewBox="0 0 720 150" role="img" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 720 196" role="img" xmlns="http://www.w3.org/2000/svg">
 <title>세션 하이재킹 순서 번호 계산</title>
 <defs><marker id="m4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker><marker id="m4b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah-bad"/></marker></defs>
 <rect class="bx-plain" x="8" y="8" width="90" height="28" rx="6"/><text class="t-c" x="53" y="27">C</text>
+<rect class="bx-cipher" x="300" y="8" width="120" height="28" rx="6"/><text class="t-c" x="360" y="27">공격자 A</text>
 <rect class="bx-plain" x="622" y="8" width="90" height="28" rx="6"/><text class="t-c" x="667" y="27">S</text>
-<path class="ln-thin" d="M53,36V140M667,36V140"/>
-<text class="t-c t-m t-s" x="360" y="52">seq 2000 ack 7000 len 12</text><path class="ln" d="M53,58H665" marker-end="url(#m4)"/>
-<text class="t-c t-m t-s" x="360" y="80">seq 7000 ack 2012 len 40</text><path class="ln" d="M667,86H55" marker-end="url(#m4)"/>
-<text class="t-c t-sb t-m" x="360" y="108">공격자(C로 위장): seq 2012 ack 7040 len 8 → S 기대값 2020</text><path class="ln-bad" d="M53,114H665" marker-end="url(#m4b)"/>
-<text class="t-c t-s" x="360" y="140">다음 seq = 상대가 준 ack · 다음 ack = 상대 seq + len → 이후 C와 S가 어긋나 ACK 스톰</text>
+<path class="ln-thin" d="M53,36V150M360,36V122M667,36V150"/>
+<text class="t-c t-m t-s" x="200" y="52">seq 1000 ack 5000 len 10</text><path class="ln" d="M53,58H665" marker-end="url(#m4)"/>
+<text class="t-c t-m t-s" x="520" y="80">seq 5000 ack 1010 len 20</text><path class="ln" d="M667,86H55" marker-end="url(#m4)"/>
+<text class="t-c t-sb t-m" x="513" y="108">C인 척: seq 1010 ack 5020 len 15</text><path class="ln-bad" d="M360,114H665" marker-end="url(#m4b)"/>
+<text class="t-c t-s" x="360" y="168">S의 기대값 1010 → 1025: 진짜 C의 다음 패킷(seq 1010)은 이미 받은 범위로 버려진다</text>
+<text class="t-c t-s" x="360" y="188">다음 seq = 상대가 준 ack · 다음 ack = 상대 seq + len → 이후 C와 S가 어긋나 ACK 스톰</text>
 </svg>
 <figcaption><b>그림 4</b> 인증이 끝난 연결에 번호를 맞춘 패킷(Packet)을 끼워 넣는다. OTP(One-Time Password)로는 못 막고 암호화(SSH)로 막는다.</figcaption>
 </figure>
@@ -256,7 +261,7 @@
 <div class="card"><h4>IP 단편</h4><ul>
 <li>Total Length 16비트 → 최대 65,535B</li>
 <li>오프셋 13비트 × 8바이트 → 최대 65,528</li>
-<li>20 + 65,528 + 1,000 = 66,548 (PoD[Ping of Death] 예)</li>
+<li>예: 마지막 조각 데이터 1,200B → 20 + 65,528 + 1,200 = 66,748 &gt; 65,535 (PoD[Ping of Death])</li>
 </ul></div>
 <div class="card"><h4>증폭 포트·계수(대략)</h4><ul>
 <li>DNS 53: 28~54 · SNMP(Simple Network Management Protocol) 161: 6.3</li>

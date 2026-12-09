@@ -141,7 +141,7 @@
 
 <p>세 갈래 핸드셰이크와 플래그의 뜻은 SECTION 18에서 보았다. 스캐닝에 필요한 것은 "포트 상태별로 어떤 패킷에 무엇을 돌려주는가"뿐이다. RFC 793(현행 RFC 9293)은 닫힌 포트(CLOSED 상태)가 RST가 아닌 패킷을 받으면 RST를 돌려주고, 열린 포트(LISTEN 상태)는 SYN이 없는 패킷(ACK 제외)을 받으면 버리도록 정했다. 열린 포트가 ACK만 켜진 패킷을 받으면 "엉뚱한 확인응답"이므로 역시 RST로 답한다. 이 몇 줄이 모든 TCP 스캔 기법의 근거이다.</p>
 
-<p>nmap은 스캔 결과를 여섯 가지 상태로 보고한다. <code>open</code>(응용이 연결을 받는다), <code>closed</code>(도달은 하지만 받는 응용이 없다), <code>filtered</code>(필터가 막아 판단 불가), <code>unfiltered</code>(도달은 하지만 열림·닫힘은 모름, ACK 스캔[ACK Scan]), <code>open|filtered</code>(응답이 없어 열림과 필터링을 구별 못함), <code>closed|filtered</code>(idle 스캔[Idle Scan]에서만 나타남)이다.</p>
+<p>nmap은 스캔 결과를 포트 상태로 보고한다. 먼저 기본 세 가지만 알면 된다. <code>open</code>(응용이 연결을 받는다), <code>closed</code>(도달은 하지만 받는 응용이 없다), <code>filtered</code>(필터가 막아 판단 불가)이다. 나머지 세 상태 <code>open|filtered</code>(응답이 없어 열림과 필터링을 구별 못함, 2.5절 FIN·NULL·Xmas 스캔과 2.7절 UDP 스캔), <code>unfiltered</code>(도달은 하지만 열림·닫힘은 모름, 2.6절 ACK 스캔[ACK Scan]), <code>closed|filtered</code>(idle 스캔[Idle Scan]에서만 나타남, 2.9절)는 각 스캔을 배운 뒤에 다시 나온다. 모두 합쳐 여섯 가지이다.</p>
 
 <h3>2.3 TCP connect 스캔</h3>
 
@@ -220,8 +220,8 @@
 
 <ul>
 <li>원시 소켓으로 패킷을 직접 만들어야 하므로 관리자(root) 권한이 필요하다. nmap을 root로 실행하면 기본 스캔이다.</li>
-<li>열린 포트에서 SYN/ACK를 받으면 스캐너가 RST를 보낸다. 대상 쪽에서는 SYN_RECV 상태가 곧 사라지고 응용 프로그램의 accept()까지 가지 않는다.</li>
-<li>방화벽이 SYN을 버리면 응답이 없다. 스캐너는 한두 번 재전송한 뒤 filtered로 판정한다. ICMP 도달 불가(type 3, code 0·1·2·3·9·10·13)가 돌아와도 filtered이다.</li>
+<li>열린 포트에서 SYN/ACK를 받으면 스캐너가 RST를 보낸다. 대상 쪽에서는 SYN_RECV 상태(SYN/ACK를 보내고 마지막 ACK를 기다리는 상태, 6.5절)가 곧 사라지고 응용 프로그램의 accept()까지 가지 않는다.</li>
+<li>방화벽이 SYN을 버리면 응답이 없다. 스캐너는 한두 번 재전송한 뒤 filtered로 판정한다. ICMP 도달 불가(type 3, code 0·1·2·3·9·10·13)가 돌아와도 filtered이다. 이 코드들은 네트워크·호스트·프로토콜·포트에 닿지 못했거나(0·1·2·3) 관리상 금지되었다(9·10·13, 13은 "통신이 관리상 금지됨", 곧 방화벽이 거절했다는 뜻)는 뜻이다. 시험에서 번호로 외울 것은 UDP 스캔의 닫힘 판정인 code 3, 곧 포트 도달 불가(Port Unreachable)뿐이다.</li>
 </ul>
 
 <h4>패킷 덤프로 보는 SYN 스캔</h4>
@@ -229,17 +229,17 @@
 <pre><code>10:02:11.100201 IP 192.168.10.5.53412 &gt; 192.168.10.20.22: Flags [S], seq 1532007, win 1024, options [mss 1460], length 0
 10:02:11.100388 IP 192.168.10.20.22 &gt; 192.168.10.5.53412: Flags [S.], seq 88123001, ack 1532008, win 64240, options [mss 1460], length 0
 10:02:11.100402 IP 192.168.10.5.53412 &gt; 192.168.10.20.22: Flags [R], seq 1532008, win 0, length 0
-10:02:11.100510 IP 192.168.10.5.53412 &gt; 192.168.10.20.23: Flags [S], seq 1532007, win 1024, options [mss 1460], length 0
-10:02:11.100650 IP 192.168.10.20.23 &gt; 192.168.10.5.53412: Flags [R.], seq 0, ack 1532008, win 0, length 0
+10:02:11.100510 IP 192.168.10.5.53412 &gt; 192.168.10.20.21: Flags [S], seq 1532007, win 1024, options [mss 1460], length 0
+10:02:11.100650 IP 192.168.10.20.21 &gt; 192.168.10.5.53412: Flags [R.], seq 0, ack 1532008, win 0, length 0
 10:02:11.100702 IP 192.168.10.5.53412 &gt; 192.168.10.20.80: Flags [S], seq 1532007, win 1024, options [mss 1460], length 0
 10:02:11.100733 IP 192.168.10.5.53412 &gt; 192.168.10.20.443: Flags [S], seq 1532007, win 1024, options [mss 1460], length 0</code></pre>
 
 <ul>
-<li>1행: 192.168.10.5가 22번 포트에 SYN(<code>[S]</code>)을 보낸다. 데이터는 없다(length 0).</li>
+<li>1행: 192.168.10.5가 22번 포트에 SYN(<code>[S]</code>)을 보낸다. 데이터는 없다(length 0). <code>options [mss 1460]</code>은 최대 세그먼트 크기(MSS, Maximum Segment Size, 8.2절) 옵션으로, 포트 판정과는 관계가 없다.</li>
 <li>2행: 대상이 SYN/ACK(<code>[S.]</code>)로 답한다. ack 1532008 = 스캐너의 seq + 1. 22번은 <strong>열려 있다</strong>.</li>
 <li>3행: 스캐너가 ACK 대신 RST(<code>[R]</code>)를 보낸다. 연결을 완성하지 않는 SYN 스캔의 결정적 단서이다.</li>
-<li>4~5행: 23번에는 RST/ACK(<code>[R.]</code>)가 돌아온다. <strong>닫힌 포트</strong>이다.</li>
-<li>6~7행: 이 덤프에서는 출발지 포트와 초기 순서 번호(ISN, Initial Sequence Number, seq)가 모든 탐침에서 같고, 짧은 간격으로 목적지 포트만 바뀐다. 정상 클라이언트는 연결마다 출발지 포트와 seq를 새로 고르므로, 이 모양은 스캔 도구가 만든 패킷이라는 강한 단서이다. 다만 도구와 설정에 따라 출발지 포트나 seq가 탐침마다 바뀔 수도 있으므로, 판정의 핵심은 "짧은 간격에 많은 포트로 SYN만 보내고 연결을 완성하지 않는다"는 점이다.</li>
+<li>4~5행: 21번에는 RST/ACK(<code>[R.]</code>)가 돌아온다. <strong>닫힌 포트</strong>이다.</li>
+<li>6~7행: 80·443번 탐침이다(이 덤프는 앞부분만 잘라 보인 것이라 두 포트의 응답 줄은 생략했다. 결과는 2.10절의 nmap 출력에 있다). 이 덤프에서는 출발지 포트와 초기 순서 번호(ISN, Initial Sequence Number, seq)가 모든 탐침에서 같고, 짧은 간격으로 목적지 포트만 바뀐다. 정상 클라이언트는 연결마다 출발지 포트와 seq를 새로 고르므로, 이 모양은 스캔 도구가 만든 패킷이라는 강한 단서이다. 다만 도구와 설정에 따라 출발지 포트나 seq가 탐침마다 바뀔 수도 있으므로, 판정의 핵심은 "짧은 간격에 많은 포트로 SYN만 보내고 연결을 완성하지 않는다"는 점이다.</li>
 </ul>
 
 <div class="deep"><strong>심화 — RST의 순서 번호는 어떻게 정해지나</strong>
@@ -433,10 +433,26 @@ DNS(53), SNMP(Simple Network Management Protocol, 161), NTP(Network Time Protoco
 <tbody>
 <tr><td>느린 스캔</td><td>탐침 간격을 수 분 단위로 늘려 IDS의 "짧은 시간 N개 포트" 임계값 아래로 내려간다(<code>-T0</code>, <code>-T1</code>)</td><td>긴 시간 창으로 누적 분석(SIEM[Security Information and Event Management] 상관 분석)</td></tr>
 <tr><td>디코이</td><td>위조한 출발지 주소의 탐침을 섞는다</td><td>TTL(Time To Live) 값 비교, 실제 연결로 이어지는 주소 추적, ingress 필터링(Ingress Filtering)</td></tr>
-<tr><td>단편화(Fragmentation)</td><td>TCP 헤더를 여러 IP 조각으로 쪼개(<code>-f</code>) 조각 단위로 검사하는 필터를 피한다. 이 원리를 필터 우회에 쓰는 대표 기법이 둘이다. ① Tiny Fragment 공격(Tiny Fragment Attack): 첫 조각을 아주 작게(최소 8바이트) 만들어 TCP 플래그가 둘째 조각으로 넘어가게 한다. 8바이트에는 출발지·목적지 포트까지는 들어가므로 규격 문서(RFC 1858)의 설명은 "포트는 첫 조각, 플래그는 둘째 조각"이다. 국내 수험서와 보기는 "포트 번호가 둘째 조각으로 넘어간다"고 쓰는 일이 많으며, 시험에서는 그 서술도 Tiny Fragment로 고른다. 첫 조각만 검사하는 필터는 판정할 정보가 없어 통과시킨다. ② Fragment Overlap 공격(Overlapping Fragment Attack): 첫 조각은 허용되는 포트·플래그로 검사를 통과시키고, 오프셋을 겹치게 만든 둘째 조각이 재조합 때 그 자리를 덮어써 차단 대상 값으로 바꾼다. 0이 아닌 오프셋은 8바이트 단위라 규격 문서의 예는 TCP 헤더 8바이트 뒤에 있는 플래그를 덮어쓰는 것이고, 수험서는 흔히 "포트 번호를 덮어쓴다"고 설명한다</td><td>IDS·방화벽에서 재조합 후 검사, 지나치게 작은 첫 조각 차단(TCP 헤더를 다 담지 못하는 첫 조각을 버린다), 오프셋이 겹치는 조각이나 TCP 헤더 안쪽을 가리키는 작은 오프셋(오프셋 필드 값 1, 곧 8바이트 위치)의 TCP 조각 차단</td></tr>
+<tr><td>단편화(Fragmentation)</td><td>TCP 헤더를 여러 IP 조각으로 쪼개(<code>-f</code>) 조각 단위로 검사하는 필터를 피한다. 대표 기법은 Tiny Fragment 공격(Tiny Fragment Attack)과 Fragment Overlap 공격(Overlapping Fragment Attack)이다. 표 아래에서 따로 정리한다</td><td>IDS·방화벽에서 재조합 후 검사, 지나치게 작은 첫 조각 차단, 오프셋이 겹치는 조각 차단</td></tr>
 <tr><td>idle(좀비) 스캔</td><td>IP ID가 순차 증가하는 제3의 호스트를 이용해 자기 주소를 전혀 드러내지 않고 스캔(<code>-sI</code>)</td><td>IP ID 무작위화, 위조 출발지 차단</td></tr>
 </tbody>
 </table>
+
+<h4>단편화로 필터를 우회하는 두 기법</h4>
+<p>두 기법 모두 "첫 조각만 보고 판정하는 필터"를 노린다. 첫 조각에서 판정할 값을 숨기거나(Tiny Fragment), 첫 조각은 깨끗하게 보이고 나중 조각으로 값을 바꿔치기한다(Fragment Overlap).</p>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>기법</th><th>방법</th><th>시험에서 고르는 서술</th><th>대응</th></tr></thead>
+<tbody>
+<tr><td>Tiny Fragment 공격(Tiny Fragment Attack)</td><td>첫 조각을 아주 작게(최소 8바이트) 만들어 TCP 헤더의 뒷부분이 둘째 조각으로 넘어가게 한다. 첫 조각만 검사하는 필터는 판정할 정보가 없어 통과시킨다</td><td>"포트 번호·플래그 같은 헤더 정보가 둘째 조각으로 넘어가게 해 필터를 피한다"</td><td>TCP 헤더를 다 담지 못하는 너무 작은 첫 조각을 버린다</td></tr>
+<tr><td>Fragment Overlap 공격(Overlapping Fragment Attack)</td><td>첫 조각은 허용되는 값으로 검사를 통과시키고, 오프셋을 겹치게 만든 둘째 조각이 재조합 때 그 자리를 덮어써 차단 대상 값으로 바꾼다</td><td>"겹치는 오프셋으로 재조합 때 헤더 값(포트 번호)을 덮어쓴다"</td><td>오프셋이 겹치는 조각, TCP 헤더 안쪽을 가리키는 작은 오프셋(오프셋 필드 값 1, 곧 8바이트 위치)의 조각을 버린다</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="deep"><strong>심화 — 규격 문서의 설명과 수험서의 설명이 다른 까닭</strong>
+<p>첫 조각 8바이트에는 TCP 헤더의 출발지·목적지 포트(4바이트)와 순서 번호(4바이트)가 들어간다. 그래서 단편화 공격을 다룬 규격 문서(RFC 1858)는 Tiny Fragment를 "포트는 첫 조각에 있고 <strong>플래그</strong>가 둘째 조각으로 넘어간다"로 설명한다. 0이 아닌 오프셋은 8바이트 단위이므로 Fragment Overlap의 규격 예도 TCP 헤더 8바이트 뒤에 있는 플래그를 덮어쓰는 것이다. 국내 수험서와 시험 보기는 두 기법을 흔히 "포트 번호"로 설명하며, 시험에서는 그 서술도 각각 Tiny Fragment, Fragment Overlap으로 고른다. 원리는 같다. 필터가 판정에 쓰는 헤더 값이 첫 조각에 온전히 있지 않거나, 있더라도 재조합 때 바뀐다.</p>
+</div>
 
 <div class="deep"><strong>심화 — idle 스캔은 IP ID 증가량으로 포트를 읽는다</strong>
 <p>많은 옛 운영체제는 IP 헤더의 식별자(IP ID)를 보내는 패킷마다 1씩 늘리는 전역 카운터로 만든다. 그런 호스트(좀비)가 다른 트래픽을 거의 내지 않는다면, 그 카운터가 얼마나 늘었는지가 "좀비가 그동안 패킷을 몇 개 보냈는가"를 알려 준다.</p>
@@ -489,7 +505,7 @@ MAC Address: 00:0C:29:3A:5B:7C (VMware)
 Nmap done: 1 IP address (1 host up) scanned in 7.31 seconds</code></pre>
 
 <ul>
-<li>1행: root 권한으로 SYN 스캔(<code>-sS</code>)과 버전 탐지(<code>-sV</code>)를 다섯 포트에 대해 수행한다.</li>
+<li>1행: root 권한으로 SYN 스캔(<code>-sS</code>)과 버전 탐지(<code>-sV</code>)를 다섯 포트에 대해 수행한다. 2.4절 덤프는 이 스캔의 앞부분만 잘라 보인 것이다(22번 열림, 21번 닫힘이 서로 맞는다). 23번 탐침과 그 재전송은 덤프에서 잘린 뒷부분에 있고 응답이 없다.</li>
 <li>4행: 호스트 탐색 단계에서 응답을 받았다(같은 LAN이므로 ARP 응답).</li>
 <li>21·443번 포트 행 <code>closed</code>: SYN에 RST/ACK가 왔다. 호스트에는 도달했지만 그 포트를 듣는 응용이 없다.</li>
 <li>22·80번 포트 행 <code>open</code>: SYN/ACK가 왔고, <code>-sV</code>가 배너와 응답으로 제품과 버전(22번 OpenSSH 8.7, 80번 HTTP[HyperText Transfer Protocol] 웹 서버 2.4.57)까지 알아냈다. 버전 정보는 취약점(Vulnerability) 검색의 열쇠가 되므로 서버 배너를 숨기는 것이 대응이 된다(예: Apache[Apache HTTP Server] <code>ServerTokens Prod</code>).</li>
@@ -499,12 +515,12 @@ Nmap done: 1 IP address (1 host up) scanned in 7.31 seconds</code></pre>
 
 <h3>2.11 스캔 탐지와 대응</h3>
 
-<pre><code>Dec  7 10:02:11 fw01 kernel: [DROP-IN] IN=eth0 SRC=192.168.10.5 DST=192.168.10.20 PROTO=TCP SPT=53412 DPT=23 FLAGS=SYN
-Dec  7 10:02:11 fw01 kernel: [DROP-IN] IN=eth0 SRC=192.168.10.5 DST=192.168.10.20 PROTO=TCP SPT=53412 DPT=3389 FLAGS=SYN
-Dec  7 10:02:11 fw01 kernel: [DROP-IN] IN=eth0 SRC=192.168.10.5 DST=192.168.10.20 PROTO=TCP SPT=53412 DPT=445 FLAGS=SYN
-Dec  7 10:02:12 fw01 kernel: [DROP-IN] IN=eth0 SRC=192.168.10.5 DST=192.168.10.20 PROTO=TCP SPT=53412 DPT=1433 FLAGS=SYN</code></pre>
+<pre><code>Dec  7 10:41:07 fw01 kernel: [DROP-IN] IN=eth0 SRC=192.168.10.5 DST=192.168.10.20 PROTO=TCP SPT=61022 DPT=23 FLAGS=SYN
+Dec  7 10:41:07 fw01 kernel: [DROP-IN] IN=eth0 SRC=192.168.10.5 DST=192.168.10.20 PROTO=TCP SPT=61022 DPT=3389 FLAGS=SYN
+Dec  7 10:41:07 fw01 kernel: [DROP-IN] IN=eth0 SRC=192.168.10.5 DST=192.168.10.20 PROTO=TCP SPT=61022 DPT=445 FLAGS=SYN
+Dec  7 10:41:08 fw01 kernel: [DROP-IN] IN=eth0 SRC=192.168.10.5 DST=192.168.10.20 PROTO=TCP SPT=61022 DPT=1433 FLAGS=SYN</code></pre>
 
-<p>위는 방화벽이 버린 패킷을 기록한 로그를 읽기 쉽게 줄인 것이다(실제 iptables LOG 형식에는 길이·TTL 등 필드가 더 있다). <strong>같은 출발지(SRC)·같은 출발지 포트(SPT)에서 1초 안에 서로 다른 목적지 포트(DPT)로 SYN이 연속</strong>된다. 정상 사용자는 23, 3389, 445, 1433번을 1초 안에 차례로 두드리지 않는다. 이것이 포트 스캔의 전형적인 모양이다.</p>
+<p>위는 2.10절과는 다른 장면으로, 같은 출발지가 40분쯤 뒤 포트 범위를 넓혀 다시 스캔할 때 방화벽이 버린 패킷을 기록한 로그를 읽기 쉽게 줄인 것이다(실제 iptables LOG 형식에는 길이·TTL 등 필드가 더 있다). <strong>같은 출발지(SRC)·같은 출발지 포트(SPT)에서 1초 안에 서로 다른 목적지 포트(DPT)로 SYN이 연속</strong>된다. 정상 사용자는 23, 3389, 445, 1433번을 1초 안에 차례로 두드리지 않는다. 이것이 포트 스캔의 전형적인 모양이다.</p>
 
 <ul>
 <li><strong>탐지</strong>: IDS·IPS(Intrusion Prevention System)의 포트 스캔 탐지 규칙(단위 시간당 접속 시도 포트 수 임계값), 방화벽 로그의 상관 분석, 비정상 플래그 조합(NULL, FIN 단독, FIN+PSH+URG, SYN+FIN) 탐지 규칙. Snort 룰 작성은 SECTION 20에서 다룬다.</li>
@@ -763,7 +779,7 @@ Interface: 192.168.0.10 --- 0xb
 
 <ul>
 <li>피해자 A에서 ARP 캐시를 본 결과이다. 게이트웨이 192.168.0.1과 192.168.0.66의 MAC 주소가 <strong>똑같이 00-11-22-cc-dd-66</strong>이다. 게이트웨이의 MAC이 다른 호스트와 같다는 것은 그 호스트가 게이트웨이로 위장하고 있다는 강한 증거이다(라우터[Router] 이중화 등 정당한 예외는 구성을 확인한다).</li>
-<li>Type이 <code>dynamic</code>인 것은 ARP 응답으로 학습한 항목이라는 뜻이다. 정적으로 넣은 항목은 <code>static</code>이며 ARP 응답으로 바뀌지 않는다.</li>
+<li>Type이 <code>dynamic</code>인 것은 ARP 응답으로 학습한 항목이라는 뜻이다. 정적으로 넣은 항목은 <code>static</code>이며 ARP 응답으로 바뀌지 않는다. 반대로 동적 항목은 만료 시간이 남아 있어도 새 ARP 응답이 오면 덮어쓰인다. 그래서 만료 시간을 늘리는 것은 대응이 되지 못하고, 오염된 항목이 더 오래 남는 부작용만 생긴다.</li>
 </ul>
 
 <pre><code>Dec  7 10:15:02 mon01 arpwatch: changed ethernet address 192.168.0.1 0:11:22:cc:dd:66 (0:11:22:aa:bb:1) eth0
@@ -835,7 +851,7 @@ IP 헤더의 출발지 주소는 보내는 쪽이 마음대로 적는 값이고,
 <tbody>
 <tr><td>Ingress 필터링</td><td>외부에서 들어오는 패킷 중 출발지가 내부 대역, 사설 대역(10/8, 172.16/12, 192.168/16), 루프백(Loopback, 127/8) 등인 것을 경계 라우터에서 버린다. BCP 38(RFC 2827, 제목 "Network Ingress Filtering". BCP는 IETF의 Best Current Practice 문서)은 ISP 라우터가 고객망에서 들어오는(ingress) 패킷의 출발지가 그 고객에게 할당된 대역인지 검사해 위조 패킷을 버리라는 권고이다</td></tr>
 <tr><td>Egress 필터링(Egress Filtering)</td><td>내부에서 나가는 패킷 중 출발지가 내부 대역이 아닌 것을 버린다. 자기 망이 위조 패킷의 출발점이 되는 것을 막는다. BCP 38이 ISP에게 요구하는 ingress 필터를 고객망 쪽에서 보면 같은 일을 하는 Egress 필터링이 된다</td></tr>
-<tr><td>uRPF(Unicast Reverse Path Forwarding, 역경로 검사)</td><td>패킷의 출발지로 가는 경로가 그 패킷이 들어온 인터페이스와 맞는지 라우터가 확인한다. 리눅스의 <code>rp_filter</code>가 같은 생각이다</td></tr>
+<tr><td>uRPF(Unicast Reverse Path Forwarding, 역경로 검사)</td><td>패킷의 출발지로 가는 경로가 그 패킷이 들어온 인터페이스와 맞는지 라우터가 확인한다. 리눅스 호스트·라우터에서는 <code>net.ipv4.conf.all.rp_filter=1</code>(엄격 모드)로 같은 검사를 켠다</td></tr>
 <tr><td>ISN 무작위화</td><td>초기 순서 번호를 예측할 수 없게 만든다(RFC 1948, 이후 RFC 6528)</td></tr>
 <tr><td>IP 기반 신뢰 제거</td><td>rlogin·rsh·rexec를 쓰지 않고 <code>.rhosts</code>, <code>hosts.equiv</code>를 없앤다. SSH와 암호학(Cryptology)적 인증으로 바꾼다</td></tr>
 </tbody>
@@ -891,16 +907,16 @@ DNS는 주로 UDP 한 번의 질의와 응답으로 끝난다. 클라이언트�
 <text x="500" y="134" class="t-c t-s">(늦으면 버려짐)</text>
 <path d="M568 80 L432 120" class="ln-dash"/>
 <rect x="230" y="180" width="260" height="70" rx="6" class="bx-cipher"/>
-<text x="244" y="200" class="t-s">위조 응답의 덧붙인 정보(권한·추가 레코드)</text>
+<text x="244" y="200" class="t-s">캐시에 남은 위조 정보(권한·추가 레코드)</text>
 <text x="244" y="220" class="t-s t-m">bank.example NS ns.evil.example</text>
 <text x="244" y="238" class="t-s t-m">ns.evil.example A 203.0.113.66</text>
 <path d="M360 160 V178" class="ln-thin"/>
 <rect x="560" y="200" width="140" height="50" rx="6" class="bx-plain"/><text x="630" y="222" class="t-c t-b">사용자들</text><text x="630" y="240" class="t-c t-s">www.bank.example?</text>
-<path d="M558 226 H492" class="ln" marker-end="url(#a19-19)"/>
+<path d="M590 198 L432 140" class="ln" marker-end="url(#a19-19)"/>
 <text x="360" y="280" class="t-c t-s">⑤ ID가 맞은 위조 응답이 먼저 도착하면 가짜 NS가 캐시에 남는다</text>
 <text x="360" y="300" class="t-c t-s">→ TTL 동안 그 서버를 쓰는 모든 사용자가 공격자의 서버로 안내된다</text>
 </svg>
-<figcaption><b>그림 19-19</b> DNS 캐시 포이즈닝(단순화). 매번 존재하지 않는 새 이름을 물어 캐시에 막히지 않고 몇 번이고 다시 시도한다. 트랜잭션 ID만 16비트(65,536가지)라면 오래 걸리지 않으므로, 출발지 포트까지 무작위로 만들어 경우의 수를 크게 늘렸다.</figcaption>
+<figcaption><b>그림 19-19</b> DNS 캐시 포이즈닝(단순화). 사용자들은 오염된 캐시 DNS 서버에 질의하고, 서버는 캐시에 남은 가짜 NS 정보를 따라 답한다. 매번 존재하지 않는 새 이름을 물어 캐시에 막히지 않고 몇 번이고 다시 시도한다. 트랜잭션 ID만 16비트(65,536가지)라면 오래 걸리지 않으므로, 출발지 포트까지 무작위로 만들어 경우의 수를 크게 늘렸다.</figcaption>
 </figure>
 
 <table>
@@ -957,10 +973,24 @@ DNS는 주로 UDP 한 번의 질의와 응답으로 끝난다. 클라이언트�
 # sysctl -w net.ipv4.conf.eth0.send_redirects=0</code></pre>
 
 <ul>
-<li>1~3행: 받은 ICMP 리다이렉트로 라우팅 테이블을 고치지 않는다. 호스트에서 가장 직접적인 대책이다. 포워딩을 하지 않는 호스트는 <code>all</code>과 인터페이스 값 중 <strong>하나라도 1이면</strong> 리다이렉트를 받고, 호스트의 기본값은 1이다. 그래서 <code>all</code> 하나만 0으로 바꾸면 꺼지지 않는다. <code>default</code>는 앞으로 생길 인터페이스의 초깃값일 뿐 이미 있는 <code>eth0</code>에는 적용되지 않으므로, 쓰는 인터페이스마다 값도 0으로 둔다.</li>
-<li>4~6행: <code>secure_redirects</code>는 리다이렉트가 안내하는 <strong>새 게이트웨이</strong>가 현재 게이트웨이 목록에 있는 경우에만 받게 제한하는 완화 옵션이다. 보낸 쪽이 아니라 가리키는 쪽을 보므로, 목록에 있는 게이트웨이로 안내하는 위조 리다이렉트는 막지 못한다. 1~3행으로 수신을 이미 껐다면 이 값은 효과가 없고, 거꾸로 수신을 켠 채 이 값만 0으로 두면 제한이 풀린다. 점검 항목은 "안전하다는 리다이렉트도 받지 않는다"는 뜻으로 함께 0을 요구한다.</li>
-<li>7~9행: 라우터가 아닌 호스트는 남에게 리다이렉트를 보낼 일도 없으므로 송신도 끈다(포워딩을 하지 않는 호스트는 원래 리다이렉트를 보내지 않으므로, 라우터 역할을 겸하는 장비에서 의미가 크다).</li>
-<li><code>secure_redirects</code>와 <code>send_redirects</code>도 <code>accept_redirects</code>처럼 <code>all</code>과 인터페이스 값 중 하나라도 1이면 켜진다. 기본값이 1이므로 <code>all</code>·<code>default</code>만 0으로 두면 이미 있는 <code>eth0</code>에서는 꺼지지 않는다. 그래서 세 옵션 모두 인터페이스 값까지 0으로 둔다.</li>
+<li><strong>규칙 하나</strong>: 세 옵션 모두 <code>all</code>·<code>default</code>·인터페이스(<code>eth0</code>) 값을 <strong>전부 0</strong>으로 둔다. 이유는 아래 표 하나로 정리된다.</li>
+<li>1~3행 <code>accept_redirects</code>: 받은 ICMP 리다이렉트로 라우팅 테이블을 고치지 않는다. 호스트에서 가장 직접적인 대책이다.</li>
+<li>4~6행 <code>secure_redirects</code>: 리다이렉트가 안내하는 <strong>새 게이트웨이</strong>가 현재 게이트웨이 목록에 있을 때만 받게 제한하는 완화 옵션이다. 목록에 있는 게이트웨이로 안내하는 위조는 막지 못하므로, 점검 항목은 "안전하다는 리다이렉트도 받지 않는다"는 뜻으로 함께 0을 요구한다. 단, 수신(<code>accept_redirects</code>)을 켠 채 이 값만 0으로 두면 오히려 제한이 풀리므로 1~3행이 먼저이다.</li>
+<li>7~9행 <code>send_redirects</code>: 라우터가 아닌 호스트는 남에게 리다이렉트를 보낼 일도 없으므로 송신도 끈다(라우터 역할을 겸하는 장비에서 의미가 크다).</li>
+</ul>
+
+<table>
+<thead><tr><th><code>all</code></th><th>인터페이스(<code>eth0</code>)</th><th>결과(세 옵션 공통, 포워딩하지 않는 호스트)</th></tr></thead>
+<tbody>
+<tr><td class="c">1</td><td class="c">1</td><td>켜짐 (기본값)</td></tr>
+<tr><td class="c">1</td><td class="c">0</td><td>켜짐</td></tr>
+<tr><td class="c">0</td><td class="c">1</td><td><strong>켜짐</strong> — 둘 중 하나라도 1이면 켜진다. <code>all</code>만 0으로 바꾸면 꺼지지 않는다</td></tr>
+<tr><td class="c">0</td><td class="c">0</td><td>꺼짐</td></tr>
+<tr><td colspan="3"><code>default</code>는 앞으로 새로 생길 인터페이스가 물려받을 초깃값일 뿐, 이미 있는 <code>eth0</code>에는 적용되지 않는다</td></tr>
+</tbody>
+</table>
+
+<ul>
 <li>Windows는 레지스트리(Registry) <code>EnableICMPRedirect</code>를 0으로 둔다. 경계 방화벽에서 외부발 ICMP type 5를 차단한다.</li>
 </ul>
 
@@ -982,6 +1012,7 @@ DNS는 주로 UDP 한 번의 질의와 응답으로 끝난다. 클라이언트�
 <li>Ingress 필터링은 "들어오는 패킷의 출발지가 내부 주소"인 것을, Egress 필터링은 "나가는 패킷의 출발지가 내부 주소가 아닌" 것을 버린다.</li>
 <li>BCP 38(RFC 2827)은 제목대로 <strong>ingress 필터링</strong>으로 묻는다. ISP가 고객망에서 "들어오는" 패킷을 검사하기 때문이다. 같은 필터를 고객망 쪽에서 보면 egress이므로 "BCP 38 = egress 필터링"이라고 쓴 자료도 있다.</li>
 <li>정적 ARP 항목은 ARP 스푸핑을 막는 수단이지만 재부팅 후 유지 여부와 관리 부담 때문에 대규모 망에는 DAI를 쓴다.</li>
+<li>"ARP 캐시 만료 시간을 늘린다"는 대응이 아니다. 동적 항목은 만료 전이라도 위조 응답으로 덮어쓰이고, 공격자는 위조 응답을 주기적으로 다시 보낸다.</li>
 </ul>
 </div>
 
@@ -997,11 +1028,11 @@ DNS는 주로 UDP 한 번의 질의와 응답으로 끝난다. 클라이언트�
 <h3>5.1 순서 번호로 따라가는 TCP 세션 하이재킹</h3>
 
 <figure class="fig">
-<svg viewBox="0 0 720 384" role="img" aria-labelledby="f21t" xmlns="http://www.w3.org/2000/svg"><title id="f21t">순서 번호를 맞춘 패킷 삽입으로 TCP 세션을 가로채는 과정</title><defs><marker id="a19-21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a19-21b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<svg viewBox="0 0 720 384" role="img" aria-labelledby="f21t" xmlns="http://www.w3.org/2000/svg"><title id="f21t">순서 번호를 맞춘 패킷 삽입으로 TCP 세션을 가로채는 과정</title><defs><marker id="a19-21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a19-21b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="a19-21d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
 <rect x="20" y="10" width="120" height="34" rx="6" class="bx-plain"/><text x="80" y="32" class="t-c t-b">클라이언트 C</text>
 <rect x="300" y="10" width="120" height="34" rx="6" class="bx-cipher"/><text x="360" y="32" class="t-c t-b">공격자 A</text>
 <rect x="580" y="10" width="120" height="34" rx="6" class="bx-plain"/><text x="640" y="32" class="t-c t-b">서버 S</text>
-<path d="M80 44 V370 M360 44 V370 M640 44 V370" class="ln-thin"/>
+<path d="M80 44 V370 M360 44 V194 M640 44 V370" class="ln-thin"/>
 <text x="220" y="68" class="t-c t-s t-m">seq=1000 ack=5000 len=10</text>
 <path d="M80 76 H638" class="ln" marker-end="url(#a19-21)"/>
 <text x="500" y="98" class="t-c t-s t-m">seq=5000 ack=1010 len=20</text>
@@ -1014,7 +1045,7 @@ DNS는 주로 UDP 한 번의 질의와 응답으로 끝난다. 클라이언트�
 <path d="M640 264 H82" class="ln" marker-end="url(#a19-21)"/>
 <rect x="10" y="274" width="140" height="40" rx="6" class="bx-key"/><text x="80" y="290" class="t-c t-s">C: 1025? 보낸 적 없음</text><text x="80" y="307" class="t-c t-s">내 next seq는 1010</text>
 <text x="360" y="332" class="t-c t-s t-m">ACK seq=1010 ack=5020 → S는 이미 받은 범위라 무시하고 ACK</text>
-<path d="M80 340 H638" class="ln-dash"/>
+<path d="M80 340 H638" class="ln-dash" marker-end="url(#a19-21d)"/>
 <text x="360" y="364" class="t-c t-sb">C와 S의 번호가 어긋난 상태(비동기화) → ACK가 끝없이 오가는 ACK 스톰</text>
 </svg>
 <figcaption><b>그림 19-21</b> TCP 세션 하이재킹의 번호 계산. 다음 순서 번호 = 받은 seq + 데이터 길이. 공격자가 C 대신 15바이트를 넣는 순간 서버의 기대값이 1025로 넘어가고, 진짜 C가 보내는 1010번대 패킷은 더 이상 받아들여지지 않는다.</figcaption>
@@ -1040,13 +1071,14 @@ DNS는 주로 UDP 한 번의 질의와 응답으로 끝난다. 클라이언트�
 <thead><tr><th>구분</th><th>내용</th></tr></thead>
 <tbody>
 <tr><td>전제 조건</td><td>순서 번호를 알아야 하므로 보통 같은 LAN에서 스니핑(필요하면 ARP 스푸핑)과 함께 한다. 원격에서 보지 못한 채 번호를 맞히는 것은 무작위 ISN에서는 매우 어렵다</td></tr>
-<tr><td>비동기화(Desynchronization) 방법</td><td>① 데이터 삽입(위 그림), ② 서버의 SYN/ACK를 본 직후 서버에 RST를 보내 그 반쯤 열린 연결을 지우고, 같은 소켓 쌍(주소·포트)으로 다른 ISN의 SYN을 다시 보내 서버와 클라이언트가 서로 다른 순서 번호를 갖게 만드는 방법(초기 비동기화, early desynchronization) 등. 어느 쪽이든 목적은 두 끝의 번호를 <strong>어긋나게</strong> 만들어 공격자만 양쪽의 올바른 번호를 아는 상태를 만드는 것이다</td></tr>
+<tr><td>비동기화(Desynchronization) 방법</td><td>① 데이터 삽입(위 그림), ② 서버의 SYN/ACK를 본 직후 서버에 RST를 보내 그 반쯤 열린 연결을 지우고, 같은 소켓 쌍(주소·포트)으로 다른 ISN의 SYN을 다시 보내 서버와 클라이언트가 서로 다른 순서 번호를 갖게 만드는 초기 비동기화(Early Desynchronization) 등. 어느 쪽이든 목적은 두 끝의 번호를 <strong>어긋나게</strong> 만들어 공격자만 양쪽의 올바른 번호를 아는 상태를 만드는 것이다</td></tr>
 <tr><td>탐지 단서</td><td>ACK 스톰(ACK 패킷 급증), 패킷 유실과 재전송 증가, 사용자 쪽 세션이 갑자기 멈추거나 끊김, 같은 세션의 TTL·MAC이 도중에 바뀜, 예상치 못한 RST</td></tr>
 <tr><td>대응</td><td>텔넷·rlogin 대신 SSH 등 <strong>암호화와 무결성 검증</strong>이 있는 프로토콜 사용(위조 패킷은 메시지 인증 코드[MAC, Message Authentication Code] 검증에서 걸러진다), IPsec, 무작위 ISN, ARP 스푸핑 방지, 중요한 작업 전 재인증</td></tr>
 </tbody>
 </table>
 
 <div class="deep"><strong>심화 — TCP의 창 안 수용 검사와 blind 공격 완화</strong>
+<p>먼저 기호 셋. TCP 표준은 연결마다 다음 값을 기억한다고 적는다. <code>RCV.NXT</code> = 다음에 받기를 기대하는 순서 번호, <code>RCV.WND</code> = 수신 창, 곧 수신 윈도우(Receive Window)의 크기(지금 더 받을 수 있는 바이트 수), <code>SND.NXT</code> = 다음에 보낼 순서 번호(지금까지 보낸 데이터의 끝).</p>
 <p>TCP 수신자는 세그먼트의 순서 번호가 <strong>정확히</strong> 기대값(RCV.NXT)과 같을 때만 받는 것이 아니다. 순서 번호가 수신 창 [RCV.NXT, RCV.NXT + RCV.WND) 안에 들면(데이터가 있으면 그 일부라도 창에 걸치면) 받아들인다. 창 밖의 세그먼트는 버리되, 버렸다는 사실과 자기가 기대하는 번호를 알리는 ACK를 돌려준다. 그림 19-22의 ACK 스톰은 바로 이 규칙에서 생긴다. 다만 두 방향의 사정은 다르다. S에게는 C의 순서 번호 1010이 이미 받은 범위(RCV.NXT 1025보다 앞)라 창 밖이다. C에게는 S의 순서 번호 5050은 창 안이지만, 확인 응답 번호 1025가 C가 아직 보내지 않은 데이터(C의 SND.NXT 1010 너머)를 확인한다고 주장하므로 받아들일 수 없다. TCP는 두 경우 모두 그 세그먼트를 버리고 자기가 아는 올바른 번호의 ACK를 돌려주도록 정해 두었으므로, 받은 쪽이 다시 "올바른 번호"를 알리는 ACK로 답하는 일이 되풀이된다.</p>
 <p>창 범위만 맞으면 되므로, 패킷을 볼 수 없는 원격 공격자(blind 공격자)도 32비트 순서 번호 공간을 창 크기 간격으로 훑어 RST나 데이터를 끼워 넣을 수 있다. 창이 2<sup>16</sup>바이트라면 2<sup>32</sup> ÷ 2<sup>16</sup> = 65,536번 정도이다. 이를 줄이려고 현대 TCP 구현은 RST의 순서 번호가 RCV.NXT와 <strong>정확히 같을 때만</strong> 연결을 끊는다. 창 안이지만 정확히 같지 않은 RST나 연결 중에 들어온 SYN에는 연결을 끊지 않고 "challenge ACK"를 보내, 진짜 상대라면 정확한 번호의 RST로 다시 답하게 한다. 데이터 삽입에 대해서는 받아들일 ACK 번호의 범위를 좁혔다. 다만 같은 LAN에서 번호를 그대로 엿보는 하이재킹은 정확한 번호를 알기 때문에 이 완화로 막히지 않는다. 그래서 대책의 중심은 여전히 암호화와 무결성 검증이다.</p>
 </div>
@@ -1089,7 +1121,7 @@ DNS는 주로 UDP 한 번의 질의와 응답으로 끝난다. 클라이언트�
 <text x="448" y="284" class="t-c t-s">L4 · TCP 스택</text>
 <text x="625" y="284" class="t-c t-s">L7 · 응용</text>
 </svg>
-<figcaption><b>그림 19-23</b> DoS 공격 분류. 교재와 기관에 따라 "대역폭 공격 · 자원 소진 공격 · 웹/DB 부하 공격"의 세 가지로 나누기도 한다. 이 경우 취약점형은 자원 소진에 포함한다.</figcaption>
+<figcaption><b>그림 19-23</b> DoS 공격 분류. 위 "세대별 흐름"(버그 → 양 → 증폭 → 응용 계층)은 시간 순서이고 이 그림은 노리는 자원에 따른 유형이지만, 대체로 왼쪽에서 오른쪽 순서와 대응한다(버그 = 취약점형, 양·증폭 = 대역폭 소진·자원 고갈, 응용 = 응용 계층). 교재와 기관에 따라 "대역폭 공격 · 자원 소진 공격 · 웹/DB 부하 공격"의 세 가지로 나누기도 한다. 이 경우 취약점형은 자원 소진에 포함한다.</figcaption>
 </figure>
 
 <h3>6.1 Ping of Death</h3>
@@ -1122,7 +1154,7 @@ IP 헤더의 전체 길이(Total Length) 필드는 16비트이므로 IP 패킷�
 <h3>6.2 Teardrop</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-Ping of Death가 "너무 큰" 조각이라면 Teardrop은 "서로 겹치는" 조각이다. 정상 단편은 앞 조각이 끝난 자리에서 다음 조각이 시작한다. 재조합 코드는 "다음 조각의 끝 − 지금까지 채운 끝"을 복사할 길이로 계산했는데, 다음 조각이 앞 조각 안쪽에 완전히 들어가 있으면 이 값이 음수가 된다. 음수를 부호 없는 큰 수로 해석해 메모리를 엄청나게 복사하다가 커널이 멈춘다. 같은 재조합 처리의 허점을 노리는 변형으로 Bonk와 Boink가 있다. 국내 수험서는 둘을 흔히 이렇게 구별한다. 수험서와 보기는 이를 "순서 번호(Sequence Number)를 조작한다"고 표현한다. Bonk는 처음 패킷 뒤의 패킷에 모두 같은 순서 번호(흔히 1)를 넣어 보내는 것이고, Boink는 처음 몇 패킷은 정상 순서로 보내다가 중간부터 같은 순서 번호를 반복하는 것이다. 다만 실제 공격 도구가 조작하는 값은 TCP 순서 번호가 아니라 IP 조각의 단편 오프셋이다. 그래서 이 책은 "순서 번호"를 "조각의 위치(오프셋) 값"으로 읽는다. 셋 다 재조합에 쓰이는 위치 정보를 조작한다는 점이 같다.
+Ping of Death가 "너무 큰" 조각이라면 Teardrop은 "서로 겹치는" 조각이다. 정상 단편은 앞 조각이 끝난 자리에서 다음 조각이 시작한다. 재조합 코드는 "다음 조각의 끝 − 지금까지 채운 끝"을 복사할 길이로 계산했는데, 다음 조각이 앞 조각 안쪽에 완전히 들어가 있으면 이 값이 음수가 된다. 음수를 부호 없는 큰 수로 해석해 메모리를 엄청나게 복사하다가 커널이 멈춘다. 패치로 이 계산을 검사하게 되자 같은 재조합 허점을 조금씩 바꾼 변형(Bonk, Boink)이 뒤따랐다(그림 아래).
 </div>
 
 <figure class="fig">
@@ -1145,6 +1177,16 @@ Ping of Death가 "너무 큰" 조각이라면 Teardrop은 "서로 겹치는" 조
 </svg>
 <figcaption><b>그림 19-25</b> Teardrop(단순화). 두 번째 조각이 첫 조각 안에 통째로 들어가도록 오프셋을 조작한다. 실제 공격 패킷의 길이 값은 이와 다를 수 있으며, 원리만 보인 것이다.</figcaption>
 </figure>
+
+<p><strong>Bonk와 Boink</strong>: 수험서와 보기는 두 변형을 "순서 번호(Sequence Number)를 조작한다"고 표현하며 이렇게 구별한다.</p>
+<ul>
+<li><strong>Bonk</strong>: 처음 패킷 뒤의 패킷에 모두 같은 순서 번호(흔히 1)를 넣어 보낸다.</li>
+<li><strong>Boink</strong>: 처음 몇 패킷은 정상 순서로 보내다가 중간부터 같은 순서 번호를 반복한다.</li>
+</ul>
+
+<div class="trap"><strong>시험 함정 — 여기서 "순서 번호"는 TCP 순서 번호가 아니다</strong>
+<p>실제 공격 도구가 조작하는 값은 TCP 순서 번호가 아니라 IP 조각의 단편 오프셋이다. 그래서 이 책은 보기의 "순서 번호"를 "조각의 위치(오프셋) 값"으로 읽는다. Teardrop·Bonk·Boink 셋 다 재조합에 쓰이는 위치 정보를 조작한다는 점이 같고, 보기에서는 셋을 모두 "단편 재조합 취약점을 노린 DoS"로 묶는다.</p>
+</div>
 
 <h3>6.3 Land</h3>
 
@@ -1327,7 +1369,7 @@ TCP: request_sock_TCP: Possible SYN flooding on port 80. Sending cookies.  Check
 <text x="360" y="230" class="t-c t-s">GET Flood: 같은 URL을 대량 요청 → 캐시가 흡수하면 효과 감소</text>
 <text x="360" y="252" class="t-c t-s">CC 공격: Cache-Control: no-store, must-revalidate 등으로 캐시를 거쳐 가지 않게 해 원 서버를 소진</text>
 </svg>
-<figcaption><b>그림 19-29</b> HTTP GET Flood와 CC 공격. 둘 다 TCP 연결은 정상이므로 출발지 위조가 없고, 네트워크 계층 장비로는 걸러 내기 어렵다.</figcaption>
+<figcaption><b>그림 19-29</b> HTTP GET Flood와 CC 공격. 원 서버의 WAS(Web Application Server, 웹 애플리케이션 서버)는 검색처럼 요청마다 프로그램을 실행해 응답을 만드는 서버로, DB까지 부르므로 캐시에서 바로 답할 때보다 요청 하나의 비용이 훨씬 크다. 둘 다 TCP 연결은 정상이므로 출발지 위조가 없고, 네트워크 계층 장비로는 걸러 내기 어렵다.</figcaption>
 </figure>
 
 <pre><code>203.0.113.21 - - [07/Dec/2026:11:00:01 +0900] "GET /search.php?q=a HTTP/1.1" 200 18342 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
@@ -1407,6 +1449,7 @@ RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRW</code></pre>
 
 <ul>
 <li>Apache <code>server-status</code>의 스코어보드이다. 작업자 슬롯 거의 전부가 <code>R</code>(Reading Request, 요청을 읽는 중)이다. 평소에는 <code>_</code>(대기)와 <code>W</code>(응답 중)가 많고 <code>R</code>은 잠깐씩만 보인다. 요청을 읽는 단계에서 멈춘 연결이 슬롯을 독점한 것이므로 Slowloris나 RUDY를 의심한다.</li>
+<li>반대로 <code>W</code>(Sending Reply)가 슬롯을 채우면 응답을 보내는 단계에서 멈춘 것이다. 요청은 다 받았지만 클라이언트가 수신 창을 0이나 아주 작게 알려 응답을 내보내지 못하는 Slow Read, 또는 처리 비용이 큰 페이지에 요청이 몰린 경우(HTTP GET Flood 등)를 의심한다.</li>
 </ul>
 
 <pre><code># Apache: mod_reqtimeout
@@ -1421,7 +1464,7 @@ limit_conn perip 20;</code></pre>
 <ul>
 <li>Apache 2행: 요청 헤더를 받는 제한 시간은 20초이고, 데이터가 500바이트 들어올 때마다 1초씩 늘려 주되 40초를 넘기지 않는다. 본문은 20초에서 시작해 500바이트마다 1초씩 늘린다. 제한을 넘긴 연결은 끊는다(408 응답).</li>
 <li>nginx 5~6행: 헤더·본문을 받는 시간 제한. 7~8행: 출발지 IP별 동시 연결 수를 20개로 제한한다.</li>
-<li>구조적 대책: 연결마다 작업자를 묶지 않는 이벤트 기반 서버(nginx, Apache event MPM)나 앞단 리버스 프록시·로드밸런서가 완전한 요청만 백엔드로 넘기게 한다. Slow Read에는 비정상적으로 작은 수신 창을 알리는 연결을 끊는 정책을 둔다.</li>
+<li>구조적 대책: 연결마다 작업자를 묶지 않는 이벤트 기반 서버(nginx, Apache의 event MPM[Multi-Processing Module, 연결을 작업자에게 나눠 주는 방식을 정하는 모듈])나 앞단 리버스 프록시·로드밸런서가 완전한 요청만 백엔드로 넘기게 한다. Slow Read에는 비정상적으로 작은 수신 창을 알리는 연결을 끊는 정책을 둔다.</li>
 </ul>
 
 <div class="trap"><strong>시험 함정</strong>
@@ -1440,7 +1483,7 @@ limit_conn perip 20;</code></pre>
 <h2 id="s7">7. 반사·증폭 공격</h2>
 
 <p>반사 공격(Reflection Attack)은 출발지를 피해자로 위조한 요청을 제3의 서버인 반사 서버(Reflector)에 보내 그 응답이 피해자에게 가게 하는 공격이다. 응답이 요청보다 훨씬 커서 공격자가 보낸 양보다 많은 트래픽이 피해자에게 도착하면 이를 증폭 공격(Amplification Attack)이라 한다. 반사는 공격자를 숨기고, 증폭은 공격량을 키운다. 출발지를 피해자로 위조한 요청을 여러 반사 서버에 보내 그 응답으로 피해자를 공격하는 형태를 DRDoS(Distributed Reflection Denial of Service, 분산 반사 서비스 거부 공격)라 한다. 성립 조건은 출발지 주소 위조와 다수의 반사 서버 두 가지이고, 봇넷은 필수가 아니다. 공격자가 봇넷을 함께 쓰기도 하지만, 위조 패킷을 보낼 수 있는 호스트 몇 대만으로도 가능하다. 일반 DDoS와 달리 공격자 쪽 호스트가 피해자에게 직접 보내지 않으므로 피해자가 보는 출발지는 정상 서버들이고, 그만큼 역추적이 더 어렵다.</p>
-<p>반사는 UDP만의 일이 아니다. 출발지를 피해자로 위조한 TCP SYN을 여러 서버에 보내면 그 서버들의 SYN/ACK(와 응답이 없어 반복되는 재전송)가 피해자에게 몰린다. 응답이 요청보다 크지 않아 증폭은 작지만(재전송 횟수만큼 수 배), 반사 서버가 정상 서버라 출발지 차단이 어렵다는 성질은 같다. DRDoS의 초기 예로 이 형태를 드는 교재도 있다.</p>
+<p>반사는 UDP만의 일이 아니다. 출발지를 피해자로 위조한 TCP SYN을 여러 서버에 보내면 그 서버들의 SYN/ACK(와 응답이 없어 반복되는 재전송)가 피해자에게 몰린다. 응답이 요청보다 크지 않아 증폭은 작지만(재전송 횟수만큼 수 배), 반사 서버가 정상 서버라 출발지 차단이 어렵다는 성질은 같다. DRDoS의 초기 예로 이 형태를 드는 교재도 있다. 그래서 시험에서 "대표적인 증폭 공격은 UDP 기반"이라고 하는 것과 모순되지 않는다. TCP 반사는 반사는 되지만 증폭이 작을 뿐이다(7절 끝 시험 함정).</p>
 
 <div class="motive"><strong>왜 등장했나</strong>
 Smurf가 보여 준 구조, 곧 "출발지를 피해자로 위조해 제3자에게 요청하면 제3자의 응답이 피해자에게 간다"를 인터넷 규모로 넓힌 것이 반사(reflection) 공격이다. 여기에 <strong>요청보다 응답이 훨씬 큰</strong> UDP 서비스를 고르면 증폭(amplification)이 더해진다. UDP는 핸드셰이크가 없어 출발지를 확인하지 않고 바로 응답하기 때문이다. 공격자는 자기 회선 용량의 수십~수만 배 트래픽을 만들 수 있고, 피해자에게 도착하는 패킷의 출발지는 정상 DNS·NTP 서버이므로 진짜 공격자를 추적하기도 어렵다. directed broadcast가 막히자 증폭기는 인터넷에 열려 있는 DNS 리졸버, NTP 서버, Memcached 서버로 바뀌었다. 남은 숙제는 두 가지다. 출발지 위조 자체를 막는 것(BCP 38)과 증폭기가 되는 서버를 닫는 것이다.
@@ -1498,7 +1541,7 @@ Smurf가 보여 준 구조, 곧 "출발지를 피해자로 위조해 제3자에�
 <table>
 <thead><tr><th>벡터</th><th>악용 기능</th><th>왜 응답이 큰가</th><th>대응</th></tr></thead>
 <tbody>
-<tr><td>DNS (UDP 53)</td><td>개방 리졸버(open resolver)에 ANY 질의, 또는 큰 TXT·DNSSEC 레코드 질의. EDNS0로 큰 UDP 응답 허용</td><td>짧은 질의에 레코드 여러 개와 서명이 담긴 응답</td><td>외부에 재귀 질의 허용 금지(<code>allow-recursion</code>), 응답 속도 제한(RRL[Response Rate Limiting]), ANY 응답 최소화</td></tr>
+<tr><td>DNS (UDP 53)</td><td>개방 리졸버(open resolver)에 ANY 질의, 또는 큰 TXT·DNSSEC 레코드 질의. EDNS0(Extension Mechanisms for DNS, DNS 확장 규약. 원래 512바이트로 묶여 있던 DNS UDP 응답을 더 크게 허용한다)로 큰 UDP 응답을 받아 낸다</td><td>짧은 질의에 레코드 여러 개와 서명이 담긴 응답</td><td>외부에 재귀 질의 허용 금지(<code>allow-recursion</code>), 응답 속도 제한(RRL[Response Rate Limiting]), ANY 응답 최소화</td></tr>
 <tr><td>NTP (UDP 123)</td><td><code>monlist</code> 명령(최근 접속한 최대 600개 주소 목록 반환)</td><td>요청 하나에 여러 패킷의 목록 응답</td><td>ntpd 업그레이드(monlist 제거, 4.2.7p26 이후), <code>disable monitor</code>, <code>restrict default noquery</code></td></tr>
 <tr><td>Memcached (UDP 11211)</td><td>인터넷에 노출된 캐시 서버에 큰 값을 저장해 두고 get 요청</td><td>수십 바이트 요청에 수백 KB~MB 응답. 응답은 IP 단편이 아니라 약 1,400바이트짜리 UDP 데이터그램 여러 개로 나뉘어 오고, 모두 출발지 포트 11211이다</td><td>UDP 비활성화(<code>-U 0</code>, 1.5.6부터 기본 비활성), 내부 주소에만 바인딩, 방화벽 차단</td></tr>
 <tr><td>SSDP(Simple Service Discovery Protocol) (UDP 1900)</td><td>UPnP(Universal Plug and Play) 장치의 검색(M-SEARCH) 응답</td><td>장치 정보 응답</td><td>외부에서 UPnP 차단</td></tr>
@@ -1682,7 +1725,7 @@ SYN Flood가 성공하는 이유는 서버가 <strong>상대가 진짜인지 확
 <text x="360" y="270" class="t-c t-s">뒤로 갈수록 정밀하지만</text>
 <text x="360" y="288" class="t-c t-s">앞단 회선이 먼저 차면 소용없다</text>
 </svg>
-<figcaption><b>그림 19-36</b> DDoS 다층 대응. 대역폭을 채우는 공격은 피해자 망에 들어오기 전(①·②)에 걸러야 하고, 정상처럼 보이는 응용 계층 공격은 서버 가까이(③·④)에서 정밀하게 걸러야 한다.</figcaption>
+<figcaption><b>그림 19-36</b> DDoS 다층 대응. 대역폭을 채우는 공격은 피해자 망에 들어오기 전(①·②)에 걸러야 하고, 정상처럼 보이는 응용 계층 공격은 서버 가까이(③·④)에서 정밀하게 걸러야 한다. 그림의 실무 용어: BGP(Border Gateway Protocol)·DNS로 우회 = 피해 대역의 경로 광고(BGP)나 DNS 응답을 바꿔 트래픽이 스크러빙 센터를 먼저 거치게 하는 것, ACL = 접근통제 목록(Access Control List), 곧 주소·포트로 허용·차단을 정한 규칙, GeoIP 차단 = IP 대역을 국가로 대응시킨 데이터베이스로 특정 국가발 트래픽을 막는 것.</figcaption>
 </figure>
 
 <table>

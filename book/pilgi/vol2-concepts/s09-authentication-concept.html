@@ -33,7 +33,7 @@
 <!-- ====================================================== 1 -->
 <h2 id="s1">1. 사용자 인증과 인증 요소</h2>
 
-<p>사용자가 로그인 창에 아이디를 적는 것은 <strong>식별(identification)</strong>, 패스워드를 적어 그 아이디의 주인임을 보이는 것이 <strong>인증(authentication)</strong>이다. 식별은 "나는 hong이다"라는 주장이고, 인증은 그 주장의 증거를 제시하고 검증받는 과정이다. 식별자(아이디)는 공개되어도 되지만 인증 정보(패스워드, 개인키[Private Key], 생체 템플릿)는 보호되어야 한다. 식별·인증·인가·책임추적의 관계는 SECTION 08에서 다뤘으므로, 이 장은 "무엇을 증거로 삼는가"와 "그 증거를 네트워크에서 어떻게 안전하게 주고받는가"에 집중한다.</p>
+<p>사용자가 로그인 창에 아이디를 적는 것은 <strong>식별(identification)</strong>, 패스워드를 적어 그 아이디의 주인임을 보이는 것이 <strong>인증(authentication)</strong>이다. 식별은 "나는 hong이다"라는 주장이고, 인증은 그 주장의 증거를 제시하고 검증받는 과정이다. 식별자(아이디)는 공개되어도 되지만 인증 정보(패스워드, 개인키[Private Key], 생체 템플릿[생체에서 뽑아 저장해 둔 특징값, 5절])는 보호되어야 한다. 식별·인증·인가·책임추적의 관계는 SECTION 08에서 다뤘으므로, 이 장은 "무엇을 증거로 삼는가"와 "그 증거를 네트워크에서 어떻게 안전하게 주고받는가"에 집중한다.</p>
 
 <h3>인증 요소의 네 가지 유형</h3>
 <figure class="fig">
@@ -352,7 +352,7 @@ SHA-256 같은 범용 해시는 대용량 데이터를 빨리 처리하도록 �
 <table>
 <thead><tr><th>함수</th><th>방식</th><th>특징</th></tr></thead>
 <tbody>
-<tr><th>PBKDF2</th><td>HMAC(Keyed-Hash Message Authentication Code)을 지정한 횟수만큼 반복(솔트·반복 횟수·출력 길이를 인자로 받음)</td><td>PKCS(Public-Key Cryptography Standards)#5 v2.0 표준(RFC 2898, 개정 RFC 8018). 구현이 널리 퍼져 있다. 메모리를 적게 써서 GPU 병렬 공격에는 상대적으로 약하다.</td></tr>
+<tr><th>PBKDF2</th><td>HMAC(Keyed-Hash Message Authentication Code, 해시에 키를 섞어 계산하는 메시지 인증 코드. SECTION 05)을 지정한 횟수만큼 반복(솔트·반복 횟수·출력 길이를 인자로 받음)</td><td>PKCS(Public-Key Cryptography Standards)#5 v2.0 표준(RFC 2898, 개정 RFC 8018). 구현이 널리 퍼져 있다. 메모리를 적게 써서 GPU 병렬 공격에는 상대적으로 약하다.</td></tr>
 <tr><th>bcrypt</th><td>Blowfish의 키 설정 과정을 반복. 비용 인자(Cost Factor, cost) c면 2<sup>c</sup>번 반복</td><td>저장 형식에 <code>$2b$</code> 같은 식별자와 비용 인자, 솔트가 함께 들어간다.</td></tr>
 <tr><th>scrypt</th><td>큰 메모리를 반복해 읽고 쓰게 만든다</td><td>메모리 사용량 때문에 GPU·전용 하드웨어(ASIC)로 병렬화하기 어렵다.</td></tr>
 <tr><th>Argon2</th><td>시간(반복)·메모리·병렬도를 따로 조절</td><td>2015년 패스워드 해싱 경진대회(PHC, Password Hashing Competition) 우승. 변형 Argon2d·Argon2i·Argon2id 가운데 Argon2id가 일반 권장.</td></tr>
@@ -448,6 +448,8 @@ daemon:*:19700:0:99999:7:::</code></pre>
 # chage -l hong                    ← hong의 패스워드 기간 정보 보기
 # passwd -l kim                    ← kim 잠금(해시 앞에 !)</code></pre>
 <p>계정을 새로 만들 때 쓰이는 기본값은 <code>/etc/login.defs</code>의 <code>PASS_MAX_DAYS</code>, <code>PASS_MIN_DAYS</code>, <code>PASS_WARN_AGE</code>에 둔다. 이 값은 <strong>새로 만드는 계정</strong>에 적용되고, 이미 있는 계정은 <code>chage</code>로 바꾼다. 계정과 권한 파일 전반은 SECTION 15에서 다시 다룬다.</p>
+<p>관리자가 계정을 만들며 정해 준 <strong>초기 패스워드</strong>나 분실 때 발급한 <strong>임시 패스워드</strong>는 관리자도 아는 값이다. 그대로 쓰게 두면 그 계정의 행위가 사용자 본인의 것인지 가릴 수 없으므로(책임추적성[Accountability] 훼손), 첫 로그인 때 반드시 새 패스워드로 바꾸게 한다. 리눅스에서는 마지막 변경일을 0으로 만들어 패스워드를 이미 만료된 상태로 둔다.</p>
+<pre><code># chage -d 0 hong      ← 마지막 변경일을 0(1970-01-01)으로: 다음 로그인 때 새 패스워드를 정해야 들어갈 수 있다</code></pre>
 
 <h3>패스워드에 대한 공격</h3>
 <p>공격은 먼저 <strong>온라인</strong>(로그인 창에 직접 대입)과 <strong>오프라인</strong>(탈취한 해시 파일을 자기 장비에서 계산)으로 나뉜다. 대책이 완전히 다르기 때문에 이 구분이 가장 중요하다. 사회공학(Social Engineering)이나 키로거(Keylogger)처럼 패스워드를 직접 훔쳐 오는 공격은 SECTION 11에서 다룬다.</p>
@@ -611,13 +613,13 @@ daemon:*:19700:0:99999:7:::</code></pre>
 <tr><th>무차별 대입<br>(brute force)</th><td>가능한 모든 문자 조합을 차례로 대입</td><td class="c">둘 다</td><td>길이를 늘린다, 잠금·지연(온라인), 스트레칭(오프라인)</td></tr>
 <tr><th>사전 공격<br>(dictionary)</th><td>자주 쓰는 단어·패스워드 목록과 그 변형을 대입</td><td class="c">둘 다</td><td>흔한 패스워드·유출 목록에 있는 패스워드 사용 금지</td></tr>
 <tr><th>레인보 테이블</th><td>해시 체인(Hash Chain)을 미리 계산해 시작점·끝점만 저장하고 해시에서 원문을 역추적(시간-메모리 절충)</td><td class="c">오프라인</td><td><strong>솔트</strong>, 키 스트레칭</td></tr>
-<tr><th>패스워드 스프레이</th><td>흔한 패스워드 하나를 많은 계정에 한 번씩</td><td class="c">온라인</td><td>MFA, 출발지 단위 실패 감시(계정 잠금만으로는 회피됨)</td></tr>
+<tr><th>패스워드 스프레이<br>(Password Spraying)</th><td>흔한 패스워드 하나를 많은 계정에 한 번씩</td><td class="c">온라인</td><td>MFA, 출발지 단위 실패 감시(계정 잠금만으로는 회피됨)</td></tr>
 <tr><th>크리덴셜 스터핑</th><td>다른 서비스에서 유출된 아이디·패스워드 쌍을 그대로 대입</td><td class="c">온라인</td><td>MFA, 서비스마다 다른 PW, 유출 PW 대조, 비정상 로그인 탐지</td></tr>
 </tbody>
 </table>
 <figure class="fig">
 <svg viewBox="0 0 720 270" role="img" aria-labelledby="s9f10t" xmlns="http://www.w3.org/2000/svg"><title id="s9f10t">레인보 테이블의 체인 생성과 역추적 (단순화)</title><defs><marker id="s9f10a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="s9f10b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="s9f10d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
-<text x="10" y="20" class="t-s">① 표 만들기: H(해시)와 R(환원 함수)을 번갈아 적용한 체인을 만들고 양 끝만 저장</text>
+<text x="10" y="20" class="t-s">① 표 만들기: H(해시)와 R(축소 함수)을 번갈아 적용한 체인을 만들고 양 끝만 저장</text>
 <rect x="20" y="34" width="60" height="36" rx="6" class="bx-plain"/>
 <text x="50" y="57" class="t-c t-b">P₀</text>
 <path d="M80 52 L118 52" class="ln" marker-end="url(#s9f10a)"/>
@@ -672,7 +674,7 @@ daemon:*:19700:0:99999:7:::</code></pre>
 <text x="360" y="236" class="t-c t-b">P₀ → h₀ → P₁ → H(P₁) = h₁ 이므로 원문은 P₁</text>
 <text x="360" y="258" class="t-c t-s">솔트가 있으면 솔트마다 표를 새로 만들어야 하므로 사전 계산의 이점이 사라진다.</text>
 </svg>
-<figcaption><b>그림 9-10</b> 레인보 테이블은 계산 시간과 저장 공간을 맞바꾼다(시간-메모리 절충). 실제 표는 체인 길이가 수천이고 체인 위치마다 다른 환원 함수를 쓴다(단순화).</figcaption>
+<figcaption><b>그림 9-10</b> 레인보 테이블은 계산 시간과 저장 공간을 맞바꾼다(시간-메모리 절충). R은 <strong>축소 함수(Reduction Function, 환원 함수라고도 함)</strong>로, 해시 값을 패스워드 후보 문자열 하나로 바꾸는 임의의 함수다. 해시의 역함수가 아니어서 원래 패스워드를 되찾지 못하고, 체인을 이어 가는 데만 쓴다. 실제 표는 체인 길이가 수천이고 체인 위치마다 다른 축소 함수를 쓴다(단순화).</figcaption>
 </figure>
 
 <h3>패스워드 공간 계산</h3>
@@ -693,7 +695,7 @@ daemon:*:19700:0:99999:7:::</code></pre>
 </div>
 
 <h3>입력 단계의 통제: PAM 설정</h3>
-<p>리눅스에서 패스워드 정책은 PAM(Pluggable Authentication Modules) 설정으로 건다. 한 줄은 <strong>유형 – 제어 플래그 – 모듈 – 인수</strong>로 읽는다. 유형은 auth(인증), account(계정 상태), password(패스워드 변경), session(세션 처리) 넷이고, 제어 플래그는 required(실패해도 나머지를 다 돌린 뒤 실패), requisite(실패 즉시 중단), sufficient(성공하면 앞에 required 실패가 없는 한 즉시 성공), optional(그 유형의 스택에 이 모듈 하나뿐일 때만 결과에 반영)이다. PAM의 구조는 SECTION 15에서 자세히 다룬다.</p>
+<p>리눅스에서 패스워드 정책은 PAM(Pluggable Authentication Modules) 설정으로 건다. 한 줄은 <strong>유형 – 제어 플래그 – 모듈 – 인수</strong>로 읽는다. 유형은 auth(인증), account(계정 상태), password(패스워드 변경), session(세션 처리) 넷이고, 제어 플래그는 required(실패해도 나머지를 다 돌린 뒤 실패), requisite(실패 즉시 중단), sufficient(성공하면 앞에 required 실패가 없는 한 즉시 성공), optional(그 유형의 스택에 이 모듈 하나뿐일 때만 결과에 반영)이다. 이 넷은 자주 쓰는 동작에 붙인 이름이고, 대괄호 <code>[값=동작]</code> 형식은 모듈의 결과별로 동작을 직접 정하는 확장 문법이다. 아래 3행의 <code>[default=die]</code>는 "결과가 무엇이든 그 자리에서 실패로 끝낸다"는 뜻이다. PAM의 구조는 SECTION 15에서 자세히 다룬다.</p>
 <pre><code># /etc/pam.d/system-auth (RHEL 계열 예)
 auth      required      pam_faillock.so preauth silent deny=5 unlock_time=600
 auth      sufficient    pam_unix.so try_first_pass
@@ -707,7 +709,7 @@ password  sufficient    pam_unix.so sha512 shadow use_authtok remember=5</code><
 <li>틀렸을 때만 이 줄에 온다. <code>authfail</code>이 실패를 1회 기록하고 <code>[default=die]</code>로 즉시 실패를 돌려준다. 실패가 <code>deny=5</code>번 쌓이면 잠기고 <code>unlock_time=600</code>초(10분) 뒤 자동으로 풀린다.</li>
 <li>account 단계의 pam_faillock은 인증 과정을 모두 거쳐 성공한 경우에 실패 기록을 초기화한다.</li>
 <li>패스워드를 바꿀 때 <code>pam_pwquality</code>가 품질을 검사한다. 입력 기회는 3번(<code>retry=3</code>), 최소 길이 10, 숫자(d)·대문자(u)·소문자(l)·특수문자(o)를 각각 최소 1자 포함(<strong>음수</strong>는 "최소 몇 자 포함"의 뜻).</li>
-<li><code>pam_unix</code>가 SHA-512로 저장하고 최근 5개 패스워드의 재사용을 막는다(<code>remember=5</code>).</li>
+<li><code>pam_unix</code>가 SHA-512로 저장하고 최근 5개 패스워드의 재사용을 막는다(<code>remember=5</code>). 이 이력 검사는 <strong>최소 사용 기간</strong>(shadow의 넷째 필드, <code>chage -m</code>, <code>PASS_MIN_DAYS</code>)과 함께 걸어야 의미가 있다. 최소 기간이 0일이면 사용자가 패스워드를 연달아 여러 번 바꿔 이력을 밀어낸 뒤 곧바로 원래 패스워드로 되돌아갈 수 있기 때문이다. 최소 기간이 1일이면 이력을 다 밀어내는 데 여러 날이 걸려 이런 우회가 사실상 어려워진다.</li>
 </ol>
 <figure class="fig">
 <svg viewBox="0 0 720 330" role="img" aria-labelledby="s9f11t" xmlns="http://www.w3.org/2000/svg"><title id="s9f11t">pam_faillock을 쓰는 auth 스택의 처리 흐름</title><defs><marker id="s9f11a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="s9f11b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="s9f11d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -762,7 +764,7 @@ Dec  7 03:41:52 web01 sshd[5307]: Accepted password for hong from 198.51.100.7 p
 Dec  7 03:41:52 web01 sshd[5307]: pam_unix(sshd:session): session opened for user hong by (uid=0)</code></pre>
 <ul>
 <li>한 줄은 <strong>시각 – 호스트 – 프로세스[PID] – 결과(Failed/Accepted) – 인증 방식(password/publickey) – 계정 – 출발지 IP – 포트</strong> 순서로 읽는다.</li>
-<li><code>invalid user</code>는 서버에 없는 계정을 시도한 것이다. 여러 계정 이름을 바꿔 가며 시도하므로 계정 목록을 짐작해 대입하는 공격이다(한 계정에 집중되면 무차별 대입·사전 공격).</li>
+<li><code>invalid user</code>는 서버에 없는 계정을 시도한 것이다. 이 로그는 같은 출발지가 계정 이름을 바꿔 가며 시도한다. 그림 9-9의 격자로 말하면 계정 축으로 넓혀 가는 모양이어서, 계정마다 흔한 패스워드 몇 개만 넣는다면 <strong>패스워드 스프레이</strong>이고, 없는 계정 이름까지 섞여 있으므로 어떤 계정이 있는지 짐작하는(계정 열거) 단계도 겸한다. 반대로 계정이 하나(예: root)로 고정되고 패스워드만 바뀌면 <strong>무차별 대입·사전 공격</strong>이다. 계정당 시도 횟수는 이 몇 줄만으로는 알 수 없으므로, 판정하려면 계정별·출발지별로 실패를 세어 본다.</li>
 <li>가장 중요한 줄은 마지막 두 줄이다. 실패가 이어진 같은 출발지에서 <code>Accepted password</code>가 나오고 세션이 열렸으므로 <strong>공격이 성공한 것</strong>이다. 분석은 실패의 양보다 "실패 뒤의 성공"을 먼저 찾는다.</li>
 <li>실패한 로그인은 <code>lastb</code>(/var/log/btmp), 성공한 로그인은 <code>last</code>(/var/log/wtmp)로도 확인한다. 로그 파일 체계는 SECTION 17에서 다룬다.</li>
 </ul>
@@ -1029,7 +1031,7 @@ AllowUsers hong admin01         ← 접속을 허용할 계정만 나열</code><
 </div>
 <p>HOTP(HMAC-based One-Time Password, RFC 4226)는 비밀키(Secret Key) K와 8바이트 카운터 C를 HMAC-SHA-1(Secure Hash Algorithm 1)에 넣고, 20바이트 결과를 <strong>동적 절단(dynamic truncation)</strong>으로 줄여 6~8자리 숫자를 만든다.</p>
 <p class="eq">HOTP(K, C) = DT(HMAC-SHA-1(K, C)) mod 10<sup>자릿수</sup></p>
-<p>DT는 동적 절단으로, 20바이트 HMAC 값에서 31비트 정수 하나를 꺼내는 함수다. RFC 4226은 동적 절단과 mod 10<sup>자릿수</sup>를 합쳐 Truncate라는 한 함수로 정의하므로, 교재에서 흔히 보는 "Truncate(…) mod 10<sup>자릿수</sup>"는 같은 계산을 느슨하게 적은 것이다.</p>
+<p>DT는 동적 절단으로, 20바이트 HMAC 값에서 31비트 정수 하나를 꺼내는 함수다. 시험에서는 <code>HOTP = Truncate(HMAC-SHA-1(K, C))</code>로 적어도 같은 뜻이다(표기 차이는 이 절 끝의 심화 상자).</p>
 <p>아래는 RFC 4226 부록의 시험 벡터(K = ASCII "12345678901234567890", C = 1)로 직접 계산한 값이다.</p>
 <figure class="fig">
 <svg viewBox="0 0 720 320" role="img" aria-labelledby="s9f17t" xmlns="http://www.w3.org/2000/svg"><title id="s9f17t">HOTP 동적 절단 계산 예</title><defs><marker id="s9f17a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="s9f17b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="s9f17d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -1190,6 +1192,7 @@ AllowUsers hong admin01         ← 접속을 허용할 계정만 나열</code><
 <div class="deep"><strong>심화 — OTP 자릿수와 추측 확률</strong>
 <p>6자리 OTP를 무작위로 한 번 넣어 맞힐 확률은 10<sup>-6</sup>이다. 서버가 재동기화 창 w칸 안의 값을 모두 받아 준다면 한 번 시도의 성공 확률은 약 w × 10<sup>-6</sup>로 커진다. 그래서 RFC 4226은 창 크기를 제한하는 것과 함께 연속 실패 횟수를 제한하는 장치(throttling)를 두라고 한다. OTP의 안전성은 자릿수만이 아니라 "허용 창 × 허용 시도 횟수"로 정해진다.</p>
 <p>동적 절단이 31비트만 꺼내는 것은 맨 위 비트를 버려 부호 있는 정수와 부호 없는 정수의 해석 차이를 없애려는 것이다. 2<sup>31</sup>은 10<sup>6</sup>의 배수가 아니므로 mod 10<sup>6</sup>의 결과에는 아주 작은 편향이 남는다. 나머지 0~483,647은 2,148번, 나머지 값은 2,147번씩 나오므로 실용상 무시할 수 있다.</p>
+<p>표기에 대해: RFC 4226은 동적 절단과 mod 10<sup>자릿수</sup>를 합쳐 Truncate라는 한 함수로 정의하고 HOTP = Truncate(HMAC-SHA-1(K, C))로 적는다. 이 책의 DT(…) mod 10<sup>자릿수</sup>는 그 Truncate를 두 단계로 나눠 쓴 것이고, 교재에서 보는 "Truncate(…) mod 10<sup>자릿수</sup>"는 Truncate를 동적 절단만의 이름으로 느슨하게 쓴 것이다. 셋 다 같은 계산이다.</p>
 </div>
 
 <h3>TOTP: 시간 기반 OTP</h3>
@@ -1425,7 +1428,7 @@ HOTP 값은 서버가 받을 때까지 유효하므로, 어깨너머로 본 값�
 <tr><th>구성</th><td>저장 장치만(마그네틱 띠, 메모리 칩)</td><td>CPU, 메모리(ROM·EEPROM·RAM), 카드 운영체제(COS, Card Operating System), 암호 보조 프로세서</td></tr>
 <tr><th>검증 위치</th><td>외부 시스템이 읽어 간 값으로 검증</td><td>카드 안에서 PIN 검증·서명·복호화(Decryption)</td></tr>
 <tr><th>복제</th><td>쉽다</td><td>어렵다(비밀키를 꺼낼 수 없음)</td></tr>
-<tr><th>예</th><td>마그네틱 출입 카드, 구형 신용카드 띠</td><td>EMV 신용카드 칩, 전자 여권, PKI(Public Key Infrastructure) 사원증, USIM</td></tr>
+<tr><th>예</th><td>마그네틱 출입 카드, 구형 신용카드 띠</td><td>EMV(국제 카드 브랜드들이 정한 IC 카드 결제 규격) 신용카드 칩, 전자 여권, PKI(Public Key Infrastructure) 사원증, USIM(휴대전화 가입자 식별 카드)</td></tr>
 </tbody>
 </table>
 
@@ -1586,42 +1589,44 @@ HOTP 값은 서버가 받을 때까지 유효하므로, 어깨너머로 본 값�
 <path d="M360.0 240.0 L360.0 143.0 L364.0 148.5 L368.0 154.0 L372.0 159.4 L376.0 164.8 L380.0 170.0 L384.0 175.1 L388.0 180.0 L392.0 184.7 L396.0 189.2 L400.0 193.5 L404.0 197.5 L408.0 201.4 L412.0 205.0 L416.0 208.3 L420.0 211.5 L424.0 214.4 L428.0 217.1 L432.0 219.6 L436.0 221.8 L440.0 223.9 L444.0 225.8 L448.0 227.5 L452.0 229.0 L456.0 230.4 L460.0 231.6 L464.0 232.7 L468.0 233.7 L472.0 234.6 L476.0 235.3 L480.0 236.0 L484.0 236.6 L488.0 237.1 L492.0 237.5 L496.0 237.9 L500.0 238.2 L504.0 238.5 L508.0 238.7 L512.0 239.0 L516.0 239.1 L520.0 239.3 L524.0 239.4 L528.0 239.5 L532.0 239.6 L536.0 239.7 L540.0 239.7 L544.0 239.8 L548.0 239.8 L552.0 239.9 L556.0 239.9 L560.0 239.9 L560.0 240.0 Z" class="bx-cipher"/>
 <path d="M160.0 240.0 L160.0 239.9 L164.0 239.9 L168.0 239.9 L172.0 239.8 L176.0 239.8 L180.0 239.7 L184.0 239.7 L188.0 239.6 L192.0 239.5 L196.0 239.4 L200.0 239.3 L204.0 239.1 L208.0 239.0 L212.0 238.7 L216.0 238.5 L220.0 238.2 L224.0 237.9 L228.0 237.5 L232.0 237.1 L236.0 236.6 L240.0 236.0 L244.0 235.3 L248.0 234.6 L252.0 233.7 L256.0 232.7 L260.0 231.6 L264.0 230.4 L268.0 229.0 L272.0 227.5 L276.0 225.8 L280.0 223.9 L284.0 221.8 L288.0 219.6 L292.0 217.1 L296.0 214.4 L300.0 211.5 L304.0 208.3 L308.0 205.0 L312.0 201.4 L316.0 197.5 L320.0 193.5 L324.0 189.2 L328.0 184.7 L332.0 180.0 L336.0 175.1 L340.0 170.0 L344.0 164.8 L348.0 159.4 L352.0 154.0 L356.0 148.5 L360.0 143.0 L360.0 240.0 Z" class="bx-key"/>
 <path d="M60.0 239.3 L64.0 239.1 L68.0 239.0 L72.0 238.7 L76.0 238.5 L80.0 238.2 L84.0 237.9 L88.0 237.5 L92.0 237.1 L96.0 236.6 L100.0 236.0 L104.0 235.3 L108.0 234.6 L112.0 233.7 L116.0 232.7 L120.0 231.6 L124.0 230.4 L128.0 229.0 L132.0 227.5 L136.0 225.8 L140.0 223.9 L144.0 221.8 L148.0 219.6 L152.0 217.1 L156.0 214.4 L160.0 211.5 L164.0 208.3 L168.0 205.0 L172.0 201.4 L176.0 197.5 L180.0 193.5 L184.0 189.2 L188.0 184.7 L192.0 180.0 L196.0 175.1 L200.0 170.0 L204.0 164.8 L208.0 159.4 L212.0 154.0 L216.0 148.5 L220.0 143.0 L224.0 137.4 L228.0 131.9 L232.0 126.5 L236.0 121.2 L240.0 116.0 L244.0 111.1 L248.0 106.4 L252.0 101.9 L256.0 97.8 L260.0 94.0 L264.0 90.7 L268.0 87.7 L272.0 85.2 L276.0 83.2 L280.0 81.6 L284.0 80.6 L288.0 80.1 L292.0 80.1 L296.0 80.6 L300.0 81.6 L304.0 83.2 L308.0 85.2 L312.0 87.7 L316.0 90.7 L320.0 94.0 L324.0 97.8 L328.0 101.9 L332.0 106.4 L336.0 111.1 L340.0 116.0 L344.0 121.2 L348.0 126.5 L352.0 131.9 L356.0 137.4 L360.0 143.0 L364.0 148.5 L368.0 154.0 L372.0 159.4 L376.0 164.8 L380.0 170.0 L384.0 175.1 L388.0 180.0 L392.0 184.7 L396.0 189.2 L400.0 193.5 L404.0 197.5 L408.0 201.4 L412.0 205.0 L416.0 208.3 L420.0 211.5 L424.0 214.4 L428.0 217.1 L432.0 219.6 L436.0 221.8 L440.0 223.9 L444.0 225.8 L448.0 227.5 L452.0 229.0 L456.0 230.4 L460.0 231.6 L464.0 232.7 L468.0 233.7 L472.0 234.6 L476.0 235.3 L480.0 236.0 L484.0 236.6 L488.0 237.1 L492.0 237.5 L496.0 237.9 L500.0 238.2 L504.0 238.5 L508.0 238.7 L512.0 239.0 L516.0 239.1 L520.0 239.3 L524.0 239.4 L528.0 239.5 L532.0 239.6 L536.0 239.7 L540.0 239.7 L544.0 239.8 L548.0 239.8 L552.0 239.9 L556.0 239.9 L560.0 239.9" class="ln"/>
-<path d="M160.0 239.9 L164.0 239.9 L168.0 239.9 L172.0 239.8 L176.0 239.8 L180.0 239.7 L184.0 239.7 L188.0 239.6 L192.0 239.5 L196.0 239.4 L200.0 239.3 L204.0 239.1 L208.0 239.0 L212.0 238.7 L216.0 238.5 L220.0 238.2 L224.0 237.9 L228.0 237.5 L232.0 237.1 L236.0 236.6 L240.0 236.0 L244.0 235.3 L248.0 234.6 L252.0 233.7 L256.0 232.7 L260.0 231.6 L264.0 230.4 L268.0 229.0 L272.0 227.5 L276.0 225.8 L280.0 223.9 L284.0 221.8 L288.0 219.6 L292.0 217.1 L296.0 214.4 L300.0 211.5 L304.0 208.3 L308.0 205.0 L312.0 201.4 L316.0 197.5 L320.0 193.5 L324.0 189.2 L328.0 184.7 L332.0 180.0 L336.0 175.1 L340.0 170.0 L344.0 164.8 L348.0 159.4 L352.0 154.0 L356.0 148.5 L360.0 143.0 L364.0 137.4 L368.0 131.9 L372.0 126.5 L376.0 121.2 L380.0 116.0 L384.0 111.1 L388.0 106.4 L392.0 101.9 L396.0 97.8 L400.0 94.0 L404.0 90.7 L408.0 87.7 L412.0 85.2 L416.0 83.2 L420.0 81.6 L424.0 80.6 L428.0 80.1 L432.0 80.1 L436.0 80.6 L440.0 81.6 L444.0 83.2 L448.0 85.2 L452.0 87.7 L456.0 90.7 L460.0 94.0 L464.0 97.8 L468.0 101.9 L472.0 106.4 L476.0 111.1 L480.0 116.0 L484.0 121.2 L488.0 126.5 L492.0 131.9 L496.0 137.4 L500.0 143.0 L504.0 148.5 L508.0 154.0 L512.0 159.4 L516.0 164.8 L520.0 170.0 L524.0 175.1 L528.0 180.0 L532.0 184.7 L536.0 189.2 L540.0 193.5 L544.0 197.5 L548.0 201.4 L552.0 205.0 L556.0 208.3 L560.0 211.5 L564.0 214.4 L568.0 217.1 L572.0 219.6 L576.0 221.8 L580.0 223.9 L584.0 225.8 L588.0 227.5 L592.0 229.0 L596.0 230.4 L600.0 231.6 L604.0 232.7 L608.0 233.7 L612.0 234.6 L616.0 235.3 L620.0 236.0 L624.0 236.6 L628.0 237.1 L632.0 237.5 L636.0 237.9 L640.0 238.2 L644.0 238.5 L648.0 238.7 L652.0 239.0 L656.0 239.1 L660.0 239.3 L664.0 239.4 L668.0 239.5 L672.0 239.6 L676.0 239.7 L680.0 239.7" class="ln-bad"/>
+<path d="M160.0 239.9 L164.0 239.9 L168.0 239.9 L172.0 239.8 L176.0 239.8 L180.0 239.7 L184.0 239.7 L188.0 239.6 L192.0 239.5 L196.0 239.4 L200.0 239.3 L204.0 239.1 L208.0 239.0 L212.0 238.7 L216.0 238.5 L220.0 238.2 L224.0 237.9 L228.0 237.5 L232.0 237.1 L236.0 236.6 L240.0 236.0 L244.0 235.3 L248.0 234.6 L252.0 233.7 L256.0 232.7 L260.0 231.6 L264.0 230.4 L268.0 229.0 L272.0 227.5 L276.0 225.8 L280.0 223.9 L284.0 221.8 L288.0 219.6 L292.0 217.1 L296.0 214.4 L300.0 211.5 L304.0 208.3 L308.0 205.0 L312.0 201.4 L316.0 197.5 L320.0 193.5 L324.0 189.2 L328.0 184.7 L332.0 180.0 L336.0 175.1 L340.0 170.0 L344.0 164.8 L348.0 159.4 L352.0 154.0 L356.0 148.5 L360.0 143.0 L364.0 137.4 L368.0 131.9 L372.0 126.5 L376.0 121.2 L380.0 116.0 L384.0 111.1 L388.0 106.4 L392.0 101.9 L396.0 97.8 L400.0 94.0 L404.0 90.7 L408.0 87.7 L412.0 85.2 L416.0 83.2 L420.0 81.6 L424.0 80.6 L428.0 80.1 L432.0 80.1 L436.0 80.6 L440.0 81.6 L444.0 83.2 L448.0 85.2 L452.0 87.7 L456.0 90.7 L460.0 94.0 L464.0 97.8 L468.0 101.9 L472.0 106.4 L476.0 111.1 L480.0 116.0 L484.0 121.2 L488.0 126.5 L492.0 131.9 L496.0 137.4 L500.0 143.0 L504.0 148.5 L508.0 154.0 L512.0 159.4 L516.0 164.8 L520.0 170.0 L524.0 175.1 L528.0 180.0 L532.0 184.7 L536.0 189.2 L540.0 193.5 L544.0 197.5 L548.0 201.4 L552.0 205.0 L556.0 208.3 L560.0 211.5 L564.0 214.4 L568.0 217.1 L572.0 219.6 L576.0 221.8 L580.0 223.9 L584.0 225.8 L588.0 227.5 L592.0 229.0 L596.0 230.4 L600.0 231.6 L604.0 232.7 L608.0 233.7 L612.0 234.6 L616.0 235.3 L620.0 236.0 L624.0 236.6 L628.0 237.1 L632.0 237.5 L636.0 237.9 L640.0 238.2 L644.0 238.5 L648.0 238.7 L652.0 239.0 L656.0 239.1 L660.0 239.3 L664.0 239.4 L668.0 239.5 L672.0 239.6 L676.0 239.7 L680.0 239.7" class="ln"/>
 <path d="M50 240 L690 240" class="ln"/>
 <path d="M360 40 L360 250" class="ln-dash"/>
 <text x="360" y="32" class="t-c t-b">임계값</text>
 <text x="220" y="66" class="t-c t-b">타인의 점수 분포</text>
-<text x="500" y="66" class="t-c t-bad">본인의 점수 분포</text>
-<path d="M206 126 L330 226" class="ln-thin"/>
-<text x="210" y="120" class="t-e t-sk">FRR: 본인인데 임계값 아래</text>
-<path d="M514 126 L392 226" class="ln-thin"/>
-<text x="510" y="120" class="t-sk">FAR: 타인인데 임계값 위</text>
-<text x="60" y="262" class="t-s">← 유사도 낮음</text>
-<text x="690" y="262" class="t-e t-s">유사도 높음 →</text>
+<text x="500" y="66" class="t-c t-b">본인의 점수 분포</text>
+<path d="M322 251 L334 228" class="ln-thin"/>
+<text x="340" y="263" class="t-e t-sk">노란 칸 FRR: 본인인데 임계값 아래</text>
+<path d="M398 251 L386 228" class="ln-thin"/>
+<text x="380" y="263" class="t-sk">빨간 칸 FAR: 타인인데 임계값 위</text>
+<text x="60" y="44" class="t-s">← 유사도 낮음</text>
+<text x="690" y="44" class="t-e t-s">유사도 높음 →</text>
 <text x="360" y="286" class="t-c t-s">임계값을 오른쪽(엄격)으로 옮기면 빨간 칸(FAR)은 줄고 노란 칸(FRR)은 늘어난다.</text>
 </svg>
-<figcaption><b>그림 9-28</b> 두 분포가 겹치는 한, 임계값을 어디에 두든 FAR과 FRR이 함께 0이 될 수 없다. 이것이 두 오류율이 상충하는 이유다(분포 모양은 개념을 보이기 위한 그림).</figcaption>
+<figcaption><b>그림 9-28</b> 두 분포가 겹치는 한, 임계값을 어디에 두든 FAR과 FRR이 함께 0이 될 수 없다. 이것이 두 오류율이 상충하는 이유다. 두 분포 곡선은 모두 검은 선이고 색은 오류만 나타낸다(빨강 = FAR, 노랑 = FRR. 다음 그림도 같다). 분포 모양은 개념을 보이기 위한 그림이다.</figcaption>
 </figure>
 <figure class="fig">
 <svg viewBox="0 0 720 310" role="img" aria-labelledby="s9f29t" xmlns="http://www.w3.org/2000/svg"><title id="s9f29t">임계값에 따른 FAR과 FRR 곡선과 CER</title><defs><marker id="s9f29a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="s9f29b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="s9f29d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
 <path d="M90 30 L90 250 L660 250" class="ln"/>
 <text x="90" y="22" class="t-c t-s">오류율</text>
-<path d="M90.0 69.9 L97.0 71.9 L104.0 74.1 L111.0 76.5 L118.0 79.0 L125.0 81.7 L132.0 84.6 L139.0 87.6 L146.0 90.7 L153.0 94.0 L160.0 97.5 L167.0 101.1 L174.0 104.9 L181.0 108.7 L188.0 112.7 L195.0 116.8 L202.0 121.0 L209.0 125.3 L216.0 129.7 L223.0 134.1 L230.0 138.6 L237.0 143.2 L244.0 147.7 L251.0 152.3 L258.0 156.8 L265.0 161.4 L272.0 165.9 L279.0 170.3 L286.0 174.7 L293.0 179.0 L300.0 183.2 L307.0 187.3 L314.0 191.3 L321.0 195.1 L328.0 198.9 L335.0 202.5 L342.0 206.0 L349.0 209.3 L356.0 212.4 L363.0 215.4 L370.0 218.3 L377.0 221.0 L384.0 223.5 L391.0 225.9 L398.0 228.1 L405.0 230.1 L412.0 232.1 L419.0 233.8 L426.0 235.5 L433.0 237.0 L440.0 238.4 L447.0 239.7 L454.0 240.8 L461.0 241.9 L468.0 242.8 L475.0 243.7 L482.0 244.4 L489.0 245.1 L496.0 245.7 L503.0 246.3 L510.0 246.8 L517.0 247.2 L524.0 247.6 L531.0 247.9 L538.0 248.2 L545.0 248.5 L552.0 248.7 L559.0 248.9 L566.0 249.1 L573.0 249.2 L580.0 249.3 L587.0 249.4 L594.0 249.5 L601.0 249.6 L608.0 249.7 L615.0 249.7 L622.0 249.8 L629.0 249.8 L636.0 249.8 L643.0 249.9 L650.0 249.9" class="ln"/>
-<path d="M90.0 249.9 L97.0 249.9 L104.0 249.8 L111.0 249.8 L118.0 249.8 L125.0 249.7 L132.0 249.7 L139.0 249.6 L146.0 249.5 L153.0 249.4 L160.0 249.3 L167.0 249.2 L174.0 249.1 L181.0 248.9 L188.0 248.7 L195.0 248.5 L202.0 248.2 L209.0 247.9 L216.0 247.6 L223.0 247.2 L230.0 246.8 L237.0 246.3 L244.0 245.7 L251.0 245.1 L258.0 244.4 L265.0 243.7 L272.0 242.8 L279.0 241.9 L286.0 240.8 L293.0 239.7 L300.0 238.4 L307.0 237.0 L314.0 235.5 L321.0 233.8 L328.0 232.1 L335.0 230.1 L342.0 228.1 L349.0 225.9 L356.0 223.5 L363.0 221.0 L370.0 218.3 L377.0 215.4 L384.0 212.4 L391.0 209.3 L398.0 206.0 L405.0 202.5 L412.0 198.9 L419.0 195.1 L426.0 191.3 L433.0 187.3 L440.0 183.2 L447.0 179.0 L454.0 174.7 L461.0 170.3 L468.0 165.9 L475.0 161.4 L482.0 156.8 L489.0 152.3 L496.0 147.7 L503.0 143.2 L510.0 138.6 L517.0 134.1 L524.0 129.7 L531.0 125.3 L538.0 121.0 L545.0 116.8 L552.0 112.7 L559.0 108.7 L566.0 104.9 L573.0 101.1 L580.0 97.5 L587.0 94.0 L594.0 90.7 L601.0 87.6 L608.0 84.6 L615.0 81.7 L622.0 79.0 L629.0 76.5 L636.0 74.1 L643.0 71.9 L650.0 69.9" class="ln-bad"/>
+<path d="M90.0 69.9 L97.0 71.9 L104.0 74.1 L111.0 76.5 L118.0 79.0 L125.0 81.7 L132.0 84.6 L139.0 87.6 L146.0 90.7 L153.0 94.0 L160.0 97.5 L167.0 101.1 L174.0 104.9 L181.0 108.7 L188.0 112.7 L195.0 116.8 L202.0 121.0 L209.0 125.3 L216.0 129.7 L223.0 134.1 L230.0 138.6 L237.0 143.2 L244.0 147.7 L251.0 152.3 L258.0 156.8 L265.0 161.4 L272.0 165.9 L279.0 170.3 L286.0 174.7 L293.0 179.0 L300.0 183.2 L307.0 187.3 L314.0 191.3 L321.0 195.1 L328.0 198.9 L335.0 202.5 L342.0 206.0 L349.0 209.3 L356.0 212.4 L363.0 215.4 L370.0 218.3 L377.0 221.0 L384.0 223.5 L391.0 225.9 L398.0 228.1 L405.0 230.1 L412.0 232.1 L419.0 233.8 L426.0 235.5 L433.0 237.0 L440.0 238.4 L447.0 239.7 L454.0 240.8 L461.0 241.9 L468.0 242.8 L475.0 243.7 L482.0 244.4 L489.0 245.1 L496.0 245.7 L503.0 246.3 L510.0 246.8 L517.0 247.2 L524.0 247.6 L531.0 247.9 L538.0 248.2 L545.0 248.5 L552.0 248.7 L559.0 248.9 L566.0 249.1 L573.0 249.2 L580.0 249.3 L587.0 249.4 L594.0 249.5 L601.0 249.6 L608.0 249.7 L615.0 249.7 L622.0 249.8 L629.0 249.8 L636.0 249.8 L643.0 249.9 L650.0 249.9" class="ln-bad"/>
+<path d="M90.0 249.9 L97.0 249.9 L104.0 249.8 L111.0 249.8 L118.0 249.8 L125.0 249.7 L132.0 249.7 L139.0 249.6 L146.0 249.5 L153.0 249.4 L160.0 249.3 L167.0 249.2 L174.0 249.1 L181.0 248.9 L188.0 248.7 L195.0 248.5 L202.0 248.2 L209.0 247.9 L216.0 247.6 L223.0 247.2 L230.0 246.8 L237.0 246.3 L244.0 245.7 L251.0 245.1 L258.0 244.4 L265.0 243.7 L272.0 242.8 L279.0 241.9 L286.0 240.8 L293.0 239.7 L300.0 238.4 L307.0 237.0 L314.0 235.5 L321.0 233.8 L328.0 232.1 L335.0 230.1 L342.0 228.1 L349.0 225.9 L356.0 223.5 L363.0 221.0 L370.0 218.3 L377.0 215.4 L384.0 212.4 L391.0 209.3 L398.0 206.0 L405.0 202.5 L412.0 198.9 L419.0 195.1 L426.0 191.3 L433.0 187.3 L440.0 183.2 L447.0 179.0 L454.0 174.7 L461.0 170.3 L468.0 165.9 L475.0 161.4 L482.0 156.8 L489.0 152.3 L496.0 147.7 L503.0 143.2 L510.0 138.6 L517.0 134.1 L524.0 129.7 L531.0 125.3 L538.0 121.0 L545.0 116.8 L552.0 112.7 L559.0 108.7 L566.0 104.9 L573.0 101.1 L580.0 97.5 L587.0 94.0 L594.0 90.7 L601.0 87.6 L608.0 84.6 L615.0 81.7 L622.0 79.0 L629.0 76.5 L636.0 74.1 L643.0 71.9 L650.0 69.9" class="ln"/>
 <path d="M370.0 218.3 L370.0 250" class="ln-dash"/>
-<circle cx="370" cy="218.3" r="6" class="bx-key"/>
+<circle cx="370" cy="218.3" r="6" class="bx"/>
 <path d="M374.0 213.3 L410.0 158.3" class="ln-thin"/>
 <text x="414" y="140.3" class="t-b">CER(= EER)</text>
 <text x="414" y="158.3" class="t-s">두 곡선의 교점, 낮을수록 정확</text>
-<text x="100" y="64" class="t-b">FAR (Type II · 타인 수락)</text>
-<text x="650" y="64" class="t-e t-bad">FRR (Type I · 본인 거부)</text>
+<rect x="100" y="53" width="12" height="12" class="bx-cipher"/>
+<text x="118" y="64" class="t-bad">FAR (Type II · 타인 수락)</text>
+<text x="632" y="64" class="t-e t-b">FRR (Type I · 본인 거부)</text>
+<rect x="638" y="53" width="12" height="12" class="bx-key"/>
 <text x="200" y="272" class="t-c t-s">← 느슨하게(편의 우선)</text>
 <text x="200" y="290" class="t-c t-s">FRR↓  FAR↑  출퇴근 기록기</text>
 <text x="540" y="272" class="t-c t-s">엄격하게(보안 우선) →</text>
 <text x="540" y="290" class="t-c t-s">FAR↓  FRR↑  전산실·금고</text>
 <text x="370" y="272" class="t-c t-sk">임계값</text>
 </svg>
-<figcaption><b>그림 9-29</b> 앞 그림의 두 분포에서 임계값을 바꿔 가며 계산한 FAR·FRR 곡선. CER은 임계값 설정과 무관하게 장비의 정확도를 비교하는 지표다.</figcaption>
+<figcaption><b>그림 9-29</b> 앞 그림의 두 분포에서 임계값을 바꿔 가며 계산한 FAR·FRR 곡선. 빨간 곡선은 앞 그림 빨간 칸(FAR)의 넓이, 검은 곡선은 노란 칸(FRR)의 넓이를 따라간다. CER은 임계값 설정과 무관하게 장비의 정확도를 비교하는 지표다.</figcaption>
 </figure>
 
 <table>
@@ -1841,7 +1846,7 @@ HOTP 값은 서버가 받을 때까지 유효하므로, 어깨너머로 본 값�
 <text x="360" y="250" class="t-c t-s">→ KDC가 세션키를 만들어 양쪽에 나눠 준다</text>
 <text x="360" y="290" class="t-c t-s">영역(realm): 하나의 KDC가 관리하는 사용자·서버의 범위. 예) EXAMPLE.COM</text>
 </svg>
-<figcaption><b>그림 9-33</b> Kerberos의 구성. KDC는 영역(Realm) 안의 모든 주체와 장기 비밀키를 하나씩 공유한다. 클라이언트와 서버는 서로 공유한 키가 없다.</figcaption>
+<figcaption><b>그림 9-33</b> Kerberos의 구성. KDC는 영역(Realm) 안의 모든 주체와 장기 비밀키를 하나씩 공유한다. 클라이언트와 서버는 서로 공유한 키가 없다. keytab은 서버가 자신의 장기 키 Kv를 담아 두는 파일로, 서비스를 KDC에 등록할 때 만든다.</figcaption>
 </figure>
 
 <table>
@@ -2000,7 +2005,7 @@ HOTP 값은 서버가 받을 때까지 유효하므로, 어깨너머로 본 값�
 <text x="595" y="147" class="t-c t-b">⑥ 통과</text>
 <text x="595" y="163.3" class="t-c t-s">K₂ 생성, 서비스 티켓 발급</text>
 <path d="M565 80 L565 100 L115 100 L115 118" class="ln" marker-end="url(#s9f37a)"/>
-<text x="360" y="214" class="t-c t-s">서비스 서버도 ⑤에서 같은 절차를 밟는다: Kv로 티켓을 열어 K₂를 얻고, K₂로 인증자를 연다.</text>
+<text x="360" y="214" class="t-c t-s">서비스 서버도 AP-REQ(그림 9-34의 ⑤)를 받으면 같은 순서로 검증한다: Kv로 티켓을, K₂로 인증자를 연다.</text>
 <text x="360" y="234" class="t-c t-s">서버가 KDC에 묻지 않고도 검증할 수 있는 것은 티켓이 자신의 키 Kv로 잠겨 있기 때문이다.</text>
 </svg>
 <figcaption><b>그림 9-37</b> TGS의 검증 순서. 티켓이 열린다는 사실이 "KDC가 발급했다"는 증거이고, 인증자(Authenticator)가 열린다는 사실이 "제시한 사람이 세션키를 안다"는 증거다.</figcaption>
@@ -2160,7 +2165,7 @@ $ kdestroy</code></pre>
 <thead><tr><th>구분</th><th>Kerberos 버전 4</th><th>Kerberos 버전 5</th></tr></thead>
 <tbody>
 <tr><th>암호 알고리즘</th><td>DES(Data Encryption Standard)만</td><td>여러 알고리즘 선택(현재는 AES[Advanced Encryption Standard] 계열 사용)</td></tr>
-<tr><th>메시지 인코딩</th><td>자체 형식</td><td>ASN.1(DER[Distinguished Encoding Rules])</td></tr>
+<tr><th>메시지 인코딩</th><td>자체 형식</td><td>ASN.1(Abstract Syntax Notation One, 자료 구조를 기술하는 표기법)로 정의하고 DER(Distinguished Encoding Rules)로 인코딩</td></tr>
 <tr><th>티켓 수명</th><td>5분 단위 8비트 값(최대 약 21시간)</td><td>시작·종료 시각을 직접 지정, 갱신 가능</td></tr>
 <tr><th>주소</th><td>IP 주소(Internet Protocol Address)만</td><td>여러 주소 형식</td></tr>
 <tr><th>그 밖</th><td>—</td><td>사전 인증 정의(요구 여부는 KDC 정책), 티켓 전달(위임), 영역 간 인증 개선. 표준 RFC 4120</td></tr>
@@ -2203,7 +2208,7 @@ $ kdestroy</code></pre>
 <h2 id="s8">8. SESAME</h2>
 
 <div class="motive"><strong>왜 등장했나</strong>
-Kerberos는 대칭키만 쓰므로 KDC가 모든 주체의 비밀키를 알아야 했고, 티켓은 원래 "누구인가"(인증)를 확인하기 위한 것이고 "무엇을 할 수 있는가"(인가) 정보는 표준화하지 않았다(버전 5는 그런 정보를 실을 authorization-data 필드만 두었다). 유럽에서 여러 업체의 시스템을 함께 쓰는 환경을 위해 개발된 SESAME(Secure European System for Applications in a Multi-vendor Environment)은 Kerberos의 구조를 따르면서 <strong>공개키 암호(Public-key Cryptography)</strong>를 더해 키 관리를 개선하고, 사용자의 역할·권한 정보를 담은 <strong>PAC(Privilege Attribute Certificate, 권한 속성 인증서)</strong>을 발급해 접근통제에 쓰게 했다.
+Kerberos에는 두 가지 한계가 있었다. 첫째, 대칭키만 쓰므로 KDC가 모든 주체의 비밀키를 알아야 했다. 둘째, 티켓은 "누구인가"(인증)를 확인하는 데 쓰일 뿐 "무엇을 할 수 있는가"(인가)를 담는 표준 형식이 없었다. 유럽에서 여러 업체의 시스템을 함께 쓰는 환경을 위해 개발된 SESAME(Secure European System for Applications in a Multi-vendor Environment)은 Kerberos의 구조를 따르면서 <strong>공개키 암호(Public-key Cryptography)</strong>를 더해 키 관리를 개선하고, 사용자의 역할·권한 정보를 담은 <strong>PAC(Privilege Attribute Certificate, 권한 속성 인증서)</strong>을 발급해 접근통제에 쓰게 했다.
 </div>
 <figure class="fig">
 <svg viewBox="0 0 720 270" role="img" aria-labelledby="s9f41t" xmlns="http://www.w3.org/2000/svg"><title id="s9f41t">SESAME의 동작 흐름 (단순화)</title><defs><marker id="s9f41a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="s9f41b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="s9f41d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -2284,7 +2289,7 @@ Kerberos는 대칭키만 쓰므로 KDC가 모든 주체의 비밀키를 알아�
 <text x="620" y="300" class="t-e t-s">SP는 패스워드를</text>
 <text x="620" y="316" class="t-e t-s">보지 않는다</text>
 </svg>
-<figcaption><b>그림 9-42</b> SAML 웹 SSO. IdP와 SP는 직접 통신하지 않아도 된다. 어설션은 브라우저를 거쳐 전달되고, SP는 미리 받아 둔 IdP의 인증서(메타데이터)로 서명을 검증한다.</figcaption>
+<figcaption><b>그림 9-42</b> SAML 웹 SSO. ⑥의 ACS(Assertion Consumer Service)는 SP가 어설션을 받으려고 열어 둔 주소이고, IdP는 메타데이터에 등록된 이 주소로 응답을 보낸다. IdP와 SP는 직접 통신하지 않아도 된다. 어설션은 브라우저를 거쳐 전달되고, SP는 미리 받아 둔 IdP의 인증서(메타데이터)로 서명을 검증한다.</figcaption>
 </figure>
 <figure class="fig">
 <svg viewBox="0 0 720 300" role="img" aria-labelledby="s9f43t" xmlns="http://www.w3.org/2000/svg"><title id="s9f43t">SAML 어설션의 구조</title><defs><marker id="s9f43a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="s9f43b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="s9f43d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -2470,7 +2475,7 @@ Kerberos는 대칭키만 쓰므로 KDC가 모든 주체의 비밀키를 알아�
 <li><code>response_type=code</code>: 권한 부여 코드 방식을 쓰겠다는 뜻. <code>scope=photos.read</code>는 요청하는 권한의 범위다.</li>
 <li><code>state</code>: 클라이언트가 만든 임의 값. ④에서 그대로 돌아온 값이 보낸 값과 같은지 확인한다. CSRF(Cross-Site Request Forgery)는 피해자의 브라우저가 피해자 모르게 공격자가 의도한 요청을 보내게 하는 공격이다. OAuth에서는 공격자가 자기 권한 부여 코드가 담긴 리디렉트를 피해자 브라우저에 보내 피해자를 공격자 계정에 연결시키는 형태로 나타나는데, <strong>state</strong> 확인이 이것을 막는다.</li>
 <li><code>redirect_uri</code>: 미리 등록한 주소와 정확히 일치해야 한다. 느슨하게 검사하면 코드가 공격자 사이트로 새어 나간다.</li>
-<li>⑥에서 클라이언트는 자기 비밀(client_secret)로 인증하므로, 코드를 가로챈 사람만으로는 토큰을 받을 수 없다. 비밀을 안전하게 보관할 수 없는 모바일·브라우저 앱은 <strong>PKCE(Proof Key for Code Exchange, RFC 7636)</strong>를 쓴다. 클라이언트는 임의의 code_verifier를 만들어, S256 방식이면 그 SHA-256 해시를 Base64url로 인코딩한 code_challenge를 ②에서 보내고 ⑥에서 원래 값을 제시한다. 해시하지 않고 그대로 보내는 plain 방식도 정의되어 있으나 S256을 쓸 수 없을 때만 쓴다.</li>
+<li>⑥에서 클라이언트는 자기 비밀(client_secret)로 인증하므로, 코드를 가로챈 사람만으로는 토큰을 받을 수 없다. 이처럼 client_secret을 서버에 안전하게 둘 수 있는 클라이언트(웹 서버 앱)를 <strong>기밀 클라이언트(Confidential Client)</strong>, 앱 안의 값이 사용자에게 드러나 비밀을 보관할 수 없는 클라이언트(모바일·브라우저 앱)를 <strong>공개 클라이언트(Public Client)</strong>라 한다. 공개 클라이언트는 <strong>PKCE(Proof Key for Code Exchange, RFC 7636)</strong>를 쓴다. 클라이언트는 임의의 code_verifier를 만들어, S256 방식이면 그 SHA-256 해시를 Base64url로 인코딩한 code_challenge를 ②에서 보내고 ⑥에서 원래 값을 제시한다. 해시하지 않고 그대로 보내는 plain 방식도 정의되어 있으나 S256을 쓸 수 없을 때만 쓴다.</li>
 <li><code>Bearer</code> 토큰은 "가진 사람이 곧 주인"이다. 탈취되면 그대로 쓰이므로 TLS(Transport Layer Security)로만 전송하고 수명을 짧게(여기서는 3600초) 둔다. 수명이 끝나면 refresh_token으로 새 토큰을 받는다.</li>
 </ul>
 <table>
@@ -2485,7 +2490,7 @@ Kerberos는 대칭키만 쓰므로 KDC가 모든 주체의 비밀키를 알아�
 
 <h3>OpenID Connect: OAuth 위의 인증</h3>
 <div class="motive"><strong>왜 등장했나</strong>
-OAuth 2.0이 퍼지자 많은 서비스가 "액세스 토큰을 받았으니 로그인된 것"으로 취급하기 시작했다. 그러나 액세스 토큰은 자원 서버에 제시하는 출입증일 뿐, 누구를 위해 어느 클라이언트에 발급되었는지 클라이언트가 표준 방법으로 확인할 수 없어, 다른 앱용으로 발급된 토큰을 들고 와 로그인하는 공격이 가능했고 서비스마다 사용자 정보를 얻는 방식도 제각각이었다. 인증 결과를 표준 형식으로 담는 토큰이 필요했다.
+OAuth 2.0이 퍼지자 많은 서비스가 "액세스 토큰을 받았으니 로그인된 것"으로 취급하기 시작했다. 그러나 액세스 토큰은 자원 서버에 제시하는 출입증일 뿐, 누구를 위해 어느 클라이언트에 발급되었는지 클라이언트가 표준 방법으로 확인할 수 없어, 다른 앱용으로 발급된 토큰을 들고 와 로그인하는 공격이 가능했다. 예를 들어 공격자가 자기가 운영하는 앱에서 피해자가 동의해 받은 토큰을 이 앱에 내밀면 피해자로 로그인된다. 서비스마다 사용자 정보를 얻는 방식도 제각각이었다. 그래서 "이 앱을 위해 발급되었다"(받는 쪽 aud)까지 담는 표준 인증 토큰, 곧 ID 토큰이 필요했다.
 </div>
 <p>OpenID Connect(OIDC)는 OAuth 2.0 흐름에 <code>scope=openid</code>를 더하면 인가 서버(여기서는 OpenID 제공자)가 액세스 토큰과 함께 <strong>ID 토큰</strong>을 발급하게 해, 인증을 표준화했다. ID 토큰은 JWT(JSON Web Token, RFC 7519) 형식이다.</p>
 <figure class="fig">
@@ -2721,7 +2726,7 @@ OAuth 2.0이 퍼지자 많은 서비스가 "액세스 토큰을 받았으니 로
 <text x="360" y="178" class="t-c t-s">종료 후 다시 Dead</text>
 <text x="350" y="20" class="t-c t-s">인증은 링크 설정(LCP) 뒤, 네트워크 계층 설정 전에 한다</text>
 </svg>
-<figcaption><b>그림 9-51</b> PPP 링크의 단계. 어떤 인증 프로토콜을 쓸지는 Establish 단계의 LCP 협상에서 정한다.</figcaption>
+<figcaption><b>그림 9-51</b> PPP 링크의 단계. LCP(Link Control Protocol, 링크 제어 프로토콜)는 링크 자체를 열고 조건을 협상하며, 어떤 인증 프로토콜을 쓸지도 이 Establish 단계의 LCP 협상에서 정한다. NCP(Network Control Protocol, 네트워크 제어 프로토콜)는 인증이 끝난 뒤 위에 실을 네트워크 계층 프로토콜을 설정하는 프로토콜군이며, IP용이 IPCP(IP Control Protocol)로 IP 주소 등을 설정한다.</figcaption>
 </figure>
 <figure class="fig">
 <svg viewBox="0 0 720 260" role="img" aria-labelledby="s9f52t" xmlns="http://www.w3.org/2000/svg"><title id="s9f52t">PAP 메시지 흐름과 패킷 내용</title><defs><marker id="s9f52a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="s9f52b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="s9f52d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>

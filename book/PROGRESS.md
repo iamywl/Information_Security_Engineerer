@@ -33,7 +33,7 @@
 | s06 | d | d |
 | s07 | - | - |
 | s08 | d | d |
-| s09 | - | - |
+| s09 | d | d |
 | s10 | - | - |
 | s11 | - | - |
 | s12 | - | - |
@@ -284,3 +284,5 @@
 - [P5 GLOSSARY 후보] 와이드 파이프(Wide-Pipe) (s05-student-fix.md)
 - [P5] 요약본 30KB 초과 추가: s02 31.2KB / GLOSSARY 후보 4 (s02-student-fix.md)
 - [P5 GLOSSARY 후보] 위수, 군 (s04-student-fix.md)
+- [P5 GLOSSARY 후보] SCTP, AVP, XTACACS, Privilege Level, 보안 커널 데이터베이스 (s08-student-fix.md)
+- [P5 전권 점검 필요] 문제편 그림의 SVG <title>(마우스오버 문구)이 정답을 드러내는 경우(s13 Q06에서 발견) — 전 문제편 일괄 점검 (s13-student.md)

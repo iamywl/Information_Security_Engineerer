@@ -55,7 +55,7 @@
 | s28 | d | d |
 | s29 | d | d |
 | s30 | d | d |
-| s31 | d | - |
+| s31 | d | d |
 | k01 | d | d |
 | k02 | d | d |
 | k03 | d | - |
@@ -306,3 +306,4 @@
 - [P5 확인 필요] s29 ISO/IEC 27701:2025 현황, 보안기능 확인서 세부(국정원 지침), CMVP 시험기관 구조 (s29-student-fix.md)
 - [P5 GLOSSARY 결정] s28 "비가시성"(포렌식) vs 워터마크 비가시성(Imperceptibility) 동형이의 (s28-student-fix.md)
 - [P5 전권 점검] 실기 문제 머리 태그가 공격명 등 정답을 드러냄(k07에서 발견) — k01~k06은 규칙 추가 전 반영, 정답 배치 패스 때 함께 점검
+- [P5 확인 필요] k01 RID 500 잠금 적용, net accounts 출력 형식 / GLOSSARY: SRM (k01-student-fix.md)

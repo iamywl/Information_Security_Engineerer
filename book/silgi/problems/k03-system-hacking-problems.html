@@ -10,7 +10,7 @@
 
 <p class="book-head">실기편 · PART 1 시스템 · K03</p>
 <h1>시스템 해킹 분석 — 문제편</h1>
-<p class="lead">단답형 18문제, 서술형 7문제, 실무형 5문제. 배점은 실제 시험과 같게 단답형 3점, 서술형 12점, 실무형 16점이다. 모든 문제에 모범답안·채점 기준·해설을 붙였다. 단답형은 인정 답안을 함께 적었다. 개념은 <a href="../concepts/k03-system-hacking.html">K03 개념(실습)편</a>을, 원리는 <a href="../../pilgi/vol2-concepts/s16-system-attacks-concept.html">필기 SECTION 16</a>을 본다. 별도 언급이 없으면 32비트 x86 리눅스, cdecl 호출 규약, 보호 기법 없음, 정렬·패딩은 디스어셈블(Disassembly)에 나온 그대로를 가정한다.</p>
+<p class="lead">단답형 18문제, 서술형 7문제, 실무형 5문제. 배점은 실제 시험과 같게 단답형 3점, 서술형 12점, 실무형 16점이다. 모든 문제에 모범답안·채점 기준·해설을 붙였다. 단답형은 인정 답안을 함께 적었다. 개념은 <a href="../concepts/k03-system-hacking.html">K03 개념(실습)편</a>을, 원리는 <a href="../../pilgi/vol2-concepts/s16-system-attacks-concept.html">필기 SECTION 16</a>을 본다. 별도 언급이 없으면 32비트 x86 리눅스, cdecl 호출 규약(Calling Convention), 보호 기법 없음, 정렬·패딩은 디스어셈블(Disassembly)에 나온 그대로를 가정한다.</p>
 
 <nav class="toc">
 <strong>순서</strong>
@@ -517,7 +517,7 @@ No RELRO        No canary found   NX disabled   No PIE          /usr/local/bin/r
 <li>(2) %p(예: %p-%p-%p-%p). 0x 접두어와, 값 0을 나타내는 (nil)은 glibc %p의 출력 형식이다. 스택의 인자 자리 네 칸이 출력된 것으로, 0xbfff…는 스택 주소, 0xb7…는 라이브러리 주소로 보이는 값이다 = 메모리 주소 유출(ASLR 우회 단서).</li>
 <li>(3) %n(쓰기 지정자). 근거 ① <code>error 6</code>은 사용자 모드의 쓰기 실패다. 읽기 지정자 %s였다면 error 4였을 것이다. 근거 ② 실패한 주소 <code>at 100</code>이 2행에서 본 첫째 인자 자리의 값 0x100과 같다. %n은 인자 자리의 값을 주소로 보고 그곳에 지금까지 출력한 글자 수를 쓰므로, 첫째 자리의 작은 정수 0x100을 주소로 삼아 쓰려다 libc 안(ip가 b7e00000~b7fb5000 범위)에서 죽었다. 4행은 그 결과 서비스가 코어를 남기고 종료된 기록이다. 메모리 변조 시도이자 실제 서비스 거부다.</li>
 <li>(4) 사용자 이름이 들어간 문자열을 서식 문자열 자리에 그대로 넘기는 호출: <code>syslog(pri, buf)</code>, <code>printf(buf)</code>, <code>fprintf(fp, buf)</code>, <code>snprintf(dst, n, buf)</code>처럼 서식 자리에 변수 하나만 있고 뒤에 인자가 없는 호출. <code>-Wformat-security</code> 경고로 찾을 수 있다.</li>
-<li>(5) 서식을 상수로 고정(<code>syslog(LOG_WARNING, "invalid user: %s", user)</code>), <code>-Werror=format-security</code>로 재빌드, Full RELRO·PIE 적용(%n을 이용한 GOT 덮어쓰기 차단, 주소 무작위화), 주소가 유출되었으므로 패치 후 재시작해 메모리 배치를 바꾼다. 입력 칸의 % 문자 거부는 보조 수단. 같은 출발지의 시도를 차단하고 다른 서버의 같은 데몬도 점검.</li>
+<li>(5) 서식을 상수로 고정(<code>syslog(LOG_WARNING, "invalid user: %s", user)</code>), <code>-Werror=format-security</code>로 재빌드, Full RELRO·PIE 적용(%n을 이용한 GOT 덮어쓰기[GOT Overwrite] 차단, 주소 무작위화), 주소가 유출되었으므로 패치 후 재시작해 메모리 배치를 바꾼다. 입력 칸의 % 문자 거부는 보조 수단. 같은 출발지의 시도를 차단하고 다른 서버의 같은 데몬도 점검.</li>
 </ul>
 <p>채점 기준(16점): (1) 2점, (2) 지정자 1점 + 의미 1.5점, (3) 지정자 2점 + 근거 두 가지 각 1.5점(error 6 = 쓰기, at 값 = 2행 첫째 자리 값), (4) 2.5점, (5) 서식 고정 2.5점 + 기타(재빌드·RELRO·재시작 중 하나 이상) 1.5점.</p>
 <p>해설: 입력 원문이 로그에 없어도 출력 형식과 크래시 정보로 쓴 지정자를 추정할 수 있다. %p는 0x 접두어와 (nil) 표기로 알아본다. %n은 출력에 아무것도 남기지 않으므로 크래시 줄의 error 값(6 = 쓰기)과 at 값으로 판단한다. 같은 PID가 짧은 간격으로 주소 유출 확인 → 쓰기 시도로 이어진 순서는 포맷 스트링 공격(Format String Attack)이 정찰에서 변조 단계로 넘어간 모습이라 위험도를 가장 높게 매긴다. 이번에는 쓰려던 주소가 잘못되어 죽었지만, 공격자가 인자 자리에 원하는 주소를 놓는 데 성공하면 GOT나 반환 주소를 바꿀 수 있다. 지문에서 FORTIFY_SOURCE가 없다고 밝힌 이유는, <code>-D_FORTIFY_SOURCE=2</code>로 빌드하면 glibc가 쓰기 가능한 메모리에 놓인 서식 문자열의 %n을 거부하고 프로세스를 중단시켜 segfault 대신 중단 메시지가 남기 때문이다.</p>

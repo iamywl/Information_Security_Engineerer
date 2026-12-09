@@ -55,7 +55,7 @@ root      5188  5160  0 09:05 pts/2    00:00:00 dumpcap -i eth1 -w /var/tmp/b.pc
 <p><span class="ans-key">모범답안</span> (1) <code>promiscuity 2</code>: 이 인터페이스에 무차별 모드를 요청한 주체가 둘(tcpdump와 dumpcap)이라는 뜻이고, 0이 아니므로 무차별 모드로 받고 있다. (2) 값은 1이 되고, 여전히 무차별 모드다(dumpcap의 요청이 남아 있다).</p>
 <p><strong>인정 답안:</strong> (1) "promiscuity(무차별 모드 요청 카운트)가 0보다 크다". (2) "1, 무차별 모드 유지".</p>
 <p><strong>채점 기준:</strong> (1) 항목 이름과 판정 1점, 값 2의 뜻(요청 주체 수) 0.5점, (2) 값 1 0.75점, 무차별 모드 유지 0.75점.</p>
-<p><strong>해설:</strong> 리눅스 커널은 인터페이스마다 무차별 모드 요청 횟수를 세고, 0보다 크면 필터를 해제한다. 사용자에게 보여 주는 플래그는 사용자가 직접 설정한 것만 돌려주므로, tcpdump·dumpcap처럼 libpcap이 패킷 소켓으로 무차별 모드를 요청한 경우에는 PROMISC가 플래그에 나타나지 않는다. 이 값은 <code>ip link</code>에 <code>-d</code>(details)를 붙여야 보인다. 프로그램 하나가 끝나면 그 요청만 빠지므로 카운트가 0이 될 때까지 필터는 계속 해제되어 있다. 감사 로그(Audit Log)의 <code>ANOM_PROMISCUOUS</code> 레코드는 누가 켰는지까지 남긴다.</p>
+<p><strong>해설:</strong> 리눅스 커널은 인터페이스마다 무차별 모드 요청 횟수를 세고, 0보다 크면 필터를 해제한다. 사용자에게 보여 주는 플래그는 사용자가 직접 설정한 것만 돌려주므로, tcpdump·dumpcap처럼 libpcap이 패킷 소켓(Packet Socket)으로 무차별 모드를 요청한 경우에는 PROMISC가 플래그에 나타나지 않는다. 이 값은 <code>ip link</code>에 <code>-d</code>(details)를 붙여야 보인다. 프로그램 하나가 끝나면 그 요청만 빠지므로 카운트가 0이 될 때까지 필터는 계속 해제되어 있다. 감사 로그(Audit Log)의 <code>ANOM_PROMISCUOUS</code> 레코드는 누가 켰는지까지 남긴다.</p>
 </details>
 </section>
 
@@ -355,7 +355,7 @@ Scoreboard: RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
 <details class="ans"><summary>모범답안과 해설</summary>
 <p><span class="ans-key">모범답안</span></p>
 <ul>
-<li>원리: ARP에는 인증이 없어 받은 응답의 송신자 정보로 캐시를 갱신한다. 공격자는 "게이트웨이 IP는 내 MAC"이라는 위조 ARP 응답을 주기적으로 보내 피해자의 ARP 캐시(ARP Cache)를 덮어쓰고, 받은 패킷을 IP 포워딩으로 원래 목적지에 중계해 통신을 끊지 않은 채 가로챈다. 이것이 중간자 공격(MITM, Man-in-the-Middle Attack)이다.</li>
+<li>원리: ARP에는 인증이 없어 받은 응답의 송신자 정보로 캐시를 갱신한다. 공격자는 "게이트웨이 IP는 내 MAC"이라는 위조 ARP 응답을 주기적으로 보내 피해자의 ARP 캐시(ARP Cache)를 덮어쓰고, 받은 패킷을 IP 포워딩(IP Forwarding)으로 원래 목적지에 중계해 통신을 끊지 않은 채 가로챈다. 이것이 중간자 공격(MITM, Man-in-the-Middle Attack)이다.</li>
 <li>근거: ① 같은 IP(게이트웨이)에 대해 서로 다른 MAC의 ARP 응답이 오고, 요청 없는 응답이 일정 간격으로 반복된다. ② ARP 캐시에서 게이트웨이와 같은 링크의 다른 호스트가 같은 MAC으로 보인다(arpwatch의 changed ethernet address·flip flop 로그도 인정).</li>
 <li>대응: ① 중요 항목(게이트웨이)을 정적 ARP로 고정 ② 스위치 DAI(+DHCP 스누핑)와 포트 보안 ③ arpwatch 등 감시 도구 ④ SSH(Secure Shell)·TLS(Transport Layer Security) 같은 암호화(Encryption) 프로토콜 사용. 이 중 세 가지.</li>
 </ul>

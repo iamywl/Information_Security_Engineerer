@@ -356,7 +356,7 @@ Interface: 192.168.10.30 --- 0x7
 <p>ARP에는 상태도 인증도 없다. 요청과 응답을 짝지어 확인하지 않으므로, 구현에 따라서는 자기가 묻지 않은 응답으로도 캐시를 갱신한다. 리눅스는 기본 설정(<code>net.ipv4.conf.*.arp_accept = 0</code>)에서 요청하지 않은 ARP로 <em>새 항목</em>을 만들지 않지만, 이미 있는 항목은 들어온 ARP로 갱신한다. 그래서 공격자는 게이트웨이처럼 이미 캐시에 있는 항목을 노려 주기적으로 위조 응답을 보낸다. 정적 항목이 효과가 있는 이유도 여기에 있다. 정적(PERMANENT) 항목은 들어오는 ARP로 바뀌지 않는다. 근본 대책은 ARP 자체가 아니라 그 바깥(스위치의 DAI, 포트 보안[Port Security], 802.1X)에 있다.</p>
 </div>
 
-<div class="deep"><strong>심화 — 끊기지 않고 가로채려면: 양방향 위조와 IP 포워딩</strong>
+<div class="deep"><strong>심화 — 끊기지 않고 가로채려면: 양방향 위조와 IP 포워딩(IP Forwarding)</strong>
 <p>그림 K06-6처럼 피해자 PC의 캐시만 바꾸면 PC에서 <em>나가는</em> 트래픽만 공격자에게 온다. 돌아오는 트래픽까지 보려면 공격자는 게이트웨이에도 "PC의 IP는 내 MAC"이라는 위조 응답을 보낸다. 그래서 스푸핑 도구의 ARP 캡처에는 <strong>같은 출발지 MAC이 두 방향(PC 쪽, 게이트웨이 쪽)으로 번갈아 보내는 응답</strong>이 짧은 주기로 반복된다. 주기적으로 다시 보내는 것은 캐시 항목이 만료되거나 진짜 응답으로 덮이기 전에 위조 값을 유지하려는 것이다.</p>
 <p>양쪽 트래픽을 받은 공격자가 패킷을 원래 목적지로 넘겨 주지 않으면 피해자의 통신이 끊겨 곧 들킨다. 그래서 공격 호스트에서는 IP 포워딩(IP Forwarding)을 켠다. 리눅스에서는 <code>net.ipv4.ip_forward = 1</code>(<code>sysctl -w net.ipv4.ip_forward=1</code>)이다. 이 상태가 중간자 공격(MITM, Man-in-the-Middle Attack)이다. 탐지 쪽에서는 arpwatch처럼 IP와 MAC의 대응 관계를 기록해 두었다가 바뀌면 알리는 ARP 감시 도구를 쓴다. 공격 흐름과 탐지 도구는 <a href="k07-network-attack-analysis.html">K07</a>에서 자세히 다룬다.</p>
 </div>
@@ -1577,7 +1577,7 @@ C:\&gt; ipconfig /flushdns     # DNS 확인자 캐시 비우기</code></pre>
 <rect x="10" y="220" width="330" height="70" rx="6" class="bx-note"/><text x="175" y="243" class="t-c t-s t-b">리졸버 캐시에서 온 답</text><text x="175" y="260" class="t-c t-s">nslookup: Non-authoritative answer</text><text x="175" y="277" class="t-c t-s">dig: flags에 aa 없음</text>
 <rect x="370" y="220" width="330" height="70" rx="6" class="bx-key"/><text x="535" y="243" class="t-c t-s t-b">권한 있는 서버에 직접 물은 답</text><text x="535" y="260" class="t-c t-s">dig @ns1.example.com … → flags에 aa</text><text x="535" y="277" class="t-c t-s">nslookup: 이 표시가 없음</text>
 </svg>
-<figcaption><b>그림 K06-23</b> 클라이언트는 재귀 리졸버(Recursive Resolver)에 재귀 질의(RD=1)를 보내고, 리졸버가 루트·TLD·권한 있는 서버를 차례로 묻는다. 캐시에서 나온 답인지 권한 있는 서버의 답인지가 출력에 표시된다.</figcaption>
+<figcaption><b>그림 K06-23</b> 클라이언트는 재귀 리졸버(Recursive Resolver)에 재귀 질의(RD=1)를 보내고, 리졸버가 루트·TLD(Top-Level Domain)·권한 있는 서버를 차례로 묻는다. 캐시에서 나온 답인지 권한 있는 서버의 답인지가 출력에 표시된다.</figcaption>
 </figure>
 
 <pre><code>$ nslookup www.example.com

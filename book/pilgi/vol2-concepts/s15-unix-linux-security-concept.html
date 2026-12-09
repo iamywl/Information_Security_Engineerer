@@ -181,7 +181,7 @@
 <tr><td class="c">②</td><td>패스워드</td><td><code>x</code>이면 해시가 /etc/shadow에 있다. 여기에 해시가 그대로 있으면 섀도 패스워드(Shadow Password)를 쓰지 않는 상태(취약). 비어 있으면 패스워드 없이 로그인될 수 있다.</td></tr>
 <tr><td class="c">③</td><td>UID</td><td>0 = root. 시스템 계정은 1~999(배포판에 따라 1~499), 일반 사용자는 1000 이상이 흔하다. 범위는 /etc/login.defs에서 정한다. 일반 사용자 범위는 <code>UID_MIN</code>·<code>UID_MAX</code>, 시스템 계정 범위는 <code>SYS_UID_MIN</code>·<code>SYS_UID_MAX</code>다. <strong>root 이외에 UID 0이 있으면 취약.</strong></td></tr>
 <tr><td class="c">④</td><td>GID</td><td>로그인할 때 들어가는 기본(primary) 그룹. 이름은 /etc/group에서 찾는다.</td></tr>
-<tr><td class="c">⑤</td><td>GECOS</td><td>설명(실명, 전화번호 등). 보안 기능은 없지만 정보 노출 경로가 될 수 있다(finger 서비스).</td></tr>
+<tr><td class="c">⑤</td><td>GECOS</td><td>설명(실명, 전화번호 등). 이름은 초기 유닉스가 GE의 운영체제 GECOS(General Electric Comprehensive Operating System)에 작업을 보낼 때 쓰던 정보 칸에서 남았다. 보안 기능은 없지만 정보 노출 경로가 될 수 있다(finger 서비스).</td></tr>
 <tr><td class="c">⑥</td><td>홈 디렉터리</td><td>로그인 직후 위치. 소유자가 해당 계정이어야 하고 다른 사용자 쓰기 권한이 없어야 한다.</td></tr>
 <tr><td class="c">⑦</td><td>로그인 셸</td><td>로그인이 필요 없는 계정(daemon, bin, nobody 등)은 <code>/sbin/nologin</code>이나 <code>/bin/false</code>로 막는다.</td></tr>
 </tbody>
@@ -191,7 +191,7 @@
 <h3>섀도 패스워드: 해시를 /etc/shadow로 옮긴 이유</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-/etc/passwd는 UID를 이름으로 바꾸는 일 같은 평범한 작업에도 쓰이므로 <strong>모든 사용자가 읽을 수 있어야</strong> 한다. 초기 유닉스는 여기에 패스워드 해시를 함께 넣었다. 해시는 거꾸로 풀 수 없다고 믿었기 때문이다. 그러나 해시를 손에 넣은 공격자는 자기 컴퓨터에서 사전 단어를 하나씩 해시해 대조하는 <strong>오프라인 대입 공격</strong>을 무제한으로 할 수 있었다. 섀도 패스워드는 해시만 root만 읽는 별도 파일(/etc/shadow)로 옮겨 이 문제를 풀었다. 남은 문제: 해시 자체가 빠르면 shadow가 유출됐을 때 여전히 빨리 깨진다 → 솔트(Salt, 소금)와 느린 해시($6$, yescrypt), 그리고 패스워드 수명 관리가 함께 필요하다.
+/etc/passwd는 UID를 이름으로 바꾸는 일 같은 평범한 작업에도 쓰이므로 <strong>모든 사용자가 읽을 수 있어야</strong> 한다. 초기 유닉스는 여기에 패스워드 해시를 함께 넣었다. 해시는 거꾸로 풀 수 없다고 믿었기 때문이다. 그러나 해시를 손에 넣은 공격자는 자기 컴퓨터에서 사전 단어를 하나씩 해시해 대조하는 <strong>오프라인 대입 공격</strong>을 무제한으로 할 수 있었다. 섀도 패스워드는 해시만 root만 읽는 별도 파일(/etc/shadow)로 옮겨 이 문제를 풀었다. 남은 문제: 해시 자체가 빠르면 shadow가 유출됐을 때 여전히 빨리 깨진다 → 솔트(Salt, 소금)와 느린 해시(SHA-512 기반의 <code>$6$</code>나 yescrypt. 해시 앞의 식별자는 그림 15-7), 그리고 패스워드 수명 관리가 함께 필요하다.
 </div>
 
 <figure class="fig">
@@ -356,6 +356,8 @@ Number of days of warning before password expires : 7</code></pre>
 
 <h3>UID 0 계정과 계정 정리</h3>
 
+<p>로그인한 사용자의 프로세스는 그 계정의 UID를 달고 실행되고, 커널은 파일에 접근할 때마다 이 번호로 권한을 검사한다. 이때 권한 검사에 쓰이는 UID를 <strong>EUID(Effective UID, 유효 사용자 ID)</strong>라고 한다. 보통은 로그인한 계정의 UID와 같고, 다른 값이 되는 경우(SetUID)는 4절에서 다룬다. 그래서 /etc/passwd에서 UID가 0인 계정으로 로그인하면 그 프로세스의 EUID가 0이 되어, 이름이 무엇이든 root와 같은 권한을 얻는다.</p>
+
 <figure class="fig">
 <svg viewBox="0 0 720 250" role="img" aria-labelledby="f9t" xmlns="http://www.w3.org/2000/svg"><title id="f9t">UID 0 백도어 계정 공격 전후</title><defs><marker id="b9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="a9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
 <text x="175" y="20" class="t-c t-b">공격 전 /etc/passwd</text>
@@ -430,8 +432,9 @@ auth   required   pam_wheel.so use_uid       ← 주석(#)을 풀면 wheel 구�
 PermitRootLogin no                            ← SSH로 root 직접 로그인 금지
 # systemctl restart sshd</code></pre>
 <ul>
+<li><strong>PAM</strong>은 login·su·sshd 같은 프로그램이 인증을 직접 하지 않고 맡기는 모듈 묶음이다(자세한 구조는 6절). /etc/pam.d/su의 한 줄은 "유형 제어플래그 모듈" 순서로 읽는다. <code>auth required pam_wheel.so</code>는 "인증(auth) 단계에서 pam_wheel 검사를 반드시(required) 통과해야 한다"는 뜻이다.</li>
 <li><code>use_uid</code>는 "로그인 이름이 아니라 지금 su를 실행한 사용자의 UID로 wheel 소속을 판단하라"는 옵션이다.</li>
-<li>텔넷 같은 전통 터미널 로그인에서는 <strong>/etc/securetty</strong>에 적힌 터미널(console, tty1 …)에서만 root 로그인을 허용하고, PAM의 <code>pam_securetty.so</code>가 이를 검사한다. 원격 가상 터미널(<code>pts/0</code> 등)이 이 파일에 없어야 원격 root 로그인이 막힌다. 다만 최근 배포판에는 /etc/securetty가 기본으로 없는 경우가 많고 텔넷도 꺼져 있어, 실무 통제는 SSH(Secure Shell)의 <code>PermitRootLogin</code>이 중심이다.</li>
+<li>텔넷 같은 전통 터미널 로그인에서는 <strong>/etc/securetty</strong>에 적힌 터미널(console, tty1 …)에서만 root 로그인을 허용하고, PAM의 <code>pam_securetty.so</code>가 이를 검사한다. 원격 가상 터미널(<code>pts/0</code> 등)이 이 파일에 없어야 원격 root 로그인이 막힌다. 다만 최근 배포판에는 /etc/securetty가 기본으로 없는 경우가 많고 텔넷도 꺼져 있어, 실무 통제는 SSH(Secure Shell)의 <code>PermitRootLogin</code>이 중심이다. 파일이 없을 때 pam_securetty가 어떻게 판정하는지는 버전과 빌드 설정에 따라 다를 수 있으므로, 점검할 때는 파일이 실제로 있는지와 PAM 설정에 이 모듈이 들어 있는지를 함께 확인한다.</li>
 <li>sudo는 /etc/sudoers(편집은 <code>visudo</code>)에 "누가, 어느 호스트에서, 누구 권한으로, 어떤 명령을" 쓸 수 있는지 적는다. 예: <code>%wheel ALL=(ALL) ALL</code>. root 패스워드를 공유하지 않고 자기 패스워드로 인증하며 실행 기록이 남는다.</li>
 </ul>
 
@@ -512,6 +515,8 @@ PermitRootLogin no                            ← SSH로 root 직접 로그인 �
 
 <h3>권한 검사 순서</h3>
 
+<p>커널은 접근을 요청한 프로세스의 EUID(권한 검사에 쓰이는 UID, 2절)와 그룹을 파일의 소유자·그룹과 위에서부터 차례로 비교한다.</p>
+
 <figure class="fig">
 <svg viewBox="0 0 720 330" role="img" aria-labelledby="f13t" xmlns="http://www.w3.org/2000/svg"><title id="f13t">커널의 파일 권한 검사 순서와 함정 예</title><defs><marker id="a13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
 <rect x="20" y="10" width="200" height="36" rx="6" class="bx-plain"/><text x="120" y="33" class="t-c">프로세스가 파일 접근 요청</text>
@@ -546,7 +551,7 @@ PermitRootLogin no                            ← SSH로 root 직접 로그인 �
 </figure>
 
 <div class="deep"><strong>심화 — root는 하나의 비트가 아니라 capability 묶음이다</strong>
-<p>리눅스 커널은 root의 특권을 <b>capability</b>라는 작은 단위로 나눈다. 파일 권한 비트 검사를 우회하는 <code>CAP_DAC_OVERRIDE</code>, 읽기와 디렉터리 탐색만 우회하는 <code>CAP_DAC_READ_SEARCH</code>, 소유자를 바꾸는 <code>CAP_CHOWN</code>, raw 소켓을 여는 <code>CAP_NET_RAW</code>, 1024 미만 포트에 바인드하는 <code>CAP_NET_BIND_SERVICE</code> 같은 식이다. EUID(Effective UID)가 0인 프로세스는 보통 이 capability를 모두 가지므로, 그림 15-13의 "EUID = 0이면 허용"은 "권한 비트로는 거부되지만 해당 capability가 있어 허용된다"를 단순화한 표현이다.</p>
+<p>리눅스 커널은 root의 특권을 <b>capability</b>라는 작은 단위로 나눈다. 파일 권한 비트 검사를 우회하는 <code>CAP_DAC_OVERRIDE</code>, 읽기와 디렉터리 탐색만 우회하는 <code>CAP_DAC_READ_SEARCH</code>, 소유자를 바꾸는 <code>CAP_CHOWN</code>, raw 소켓을 여는 <code>CAP_NET_RAW</code>, 1024 미만 포트에 바인드하는 <code>CAP_NET_BIND_SERVICE</code> 같은 식이다. EUID가 0인 프로세스는 보통 이 capability를 모두 가지므로, 그림 15-13의 "EUID = 0이면 허용"은 "권한 비트로는 거부되지만 해당 capability가 있어 허용된다"를 단순화한 표현이다.</p>
 <p>capability는 실행 파일에도 붙일 수 있다(파일 capability). 예를 들어 ping에 <code>setcap cap_net_raw+ep</code>로 CAP_NET_RAW 하나만 주면 SetUID root로 모든 특권을 넘길 필요가 없다. 붙은 capability는 <code>getcap</code>으로 확인한다. SetUID 점검(find -perm)에는 이런 파일이 잡히지 않으므로, capability가 붙은 파일도 따로 목록으로 관리해야 한다.</p>
 </div>
 
@@ -950,7 +955,7 @@ ACL이 있는 파일은 <code>ls -l</code>의 9비트만 보고 판정하면 안
 <text x="85" y="70" class="t-c t-m t-s">login</text><text x="85" y="92" class="t-c t-m t-s">sshd</text><text x="85" y="114" class="t-c t-m t-s">su · sudo</text><text x="85" y="136" class="t-c t-m t-s">passwd</text><text x="85" y="158" class="t-c t-s">(PAM 지원 프로그램)</text>
 <path d="M160 95 L218 95" class="ln" marker-end="url(#a24)"/><text x="189" y="86" class="t-c t-s">API 호출</text>
 <rect x="220" y="60" width="140" height="70" rx="6" class="bx-proc"/><text x="290" y="88" class="t-c t-b">libpam</text><text x="290" y="110" class="t-c t-s">PAM 라이브러리</text>
-<path d="M290 60 L290 40 L398 40" class="ln" marker-end="url(#a24)"/><text x="300" y="32" class="t-s">서비스 이름으로 설정 읽기</text>
+<path d="M290 60 L290 40 L398 40" class="ln" marker-end="url(#a24)"/><text x="300" y="32" class="t-s">설정 파일 읽기</text>
 <rect x="400" y="14" width="310" height="56" rx="6" class="bx-key"/><text x="555" y="36" class="t-c t-m t-s">/etc/pam.d/sshd</text><text x="555" y="58" class="t-c t-s">유형 · 제어 플래그 · 모듈 · 인자</text>
 <path d="M360 110 L398 110" class="ln" marker-end="url(#a24)"/><text x="379" y="102" class="t-c t-s">호출</text>
 <rect x="400" y="86" width="310" height="110" rx="6" class="bx-note"/><text x="555" y="106" class="t-c t-s">모듈(/lib/security 등, 배포판마다 경로 다름)</text>
@@ -960,7 +965,7 @@ ACL이 있는 파일은 <code>ls -l</code>의 9비트만 보고 판정하면 안
 <rect x="560" y="154" width="140" height="30" rx="4" class="bx"/><text x="630" y="174" class="t-c t-m t-s">pam_wheel.so</text>
 <rect x="400" y="210" width="310" height="56" rx="6" class="bx"/><text x="555" y="232" class="t-c t-s">/etc/passwd · /etc/shadow · LDAP · OTP 서버 …</text><text x="555" y="252" class="t-c t-s">(모듈이 실제로 확인하는 곳)</text>
 <path d="M555 196 L555 208" class="ln" marker-end="url(#a24)"/>
-<path d="M220 120 L160 140" class="ln-dash"/><text x="196" y="160" class="t-c t-s">성공·실패</text>
+<path d="M220 120 L162 139" class="ln-dash" marker-end="url(#a24)"/><text x="196" y="160" class="t-c t-s">성공·실패</text>
 <text x="160" y="240" class="t-c t-s">프로그램을 다시 컴파일하지 않고</text><text x="160" y="258" class="t-c t-s">설정 파일만 고쳐 인증 방식을 바꾼다</text>
 </svg>
 <figcaption><b>그림 15-24</b> PAM 구조. 응용은 libpam만 부르고, libpam이 서비스 이름과 같은 /etc/pam.d 파일을 읽어 모듈을 순서대로 호출한다.</figcaption>
@@ -1143,6 +1148,8 @@ password  sufficient pam_unix.so sha512 shadow use_authtok remember=5</code></pr
 
 <ul>
 <li><strong>MBR</strong>(Master Boot Record)은 디스크 첫 512바이트로, 부트 코드 446바이트 + 파티션 테이블 64바이트 + 서명 2바이트(0x55AA)다. UEFI(Unified Extensible Firmware Interface) 시스템은 MBR 대신 EFI 시스템 파티션(ESP, EFI System Partition)의 부트로더 파일을 실행한다.</li>
+<li><strong>POST</strong>(Power-On Self-Test)는 전원을 켤 때 펌웨어가 하는 하드웨어 자가 진단이다.</li>
+<li><strong>initramfs</strong>(initial RAM file system)는 커널이 실제 루트 파일 시스템을 마운트하기 전에 메모리에 올려 쓰는 임시 루트다. 디스크 드라이버나 암호화(Encryption)한 디스크를 여는 도구처럼 루트 파일 시스템을 여는 데 필요한 것이 들어 있다.</li>
 <li><strong>PID 1</strong>은 커널이 처음 만드는 사용자 공간 프로세스다. 전통적인 SysV init은 /etc/inittab을 읽고, 현재 대부분의 배포판은 systemd를 쓴다.</li>
 </ul>
 
@@ -1196,6 +1203,8 @@ password  sufficient pam_unix.so sha512 shadow use_authtok remember=5</code></pr
 
 <h3>단일 사용자 모드 공격과 부트로더 보호</h3>
 
+<p>단일 사용자 모드(Single User Mode, 런레벨 1·rescue.target)는 관리자가 고장 난 시스템을 고치려고 최소한의 서비스만 띄우는 모드다. 이 모드로 들어갈 때 root 패스워드를 묻는 프로그램이 <strong>sulogin</strong>이다. 그런데 부트로더 메뉴에서 커널 인자를 바꿀 수 있으면 공격자는 sulogin이 실행되기 전 단계를 건드릴 수 있다. 그림 15-30이 그 경로다.</p>
+
 <figure class="fig">
 <svg viewBox="0 0 720 290" role="img" aria-labelledby="f30t" xmlns="http://www.w3.org/2000/svg"><title id="f30t">부트로더에서 커널 인자를 바꿔 root 셸을 얻는 공격과 방어</title><defs><marker id="b30" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="a30" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
 <text x="20" y="22" class="t-b">공격: 콘솔에 접근한 사람</text>
@@ -1227,7 +1236,7 @@ password  sufficient pam_unix.so sha512 shadow use_authtok remember=5</code></pr
 set superusers="admin"
 password_pbkdf2 admin grub.pbkdf2.sha512.10000.(해시값)
 # grub2-mkconfig -o /boot/grub2/grub.cfg    ← 설정 재생성 (Debian 계열은 update-grub)</code></pre>
-<p>옛 GRUB(Legacy)은 /boot/grub/grub.conf(또는 menu.lst)에 <code>password --md5 해시</code> 줄을 넣었다. 어느 쪽이든 부트로더 설정 파일 자체도 root만 쓸 수 있어야 한다.</p>
+<p>옛 GRUB(Legacy)은 /boot/grub/grub.conf(또는 menu.lst)에 <code>password --md5 해시</code> 줄을 넣었다. 어느 쪽이든 부트로더 설정 파일 자체도 root만 쓸 수 있어야 한다. 부팅 메뉴를 숨기거나 대기 시간을 0초로 줄이는 설정은 편집에 인증을 요구하지 않으므로, 키 입력으로 메뉴를 불러내는 공격자를 막지 못한다. 부트로더 단계의 통제는 패스워드다.</p>
 
 <h3>슈퍼 데몬: inetd와 xinetd</h3>
 
@@ -1265,7 +1274,7 @@ telnet, ftp, finger처럼 가끔 쓰는 서비스마다 데몬을 상시 띄워 
 </figure>
 
 <figure class="fig">
-<svg viewBox="0 0 720 256" role="img" aria-labelledby="f32t" xmlns="http://www.w3.org/2000/svg"><title id="f32t">/etc/inetd.conf 한 줄의 필드 배치</title><defs></defs>
+<svg viewBox="0 0 720 276" role="img" aria-labelledby="f32t" xmlns="http://www.w3.org/2000/svg"><title id="f32t">/etc/inetd.conf 한 줄의 필드 배치</title><defs></defs>
 <text x="360" y="18" class="t-c t-s">/etc/inetd.conf 한 줄 (공백·탭으로 구분한 7개 필드)</text>
 <rect x="10" y="30" width="80" height="36" rx="4" class="bx-plain"/><text x="50" y="53" class="t-c t-m">telnet</text>
 <rect x="98" y="30" width="80" height="36" rx="4" class="bx"/><text x="138" y="53" class="t-c t-m">stream</text>
@@ -1281,11 +1290,12 @@ telnet, ftp, finger처럼 가끔 쓰는 서비스마다 데몬을 상시 띄워 
 <text x="372" y="88" class="t-c t-b">⑤</text><text x="372" y="106" class="t-c t-sk">실행</text><text x="372" y="122" class="t-c t-sk">사용자</text>
 <text x="485" y="88" class="t-c t-b">⑥</text><text x="485" y="106" class="t-c t-sk">서버 프로그램 경로</text>
 <text x="638" y="88" class="t-c t-b">⑦</text><text x="638" y="106" class="t-c t-sk">인자(argv[0]부터)</text>
-<rect x="10" y="140" width="700" height="106" rx="6" class="bx-note"/>
+<rect x="10" y="140" width="700" height="126" rx="6" class="bx-note"/>
 <text x="24" y="162" class="t-s">① 이름을 /etc/services 에서 찾아 포트를 정한다 (telnet → 23/tcp)</text>
-<text x="24" y="184" class="t-s">④ nowait: 접속마다 새 프로세스(TCP 서비스에 흔함) / wait: 서버가 끝날 때까지 inetd가 그 포트를 넘김(UDP에 흔함)</text>
-<text x="24" y="206" class="t-s">⑥이 tcpd 이면 TCP Wrapper가 먼저 접근통제를 하고, 통과하면 ⑦의 실제 서버를 실행한다</text>
-<text x="24" y="232" class="t-s">서비스를 끄려면 줄 앞에 # 를 붙이고 inetd에 HUP 신호를 보낸다 (kill -HUP inetd의 PID)</text>
+<text x="24" y="184" class="t-s">④ nowait: inetd가 접속마다 서버를 새로 띄우고, 자신은 곧바로 다음 접속을 받는다(TCP 서비스에 흔함)</text>
+<text x="44" y="204" class="t-s">wait: inetd가 서버 하나에 소켓을 통째로 맡기고, 그 서버가 끝날 때까지 그 포트를 듣지 않는다(UDP에 흔함)</text>
+<text x="24" y="228" class="t-s">⑥이 tcpd 이면 TCP Wrapper가 먼저 접근통제를 하고, 통과하면 ⑦의 실제 서버를 실행한다</text>
+<text x="24" y="252" class="t-s">서비스를 끄려면 줄 앞에 # 를 붙이고 inetd에 HUP 신호를 보낸다 (kill -HUP inetd의 PID)</text>
 </svg>
 <figcaption><b>그림 15-32</b> /etc/inetd.conf 한 줄의 필드 배치. ⑥에 tcpd를 두는 것이 TCP Wrapper를 끼우는 방법이다.</figcaption>
 </figure>
@@ -1311,7 +1321,7 @@ service telnet
 <tbody>
 <tr><td>설정</td><td>/etc/inetd.conf 한 파일, 한 줄에 서비스 하나</td><td>/etc/xinetd.conf + /etc/xinetd.d/서비스</td><td>*.socket + *.service 유닛</td></tr>
 <tr><td>접근통제</td><td>없음 → tcpd(TCP Wrapper)를 끼운다</td><td>only_from, no_access, access_times 내장</td><td>유닛 옵션(IPAddressAllow 등)·방화벽(Firewall)</td></tr>
-<tr><td>자원 제한·로그</td><td>없음</td><td>instances, per_source, log_on_success/failure</td><td>cgroup 기반 제한, journald</td></tr>
+<tr><td>자원 제한·로그</td><td>없음</td><td>instances, per_source, log_on_success/failure</td><td>cgroup(프로세스 묶음별로 자원을 제한하는 커널 기능) 기반 제한, journald(systemd의 로그 수집기)</td></tr>
 <tr><td>서비스 끄기</td><td>줄 주석 처리 + HUP</td><td><code>disable = yes</code> + 재시작</td><td><code>systemctl disable --now</code></td></tr>
 </tbody>
 </table>
@@ -1325,7 +1335,7 @@ service telnet
 <tr><td>telnet, ftp</td><td>23, 21/tcp</td><td>계정과 패스워드가 평문으로 전송(스니핑[Sniffing], SECTION 19)</td><td>SSH(22), SFTP(SSH File Transfer Protocol)로 대체</td></tr>
 <tr><td>rlogin, rsh, rexec (r 계열)</td><td>513, 514, 512/tcp</td><td>신뢰 관계 파일로 패스워드 없이 접속(9절)</td><td>비활성화, SSH 공개키(Public Key) 인증</td></tr>
 <tr><td>finger</td><td>79/tcp</td><td>계정 이름·로그인 정보 노출</td><td>비활성화</td></tr>
-<tr><td>tftp, talk</td><td>69/udp 등</td><td>tftp는 인증 없이 파일 송수신</td><td>비활성화</td></tr>
+<tr><td>tftp, talk</td><td>69/udp 등</td><td>tftp는 인증 없이 파일 송수신. 서버 인자 <code>-s 디렉터리</code>는 시작할 때 그 디렉터리를 최상위(루트)로 삼아 그 밖의 파일에 접근하지 못하게 하는 옵션이라, <code>-s /</code>이면 파일 시스템 전체가 노출된다</td><td>비활성화. 꼭 필요하면 <code>-s /tftpboot</code> 같은 전용 디렉터리, 실행 계정 nobody, 출발지 제한(xinetd의 only_from)</td></tr>
 <tr><td>echo, discard, daytime, chargen</td><td>7, 9, 13, 19</td><td>반사·증폭 DoS(Denial of Service)에 악용(echo↔chargen 루프)</td><td>비활성화</td></tr>
 <tr><td>RPC 계열, NFS(Network File System), NIS(Network Information Service)</td><td>111 등</td><td>원격 실행·공유 설정 실수로 정보 노출</td><td>쓰지 않으면 끄고, 쓰면 접근 제한</td></tr>
 </tbody>
@@ -1334,7 +1344,7 @@ service telnet
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
-<li>inetd.conf ④ 필드의 wait/nowait를 "응답을 기다리느냐"로 해석하면 틀린다. inetd가 다음 접속을 위해 기다리느냐(서버가 소켓을 넘겨받아 끝날 때까지)의 뜻이다.</li>
+<li>inetd.conf ④ 필드의 wait/nowait를 "서버가 클라이언트의 응답을 기다리느냐"로 해석하면 틀린다. 주어는 inetd다. nowait이면 inetd가 접속마다 서버를 새로 띄우고 자신은 곧바로 다음 접속을 받는다. wait이면 inetd가 서버 하나에 소켓을 통째로 맡기고, 그 서버가 끝날 때까지 그 포트를 듣지 않는다. TCP냐 UDP(User Datagram Protocol)냐는 ③ 필드가 정한다.</li>
 <li>xinetd에서 서비스를 끄는 값은 <code>disable = yes</code>다. "enable = no"가 아니다.</li>
 <li>systemd의 stop(지금) / disable(다음 부팅) / mask(어떤 방식으로도 기동 불가)를 구분한다.</li>
 </ul>
@@ -1431,6 +1441,10 @@ in.fingerd : ALL : spawn (echo "%a %d" &gt;&gt; /var/log/finger.try) &amp;   ←
 <!-- ====================================================== 9 -->
 <h2 id="s9">9. 주요 설정 파일과 신뢰 관계</h2>
 
+<div class="motive"><strong>왜 묶어 보나</strong>
+이 절의 파일들은 계정, 셸 환경, 이름 해석, 원격 접속 허용 여부를 정한다. 공격자가 그중 하나만 고쳐도 인증이나 서비스 통제가 통째로 우회된다. 예를 들어 /etc/hosts를 바꾸면 사용자가 정상 이름으로 접속해도 가짜 서버로 가고, .rhosts에 <code>+ +</code>를 넣으면 패스워드 없이 들어온다. 그래서 내용뿐 아니라 "누가 이 파일을 고칠 수 있는가"(소유자와 권한)가 점검 대상이다. 남은 문제: 권한이 맞아도 root를 얻은 공격자는 고칠 수 있다 → 무결성 점검 도구로 변경을 탐지한다(SECTION 17).
+</div>
+
 <div class="tbl-wrap">
 <table>
 <thead><tr><th>파일</th><th>역할</th><th>점검 포인트</th></tr></thead>
@@ -1440,7 +1454,7 @@ in.fingerd : ALL : spawn (echo "%a %d" &gt;&gt; /var/log/finger.try) &amp;   ←
 <tr><td>/etc/profile, /etc/bashrc</td><td>전체 사용자 셸 환경: PATH, umask, TMOUT</td><td>세션 타임아웃, umask 022 이상, PATH에 "." 없음</td></tr>
 <tr><td>/etc/securetty</td><td>root가 로그인할 수 있는 터미널 목록</td><td>pts/* 없음(원격 root 금지). 최근 배포판에는 기본으로 없는 경우가 많다</td></tr>
 <tr><td>/etc/ssh/sshd_config</td><td>SSH 서버 설정</td><td><code>PermitRootLogin no</code>, <code>PermitEmptyPasswords no</code></td></tr>
-<tr><td>/etc/hosts</td><td>호스트 이름 ↔ IP (DNS[Domain Name System]보다 먼저 참조하는 것이 일반적)</td><td>소유자 root, 644 이하(다른 사용자 쓰기 금지, 변조 시 파밍[Pharming])</td></tr>
+<tr><td>/etc/hosts</td><td>호스트 이름 ↔ IP (DNS[Domain Name System]보다 먼저 참조하는 것이 일반적)</td><td>소유자 root, 644 이하(다른 사용자 쓰기 금지, 변조하면 정상 이름으로 접속해도 가짜 서버로 가게 되는 파밍[Pharming])</td></tr>
 <tr><td>/etc/services</td><td>서비스 이름 ↔ 포트 번호</td><td>소유자 root, 다른 사용자 쓰기 금지</td></tr>
 <tr><td>/etc/inetd.conf, /etc/xinetd.d/*</td><td>슈퍼 데몬 서비스 목록</td><td>소유자 root, 600 이하, 불필요 서비스 비활성</td></tr>
 <tr><td>/etc/hosts.allow, /etc/hosts.deny</td><td>TCP Wrapper 접근통제</td><td>기본 차단 + 필요한 것만 허용</td></tr>
@@ -1595,7 +1609,7 @@ $ crontab -e                     ← 편집 (저장 위치: /var/spool/cron/사�
 <rect x="580" y="70" width="132" height="240" rx="6" class="bx"/><text x="646" y="92" class="t-c t-b">로그 관리</text>
 <text x="590" y="118" class="t-s">정기적 검토·보고</text><text x="590" y="140" class="t-s">syslog 정책 설정</text><text x="590" y="162" class="t-s">로그 파일 권한</text><text x="590" y="194" class="t-s">→ SECTION 17</text>
 </svg>
-<figcaption><b>그림 15-38</b> 유닉스 서버 취약점 점검 다섯 영역과 대표 항목(가이드의 분류를 바탕으로 정리). 이 장의 2~9절이 앞의 세 영역에 대응한다.</figcaption>
+<figcaption><b>그림 15-38</b> 유닉스 서버 취약점 점검 다섯 영역과 대표 항목(가이드의 분류를 바탕으로 정리). 이 장의 2~9절이 앞의 세 영역에 대응한다. 접속 IP 제한(TCP Wrapper, 8절)은 서비스에 대한 통제지만, 가이드는 hosts.allow·hosts.deny 설정 파일을 점검하는 항목으로 보아 파일·디렉터리 영역에 둔다.</figcaption>
 </figure>
 
 <div class="tbl-wrap">

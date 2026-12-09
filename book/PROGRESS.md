@@ -63,7 +63,7 @@
 | k05 | d | d |
 | k06 | d | d |
 | k07 | d | d |
-| k08 | d | - |
+| k08 | d | d |
 | k09 | d | d |
 | k10 | d | - |
 | k11 | - | - |
@@ -313,3 +313,4 @@
 - [P5 확인 필요] k05 텔넷 서버 2016 제거, ForceKeyProtection 값, W 항목 번호 (k05-student-fix.md)
 - [P5 확인 필요] k04 sshd -T without-password 표기, RHEL /var/spool/cron 700, 공개 읽기 sudoers.d 처리, chrony 소스 선택 (k04-student-fix.md)
 - [P5 확인 필요] k09 %SEC-6-IPACCESSLOGNP 메시지명 / GLOSSARY: GTSM, ECMP, Zone-Based Firewall, bogon, LSRR/SSRR (k09-student-fix.md)
+- [P5 확인 필요] k07 nmap 재전송 시 포트·seq 변경, martian source 기록 조건, Tomcat maxPostSize (k07-student-fix.md)

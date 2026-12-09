@@ -1086,10 +1086,12 @@ df5252A0F1005003  qf5252A0F1005003  …   ← qf = 제어 파일(봉투·수신�
                                          x1@example.net
 -- 3 Kbytes in 2 Requests.
 # postsuper -d 4F7A21C03B2                ← 큐 ID 하나 삭제
-# postqueue -p | tail -n +2 | awk 'BEGIN { RS = "" } / park@example\.com$/ { print $1 }' \
+# postqueue -p | tail -n +2 | awk 'BEGIN { RS = "" } $7 == "park@example.com" { print $1 }' \
     | tr -d '*!' | postsuper -d -          ← 발신자가 park인 것 일괄 삭제
                                          (RS=""는 빈 줄로 나뉜 덩어리 하나를 한 레코드로 읽게 한다.
-                                          큐 항목 하나가 여러 줄이므로 항목 단위로 고르려는 것이다)
+                                          큐 항목 하나가 여러 줄이므로 항목 단위로 고르려는 것이다.
+                                          RS=""로 읽으면 항목 하나의 필드가 큐 ID($1), 크기($2), 도착 시각($3~$6),
+                                          발신자($7), 수신자($8~) 순이다)
 # postsuper -d ALL deferred               ← 지연 큐 전체 삭제</code></pre>
 <ul>
 <li>sendmail 큐는 기본으로 <code>/var/spool/mqueue</code>(MTA 큐)와 <code>/var/spool/clientmqueue</code>(로컬 제출 큐)로 나뉜다. sendmail에는 큐 항목을 지우는 전용 명령이 없어서, 데몬이 그 항목을 처리 중이 아닐 때 해당 <code>qf</code>·<code>df</code> 파일을 함께 지운다.</li>

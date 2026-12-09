@@ -91,7 +91,7 @@
 <tbody>
 <tr><td>Shellshock</td><td>CVE-2014-6271 (후속 CVE-2014-7169 등)</td><td>GNU Bash 4.3 이하 전 판</td><td>환경 변수의 함수 정의 뒤에 붙은 명령까지 실행</td><td>원격 명령 실행</td></tr>
 <tr><td>Heartbleed</td><td>CVE-2014-0160</td><td>OpenSSL 1.0.1~1.0.1f</td><td>하트비트 길이 필드를 실제 길이와 비교하지 않음</td><td>프로세스 메모리 유출(최대 64KB씩)</td></tr>
-<tr><td>POODLE</td><td>CVE-2014-3566</td><td>SSL 3.0 CBC</td><td>패딩 내용을 검사하지 않는 규격 + 버전 하향</td><td>쿠키 등 평문 1바이트씩 복원</td></tr>
+<tr><td>POODLE</td><td>CVE-2014-3566</td><td>SSL 3.0 CBC(Cipher Block Chaining)</td><td>패딩 내용을 검사하지 않는 규격 + 버전 하향</td><td>쿠키 등 평문 1바이트씩 복원</td></tr>
 <tr><td>BEAST</td><td>CVE-2011-3389</td><td>SSL 3.0·TLS 1.0 CBC</td><td>다음 레코드의 IV를 미리 알 수 있음</td><td>선택 평문으로 쿠키 추측</td></tr>
 <tr><td>CRIME</td><td>CVE-2012-4929</td><td>TLS 압축</td><td>압축 후 길이가 평문에 따라 달라짐</td><td>쿠키 추측</td></tr>
 <tr><td>FREAK</td><td>CVE-2015-0204 (OpenSSL)</td><td>수출용 RSA 수용 클라이언트</td><td>요청하지 않은 512비트 RSA 키를 받아들임</td><td>세션 해독·위조</td></tr>
@@ -792,7 +792,7 @@ master    1650   root  DEL   REG  253,0   2228302 /usr/lib64/libssl.so.1.0.1e</c
 
 <p><strong>정의.</strong> 이 절의 사례는 공통적으로 "<strong>남겨 둔 옛 기능</strong>"을 노린다. CRIME(CVE-2012-4929)은 TLS 압축이 만드는 길이 차이를, FREAK와 Logjam은 1990년대 수출 규제 때문에 만들어진 512비트 수출용 암호 스위트(Export Cipher Suite)를, DROWN(CVE-2016-0800)은 SSLv2를, Sweet32는 64비트 블록 암호(Block Cipher)를 노린다. 대응은 모두 그 기능을 끄는 것이다.</p>
 
-<p>FREAK·Logjam·DROWN을 읽으려면 TLS 1.2 핸드셰이크의 키 용어 셋을 알아야 한다. <strong>pre-master secret</strong>은 양쪽이 처음 나눠 갖는 비밀 값이다. RSA 키 전송에서는 클라이언트가 이 값을 만들어 서버의 RSA 공개키(Public Key)로 암호화해 ClientKeyExchange 메시지로 보내고, DHE에서는 서버가 ServerKeyExchange로 보낸 DH 값과 클라이언트의 DH 값으로 양쪽이 각자 계산한다. 양쪽은 pre-master secret과 두 무작위 값으로 <strong>마스터 비밀(Master Secret)</strong>을 만들고, 거기서 세션 키를 뽑는다. 핸드셰이크 끝의 <strong>Finished</strong> 메시지는 마스터 비밀을 키로 삼아 지금까지 주고받은 핸드셰이크 메시지 전체를 요약한 값(일종의 MAC)이다. 중간자가 메시지를 바꿔치기했다면 양쪽이 계산한 값이 달라 여기서 들킨다. 거꾸로, 공격자가 pre-master secret을 알아내면 마스터 비밀도 계산할 수 있으므로 Finished까지 맞춰 보낼 수 있다. FREAK·Logjam이 핸드셰이크 무결성 검사를 통과하는 이유가 이것이다.</p>
+<p>FREAK·Logjam·DROWN을 읽으려면 TLS 1.2 핸드셰이크의 키 용어 셋을 알아야 한다. <strong>사전 마스터 비밀(Pre-Master Secret)</strong>은 양쪽이 처음 나눠 갖는 비밀 값이다. RSA 키 전송에서는 클라이언트가 이 값을 만들어 서버의 RSA 공개키(Public Key)로 암호화해 ClientKeyExchange 메시지로 보내고, DHE에서는 서버가 ServerKeyExchange로 보낸 DH 값과 클라이언트의 DH 값으로 양쪽이 각자 계산한다. 양쪽은 사전 마스터 비밀과 두 무작위 값으로 <strong>마스터 비밀(Master Secret)</strong>을 만들고, 거기서 세션 키를 뽑는다. 핸드셰이크 끝의 <strong>Finished</strong> 메시지는 마스터 비밀을 키로 삼아 지금까지 주고받은 핸드셰이크 메시지 전체를 요약한 값(일종의 MAC)이다. 중간자가 메시지를 바꿔치기했다면 양쪽이 계산한 값이 달라 여기서 들킨다. 거꾸로, 공격자가 사전 마스터 비밀을 알아내면 마스터 비밀도 계산할 수 있으므로 Finished까지 맞춰 보낼 수 있다. FREAK·Logjam이 핸드셰이크 무결성 검사를 통과하는 이유가 이것이다.</p>
 
 <h3>CRIME과 BREACH: 압축 길이가 새는 정보</h3>
 
@@ -875,7 +875,7 @@ master    1650   root  DEL   REG  253,0   2228302 /usr/lib64/libssl.so.1.0.1e</c
 $ openssl s_client -connect www.example.com:443 -tls1_2 -cipher 'DHE' &lt;/dev/null 2>/dev/null | grep 'Server Temp Key'
 Server Temp Key: DH, 2048 bits</code></pre>
 <ul>
-<li><code>openssl dhparam … 2048</code>: 2048비트 DH 그룹(소수와 생성원)을 새로 만든다. 많은 서버가 같은 기본 1024비트 이하 소수를 공유하면 공격자가 그 소수 하나에 대한 사전 계산으로 여러 서버를 한꺼번에 노릴 수 있다.</li>
+<li><code>openssl dhparam … 2048</code>: 2048비트 DH 그룹(소수와 생성원[Generator])을 새로 만든다. 많은 서버가 같은 기본 1024비트 이하 소수를 공유하면 공격자가 그 소수 하나에 대한 사전 계산으로 여러 서버를 한꺼번에 노릴 수 있다.</li>
 <li><code>-tls1_2 -cipher 'DHE'</code>: TLS 1.2에서 DHE 스위트만 제시해 서버의 DH 그룹 크기를 확인한다. TLS 1.3은 <code>-cipher</code>의 영향을 받지 않으므로 버전을 1.2로 고정한다.</li>
 <li><code>Server Temp Key: DH, 2048 bits</code>: 양호. 1024 이하면 강화 대상, 512면 Logjam 취약이다. 서버가 DHE를 아예 쓰지 않으면 핸드셰이크가 실패하는데, ECDHE(Elliptic Curve Diffie-Hellman Ephemeral)만 쓰는 서버이므로 그것도 양호다.</li>
 <li>최신 OpenSSL 클라이언트는 EXPORT 스위트를 아예 갖고 있지 않아 <code>-cipher EXPORT</code>로 서버를 시험할 수 없다. 서버가 수출용 스위트를 받는지는 nmap의 ssl-enum-ciphers로 본다(9절).</li>
@@ -1200,7 +1200,7 @@ iptables -A INPUT -p udp --dport 123 -m hashlimit --hashlimit-above 10/sec --has
 <ul>
 <li>원리: "출발지를 피해자로 위조한 monlist(모드 7) 요청을 공개 NTP 서버에 보내, 최대 600개 주소 목록 응답이 여러 패킷으로 피해자에게 가게 하는 DRDoS."</li>
 <li>근거: "출발지 포트 123, 다수의 NTP 서버, 정상(48바이트)보다 훨씬 큰 UDP 응답, 피해자가 질의한 기록 없음."</li>
-<li>대응(서버 운영자): <code>restrict default … noquery</code>, <code>disable monitor</code>, ntpd 업데이트. 대응(피해자): 상위 ISP에 UDP 출발지 포트 123 대량 트래픽 차단·세척 요청. 대응(망 전체): 출발지 위조 차단(BCP 38).</li>
+<li>대응(서버 운영자): <code>restrict default … noquery</code>, <code>disable monitor</code>, ntpd 업데이트. 대응(피해자): 상위 ISP에 UDP 출발지 포트 123 대량 트래픽 차단·세척 요청. 대응(망 전체): 출발지 위조 차단(BCP[Best Current Practice] 38).</li>
 </ul>
 </div>
 
@@ -1395,7 +1395,7 @@ interface GigabitEthernet0/2
 <ul>
 <li>첫 줄: 피해자가 실제로 쓰는 NTP 서버(192.0.2.123)의 응답은 먼저 허용한다. 순서가 바뀌면 피해자의 시간 동기화까지 끊긴다. ACL은 위에서부터 처음 맞는 줄이 적용된다.</li>
 <li><code>deny udp any eq ntp host …</code>: 출발지 포트가 123(ntp)인 UDP를 버린다. 반사 응답은 출발지 포트가 고정되어 있어 이렇게 고를 수 있다. 1900(SSDP), 11211(Memcached)도 같다.</li>
-<li><code>permit ip any any</code>: 확장 ACL 끝에는 보이지 않는 "모두 거부"가 있으므로 나머지를 허용하는 줄이 필요하다.</li>
+<li><code>permit ip any any</code>: 확장 ACL(Extended ACL) 끝에는 보이지 않는 "모두 거부"가 있으므로 나머지를 허용하는 줄이 필요하다.</li>
 <li><code>ip verify unicast source reachable-via rx</code>: 엄격(strict) 모드 uRPF(Unicast Reverse Path Forwarding). 들어온 패킷의 출발지로 가는 경로가 그 인터페이스가 아니면 버린다. 가입자가 남의 주소로 위조한 패킷이 나가지 못한다. 이것이 BCP 38(RFC 2827)이 권고하는 출발지 검증이다. ACL 문법 전반은 <a href="k09-router-security.html">CHAPTER 09</a>를 본다.</li>
 </ul>
 

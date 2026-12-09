@@ -146,7 +146,7 @@ dovecot   1120   root  DEL   REG  253,0   1835117 /usr/lib64/libssl.so.1.0.1e</c
   <div class="q-box"><p>(가) TLS 1.0 CBC에서는 다음 레코드의 IV가 앞 레코드의 마지막 암호문 블록이라 미리 알 수 있다. 중간자가 피해자 브라우저로 하여금 자기가 고른 평문 블록을 보내게 해, 쿠키 블록에 대한 추측이 맞는지 암호문을 비교해 확인한다.</p><p>(나) CBC 레코드를 받은 서버가 MAC을 검사하는 데 걸리는 시간이 패딩 길이에 따라 조금씩 달라지는 점을 매우 많은 시도로 재서 평문을 알아낸다.</p></div>
   <div class="write-lines"></div>
   <details class="ans"><summary>모범답안과 해설</summary>
-    <p><span class="ans-key">모범답안</span> (가) BEAST(Browser Exploit Against SSL/TLS) (나) Lucky 13(Lucky Thirteen) (다) SSL(Secure Sockets Layer)과 TLS 1.0·1.1을 끄고 TLS 1.2 이상만 허용하며, AEAD(Authenticated Encryption with Associated Data) 스위트[예: AES(Advanced Encryption Standard)를 GCM(Galois/Counter Mode)으로 쓰는 것]를 쓴다(CBC 스위트 제외).</p>
+    <p><span class="ans-key">모범답안</span> (가) BEAST(Browser Exploit Against SSL/TLS) (나) Lucky 13(Lucky Thirteen) (다) SSL(Secure Sockets Layer)과 TLS 1.0·1.1을 끄고 TLS 1.2 이상만 허용하며, AEAD(Authenticated Encryption with Associated Data) 스위트[예: AES(Advanced Encryption Standard)를 GCM(Galois/Counter Mode)으로 쓰는 것]를 쓴다(CBC[Cipher Block Chaining] 스위트 제외).</p>
     <p><b>인정 답안</b> (가)와 (나)는 원어 표기도 인정. (다) "TLS 1.0 끄기"만 쓰면 0.5점(Lucky 13은 TLS 1.2의 CBC 스위트에도 해당된다). "AEAD 우선"만 쓰면 0.5점.</p>
     <p><b>채점 기준</b>(3점)</p>
     <ul><li>(가) 1점, (나) 1점, (다) 1점.</li></ul>
@@ -361,7 +361,7 @@ LOCATION: http://10.0.0.1:2869/igd.xml</code></pre>
     <ul>
       <li>공통점: 중간자가 ClientHello의 스위트를 512비트 수출용 스위트로 바꿔치기해 512비트 키 교환으로 하향시키고, 그 짧은 키를 깨서 세션 키를 얻는다.</li>
       <li>차이점: FREAK는 RSA_EXPORT(512비트 RSA, 소인수분해)이고 요청하지 않은 수출용 RSA 키를 받아들인 클라이언트 구현 결함이다. Logjam은 DHE_EXPORT(512비트 DH, 이산대수)이고 클라이언트가 수출용 DH 파라미터를 구별할 수 없는 TLS 규격 결함이다.</li>
-      <li>Finished 통과: 512비트 키를 깨서 pre-master secret과 마스터 비밀을 알게 되면, 공격자는 양쪽에 맞는 Finished 메시지(대화 전체의 MAC)를 직접 계산해 보낼 수 있다. 바꿔치기한 대화의 불일치가 드러나지 않는다.</li>
+      <li>Finished 통과: 512비트 키를 깨서 사전 마스터 비밀(Pre-Master Secret)과 마스터 비밀(Master Secret)을 알게 되면, 공격자는 양쪽에 맞는 Finished 메시지(대화 전체의 MAC)를 직접 계산해 보낼 수 있다. 바꿔치기한 대화의 불일치가 드러나지 않는다.</li>
       <li>조치: ① EXPORT 스위트 제거, ② DHE를 쓴다면 2048비트 이상 새 DH 그룹 생성·적용(<code>openssl dhparam 2048</code>, nginx <code>ssl_dhparam</code>), ③ ECDHE + AEAD 스위트 우선과 서버 우선순위 적용. 라이브러리 업데이트도 인정.</li>
     </ul>
     <p><b>채점 기준</b>(12점)</p>
@@ -383,7 +383,7 @@ LOCATION: http://10.0.0.1:2869/igd.xml</code></pre>
     </ul>
     <p><b>채점 기준</b>(12점)</p>
     <ul><li>원리 5점: "출발지 위조" 1.5, "monlist 목록 응답" 1.5, "증폭" 2.</li><li>특징 3.5점: 각 1.75점.</li><li>조치 3.5점: 세 가지 3.5점, 두 가지 1.75점.</li></ul>
-    <p>해설: 반사 공격(Reflection Attack)은 공격자를 숨기고, 증폭 공격은 공격량을 키운다. NTP monlist는 둘을 다 갖췄다(CVE-2013-5211, US-CERT BAF 556.9). 출발지 IP 차단은 반사 서버가 수천 곳의 정상 서버이므로 답이 되지 않는다. 피해자는 상위 ISP에 출발지 포트 123 트래픽 차단을 요청하고, 망 전체는 BCP 38 출발지 검증으로 위조 자체를 막는다.</p>
+    <p>해설: 반사 공격(Reflection Attack)은 공격자를 숨기고, 증폭 공격은 공격량을 키운다. NTP monlist는 둘을 다 갖췄다(CVE-2013-5211, US-CERT BAF 556.9). 출발지 IP 차단은 반사 서버가 수천 곳의 정상 서버이므로 답이 되지 않는다. 피해자는 상위 ISP에 출발지 포트 123 트래픽 차단을 요청하고, 망 전체는 BCP(Best Current Practice) 38 출발지 검증으로 위조 자체를 막는다.</p>
   </details>
 </section>
 
@@ -586,7 +586,7 @@ OPTIONS="-l 10.0.0.5"</code></pre>
  deny   udp any eq 11211 host 198.51.100.80
  permit ip any any</code></pre>
     <ul>
-      <li>(2) ACL은 위에서부터 처음 맞는 줄이 적용된다. 사용하는 NTP 서버 두 대의 정상 응답 허용 줄이 출발지 포트 123 차단 줄보다 뒤에 있으면, 그 응답도 차단 줄에 먼저 걸려 시간 동기화가 끊긴다. 확장 ACL 끝에는 보이지 않는 "모두 거부"가 있으므로 <code>permit ip any any</code>가 없으면 이 가입자의 정상 트래픽(메일 등)까지 모두 막힌다.</li>
+      <li>(2) ACL은 위에서부터 처음 맞는 줄이 적용된다. 사용하는 NTP 서버 두 대의 정상 응답 허용 줄이 출발지 포트 123 차단 줄보다 뒤에 있으면, 그 응답도 차단 줄에 먼저 걸려 시간 동기화가 끊긴다. 확장 ACL(Extended ACL) 끝에는 보이지 않는 "모두 거부"가 있으므로 <code>permit ip any any</code>가 없으면 이 가입자의 정상 트래픽(메일 등)까지 모두 막힌다.</li>
       <li>(3) <code>ip verify unicast source reachable-via rx</code>(엄격 모드 uRPF). 들어온 패킷의 출발지 주소로 가는 경로가 그 인터페이스가 아니면 버려, 가입자가 남의 주소로 위조한 패킷을 내보내지 못하게 한다(BCP 38 출발지 검증).</li>
     </ul>
     <p><b>인정 답안</b> <code>eq ntp</code> 대신 <code>eq 123</code> 인정. 두 NTP 서버 허용을 한 줄의 객체 그룹이나 번호 ACL(100~199)로 쓴 답 인정. 적용 명령 <code>ip access-group PROTECT-MAIL in|out</code>을 방향에 맞게 덧붙이면 가점 없이 인정.</p>

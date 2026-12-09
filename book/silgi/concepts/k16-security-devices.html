@@ -152,7 +152,7 @@
 <li>설정 검사 모드. snort.conf와 그 안에서 include한 룰 파일을 모두 읽어 문법 오류가 없으면 성공 메시지를 내고 끝난다. 룰을 고친 뒤 재시작하기 전에 반드시 돌린다(depth가 패턴보다 짧은 룰 같은 오류가 여기서 걸린다).</li>
 <li>NIDS 모드. <code>-c</code>로 설정 파일을 주면 탐지가 켜진다. <code>-A fast</code>는 경보를 한 줄 형식으로, <code>-l</code> 폴더의 <code>alert</code> 파일에 쓴다. <code>-D</code>는 데몬(백그라운드)으로 띄운다.</li>
 <li>저장된 패킷 파일(<code>-r</code>)을 룰로 다시 검사한다. <code>-A console</code>은 경보를 화면에, <code>-q</code>는 시작 배너와 통계를 생략한다. 침해사고(Security Incident) 분석에서 새 룰을 만들어 과거 트래픽에 돌려 볼 때 쓴다.</li>
-<li>인라인(IPS) 모드. <code>-Q</code>와 인라인을 지원하는 DAQ 모듈(여기서는 afpacket)로 두 인터페이스 eth0·eth1을 다리처럼 잇는다. 이 모드에서만 drop·reject·sdrop 룰이 원본 패킷을 실제로 버린다. DAQ(Data AcQuisition library)는 Snort와 패킷 입출력 방식(libpcap, afpacket, nfq 등) 사이에 끼는 패킷 수집 계층으로, 그림 K16-2의 맨 왼쪽 단계가 이것이다. 수동 감시냐 인라인이냐는 결국 어떤 DAQ 모듈을 어떤 모드로 쓰느냐로 정해진다.</li>
+<li>인라인(IPS) 모드. <code>-Q</code>와 인라인을 지원하는 DAQ(Data Acquisition) 모듈(여기서는 afpacket)로 두 인터페이스 eth0·eth1을 다리처럼 잇는다. 이 모드에서만 drop·reject·sdrop 룰이 원본 패킷을 실제로 버린다. DAQ(Data AcQuisition library)는 Snort와 패킷 입출력 방식(libpcap, afpacket, nfq 등) 사이에 끼는 패킷 수집 계층으로, 그림 K16-2의 맨 왼쪽 단계가 이것이다. 수동 감시냐 인라인이냐는 결국 어떤 DAQ 모듈을 어떤 모드로 쓰느냐로 정해진다.</li>
 </ol>
 
 <div class="tbl-wrap"><table>
@@ -199,7 +199,7 @@
 <li><b>2행</b>: 외부는 "내부가 아닌 모든 주소"로 둔다. <code>any</code>로 두는 설정도 흔하다. <code>!$HOME_NET</code>이면 내부끼리의 트래픽은 외부발 룰에 걸리지 않는다.</li>
 <li><b>3~5행</b>: 서버 종류별 주소·포트 변수. IP 변수는 <code>ipvar</code>, 포트 변수는 <code>portvar</code>로 선언한다. 옛 설정의 <code>var</code>도 읽히지만 2.9에서는 용도별 선언을 권장한다.</li>
 <li><b>6행</b>: 룰 파일이 있는 폴더. 경로용 변수는 <code>var</code>로 둔다.</li>
-<li><b>7~8행</b>: frag3는 IP 조각을 재조립한다. <code>policy windows</code>는 겹치는 조각을 윈도우 호스트가 처리하는 방식대로 재조립하라는 뜻이다(15절의 회피 공격 대응).</li>
+<li><b>7~8행</b>: frag3는 IP 조각을 재조립한다. <code>policy windows</code>는 겹치는 조각을 윈도우 호스트가 처리하는 방식대로 재조립하라는 뜻이다(15절의 회피 공격[Evasion Attack] 대응).</li>
 <li><b>9~10행</b>: stream5는 TCP 세션을 추적하고 세그먼트(Segment)를 재조립한다. flow 옵션(5절)이 여기에 기댄다.</li>
 <li><b>11~12행</b>: http_inspect는 URI의 % 인코딩 등을 정규화하고 HTTP를 메서드·URI·헤더·본문 버퍼로 나눈다. http_uri 같은 옵션(4절)은 이 전처리기가 있어야 동작한다.</li>
 <li><b>13행</b>: sfportscan은 룰 한 줄로 표현하기 어려운 포트 스캔을 일정 시간 동안의 연결 시도 분포로 탐지한다.</li>
@@ -940,14 +940,14 @@ suppress gen_id 1, sig_id 1000202</code></pre>
 </table></div>
 
 <div class="tip"><strong>답안 쓰는 법 — 체인 고르기</strong>
-① 목적지가 이 호스트 자신인가 → INPUT ② 이 호스트가 만든 패킷인가 → OUTPUT ③ 거쳐 가는가 → FORWARD. 주소를 바꾸면 nat 테이블: 목적지 변경(DNAT, 포트 포워딩)은 PREROUTING, 출발지 변경(SNAT, MASQUERADE)은 POSTROUTING. 이 네 줄을 서술형의 골격으로 쓰면 된다.</div>
+① 목적지가 이 호스트 자신인가 → INPUT ② 이 호스트가 만든 패킷인가 → OUTPUT ③ 거쳐 가는가 → FORWARD. 주소를 바꾸면 nat 테이블: 목적지 변경(DNAT, 포트 포워딩[Port Forwarding])은 PREROUTING, 출발지 변경(SNAT, MASQUERADE)은 POSTROUTING. 이 네 줄을 서술형의 골격으로 쓰면 된다.</div>
 
 <div class="trap"><strong>자주 틀리는 점</strong>
 <ul>
 <li>INPUT에 <code>-o</code>, OUTPUT에 <code>-i</code>는 쓸 수 없다(규칙 추가가 거부된다). PREROUTING에는 <code>-o</code>, POSTROUTING에는 <code>-i</code>도 마찬가지다.</li>
 <li>DNAT는 PREROUTING, SNAT는 POSTROUTING에서 쓴다. <code>-t nat -A POSTROUTING ... -j DNAT</code>는 오류다. 드물게 방화벽 자신이 만든 패킷의 목적지를 바꿀 때는 nat 테이블의 OUTPUT에서 DNAT를, 방화벽 자신이 받는 패킷의 출발지를 바꿀 때는 nat 테이블의 INPUT에서 SNAT를 쓸 수 있다. 그림 K16-14는 이 두 체인을 생략했고, 시험에서는 "DNAT = PREROUTING, SNAT = POSTROUTING"으로 답한다.</li>
 <li>FORWARD 규칙에 DNAT 전의 공인 주소(192.0.2.1)를 목적지로 쓰면 맞지 않는다.</li>
-<li>FORWARD 경로는 커널의 IP 포워딩(<code>net.ipv4.ip_forward = 1</code>)이 켜져 있어야 동작한다.</li>
+<li>FORWARD 경로는 커널의 IP 포워딩(IP Forwarding, <code>net.ipv4.ip_forward = 1</code>)이 켜져 있어야 동작한다.</li>
 </ul></div>
 
 <h3>9.1 규칙을 넣고 빼는 명령과 타깃</h3>
@@ -1352,7 +1352,7 @@ num   pkts bytes target     prot opt in     out     source               destina
 <figcaption><b>그림 K16-22</b> 보호 대상에 따른 보안 솔루션 분류(단순화). 각 칸의 맨 아래 줄은 그 칸의 솔루션이 답하려는 질문이다. 아래 표에 따로 줄이 없는 항목은 바로 아래 문단의 한 줄 풀이만 알면 된다.</figcaption>
 </figure>
 
-<p>그림에만 있는 항목의 뜻은 다음과 같다. 망연계는 업무망과 인터넷망처럼 물리적으로 나눈 두 망 사이에서 정해진 자료만 검사해 넘겨 주는 장비다(망 분리 환경의 자료 전송 통로). 위협 인텔리전스(Threat Intelligence)는 악성 IP·도메인·파일 해시 같은 위협 정보를 모아 장비와 관제에 공급하는 서비스다. 매체 제어는 USB 저장장치 같은 이동식 매체의 사용·반출을 통제하는 단말 솔루션이고, 웹 셸 탐지는 웹 서버에 올라온 웹 셸(Web Shell) 파일을 찾아내는 서버 솔루션이다. 보안 운영체제(Secure OS)는 커널 수준에서 접근통제(Access Control)를 강제해 관리자 권한을 얻어도 정책 밖 행위를 막는 서버 보안 제품이고(<a href="../../pilgi/vol2-concepts/s12-secure-os-concept.html">필기 SECTION 12</a>), 통합 인증(SSO, Single Sign-On)은 한 번 인증으로 여러 시스템을 쓰게 하는 인증 체계다. DB 접근제어(Database Access Control)는 DB 질의를 중간에서 기록·통제하는 제품으로 <a href="k14-db-sec.html">실기 K14</a>에서 다룬다.</p>
+<p>그림에만 있는 항목의 뜻은 다음과 같다. 망연계는 업무망과 인터넷망처럼 물리적으로 나눈 두 망 사이에서 정해진 자료만 검사해 넘겨 주는 장비다(망 분리 환경의 자료 전송 통로). 위협 인텔리전스(Threat Intelligence)는 악성 IP·도메인·파일 해시 같은 위협 정보를 모아 장비와 관제에 공급하는 서비스다. 매체 제어(Device Control)는 USB 저장장치 같은 이동식 매체의 사용·반출을 통제하는 단말 솔루션이고, 웹 셸 탐지는 웹 서버에 올라온 웹 셸(Web Shell) 파일을 찾아내는 서버 솔루션이다. 보안 운영체제(Secure OS)는 커널 수준에서 접근통제(Access Control)를 강제해 관리자 권한을 얻어도 정책 밖 행위를 막는 서버 보안 제품이고(<a href="../../pilgi/vol2-concepts/s12-secure-os-concept.html">필기 SECTION 12</a>), 통합 인증(SSO, Single Sign-On)은 한 번 인증으로 여러 시스템을 쓰게 하는 인증 체계다. DB 접근제어(Database Access Control)는 DB 질의를 중간에서 기록·통제하는 제품으로 <a href="k14-db-sec.html">실기 K14</a>에서 다룬다.</p>
 
 <div class="tbl-wrap"><table>
 <thead><tr><th>솔루션</th><th>한 줄 정의</th><th>핵심 기능</th><th>한계·주의</th></tr></thead>
@@ -1576,7 +1576,7 @@ SecRule ARGS "@rx (?i)union\s+select" "id:100001,phase:2,deny,status:403,log,msg
 
 <h3>15.2 탐지 회피와 대응</h3>
 
-<p>NIDS가 패킷을 재조립하는 방식과 목적지 호스트가 재조립하는 방식이 다르면, 같은 패킷 열을 서로 다른 바이트열로 읽는다. 공격자는 이 차이를 이용해 시그니처를 피한다. 삽입 공격·회피 공격의 원리는 <a href="../../pilgi/vol2-concepts/s20-network-security-devices-concept.html#s7">필기 SECTION 20의 7절</a> 심화 상자에 있고, 실기 답안에 쓸 만큼만 여기서 정리한다.</p>
+<p>NIDS가 패킷을 재조립하는 방식과 목적지 호스트가 재조립하는 방식이 다르면, 같은 패킷 열을 서로 다른 바이트열로 읽는다. 공격자는 이 차이를 이용해 시그니처를 피한다. 삽입 공격(Insertion Attack)·회피 공격의 원리는 <a href="../../pilgi/vol2-concepts/s20-network-security-devices-concept.html#s7">필기 SECTION 20의 7절</a> 심화 상자에 있고, 실기 답안에 쓸 만큼만 여기서 정리한다.</p>
 
 <ul>
 <li><b>삽입 공격(Insertion Attack)</b>: IDS는 받아들이지만 목적지 호스트는 받지 못하거나 버리는 패킷을 끼워 넣는다. IDS가 재조립한 바이트열에만 쓰레기 바이트가 섞여 시그니처가 깨진다.</li>

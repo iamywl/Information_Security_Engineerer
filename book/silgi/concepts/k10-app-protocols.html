@@ -60,7 +60,7 @@
 <rect x="576" y="228" width="136" height="72" rx="6" class="bx-proc"/><text x="644" y="250" class="t-c t-sk">DHCP 스누핑</text><text x="644" y="270" class="t-c t-sk">포트 보안</text><text x="644" y="290" class="t-c t-sk">DAI 연동</text>
 <text x="360" y="322" class="t-c t-s">위: 포트 · 가운데: 출력에서 찾을 위협 · 아래: 답안에 쓸 조치</text>
 </svg>
-<figcaption><b>그림 K10-1</b> 이 장의 지도. 열 하나가 절 하나에 대응한다. 실기 답안의 "위협"과 "조치"는 대부분 가운데 줄과 아래 줄의 낱말로 쓴다.</figcaption>
+<figcaption><b>그림 K10-1</b> 이 장의 지도. 열 하나가 절 하나에 대응한다. 실기 답안의 "위협"과 "조치"는 대부분 가운데 줄과 아래 줄의 낱말로 쓴다. 아직 풀지 않은 낱말은 해당 절에서 정의한다(예: SNMP 열의 10161·10162 포트는 7절, DHCP 열의 방어 기능들은 10절).</figcaption>
 </figure>
 
 <h3>증거에서 답안까지: 다섯 단계</h3>
@@ -76,22 +76,22 @@
 <path d="M276 55 L294 55" class="ln" marker-end="url(#k10f2a)"/>
 <path d="M420 55 L438 55" class="ln" marker-end="url(#k10f2a)"/>
 <path d="M564 55 L582 55" class="ln" marker-end="url(#k10f2a)"/>
-<text x="70" y="114" class="t-c t-s">161/udp</text>
-<text x="214" y="114" class="t-c t-s">GetNext 연속</text>
-<text x="358" y="114" class="t-c t-s">C="public"</text>
-<text x="502" y="114" class="t-c t-s">기본 커뮤니티</text>
-<text x="648" y="114" class="t-c t-s">v3 rouser … priv</text>
-<text x="360" y="150" class="t-c t-s">아래 줄은 SNMP 문제 하나를 이 순서로 푼 예다</text>
+<text x="70" y="114" class="t-c t-s">53/udp</text>
+<text x="214" y="114" class="t-c t-s">외부의 rd 질의</text>
+<text x="358" y="114" class="t-c t-s">ra + 남의 답</text>
+<text x="502" y="114" class="t-c t-s">열린 리졸버</text>
+<text x="648" y="114" class="t-c t-s">allow-recursion</text>
+<text x="360" y="150" class="t-c t-s">아래 줄은 2절의 DNS 문제 하나를 이 순서로 푼 예다</text>
 </svg>
 <figcaption><b>그림 K10-2</b> 출력·로그·설정을 받으면 이 순서로 읽는다. ③에서 근거로 삼은 값을 답안에 그대로 인용하면 채점자가 판단 근거를 확인할 수 있다.</figcaption>
 </figure>
 
 <div class="tip"><strong>답안 쓰는 법 — 실무형 4줄 골격</strong>
 <ul>
-<li><strong>현황</strong>: 근거 값을 그대로 인용한다. 예: "snmpwalk가 커뮤니티 public으로 sysDescr를 받아 왔다."</li>
-<li><strong>판단</strong>: 취약/양호와 기준. 예: "기본 커뮤니티 사용, v2c 평문이므로 취약."</li>
-<li><strong>위협</strong>: 악용 방법 한 문장. 예: "누구나 장비 정보를 수집하고, 쓰기 커뮤니티가 같으면 설정을 바꿀 수 있다."</li>
-<li><strong>조치</strong>: 설정 줄과 재시작. 예: "<code>rouser nmsuser priv</code>로 v3 전환, 커뮤니티 줄 삭제, <code>systemctl restart snmpd</code>."</li>
+<li><strong>현황</strong>: 근거 값을 그대로 인용한다. 예: "외부 PC에서 dig로 남의 도메인을 물었더니 flags에 ra가 있고 답(ANSWER: 1)이 왔다."</li>
+<li><strong>판단</strong>: 취약/양호와 기준. 예: "외부인에게 재귀를 해 주는 열린 리졸버(Open Resolver)이므로 취약."</li>
+<li><strong>위협</strong>: 악용 방법 한 문장. 예: "출발지를 위조한 작은 질의에 큰 응답을 돌려주는 증폭 공격(Amplification Attack)의 반사판이 되고, 캐시 포이즈닝(4절)의 표적이 된다."</li>
+<li><strong>조치</strong>: 설정 줄과 적용 명령. 예: "named.conf의 options에 <code>allow-recursion { internal; };</code>(권한 전용이면 <code>recursion no;</code>), <code>named-checkconf</code> 후 <code>rndc reload</code>."</li>
 </ul>
 </div>
 
@@ -105,7 +105,9 @@
 <!-- ====================================================== 2 -->
 <h2 id="s2">2. DNS ①: dig 출력으로 서버의 역할과 노출 판별</h2>
 
-<p><strong>정의.</strong> dig는 DNS 서버에 질의를 보내고 응답 메시지의 헤더·질문·답·권한·추가 구역을 그대로 보여 주는 진단 도구다. 응답 헤더의 플래그(aa, rd, ra, ad)와 상태 코드(Status Code, status 필드)를 보면 그 서버가 <strong>권한 서버</strong>(Authoritative Server)인지 <strong>재귀 리졸버</strong>(Recursive Resolver)인지, 바깥 사람에게 재귀를 허용하는지가 드러난다. 재귀 질의(Recursive Query)와 반복 질의(Iterative Query)의 차이, 레코드 타입은 <a href="../../pilgi/vol2-concepts/s22-internet-services-concept.html#s10">필기 SECTION 22의 10절</a>, dig 출력의 기본 구역 읽기는 <a href="k06-protocol-analysis.html#s11">실기 CHAPTER 06의 11절</a>에 있다. 여기서는 보안 판단에 쓰는 세 장면만 본다.</p>
+<p><strong>정의.</strong> dig는 DNS 서버에 질의를 보내고 응답 메시지의 헤더·질문·답·권한·추가 구역을 그대로 보여 주는 진단 도구다. 응답 헤더의 플래그와 상태 코드(Status Code, status 필드)를 보면 그 서버가 <strong>권한 서버</strong>(Authoritative Server)인지 <strong>재귀 리졸버</strong>(Recursive Resolver)인지, 바깥 사람에게 재귀를 허용하는지가 드러난다. 보안 판단에 쓰는 플래그는 넷이다: qr(응답임), rd(Recursion Desired, 질의자가 재귀를 원함), ra(Recursion Available, 서버가 이 질의자에게 재귀를 해 줌), aa(Authoritative Answer, 권한 서버가 자기 영역의 데이터로 답함). 다섯째인 ad(Authenticated Data, DNSSEC 검증 성공)는 4절에서 쓴다. 레코드 타입은 <a href="../../pilgi/vol2-concepts/s22-internet-services-concept.html#s10">필기 SECTION 22의 10절</a>, dig 출력의 기본 구역 읽기는 <a href="k06-protocol-analysis.html#s11">실기 CHAPTER 06의 11절</a>에 있다. 여기서는 보안 판단에 쓰는 세 장면만 본다.</p>
+
+<p><strong>두 가지 질의.</strong> 재귀 질의(Recursive Query)는 받은 서버에게 다른 서버들에 대신 물어 최종 답(또는 "없음")까지 찾아 달라고 요구하는 질의이고, 반복 질의(Iterative Query)는 받은 서버가 아는 만큼만 답하고 모르면 더 가까운 서버를 참조(Referral)로 알려 주게 하는 질의다. 두 질의는 쓰이는 구간이 다르다. PC의 스텁 리졸버(Stub Resolver) → 캐시 DNS(재귀 리졸버) 구간은 <strong>재귀</strong>이고(질의에 rd를 켠다), 캐시 DNS → 루트·TLD(Top-Level Domain)·권한 서버 구간은 <strong>반복</strong>이다(rd를 끈다). 그래서 권한 서버가 바깥의 재귀 질의에 답해 준다는 것은 "남의 PC의 캐시 DNS 노릇까지 한다"는 뜻이 되고, 이것이 아래 장면 B의 열린 리졸버다.</p>
 
 <div class="motive"><strong>왜 dig 출력으로 판단하나</strong>
 설정 파일(named.conf)을 볼 수 없는 외부 점검자나 침해사고(Security Incident) 분석자는 서버에 질문을 던져 반응을 보는 수밖에 없다. DNS 응답 헤더는 서버가 무엇을 할 줄 알고 무엇을 허용하는지를 비트 몇 개로 정직하게 알려 준다. 권한 서버가 인터넷 아무에게나 재귀를 해 주면(열린 리졸버[Open Resolver]) 증폭 공격(Amplification Attack)의 반사판이 되고 캐시 포이즈닝의 표적이 된다. 이것을 설정 파일 없이 질의 한 번으로 가려낼 수 있다. 남는 한계는, 응답이 "거부했다"는 사실은 알려 주어도 <em>왜</em> 거부했는지(ACL인지, 재귀 기능 자체가 꺼졌는지)는 알려 주지 않는다는 점이다. 그 구분은 설정이나 서버 로그로 한다(3절).</div>
@@ -142,7 +144,7 @@
 ;; ANSWER SECTION:
 www.example.net.        217     IN      A       198.51.100.20</code></pre>
 
-<p>바깥 PC가 남의 도메인을 물었는데 <code>ra</code>가 켜지고 답(ANSWER: 1)이 왔다. 이 서버는 인터넷 누구에게나 재귀를 해 주는 열린 리졸버다. TTL(Time To Live) 217은 원래 값(예: 300)에서 줄어든 값이므로 <strong>이미 캐시에 있던 답</strong>이라는 뜻이다. 권한 서버라면 자기 영역의 레코드에 대해 설정한 TTL을 그대로 주고 <code>aa</code>를 켠다. 같은 서버에 자기 도메인을 물었을 때 <code>aa</code>가 켜지고, 남의 도메인에는 <code>ra</code>와 함께 줄어든 TTL로 답한다면 "권한 서버와 열린 캐시 서버를 한 데몬이 겸하고 있다"고 판단한다.</p>
+<p>바깥 PC가 남의 도메인을 물었는데 <code>ra</code>가 켜지고 답(ANSWER: 1)이 왔다. 이 서버는 인터넷 누구에게나 재귀를 해 주는 열린 리졸버다. <code>aa</code>가 없으므로 권한 서버로서 준 답이 아니라 캐시나 재귀로 얻은 답이다. 캐시에 있던 답인지는 TTL(Time To Live)로 확인한다. 출력 한 번의 217만으로는 원래 값인지 줄어든 값인지 알 수 없으므로, 몇 초 뒤 같은 질의를 다시 해 TTL이 흐른 시간만큼 줄어드는지(예: 10초 뒤 207) 보거나, 그 도메인의 권한 서버에 직접 물어 설정된 TTL(예: 300)과 비교한다. 줄어든다면 <strong>이미 캐시에 있던 답</strong>이다. 권한 서버라면 자기 영역의 레코드에 대해 설정한 TTL을 그대로 주고 <code>aa</code>를 켠다. 같은 서버에 자기 도메인을 물었을 때 <code>aa</code>가 켜지고, 남의 도메인에는 <code>ra</code>와 함께 줄어든 TTL로 답한다면 "권한 서버와 열린 캐시 서버를 한 데몬이 겸하고 있다"고 판단한다.</p>
 
 <figure class="fig">
 <svg viewBox="0 0 720 300" role="img" aria-labelledby="k10f3t" xmlns="http://www.w3.org/2000/svg"><title id="k10f3t">응답 플래그로 서버 역할과 재귀 허용 여부를 판별하는 표</title><defs></defs>
@@ -193,7 +195,7 @@ options {
 <ul>
 <li><code>recursion no;</code>: 순수 권한 서버라면 재귀 기능 자체를 끈다. 가장 확실하다.</li>
 <li><code>allow-recursion</code>: 재귀를 해 줄 주소 목록. 캐시 서버를 겸해야 하면 내부망으로 좁힌다.</li>
-<li><code>allow-query-cache</code>: 이미 캐시에 든 답을 누구에게 줄지. 적지 않으면 BIND는 allow-recursion의 값을 따른다. 재귀만 막고 이것을 <code>{ any; }</code>로 따로 열어 두면 캐시에 든 남의 도메인 답은 외부에 계속 나간다(장면 B의 줄어든 TTL이 그 흔적).</li>
+<li><code>allow-query-cache</code>: 이미 캐시에 든 답을 누구에게 줄지. 적지 않으면 BIND는 allow-recursion의 값을 따른다. 재귀만 막고 이것을 <code>{ any; }</code>로 따로 열어 두면 캐시에 든 남의 도메인 답은 외부에 계속 나간다. 이때 응답에는 <code>ra</code>가 없는데도(재귀는 막혔으므로) 남의 도메인 답이 <code>aa</code> 없이 오고, 다시 물으면 TTL이 줄어 있다. 외부인은 이것으로 "사내 사용자가 최근 어떤 도메인을 조회했는가"를 엿볼 수 있다(캐시 스누핑[DNS Cache Snooping]). 조치는 <code>allow-query-cache { internal; };</code>이거나 그 줄을 지워 allow-recursion을 따르게 하는 것이다.</li>
 <li>변경 뒤 <code>named-checkconf</code>로 문법을 검사하고(오류가 없으면 아무것도 출력하지 않는다) <code>rndc reload</code>로 적용한다.</li>
 </ul>
 
@@ -212,7 +214,7 @@ options {
 <!-- ====================================================== 3 -->
 <h2 id="s3">3. DNS ②: 영역 전송과 동적 업데이트 점검</h2>
 
-<p><strong>정의.</strong> 영역 전송(Zone Transfer, 존 전송)은 2차 네임서버가 1차 네임서버의 영역 데이터 전체(AXFR) 또는 바뀐 부분(IXFR)을 TCP 53으로 복제해 가는 절차이고(IXFR은 응답이 작으면 UDP로도 할 수 있다), 동적 업데이트(Dynamic Update)는 DNS 메시지로 영역의 레코드를 원격에서 추가·삭제하는 기능이다. 둘 다 "영역 데이터를 읽고 쓰는 관리 통로"라서 허용 대상을 좁히지 않으면 각각 정보 유출과 레코드 변조로 이어진다. 원리와 named.conf 전체 구조는 <a href="../../pilgi/vol2-concepts/s22-internet-services-concept.html#s11">필기 SECTION 22의 11절</a>과 <a href="../../pilgi/vol2-concepts/s22-internet-services-concept.html#s13">13절</a>에 있다.</p>
+<p><strong>정의.</strong> 영역 전송(Zone Transfer, 존 전송)은 2차 네임서버가 1차 네임서버의 영역 데이터 전체(AXFR, 전체 영역 전송) 또는 바뀐 부분(IXFR, Incremental Zone Transfer, 증분 영역 전송)을 TCP 53으로 복제해 가는 절차이고(IXFR은 응답이 작으면 UDP로도 할 수 있다), 동적 업데이트(Dynamic Update)는 DNS 메시지로 영역의 레코드를 원격에서 추가·삭제하는 기능이다. 둘 다 "영역 데이터를 읽고 쓰는 관리 통로"라서 허용 대상을 좁히지 않으면 각각 정보 유출과 레코드 변조로 이어진다. 원리와 named.conf 전체 구조는 <a href="../../pilgi/vol2-concepts/s22-internet-services-concept.html#s11">필기 SECTION 22의 11절</a>과 <a href="../../pilgi/vol2-concepts/s22-internet-services-concept.html#s13">13절</a>에 있다.</p>
 
 <h3>외부에서 시험해 보기</h3>
 
@@ -253,6 +255,26 @@ $ host -l example.com ns1.example.com            ← 같은 시험의 다른 명
 </svg>
 <figcaption><b>그림 K10-4</b> 허용 목록(Allowlist)에 있는 2차 서버의 AXFR은 시작되고, 그 밖의 주소는 거부된다. 거부 기록은 서버 로그에만 남으므로 정찰 시도의 증거로 쓴다(로그 형식은 BIND 9 기준, 단순화).</figcaption>
 </figure>
+
+<h3>동적 업데이트를 바깥에서 시험해 보기</h3>
+
+<pre><code>$ nsupdate                                         ← 내부망 PC(192.168.10.77)에서
+&gt; server 192.168.10.53
+&gt; zone corp.example
+&gt; update add test-77.corp.example. 300 A 192.168.10.77
+&gt; send                                             ← 아무 출력 없음 = 서버가 받아들였다
+&gt; quit
+$ dig @192.168.10.53 test-77.corp.example A +short
+192.168.10.77
+
+$ nsupdate                                         ← 조치 후(allow-update { none; })
+&gt; server 192.168.10.53
+&gt; zone corp.example
+&gt; update add test-77.corp.example. 300 A 192.168.10.77
+&gt; send
+update failed: REFUSED</code></pre>
+
+<p>nsupdate는 DNS 메시지로 레코드를 추가·삭제하는 BIND의 동적 업데이트 클라이언트다. <code>send</code> 뒤에 아무것도 출력하지 않으면 서버가 업데이트를 받아들인 것이고, 다시 질의해 새 레코드가 보이면 확정이다. 허용 대상이 아니면 <code>update failed: REFUSED</code>가 나온다. 아무나 업데이트할 수 있으면 공격자는 www 같은 기존 이름을 지우고 자기 주소로 다시 넣어, 포이즈닝 경주 없이도 원본 영역 자체를 바꾼다(점검 항목 <strong>U-51 DNS 서비스의 취약한 동적 업데이트 설정 금지</strong>). 시험 레코드는 확인 뒤 <code>update delete</code>로 지운다.</p>
 
 <h3>설정에서 확인하기: 전역과 영역의 우선순위</h3>
 
@@ -341,6 +363,9 @@ OK
 <h3>리졸버에서 잡은 패킷</h3>
 
 <pre><code># tcpdump -n -i eth0 host 192.168.10.53 and port 53
+10:19:58.410022 IP 192.168.10.53.53 &gt; 192.0.2.30.53: 61207 [1au] A? mail.example.org. (45)
+10:19:59.873511 IP 192.168.10.53.53 &gt; 198.51.100.200.53: 3318 [1au] MX? example.net. (40)
+…  (그 밖의 질의도 모두 출발지 192.168.10.53.53)
 10:20:01.000100 IP 192.168.10.53.53 &gt; 203.0.113.53.53: 28411 [1au] A? www.example.com. (44)
 10:20:01.000412 IP 203.0.113.53.53 &gt; 192.168.10.53.53: 28390*- 1/0/0 A 198.51.100.66 (49)
 10:20:01.000431 IP 203.0.113.53.53 &gt; 192.168.10.53.53: 28391*- 1/0/0 A 198.51.100.66 (49)
@@ -353,15 +378,18 @@ OK
 $ dig @192.168.10.53 www.example.com A +noall +answer        ← 사용자 PC에서 확인
 www.example.com.        86395   IN      A       198.51.100.66</code></pre>
 
+<p><strong>tcpdump의 DNS 표기.</strong> 주소 뒤의 숫자가 트랜잭션 ID다. 질의 줄에서 ID 뒤의 <code>+</code>는 rd(재귀 요청)가 켜졌다는 표시이고, <code>[1au]</code>는 추가 구역에 레코드가 1개(보통 EDNS[Extension Mechanisms for DNS]의 OPT 레코드) 있다는 뜻이다. 응답 줄에서 ID 뒤의 <code>*</code>는 aa(권한 응답), <code>-</code>는 ra가 <strong>꺼져</strong> 있음(재귀 불가)을 뜻한다. 이어지는 <code>a/b/c</code>는 답·권한·추가 구역의 레코드 수다(<code>1/0/0</code> = 답 1개, 권한 0개, 추가 0개). 그 뒤에 답 레코드가 오고, 괄호 속 숫자는 UDP 페이로드(DNS 메시지)의 바이트 수다. 오류 응답이면 <code>NXDomain</code>·<code>ServFail</code>·<code>Refused</code>가 개수 앞에 붙는다.</p>
+
 <table>
 <thead><tr><th>근거</th><th>읽는 법</th></tr></thead>
 <tbody>
-<tr><td>첫 줄</td><td>리졸버(192.168.10.53)가 권한 서버(203.0.113.53)에 ID 28411로 질의했다. <code>+</code>가 없으니 재귀 요청 비트(rd)를 끈 반복 질의다. <code>[1au]</code>는 추가 구역에 EDNS OPT 레코드 1개.</td></tr>
+<tr><td>위 두 줄</td><td>사건 전의 평범한 질의들이다. 목적지(권한 서버)도 시각도 다른데 출발지 포트가 모두 <code>.53</code>이다. 이 한 줄이 아니라 여러 질의를 함께 보고 "포트가 고정되어 있다"고 판단한다.</td></tr>
+<tr><td>28411 질의</td><td>리졸버(192.168.10.53)가 권한 서버(203.0.113.53)에 ID 28411로 질의했다. <code>+</code>가 없으니 재귀 요청 비트(rd)를 끈 반복 질의다. <code>[1au]</code>는 추가 구역에 EDNS OPT 레코드 1개.</td></tr>
 <tr><td>둘째 줄부터</td><td>질의 하나에 "권한 서버"발 응답이 0.5밀리초 사이에 수십 개 온다. ID가 28390, 28391, 28392 … 하나씩 늘어난다. 정상 서버는 질의 하나에 응답 하나만 보낸다. <strong>ID를 훑는 위조 응답의 홍수</strong>다.</td></tr>
 <tr><td>28411 위조</td><td>ID가 맞는 위조 응답이 질의 0.8밀리초 뒤에 도착했다. 답은 198.51.100.66. 리졸버는 이것을 받아들여 캐시에 넣는다.</td></tr>
 <tr><td>마지막 줄</td><td>진짜 응답(203.0.113.80)은 질의 약 21.8밀리초 뒤에 왔지만 이미 대기 중인 질의가 없으므로 버려진다. 진짜에는 OPT가 붙어 있다(1/0/<strong>1</strong>, 60바이트). 위조 응답은 1/0/0, 49바이트로 모양이 다르다.</td></tr>
 <tr><td>dig 결과</td><td>사용자가 받는 답이 198.51.100.66이고 TTL이 86395로 크다. 공격자가 TTL을 하루(86400)로 키워 넣었다. 그동안 이 리졸버를 쓰는 모든 사용자가 가짜 서버로 간다.</td></tr>
-<tr><td>출발지 포트 53</td><td><strong>성공의 원인</strong>. 리졸버가 질의를 언제나 포트 53에서 보낸다(출발지 포트 무작위화 없음). 공격자는 16비트 ID만 맞히면 된다.</td></tr>
+<tr><td>출발지 포트 53</td><td><strong>성공의 원인</strong>. 목적지가 다른 질의 세 건이 모두 출발지 포트 53에서 나갔다(출발지 포트 무작위화 없음). 질의 한 건만 보고는 "우연히 53이었다"와 구별할 수 없으므로 여러 줄을 근거로 삼고, 가능하면 설정의 <code>query-source … port 53</code> 줄로 확인한다. 포트가 고정이면 공격자는 16비트 ID만 맞히면 된다.</td></tr>
 </tbody>
 </table>
 
@@ -372,7 +400,8 @@ www.example.com.        86395   IN      A       198.51.100.66</code></pre>
 <path d="M60 52 L60 68" class="ln"/><path d="M140 52 L140 68" class="ln"/><path d="M600 52 L600 68" class="ln"/>
 <rect x="8" y="86" width="124" height="46" rx="6" class="bx-plain"/><text x="70" y="106" class="t-c t-sk">질의 ID 28411</text><text x="70" y="124" class="t-c t-sk">포트 53 고정</text>
 <path d="M66 70 L66 84" class="ln-thin"/>
-<rect x="190" y="86" width="290" height="46" rx="6" class="bx-cipher"/><text x="335" y="106" class="t-c t-sk">위조 28390, 28391, … (ID 훑기)</text><text x="335" y="124" class="t-c t-sk">ID 불일치 → 버림</text>
+<path d="M92 74 L92 78 L139 78 L139 74" class="ln-bad"/><path d="M116 78 L188 100" class="ln-dash"/>
+<rect x="190" y="86" width="290" height="46" rx="6" class="bx-cipher"/><text x="335" y="106" class="t-c t-sk">0.3~0.8 ms: 위조 28390, 28391, … (ID 훑기)</text><text x="335" y="124" class="t-c t-sk">ID 불일치 → 버림</text>
 <rect x="100" y="150" width="190" height="46" rx="6" class="bx-cipher"/><text x="195" y="170" class="t-c t-sk t-b">위조 28411 도착</text><text x="195" y="188" class="t-c t-sk">ID 일치 → 캐시 저장</text>
 <path d="M140 70 L140 148" class="ln-bad"/>
 <rect x="510" y="150" width="190" height="46" rx="6" class="bx-plain"/><text x="605" y="170" class="t-c t-sk">진짜 28411 도착</text><text x="605" y="188" class="t-c t-sk">대기 질의 없음 → 버림</text>
@@ -380,7 +409,7 @@ www.example.com.        86395   IN      A       198.51.100.66</code></pre>
 <rect x="100" y="214" width="600" height="40" rx="6" class="bx-key"/><text x="400" y="239" class="t-c t-sk">캐시: www.example.com → 198.51.100.66, TTL 86400 동안 모든 사용자에게 가짜 주소</text>
 <path d="M195 196 L195 212" class="ln-bad"/>
 </svg>
-<figcaption><b>그림 K10-6</b> 위의 tcpdump를 시간축으로 다시 그린 것이다. 진짜 권한 서버까지 왕복 20밀리초의 틈에 위조 응답이 먼저 도착하면 이긴다. 출발지 포트가 고정이면 공격자가 맞혀야 할 값은 16비트 ID 하나뿐이다.</figcaption>
+<figcaption><b>그림 K10-6</b> 위의 tcpdump를 시간축으로 다시 그린 것이다(눈금 간격은 실제 비율이 아니다). ID를 훑는 위조 응답은 질의 0.3~0.8밀리초 사이(축 위 붉은 괄호)에 몰려 오고, 그 끝에서 ID가 맞는 28411이 도착한다. 진짜 권한 서버까지 왕복 20밀리초의 틈에 위조 응답이 먼저 도착하면 이긴다. 출발지 포트가 고정이면 공격자가 맞혀야 할 값은 16비트 ID 하나뿐이다.</figcaption>
 </figure>
 
 <h3>카민스키 공격의 흔적: 없는 하위 이름의 연속 질의</h3>
@@ -428,10 +457,24 @@ $ dig @192.168.10.53 www.example.com A +dnssec +cd        ← cd: 검증하지 �
 ;; flags: qr rd ra cd; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 1
 ;; ANSWER SECTION:
 www.example.com.  3600 IN A     203.0.113.80
-www.example.com.  3600 IN RRSIG A 13 3 3600 20261130000000 20261101000000 31406 example.com. kQ1x…
-                                   ↑타입 ↑알고리즘 ↑라벨 수 ↑원래 TTL ↑만료(UTC)  ↑시작(UTC)  ↑키 태그</code></pre>
+www.example.com.  3600 IN RRSIG A 13 3 3600 20261130000000 20261101000000 31406 example.com. kQ1x…</code></pre>
 
-<p>검증하는 리졸버가 SERVFAIL을 주는데, 검증을 끄는 <code>+cd</code>(Checking Disabled)를 붙이면 답이 나온다. 이 조합은 "데이터는 있는데 서명 검증에서 떨어졌다"는 뜻이다. RRSIG(Resource Record Signature)의 만료 시각 20261130000000은 2026년 11월 30일 0시(UTC)다. 오늘(2026-12-08)은 그 뒤이므로 <strong>서명 만료</strong>가 원인이다. 영역 관리자가 재서명을 하지 않은 운영 사고이고, 공격이 아니다. 같은 증상이 서명이 멀쩡한 영역에서 나타나면 위조 응답이나 DS·DNSKEY 불일치를 의심한다. 검증에 성공한 응답에는 <code>flags</code>에 <code>ad</code>(Authenticated Data)가 붙는다. BIND에 딸린 <code>delv</code>는 스스로 검증을 해 성공하면 <code>; fully validated</code>를 출력한다.</p>
+<table>
+<thead><tr><th>순서</th><th>RRSIG 필드</th><th>위 줄의 값</th><th>읽는 법</th></tr></thead>
+<tbody>
+<tr><td class="c">①</td><td>대상 타입</td><td><code>A</code></td><td>이 서명이 덮는 레코드 묶음의 타입</td></tr>
+<tr><td class="c">②</td><td>알고리즘</td><td><code>13</code></td><td>13 = ECDSA(Elliptic Curve Digital Signature Algorithm) P-256과 SHA-256</td></tr>
+<tr><td class="c">③</td><td>라벨 수</td><td><code>3</code></td><td>www·example·com</td></tr>
+<tr><td class="c">④</td><td>원래 TTL</td><td><code>3600</code></td><td>서명할 때의 TTL</td></tr>
+<tr><td class="c">⑤</td><td><strong>만료</strong>(UTC)</td><td><code>20261130000000</code></td><td>이 시각 뒤에는 무효. <strong>시작보다 먼저 적힌다</strong></td></tr>
+<tr><td class="c">⑥</td><td>시작(UTC)</td><td><code>20261101000000</code></td><td>이 시각 전에는 무효</td></tr>
+<tr><td class="c">⑦</td><td>키 태그</td><td><code>31406</code></td><td>서명에 쓴 DNSKEY를 가리키는 번호</td></tr>
+<tr><td class="c">⑧</td><td>서명자</td><td><code>example.com.</code></td><td>서명한 영역</td></tr>
+<tr><td class="c">⑨</td><td>서명값</td><td><code>kQ1x…</code></td><td>Base64로 적은 서명</td></tr>
+</tbody>
+</table>
+
+<p>검증하는 리졸버가 SERVFAIL을 주는데, 검증을 끄는 <code>+cd</code>(Checking Disabled)를 붙이면 답이 나온다. 이 조합은 "데이터는 있는데 서명 검증에서 떨어졌다"는 뜻이다. RRSIG(Resource Record Signature)의 만료 시각 20261130000000은 2026년 11월 30일 0시(UTC)다. 오늘(2026-12-08)은 그 뒤이므로 <strong>서명 만료</strong>가 원인이다. 영역 관리자가 재서명을 하지 않은 운영 사고이고, 공격이 아니다. 같은 증상이 서명이 멀쩡한 영역에서 나타나면 위조 응답이나 DS·DNSKEY 불일치를 의심한다. DNSKEY는 영역이 서명에 쓰는 공개키(Public Key) 레코드이고, DS(Delegation Signer)는 부모 영역(.com)에 올려 둔 그 키의 해시다. 부모의 DS와 자식의 DNSKEY가 맞아야 신뢰가 위에서 아래로 이어진다. 검증에 성공한 응답에는 <code>flags</code>에 <code>ad</code>가 붙는다. BIND에 딸린 <code>delv</code>는 스스로 검증을 해 성공하면 <code>; fully validated</code>를 출력한다.</p>
 
 <figure class="fig">
 <svg viewBox="0 0 720 280" role="img" aria-labelledby="k10f8t" xmlns="http://www.w3.org/2000/svg"><title id="k10f8t">SERVFAIL 원인을 가리는 판단 순서</title><defs><marker id="k10f8a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -449,7 +492,7 @@ www.example.com.  3600 IN RRSIG A 13 3 3600 20261130000000 20261101000000 31406 
 </figure>
 
 <div class="deep"><strong>심화 — 검증은 어디서 일어나고 PC는 무엇을 믿나</strong>
-<p>DNSSEC 검증은 보통 재귀 리졸버가 한다. PC의 스텁 리졸버(Stub Resolver)는 리졸버가 보낸 응답의 <code>ad</code> 비트를 받을 뿐 스스로 서명을 확인하지 않는다. 그런데 <code>ad</code>는 서명이 아니라 헤더의 비트 하나이므로, PC와 리졸버 사이 구간을 장악한 공격자는 위조 응답에 <code>ad</code>를 켜서 보낼 수 있다. 그래서 <code>ad</code>를 믿으려면 PC–리졸버 구간이 따로 보호되어야 한다(같은 호스트의 로컬 리졸버, 또는 DoT[DNS over TLS]·DoH[DNS over HTTPS]로 암호화한 신뢰 리졸버). 정리하면 DNSSEC은 "리졸버까지"의 진위를, DoT·DoH는 "PC–리졸버 구간"의 기밀성(Confidentiality)과 무결성을 맡는다. 둘은 대체 관계가 아니라 구간이 다른 보완 관계다.</p>
+<p>DNSSEC 검증은 보통 재귀 리졸버가 한다. PC의 스텁 리졸버는 리졸버가 보낸 응답의 <code>ad</code> 비트를 받을 뿐 스스로 서명을 확인하지 않는다. 그런데 <code>ad</code>는 서명이 아니라 헤더의 비트 하나이므로, PC와 리졸버 사이 구간을 장악한 공격자는 위조 응답에 <code>ad</code>를 켜서 보낼 수 있다. 그래서 <code>ad</code>를 믿으려면 PC–리졸버 구간이 따로 보호되어야 한다(같은 호스트의 로컬 리졸버, 또는 DoT[DNS over TLS]·DoH[DNS over HTTPS]로 암호화한 신뢰 리졸버). 정리하면 DNSSEC은 "리졸버까지"의 진위를, DoT·DoH는 "PC–리졸버 구간"의 기밀성(Confidentiality)과 무결성을 맡는다. 둘은 대체 관계가 아니라 구간이 다른 보완 관계다.</p>
 </div>
 
 <div class="tip"><strong>답안 쓰는 법</strong>
@@ -460,7 +503,7 @@ www.example.com.  3600 IN RRSIG A 13 3 3600 20261130000000 20261101000000 31406 
 <ul>
 <li>캐시 포이즈닝의 피해자는 리졸버를 쓰는 <strong>다수</strong>다. PC 한 대의 hosts 파일을 바꾸는 파밍(Pharming) 악성코드(Malware)와 구별한다.</li>
 <li>출발지 IP 위조만으로는 부족하다. 리졸버는 응답의 ID·포트·질의 이름이 모두 맞아야 받는다. 그래서 공격은 "추측의 경주"다.</li>
-<li>DNSSEC은 응답을 암호화하지 않는다. "DNSSEC으로 질의 내용을 숨긴다"는 틀린 답이다.</li>
+<li>DNSSEC은 응답을 암호화하지 않는다. "DNSSEC으로 질의 내용을 숨긴다"는 틀린 답이다. DNSSEC이 주는 것은 데이터 출처 인증과 무결성이고, "그런 이름은 없다"는 응답도 NSEC(Next Secure)·NSEC3 레코드에 서명해 부재를 증명한다. 기밀성과 가용성(Availability, 서비스 거부 방어)은 주지 않는다.</li>
 </ul>
 </div>
 
@@ -489,7 +532,7 @@ www.example.com.  3600 IN RRSIG A 13 3 3600 20261130000000 20261101000000 31406 
 &lt; Content-Length: 0
 &lt;</code></pre>
 
-<p><code>&gt;</code>는 보낸 줄, <code>&lt;</code>는 받은 줄, <code>*</code>는 curl의 안내다. 본문 <code>id=admin&amp;pw=1234</code>는 <code>-v</code> 출력에 찍히지 않지만 헤더 바로 뒤에 16바이트로 실려 간다. 포트 80의 평문 HTTP이므로 같은 구간의 도청자는 아이디·비밀번호와 응답의 세션 쿠키(Session Cookie)를 모두 본다. 쿠키를 얻으면 비밀번호 없이 그 세션을 이어 쓸 수 있다(세션 하이재킹[Session Hijacking]).</p>
+<p><code>&gt;</code>는 보낸 줄, <code>&lt;</code>는 받은 줄, <code>*</code>는 curl의 안내다. 본문 <code>id=admin&amp;pw=1234</code>는 <code>-v</code> 출력에 찍히지 않지만 헤더 바로 뒤에 16바이트로 실려 간다. 포트 80의 평문 HTTP이므로 같은 구간의 도청자는 아이디·비밀번호와 응답의 세션 쿠키(Session Cookie)를 모두 본다. 쿠키를 얻으면 비밀번호 없이 그 세션을 이어 쓸 수 있다(세션 하이재킹[Session Hijacking]). 조치는 HTTPS 적용이고, 남은 <code>http://</code> 요청은 HTTPS로 리다이렉트한다. 리다이렉트만 하면 첫 요청은 여전히 평문으로 나가므로, 응답에 HSTS(HTTP Strict Transport Security) 헤더(<code>Strict-Transport-Security: max-age=31536000</code>)를 실어 브라우저가 정해진 기간 동안 그 사이트에 처음부터 HTTPS로만 접속하게 한다.</p>
 
 <figure class="fig">
 <svg viewBox="0 0 720 300" role="img" aria-labelledby="k10f9t" xmlns="http://www.w3.org/2000/svg"><title id="k10f9t">HTTP 요청 메시지의 구조와 실제 바이트</title><defs></defs>
@@ -535,7 +578,7 @@ www.example.com.  3600 IN RRSIG A 13 3 3600 20261130000000 20261101000000 31406 
 <text x="430" y="200" class="t-sk">4xx 요청 쪽 문제(401·403·404·405)</text>
 <text x="430" y="220" class="t-sk">5xx 서버 쪽 오류(500·502·503)</text>
 </svg>
-<figcaption><b>그림 K10-10</b> 응답 헤더에서 먼저 보는 세 곳. Server 헤더는 Apache(Apache HTTP Server)의 <code>ServerTokens Prod</code>로 제품명만 남기고, 쿠키에는 Secure(HTTPS에서만 전송)·HttpOnly(스크립트 접근 금지)·SameSite(교차 사이트 요청에 전송 제한)를 붙인다.</figcaption>
+<figcaption><b>그림 K10-10</b> 응답 헤더에서 먼저 보는 세 곳. Server 헤더는 Apache(Apache HTTP Server)의 <code>ServerTokens Prod</code>로 제품명만 남기고, 오류 페이지 바닥글에 찍히는 서버 버전은 <code>ServerSignature Off</code>로 끈다. X-Powered-By는 Apache가 아니라 PHP가 붙이는 헤더라 php.ini의 <code>expose_php = Off</code>로 없앤다. 쿠키에는 Secure(HTTPS에서만 전송)·HttpOnly(스크립트 접근 금지)·SameSite(교차 사이트 요청에 전송 제한, CSRF[Cross-Site Request Forgery] 완화)를 붙인다.</figcaption>
 </figure>
 
 <h3>메서드 점검: OPTIONS와 TRACE</h3>
@@ -559,7 +602,7 @@ $ curl -i -X TRACE http://www.example.com/              ← 조치 후(TraceEnab
 HTTP/1.1 405 Method Not Allowed
 …</code></pre>
 
-<p>첫 응답의 <code>Allow</code>에 PUT·DELETE가 있다. WebDAV 같은 모듈이 켜져 있어 인증 없이 PUT으로 파일(웹셸)을 올리고 DELETE로 지울 수 있는지 확인해야 한다. TRACE는 받은 요청을 본문에 그대로 되돌려 주는 진단용 메서드다. 요청에 붙은 쿠키나 인증 헤더도 되돌려 주므로, 스크립트가 TRACE를 보낼 수 있던 시절에는 HttpOnly 쿠키를 읽어 내는 XST(Cross-Site Tracing)에 쓰였다. 오늘날 브라우저는 스크립트의 TRACE 요청을 막지만, 쓸 일이 없는 메서드이므로 끈다. 조치 후 405가 오면 양호다.</p>
+<p>첫 응답의 <code>Allow</code>에 PUT·DELETE가 있다. WebDAV(Web Distributed Authoring and Versioning, HTTP로 서버의 파일을 올리고 고치게 하는 확장) 같은 모듈이 켜져 있어 인증 없이 PUT으로 파일(웹셸)을 올리고 DELETE로 지울 수 있는지 확인해야 한다. TRACE는 받은 요청을 본문에 그대로 되돌려 주는 진단용 메서드다. 요청에 붙은 쿠키나 인증 헤더도 되돌려 주므로, 스크립트가 TRACE를 보낼 수 있던 시절에는 HttpOnly 쿠키를 읽어 내는 XST(Cross-Site Tracing)에 쓰였다. 오늘날 브라우저는 스크립트의 TRACE 요청을 막지만, 쓸 일이 없는 메서드이므로 끈다. 조치 후 405가 오면 양호다.</p>
 
 <figure class="fig">
 <svg viewBox="0 0 720 230" role="img" aria-labelledby="k10f11t" xmlns="http://www.w3.org/2000/svg"><title id="k10f11t">메서드 점검의 판단 흐름</title><defs><marker id="k10f11a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -590,17 +633,21 @@ admin:P@ssw0rd!</code></pre>
 
 <p>HTTP 기본 인증(Basic Authentication)은 "아이디:비밀번호"를 Base64로 인코딩해 매 요청의 Authorization 헤더에 싣는다. Base64는 이진 데이터를 문자로 옮기는 <strong>인코딩</strong>이지 암호화가 아니다. 키 없이 누구나 되돌린다. 평문 HTTP 위의 Basic 인증은 비밀번호를 평문으로 보내는 것과 같으므로 반드시 HTTPS와 함께 쓴다. 서버가 인증을 요구할 때는 <code>401 Unauthorized</code>와 <code>WWW-Authenticate: Basic realm="…"</code>을 돌려준다.</p>
 
+<div class="deep"><strong>심화 — 도구 없이 Base64와 ASCII 16진 읽기</strong>
+<p>Base64는 3바이트(24비트)를 6비트씩 넷으로 잘라 문자 하나씩으로 적는다. 문자 → 값은 A–Z = 0–25, a–z = 26–51, 0–9 = 52–61, + = 62, / = 63이고, 끝의 <code>=</code>는 길이를 맞추는 채움이다. 따라서 4문자씩 끊어 6비트 값 넷을 이어 쓰고 8비트씩 다시 끊으면 원래 바이트가 나온다. 예: <code>YWRt</code> → Y=24, W=22, R=17, t=45 → 011000 010110 010001 101101 → 01100001 01100100 01101101 → 0x61 0x64 0x6d → "adm". 바이트를 글자로 바꿀 때는 ASCII 범위를 기억해 두면 된다: 숫자 0x30–0x39, 대문자 0x41–0x5a(A=0x41), 소문자 0x61–0x7a(a=0x61), 자주 나오는 기호 <code>!</code>=0x21, <code>#</code>=0x23, <code>:</code>=0x3a, <code>@</code>=0x40. 7절의 SNMP 16진 덤프에서 커뮤니티 스트링을 읽을 때도 같은 표를 쓴다.</p>
+</div>
+
 <div class="deep"><strong>심화 — HTTP/2·HTTP/3에서는 메시지가 어떻게 보이나</strong>
 <p>HTTP/2는 같은 의미(메서드, 경로, 헤더, 본문)를 텍스트 줄 대신 이진 프레임(Frame)에 싣는다. 요청줄은 <code>:method</code>, <code>:path</code>, <code>:scheme</code>, <code>:authority</code>(Host에 해당) 같은 의사 헤더(Pseudo Header, 가상 헤더)로 바뀌고, 헤더는 HPACK으로 압축된다. 연결 하나에 여러 요청을 스트림으로 동시에 싣는다. HTTP/3는 같은 구조를 TCP 대신 UDP 위의 QUIC에 싣고 헤더 압축은 QPACK을 쓴다. 따라서 이 절의 "줄 단위 읽기"는 HTTP/1.1과, 도구(curl, 브라우저 개발자 도구, Wireshark)가 프레임을 사람이 읽는 형식으로 풀어 보여 준 화면에 해당한다. 실제 브라우저는 HTTP/2·3를 사실상 TLS 위에서만 쓰므로 도청자에게는 암호문(Ciphertext)만 보인다.</p>
 </div>
 
 <div class="tip"><strong>답안 쓰는 법</strong>
-요청·응답을 주고 "문제점 세 가지"를 물으면 ① 전송 구간(평문 HTTP로 인증 정보 전송 → HTTPS), ② 정보 노출(Server·X-Powered-By 버전 → ServerTokens Prod, expose_php Off), ③ 쿠키 속성(Secure·HttpOnly·SameSite 누락)이나 위험 메서드(TRACE·PUT → TraceEnable Off, LimitExcept)에서 고른다. 각 항목마다 근거가 된 헤더 줄을 인용한다.
+요청·응답을 주고 "문제점 세 가지"를 물으면 ① 전송 구간(평문 HTTP로 인증 정보 전송 → HTTPS, HTTP는 HTTPS로 리다이렉트, HSTS), ② 정보 노출(Server·X-Powered-By 버전 → ServerTokens Prod·ServerSignature Off, expose_php = Off), ③ 쿠키 속성(Secure·HttpOnly·SameSite 누락)이나 위험 메서드(TRACE·PUT → TraceEnable Off, LimitExcept)에서 고른다. 각 항목마다 근거가 된 헤더 줄을 인용한다.
 </div>
 
 <div class="trap"><strong>자주 틀리는 점</strong>
 <ul>
-<li>401은 "인증이 필요하다(또는 실패했다)", 403은 "누구인지는 알지만 권한이 없다"이다. 이름(Unauthorized)에 끌려 둘을 바꾸지 않는다.</li>
+<li>401은 "유효한 자격 증명이 없다(없거나 틀렸다)"는 뜻이라 <code>WWW-Authenticate</code>와 함께 와서 다시 인증하라고 한다. 403은 "요청은 이해했지만 접근을 거부한다"는 뜻으로, 자격 증명을 보냈다면 그 자격으로는 권한이 부족하다는 뜻이다(다시 인증해도 소용없다). IP 제한이나 디렉터리 권한처럼 인증과 무관한 거부에도 403이 쓰인다. 이름(Unauthorized)에 끌려 둘을 바꾸지 않는다.</li>
 <li>POST는 값이 본문에 실려 URL·접근 로그에 남지 않을 뿐 암호화되지 않는다. 평문 HTTP면 POST 본문도 보인다.</li>
 <li>HttpOnly는 도청을 막지 못한다. 스크립트(XSS)로 쿠키를 읽는 것만 막는다. 도청은 Secure와 HTTPS가 막는다.</li>
 </ul>
@@ -652,7 +699,7 @@ Connected to ftp.example.com.
 <text x="378" y="246" class="t-sk">클라이언트가 두 연결을 모두 연다</text>
 <text x="360" y="288" class="t-c t-s">붉은 화살표: 클라이언트 쪽 방화벽·NAT가 막기 쉬운 "바깥에서 안으로" 연결</text>
 </svg>
-<figcaption><b>그림 K10-12</b> 여섯 숫자 가운데 앞 넷은 IP, 뒤 둘은 포트의 상위·하위 바이트다. 이름의 능동·수동은 서버 기준이다: 능동 모드에서는 서버가 데이터 연결을 먼저 연다.</figcaption>
+<figcaption><b>그림 K10-12</b> 여섯 숫자 가운데 앞 넷은 IP, 뒤 둘은 포트의 상위·하위 바이트다. 이름의 능동·수동은 서버 기준이다: 능동 모드에서는 서버가 데이터 연결을 먼저 연다. 방화벽 부담도 갈린다. 능동 모드는 서버가 클라이언트 쪽으로 연결을 열어 클라이언트 입장에서는 바깥에서 안으로 들어오는 연결이 되므로 <strong>클라이언트 쪽</strong> 방화벽·NAT(Network Address Translation)가 막기 쉽다. 수동 모드는 클라이언트가 서버가 알려 준 임의 포트로 들어오므로 <strong>서버 쪽</strong> 방화벽이 수동 포트 범위를 통째로 열어 두어야 한다. vsftpd는 <code>pasv_min_port</code>·<code>pasv_max_port</code>로 그 범위를 좁혀(예: 50000~50100) 방화벽에서 그 범위만 연다.</figcaption>
 </figure>
 
 <h3>FTP 바운스 시도와 차단</h3>
@@ -665,7 +712,7 @@ Connected to ftp.example.com.
 <p>PORT에 적힌 IP(10.10.1.21)가 제어 연결을 연 클라이언트 주소와 다르다. 공격자는 FTP 서버를 시켜 서버만 닿을 수 있는 내부 호스트의 포트 22, 25에 연결하게 하고, 그 성패로 포트를 스캔하거나(nmap의 <code>-b</code> 바운스 스캔), 미리 올려 둔 파일을 내부 서비스에 흘려보내려 한다. 포트 값 <code>0,22</code>는 0×256+22 = 22다. 여러 포트를 차례로 바꿔 보내는 것이 스캔의 흔적이다. 서버가 PORT 주소를 검사해 거부하면(<code>500</code>) 양호다.</p>
 
 <figure class="fig">
-<svg viewBox="0 0 720 220" role="img" aria-labelledby="k10f13t" xmlns="http://www.w3.org/2000/svg"><title id="k10f13t">FTP 바운스 공격에서 서버가 제3의 호스트로 연결하는 경로</title><defs><marker id="k10f13a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k10f13b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<svg viewBox="0 68 720 150" role="img" aria-labelledby="k10f13t" xmlns="http://www.w3.org/2000/svg"><title id="k10f13t">FTP 바운스 공격에서 서버가 제3의 호스트로 연결하는 경로</title><defs><marker id="k10f13a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k10f13b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
 <rect x="8" y="80" width="150" height="54" rx="6" class="bx-cipher"/><text x="83" y="104" class="t-c t-b">공격자</text><text x="83" y="124" class="t-c t-s">198.51.100.9</text>
 <rect x="290" y="80" width="150" height="54" rx="6" class="bx-proc"/><text x="365" y="104" class="t-c t-b">FTP 서버</text><text x="365" y="124" class="t-c t-s">DMZ</text>
 <rect x="560" y="80" width="152" height="54" rx="6" class="bx-plain"/><text x="636" y="104" class="t-c t-b">내부 호스트</text><text x="636" y="124" class="t-c t-s">10.10.1.21:22</text>
@@ -690,7 +737,9 @@ Tue Dec  8 03:12:03 2026 [pid 2320] [kim] FAIL LOGIN: Client "198.51.100.9"
 # grep '198.51.100.9' /var/log/vsftpd.log | grep 'OK LOGIN'
 Tue Dec  8 03:14:47 2026 [pid 2410] [kim] OK LOGIN: Client "198.51.100.9"</code></pre>
 
-<p>한 주소에서 새벽에 1초 간격으로 root·admin·test·kim처럼 흔한 계정 이름을 바꿔 가며 1,842번 실패했다. 사전 대입(Dictionary Attack)형 무차별 대입이다. 마지막 줄에서 kim 계정이 결국 성공했으므로 <strong>계정 탈취</strong>로 판단하고 kim의 비밀번호 변경, 그 뒤의 업로드·다운로드 기록 확인(같은 계정·같은 클라이언트 주소로 그 시각 이후에 남은 <code>OK UPLOAD</code>·<code>OK DOWNLOAD</code>. vsftpd는 권한 분리[Separation of Privilege] 구조 때문에 로그인 줄과 전송 줄의 pid가 다를 수 있어 pid로 묶지 않는다), 출발지 차단으로 대응한다. root로 시도한 줄은 <code>ftpusers</code>에 root가 있으면 비밀번호와 상관없이 실패한다. 이 형식의 로그는 vsftpd.conf의 <code>xferlog_std_format=NO</code>일 때 vsftpd 고유 로그로 남는다(<code>dual_log_enable=YES</code>면 xferlog와 둘 다).</p>
+<p>한 주소에서 새벽에 1초 간격으로 root·admin·test·kim처럼 흔한 계정 이름을 바꿔 가며 1,842번 실패했다. 사전 대입(Dictionary Attack)형 무차별 대입이다. 마지막 줄에서 kim 계정이 결국 성공했으므로 <strong>계정 탈취</strong>로 판단하고 kim의 비밀번호 변경, 그 뒤의 업로드·다운로드 기록 확인, 출발지 차단으로 대응한다. 업로드·다운로드 기록은 같은 계정·같은 클라이언트 주소로 그 시각 이후에 남은 <code>OK UPLOAD</code>·<code>OK DOWNLOAD</code> 줄을 찾는다.</p>
+
+<p>주의: 이 줄들을 pid로 묶지 않는다. vsftpd는 권한 분리(Separation of Privilege) 구조라 로그인을 처리한 프로세스와 전송을 처리한 프로세스가 달라, 같은 세션이라도 로그인 줄과 전송 줄의 pid가 다를 수 있다. 업로드 경로가 웹 공개 디렉터리(예: <code>/var/www/html</code>, 또는 Apache의 UserDir 기능이 사용자 홈에서 웹에 내놓는 <code>~/public_html</code>)이고 파일이 <code>.php</code>처럼 서버에서 실행되는 스크립트라면 웹셸(Web Shell) 업로드를 의심한다(웹셸 판별은 <a href="k11-web-app-vuln.html">실기 CHAPTER 11</a>). root로 시도한 줄은 <code>ftpusers</code>에 root가 있으면 비밀번호와 상관없이 실패한다. 이 형식의 로그는 vsftpd.conf의 <code>xferlog_std_format=NO</code>일 때 vsftpd 고유 로그로 남는다(<code>dual_log_enable=YES</code>면 xferlog와 둘 다).</p>
 
 <h3>점검 항목 한 장</h3>
 
@@ -701,7 +750,7 @@ Tue Dec  8 03:14:47 2026 [pid 2410] [kim] OK LOGIN: Client "198.51.100.9"</code>
 <tr><td>U-53 FTP 서비스 정보 노출 제한</td><td>접속 배너의 제품·버전</td><td><code>ftpd_banner=Authorized users only.</code> (ProFTPD는 <code>ServerIdent off</code>)</td></tr>
 <tr><td>U-54 암호화되지 않는 FTP 서비스 비활성화</td><td>평문 FTP 구동 여부</td><td><code>systemctl stop vsftpd; systemctl disable vsftpd</code>, SFTP로 대체하거나 FTPS(<code>ssl_enable=YES</code>)로 암호화</td></tr>
 <tr><td>U-55 FTP 계정 shell 제한</td><td>ftp 계정의 로그인 셸</td><td><code>usermod -s /sbin/nologin ftp</code></td></tr>
-<tr><td>U-56 FTP 서비스 접근 제어 설정</td><td>특정 IP·호스트만 접속 허용, 접근통제 파일의 소유자·권한</td><td>방화벽(구형 배포판은 TCP Wrapper)으로 허용 IP 지정, 제어 파일은 root 소유·640</td></tr>
+<tr><td>U-56 FTP 서비스 접근 제어 설정</td><td>특정 IP·호스트만 접속 허용, 접근통제 파일의 소유자·권한</td><td>방화벽(구형 배포판은 <code>/etc/hosts.allow</code>·<code>hosts.deny</code>로 서비스별 접속 IP를 거르는 TCP Wrapper)으로 허용 IP 지정, 제어 파일은 root 소유·640</td></tr>
 <tr><td>U-57 Ftpusers 파일 설정</td><td>root 직접 접속 차단</td><td><code>/etc/vsftpd/ftpusers</code>에 root 기재(userlist 사용 시 <code>userlist_deny</code> 값 확인)</td></tr>
 </tbody>
 </table>
@@ -710,7 +759,7 @@ Tue Dec  8 03:14:47 2026 [pid 2410] [kim] OK LOGIN: Client "198.51.100.9"</code>
 <p>항목별 점검 명령과 판정 예는 <a href="k04-unix-vuln-check.html#s7">실기 CHAPTER 04의 7절</a>에서 자세히 다룬다. 그림 K10-1에 적은 익명 FTP(Anonymous FTP, <code>anonymous_enable=NO</code>로 끈다)는 같은 절의 U-35에서 다룬다. TFTP(Trivial File Transfer Protocol)는 UDP 69를 쓰고 인증이 없으므로 쓰지 않으면 끈다. <a href="k04-unix-vuln-check.html#s6">6절</a>의 U-44 항목이다.</p>
 
 <div class="tip"><strong>답안 쓰는 법</strong>
-PORT·227 계산 문제는 식(p1 × 256 + p2)과 결과를 함께 쓴다. 모드 판별은 "PORT 명령 → 능동(서버 20번이 클라이언트로 연결)", "PASV/227 → 수동(클라이언트가 서버 임의 포트로 연결)"을 근거 줄과 함께 쓴다. 바운스는 "PORT의 IP가 제어 연결의 클라이언트 IP와 다름"이 핵심 근거다.
+PORT·227 계산 문제는 식(p1 × 256 + p2)과 결과를 함께 쓴다. 모드 판별은 "PORT 명령 → 능동(서버 20번이 클라이언트로 연결)", "PASV/227 → 수동(클라이언트가 서버 임의 포트로 연결)"을 근거 줄과 함께 쓴다. 바운스는 "PORT의 IP가 제어 연결의 클라이언트 IP와 다름"이 핵심 근거다. 방화벽 부담을 물으면 "능동 = 클라이언트 쪽(들어오는 데이터 연결), 수동 = 서버 쪽(수동 포트 범위 개방, pasv_min_port·pasv_max_port로 축소)"으로 쓴다.
 </div>
 
 <div class="trap"><strong>자주 틀리는 점</strong>
@@ -776,6 +825,8 @@ PORT·227 계산 문제는 식(p1 × 256 + p2)과 결과를 함께 쓴다. 모�
 </tbody>
 </table>
 
+<p>그림 K10-1의 10161·10162는 SNMP 메시지를 TLS(TCP)나 DTLS(Datagram Transport Layer Security, UDP용 TLS)로 감싸 보내는 방식에 배정된 포트다(10161 = 요청, 10162 = 트랩·인폼). 표준으로는 있지만 실무에서 드물고, 점검과 답안은 v3의 USM(8절)을 기준으로 한다.</p>
+
 <h3>OID 읽기</h3>
 
 <figure class="fig">
@@ -807,7 +858,7 @@ PORT·227 계산 문제는 식(p1 × 256 + p2)과 결과를 함께 쓴다. 모�
 0010  04 1b 2c 3d 4e 02 01 00 02 01 00 30 0e 30 0c 06   ..,=N......0.0..
 0020  08 2b 06 01 02 01 01 01 00 05 00                  .+.........</code></pre>
 
-<p>UDP 페이로드 43바이트(IP·UDP 헤더 뒤)다. SNMP 메시지는 BER(Basic Encoding Rules)로 인코딩된다. BER은 모든 값을 <strong>태그(T)·길이(L)·값(V)</strong> 세 부분으로 적는다. 오른쪽 ASCII 열에 <code>public</code>이 그대로 보인다. 도청자는 이것만으로 이 장비의 읽기 권한을 얻는다.</p>
+<p>UDP 페이로드 43바이트(IP·UDP 헤더 뒤)다. SNMP 메시지는 BER(Basic Encoding Rules)로 인코딩된다. BER은 모든 값을 <strong>태그(T)·길이(L)·값(V)</strong> 세 부분으로 적는다. 오른쪽 ASCII 열에 <code>public</code>이 그대로 보인다(ASCII 열이 없는 덤프라면 70 75 62 6c 69 63을 5절 심화의 ASCII 범위로 읽는다: 0x61 = a이므로 0x70 = p, 0x75 = u …). 도청자는 이것만으로 이 장비의 읽기 권한을 얻는다.</p>
 
 <figure class="fig">
 <svg viewBox="0 0 720 300" role="img" aria-labelledby="k10f16t" xmlns="http://www.w3.org/2000/svg"><title id="k10f16t">SNMPv2c GetRequest의 BER 태그-길이-값 구조</title><defs></defs>
@@ -944,7 +995,7 @@ Timeout: No Response from 192.0.2.10</code></pre>
     msgData: encryptedPDU (1)
         encryptedPDU: 9b0e5c41d7…</code></pre>
 
-<p>msgFlags 07은 이진수 111이다: 보고 요청(04) + 암호(02) + 인증(01). 이 패킷이 authPriv라는 근거다. 같은 자리가 04면 noAuthNoPriv로, 사용자 이름만 맞으면 통과하는 수준이다. 2절의 dig 플래그처럼 SNMP 패킷도 이 한 바이트가 보안 수준을 정직하게 알려 준다.</p>
+<p>msgFlags 07은 이진수 111이다: 보고 요청(04) + 암호(02) + 인증(01). 이 패킷이 authPriv라는 근거다. 같은 자리가 04면 noAuthNoPriv로, 사용자 이름만 맞으면 통과하는 수준이다. 보고 요청(Reportable) 비트는 "처리하다 문제가 생기면 Report로 알려 달라"는 표시라 Get·Set 같은 요청에는 켜고 Response·트랩·Report에는 끈다. 그래서 같은 authPriv라도 요청은 07, 응답은 03으로 보인다. <strong>보안 수준은 하위 2비트(02·01)만 보고 읽는다.</strong> 암호 비트만 켜고 인증 비트를 끈 조합(…10)은 허용되지 않는다. 암호화는 인증 위에서만 쓴다. 2절의 dig 플래그처럼 SNMP 패킷도 이 한 바이트가 보안 수준을 정직하게 알려 준다.</p>
 
 <h3>처음 통신할 때: 엔진 ID 발견과 시각 맞추기</h3>
 
@@ -982,6 +1033,20 @@ Reason: authorizationError (access denied to that object)      ← VACM: 이 수
 
 <p>첫째는 정상 응답이다. 둘째·셋째는 USM 단계(사용자 확인, HMAC 검증)에서 Report(<code>usmStatsUnknownUserNames</code>, <code>usmStatsWrongDigests</code>)로, 넷째는 USM을 통과한 뒤 VACM 단계에서 Response PDU의 오류 상태(<code>authorizationError</code>)로 막힌 것이다. 마지막 줄은 "nmsuser에게는 priv 수준 이상에만 접근을 허용"한 설정(<code>rouser nmsuser priv</code>)이 제대로 동작한다는 증거, 즉 <strong>양호</strong>의 근거다. v1·v2c의 틀린 커뮤니티가 무응답(Timeout)이었던 것과 달리 v3는 Report와 오류 상태로 막힌 이유를 알려 준다.</p>
 
+<p>USM과 VACM을 가르는 기준은 "어느 단계에서 막혔나"다. 아래 표처럼 요청은 USM을 먼저 통과해야 VACM에 닿는다.</p>
+
+<table>
+<thead><tr><th>단계</th><th>모델</th><th>묻는 것</th><th>막히면 보이는 것</th></tr></thead>
+<tbody>
+<tr><td class="c">1</td><td>USM</td><td>등록된 사용자인가</td><td><code>Unknown user name</code> (Report)</td></tr>
+<tr><td class="c">2</td><td>USM</td><td>HMAC이 맞는가(비밀번호·키), Boots·Time이 창 안인가</td><td><code>Authentication failure</code>, 시각 불일치 Report</td></tr>
+<tr><td class="c">3</td><td>USM</td><td>암호문을 풀 수 있는가(authPriv일 때)</td><td>복호화(Decryption) 오류 Report</td></tr>
+<tr><td class="c">4</td><td>VACM</td><td>이 사용자의 그룹이 이 보안 수준으로 이 OID를 읽기·쓰기 할 수 있는가</td><td><code>authorizationError</code> (Response의 오류 상태)</td></tr>
+</tbody>
+</table>
+
+<p>정리하면 "누구냐, 메시지가 진짜냐, 내용을 숨겼냐"는 USM, "그래서 무엇을 해도 되느냐"는 VACM이다. 비밀번호가 맞았는데도 거부되었다면 VACM 쪽 설정(보안 수준·뷰)을 본다.</p>
+
 <div class="deep"><strong>심화 — 키 지역화: 같은 비밀번호인데 장비마다 키가 다르다</strong>
 <p>USM은 사용자가 입력한 비밀번호를 바로 키로 쓰지 않는다. 먼저 비밀번호를 되풀이해 이어 붙인 1,048,576바이트(1MB)를 해시해 사용자 키 Ku를 만든다(일부러 계산을 무겁게 해 사전 대입을 늦춘다). 다음으로 Ku를 에이전트의 엔진 ID와 섞어 다시 해시한다: Kul = H(Ku ‖ engineID ‖ Ku). 이 Kul이 실제로 HMAC과 암호화에 쓰이는 <strong>지역화 키</strong>(Localized Key)다. 관리자는 장비 수백 대에 같은 비밀번호를 쓰더라도, 장비 하나가 털려 그 장비의 Kul이 새어도 엔진 ID가 다른 다른 장비의 키는 알 수 없다. 에이전트의 설정 파일에 비밀번호 대신 지역화 키만 저장해 두는 것도 이 때문이다. 그래서 그림 K10-18의 ①②에서 엔진 ID부터 알아내야 한다. 한계도 있다: 비밀번호 자체가 약하면 도청한 메시지의 HMAC을 놓고 오프라인 사전 대입을 할 수 있다. net-snmp가 8자 미만의 비밀번호를 거부하는 이유다.</p>
 </div>
@@ -1005,7 +1070,7 @@ Reason: authorizationError (access denied to that object)      ← VACM: 이 수
 <figcaption><b>그림 K10-19</b> VACM은 네 단계로 판단한다. access 줄의 뒤 세 칸이 읽기 뷰·쓰기 뷰·통지 뷰다. 쓰기 뷰가 none이면 Set은 모두 거부된다.</figcaption>
 </figure>
 
-<p>access 줄의 칸은 순서대로 그룹, 컨텍스트(보통 빈 문자열 <code>""</code>), 보안 모델(<code>any</code>·<code>v1</code>·<code>v2c</code>·<code>usm</code>), 최소 보안 수준(<code>noauth</code>·<code>auth</code>·<code>priv</code>), 컨텍스트 일치 방식(<code>exact</code>·<code>prefix</code>), 읽기 뷰, 쓰기 뷰, 통지 뷰다. net-snmp의 <code>rouser</code>·<code>rwuser</code>·<code>rocommunity</code>는 이 네 줄을 한 줄로 줄인 편의 지시자(Directive)다. 예: <code>rouser nmsuser priv -V sysView</code>는 "nmsuser에게 priv 이상일 때 sysView 읽기만 허용"이다.</p>
+<p>access 줄의 칸은 순서대로 그룹, 컨텍스트(보통 빈 문자열 <code>""</code>), 보안 모델(<code>any</code>·<code>v1</code>·<code>v2c</code>·<code>usm</code>), 최소 보안 수준(<code>noauth</code>·<code>auth</code>·<code>priv</code>), 컨텍스트 일치 방식(<code>exact</code>·<code>prefix</code>), 읽기 뷰, 쓰기 뷰, 통지 뷰다. 여덟 칸을 다 외울 필요는 없다. 판정에 쓰는 칸은 넷째(최소 보안 수준: <code>noauth</code>면 v3라도 인증 없이 허용)와 뒤의 세 칸(뷰: 쓰기 뷰가 <code>none</code>이 아니면 Set 허용, 읽기 뷰가 <code>.1</code> 전체면 과다 노출)이다. net-snmp의 <code>rocommunity</code>·<code>rwcommunity</code>는 com2sec·group·view·access 네 줄을, <code>rouser</code>·<code>rwuser</code>는 v3 사용자에 대한 group·view·access 줄을 한 줄로 줄인 편의 지시자(Directive)다. 예: <code>rouser nmsuser priv -V sysView</code>는 "nmsuser에게 priv 이상일 때 sysView 읽기만 허용"이다.</p>
 
 <div class="tip"><strong>답안 쓰는 법</strong>
 "SNMPv3의 보안 구성 요소 두 가지와 역할"을 물으면: "USM — 사용자 기반 보안 모델로 HMAC(MD5/SHA)을 이용한 메시지 인증(Message Authentication)·무결성, DES/AES를 이용한 기밀성, EngineBoots·EngineTime을 이용한 재전송 방지를 제공. VACM — 뷰 기반 접근통제 모델로 사용자 그룹과 보안 수준에 따라 접근 가능한 MIB 범위(뷰)와 읽기·쓰기·통지 권한을 제한." 보안 수준 세 가지의 이름(noAuthNoPriv, authNoPriv, authPriv)은 철자까지 정확히 쓴다.
@@ -1037,6 +1102,15 @@ Reason: authorizationError (access denied to that object)      ← VACM: 이 수
 </div>
 
 <p>가이드는 기반시설에서 SNMP 사용을 원칙적으로 금지하고, 불가피하면 기본 커뮤니티 변경과 모니터링 같은 보안 조치를 반드시 적용하라고 적고 있다. 그래서 U-58의 양호 기준이 "사용하지 않는 경우"다. 쓰고 있다면 U-58은 사용 사유를 소명하는 항목이 되고, 실제 판단은 U-59~U-61로 넘어간다. 판단 기준 문구만 따르면 구동 중이면 취약이지만, 업무상 필요하다고 소명하면 "불필요한 구동이 아니다"로 양호 처리하는 해석도 있으므로 답안에는 판정과 함께 근거(사용 여부·용도)를 쓴다. 네 항목의 점검 명령은 <a href="k04-unix-vuln-check.html#s9">실기 CHAPTER 04의 9절</a>에도 정리되어 있다.</p>
+
+<div class="tip"><strong>답안 쓰는 법 — U-58을 4줄 골격으로</strong>
+<ul>
+<li><strong>현황</strong>: "snmpd가 active이고, 관제 서버 10.10.5.20이 이 서버를 조회하는 데 쓰고 있다."</li>
+<li><strong>판단</strong>: "판단 기준 문구(사용하지 않는 경우 양호)로는 취약. 다만 관제 용도로 필요함을 소명하면 '불필요한 구동'이 아니므로 양호로 볼 수 있다." 어느 쪽이든 근거(사용 여부·용도)를 함께 쓴다.</li>
+<li><strong>위협</strong>: "쓰지 않는 SNMP가 켜져 있으면 7절의 정보 노출·설정 변경 통로가 된다."</li>
+<li><strong>조치</strong>: "쓰지 않으면 <code>systemctl stop snmpd; systemctl disable snmpd</code>, 쓰면 U-59~U-61을 적용한다."</li>
+</ul>
+</div>
 
 <h3>점검 대상 설정 읽기</h3>
 
@@ -1081,7 +1155,7 @@ syscontact   root@localhost</code></pre>
 
 <h3>조치: v3 전환과 접근통제</h3>
 
-<pre><code># systemctl stop snmpd                                    ← 사용자 생성 전에 멈춘다
+<pre><code># systemctl stop snmpd       ← 먼저 멈춘다: 실행 중이면 snmpd가 종료할 때 영속 파일을 다시 써서 createUser 줄이 사라진다
 # net-snmp-create-v3-user -ro -a SHA -A 'Auth#Pass2026' -x AES -X 'Priv#Pass2026' nmsuser
 adding the following line to /var/lib/net-snmp/snmpd.conf:
    createUser nmsuser SHA "Auth#Pass2026" AES "Priv#Pass2026"
@@ -1104,7 +1178,7 @@ agentaddress udp:10.10.5.10:161                           ← 관리망 인터�
 <li><code>net-snmp-create-v3-user</code>는 사용자 정의(createUser)를 영속 파일(배포판에 따라 <code>/var/lib/net-snmp/</code> 또는 <code>/var/lib/snmp/</code>)에, 권한 줄(rouser)을 <code>/etc/snmp/snmpd.conf</code>에 넣는다. snmpd가 시작되면 createUser 줄은 지워지고 지역화 키를 담은 줄로 바뀐다. 비밀번호가 파일에 평문으로 남지 않는다.</li>
 <li>도구가 넣은 <code>rouser nmsuser</code>는 수준을 적지 않아 기본값(auth)이 된다. 암호화를 강제하려면 <code>priv</code>를 붙인다. 이때 도구가 넣은 줄을 고쳐 쓴다. 줄을 새로 추가하고 원래 줄을 남기면 auth 수준·전체 트리 접근 규칙이 함께 남아 priv 강제와 뷰 축소가 무력해질 수 있다. 고친 뒤 <code>grep '^rouser' /etc/snmp/snmpd.conf</code>로 그 사용자의 줄이 하나뿐인지 확인한다.</li>
 <li>v1·v2c를 꼭 남겨야 하면(구형 NMS) 커뮤니티를 복잡하게 바꾸고 출발지를 지정한다: <code>rocommunity N3t#mon! 10.10.5.20</code> 또는 <code>com2sec notConfigUser 10.10.5.20 N3t#mon!</code>. 쓰기(rw) 커뮤니티는 두지 않는다.</li>
-<li>인증 실패 트랩: <code>authtrapenable 1</code>과 <code>trap2sink</code>(또는 <code>trapsess</code>)로 틀린 커뮤니티 요청을 관리자에게 알리게 하면 사전 대입을 탐지할 수 있다.</li>
+<li>인증 실패 트랩: <code>authtrapenable 1</code>과 <code>trap2sink</code>(v2c 트랩을 받을 관리자 주소 지정. 버전·인증까지 지정하는 일반형은 <code>trapsess</code>)로 틀린 커뮤니티 요청을 관리자에게 알리게 하면 사전 대입을 탐지할 수 있다.</li>
 </ul>
 
 <h3>라우터라면</h3>
@@ -1137,6 +1211,9 @@ Router(config)# snmp-server user nmsuser NMSGRP v3 auth sha Auth#Pass2026 priv a
 <h2 id="s10">10. DHCP: 로그로 보는 임대 과정, 고갈 공격, 가짜 서버</h2>
 
 <p><strong>정의.</strong> DHCP는 호스트가 UDP 67(서버)·68(클라이언트)로 Discover·Offer·Request·Ack 네 메시지를 주고받아 IP 주소·서브넷 마스크(Subnet Mask)·기본 게이트웨이·DNS 서버를 임대받는 프로토콜이며, 메시지에 인증이 없어 <strong>먼저 답한 서버를 믿는다</strong>. 네 메시지의 흐름, 릴레이 에이전트, 임대 갱신(T1·T2)은 <a href="../../pilgi/vol2-concepts/s18-network-basics-concept.html#s7">필기 SECTION 18의 7절</a>에 있다. 실기는 서버 로그와 캡처를 주고 DHCP 고갈(DHCP Starvation)과 가짜 DHCP 서버(Rogue DHCP Server)를 가려내게 한다.</p>
+
+<div class="motive"><strong>왜 DHCP에는 인증이 없나</strong>
+DHCP를 쓰는 단말은 막 부팅해 아직 IP 주소도, 믿을 서버 목록도, 나눠 가진 키도 없는 상태다. 그래서 "같은 망에 브로드캐스트(Broadcast)로 묻고 처음 온 답을 받는다"는 가장 단순한 방식을 택했다. 메시지 인증을 넣으려면 단말마다 키를 미리 심어야 하는데, 그 수고가 DHCP를 쓰는 이유(설정 없이 붙기)를 지워 버린다. 인증 옵션이 표준으로 정의되어 있기는 하지만 거의 쓰이지 않는다. 그 결과 방어는 단말이 아니라 단말이 꽂힌 스위치가 맡게 되었다(아래 스누핑과 포트 보안[Port Security]).</div>
 
 <h3>정상 임대의 로그</h3>
 
@@ -1301,12 +1378,12 @@ MacAddress          IpAddress        Lease(sec)  Type           VLAN  Interface
 
 <div class="key"><strong>핵심 정리</strong>
 <ul>
-<li><strong>DNS 플래그</strong>: aa = 권한 응답, rd = 재귀 요청(질의자), ra = 재귀 가능(서버), ad = DNSSEC 검증 성공. 외부 → 타 도메인 질의에 ra와 답이 오면 열린 리졸버. REFUSED = 정책 거부, NXDOMAIN = 이름 없음, SERVFAIL = 서버 오류·검증 실패.</li>
-<li><strong>영역 전송</strong>: TCP 53, AXFR 응답은 SOA로 시작·끝. 조치 allow-transfer { 2차 IP; } 또는 TSIG 키. zone 안의 설정이 options를 덮어쓴다. 동적 업데이트는 allow-update { none; }.</li>
+<li><strong>DNS 플래그</strong>: aa = 권한 응답, rd = 재귀 요청(질의자), ra = 재귀 가능(서버), ad = DNSSEC 검증 성공. 외부 → 타 도메인 질의에 ra와 답이 오면 열린 리졸버. ra 없이 캐시 답만 오면(재질의 시 TTL 감소) allow-query-cache 개방. REFUSED = 정책 거부, NXDOMAIN = 이름 없음, SERVFAIL = 서버 오류·검증 실패.</li>
+<li><strong>영역 전송</strong>: TCP 53, AXFR 응답은 SOA로 시작·끝. 조치 allow-transfer { 2차 IP; } 또는 TSIG 키. zone 안의 설정이 options를 덮어쓴다. 동적 업데이트는 allow-update { none; }(nsupdate의 send가 출력 없이 끝나면 허용된 것, 거부면 update failed: REFUSED).</li>
 <li><strong>캐시 포이즈닝 판별</strong>: 질의 하나에 ID만 바꾼 응답 다수, 리졸버 출발지 포트 고정. 조치: 포트 무작위화, 재귀 제한, DNSSEC 검증, rndc flush. SERVFAIL + (+cd로는 답 옴) = 검증 실패 → RRSIG 만료일 확인.</li>
-<li><strong>HTTP</strong>: 요청줄·헤더·빈 줄·본문. Basic 인증은 Base64 인코딩(암호화 아님). TRACE는 요청을 되돌려 줌 → TraceEnable Off, 405 확인. 401 인증 필요, 403 권한 없음.</li>
-<li><strong>FTP</strong>: 21 제어, 능동 데이터 20(서버가 연결), 수동은 서버 임의 포트(클라이언트가 연결). 포트 = p1×256+p2. PORT의 IP ≠ 클라이언트 IP = 바운스 → port_promiscuous=NO. 점검 U-53~U-57.</li>
-<li><strong>SNMP</strong>: 요청 UDP 161, 트랩·인폼 UDP 162. v1·v2c = 평문 커뮤니티(public/private 기본), v3 = USM(HMAC 인증·DES/AES 암호화·Boots/Time 재전송 방지) + VACM(그룹·뷰 접근통제). 보안 수준 noAuthNoPriv·authNoPriv·authPriv. 점검 U-58(불필요 구동), U-59(v3 이상), U-60(public/private 금지, 영숫자 10자↑ 또는 영숫특 8자↑), U-61(접근통제).</li>
+<li><strong>HTTP</strong>: 요청줄·헤더·빈 줄·본문. Basic 인증은 Base64 인코딩(암호화 아님). TRACE는 요청을 되돌려 줌 → TraceEnable Off, 405 확인. 버전 노출 → ServerTokens Prod·ServerSignature Off·expose_php = Off. 평문 → HTTPS·리다이렉트·HSTS. 401 유효한 자격 증명 없음, 403 접근 거부(자격이 있어도 권한 부족).</li>
+<li><strong>FTP</strong>: 21 제어, 능동 데이터 20(서버가 연결), 수동은 서버 임의 포트(클라이언트가 연결). 포트 = p1×256+p2. 방화벽 부담: 능동은 클라이언트 쪽, 수동은 서버 쪽(pasv_min_port·pasv_max_port로 범위 축소). PORT의 IP ≠ 클라이언트 IP = 바운스 → port_promiscuous=NO. 점검 U-53~U-57.</li>
+<li><strong>SNMP</strong>: 요청 UDP 161, 트랩·인폼 UDP 162. v1·v2c = 평문 커뮤니티(public/private 기본), v3 = USM(HMAC 인증·DES/AES 암호화·Boots/Time 재전송 방지) + VACM(그룹·뷰 접근통제). 보안 수준 noAuthNoPriv·authNoPriv·authPriv(msgFlags 하위 2비트 00·01·11, 04는 보고 요청 비트). 점검 U-58(불필요 구동), U-59(v3 이상), U-60(public/private 금지, 영숫자 10자↑ 또는 영숫특 8자↑), U-61(접근통제).</li>
 <li><strong>DHCP</strong>: 서버 67·클라이언트 68, 인증 없음. 고갈 = 무작위 MAC Discover 폭주 + no free leases → 포트 보안·속도 제한. 가짜 서버 = 응답 둘, 게이트웨이·DNS 변조 → DHCP 스누핑(서버 쪽 포트만 trust), DAI 연동.</li>
 </ul>
 </div>

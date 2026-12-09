@@ -159,7 +159,7 @@
 <text x="605" y="226" class="t-c t-s">지역 변수 공간을</text><text x="605" y="242" class="t-c t-s">아래쪽에 확보한다</text>
 <text x="360" y="270" class="t-c t-s">위쪽이 높은 주소. 스택은 낮은 주소(아래) 쪽으로 자라고, 버퍼는 낮은 주소에서 높은 주소(위) 쪽으로 채워진다.</text>
 </svg>
-<figcaption><b>그림 16-3</b> greet(name)을 호출할 때 스택 프레임이 쌓이는 순서(32비트 x86, cdecl 규약). cdecl은 인자를 오른쪽부터 스택에 넣고 호출한 쪽이 인자를 치우는 C의 기본 호출 규약이다. ③은 <code>push ebp</code> 뒤 <code>mov ebp, esp</code>까지 마친 상태이고, ③과 ④가 함수 프롤로그다. SFP(Saved Frame Pointer)는 ③에서 저장한 호출자의 EBP다.</figcaption>
+<figcaption><b>그림 16-3</b> greet(name)을 호출할 때 스택 프레임이 쌓이는 순서(32비트 x86, cdecl 규약). cdecl은 인자를 오른쪽부터 스택에 넣고 호출한 쪽이 인자를 치우는 C의 기본 호출 규약(Calling Convention)이다. ③은 <code>push ebp</code> 뒤 <code>mov ebp, esp</code>까지 마친 상태이고, ③과 ④가 함수 프롤로그다. SFP(Saved Frame Pointer)는 ③에서 저장한 호출자의 EBP다.</figcaption>
 </figure>
 
 <pre><code>greet:
@@ -1276,7 +1276,7 @@ $ readelf -l ./legacy | grep -A1 GNU_STACK
 <tr><th>ASLR</th><td>운영체제(커널)</td><td>공격 코드·라이브러리 주소 예측</td><td>주소 유출, 32비트 무차별 대입, 비PIE 코드 영역</td><td><code>kernel.randomize_va_space = 2</code>, PIE 빌드 <code>-fPIE -pie</code></td></tr>
 <tr><th>DEP / NX</th><td>CPU(NX·XD 비트) + 운영체제</td><td>스택·힙에 주입한 코드의 실행</td><td>RTL, ROP(기존 코드 재사용)</td><td><code>-z noexecstack</code>(기본), readelf GNU_STACK의 RW</td></tr>
 <tr><th>FORTIFY_SOURCE</th><td>컴파일러 + glibc</td><td>크기를 알 수 있는 버퍼에 대한 위험 함수 호출을 검사 버전으로 바꿈</td><td>크기를 컴파일 때 알 수 없는 경우</td><td><code>-D_FORTIFY_SOURCE=2</code>(최적화 -O1 이상)</td></tr>
-<tr><th>RELRO<br>(Relocation Read-Only)</th><td>링커</td><td>재배치가 끝난 뒤 .got·.dynamic 등을 읽기 전용으로 바꾼다(Partial RELRO, <code>-z relro</code>). Full RELRO(<code>-z now</code> 추가)는 시작할 때 모든 함수 주소를 확정한 뒤 .got.plt까지 읽기 전용으로 해 GOT 덮어쓰기를 막는다</td><td>Partial RELRO에서는 .got.plt 덮어쓰기. 그 밖의 쓰기 가능 영역</td><td><code>-Wl,-z,relro,-z,now</code></td></tr>
+<tr><th>RELRO<br>(Relocation Read-Only)</th><td>링커</td><td>재배치가 끝난 뒤 .got·.dynamic 등을 읽기 전용으로 바꾼다(Partial RELRO, <code>-z relro</code>). Full RELRO(<code>-z now</code> 추가)는 시작할 때 모든 함수 주소를 확정한 뒤 .got.plt까지 읽기 전용으로 해 GOT 덮어쓰기(GOT Overwrite)를 막는다</td><td>Partial RELRO에서는 .got.plt 덮어쓰기. 그 밖의 쓰기 가능 영역</td><td><code>-Wl,-z,relro,-z,now</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -1311,7 +1311,7 @@ $ readelf -l ./legacy | grep -A1 GNU_STACK
 
 <div class="deep"><strong>심화 — 제어 흐름 무결성(CFI)과 섀도 스택(Shadow Stack)</strong>
 <p>카나리는 유출되면, ASLR은 주소가 새면, DEP는 코드 재사용(RTL·ROP)으로 우회된다. 세 기법 모두 "공격자가 실행 흐름을 엉뚱한 곳으로 보내는 일" 자체는 검사하지 않기 때문이다. <strong>제어 흐름 무결성(CFI, Control-Flow Integrity)</strong>은 간접 분기(함수 포인터 호출, 간접 점프)와 리턴이 컴파일할 때 정해 둔 정당한 대상으로만 가는지를 실행 중에 검사하는 기법이다. 리턴 쪽을 지키는 대표 방법이 <strong>섀도 스택(Shadow Stack)</strong>이다. call할 때 반환 주소의 사본을 일반 쓰기로는 고칠 수 없는 별도 스택에 함께 넣고, ret할 때 두 값이 다르면 프로그램을 멈춘다. ROP 체인은 call 없이 ret만 이어 가므로 첫 ret에서 걸린다. 앞의 StackShield가 반환 주소를 Global Ret Stack에 백업한 것이 같은 발상의 소프트웨어판이다.</p>
-<p>하드웨어 지원으로는 인텔 CET(Control-flow Enforcement Technology)의 섀도 스택과 간접 분기 추적(IBT, 간접 분기가 허용된 착지 명령으로만 가게 함), ARM의 포인터 인증(Pointer Authentication. 반환 주소에 PAC라는 서명 값을 붙여 ret 전에 확인)과 BTI(Branch Target Identification)가 있다. GCC는 <code>-fcf-protection</code>으로 CET용 코드를 만든다. 윈도우의 CFG(Control Flow Guard)는 간접 호출 대상을 검사하는 소프트웨어 CFI다. 한계: CFI는 흐름만 지킨다. 그림 16-11처럼 권한 판단용 데이터만 바꾸는 공격(데이터 전용 공격[Data-Only Attack])은 막지 못한다.</p>
+<p>하드웨어 지원으로는 인텔 CET(Control-flow Enforcement Technology)의 섀도 스택과 간접 분기 추적(IBT, 간접 분기가 허용된 착지 명령으로만 가게 함), ARM의 포인터 인증(Pointer Authentication. 반환 주소에 PAC[Pointer Authentication Code]라는 서명 값을 붙여 ret 전에 확인)과 BTI(Branch Target Identification)가 있다. GCC는 <code>-fcf-protection</code>으로 CET용 코드를 만든다. 윈도우의 CFG(Control Flow Guard)는 간접 호출 대상을 검사하는 소프트웨어 CFI다. 한계: CFI는 흐름만 지킨다. 그림 16-11처럼 권한 판단용 데이터만 바꾸는 공격(데이터 전용 공격[Data-Only Attack])은 막지 못한다.</p>
 </div>
 
 <!-- ====================================================== 8 -->

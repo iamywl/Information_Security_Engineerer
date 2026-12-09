@@ -277,7 +277,7 @@
     <ul>
       <li>① 틀리다. GNU_RELRO 항목만으로는 Partial RELRO다. Full RELRO는 <code>-z now</code>로 시작할 때 모든 함수 주소를 확정해 BIND_NOW(또는 FLAGS의 NOW)가 남고, 그때에야 .got.plt까지 읽기 전용이 된다.</li>
       <li>② 틀리다. GOT는 스택이 아니라 실행 파일의 데이터 영역에 있다. 카나리는 버퍼에서 반환 주소까지의 연속 덮어쓰기만 탐지하므로, %n으로 특정 주소에 바로 쓰는 공격은 보지 못한다.</li>
-      <li>③ 옳다. 공격자는 %n으로 예컨대 exit()의 GOT 항목을 다른 주소로 바꿔, 다음 exit() 호출 때 흐름을 가져갈 수 있다. 이것이 포맷 스트링과 GOT 덮어쓰기가 짝을 이루는 이유다.</li>
+      <li>③ 옳다. 공격자는 %n으로 예컨대 exit()의 GOT 항목을 다른 주소로 바꿔, 다음 exit() 호출 때 흐름을 가져갈 수 있다. 이것이 포맷 스트링과 GOT 덮어쓰기(GOT Overwrite)가 짝을 이루는 이유다.</li>
       <li>④ 틀리다. randomize_va_space는 스택·라이브러리·힙의 시작 주소를 흔든다. 실행 파일 자체(코드·데이터·GOT)까지 무작위 주소에 올리려면 PIE로 빌드해야 한다. 이 파일은 <code>-no-pie</code>이므로 GOT 주소가 고정이다.</li>
     </ul>
     <p>관련 개념: GOT는 공유 라이브러리 함수의 실제 주소를 적어 두는 표이고, 프로그램은 PLT(Procedure Linkage Table)를 거쳐 그 주소로 점프한다. 지연 바인딩에서는 첫 호출 때 동적 링커가 주소를 써 넣어야 하므로 .got.plt가 쓰기 가능하다. RELRO는 링커가 재배치 뒤 이런 영역을 읽기 전용으로 돌리는 기법이며, GOT 덮어쓰기를 막는 것은 <code>-Wl,-z,relro,-z,now</code>로 만드는 Full RELRO다. 대가는 시작할 때 모든 주소를 미리 해석하느라 시작 시간이 조금 늘어나는 것이다.</p>
@@ -583,7 +583,7 @@ lrwxrwxrwx 1 mallory mallory 11 Dec  7 09:41 /tmp/backup.lock -&gt; /etc/passwd<
     <li>값은 부팅할 때 한 번 읽히므로 sysctl로 바꾼 값은 다음 부팅부터 적용되고, 이미 실행 중인 프로세스의 배치도 그때 바뀐다.</li>
   </ol>
   <details class="ans"><summary>정답과 해설</summary>
-    <p><span class="ans-key">정답 ②</span> 0은 끔, 1은 스택·공유 라이브러리(mmap)·VDSO, 2는 여기에 힙(brk)까지이다.</p>
+    <p><span class="ans-key">정답 ②</span> 0은 끔, 1은 스택·공유 라이브러리(mmap)·VDSO(Virtual Dynamic Shared Object), 2는 여기에 힙(brk)까지이다.</p>
     <ul>
       <li>① 틀리다. 0은 ASLR을 완전히 끈 상태이다. 보안 점검에서 취약으로 판단한다.</li>
       <li>② 옳다. 2가 권장값이자 대부분 배포판의 기본값이다.</li>

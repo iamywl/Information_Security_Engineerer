@@ -129,7 +129,7 @@
 <ul>
 <li><strong>권한 정보의 위치</strong>: 소유자(UID), 그룹(GID), 권한 비트, 시간 정보는 inode에 있다. 그래서 하드 링크로 이름을 하나 더 만들어도 권한은 같다.</li>
 <li><strong>세 가지 시간</strong>: atime(마지막 접근), mtime(내용 수정), ctime(inode 정보 변경, 곧 권한·소유자 변경 포함). 침해 조사에서 ctime이 바뀌었다면 권한이나 소유자를 누가 건드렸다는 뜻이다. 대부분의 리눅스 파일 시스템은 생성 시간을 따로 보관하지만 전통적 유닉스 inode에는 없다.</li>
-<li><strong>파일 유형</strong>: <code>ls -l</code> 첫 글자로 표시한다. <code>-</code> 일반 파일, <code>d</code> 디렉터리, <code>l</code> 심볼릭 링크(Symbolic Link), <code>c</code> 문자 장치, <code>b</code> 블록 장치, <code>p</code> 이름 있는 파이프(FIFO), <code>s</code> 소켓(Socket).</li>
+<li><strong>파일 유형</strong>: <code>ls -l</code> 첫 글자로 표시한다. <code>-</code> 일반 파일, <code>d</code> 디렉터리, <code>l</code> 심볼릭 링크(Symbolic Link), <code>c</code> 문자 장치, <code>b</code> 블록 장치, <code>p</code> 이름 있는 파이프(Named Pipe, FIFO), <code>s</code> 소켓(Socket).</li>
 </ul>
 
 <div class="tip"><strong>실무 메모</strong>
@@ -1241,7 +1241,7 @@ password_pbkdf2 admin grub.pbkdf2.sha512.10000.(해시값)
 <h3>슈퍼 데몬: inetd와 xinetd</h3>
 
 <div class="motive"><strong>왜 등장했나</strong>
-telnet, ftp, finger처럼 가끔 쓰는 서비스마다 데몬을 상시 띄워 두면 메모리와 프로세스가 낭비된다(1980년대 서버에는 큰 부담이었다). inetd는 여러 포트를 <strong>대신 듣고 있다가</strong> 접속이 오면 해당 서버 프로그램을 그때 실행하는 "슈퍼 데몬"이다. 남은 문제: inetd 자체에는 접근통제(Access Control)가 없었다 → 중간에 tcpd를 끼우는 TCP Wrapper(8절)가 나왔고, 접근통제·로그·자원 제한을 내장한 xinetd가 뒤를 이었다. 지금은 systemd 소켓 활성화가 이 역할을 대신한다.
+telnet, ftp, finger처럼 가끔 쓰는 서비스마다 데몬을 상시 띄워 두면 메모리와 프로세스가 낭비된다(1980년대 서버에는 큰 부담이었다). inetd는 여러 포트를 <strong>대신 듣고 있다가</strong> 접속이 오면 해당 서버 프로그램을 그때 실행하는 "슈퍼 데몬"이다. 남은 문제: inetd 자체에는 접근통제(Access Control)가 없었다 → 중간에 tcpd를 끼우는 TCP Wrapper(8절)가 나왔고, 접근통제·로그·자원 제한을 내장한 xinetd가 뒤를 이었다. 지금은 systemd 소켓 활성화(Socket Activation)가 이 역할을 대신한다.
 </div>
 
 <figure class="fig">
@@ -1321,7 +1321,7 @@ service telnet
 <tbody>
 <tr><td>설정</td><td>/etc/inetd.conf 한 파일, 한 줄에 서비스 하나</td><td>/etc/xinetd.conf + /etc/xinetd.d/서비스</td><td>*.socket + *.service 유닛</td></tr>
 <tr><td>접근통제</td><td>없음 → tcpd(TCP Wrapper)를 끼운다</td><td>only_from, no_access, access_times 내장</td><td>유닛 옵션(IPAddressAllow 등)·방화벽(Firewall)</td></tr>
-<tr><td>자원 제한·로그</td><td>없음</td><td>instances, per_source, log_on_success/failure</td><td>cgroup(프로세스 묶음별로 자원을 제한하는 커널 기능) 기반 제한, journald(systemd의 로그 수집기)</td></tr>
+<tr><td>자원 제한·로그</td><td>없음</td><td>instances, per_source, log_on_success/failure</td><td>cgroup(Control Group, 프로세스 묶음별로 자원을 제한하는 커널 기능) 기반 제한, journald(systemd의 로그 수집기)</td></tr>
 <tr><td>서비스 끄기</td><td>줄 주석 처리 + HUP</td><td><code>disable = yes</code> + 재시작</td><td><code>systemctl disable --now</code></td></tr>
 </tbody>
 </table>
@@ -1337,7 +1337,7 @@ service telnet
 <tr><td>finger</td><td>79/tcp</td><td>계정 이름·로그인 정보 노출</td><td>비활성화</td></tr>
 <tr><td>tftp, talk</td><td>69/udp 등</td><td>tftp는 인증 없이 파일 송수신. 서버 인자 <code>-s 디렉터리</code>는 시작할 때 그 디렉터리를 최상위(루트)로 삼아 그 밖의 파일에 접근하지 못하게 하는 옵션이라, <code>-s /</code>이면 파일 시스템 전체가 노출된다</td><td>비활성화. 꼭 필요하면 <code>-s /tftpboot</code> 같은 전용 디렉터리, 실행 계정 nobody, 출발지 제한(xinetd의 only_from)</td></tr>
 <tr><td>echo, discard, daytime, chargen</td><td>7, 9, 13, 19</td><td>반사·증폭 DoS(Denial of Service)에 악용(echo↔chargen 루프)</td><td>비활성화</td></tr>
-<tr><td>RPC 계열, NFS(Network File System), NIS(Network Information Service)</td><td>111 등</td><td>원격 실행·공유 설정 실수로 정보 노출</td><td>쓰지 않으면 끄고, 쓰면 접근 제한</td></tr>
+<tr><td>RPC(Remote Procedure Call) 계열, NFS(Network File System), NIS(Network Information Service)</td><td>111 등</td><td>원격 실행·공유 설정 실수로 정보 노출</td><td>쓰지 않으면 끄고, 쓰면 접근 제한</td></tr>
 </tbody>
 </table>
 </div>

@@ -1274,7 +1274,7 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <path d="M85 70 L85 30 L635 30 L635 68" class="ln-bad-dash" marker-end="url(#a32b)"/><text x="360" y="24" class="t-c t-sb">참조 모니터를 거치지 않는 직접 경로는 없어야 한다</text>
 <text x="360" y="272" class="t-c t-s">(단순화) 실제 구현에서는 규칙 데이터베이스와 감사 저장소도 TCB 안에서 보호된다.</text>
 </svg>
-<figcaption><b>그림 12-32</b> 참조 모니터의 중재 구조. 주체의 요청이 오면 보안 커널 데이터베이스에서 규칙을 찾아 판정하고, 결과를 감사 기록에 남긴다. 붉은 점선 같은 길이 있으면 완전성이 깨진다.</figcaption>
+<figcaption><b>그림 12-32</b> 참조 모니터의 중재 구조. 주체의 요청이 오면 보안 커널 데이터베이스(SKDB, Security Kernel Database)에서 규칙을 찾아 판정하고, 결과를 감사 기록에 남긴다. 붉은 점선 같은 길이 있으면 완전성이 깨진다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -1727,7 +1727,7 @@ True</code></pre>
 <text x="460" y="252" class="t-c t-sk">섹터 암호화는 운영체제 드라이버가 FVEK로 하고,</text>
 <text x="460" y="272" class="t-c t-sk">TPM은 그 위의 키(VMK)를 지킨다.</text>
 </svg>
-<figcaption><b>그림 12-44</b> BitLocker의 키 계층. 볼륨 ← FVEK ← VMK ← 키 보호기. 키 보호기마다 VMK를 따로 감싼 사본을 보관하므로, 보호기 가운데 하나만 통과하면 VMK가 풀린다(점선은 평소에 쓰지 않는 복구용). 키 보호기를 바꾸거나 추가할 때 볼륨 전체를 다시 암호화할 필요가 없는 것이 이 계층 구조의 이점이다.</figcaption>
+<figcaption><b>그림 12-44</b> BitLocker의 키 계층. 볼륨 ← FVEK(Full Volume Encryption Key) ← VMK(Volume Master Key) ← 키 보호기. 키 보호기마다 VMK를 따로 감싼 사본을 보관하므로, 보호기 가운데 하나만 통과하면 VMK가 풀린다(점선은 평소에 쓰지 않는 복구용). 키 보호기를 바꾸거나 추가할 때 볼륨 전체를 다시 암호화할 필요가 없는 것이 이 계층 구조의 이점이다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -1752,7 +1752,7 @@ True</code></pre>
 <pre><code>PS C:\&gt; Suspend-BitLocker -MountPoint "C:" -RebootCount 1
 $ sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 /dev/nvme0n1p3</code></pre>
 <ul>
-<li><code>Suspend-BitLocker</code>: 펌웨어나 부트로더를 업데이트하면 PCR이 바뀌어 다음 부팅에서 복구 키를 요구한다. 업데이트 전에 보호를 일시 중단하면, BitLocker는 VMK를 푸는 키를 디스크에 암호화하지 않은 채 기록해 두는 "평문 키(clear key) 보호기"를 추가한다. 볼륨 데이터는 여전히 암호화되어 있지만, 이 상태에서는 디스크를 가진 누구든 그 평문 키로 VMK를 꺼낼 수 있다. 그래서 TPM 없이도 부팅이 되고, 다음 재부팅(<code>-RebootCount 1</code>) 뒤 새 PCR 값으로 다시 봉인되면서 평문 키는 지워진다. 중단 중에는 디스크를 떼어 가도 읽히는 상태이므로 업데이트 직전에만 쓴다.</li>
+<li><code>Suspend-BitLocker</code>: 펌웨어나 부트로더를 업데이트하면 PCR이 바뀌어 다음 부팅에서 복구 키를 요구한다. 업데이트 전에 보호를 일시 중단하면, BitLocker는 VMK를 푸는 키를 디스크에 암호화하지 않은 채 기록해 두는 "평문 키 보호기(Clear Key Protector)"를 추가한다. 볼륨 데이터는 여전히 암호화되어 있지만, 이 상태에서는 디스크를 가진 누구든 그 평문 키로 VMK를 꺼낼 수 있다. 그래서 TPM 없이도 부팅이 되고, 다음 재부팅(<code>-RebootCount 1</code>) 뒤 새 PCR 값으로 다시 봉인되면서 평문 키는 지워진다. 중단 중에는 디스크를 떼어 가도 읽히는 상태이므로 업데이트 직전에만 쓴다.</li>
 <li><code>systemd-cryptenroll</code>: 리눅스 LUKS 암호화 볼륨의 키를 TPM2에 봉인해 등록한다. <code>--tpm2-device=auto</code>는 시스템의 TPM을 자동으로 고르고, <code>--tpm2-pcrs=7</code>은 PCR 7(보안 부팅 정책)에 묶는다는 뜻이다. BitLocker의 TPM 보호기와 같은 원리다.</li>
 </ul>
 

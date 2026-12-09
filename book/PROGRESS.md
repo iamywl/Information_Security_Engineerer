@@ -29,7 +29,7 @@
 | s02 | d | - |
 | s03 | d | d |
 | s04 | d | - |
-| s05 | d | - |
+| s05 | d | d |
 | s06 | d | d |
 | s07 | - | - |
 | s08 | - | - |
@@ -279,3 +279,5 @@
 - [P5 GLOSSARY 후보] 예약 작업(Scheduled Task) (k18-student-fix.md)
 - [P5 GLOSSARY 후보] EDNS0, MPM, GeoIP 차단 (s19-student-fix.md)
 - [P5] 요약본 30KB 초과: s03 31.0KB, s06 32.4KB — PDF 단계에서 분량 점검 (student-fix 보고서)
+- [P5 확인 필요] s01 DoA = Degree of Assurance 1차 출처 미확인(관용 약어로 표기) / GLOSSARY 후보: DR, UPS (s01-student-fix.md)
+- [P5] 요약본 30KB 초과 추가: s01 32.2KB

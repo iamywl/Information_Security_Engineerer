@@ -136,7 +136,7 @@
 <tr><th>SHA-3</th><td class="c">224 / 256 / 384 / 512</td><td class="c">상태 1600</td><td><b>스펀지</b>(Keccak). SHA-2(Secure Hash Algorithm 2)의 대체가 아니라 예비·병행</td></tr>
 <tr><th>RIPEMD-160</th><td class="c">160</td><td class="c">512</td><td>유럽에서 개발</td></tr>
 <tr><th>HAS-160</th><td class="c">160</td><td class="c">512</td><td>국산. KCDSA(Korean Certificate-based Digital Signature Algorithm) 전자서명용</td></tr>
-<tr><th>LSH</th><td class="c">224 / 256 / 384 / 512</td><td class="c">—</td><td>국산. LSH(Lightweight Secure Hash)-256, LSH-512 두 계열</td></tr>
+<tr><th>LSH</th><td class="c">224 / 256 / 384 / 512</td><td class="c">1024 / 2048</td><td>국산. LSH(Lightweight Secure Hash)-256(블록 1024), LSH-512(블록 2048) 두 계열</td></tr>
 </tbody>
 </table>
 </div>
@@ -189,13 +189,13 @@
 <text class="t-bad" x="10" y="174">불가: 기밀성 · 부인방지 · 재전송 방지</text>
 <path class="ln-dash" d="M360,8V182"/>
 <text class="t-b" x="375" y="18">HMAC = 해시 두 번</text>
-<rect class="bx-key" x="375" y="32" width="110" height="28" rx="4"/><text class="t-c" x="430" y="51">K ⊕ ipad</text>
+<rect class="bx-key" x="375" y="32" width="110" height="28" rx="4"/><text class="t-c" x="430" y="51">K+ ⊕ ipad</text>
 <rect class="bx-plain" x="485" y="32" width="60" height="28" rx="4"/><text class="t-c" x="515" y="51">M</text>
 <rect class="bx-proc" x="575" y="32" width="40" height="28" rx="4"/><text class="t-c t-b" x="595" y="51">H</text>
 <rect class="bx-note" x="645" y="32" width="65" height="28" rx="4"/><text class="t-c" x="677" y="51">안쪽</text>
 <path class="ln" d="M545,46H573" marker-end="url(#s5s-m5)"/><path class="ln" d="M615,46H643" marker-end="url(#s5s-m5)"/>
 <path class="ln" d="M677,60V80H515V98" marker-end="url(#s5s-m5)"/>
-<rect class="bx-key" x="375" y="100" width="110" height="28" rx="4"/><text class="t-c" x="430" y="119">K ⊕ opad</text>
+<rect class="bx-key" x="375" y="100" width="110" height="28" rx="4"/><text class="t-c" x="430" y="119">K+ ⊕ opad</text>
 <rect class="bx-note" x="485" y="100" width="60" height="28" rx="4"/><text class="t-c" x="515" y="119">안쪽</text>
 <rect class="bx-proc" x="575" y="100" width="40" height="28" rx="4"/><text class="t-c t-b" x="595" y="119">H</text>
 <rect class="bx-plain" x="645" y="100" width="65" height="28" rx="4"/><text class="t-c t-b" x="677" y="119">HMAC</text>
@@ -203,7 +203,7 @@
 <text class="t-s" x="375" y="154">ipad = 0x36 반복 · opad = 0x5C 반복</text>
 <text class="t-s" x="375" y="174">긴 키는 먼저 해시 · 길이 확장 공격에 안전</text>
 </svg>
-<figcaption><b>그림 5</b> HMAC(Keyed-Hash Message Authentication Code)의 식: HMAC(K, M) = H( (K ⊕ opad) ‖ H( (K ⊕ ipad) ‖ M ) ). 출력 길이는 기반 해시와 같다.</figcaption>
+<figcaption><b>그림 5</b> HMAC(Keyed-Hash Message Authentication Code)의 식: HMAC(K, M) = H( (K<sup>+</sup> ⊕ opad) ‖ H( (K<sup>+</sup> ⊕ ipad) ‖ M ) ). K<sup>+</sup>는 K를 블록 길이로 맞춘 값이다(짧으면 0을 채움). 교재에 따라 그냥 K로 쓰기도 하며 같은 식이다. 출력 길이는 기반 해시와 같다.</figcaption>
 </figure>
 
 <table>
@@ -214,6 +214,16 @@
 <tr><th>CMAC</th><td>블록 암호</td><td>마지막 블록에 부분키를 XOR해 CBC-MAC의 약점 보완</td></tr>
 <tr><th>GCM</th><td>블록 암호</td><td>인증 암호(Authenticated Encryption). <b>CTR</b>(Counter Mode) 암호화 + GHASH 인증. 논스(Nonce) 재사용 금지</td></tr>
 <tr><th>CCM</th><td>블록 암호</td><td>인증 암호. <b>CTR</b> 암호화 + <b>CBC-MAC</b> 인증</td></tr>
+</tbody>
+</table>
+
+<p><b>암호화와 MAC의 결합 순서</b>(키는 셋 다 암호화 키·MAC 키를 따로 쓴다)</p>
+<table>
+<thead><tr><th>방식</th><th>MAC 대상</th><th>평가</th><th>사용 예</th></tr></thead>
+<tbody>
+<tr><th>Encrypt-then-MAC(EtM)</th><td>암호문(Ciphertext)</td><td><b>가장 안전</b>. 수신자가 태그부터 검증하므로 조작된 암호문은 복호화 전에 버려진다</td><td>IPsec(Internet Protocol Security) ESP(Encapsulating Security Payload)</td></tr>
+<tr><th>MAC-then-Encrypt(MtE)</th><td>평문</td><td>복호화를 먼저 해야 해서 패딩 오라클 공격(Padding Oracle Attack)에 노출</td><td>TLS(Transport Layer Security) 1.2 이하의 CBC 암호 스위트(Cipher Suite)</td></tr>
+<tr><th>Encrypt-and-MAC(E&amp;M)</th><td>평문</td><td>태그가 암호화되지 않아 같은 평문이면 같은 태그가 보인다</td><td>SSH(Secure Shell)</td></tr>
 </tbody>
 </table>
 
@@ -294,7 +304,7 @@
 </div>
 
 <h2>10. 시험 함정 TOP 10</h2>
-<div class="trap"><strong>1. 약한·강한 충돌 내성 뒤바꾸기</strong>제2 역상 저항성(Second Preimage Resistance) = 약한 충돌 내성(Weak Collision Resistance, 메시지 하나가 주어짐), 충돌 저항성 = 강한 충돌 내성(Strong Collision Resistance, 아무 쌍). 교재에 따라 "저항성"과 "내성"을 섞어 쓰므로 영문(second preimage, collision)으로 구분한다.</div>
+<div class="trap"><strong>1. 제2 역상 저항성과 충돌 저항성 뒤바꾸기</strong>제2 역상 저항성(Second Preimage Resistance) = 약한 충돌 내성(Weak Collision Resistance, 메시지 하나가 주어짐), 충돌 저항성 = 강한 충돌 내성(Strong Collision Resistance, 아무 쌍). 교재에 따라 "저항성"과 "내성"을 섞어 쓰므로 영문(second preimage, collision)으로 구분한다.</div>
 <div class="trap"><strong>2. 생일 공격은 2<sup>n</sup>?</strong>충돌은 2<sup>n/2</sup>. 2<sup>n</sup>은 역상과 제2 역상이다. 생일 공격은 특정 메시지를 겨냥하는 공격이 아니다.</div>
 <div class="trap"><strong>3. 해시는 암호화의 일종?</strong>키도 복호화도 없다. "키를 알면 원문 복원"이라는 선지는 틀리다. 기밀성도 제공하지 않는다.</div>
 <div class="trap"><strong>4. 해시값이 일치하면 출처도 확인된다?</strong>무결성까지만이다. 공격자가 파일과 해시값을 함께 바꾸면 탐지하지 못한다. 인증에는 키가 필요하다.</div>

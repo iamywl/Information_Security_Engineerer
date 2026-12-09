@@ -25,7 +25,7 @@
 
 | 장 | 검토 | 반영 |
 |---|---|---|
-| s01 | d | - |
+| s01 | d | d |
 | s02 | d | - |
 | s03 | d | d |
 | s04 | d | - |
@@ -278,3 +278,4 @@
 - [해결 p4-glossary-3.md] 누적 추가 후보: STP·BPDU 등 16개(p4-fix-new-s18-s19), s18 13행(p4-fix-s18), RMON·프로브·폴링, HTTP 응답 분할·열린 리다이렉트·XPath 인젝션, 패스워드/키 기반 KDF, 전자서명 비고
 - [P5 GLOSSARY 후보] 예약 작업(Scheduled Task) (k18-student-fix.md)
 - [P5 GLOSSARY 후보] EDNS0, MPM, GeoIP 차단 (s19-student-fix.md)
+- [P5] 요약본 30KB 초과: s03 31.0KB, s06 32.4KB — PDF 단계에서 분량 점검 (student-fix 보고서)

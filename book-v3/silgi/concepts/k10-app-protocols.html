@@ -191,6 +191,31 @@ options {
     allow-recursion  { internal; };    // 장면 B → A로 바꾸는 줄
     allow-query-cache { internal; };   // 캐시에 든 답도 내부에만
 };</code></pre>
+<figure class="fig">
+<svg viewBox="0 0 720 384" role="img" aria-labelledby="k10nAt" xmlns="http://www.w3.org/2000/svg"><title id="k10nAt">named.conf의 접근 옵션이 질의 하나에 적용되는 순서</title><defs><marker id="k10nAa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k10nAb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="8" y="10" width="300" height="40" rx="6" class="bx-plain"/><text x="158" y="35" class="t-c t-sk t-b">질의 도착: 누가(출발지 IP), 무엇을(이름)</text>
+<path d="M158 50 L158 66" class="ln" marker-end="url(#k10nAa)"/>
+<rect x="8" y="68" width="300" height="48" rx="6" class="bx-proc"/><text x="20" y="88" class="t-sk t-b">① allow-query 목록에 드는가</text><text x="20" y="106" class="t-s">기본값 any: 권한 영역 질의는 누구에게나</text>
+<path d="M308 92 L418 92" class="ln-bad" marker-end="url(#k10nAb)"/><text x="363" y="85" class="t-c t-sb">아니오</text>
+<rect x="420" y="72" width="292" height="40" rx="6" class="bx-cipher"/><text x="432" y="97" class="t-sk t-m">status: REFUSED</text>
+<path d="M158 116 L158 132" class="ln" marker-end="url(#k10nAa)"/><text x="168" y="128" class="t-s">예</text>
+<rect x="8" y="134" width="300" height="48" rx="6" class="bx-proc"/><text x="20" y="154" class="t-sk t-b">② 질의 이름이 자기 영역(zone)인가</text><text x="20" y="172" class="t-s">named.conf에 zone으로 선언한 영역</text>
+<path d="M308 158 L418 158" class="ln" marker-end="url(#k10nAa)"/><text x="363" y="151" class="t-c t-s">예</text>
+<rect x="420" y="136" width="292" height="44" rx="6" class="bx-plain"/><text x="432" y="155" class="t-sk">권한 답: NOERROR, <tspan class="t-b">aa</tspan></text><text x="432" y="172" class="t-s">외부에 답하는 것이 정상(그림 K10-3의 1행)</text>
+<path d="M158 182 L158 198" class="ln" marker-end="url(#k10nAa)"/><text x="168" y="194" class="t-s">아니오</text>
+<rect x="8" y="200" width="300" height="48" rx="6" class="bx-proc"/><text x="20" y="220" class="t-sk t-b">③ 캐시에 답이 있고 allow-query-cache에 드는가</text><text x="20" y="238" class="t-s">적지 않으면 allow-recursion 값을 따른다</text>
+<path d="M308 224 L418 224" class="ln" marker-end="url(#k10nAa)"/><text x="363" y="217" class="t-c t-s">예</text>
+<rect x="420" y="202" width="292" height="44" rx="6" class="bx-note"/><text x="432" y="221" class="t-sk">캐시 답: aa 없음, 다시 물으면 TTL 줄어듦</text><text x="432" y="238" class="t-s">{ any; }로 열면 외부인이 캐시를 엿본다</text>
+<path d="M158 248 L158 264" class="ln" marker-end="url(#k10nAa)"/><text x="168" y="260" class="t-s">아니오</text>
+<rect x="8" y="266" width="300" height="48" rx="6" class="bx-proc"/><text x="20" y="286" class="t-sk t-b">④ recursion yes이고 allow-recursion에 드는가</text><text x="20" y="304" class="t-s">권한 전용 서버는 recursion no로 여기서 끝</text>
+<path d="M308 290 L418 290" class="ln" marker-end="url(#k10nAa)"/><text x="363" y="283" class="t-c t-s">예</text>
+<rect x="420" y="268" width="292" height="44" rx="6" class="bx-plain"/><text x="432" y="287" class="t-sk">재귀 후 답: NOERROR, <tspan class="t-b">ra</tspan></text><text x="432" y="304" class="t-s">외부인에게 이렇게 답하면 열린 리졸버(장면 B)</text>
+<path d="M158 314 L158 330" class="ln-bad" marker-end="url(#k10nAb)"/><text x="168" y="326" class="t-sb">아니오</text>
+<rect x="8" y="332" width="300" height="42" rx="6" class="bx-cipher"/><text x="20" y="358" class="t-sk"><tspan class="t-m">REFUSED</tspan>, ra 없음(장면 A)</text>
+<rect x="420" y="332" width="292" height="42" rx="6" class="bx-key"/><text x="432" y="350" class="t-s">별도 통로: CHAOS 클래스 version.bind</text><text x="432" y="367" class="t-s">→ version 옵션의 문자열로 답(장면 C)</text>
+</svg>
+<figcaption><b>그림 K10-4</b> 위 named.conf의 옵션이 질의 하나에 걸리는 순서(BIND 9 기준, 단순화). 자기 영역 질의는 ②에서 답이 정해지므로 allow-recursion을 좁혀도 도메인 서비스는 그대로다. 열린 리졸버를 막는 줄은 ④, 캐시 스누핑(DNS Cache Snooping)을 막는 줄은 ③이고, 버전 문자열은 이 사슬과 따로 version 옵션이 정한다.</figcaption>
+</figure>
 
 <ul>
 <li><code>recursion no;</code>: 순수 권한 서버라면 재귀 기능 자체를 끈다. 가장 확실하다.</li>
@@ -253,7 +278,7 @@ $ host -l example.com ns1.example.com            ← 같은 시험의 다른 명
 <path d="M440 120 L468 90" class="ln-thin"/><path d="M440 160 L468 200" class="ln-thin"/>
 <text x="360" y="288" class="t-c t-s">로그 앞부분(시각, client @주소 등)은 생략. 공격자 쪽 dig에는 "; Transfer failed."만 보인다</text>
 </svg>
-<figcaption><b>그림 K10-4</b> 허용 목록(Allowlist)에 있는 2차 서버의 AXFR은 시작되고, 그 밖의 주소는 거부된다. 거부 기록은 서버 로그에만 남으므로 정찰 시도의 증거로 쓴다(로그 형식은 BIND 9 기준, 단순화).</figcaption>
+<figcaption><b>그림 K10-5</b> 허용 목록(Allowlist)에 있는 2차 서버의 AXFR은 시작되고, 그 밖의 주소는 거부된다. 거부 기록은 서버 로그에만 남으므로 정찰 시도의 증거로 쓴다(로그 형식은 BIND 9 기준, 단순화).</figcaption>
 </figure>
 
 <h3>동적 업데이트를 바깥에서 시험해 보기</h3>
@@ -275,6 +300,50 @@ $ nsupdate                                         ← 조치 후(allow-update {
 update failed: REFUSED</code></pre>
 
 <p>nsupdate는 DNS 메시지로 레코드를 추가·삭제하는 BIND의 동적 업데이트 클라이언트다. <code>send</code> 뒤에 아무것도 출력하지 않으면 서버가 업데이트를 받아들인 것이고, 다시 질의해 새 레코드가 보이면 확정이다. 허용 대상이 아니면 <code>update failed: REFUSED</code>가 나온다. 아무나 업데이트할 수 있으면 공격자는 www 같은 기존 이름을 지우고 자기 주소로 다시 넣어, 포이즈닝 경주 없이도 원본 영역 자체를 바꾼다(점검 항목 <strong>U-51 DNS 서비스의 취약한 동적 업데이트 설정 금지</strong>). 시험 레코드는 확인 뒤 <code>update delete</code>로 지운다.</p>
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" aria-labelledby="k10nBt" xmlns="http://www.w3.org/2000/svg"><title id="k10nBt">동적 업데이트 악용 전후의 영역 데이터</title><defs><marker id="k10nBa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k10nBb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="8" y="20" class="t-sk t-b">조치 전: zone "corp.example" { allow-update { 192.168.10.0/24; }; }</text>
+<rect x="8" y="30" width="268" height="112" rx="6" class="bx-cipher"/>
+<text x="18" y="50" class="t-sk t-b">내부 PC 장악한 공격자 192.168.10.66</text>
+<text x="18" y="72" class="t-s t-m">update delete www.corp.example. A</text>
+<text x="18" y="92" class="t-s t-m">update add www.corp.example. 300</text>
+<text x="18" y="110" class="t-s t-m">A 192.168.10.66</text>
+<text x="18" y="130" class="t-s t-m">send   (출력 없음)</text>
+<path d="M276 86 L296 86" class="ln-bad" marker-end="url(#k10nBb)"/>
+<rect x="298" y="30" width="186" height="112" rx="6" class="bx-proc"/>
+<text x="391" y="52" class="t-c t-sk t-b">named 192.168.10.53</text>
+<text x="391" y="76" class="t-c t-s">출발지 192.168.10.66은</text>
+<text x="391" y="94" class="t-c t-s">허용 대역 안 → 수락</text>
+<text x="391" y="122" class="t-c t-sk t-m">NOERROR</text>
+<path d="M484 86 L504 86" class="ln-bad" marker-end="url(#k10nBb)"/>
+<rect x="506" y="30" width="206" height="112" rx="6" class="bx-cipher"/>
+<text x="518" y="52" class="t-sk t-b">영역 corp.example</text>
+<text x="518" y="76" class="t-s t-m">전: www A 192.168.10.20</text>
+<text x="518" y="96" class="t-sb t-m">후: www A 192.168.10.66</text>
+<text x="518" y="122" class="t-s">원본이 바뀜 → 이 이름을</text>
+<text x="518" y="138" class="t-s">새로 묻는 PC는 가짜로 감</text>
+<text x="8" y="176" class="t-sk t-b">조치 후: allow-update { none; }</text>
+<rect x="8" y="186" width="268" height="92" rx="6" class="bx"/>
+<text x="18" y="206" class="t-sk t-b">같은 요청(출발지 192.168.10.66)</text>
+<text x="18" y="228" class="t-s t-m">update delete … / update add …</text>
+<text x="18" y="248" class="t-s t-m">send</text>
+<text x="18" y="268" class="t-sb t-m">update failed: REFUSED</text>
+<path d="M276 232 L296 232" class="ln" marker-end="url(#k10nBa)"/>
+<rect x="298" y="186" width="186" height="92" rx="6" class="bx-proc"/>
+<text x="391" y="208" class="t-c t-sk t-b">named 192.168.10.53</text>
+<text x="391" y="232" class="t-c t-s">누구의 업데이트도</text>
+<text x="391" y="250" class="t-c t-s">받지 않는다</text>
+<text x="391" y="270" class="t-c t-sk t-m">REFUSED</text>
+<path d="M484 232 L504 232" class="ln-dash" marker-end="url(#k10nBa)"/>
+<rect x="506" y="186" width="206" height="92" rx="6" class="bx-plain"/>
+<text x="518" y="208" class="t-sk t-b">영역 corp.example</text>
+<text x="518" y="232" class="t-s t-m">www A 192.168.10.20</text>
+<text x="518" y="252" class="t-s">그대로</text>
+<text x="360" y="304" class="t-c t-s">캐시 포이즈닝(4절)은 한 리졸버의 캐시를 속이지만, 동적 업데이트 악용은 권한 서버의 원본 영역을 바꾼다</text>
+<text x="360" y="322" class="t-c t-s">필요하면 none 대신 허용 IP를 좁히거나, 공유 키로 서명한 요청만 허용한다(allow-update { key 키이름; }, 아래 조치)</text>
+</svg>
+<figcaption><b>그림 K10-6</b> U-51이 막는 것. 허용 대역이 내부망 전체면 내부 PC 하나만 장악해도 영역의 기존 이름을 지우고 다시 넣을 수 있다. 조치 뒤에는 같은 요청이 REFUSED로 끝나고 영역은 바뀌지 않는다.</figcaption>
+</figure>
 
 <h3>설정에서 확인하기: 전역과 영역의 우선순위</h3>
 
@@ -302,7 +371,7 @@ update failed: REFUSED</code></pre>
 <text x="384" y="168" class="t-sk">② zone마다 같은 옵션이 있는지 본다</text>
 <text x="384" y="190" class="t-sk">③ include된 파일까지 본다</text>
 </svg>
-<figcaption><b>그림 K10-5</b> 같은 옵션이 options와 zone에 모두 있으면 zone 쪽이 그 영역에 대해 우선한다. "전역에 none이 있으니 양호"라고 판정하면 틀린다.</figcaption>
+<figcaption><b>그림 K10-7</b> 같은 옵션이 options와 zone에 모두 있으면 zone 쪽이 그 영역에 대해 우선한다. "전역에 none이 있으니 양호"라고 판정하면 틀린다.</figcaption>
 </figure>
 
 <p>가이드도 영역 파일 이름은 임의로 정할 수 있으니 include 구문으로 끌어온 파일까지 점검하라고 적고 있다. 데비안 계열은 옵션을 <code>/etc/bind/named.conf.options</code>, 영역을 <code>named.conf.local</code>에 나눠 두므로 <code>grep -r allow-transfer /etc/bind/</code>처럼 디렉터리 전체를 본다.</p>
@@ -338,6 +407,31 @@ OK
 <tr><td>U-49 DNS 보안 버전 패치</td><td>주기적 패치 관리</td><td><code>named -v</code></td><td>패치 정책 수립·적용, 미사용 시 서비스 중지</td></tr>
 </tbody>
 </table>
+
+<figure class="fig">
+<svg viewBox="0 0 720 370" role="img" aria-labelledby="k10nCt" xmlns="http://www.w3.org/2000/svg"><title id="k10nCt">TSIG로 서명한 영역 전송 요청과 1차 서버의 검증 단계</title><defs><marker id="k10nCa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k10nCb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="8" y="40" width="140" height="74" rx="6" class="bx-plain"/><text x="78" y="64" class="t-c t-sk t-b">2차 서버</text><text x="78" y="82" class="t-c t-s">192.0.2.53</text><text x="78" y="102" class="t-c t-s t-m">key xfer-key</text>
+<rect x="572" y="40" width="140" height="74" rx="6" class="bx-proc"/><text x="642" y="64" class="t-c t-sk t-b">1차 ns1</text><text x="642" y="82" class="t-c t-s">같은 키를 가짐</text><text x="642" y="102" class="t-c t-s t-m">key xfer-key</text>
+<text x="360" y="18" class="t-c t-sk t-b">AXFR 요청 메시지 (TCP 53)</text>
+<rect x="170" y="28" width="380" height="30" rx="4" class="bx-plain"/><text x="182" y="48" class="t-sk">헤더 · 질문 구역: example.com  AXFR</text>
+<rect x="170" y="62" width="380" height="88" rx="4" class="bx-key"/>
+<text x="182" y="80" class="t-sk t-b">TSIG 레코드 (추가 구역 맨 끝)</text>
+<text x="182" y="99" class="t-s">키 이름 xfer-key · 알고리즘 hmac-sha256</text>
+<text x="182" y="117" class="t-s">서명 시각 2026-12-08 10:00:00 · 허용 오차(fudge) 300초</text>
+<text x="182" y="137" class="t-s">MAC = HMAC(공유 키, 메시지 전체 + 서명 시각 등)</text>
+<path d="M148 77 L168 77" class="ln" marker-end="url(#k10nCa)"/><path d="M550 77 L570 77" class="ln" marker-end="url(#k10nCa)"/>
+<text x="360" y="178" class="t-c t-sk t-b">1차 서버의 검증 순서</text>
+<rect x="8" y="188" width="170" height="70" rx="6" class="bx-proc"/><text x="18" y="208" class="t-sk">① 그 키 이름을 아는가</text><text x="18" y="246" class="t-sb t-m">→ BADKEY</text>
+<rect x="186" y="188" width="170" height="70" rx="6" class="bx-proc"/><text x="196" y="208" class="t-sk">② 같은 키로 다시 계산한</text><text x="196" y="226" class="t-sk">MAC이 같은가</text><text x="196" y="246" class="t-sb t-m">→ BADSIG</text>
+<rect x="364" y="188" width="170" height="70" rx="6" class="bx-proc"/><text x="374" y="208" class="t-sk">③ 서명 시각이 내 시각</text><text x="374" y="226" class="t-sk">±300초 안인가</text><text x="374" y="246" class="t-sb t-m">→ BADTIME</text>
+<rect x="542" y="188" width="170" height="70" rx="6" class="bx-plain"/><text x="552" y="208" class="t-sk">④ allow-transfer</text><text x="552" y="226" class="t-sk t-m">{ key xfer-key; }</text><text x="552" y="246" class="t-sk">충족 → 전송(응답도 서명)</text>
+<path d="M178 223 L184 223" class="ln" marker-end="url(#k10nCa)"/><path d="M356 223 L362 223" class="ln" marker-end="url(#k10nCa)"/><path d="M534 223 L540 223" class="ln" marker-end="url(#k10nCa)"/>
+<text x="360" y="276" class="t-c t-s">실패하면 각 칸 아래의 오류로 거부한다(시각이 어긋난 옛 메시지를 다시 보내면 ③에서 걸린다)</text>
+<rect x="8" y="290" width="340" height="70" rx="6" class="bx-cipher"/><text x="18" y="310" class="t-sk t-b">공격자: 출발지를 192.0.2.53으로 위조</text><text x="18" y="330" class="t-s">IP 제한만 있으면 통과할 수 있다</text><text x="18" y="350" class="t-s">키가 없어 MAC을 못 만든다 → 무서명은 REFUSED, 가짜는 ②</text>
+<rect x="372" y="290" width="340" height="70" rx="6" class="bx-note"/><text x="382" y="310" class="t-sk t-b">TSIG가 하지 않는 것</text><text x="382" y="330" class="t-s">암호화하지 않는다 → 영역 데이터는 평문으로 흐른다</text><text x="382" y="350" class="t-s">키는 named.conf에 평문 → 파일 권한이 키의 안전성</text>
+</svg>
+<figcaption><b>그림 K10-8</b> TSIG(Transaction Signature)는 요청 끝에 공유 키로 만든 MAC과 서명 시각을 붙인다. 1차 서버는 같은 키로 MAC을 다시 계산해 맞춰 보므로 출발지 주소를 믿지 않아도 상대를 가린다. 오류 이름(BADKEY·BADSIG·BADTIME)은 응답의 TSIG 레코드에 실린다.</figcaption>
+</figure>
 
 <div class="deep"><strong>심화 — TSIG가 IP 제한보다 강한 이유와 한계</strong>
 <p>TSIG(Transaction Signature)는 1차·2차가 미리 나눠 가진 비밀키(Secret Key)로 DNS 메시지 전체와 시각에 HMAC(Keyed-Hash Message Authentication Code)을 붙이는 방식이다. IP 제한은 "출발지 주소가 2차 서버의 것인가"만 보는데, 영역 전송은 TCP라 연결 설정 단계의 순서 번호(Sequence Number) 확인 때문에 출발지 위조가 어렵기는 해도, 2차 서버와 같은 망을 장악했거나 주소를 넘겨받은 공격자는 통과한다. TSIG는 키를 가진 쪽만 올바른 MAC을 만들 수 있으므로 주소와 무관하게 상대를 인증하고, 메시지에 시각을 넣어 재전송도 막는다(그래서 양쪽 서버의 시계가 맞아야 한다). 한계도 분명하다. TSIG는 전송 구간의 인증·무결성(Integrity)만 주고 내용을 암호화하지 않으므로 영역 데이터는 여전히 평문으로 흐른다. 그리고 키가 named.conf에 평문으로 있으므로 설정 파일의 권한(소유자 root 또는 named, 다른 사용자 읽기 금지)이 곧 키의 안전성이다.</p>
@@ -409,7 +503,7 @@ www.example.com.        86395   IN      A       198.51.100.66</code></pre>
 <rect x="100" y="214" width="600" height="40" rx="6" class="bx-key"/><text x="400" y="239" class="t-c t-sk">캐시: www.example.com → 198.51.100.66, TTL 86400 동안 모든 사용자에게 가짜 주소</text>
 <path d="M195 196 L195 212" class="ln-bad"/>
 </svg>
-<figcaption><b>그림 K10-6</b> 위의 tcpdump를 시간축으로 다시 그린 것이다(눈금 간격은 실제 비율이 아니다). ID를 훑는 위조 응답은 질의 0.3~0.8밀리초 사이(축 위 붉은 괄호)에 몰려 오고, 그 끝에서 ID가 맞는 28411이 도착한다. 진짜 권한 서버까지 왕복 20밀리초의 틈에 위조 응답이 먼저 도착하면 이긴다. 출발지 포트가 고정이면 공격자가 맞혀야 할 값은 16비트 ID 하나뿐이다.</figcaption>
+<figcaption><b>그림 K10-9</b> 위의 tcpdump를 시간축으로 다시 그린 것이다(눈금 간격은 실제 비율이 아니다). ID를 훑는 위조 응답은 질의 0.3~0.8밀리초 사이(축 위 붉은 괄호)에 몰려 오고, 그 끝에서 ID가 맞는 28411이 도착한다. 진짜 권한 서버까지 왕복 20밀리초의 틈에 위조 응답이 먼저 도착하면 이긴다. 출발지 포트가 고정이면 공격자가 맞혀야 할 값은 16비트 ID 하나뿐이다.</figcaption>
 </figure>
 
 <h3>카민스키 공격의 흔적: 없는 하위 이름의 연속 질의</h3>
@@ -434,7 +528,7 @@ www.example.com.        86395   IN      A       198.51.100.66</code></pre>
 <rect x="366" y="168" width="346" height="50" rx="6" class="bx-cipher"/><text x="378" y="188" class="t-sk">성공 시 피해: 영역 전체</text><text x="378" y="208" class="t-sk">NS 레코드의 TTL 동안</text>
 <text x="360" y="240" class="t-c t-s">공통 대책: 출발지 포트 무작위화 · 재귀 허용 범위 제한 · DNSSEC 검증</text>
 </svg>
-<figcaption><b>그림 K10-7</b> 카민스키 공격은 TTL이 주는 "재시도 대기"를 새 이름으로 우회하고, 이름 하나 대신 영역의 위임 정보를 훔친다.</figcaption>
+<figcaption><b>그림 K10-10</b> 카민스키 공격은 TTL이 주는 "재시도 대기"를 새 이름으로 우회하고, 이름 하나 대신 영역의 위임 정보를 훔친다.</figcaption>
 </figure>
 
 <h3>대응과 점검</h3>
@@ -445,6 +539,33 @@ www.example.com.        86395   IN      A       198.51.100.66</code></pre>
 <li><strong>DNSSEC 검증</strong>: <code>dnssec-validation auto;</code>. 서명이 맞지 않는 응답은 버리고 SERVFAIL을 준다. 무작위화와 달리 확률을 낮추는 것이 아니라 위조를 판별한다. 단, 질의한 영역이 서명되어 있어야 효과가 있다.</li>
 <li><strong>사용자 쪽</strong>: 피해가 의심되면 리졸버 캐시를 비운다(<code>rndc flush</code>, 특정 이름만 <code>rndc flushname www.example.com</code>).</li>
 </ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 340" role="img" aria-labelledby="k10nDt" xmlns="http://www.w3.org/2000/svg"><title id="k10nDt">캐시 포이즈닝 대응이 공격 단계마다 작용하는 위치와 포트 무작위화의 효과</title><defs><marker id="k10nDa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="8" y="18" class="t-sk t-b">공격자가 맞혀야 하는 값 (막대 길이 = 비트 수)</text>
+<text x="8" y="46" class="t-sk">출발지 포트 고정</text>
+<rect x="150" y="30" width="192" height="24" rx="3" class="bx-cipher"/><text x="246" y="47" class="t-c t-s">ID 16비트</text>
+<text x="352" y="47" class="t-sk">= 65,536가지</text>
+<text x="8" y="84" class="t-sk">포트 무작위화</text>
+<rect x="150" y="68" width="192" height="24" rx="3" class="bx-cipher"/><text x="246" y="85" class="t-c t-s">ID 16비트</text>
+<rect x="342" y="68" width="190" height="24" rx="3" class="bx-proc"/><text x="437" y="85" class="t-c t-s">× 포트 후보(예: 6만 개)</text>
+<text x="542" y="85" class="t-sk">= 약 39억 가지</text>
+<text x="150" y="112" class="t-s">65,536 × 60,000 = 3,932,160,000 (약 32비트). 같은 시도 횟수로 맞힐 확률이 약 6만분의 1로 준다</text>
+<rect x="8" y="132" width="170" height="58" rx="6" class="bx-cipher"/><text x="18" y="154" class="t-sk">① 리졸버에게 표적</text><text x="18" y="172" class="t-sk">이름을 묻게 한다</text>
+<rect x="186" y="132" width="170" height="58" rx="6" class="bx-cipher"/><text x="196" y="154" class="t-sk">② ID·포트를 바꿔 가며</text><text x="196" y="172" class="t-sk">위조 응답을 쏟아붓는다</text>
+<rect x="364" y="132" width="170" height="58" rx="6" class="bx-cipher"/><text x="374" y="154" class="t-sk">③ 하나가 맞아 진짜보다</text><text x="374" y="172" class="t-sk">먼저 받아들여진다</text>
+<rect x="542" y="132" width="170" height="58" rx="6" class="bx-cipher"/><text x="552" y="154" class="t-sk">④ 가짜가 캐시에 남아</text><text x="552" y="172" class="t-sk">TTL 동안 사용자에게 간다</text>
+<path d="M178 161 L184 161" class="ln" marker-end="url(#k10nDa)"/><path d="M356 161 L362 161" class="ln" marker-end="url(#k10nDa)"/><path d="M534 161 L540 161" class="ln" marker-end="url(#k10nDa)"/>
+<path d="M93 190 L93 204" class="ln-thin"/><path d="M271 190 L271 204" class="ln-thin"/><path d="M449 190 L449 204" class="ln-thin"/><path d="M627 190 L627 204" class="ln-thin"/>
+<rect x="8" y="204" width="170" height="84" rx="6" class="bx-proc"/><text x="18" y="224" class="t-sk t-b">재귀 허용 범위 제한</text><text x="18" y="244" class="t-s t-m">allow-recursion</text><text x="18" y="262" class="t-s">외부인은 경주를</text><text x="18" y="278" class="t-s">시작조차 못 한다</text>
+<rect x="186" y="204" width="170" height="84" rx="6" class="bx-proc"/><text x="196" y="224" class="t-sk t-b">출발지 포트 무작위화</text><text x="196" y="244" class="t-s t-m">query-source … port 53</text><text x="196" y="262" class="t-s">처럼 고정한 줄을 지운다</text><text x="196" y="278" class="t-s">→ 맞힐 확률을 낮춘다</text>
+<rect x="364" y="204" width="170" height="84" rx="6" class="bx-proc"/><text x="374" y="224" class="t-sk t-b">DNSSEC 검증</text><text x="374" y="244" class="t-s t-m">dnssec-validation auto</text><text x="374" y="262" class="t-s">서명이 안 맞으면 버림</text><text x="374" y="278" class="t-s">→ SERVFAIL(위조 판별)</text>
+<rect x="542" y="204" width="170" height="84" rx="6" class="bx-note"/><text x="552" y="224" class="t-sk t-b">사후 정리</text><text x="552" y="244" class="t-s t-m">rndc flushname 이름</text><text x="552" y="262" class="t-s">캐시에서 그 이름만</text><text x="552" y="278" class="t-s">지운다(전체는 flush)</text>
+<text x="360" y="312" class="t-c t-s">왼쪽 둘은 기회와 확률을 줄이고, DNSSEC은 위조 자체를 가려낸다. 질의한 영역이 서명되어 있지 않으면 DNSSEC은 듣지 않는다</text>
+<text x="360" y="330" class="t-c t-s">포트 후보 수는 운영체제·설정의 임시 포트 범위에 따라 다르다(6만은 설명용 값)</text>
+</svg>
+<figcaption><b>그림 K10-11</b> 캐시 포이즈닝의 네 단계와 각 단계를 끊는 설정. 포트를 고정한 옛 설정에서는 공격자가 16비트 ID만 맞히면 되지만, 질의마다 포트를 바꾸면 경우의 수가 포트 후보 수만큼 곱해진다.</figcaption>
+</figure>
 
 <h3>DNSSEC 검증 결과 읽기</h3>
 
@@ -488,7 +609,7 @@ www.example.com.  3600 IN RRSIG A 13 3 3600 20261130000000 20261101000000 31406 
 <path d="M170 208 L170 226" class="ln" marker-end="url(#k10f8a)"/>
 <rect x="20" y="228" width="300" height="44" rx="6" class="bx-proc"/><text x="170" y="248" class="t-c t-sk">만료 지남 → 재서명(운영 사고)</text><text x="170" y="265" class="t-c t-sk">서명 정상인데 불일치 → 위조 의심</text>
 </svg>
-<figcaption><b>그림 K10-8</b> 검증 리졸버의 SERVFAIL은 "가짜를 막았다"일 수도, "관리자가 서명을 갱신하지 않았다"일 수도 있다. +cd로 데이터 자체가 오는지부터 가른다.</figcaption>
+<figcaption><b>그림 K10-12</b> 검증 리졸버의 SERVFAIL은 "가짜를 막았다"일 수도, "관리자가 서명을 갱신하지 않았다"일 수도 있다. +cd로 데이터 자체가 오는지부터 가른다.</figcaption>
 </figure>
 
 <div class="deep"><strong>심화 — 검증은 어디서 일어나고 PC는 무엇을 믿나</strong>
@@ -552,7 +673,7 @@ www.example.com.  3600 IN RRSIG A 13 3 3600 20261130000000 20261101000000 31406 
 <text x="480" y="236" class="t-s">16바이트 = Content-Length</text><text x="480" y="252" class="t-s">평문 HTTP면 도청자에게 그대로</text>
 <text x="360" y="288" class="t-c t-s">\r\n = CR LF(0D 0A). GET 요청은 보통 본문이 없고 값이 요청줄의 쿼리 문자열(?id=…)에 실린다</text>
 </svg>
-<figcaption><b>그림 K10-9</b> 요청 메시지의 네 부분. 서버는 빈 줄로 헤더의 끝을, Content-Length로 본문의 끝을 안다.</figcaption>
+<figcaption><b>그림 K10-13</b> 요청 메시지의 네 부분. 서버는 빈 줄로 헤더의 끝을, Content-Length로 본문의 끝을 안다.</figcaption>
 </figure>
 
 <h3>응답에서 보안상 읽을 곳</h3>
@@ -578,7 +699,7 @@ www.example.com.  3600 IN RRSIG A 13 3 3600 20261130000000 20261101000000 31406 
 <text x="430" y="200" class="t-sk">4xx 요청 쪽 문제(401·403·404·405)</text>
 <text x="430" y="220" class="t-sk">5xx 서버 쪽 오류(500·502·503)</text>
 </svg>
-<figcaption><b>그림 K10-10</b> 응답 헤더에서 먼저 보는 세 곳. Server 헤더는 Apache(Apache HTTP Server)의 <code>ServerTokens Prod</code>로 제품명만 남기고, 오류 페이지 바닥글에 찍히는 서버 버전은 <code>ServerSignature Off</code>로 끈다. X-Powered-By는 Apache가 아니라 PHP가 붙이는 헤더라 php.ini의 <code>expose_php = Off</code>로 없앤다. 쿠키에는 Secure(HTTPS에서만 전송)·HttpOnly(스크립트 접근 금지)·SameSite(교차 사이트 요청에 전송 제한, CSRF[Cross-Site Request Forgery] 완화)를 붙인다.</figcaption>
+<figcaption><b>그림 K10-14</b> 응답 헤더에서 먼저 보는 세 곳. Server 헤더는 Apache(Apache HTTP Server)의 <code>ServerTokens Prod</code>로 제품명만 남기고, 오류 페이지 바닥글에 찍히는 서버 버전은 <code>ServerSignature Off</code>로 끈다. X-Powered-By는 Apache가 아니라 PHP가 붙이는 헤더라 php.ini의 <code>expose_php = Off</code>로 없앤다. 쿠키에는 Secure(HTTPS에서만 전송)·HttpOnly(스크립트 접근 금지)·SameSite(교차 사이트 요청에 전송 제한, CSRF[Cross-Site Request Forgery] 완화)를 붙인다.</figcaption>
 </figure>
 
 <h3>메서드 점검: OPTIONS와 TRACE</h3>
@@ -619,7 +740,7 @@ HTTP/1.1 405 Method Not Allowed
 <text x="470" y="184" class="t-s">재검사: TRACE → 405</text>
 <text x="470" y="206" class="t-s">PUT → 403 또는 405</text>
 </svg>
-<figcaption><b>그림 K10-11</b> Allow 헤더는 서버가 스스로 밝히는 목록이라 실제 동작과 다를 수 있다. 판정은 해당 메서드를 직접 보내 받은 상태 코드로 한다.</figcaption>
+<figcaption><b>그림 K10-15</b> Allow 헤더는 서버가 스스로 밝히는 목록이라 실제 동작과 다를 수 있다. 판정은 해당 메서드를 직접 보내 받은 상태 코드로 한다.</figcaption>
 </figure>
 
 <h3>인증 헤더: Basic은 암호화가 아니다</h3>
@@ -632,6 +753,26 @@ $ echo 'YWRtaW46UEBzc3cwcmQh' | base64 -d
 admin:P@ssw0rd!</code></pre>
 
 <p>HTTP 기본 인증(Basic Authentication)은 "아이디:비밀번호"를 Base64로 인코딩해 매 요청의 Authorization 헤더에 싣는다. Base64는 이진 데이터를 문자로 옮기는 <strong>인코딩</strong>이지 암호화가 아니다. 키 없이 누구나 되돌린다. 평문 HTTP 위의 Basic 인증은 비밀번호를 평문으로 보내는 것과 같으므로 반드시 HTTPS와 함께 쓴다. 서버가 인증을 요구할 때는 <code>401 Unauthorized</code>와 <code>WWW-Authenticate: Basic realm="…"</code>을 돌려준다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 340" role="img" aria-labelledby="k10nEt" xmlns="http://www.w3.org/2000/svg"><title id="k10nEt">HTTP 기본 인증의 메시지 순서와 도청자의 Base64 복원</title><defs><marker id="k10nEa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k10nEd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker><marker id="k10nEb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="8" y="10" width="140" height="40" rx="6" class="bx-plain"/><text x="78" y="35" class="t-c t-sk t-b">브라우저</text>
+<rect x="420" y="10" width="160" height="40" rx="6" class="bx-proc"/><text x="500" y="35" class="t-c t-sk t-b">웹 서버(HTTP 80)</text>
+<path d="M78 50 L78 236" class="ln-thin"/><path d="M500 50 L500 236" class="ln-thin"/>
+<path d="M78 76 L498 76" class="ln" marker-end="url(#k10nEa)"/><text x="90" y="70" class="t-sk">① GET /admin/ (Authorization 없음)</text>
+<path d="M500 116 L80 116" class="ln-dash" marker-end="url(#k10nEd)"/><text x="90" y="98" class="t-s t-m">② 401 Unauthorized</text><text x="90" y="110" class="t-s t-m">   WWW-Authenticate: Basic realm="Admin Area"</text>
+<path d="M78 166 L498 166" class="ln-bad" marker-end="url(#k10nEb)"/><text x="90" y="144" class="t-sk">③ GET /admin/ (아이디·비밀번호 입력 후 다시 요청)</text><text x="90" y="160" class="t-s t-m">Authorization: Basic YWRtaW46UEBzc3cwcmQh</text>
+<path d="M500 206 L80 206" class="ln-dash" marker-end="url(#k10nEd)"/><text x="90" y="200" class="t-s t-m">④ 200 OK</text>
+<text x="90" y="228" class="t-s">이후 /admin/ 아래 요청마다 ③의 헤더가 그대로 다시 실린다</text>
+<rect x="600" y="10" width="112" height="226" rx="6" class="bx-note"/><text x="656" y="34" class="t-c t-sk t-b">평문 HTTP</text><text x="656" y="56" class="t-c t-s">①~④가</text><text x="656" y="74" class="t-c t-s">모두 그대로</text><text x="656" y="92" class="t-c t-s">보인다</text><text x="656" y="140" class="t-c t-sk t-b">HTTPS</text><text x="656" y="162" class="t-c t-s">헤더 전체가</text><text x="656" y="180" class="t-c t-s">TLS 안에 있어</text><text x="656" y="198" class="t-c t-s">암호문만 보인다</text>
+<path d="M450 166 L450 254" class="ln-bad-dash" marker-end="url(#k10nEb)"/>
+<rect x="8" y="256" width="704" height="76" rx="6" class="bx-cipher"/>
+<text x="18" y="276" class="t-sk t-b">같은 망의 도청자: 헤더 한 줄을 복사해 키 없이 되돌린다</text>
+<text x="18" y="298" class="t-s t-m">YWRt aW46 UEBz c3cw cmQh   →  base64 -d  →  admin:P@ssw0rd!</text>
+<text x="18" y="320" class="t-s">4문자 = 3바이트. "YWRt" → adm, "aW46" → in: (콜론이 아이디와 비밀번호의 경계). 인코딩일 뿐 암호화가 아니다</text>
+</svg>
+<figcaption><b>그림 K10-16</b> 기본 인증은 서버의 401 도전(②)에 브라우저가 Authorization 헤더로 답하는(③) 구조다. 비밀번호를 해시하거나 암호화하지 않고 매 요청에 다시 싣기 때문에, 평문 HTTP라면 ③ 한 번만 엿봐도 계정을 얻는다.</figcaption>
+</figure>
 
 <div class="deep"><strong>심화 — 도구 없이 Base64와 ASCII 16진 읽기</strong>
 <p>Base64는 3바이트(24비트)를 6비트씩 넷으로 잘라 문자 하나씩으로 적는다. 문자 → 값은 A–Z = 0–25, a–z = 26–51, 0–9 = 52–61, + = 62, / = 63이고, 끝의 <code>=</code>는 길이를 맞추는 채움이다. 따라서 4문자씩 끊어 6비트 값 넷을 이어 쓰고 8비트씩 다시 끊으면 원래 바이트가 나온다. 예: <code>YWRt</code> → Y=24, W=22, R=17, t=45 → 011000 010110 010001 101101 → 01100001 01100100 01101101 → 0x61 0x64 0x6d → "adm". 바이트를 글자로 바꿀 때는 ASCII 범위를 기억해 두면 된다: 숫자 0x30–0x39, 대문자 0x41–0x5a(A=0x41), 소문자 0x61–0x7a(a=0x61), 자주 나오는 기호 <code>!</code>=0x21, <code>#</code>=0x23, <code>:</code>=0x3a, <code>@</code>=0x40. 7절의 SNMP 16진 덤프에서 커뮤니티 스트링을 읽을 때도 같은 표를 쓴다.</p>
@@ -699,7 +840,7 @@ Connected to ftp.example.com.
 <text x="378" y="246" class="t-sk">클라이언트가 두 연결을 모두 연다</text>
 <text x="360" y="288" class="t-c t-s">붉은 화살표: 클라이언트 쪽 방화벽·NAT가 막기 쉬운 "바깥에서 안으로" 연결</text>
 </svg>
-<figcaption><b>그림 K10-12</b> 여섯 숫자 가운데 앞 넷은 IP, 뒤 둘은 포트의 상위·하위 바이트다. 이름의 능동·수동은 서버 기준이다: 능동 모드에서는 서버가 데이터 연결을 먼저 연다. 방화벽 부담도 갈린다. 능동 모드는 서버가 클라이언트 쪽으로 연결을 열어 클라이언트 입장에서는 바깥에서 안으로 들어오는 연결이 되므로 <strong>클라이언트 쪽</strong> 방화벽·NAT(Network Address Translation)가 막기 쉽다. 수동 모드는 클라이언트가 서버가 알려 준 임의 포트로 들어오므로 <strong>서버 쪽</strong> 방화벽이 수동 포트 범위를 통째로 열어 두어야 한다. vsftpd는 <code>pasv_min_port</code>·<code>pasv_max_port</code>로 그 범위를 좁혀(예: 50000~50100) 방화벽에서 그 범위만 연다.</figcaption>
+<figcaption><b>그림 K10-17</b> 여섯 숫자 가운데 앞 넷은 IP, 뒤 둘은 포트의 상위·하위 바이트다. 이름의 능동·수동은 서버 기준이다: 능동 모드에서는 서버가 데이터 연결을 먼저 연다. 방화벽 부담도 갈린다. 능동 모드는 서버가 클라이언트 쪽으로 연결을 열어 클라이언트 입장에서는 바깥에서 안으로 들어오는 연결이 되므로 <strong>클라이언트 쪽</strong> 방화벽·NAT(Network Address Translation)가 막기 쉽다. 수동 모드는 클라이언트가 서버가 알려 준 임의 포트로 들어오므로 <strong>서버 쪽</strong> 방화벽이 수동 포트 범위를 통째로 열어 두어야 한다. vsftpd는 <code>pasv_min_port</code>·<code>pasv_max_port</code>로 그 범위를 좁혀(예: 50000~50100) 방화벽에서 그 범위만 연다.</figcaption>
 </figure>
 
 <h3>FTP 바운스 시도와 차단</h3>
@@ -722,7 +863,7 @@ Connected to ftp.example.com.
 <rect x="250" y="168" width="230" height="40" rx="6" class="bx-key"/><text x="365" y="193" class="t-c t-sk">방화벽은 공격자 → 내부를 막았다</text>
 <text x="500" y="186" class="t-s">port_promiscuous=NO</text><text x="500" y="204" class="t-s">→ PORT의 IP ≠ 클라이언트 IP면 거부</text>
 </svg>
-<figcaption><b>그림 K10-13</b> 공격자가 직접 닿지 못하는 내부 호스트를 FTP 서버가 대신 두드린다. 응답이 150이면 데이터 연결이 열린 것(포트 열림), 425면 열지 못한 것(포트 닫힘)으로 판별한다(단순화).</figcaption>
+<figcaption><b>그림 K10-18</b> 공격자가 직접 닿지 못하는 내부 호스트를 FTP 서버가 대신 두드린다. 응답이 150이면 데이터 연결이 열린 것(포트 열림), 425면 열지 못한 것(포트 닫힘)으로 판별한다(단순화).</figcaption>
 </figure>
 
 <h3>로그로 무차별 대입 판별</h3>
@@ -736,6 +877,38 @@ Tue Dec  8 03:12:03 2026 [pid 2320] [kim] FAIL LOGIN: Client "198.51.100.9"
 1842
 # grep '198.51.100.9' /var/log/vsftpd.log | grep 'OK LOGIN'
 Tue Dec  8 03:14:47 2026 [pid 2410] [kim] OK LOGIN: Client "198.51.100.9"</code></pre>
+
+<figure class="fig">
+<svg viewBox="0 0 720 360" role="img" aria-labelledby="k10nFt" xmlns="http://www.w3.org/2000/svg"><title id="k10nFt">vsftpd 로그 한 줄의 필드 배치와 무차별 대입에서 계정 탈취까지의 시간 순서</title><defs><marker id="k10nFa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k10nFb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="8" y="18" class="t-sk t-b">로그 한 줄의 필드 (vsftpd 고유 형식)</text>
+<rect x="8" y="28" width="196" height="30" rx="4" class="bx-note"/><text x="106" y="48" class="t-c t-s t-m">Tue Dec  8 03:12:01 2026</text>
+<rect x="210" y="28" width="96" height="30" rx="4" class="bx"/><text x="258" y="48" class="t-c t-s t-m">[pid 2314]</text>
+<rect x="312" y="28" width="66" height="30" rx="4" class="bx-key"/><text x="345" y="48" class="t-c t-s t-m">[root]</text>
+<rect x="384" y="28" width="104" height="30" rx="4" class="bx-cipher"/><text x="436" y="48" class="t-c t-s t-m">FAIL LOGIN:</text>
+<rect x="494" y="28" width="218" height="30" rx="4" class="bx-plain"/><text x="603" y="48" class="t-c t-s t-m">Client "198.51.100.9"</text>
+<text x="106" y="76" class="t-c t-s">서버 시각</text>
+<text x="258" y="76" class="t-c t-s">처리 프로세스</text><text x="258" y="92" class="t-c t-s">(세션 묶음에 쓰지 않음)</text>
+<text x="345" y="76" class="t-c t-s">시도 계정</text>
+<text x="436" y="76" class="t-c t-s">결과·동작</text><text x="436" y="92" class="t-c t-s">OK/FAIL + LOGIN·UPLOAD…</text>
+<text x="603" y="76" class="t-c t-s">출발지 IP</text><text x="603" y="92" class="t-c t-s">(묶는 기준)</text>
+<text x="8" y="128" class="t-sk t-b">출발지 198.51.100.9로 묶어 시간 순으로 놓으면</text>
+<path d="M20 180 L700 180" class="ln-thin"/>
+<path d="M30 170 L30 190 M42 170 L42 190 M54 170 L54 190 M66 170 L66 190 M78 170 L78 190 M90 170 L90 190 M102 170 L102 190 M114 170 L114 190 M126 170 L126 190 M138 170 L138 190 M150 170 L150 190 M162 170 L162 190 M174 170 L174 190 M186 170 L186 190 M198 170 L198 190 M210 170 L210 190 M222 170 L222 190 M234 170 L234 190 M246 170 L246 190 M258 170 L258 190 M270 170 L270 190 M282 170 L282 190 M294 170 L294 190 M306 170 L306 190 M318 170 L318 190 M330 170 L330 190" class="ln-bad"/>
+<text x="180" y="160" class="t-c t-sb">FAIL LOGIN 1,842번 (root, admin, test, kim …)</text>
+<text x="330" y="208" class="t-c t-s t-m">03:12:03</text><text x="330" y="224" class="t-c t-s">마지막 실패</text>
+<path d="M470 166 L470 194" class="ln" stroke-width="3"/>
+<text x="470" y="160" class="t-c t-sk t-b">OK LOGIN [kim]</text>
+<text x="470" y="208" class="t-c t-s t-m">03:14:47</text><text x="470" y="224" class="t-c t-s">침입 시점</text>
+<path d="M480 180 L690 180" class="ln-dash" marker-end="url(#k10nFa)"/><text x="600" y="208" class="t-c t-s">이후 OK UPLOAD·</text><text x="600" y="224" class="t-c t-s">OK DOWNLOAD가 있나</text>
+<rect x="8" y="246" width="224" height="104" rx="6" class="bx-cipher"/><text x="18" y="268" class="t-sk t-b">판단</text><text x="18" y="290" class="t-s">한 출발지 · 새벽 · 흔한 계정 이름</text><text x="18" y="308" class="t-s">→ 사전 대입형 무차별 대입</text><text x="18" y="326" class="t-s">같은 출발지의 첫 OK LOGIN</text><text x="18" y="342" class="t-s">→ kim 계정 탈취</text>
+<rect x="244" y="246" width="468" height="104" rx="6" class="bx-proc"/><text x="256" y="268" class="t-sk t-b">대응</text>
+<text x="256" y="290" class="t-s">① kim 비밀번호 변경</text>
+<text x="256" y="308" class="t-s">② 03:14:47 이후 kim·198.51.100.9의 OK UPLOAD·OK DOWNLOAD 줄 확인</text>
+<text x="256" y="326" class="t-s">   웹 공개 디렉터리에 .php가 올라갔다면 웹셸 의심</text>
+<text x="256" y="344" class="t-s">③ 198.51.100.9 차단, root 시도는 ftpusers로 이미 막혀야 정상</text>
+</svg>
+<figcaption><b>그림 K10-19</b> 로그 한 줄은 시각·pid·계정·결과·출발지의 다섯 칸이다. 같은 세션이라도 pid가 다를 수 있으므로 묶는 기준은 출발지 IP와 계정이고, 실패 묶음 뒤에 오는 첫 성공이 침입 시점이 된다(실패 표시는 개수를 줄여 그렸다).</figcaption>
+</figure>
 
 <p>한 주소에서 새벽에 1초 간격으로 root·admin·test·kim처럼 흔한 계정 이름을 바꿔 가며 1,842번 실패했다. 사전 대입(Dictionary Attack)형 무차별 대입이다. 마지막 줄에서 kim 계정이 결국 성공했으므로 <strong>계정 탈취</strong>로 판단하고 kim의 비밀번호 변경, 그 뒤의 업로드·다운로드 기록 확인, 출발지 차단으로 대응한다. 업로드·다운로드 기록은 같은 계정·같은 클라이언트 주소로 그 시각 이후에 남은 <code>OK UPLOAD</code>·<code>OK DOWNLOAD</code> 줄을 찾는다.</p>
 
@@ -791,7 +964,7 @@ PORT·227 계산 문제는 식(p1 × 256 + p2)과 결과를 함께 쓴다. 모�
 <text x="300" y="232" class="t-c t-s">폴링(①②): 관리자가 주기적으로 묻는다</text>
 <text x="300" y="252" class="t-c t-s">통지(③): 링크 다운·재부팅·인증 실패를 즉시 알린다</text>
 </svg>
-<figcaption><b>그림 K10-14</b> 요청은 에이전트의 UDP 161로, 트랩(Trap)·인폼(Inform)은 관리자의 UDP 162로 간다. 트랩은 확인 응답이 없어 유실을 알 수 없고, v2c에서 추가된 인폼은 관리자가 Response로 받았음을 알린다.</figcaption>
+<figcaption><b>그림 K10-20</b> 요청은 에이전트의 UDP 161로, 트랩(Trap)·인폼(Inform)은 관리자의 UDP 162로 간다. 트랩은 확인 응답이 없어 유실을 알 수 없고, v2c에서 추가된 인폼은 관리자가 Response로 받았음을 알린다.</figcaption>
 </figure>
 
 <h3>PDU와 버전</h3>
@@ -812,6 +985,34 @@ PORT·227 계산 문제는 식(p1 × 256 + p2)과 결과를 함께 쓴다. 모�
 </tbody>
 </table>
 </div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" aria-labelledby="k10nGt" xmlns="http://www.w3.org/2000/svg"><title id="k10nGt">GetNextRequest를 반복하는 snmpwalk와 GetBulkRequest 한 번의 비교</title><defs><marker id="k10nGa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k10nGb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="8" y="18" class="t-sk t-b">snmpwalk … system = GetNext(A1) 반복</text>
+<text x="16" y="38" class="t-s">요청(관리자 → 161)</text><text x="190" y="38" class="t-s">응답 A2(에이전트 → 관리자)</text>
+<rect x="8" y="46" width="150" height="30" rx="4" class="bx-plain"/><text x="16" y="66" class="t-s t-m">A1 .1.3.6.1.2.1.1</text><path d="M158 61 L180 61" class="ln" marker-end="url(#k10nGa)"/><rect x="182" y="46" width="170" height="30" rx="4" class="bx-note"/><text x="190" y="66" class="t-s t-m">sysDescr.0 = Linux…</text>
+<rect x="8" y="82" width="150" height="30" rx="4" class="bx-plain"/><text x="16" y="102" class="t-s t-m">A1 sysDescr.0</text><path d="M158 97 L180 97" class="ln" marker-end="url(#k10nGa)"/><rect x="182" y="82" width="170" height="30" rx="4" class="bx-note"/><text x="190" y="102" class="t-s t-m">sysObjectID.0 = …</text>
+<rect x="8" y="118" width="150" height="30" rx="4" class="bx-plain"/><text x="16" y="138" class="t-s t-m">A1 sysObjectID.0</text><path d="M158 133 L180 133" class="ln" marker-end="url(#k10nGa)"/><rect x="182" y="118" width="170" height="30" rx="4" class="bx-note"/><text x="190" y="138" class="t-s t-m">sysUpTime.0 = …</text>
+<text x="180" y="168" class="t-c t-s">… 받은 OID를 그대로 다음 요청에 넣는다 …</text>
+<rect x="8" y="178" width="150" height="30" rx="4" class="bx-plain"/><text x="16" y="198" class="t-s t-m">A1 (system의 끝)</text><path d="M158 193 L180 193" class="ln" marker-end="url(#k10nGa)"/><rect x="182" y="178" width="170" height="30" rx="4" class="bx-note"/><text x="190" y="198" class="t-s t-m">system 밖 OID</text>
+<text x="8" y="232" class="t-s">받은 OID가 요청한 가지(system)를 벗어나면 멈춘다.</text>
+<text x="8" y="250" class="t-s">값 n개 = 왕복 n번. 모든 버전에서 쓴다</text>
+<path d="M364 10 L364 270" class="ln-thin"/>
+<text x="376" y="18" class="t-sk t-b">GetBulk(A5) 한 번 (v2c부터)</text>
+<rect x="376" y="30" width="150" height="74" rx="4" class="bx-plain"/><text x="384" y="50" class="t-s t-m">A5 .1.3.6.1.2.1.1</text><text x="384" y="70" class="t-s t-m">non-repeaters 0</text><text x="384" y="90" class="t-s t-m">max-repetitions 10</text>
+<path d="M526 67 L548 67" class="ln-bad" marker-end="url(#k10nGb)"/>
+<rect x="550" y="30" width="162" height="220" rx="4" class="bx-cipher"/><text x="558" y="50" class="t-s t-b">응답 A2 한 개에 10개</text>
+<text x="558" y="72" class="t-s t-m">sysDescr.0</text><text x="558" y="90" class="t-s t-m">sysObjectID.0</text><text x="558" y="108" class="t-s t-m">sysUpTime.0</text><text x="558" y="126" class="t-s t-m">sysContact.0</text><text x="558" y="144" class="t-s t-m">sysName.0</text><text x="558" y="162" class="t-s t-m">sysLocation.0</text><text x="558" y="180" class="t-s t-m">sysServices.0</text><text x="558" y="198" class="t-s t-m">…</text><text x="558" y="222" class="t-s">(시작 OID 다음 10개)</text>
+<text x="376" y="132" class="t-s">요청은 작고 응답은 크다</text>
+<text x="376" y="150" class="t-s">→ 출발지를 피해자로 위조하면</text>
+<text x="376" y="168" class="t-s">큰 응답이 피해자에게 간다</text>
+<text x="376" y="186" class="t-sb">(증폭 반사, DRDoS)</text>
+<rect x="8" y="276" width="704" height="46" rx="6" class="bx"/>
+<text x="18" y="296" class="t-s">요청 PDU(A0 Get·A1 GetNext·A3 Set·A5 GetBulk)는 에이전트의 UDP 161로, 응답 A2는 요청을 보낸 주소·포트로 돌아간다.</text>
+<text x="18" y="314" class="t-s">통지(A4·A7 트랩, A6 인폼)는 관리자의 UDP 162로 간다. A3 Set만 값을 바꾼다 → 쓰기 커뮤니티·쓰기 뷰가 필요</text>
+</svg>
+<figcaption><b>그림 K10-21</b> 같은 system 가지를 훑는 두 방법. snmpwalk는 GetNext를 값 하나마다 한 번씩 보내고, GetBulk는 max-repetitions만큼을 응답 하나에 담는다. 관리 효율을 위한 GetBulk의 이 성질이 반사 공격(Reflection Attack)에서는 증폭이 된다.</figcaption>
+</figure>
 
 <table>
 <thead><tr><th>구분</th><th>v1</th><th>v2c</th><th>v3</th></tr></thead>
@@ -849,7 +1050,7 @@ PORT·227 계산 문제는 식(p1 × 256 + p2)과 결과를 함께 쓴다. 모�
 <text x="592" y="136" class="t-s">제조사별 MIB</text><text x="592" y="152" class="t-s">1.3.6.1.4.1.9</text><text x="592" y="168" class="t-s">= Cisco</text>
 <text x="20" y="250" class="t-sk t-m">sysDescr.0 = 1.3.6.1.2.1.1.1.0</text><text x="330" y="250" class="t-s">끝의 .0 = 스칼라 객체의 인스턴스 번호</text>
 </svg>
-<figcaption><b>그림 K10-15</b> OID는 나무의 뿌리에서 내려가는 경로의 번호다. 표준 관리 정보는 1.3.6.1.2.1(mib-2) 아래, 제조사 고유 정보는 1.3.6.1.4.1(enterprises) 아래에 있다.</figcaption>
+<figcaption><b>그림 K10-22</b> OID는 나무의 뿌리에서 내려가는 경로의 번호다. 표준 관리 정보는 1.3.6.1.2.1(mib-2) 아래, 제조사 고유 정보는 1.3.6.1.4.1(enterprises) 아래에 있다.</figcaption>
 </figure>
 
 <h3>패킷 한 개: 커뮤니티 스트링이 보이는 자리</h3>
@@ -873,7 +1074,7 @@ PORT·227 계산 문제는 식(p1 × 256 + p2)과 결과를 함께 쓴다. 모�
 <rect x="68" y="220" width="644" height="34" rx="6" class="bx-proc"/><text x="80" y="242" class="t-sk t-m">30 0c  06 08 2b 06 01 02 01 01 01 00  05 00</text><text x="470" y="242" class="t-sk">OID 1.3.6.1.2.1.1.1.0, 값 NULL</text>
 <text x="360" y="282" class="t-c t-s">version 값 1 = v2c (v1은 0, v3은 3). OID의 첫 바이트 2b(43) = 1×40 + 3 → "1.3"</text>
 </svg>
-<figcaption><b>그림 K10-16</b> 위 덤프를 TLV 단위로 나눈 것. 요청에서는 값 자리에 NULL(05 00)을 넣고, 응답에서는 같은 자리에 실제 값이 들어온다. 길이 41 = 3(version) + 8(community) + 30(PDU 태그·길이 2 + 내용 28)으로 검산된다.</figcaption>
+<figcaption><b>그림 K10-23</b> 위 덤프를 TLV 단위로 나눈 것. 요청에서는 값 자리에 NULL(05 00)을 넣고, 응답에서는 같은 자리에 실제 값이 들어온다. 길이 41 = 3(version) + 8(community) + 30(PDU 태그·길이 2 + 내용 28)으로 검산된다.</figcaption>
 </figure>
 
 <p>Wireshark의 상세 창은 같은 패킷을 이렇게 풀어 보여 준다.</p>
@@ -923,6 +1124,24 @@ Timeout: No Response from 192.0.2.10</code></pre>
 
 <p>쓰기 커뮤니티까지 알려지면 피해가 정보 유출에서 변경으로 넘어간다. <code>snmpset -v2c -c private 192.0.2.1 sysContact.0 s "x"</code>처럼 값을 바꿀 수 있고, 장비에 따라 설정 파일을 TFTP(Trivial File Transfer Protocol) 서버로 복사하게 하는 MIB 객체가 있어 라우터 설정 유출이나 교체로 이어진다. GetBulk는 작은 요청에 큰 응답을 돌려주므로, 인터넷에 public으로 열린 에이전트는 출발지를 피해자로 위조한 요청을 받아 증폭 공격(DRDoS)의 반사판이 된다.</p>
 
+<figure class="fig">
+<svg viewBox="0 0 720 320" role="img" aria-labelledby="k10nHt" xmlns="http://www.w3.org/2000/svg"><title id="k10nHt">v1·v2c 커뮤니티 스트링 공격이 정보 유출에서 변경과 반사로 커지는 단계와 대응</title><defs><marker id="k10nHa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="8" y="10" width="170" height="122" rx="6" class="bx-cipher"/><text x="18" y="32" class="t-sk t-b">① 커뮤니티 추측</text><text x="18" y="54" class="t-s">사전의 문자열을 차례로</text><text x="18" y="72" class="t-s">틀리면 무응답(Timeout)</text><text x="18" y="90" class="t-s">응답이 오면 맞은 것</text><text x="18" y="116" class="t-s t-m">onesixtyone</text>
+<rect x="186" y="10" width="170" height="122" rx="6" class="bx-cipher"/><text x="196" y="32" class="t-sk t-b">② 읽기(정보 유출)</text><text x="196" y="54" class="t-s">sysDescr: OS·커널</text><text x="196" y="72" class="t-s">hrSWRunName: 프로세스</text><text x="196" y="90" class="t-s">sysLocation·sysContact</text><text x="196" y="116" class="t-s t-m">snmpwalk -c public</text>
+<rect x="364" y="10" width="170" height="122" rx="6" class="bx-cipher"/><text x="374" y="32" class="t-sk t-b">③ 쓰기(변경)</text><text x="374" y="54" class="t-s">쓰기 커뮤니티를 알면</text><text x="374" y="72" class="t-s">값 변경, 장비에 따라</text><text x="374" y="90" class="t-s">설정을 TFTP로 복사</text><text x="374" y="116" class="t-s t-m">snmpset -c private</text>
+<rect x="542" y="10" width="170" height="122" rx="6" class="bx-cipher"/><text x="552" y="32" class="t-sk t-b">④ 반사(증폭)</text><text x="552" y="54" class="t-s">출발지를 피해자로</text><text x="552" y="72" class="t-s">위조한 GetBulk</text><text x="552" y="90" class="t-s">→ 큰 응답이 피해자로</text><text x="552" y="116" class="t-s">인터넷에 열린 161</text>
+<path d="M178 71 L184 71" class="ln" marker-end="url(#k10nHa)"/><path d="M356 71 L362 71" class="ln" marker-end="url(#k10nHa)"/><path d="M534 71 L540 71" class="ln" marker-end="url(#k10nHa)"/>
+<path d="M93 132 L93 148" class="ln-thin"/><path d="M271 132 L271 148" class="ln-thin"/><path d="M449 132 L449 148" class="ln-thin"/><path d="M627 132 L627 148" class="ln-thin"/>
+<rect x="8" y="148" width="170" height="104" rx="6" class="bx-proc"/><text x="18" y="170" class="t-sk t-b">U-60 복잡성</text><text x="18" y="192" class="t-s">public·private 금지</text><text x="18" y="210" class="t-s">영문·숫자 10자 또는</text><text x="18" y="228" class="t-s">특수문자 포함 8자 이상</text><text x="18" y="246" class="t-s">인증 실패 트랩으로 탐지</text>
+<rect x="186" y="148" width="170" height="104" rx="6" class="bx-proc"/><text x="196" y="170" class="t-sk t-b">U-59 v3 전환</text><text x="196" y="192" class="t-s">authPriv면 도청해도</text><text x="196" y="210" class="t-s">값이 보이지 않는다</text><text x="196" y="228" class="t-s">VACM 뷰로 보이는</text><text x="196" y="246" class="t-s">OID 범위를 줄인다</text>
+<rect x="364" y="148" width="170" height="104" rx="6" class="bx-proc"/><text x="374" y="170" class="t-sk t-b">쓰기 권한 제거</text><text x="374" y="192" class="t-s">rwcommunity를 두지 않음</text><text x="374" y="210" class="t-s">v3는 쓰기 뷰 none</text><text x="374" y="228" class="t-s">UDP라 IP 제한만으로는</text><text x="374" y="246" class="t-s">위조 출발지 Set을 못 막음</text>
+<rect x="542" y="148" width="170" height="104" rx="6" class="bx-proc"/><text x="552" y="170" class="t-sk t-b">U-61 접근통제</text><text x="552" y="192" class="t-s">관리자 IP만 허용</text><text x="552" y="210" class="t-s">경계에서 외부발</text><text x="552" y="228" class="t-s">161/udp 차단</text><text x="552" y="246" class="t-s">필요 없으면 U-58 중지</text>
+<text x="360" y="280" class="t-c t-s">피해는 왼쪽에서 오른쪽으로 커진다: 엿보기 → 바꾸기 → 남을 공격하는 데 쓰이기</text>
+<text x="360" y="300" class="t-c t-s">아래 줄의 조치는 9절에서 설정 줄로 다룬다</text>
+</svg>
+<figcaption><b>그림 K10-24</b> 커뮤니티 스트링 하나가 뚫렸을 때 피해가 커지는 순서와 각 단계를 막는 점검 항목. 틀린 커뮤니티에 응답하지 않는 v1·v2c의 동작이 공격자에게는 "응답이 오면 정답"이라는 판정 신호가 된다.</figcaption>
+</figure>
+
 <div class="tip"><strong>답안 쓰는 법</strong>
 "SNMP v1/v2c는 커뮤니티 스트링을 평문으로 전송하고 기본값(public/private)을 쓰는 경우가 많아, 도청이나 추측으로 장비 정보(sysDescr, 프로세스, 경로표)를 수집하거나 쓰기 권한으로 설정을 변경할 수 있다." 이 한 문장이 서술형의 위협 부분이다. 조치는 9절의 네 가지(불필요 시 중지, v3, 복잡한 문자열, 접근통제)를 쓴다.
 </div>
@@ -952,6 +1171,31 @@ Timeout: No Response from 192.0.2.10</code></pre>
 </tbody>
 </table>
 
+<figure class="fig">
+<svg viewBox="0 0 720 290" role="img" aria-labelledby="k10nIt" xmlns="http://www.w3.org/2000/svg"><title id="k10nIt">SNMPv3 보안 수준별로 메시지의 어느 부분이 보호되는가</title><defs></defs>
+<text x="225" y="18" class="t-c t-s t-b">헤더·USM 파라미터</text><text x="359" y="18" class="t-c t-s t-b">인증값(HMAC)</text><text x="493" y="18" class="t-c t-s t-b">scopedPDU(OID·값)</text><text x="644" y="18" class="t-c t-s t-b">도청자·위조자</text>
+<text x="8" y="48" class="t-sk t-b">noAuthNoPriv</text><text x="8" y="66" class="t-s t-m">msgFlags 04</text>
+<rect x="150" y="28" width="150" height="46" rx="4" class="bx-plain"/><text x="225" y="48" class="t-c t-s">헤더·엔진 정보</text><text x="225" y="65" class="t-c t-s">사용자 이름(평문)</text>
+<rect x="304" y="28" width="110" height="46" rx="4" class="bx"/><text x="359" y="56" class="t-c t-s">비어 있음</text>
+<rect x="418" y="28" width="150" height="46" rx="4" class="bx-plain"/><text x="493" y="56" class="t-c t-s">평문</text>
+<rect x="576" y="28" width="136" height="46" rx="4" class="bx-cipher"/><text x="644" y="56" class="t-c t-s">보이고, 위조 가능</text>
+<text x="8" y="108" class="t-sk t-b">authNoPriv</text><text x="8" y="126" class="t-s t-m">msgFlags 05</text>
+<rect x="150" y="88" width="150" height="46" rx="4" class="bx-plain"/><text x="225" y="108" class="t-c t-s">헤더·엔진 정보</text><text x="225" y="125" class="t-c t-s">사용자 이름(평문)</text>
+<rect x="304" y="88" width="110" height="46" rx="4" class="bx-key"/><text x="359" y="116" class="t-c t-s">HMAC 12바이트~</text>
+<rect x="418" y="88" width="150" height="46" rx="4" class="bx-plain"/><text x="493" y="116" class="t-c t-s">평문</text>
+<rect x="576" y="88" width="136" height="46" rx="4" class="bx-note"/><text x="644" y="116" class="t-c t-s">보이지만 위조 불가</text>
+<text x="8" y="168" class="t-sk t-b">authPriv</text><text x="8" y="186" class="t-s t-m">msgFlags 07</text>
+<rect x="150" y="148" width="150" height="46" rx="4" class="bx-plain"/><text x="225" y="168" class="t-c t-s">헤더·엔진 정보</text><text x="225" y="185" class="t-c t-s">사용자 이름(평문)</text>
+<rect x="304" y="148" width="110" height="46" rx="4" class="bx-key"/><text x="359" y="176" class="t-c t-s">HMAC 12바이트~</text>
+<rect x="418" y="148" width="150" height="46" rx="4" class="bx-cipher"/><text x="493" y="176" class="t-c t-s">암호문(AES)</text>
+<rect x="576" y="148" width="136" height="46" rx="4" class="bx-proc"/><text x="644" y="176" class="t-c t-s">안 보이고 위조 불가</text>
+<text x="8" y="232" class="t-s">msgFlags는 요청 기준(보고 요청 04 포함). 보안 수준은 하위 2비트 00 · 01 · 11로 읽는다. 10(암호만)은 허용되지 않는다</text>
+<text x="8" y="252" class="t-s">HMAC은 메시지 전체에 걸리므로 헤더를 바꿔도 검증에서 걸린다. 암호화는 scopedPDU에만 걸려 사용자 이름·엔진 ID는 늘 보인다</text>
+<text x="8" y="272" class="t-s">인증값 길이: HMAC-SHA-96은 12바이트, SHA-2 계열은 SHA-224 16 · SHA-256 24 · SHA-384 32 · SHA-512 48바이트</text>
+</svg>
+<figcaption><b>그림 K10-25</b> 세 보안 수준을 메시지 칸으로 비교한 것. noAuthNoPriv는 사용자 이름만 맞으면 통과하므로 v2c의 커뮤니티 스트링과 다를 바 없고, authNoPriv는 위조·변조를 막지만 값이 보인다. 점검의 양호 기준은 authPriv다.</figcaption>
+</figure>
+
 <p>인증 알고리즘은 처음에 HMAC-MD5(Message-Digest Algorithm 5)-96과 HMAC-SHA-96(HMAC 값의 앞 96비트=12바이트만 싣는다)이었고, 뒤에 SHA-2(Secure Hash Algorithm 2) 계열이 추가되었다(HMAC-SHA-224/256/384/512, 싣는 인증값은 차례로 16/24/32/48바이트). 암호화는 DES(CBC[Cipher Block Chaining] 모드)와 AES-128(CFB[Cipher Feedback] 모드)이 표준이다. 오늘 새로 설정한다면 MD5·DES는 피하고 SHA(가능하면 SHA-256 이상)와 AES를 쓴다. "v3이면 안전하다"는 틀렸고, <strong>v3 + authPriv</strong>여야 한다.</p>
 
 <h3>v3 메시지의 모양</h3>
@@ -973,7 +1217,7 @@ Timeout: No Response from 192.0.2.10</code></pre>
 <text x="20" y="282" class="t-sk">contextEngineID · contextName · PDU(Get/Set…와 OID, 값)</text>
 <text x="360" y="318" class="t-c t-s">HMAC은 메시지 전체에 대해 계산한다(계산할 때 Authentication 자리는 0으로 채움). 암호화는 scopedPDU만 한다</text>
 </svg>
-<figcaption><b>그림 K10-17</b> v3 메시지의 네 부분. 사용자 이름과 엔진 정보는 암호화되지 않으므로 도청자는 "누가 어느 장비에 묻는지"는 알 수 있다. 무엇을 묻고 무슨 값이 오는지는 authPriv일 때 숨겨진다.</figcaption>
+<figcaption><b>그림 K10-26</b> v3 메시지의 네 부분. 사용자 이름과 엔진 정보는 암호화되지 않으므로 도청자는 "누가 어느 장비에 묻는지"는 알 수 있다. 무엇을 묻고 무슨 값이 오는지는 authPriv일 때 숨겨진다.</figcaption>
 </figure>
 
 <pre><code>Simple Network Management Protocol                     ← Wireshark 상세 창(authPriv 요청)
@@ -1013,7 +1257,7 @@ Timeout: No Response from 192.0.2.10</code></pre>
 <path d="M90 262 L628 262" class="ln" marker-end="url(#k10f18a)"/><text x="360" y="254" class="t-c t-sk">⑤ 같은 요청 재전송(시각 보정)</text>
 <path d="M630 300 L92 300" class="ln-dash" marker-end="url(#k10f18d)"/><text x="360" y="292" class="t-c t-sk">⑥ Response: HMAC 검증 · 시각 확인 · 복호화 · VACM 통과</text>
 </svg>
-<figcaption><b>그림 K10-18</b> v3 첫 통신. ④는 관리자가 이미 맞는 Boots·Time을 알고 있으면 생략된다. 여기서 시각은 벽시계가 아니라 에이전트 엔진별 값이다. Boots는 그 엔진이 부팅한 횟수, Time은 마지막 부팅 뒤 흐른 초이고, 관리자는 에이전트마다 이 값의 사본을 따로 유지한다(NTP[Network Time Protocol]로 두 장비 시계를 맞추는 것과 무관하다). 에이전트는 받은 메시지의 Boots가 자기 값과 같고 Time이 자기 값의 ±150초 안일 때만 받아들인다. 오래된 메시지를 다시 보내는 재전송 공격(Replay Attack)은 이 창을 벗어나 거부된다.</figcaption>
+<figcaption><b>그림 K10-27</b> v3 첫 통신. ④는 관리자가 이미 맞는 Boots·Time을 알고 있으면 생략된다. 여기서 시각은 벽시계가 아니라 에이전트 엔진별 값이다. Boots는 그 엔진이 부팅한 횟수, Time은 마지막 부팅 뒤 흐른 초이고, 관리자는 에이전트마다 이 값의 사본을 따로 유지한다(NTP[Network Time Protocol]로 두 장비 시계를 맞추는 것과 무관하다). 에이전트는 받은 메시지의 Boots가 자기 값과 같고 Time이 자기 값의 ±150초 안일 때만 받아들인다. 오래된 메시지를 다시 보내는 재전송 공격(Replay Attack)은 이 창을 벗어나 거부된다.</figcaption>
 </figure>
 
 <h3>오류 메시지로 원인 가리기</h3>
@@ -1045,10 +1289,52 @@ Reason: authorizationError (access denied to that object)      ← VACM: 이 수
 </tbody>
 </table>
 
+<figure class="fig">
+<svg viewBox="0 0 720 290" role="img" aria-labelledby="k10nJt" xmlns="http://www.w3.org/2000/svg"><title id="k10nJt">SNMPv3 요청이 USM과 VACM을 차례로 통과하는 단계와 단계별 오류</title><defs><marker id="k10nJa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k10nJb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="8" y="10" width="398" height="24" rx="4" class="bx-key"/><text x="207" y="27" class="t-c t-s t-b">USM: 누구인가, 메시지가 진짜인가, 내용을 숨겼나</text>
+<rect x="414" y="10" width="130" height="24" rx="4" class="bx-proc"/><text x="479" y="27" class="t-c t-s t-b">VACM: 무엇을 해도 되나</text>
+<rect x="8" y="40" width="124" height="62" rx="6" class="bx-key"/><text x="70" y="64" class="t-c t-sk t-b">① 사용자</text><text x="70" y="84" class="t-c t-s">등록된 이름인가</text>
+<path d="M70 102 L70 130" class="ln-bad" marker-end="url(#k10nJb)"/><text x="76" y="120" class="t-sb">아니오</text>
+<rect x="8" y="132" width="124" height="84" rx="6" class="bx-cipher"/><text x="70" y="152" class="t-c t-s t-b">Report</text><text x="70" y="170" class="t-c t-s">UnknownUserNames</text><text x="70" y="188" class="t-c t-s">Unknown user name</text><text x="70" y="206" class="t-c t-s">예: -u nmsusr</text>
+<rect x="145" y="40" width="124" height="62" rx="6" class="bx-key"/><text x="207" y="64" class="t-c t-sk t-b">② HMAC·시각</text><text x="207" y="84" class="t-c t-s">키가 맞고 창 안인가</text>
+<path d="M207 102 L207 130" class="ln-bad" marker-end="url(#k10nJb)"/><text x="213" y="120" class="t-sb">아니오</text>
+<rect x="145" y="132" width="124" height="84" rx="6" class="bx-cipher"/><text x="207" y="152" class="t-c t-s t-b">Report</text><text x="207" y="170" class="t-c t-s">WrongDigests 등</text><text x="207" y="188" class="t-c t-s">Authentication</text><text x="207" y="206" class="t-c t-s">failure / 시각 불일치</text>
+<rect x="282" y="40" width="124" height="62" rx="6" class="bx-key"/><text x="344" y="64" class="t-c t-sk t-b">③ 복호화</text><text x="344" y="84" class="t-c t-s">authPriv면 풀리나</text>
+<path d="M344 102 L344 130" class="ln-bad" marker-end="url(#k10nJb)"/><text x="350" y="120" class="t-sb">아니오</text>
+<rect x="282" y="132" width="124" height="84" rx="6" class="bx-cipher"/><text x="344" y="152" class="t-c t-s t-b">Report</text><text x="344" y="170" class="t-c t-s">DecryptionErrors</text><text x="344" y="188" class="t-c t-s">복호화 오류</text><text x="344" y="206" class="t-c t-s">암호문이 안 풀림</text>
+<rect x="419" y="40" width="124" height="62" rx="6" class="bx-proc"/><text x="481" y="64" class="t-c t-sk t-b">④ 접근 권한</text><text x="481" y="84" class="t-c t-s">그룹·수준·뷰</text>
+<path d="M481 102 L481 130" class="ln-bad" marker-end="url(#k10nJb)"/><text x="487" y="120" class="t-sb">아니오</text>
+<rect x="419" y="132" width="124" height="84" rx="6" class="bx-cipher"/><text x="481" y="152" class="t-c t-s t-b">Response 오류</text><text x="481" y="170" class="t-c t-s">authorizationError</text><text x="481" y="188" class="t-c t-s">예: -l noAuthNoPriv</text><text x="481" y="206" class="t-c t-s">(priv 강제 설정)</text>
+<path d="M132 71 L143 71" class="ln" marker-end="url(#k10nJa)"/><path d="M269 71 L280 71" class="ln" marker-end="url(#k10nJa)"/><path d="M406 71 L417 71" class="ln" marker-end="url(#k10nJa)"/><path d="M543 71 L566 71" class="ln" marker-end="url(#k10nJa)"/>
+<rect x="568" y="40" width="144" height="62" rx="6" class="bx-plain"/><text x="640" y="64" class="t-c t-sk t-b">Response(값)</text><text x="640" y="84" class="t-c t-s t-m">sysName.0 = web01</text>
+<text x="8" y="244" class="t-s">①~③은 USM이 Report PDU로 알리고(카운터 이름은 usmStats…), ④는 VACM이 일반 Response의 오류 상태로 알린다.</text>
+<text x="8" y="264" class="t-s">비밀번호가 맞는데 거부되면 ④, 비밀번호가 틀리면 ②다. v1·v2c는 틀린 커뮤니티에 아무 응답도 없었다(Timeout).</text>
+</svg>
+<figcaption><b>그림 K10-28</b> 위 표를 처리 흐름으로 그린 것. 요청은 USM의 세 관문을 모두 넘어야 VACM에 닿는다. snmpget이 보여 주는 오류 문구로 어느 관문에서 막혔는지 가리면 원인이 비밀번호인지, 보안 수준·뷰 설정인지 바로 갈린다.</figcaption>
+</figure>
+
 <p>정리하면 "누구냐, 메시지가 진짜냐, 내용을 숨겼냐"는 USM, "그래서 무엇을 해도 되느냐"는 VACM이다. 비밀번호가 맞았는데도 거부되었다면 VACM 쪽 설정(보안 수준·뷰)을 본다.</p>
 
 <div class="deep"><strong>심화 — 키 지역화: 같은 비밀번호인데 장비마다 키가 다르다</strong>
-<p>USM은 사용자가 입력한 비밀번호를 바로 키로 쓰지 않는다. 먼저 비밀번호를 되풀이해 이어 붙인 1,048,576바이트(1MB)를 해시해 사용자 키 Ku를 만든다(일부러 계산을 무겁게 해 사전 대입을 늦춘다). 다음으로 Ku를 에이전트의 엔진 ID와 섞어 다시 해시한다: Kul = H(Ku ‖ engineID ‖ Ku). 이 Kul이 실제로 HMAC과 암호화에 쓰이는 <strong>지역화 키</strong>(Localized Key)다. 관리자는 장비 수백 대에 같은 비밀번호를 쓰더라도, 장비 하나가 털려 그 장비의 Kul이 새어도 엔진 ID가 다른 다른 장비의 키는 알 수 없다. 에이전트의 설정 파일에 비밀번호 대신 지역화 키만 저장해 두는 것도 이 때문이다. 그래서 그림 K10-18의 ①②에서 엔진 ID부터 알아내야 한다. 한계도 있다: 비밀번호 자체가 약하면 도청한 메시지의 HMAC을 놓고 오프라인 사전 대입을 할 수 있다. net-snmp가 8자 미만의 비밀번호를 거부하는 이유다.</p>
+<p>USM은 사용자가 입력한 비밀번호를 바로 키로 쓰지 않는다. 먼저 비밀번호를 되풀이해 이어 붙인 1,048,576바이트(1MB)를 해시해 사용자 키 Ku를 만든다(일부러 계산을 무겁게 해 사전 대입을 늦춘다). 다음으로 Ku를 에이전트의 엔진 ID와 섞어 다시 해시한다: Kul = H(Ku ‖ engineID ‖ Ku). 이 Kul이 실제로 HMAC과 암호화에 쓰이는 <strong>지역화 키</strong>(Localized Key)다. 관리자는 장비 수백 대에 같은 비밀번호를 쓰더라도, 장비 하나가 털려 그 장비의 Kul이 새어도 엔진 ID가 다른 다른 장비의 키는 알 수 없다. 에이전트의 설정 파일에 비밀번호 대신 지역화 키만 저장해 두는 것도 이 때문이다. 그래서 그림 K10-27의 ①②에서 엔진 ID부터 알아내야 한다. 한계도 있다: 비밀번호 자체가 약하면 도청한 메시지의 HMAC을 놓고 오프라인 사전 대입을 할 수 있다. net-snmp가 8자 미만의 비밀번호를 거부하는 이유다.</p>
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="k10nKt" xmlns="http://www.w3.org/2000/svg"><title id="k10nKt">USM 키 지역화: 같은 비밀번호에서 장비마다 다른 키가 나오는 과정</title><defs><marker id="k10nKa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="8" y="90" width="120" height="56" rx="6" class="bx-key"/><text x="68" y="112" class="t-c t-sk t-b">비밀번호</text><text x="68" y="132" class="t-c t-s t-m">Auth#Pass2026</text>
+<path d="M128 118 L148 118" class="ln" marker-end="url(#k10nKa)"/>
+<rect x="150" y="80" width="150" height="76" rx="6" class="bx-proc"/><text x="225" y="102" class="t-c t-s">되풀이해 이어 붙인</text><text x="225" y="120" class="t-c t-s">1,048,576바이트를</text><text x="225" y="140" class="t-c t-sk t-b">해시 H</text>
+<path d="M300 118 L320 118" class="ln" marker-end="url(#k10nKa)"/>
+<rect x="322" y="90" width="110" height="56" rx="6" class="bx-key"/><text x="377" y="112" class="t-c t-sk t-b">Ku</text><text x="377" y="132" class="t-c t-s">사용자 키(공통)</text>
+<path d="M432 108 L470 56" class="ln" marker-end="url(#k10nKa)"/><path d="M432 128 L470 180" class="ln" marker-end="url(#k10nKa)"/>
+<rect x="472" y="14" width="240" height="84" rx="6" class="bx-plain"/><text x="482" y="34" class="t-sk t-b">장비 A (web01)</text><text x="482" y="52" class="t-s t-m">engineID 80001f88805c3a1e…</text><text x="482" y="70" class="t-s">Kul_A = H(Ku ‖ engineID_A ‖ Ku)</text><text x="482" y="88" class="t-s">A의 설정 파일에는 Kul_A만</text>
+<rect x="472" y="140" width="240" height="84" rx="6" class="bx-plain"/><text x="482" y="160" class="t-sk t-b">장비 B (web02)</text><text x="482" y="178" class="t-s t-m">engineID 80001f8880a1b2c3…</text><text x="482" y="196" class="t-s">Kul_B = H(Ku ‖ engineID_B ‖ Ku)</text><text x="482" y="214" class="t-s">B의 설정 파일에는 Kul_B만</text>
+<path d="M592 98 L592 140" class="ln-bad-dash"/><text x="602" y="116" class="t-sb">Kul_A가 새도</text><text x="602" y="132" class="t-sb">Kul_B는 모른다</text>
+<text x="8" y="196" class="t-s">① 1MB 해시는 일부러 무겁게 → 사전 대입을 늦춘다</text>
+<text x="8" y="216" class="t-s">② 엔진 ID를 섞어 장비마다 다른 키 → 한 대가 털려도 번지지 않는다</text>
+<text x="8" y="236" class="t-s">③ 그래서 관리자는 첫 통신에서 엔진 ID부터 알아낸다(그림 K10-27 ①②)</text>
+<text x="8" y="256" class="t-s">한계: 비밀번호가 약하면 도청한 HMAC으로 오프라인 사전 대입이 된다(net-snmp는 8자 미만 거부)</text>
+</svg>
+<figcaption><b>그림 K10-29</b> 키 지역화. 관리자는 비밀번호 하나를 쓰지만 실제 HMAC·암호화 키는 장비의 엔진 ID마다 다르다. 엔진 ID 값은 설명용으로 줄였다.</figcaption>
+</figure>
 </div>
 
 <h3>VACM: 누가 어떤 OID를 보나</h3>
@@ -1067,7 +1353,7 @@ Reason: authorizationError (access denied to that object)      ← VACM: 이 수
 <text x="20" y="220" class="t-sk t-m">access v3Group "" usm priv exact sysView none none</text>
 <text x="20" y="250" class="t-s">결과: nmsuser가 priv 수준으로 오면 mib-2 전체를 읽되 프로세스 목록(25.4)은 못 본다. 쓰기·통지 뷰는 none</text>
 </svg>
-<figcaption><b>그림 K10-19</b> VACM은 네 단계로 판단한다. access 줄의 뒤 세 칸이 읽기 뷰·쓰기 뷰·통지 뷰다. 쓰기 뷰가 none이면 Set은 모두 거부된다.</figcaption>
+<figcaption><b>그림 K10-30</b> VACM은 네 단계로 판단한다. access 줄의 뒤 세 칸이 읽기 뷰·쓰기 뷰·통지 뷰다. 쓰기 뷰가 none이면 Set은 모두 거부된다.</figcaption>
 </figure>
 
 <p>access 줄의 칸은 순서대로 그룹, 컨텍스트(보통 빈 문자열 <code>""</code>), 보안 모델(<code>any</code>·<code>v1</code>·<code>v2c</code>·<code>usm</code>), 최소 보안 수준(<code>noauth</code>·<code>auth</code>·<code>priv</code>), 컨텍스트 일치 방식(<code>exact</code>·<code>prefix</code>), 읽기 뷰, 쓰기 뷰, 통지 뷰다. 여덟 칸을 다 외울 필요는 없다. 판정에 쓰는 칸은 넷째(최소 보안 수준: <code>noauth</code>면 v3라도 인증 없이 허용)와 뒤의 세 칸(뷰: 쓰기 뷰가 <code>none</code>이 아니면 Set 허용, 읽기 뷰가 <code>.1</code> 전체면 과다 노출)이다. net-snmp의 <code>rocommunity</code>·<code>rwcommunity</code>는 com2sec·group·view·access 네 줄을, <code>rouser</code>·<code>rwuser</code>는 v3 사용자에 대한 group·view·access 줄을 한 줄로 줄인 편의 지시자(Directive)다. 예: <code>rouser nmsuser priv -V sysView</code>는 "nmsuser에게 priv 이상일 때 sysView 읽기만 허용"이다.</p>
@@ -1137,7 +1423,7 @@ syscontact   root@localhost</code></pre>
 <path d="M308 35 L330 35" class="ln-thin"/><path d="M308 95 L330 95" class="ln-thin"/><path d="M308 155 L330 155" class="ln-thin"/><path d="M308 215 L330 215" class="ln-thin"/>
 <rect x="8" y="252" width="704" height="40" rx="6" class="bx-proc"/><text x="360" y="277" class="t-c t-sk">U-58: 서비스가 돌고 있으므로 사용 필요성부터 확인. 불필요하면 stop·disable로 끝</text>
 </svg>
-<figcaption><b>그림 K10-20</b> 위 설정의 줄마다 항목 판정을 붙인 것. 한 줄이 두 항목에 걸리기도 한다(①은 U-60과 U-61 모두 취약).</figcaption>
+<figcaption><b>그림 K10-31</b> 위 설정의 줄마다 항목 판정을 붙인 것. 한 줄이 두 항목에 걸리기도 한다(①은 U-60과 U-61 모두 취약).</figcaption>
 </figure>
 
 <h3>커뮤니티 스트링 복잡성 판정 연습</h3>
@@ -1152,6 +1438,28 @@ syscontact   root@localhost</code></pre>
 <tr><td><code>monitoring</code></td><td>영문만</td><td class="c">10</td><td>취약(숫자 없음)</td></tr>
 </tbody>
 </table>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="k10nLt" xmlns="http://www.w3.org/2000/svg"><title id="k10nLt">U-60 커뮤니티 스트링 복잡성 판정 순서와 예시 문자열의 결과</title><defs><marker id="k10nLa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k10nLb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="8" y="10" width="300" height="36" rx="6" class="bx-plain"/><text x="158" y="33" class="t-c t-sk t-b">커뮤니티 스트링(v3면 인증 비밀번호)</text>
+<path d="M158 46 L158 62" class="ln" marker-end="url(#k10nLa)"/>
+<rect x="8" y="64" width="300" height="40" rx="6" class="bx-proc"/><text x="158" y="89" class="t-c t-sk">① 기본값(public · private)인가</text>
+<path d="M308 84 L418 84" class="ln-bad" marker-end="url(#k10nLb)"/><text x="363" y="77" class="t-c t-sb">예</text>
+<rect x="420" y="64" width="292" height="40" rx="6" class="bx-cipher"/><text x="432" y="89" class="t-sk">취약 · <tspan class="t-m">public</tspan></text>
+<path d="M158 104 L158 120" class="ln" marker-end="url(#k10nLa)"/><text x="168" y="116" class="t-s">아니오</text>
+<rect x="8" y="122" width="300" height="40" rx="6" class="bx-proc"/><text x="158" y="147" class="t-c t-sk">② 영문과 숫자를 포함해 10자 이상인가</text>
+<path d="M308 142 L418 142" class="ln" marker-end="url(#k10nLa)"/><text x="363" y="135" class="t-c t-s">예</text>
+<rect x="420" y="122" width="292" height="40" rx="6" class="bx-plain"/><text x="432" y="147" class="t-sk">양호 · <tspan class="t-m">netmon2026x</tspan> (11자)</text>
+<path d="M158 162 L158 178" class="ln" marker-end="url(#k10nLa)"/><text x="168" y="174" class="t-s">아니오</text>
+<rect x="8" y="180" width="300" height="40" rx="6" class="bx-proc"/><text x="158" y="205" class="t-c t-sk">③ 영문·숫자·특수문자를 포함해 8자 이상인가</text>
+<path d="M308 200 L418 200" class="ln" marker-end="url(#k10nLa)"/><text x="363" y="193" class="t-c t-s">예</text>
+<rect x="420" y="180" width="292" height="40" rx="6" class="bx-plain"/><text x="432" y="205" class="t-sk">양호 · <tspan class="t-m">N3t#mon!</tspan> (8자)</text>
+<path d="M158 220 L158 236" class="ln-bad" marker-end="url(#k10nLb)"/><text x="168" y="232" class="t-sb">아니오</text>
+<rect x="8" y="238" width="704" height="52" rx="6" class="bx-cipher"/><text x="20" y="260" class="t-sk">취약 · <tspan class="t-m">nms2026</tspan> (영문+숫자지만 7자) · <tspan class="t-m">monitoring</tspan> (10자지만 숫자 없음 → ②·③ 모두 불충족)</text>
+<text x="20" y="280" class="t-s">길이만 보거나 문자 종류만 보면 틀린다. ②와 ③은 "또는"이라 하나만 맞으면 양호다</text>
+</svg>
+<figcaption><b>그림 K10-32</b> 위 표의 다섯 문자열을 U-60의 판정 순서에 넣은 결과. 기본값 여부를 먼저 보고, 길이 기준 둘 중 하나라도 맞으면 양호로 판정한다.</figcaption>
+</figure>
 
 <h3>조치: v3 전환과 접근통제</h3>
 
@@ -1181,6 +1489,28 @@ agentaddress udp:10.10.5.10:161                           ← 관리망 인터�
 <li>인증 실패 트랩: <code>authtrapenable 1</code>과 <code>trap2sink</code>(v2c 트랩을 받을 관리자 주소 지정. 버전·인증까지 지정하는 일반형은 <code>trapsess</code>)로 틀린 커뮤니티 요청을 관리자에게 알리게 하면 사전 대입을 탐지할 수 있다.</li>
 </ul>
 
+<figure class="fig">
+<svg viewBox="0 0 720 340" role="img" aria-labelledby="k10nNt" xmlns="http://www.w3.org/2000/svg"><title id="k10nNt">SNMP 요청이 방화벽, 수신 주소, USM, VACM 설정을 차례로 통과하는 위치와 설정 파일</title><defs><marker id="k10nNa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k10nNb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="8" y="18" class="t-sk t-b">요청이 지나가는 순서: 관리 서버 10.10.5.20 → 에이전트 10.10.5.10 (UDP 161)</text>
+<rect x="8" y="30" width="168" height="112" rx="6" class="bx-proc"/><text x="18" y="50" class="t-sk t-b">① 호스트 방화벽</text><text x="18" y="70" class="t-s t-m">rich rule:</text><text x="18" y="88" class="t-s t-m">source 10.10.5.20</text><text x="18" y="110" class="t-s">그 주소의 161/udp만</text><text x="18" y="128" class="t-s">받아들인다</text>
+<path d="M92 142 L92 158" class="ln-bad" marker-end="url(#k10nNb)"/>
+<rect x="8" y="160" width="168" height="66" rx="6" class="bx-cipher"/><text x="18" y="180" class="t-s">다른 출발지</text><text x="18" y="198" class="t-s">(예: 10.10.7.33)</text><text x="18" y="216" class="t-s">→ 방화벽이 거부</text>
+<rect x="186" y="30" width="168" height="112" rx="6" class="bx-proc"/><text x="196" y="50" class="t-sk t-b">② 수신 주소</text><text x="196" y="70" class="t-s t-m">agentaddress</text><text x="196" y="88" class="t-s t-m">udp:10.10.5.10:161</text><text x="196" y="110" class="t-s">관리망 인터페이스에만</text><text x="196" y="128" class="t-s">소켓을 연다</text>
+<path d="M270 142 L270 158" class="ln-bad" marker-end="url(#k10nNb)"/>
+<rect x="186" y="160" width="168" height="66" rx="6" class="bx-cipher"/><text x="196" y="180" class="t-s">서버의 다른 인터페이스</text><text x="196" y="198" class="t-s">주소로 온 요청</text><text x="196" y="216" class="t-s">→ 받는 소켓이 없다</text>
+<rect x="364" y="30" width="168" height="112" rx="6" class="bx-key"/><text x="374" y="50" class="t-sk t-b">③ USM</text><text x="374" y="70" class="t-s t-m">nmsuser SHA·AES</text><text x="374" y="88" class="t-s t-m">(지역화 키로 저장)</text><text x="374" y="110" class="t-s">사용자·HMAC·복호화</text><text x="374" y="128" class="t-s">(그림 K10-28 ①~③)</text>
+<path d="M448 142 L448 158" class="ln-bad" marker-end="url(#k10nNb)"/>
+<rect x="364" y="160" width="168" height="66" rx="6" class="bx-cipher"/><text x="374" y="180" class="t-s">틀린 사용자·비밀번호</text><text x="374" y="198" class="t-s">→ Report</text><text x="374" y="216" class="t-s">(Authentication failure)</text>
+<rect x="542" y="30" width="168" height="112" rx="6" class="bx-proc"/><text x="552" y="50" class="t-sk t-b">④ VACM</text><text x="552" y="70" class="t-s t-m">rouser nmsuser priv</text><text x="552" y="88" class="t-s t-m">-V sysView</text><text x="552" y="110" class="t-s">priv 이상, system·</text><text x="552" y="128" class="t-s">interfaces만 읽기</text>
+<path d="M626 142 L626 158" class="ln-bad" marker-end="url(#k10nNb)"/>
+<rect x="542" y="160" width="168" height="66" rx="6" class="bx-cipher"/><text x="552" y="180" class="t-s">authNoPriv 요청</text><text x="552" y="198" class="t-s">→ authorizationError</text><text x="552" y="216" class="t-s">뷰 밖 OID → 값 없음</text>
+<path d="M176 86 L184 86" class="ln" marker-end="url(#k10nNa)"/><path d="M354 86 L362 86" class="ln" marker-end="url(#k10nNa)"/><path d="M532 86 L540 86" class="ln" marker-end="url(#k10nNa)"/>
+<rect x="8" y="240" width="350" height="92" rx="6" class="bx-note"/><text x="18" y="260" class="t-sk t-b">/etc/snmp/snmpd.conf (관리자가 고침)</text><text x="18" y="280" class="t-s">②의 agentaddress, ④의 rouser·view 줄</text><text x="18" y="298" class="t-s">com2sec·rwcommunity 줄은 지우거나 주석 처리</text><text x="18" y="316" class="t-s">rouser는 사용자당 한 줄만 남긴다</text>
+<rect x="364" y="240" width="348" height="92" rx="6" class="bx-key"/><text x="374" y="260" class="t-sk t-b">/var/lib/net-snmp/snmpd.conf (영속 파일)</text><text x="374" y="280" class="t-s">③의 createUser 줄(비밀번호 평문)이</text><text x="374" y="298" class="t-s">snmpd 시작 때 지역화 키 줄로 바뀐다</text><text x="374" y="316" class="t-s">→ 그래서 snmpd를 멈춘 뒤 사용자를 만든다</text>
+</svg>
+<figcaption><b>그림 K10-33</b> 위 조치의 각 줄이 걸리는 자리. 출발지 제한(①)과 수신 주소(②)는 U-61, v3 사용자(③)는 U-59, 보안 수준과 뷰(④)는 v3 안의 접근통제다. 한 겹이 빠져도 다른 겹이 남도록 넷을 함께 둔다. 영속 파일 경로는 배포판에 따라 /var/lib/snmp/일 수 있다.</figcaption>
+</figure>
+
 <h3>라우터라면</h3>
 
 <pre><code>Router(config)# no snmp-server community public
@@ -1190,6 +1520,26 @@ Router(config)# snmp-server group NMSGRP v3 priv read SYSVIEW access 10
 Router(config)# snmp-server user nmsuser NMSGRP v3 auth sha Auth#Pass2026 priv aes 128 Priv#Pass2026</code></pre>
 
 <p>시스코 IOS 예다. 커뮤니티를 지우고, 표준 ACL(Standard ACL) 10으로 관리자 주소만 허용하고, v3 그룹을 priv 수준으로 만든 뒤 사용자를 SHA 인증·AES-128 암호화로 등록한다. 커뮤니티를 남겨야 하면 <code>snmp-server community N3t#mon! RO 10</code>처럼 읽기 전용(RO)과 ACL 번호를 함께 준다. 라우터 자체 보안 전반은 <a href="k09-router-security.html">실기 CHAPTER 09</a>에서 다룬다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 350" role="img" aria-labelledby="k10nOt" xmlns="http://www.w3.org/2000/svg"><title id="k10nOt">시스코 IOS의 SNMP v3 설정 명령이 서로 참조하는 관계와 요청별 결과</title><defs><marker id="k10nOa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="8" y="18" class="t-sk t-b">IOS 명령의 참조 관계</text><text x="430" y="18" class="t-sk t-b">net-snmp(snmpd.conf)에서는</text>
+<rect x="8" y="28" width="410" height="44" rx="6" class="bx-key"/><text x="18" y="46" class="t-s t-m">snmp-server user nmsuser NMSGRP v3</text><text x="18" y="63" class="t-s t-m">  auth sha … priv aes 128 …</text>
+<rect x="430" y="28" width="282" height="44" rx="6" class="bx"/><text x="440" y="54" class="t-s">createUser(영속 파일) — 사용자·키</text>
+<path d="M120 72 L120 90" class="ln" marker-end="url(#k10nOa)"/><text x="130" y="86" class="t-s">그룹 이름으로 묶는다</text>
+<rect x="8" y="92" width="410" height="44" rx="6" class="bx-proc"/><text x="18" y="110" class="t-s t-m">snmp-server group NMSGRP v3 priv</text><text x="18" y="127" class="t-s t-m">  read SYSVIEW access 10</text>
+<rect x="430" y="92" width="282" height="44" rx="6" class="bx"/><text x="440" y="110" class="t-s">rouser nmsuser priv -V 뷰</text><text x="440" y="127" class="t-s">— 보안 수준과 읽기 뷰</text>
+<path d="M80 136 L80 156" class="ln" marker-end="url(#k10nOa)"/><path d="M300 136 L300 156" class="ln" marker-end="url(#k10nOa)"/>
+<rect x="8" y="158" width="200" height="44" rx="6" class="bx-plain"/><text x="18" y="176" class="t-s t-m">snmp-server view SYSVIEW</text><text x="18" y="193" class="t-s t-m">  mib-2 included</text>
+<rect x="218" y="158" width="200" height="44" rx="6" class="bx-plain"/><text x="228" y="176" class="t-s t-m">access-list 10 permit</text><text x="228" y="193" class="t-s t-m">  host 10.10.5.20</text>
+<rect x="430" y="158" width="282" height="44" rx="6" class="bx"/><text x="440" y="176" class="t-s">view 뷰 included OID</text><text x="440" y="193" class="t-s">+ 방화벽·rocommunity의 출발지 칸</text>
+<text x="8" y="230" class="t-sk t-b">요청별 결과</text>
+<rect x="8" y="240" width="228" height="100" rx="6" class="bx-plain"/><text x="18" y="260" class="t-s">10.10.5.20 · nmsuser</text><text x="18" y="278" class="t-s">authPriv · mib-2 안 OID</text><text x="18" y="304" class="t-sk t-b">→ 응답</text><text x="18" y="324" class="t-s">ACL·수준·뷰 모두 통과</text>
+<rect x="246" y="240" width="228" height="100" rx="6" class="bx-cipher"/><text x="256" y="260" class="t-s">10.10.5.99 · nmsuser</text><text x="256" y="278" class="t-s">authPriv · 비밀번호도 맞음</text><text x="256" y="304" class="t-sb">→ 거부</text><text x="256" y="324" class="t-s">access 10(ACL)에 없는 출발지</text>
+<rect x="484" y="240" width="228" height="100" rx="6" class="bx-cipher"/><text x="494" y="260" class="t-s">10.10.5.20 · nmsuser</text><text x="494" y="278" class="t-s">authNoPriv로 요청</text><text x="494" y="304" class="t-sb">→ 거부</text><text x="494" y="324" class="t-s">그룹이 priv를 요구</text>
+</svg>
+<figcaption><b>그림 K10-34</b> 라우터 설정 다섯 줄은 사용자 → 그룹 → (뷰, ACL)로 서로를 이름과 번호로 가리킨다. 그룹 줄 하나에 보안 수준·읽기 뷰·허용 출발지가 모여 있으므로, 점검할 때는 그룹 줄의 priv·read·access 세 칸을 먼저 본다.</figcaption>
+</figure>
 
 <div class="deep"><strong>심화 — "UDP라서 출발지 제한이 약하다"는 말의 뜻</strong>
 <p>U-61의 접근통제는 대부분 출발지 IP를 본다. 그런데 SNMP는 UDP라 핸드셰이크가 없으므로 공격자가 출발지를 관리자 주소로 위조한 요청을 보내면 에이전트는 그 요청을 받아 처리한다. 응답은 위조된 주소(진짜 관리자)로 가므로 공격자가 <strong>읽기</strong> 결과를 받지는 못하지만, 쓰기 커뮤니티를 아는 공격자의 <strong>Set</strong>은 응답이 필요 없으니 그대로 실행된다. 에이전트가 맞춰 보는 값은 커뮤니티 스트링뿐이고 요청 ID는 공격자가 아무 값이나 정하면 되므로, 4절의 DNS 포이즈닝처럼 ID를 맞히는 경주도 없다. 그래서 출발지 제한은 v1·v2c 쓰기를 막는 수단으로는 부족하고, 쓰기 커뮤니티를 아예 두지 않거나 v3 authPriv로 바꾸는 것이 근본 조치다. 경계 방화벽에서 외부발 161/udp를 막는 것(내부 관리망에서만 허용)과 함께 쓴다.</p>
@@ -1238,7 +1588,7 @@ Dec 08 09:20:12 dhcp01 dhcpd[812]: DHCPACK on 192.168.0.57 to 00:0c:29:aa:bb:cc 
 <rect x="450" y="182" width="262" height="30" rx="4" class="bx-note"/><text x="460" y="202" class="t-s t-m">DHCPACK on 192.168.0.57 to …</text>
 <text x="580" y="236" class="t-c t-s">ISC dhcpd 로그(syslog)</text>
 </svg>
-<figcaption><b>그림 K10-21</b> 정상 임대 한 번은 같은 MAC 주소(Media Access Control Address)로 로그 네 줄을 남긴다. REQUEST 줄의 괄호 속 주소는 클라이언트가 고른 서버의 식별자(서버 ID)다.</figcaption>
+<figcaption><b>그림 K10-35</b> 정상 임대 한 번은 같은 MAC 주소(Media Access Control Address)로 로그 네 줄을 남긴다. REQUEST 줄의 괄호 속 주소는 클라이언트가 고른 서버의 식별자(서버 ID)다.</figcaption>
 </figure>
 
 <h3>고갈 공격: 처음 보는 MAC의 Discover 홍수</h3>
@@ -1268,7 +1618,7 @@ Dec 08 09:41:09 dhcp01 dhcpd[812]: DHCPDISCOVER from 06:7b:e2:93:51:3d via eth0:
 <text x="120" y="164" class="t-c t-sk">임대 중</text><text x="460" y="164" class="t-c t-sk">위조 MAC에 제안·예약됨 → no free leases</text>
 <text x="360" y="210" class="t-c t-s">새 정상 PC: Discover → 응답 없음 → 자동 사설 IP(169.254.x.x)만 붙고 통신 불가</text>
 </svg>
-<figcaption><b>그림 K10-22</b> 고갈 공격은 존재하지 않는 클라이언트들로 주소 풀을 채운다. 비율은 설명용이다.</figcaption>
+<figcaption><b>그림 K10-36</b> 고갈 공격은 존재하지 않는 클라이언트들로 주소 풀을 채운다. 비율은 설명용이다.</figcaption>
 </figure>
 
 <h3>가짜 DHCP 서버: 응답이 둘</h3>
@@ -1303,7 +1653,7 @@ default via 192.168.0.66 dev eth0 proto dhcp</code></pre>
 <text x="520" y="180" class="t-sb">Offer → 폐기</text>
 <text x="360" y="200" class="t-c t-s">비신뢰 포트로 들어온</text><text x="360" y="216" class="t-c t-s">서버 메시지는 버린다</text>
 </svg>
-<figcaption><b>그림 K10-23</b> DHCP 스누핑(DHCP Snooping)은 스위치 포트를 신뢰·비신뢰로 나눠, 서버가 보내는 메시지(Offer·Ack)는 신뢰 포트로 들어온 것만 통과시킨다. 기본값은 모든 포트가 비신뢰이므로 진짜 서버 쪽 포트만 trust로 지정한다.</figcaption>
+<figcaption><b>그림 K10-37</b> DHCP 스누핑(DHCP Snooping)은 스위치 포트를 신뢰·비신뢰로 나눠, 서버가 보내는 메시지(Offer·Ack)는 신뢰 포트로 들어온 것만 통과시킨다. 기본값은 모든 포트가 비신뢰이므로 진짜 서버 쪽 포트만 trust로 지정한다.</figcaption>
 </figure>
 
 <h3>조치: 스위치 설정</h3>
@@ -1336,6 +1686,28 @@ MacAddress          IpAddress        Lease(sec)  Type           VLAN  Interface
 <div class="deep"><strong>심화 — 바인딩 테이블이 다른 방어의 재료가 된다</strong>
 <p>스누핑은 비신뢰 포트에서 Ack가 나갈 때 "이 포트, 이 MAC, 이 IP, 이 VLAN(Virtual LAN, LAN은 Local Area Network), 임대 시간"을 바인딩 테이블에 기록한다(위 <code>show</code> 출력). 이 표는 스위치가 "누가 어느 포트에서 정당하게 받은 주소인가"를 아는 유일한 근거라, 다른 기능이 이것을 가져다 쓴다. DAI는 ARP 응답의 IP–MAC 짝을 이 표와 대조해 ARP 스푸핑을 막고, IP 소스 가드(IP Source Guard)는 포트에서 나가는 패킷의 출발지 IP를 이 표와 대조해 IP 위조를 막는다. 한편 포트 보안은 이더넷(Ethernet) 프레임의 출발지 MAC만 센다. 고갈 도구 가운데는 프레임의 출발지 MAC은 하나로 두고 DHCP 메시지 안의 클라이언트 MAC 주소 필드(chaddr)만 바꾸는 것이 있어 포트 보안만으로는 막지 못한다. 그래서 스누핑은 비신뢰 포트에서 두 MAC이 같은지 검사하는 기능을 함께 두며, 시스코 스위치에서는 이 검사가 기본으로 켜져 있다.</p>
 </div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 380" role="img" aria-labelledby="k10nPt" xmlns="http://www.w3.org/2000/svg"><title id="k10nPt">스위치 DHCP 방어 설정이 적용되는 위치와 바인딩 테이블의 쓰임</title><defs><marker id="k10nPa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k10nPb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="480" y="8" width="220" height="40" rx="6" class="bx-plain"/><text x="590" y="26" class="t-c t-sk t-b">진짜 DHCP 서버 192.168.0.1</text><text x="590" y="42" class="t-c t-s">업링크 쪽</text>
+<rect x="8" y="76" width="704" height="116" rx="8" class="bx-proc"/>
+<text x="18" y="96" class="t-sk t-b">스위치 전역(VLAN 10)</text><text x="200" y="96" class="t-s t-m">ip dhcp snooping · ip dhcp snooping vlan 10</text>
+<rect x="480" y="106" width="220" height="40" rx="4" class="bx-plain"/><text x="590" y="124" class="t-c t-sk">Gi0/24 신뢰</text><text x="590" y="140" class="t-c t-s t-m">ip dhcp snooping trust</text>
+<path d="M590 48 L590 104" class="ln" marker-end="url(#k10nPa)"/>
+<rect x="18" y="152" width="684" height="32" rx="4" class="bx"/><text x="28" y="173" class="t-sk">Gi0/1~23 비신뢰(기본값)</text><text x="200" y="173" class="t-s t-m">limit rate 10 · port-security maximum 2 · violation restrict</text>
+<path d="M90 192 L90 222" class="ln" marker-end="url(#k10nPa)"/>
+<path d="M330 222 L330 194" class="ln-bad" marker-end="url(#k10nPb)"/>
+<path d="M580 222 L580 194" class="ln-bad" marker-end="url(#k10nPb)"/>
+<rect x="8" y="224" width="200" height="66" rx="6" class="bx-plain"/><text x="18" y="244" class="t-sk t-b">Gi0/5 pc-kim</text><text x="18" y="262" class="t-s">정상 임대 → Ack가 나갈 때</text><text x="18" y="280" class="t-s">바인딩 한 줄이 기록된다</text>
+<rect x="228" y="224" width="210" height="66" rx="6" class="bx-cipher"/><text x="238" y="244" class="t-sk t-b">Gi0/9 가짜 서버</text><text x="238" y="262" class="t-s">Offer·Ack를 보냄</text><text x="238" y="280" class="t-s">→ 비신뢰 포트라 폐기</text>
+<rect x="458" y="224" width="254" height="66" rx="6" class="bx-cipher"/><text x="468" y="244" class="t-sk t-b">Gi0/12 고갈 도구</text><text x="468" y="262" class="t-s">초당 10개 초과 → 포트 err-disable</text><text x="468" y="280" class="t-s">MAC 3개째부터 프레임 폐기·기록</text>
+<rect x="8" y="304" width="434" height="68" rx="6" class="bx-key"/><text x="18" y="322" class="t-s t-b">바인딩 테이블 (show ip dhcp snooping binding)</text><text x="18" y="342" class="t-s t-m">00:0C:29:AA:BB:CC 192.168.0.57 VLAN 10 Gi0/5</text><text x="18" y="362" class="t-s">MAC · IP · VLAN · 포트 · 임대 시간</text>
+<path d="M442 326 L470 316" class="ln" marker-end="url(#k10nPa)"/><path d="M442 352 L470 356" class="ln" marker-end="url(#k10nPa)"/>
+<rect x="472" y="300" width="240" height="32" rx="4" class="bx-proc"/><text x="482" y="321" class="t-s">DAI: ARP의 IP–MAC 짝을 대조</text>
+<rect x="472" y="340" width="240" height="32" rx="4" class="bx-proc"/><text x="482" y="361" class="t-s">IP 소스 가드: 출발지 IP를 대조</text>
+</svg>
+<figcaption><b>그림 K10-38</b> 위 스위치 설정이 걸리는 자리. 스누핑 켜기는 전역·VLAN 단위, trust는 서버 쪽 포트 하나, 속도 제한과 포트 보안은 사용자 포트 범위에 준다. 정상 임대가 남긴 바인딩 테이블은 DAI와 IP 소스 가드의 판정 재료가 된다. 속도 제한을 넘은 포트가 err-disable되는 동작은 시스코 스위치 기준이다.</figcaption>
+</figure>
 
 <div class="tip"><strong>답안 쓰는 법</strong>
 "고갈과 가짜 서버의 차이"를 물으면: 고갈은 위조 MAC으로 주소 풀을 소진시키는 <strong>가용성</strong> 공격, 가짜 서버는 거짓 게이트웨이·DNS를 내려 트래픽을 가로채는 <strong>기밀성·무결성</strong> 공격(중간자)이며, 둘을 이어서 쓰는 경우가 많다고 쓴다. 대응 키워드는 각각 "포트 보안·속도 제한"과 "DHCP 스누핑(trust 포트)"이다.
@@ -1373,7 +1745,7 @@ MacAddress          IpAddress        Lease(sec)  Type           VLAN  Interface
 <rect x="134" y="246" width="280" height="44" rx="6" class="bx-plain"/><text x="144" y="264" class="t-s t-m">journalctl -u dhcpd</text><text x="144" y="282" class="t-s t-m">tcpdump port 67 or 68</text>
 <rect x="420" y="246" width="292" height="44" rx="6" class="bx-proc"/><text x="430" y="264" class="t-s t-m">ip dhcp snooping trust</text><text x="430" y="282" class="t-s t-m">port-security maximum</text>
 </svg>
-<figcaption><b>그림 K10-24</b> 이 장의 명령과 설정 한 장. 답안의 "조치" 칸은 오른쪽 열의 낱말을 그대로 쓰면 된다.</figcaption>
+<figcaption><b>그림 K10-39</b> 이 장의 명령과 설정 한 장. 답안의 "조치" 칸은 오른쪽 열의 낱말을 그대로 쓰면 된다.</figcaption>
 </figure>
 
 <div class="key"><strong>핵심 정리</strong>

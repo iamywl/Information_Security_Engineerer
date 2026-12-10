@@ -96,7 +96,7 @@ zone "example.com" IN {
       <li>인정 답안: "누구에게나", "전체 허용". 고친 줄은 zone 안의 any를 2차 IP로 바꾸거나 해당 줄을 지워 전역 none을 따르게 한 뒤 2차 IP를 지정한 것.</li>
       <li>채점 기준: 대상 1.5점("none"이라고 쓰면 0점), 설정 줄 1.5점.</li>
     </ul>
-    <p>해설: 같은 옵션이 options와 zone에 모두 있으면 그 영역에는 zone 쪽이 우선한다. 전역의 none만 보고 양호로 판정하는 것이 함정이다. 해당 점검 항목은 U-50 DNS ZoneTransfer 설정. 주소 위조까지 막으려면 TSIG(Transaction Signature) 키로 서명된 요청만 허용한다. (개념편 3절, 그림 K10-5)</p>
+    <p>해설: 같은 옵션이 options와 zone에 모두 있으면 그 영역에는 zone 쪽이 우선한다. 전역의 none만 보고 양호로 판정하는 것이 함정이다. 해당 점검 항목은 U-50 DNS ZoneTransfer 설정. 주소 위조까지 막으려면 TSIG(Transaction Signature) 키로 서명된 요청만 허용한다. (개념편 3절, 그림 K10-7)</p>
   </details>
 </section>
 
@@ -126,7 +126,7 @@ zone "example.com" IN {
       <li>인정 답안: ㉠ +cdflag, "CD 비트". ㉢ "서명 유효기간 경과로 DNSSEC(DNS Security Extensions) 검증 실패".</li>
       <li>채점 기준: 각 1점, 총 3점. ㉡에 20261201(시작 시각)을 쓰면 0점.</li>
     </ul>
-    <p>해설: RRSIG의 필드 순서는 대상 타입, 알고리즘, 라벨 수, 원래 TTL(Time To Live), <strong>만료</strong>, <strong>시작</strong>, 키 태그, 서명자, 서명값이다. 만료가 시작보다 앞에 온다. 질의일이 만료 뒤이므로 검증에 실패하고, 검증 리졸버는 위조로 보고 SERVFAIL을 준다. 공격이 아니라 운영 사고다. (개념편 4절, 그림 K10-8)</p>
+    <p>해설: RRSIG의 필드 순서는 대상 타입, 알고리즘, 라벨 수, 원래 TTL(Time To Live), <strong>만료</strong>, <strong>시작</strong>, 키 태그, 서명자, 서명값이다. 만료가 시작보다 앞에 온다. 질의일이 만료 뒤이므로 검증에 실패하고, 검증 리졸버는 위조로 보고 SERVFAIL을 준다. 공격이 아니라 운영 사고다. (개념편 4절, 그림 K10-12)</p>
   </details>
 </section>
 
@@ -149,7 +149,7 @@ zone "example.com" IN {
       <li>인정 답안: ㉠ Kaminsky Attack. ㉡ "NS 레코드(위임) 위조", "영역 전체를 공격자 네임서버로 위임".</li>
       <li>채점 기준: ㉠ 2점(카민스키 2점, "DNS 캐시 포이즈닝"만 쓰면 1점, 랜덤 서브도메인 공격[DNS Water Torture]으로 쓰면 0점 — 그 공격은 권한 서버[Authoritative Server]를 지치게 하는 서비스 거부 공격[DoS, Denial of Service]이라 질의마다 위조 응답이 뒤따르지 않는다), ㉡ 1점(NS·위임을 쓰면 인정, "A 레코드 위조"는 0점).</li>
     </ul>
-    <p>해설: 근거는 세 가지다. ① 외부 주소(203.0.113.77)가 rd(<code>+</code>)를 켠 질의를 사내 리졸버에 시키고, 이름이 kd81, p0zw처럼 매번 새롭다. 캐시에 없는 이름이라 리졸버는 매번 권한 서버에 물어야 하므로 공격자는 TTL 대기 없이 경주를 되풀이한다. ② 리졸버의 질의 하나(ID 40112, 18820)마다 권한 서버발 응답이 ID를 바꿔 가며(40000, 40001 … / 18700 …) 쏟아진다. ③ 위조 응답이 <code>0/1/1</code>, 곧 답 0·권한 1·추가 1이다. 고전적 포이즈닝은 답(A)을 위조하지만(<code>1/0/0</code>), 카민스키 공격은 권한 구역의 NS로 영역의 위임 자체를 훔친다. 한 번 이기면 www 하나가 아니라 mall.example 전체가 넘어간다. 리졸버 질의의 출발지 포트도 두 번 모두 53이다. 길이 검산: 위조 응답 12(헤더) + 23(질문) + 22(NS, 이름 압축) + 16(추가 A) = 73. (개념편 4절의 tcpdump 표기, 그림 K10-7)</p>
+    <p>해설: 근거는 세 가지다. ① 외부 주소(203.0.113.77)가 rd(<code>+</code>)를 켠 질의를 사내 리졸버에 시키고, 이름이 kd81, p0zw처럼 매번 새롭다. 캐시에 없는 이름이라 리졸버는 매번 권한 서버에 물어야 하므로 공격자는 TTL 대기 없이 경주를 되풀이한다. ② 리졸버의 질의 하나(ID 40112, 18820)마다 권한 서버발 응답이 ID를 바꿔 가며(40000, 40001 … / 18700 …) 쏟아진다. ③ 위조 응답이 <code>0/1/1</code>, 곧 답 0·권한 1·추가 1이다. 고전적 포이즈닝은 답(A)을 위조하지만(<code>1/0/0</code>), 카민스키 공격은 권한 구역의 NS로 영역의 위임 자체를 훔친다. 한 번 이기면 www 하나가 아니라 mall.example 전체가 넘어간다. 리졸버 질의의 출발지 포트도 두 번 모두 53이다. 길이 검산: 위조 응답 12(헤더) + 23(질문) + 22(NS, 이름 압축) + 16(추가 A) = 73. (개념편 4절의 tcpdump 표기, 그림 K10-10)</p>
   </details>
 </section>
 
@@ -182,7 +182,7 @@ HTTP/1.1 403 Forbidden</code></pre>
       <li>인정 답안: 405 Method Not Allowed. 403을 쓴 경우 0점(TraceEnable Off의 응답은 405).</li>
       <li>채점 기준: 지시자(Directive) 1.5점(Off 누락 시 0점), 상태 코드(Status Code) 1.5점.</li>
     </ul>
-    <p>해설: TRACE는 받은 요청을 본문에 되돌려 주는 진단용 메서드로, 쿠키·인증 헤더까지 되돌려 주어 XST(Cross-Site Tracing)에 쓰였다. 판정은 OPTIONS의 Allow 헤더가 아니라 TRACE를 직접 보내 받은 상태 코드로 한다. (개념편 5절, 그림 K10-11)</p>
+    <p>해설: TRACE는 받은 요청을 본문에 되돌려 주는 진단용 메서드로, 쿠키·인증 헤더까지 되돌려 주어 XST(Cross-Site Tracing)에 쓰였다. 판정은 OPTIONS의 Allow 헤더가 아니라 TRACE를 직접 보내 받은 상태 코드로 한다. (개념편 5절, 그림 K10-15)</p>
   </details>
 </section>
 
@@ -196,7 +196,7 @@ HTTP/1.1 403 Forbidden</code></pre>
       <li>인정 답안: ㉢ SameSite=Lax 또는 SameSite=Strict.</li>
       <li>채점 기준: 각 1점, 총 3점.</li>
     </ul>
-    <p>해설: Secure는 도청을, HttpOnly는 XSS(Cross-Site Scripting)로 쿠키를 읽는 것을, SameSite는 CSRF(Cross-Site Request Forgery)를 줄인다. HttpOnly만으로는 도청을 막지 못한다. (개념편 5절, 그림 K10-10)</p>
+    <p>해설: Secure는 도청을, HttpOnly는 XSS(Cross-Site Scripting)로 쿠키를 읽는 것을, SameSite는 CSRF(Cross-Site Request Forgery)를 줄인다. HttpOnly만으로는 도청을 막지 못한다. (개념편 5절, 그림 K10-14)</p>
   </details>
 </section>
 
@@ -211,7 +211,7 @@ HTTP/1.1 403 Forbidden</code></pre>
       <li>인정 답안: ㉠ Passive 모드, PASV 모드.</li>
       <li>채점 기준: ㉠ 1점, ㉡ IP 1점·포트 1점. 계산식 없이 포트만 맞아도 만점.</li>
     </ul>
-    <p>해설: 227은 PASV 명령에 대한 응답이다. 여섯 숫자 중 앞 넷이 IP, 뒤 둘이 포트의 상위·하위 바이트다. 39 × 256 = 9,984, 여기에 16을 더해 10,000. 수동 모드(Passive Mode)에서는 클라이언트가 두 연결을 모두 열고 서버의 20번 포트는 쓰지 않는다. (개념편 6절, 그림 K10-12)</p>
+    <p>해설: 227은 PASV 명령에 대한 응답이다. 여섯 숫자 중 앞 넷이 IP, 뒤 둘이 포트의 상위·하위 바이트다. 39 × 256 = 9,984, 여기에 16을 더해 10,000. 수동 모드(Passive Mode)에서는 클라이언트가 두 연결을 모두 열고 서버의 20번 포트는 쓰지 않는다. (개념편 6절, 그림 K10-17)</p>
   </details>
 </section>
 
@@ -225,7 +225,7 @@ HTTP/1.1 403 Forbidden</code></pre>
       <li>인정 답안: ㉠ FTP Bounce Attack, FTP 바운스 스캔.</li>
       <li>채점 기준: 각 1.5점. ㉡에서 값 누락 시 0점.</li>
     </ul>
-    <p>해설: PORT 인자의 IP(10.10.1.21)가 제어 연결(Control Connection)을 연 클라이언트 주소(198.51.100.9)와 다르다. 공격자는 FTP 서버를 시켜 자신이 닿지 못하는 내부 호스트의 25번 포트(0 × 256 + 25)에 연결하게 한다. vsftpd(Very Secure FTP Daemon)는 기본값 NO로 이런 PORT를 거부한다. (개념편 6절, 그림 K10-13)</p>
+    <p>해설: PORT 인자의 IP(10.10.1.21)가 제어 연결(Control Connection)을 연 클라이언트 주소(198.51.100.9)와 다르다. 공격자는 FTP 서버를 시켜 자신이 닿지 못하는 내부 호스트의 25번 포트(0 × 256 + 25)에 연결하게 한다. vsftpd(Very Secure FTP Daemon)는 기본값 NO로 이런 PORT를 거부한다. (개념편 6절, 그림 K10-18)</p>
   </details>
 </section>
 
@@ -253,7 +253,7 @@ HTTP/1.1 403 Forbidden</code></pre>
       <li>인정 답안: 161/udp·162/udp 표기. ㉡에 "트랩·인폼 162"처럼 인폼(Inform)을 함께 써도 인정.</li>
       <li>채점 기준: 각 1.5점. 프로토콜을 TCP로 쓰면 해당 항목 0점.</li>
     </ul>
-    <p>해설: 요청은 에이전트(Agent)가 기다리는 161로, 트랩(Trap)과 인폼(Inform)은 관리자(Manager)가 기다리는 162로 간다. 포트는 받는 쪽 기준이다. TLS·DTLS(Datagram Transport Layer Security) 위의 SNMP는 10161·10162를 쓴다. (개념편 7절, 그림 K10-14)</p>
+    <p>해설: 요청은 에이전트(Agent)가 기다리는 161로, 트랩(Trap)과 인폼(Inform)은 관리자(Manager)가 기다리는 162로 간다. 포트는 받는 쪽 기준이다. TLS·DTLS(Datagram Transport Layer Security) 위의 SNMP는 10161·10162를 쓴다. (개념편 7절, 그림 K10-20)</p>
   </details>
 </section>
 
@@ -284,7 +284,7 @@ HTTP/1.1 403 Forbidden</code></pre>
       <li>인정 답안: ㉠ MIB-2, mib-2(1) ㉢ "단일 값 객체의 인스턴스", "스칼라 인스턴스".</li>
       <li>채점 기준: 각 1점, 총 3점. ㉡는 이름과 숫자가 모두 맞아야 1점. ㉢에 "0번째 인터페이스", "버전 0"처럼 쓰면 0점.</li>
     </ul>
-    <p>해설: OID(Object Identifier)는 나무의 뿌리에서 내려가는 경로의 번호다. 1.3.6.1은 iso(1).org(3).dod(6).internet(1)이고, 그 아래 mgmt(2).mib-2(1)에 표준 정보(system, interfaces 등)가, private(4).enterprises(1)에 제조사별 정보가 있다. 예컨대 1.3.6.1.4.1.9는 Cisco의 가지다. 1.3.6.1.2.1.1은 system 그룹이라 이 OID는 시스템 정보 가운데 하나(sysName)를 가리킨다. 끝의 .0은 그 객체가 표처럼 여러 행을 갖지 않는 스칼라 객체라 인스턴스가 하나뿐임을 나타낸다. snmpwalk 출력에서 OID가 enterprises 아래로 내려가면 제조사 고유 정보까지 노출되고 있다는 뜻이다. (개념편 7절, 그림 K10-15)</p>
+    <p>해설: OID(Object Identifier)는 나무의 뿌리에서 내려가는 경로의 번호다. 1.3.6.1은 iso(1).org(3).dod(6).internet(1)이고, 그 아래 mgmt(2).mib-2(1)에 표준 정보(system, interfaces 등)가, private(4).enterprises(1)에 제조사별 정보가 있다. 예컨대 1.3.6.1.4.1.9는 Cisco의 가지다. 1.3.6.1.2.1.1은 system 그룹이라 이 OID는 시스템 정보 가운데 하나(sysName)를 가리킨다. 끝의 .0은 그 객체가 표처럼 여러 행을 갖지 않는 스칼라 객체라 인스턴스가 하나뿐임을 나타낸다. snmpwalk 출력에서 OID가 enterprises 아래로 내려가면 제조사 고유 정보까지 노출되고 있다는 뜻이다. (개념편 7절, 그림 K10-22)</p>
   </details>
 </section>
 
@@ -299,7 +299,7 @@ HTTP/1.1 403 Forbidden</code></pre>
       <li>인정 답안: ㉠ SNMPv2c, 버전 2c.</li>
       <li>채점 기준: 각 1.5점. ㉠에 "v1"(값 1을 그대로 읽은 경우)은 0점.</li>
     </ul>
-    <p>해설: BER(Basic Encoding Rules)의 태그-길이-값으로 읽는다. 02 01 01은 INTEGER 길이 1 값 1이고, version 값 1은 v2c를 뜻한다(v1 = 0, v3 = 3). 04 07은 OCTET STRING 길이 7, 이어지는 6e 65 74 6d 6f 6e 21을 ASCII로 읽으면 n, e, t, m, o, n, !이다. a0은 GetRequest PDU(Protocol Data Unit)다. 커뮤니티 스트링(Community String)이 평문으로 실린다는 것이 v1·v2c의 근본 약점이다. 전체 길이(Total Length) 검산: 3 + 9 + 30 = 42 = 0x2a. (개념편 7절, 그림 K10-16)</p>
+    <p>해설: BER(Basic Encoding Rules)의 태그-길이-값으로 읽는다. 02 01 01은 INTEGER 길이 1 값 1이고, version 값 1은 v2c를 뜻한다(v1 = 0, v3 = 3). 04 07은 OCTET STRING 길이 7, 이어지는 6e 65 74 6d 6f 6e 21을 ASCII로 읽으면 n, e, t, m, o, n, !이다. a0은 GetRequest PDU(Protocol Data Unit)다. 커뮤니티 스트링(Community String)이 평문으로 실린다는 것이 v1·v2c의 근본 약점이다. 전체 길이(Total Length) 검산: 3 + 9 + 30 = 42 = 0x2a. (개념편 7절, 그림 K10-23)</p>
   </details>
 </section>
 
@@ -334,7 +334,7 @@ HTTP/1.1 403 Forbidden</code></pre>
       <li>인정 답안: ㉠ "지역화 키(Localized Key) 생성", "엔진 ID와 비밀번호로 HMAC(Keyed-Hash Message Authentication Code)·암호화 키 계산" ㉡ "시각 창 불일치 Report", "시각 불일치(Not In Time Window) Report" ㉢ Replay Attack, 재생 공격.</li>
       <li>채점 기준: 각 1점, 총 3점. ㉡는 종류와 근거(Boots 불일치)를 모두 써야 1점. 근거를 "Time 차이가 150초를 넘어서"로만 쓰면 0.5점(Boots가 다르면 Time과 무관하게 거부된다). ㉡에 usmStatsWrongDigests(인증 실패)를 쓰면 0점.</li>
     </ul>
-    <p>해설: 1번은 엔진 ID를 모르는 관리자가 보내는 발견 요청이라 인증 비트 없이 보고 요청(04)만 켠다. 에이전트는 2번 Report로 자기 엔진 ID를 알려 주고, 관리자는 USM(User-based Security Model)의 키 지역화 규칙대로 비밀번호에서 만든 사용자 키를 이 엔진 ID와 섞어 이 에이전트 전용 키를 만든다. 3번은 그 키로 HMAC을 붙인 authPriv 요청(07)이지만, 관리자가 가진 Boots·Time 사본이 에이전트가 재부팅하기 전의 값(Boots 6)이다. 에이전트는 Boots가 자기 값과 <strong>같고</strong> Time이 자기 값의 ±150초 안일 때만 받아들이므로 시각 불일치 Report(usmStatsNotInTimeWindows)에 현재 Boots·Time을 실어 보낸다. 관리자는 받은 값으로 사본을 맞추고 같은 요청을 다시 보낸다. 이 시각은 벽시계가 아니라 에이전트 엔진별 값이라 NTP(Network Time Protocol) 동기와는 무관하다. 캡처해 둔 옛 메시지를 다시 보내는 재전송 공격(Replay Attack)은 이 창을 벗어나 거부된다. (개념편 8절, 그림 K10-18)</p>
+    <p>해설: 1번은 엔진 ID를 모르는 관리자가 보내는 발견 요청이라 인증 비트 없이 보고 요청(04)만 켠다. 에이전트는 2번 Report로 자기 엔진 ID를 알려 주고, 관리자는 USM(User-based Security Model)의 키 지역화 규칙대로 비밀번호에서 만든 사용자 키를 이 엔진 ID와 섞어 이 에이전트 전용 키를 만든다. 3번은 그 키로 HMAC을 붙인 authPriv 요청(07)이지만, 관리자가 가진 Boots·Time 사본이 에이전트가 재부팅하기 전의 값(Boots 6)이다. 에이전트는 Boots가 자기 값과 <strong>같고</strong> Time이 자기 값의 ±150초 안일 때만 받아들이므로 시각 불일치 Report(usmStatsNotInTimeWindows)에 현재 Boots·Time을 실어 보낸다. 관리자는 받은 값으로 사본을 맞추고 같은 요청을 다시 보낸다. 이 시각은 벽시계가 아니라 에이전트 엔진별 값이라 NTP(Network Time Protocol) 동기와는 무관하다. 캡처해 둔 옛 메시지를 다시 보내는 재전송 공격(Replay Attack)은 이 창을 벗어나 거부된다. (개념편 8절, 그림 K10-27)</p>
   </details>
 </section>
 
@@ -404,7 +404,7 @@ Router(config)# snmp-server user opsadm OPSGRP v3 auth sha &lt;인증 비밀번�
       <li>인정 답안: ㉠ Discover → Offer → Request → Ack ㉡ "선택한 서버의 주소", "Server Identifier" ㉢ "0.0.0.0, UDP 67".</li>
       <li>채점 기준: 각 1점, 총 3점. ㉠는 넷 모두 맞아야 1점. ㉡에 "PC가 받을 주소"를 쓰면 0점(받을 주소는 for 뒤의 172.16.40.33). ㉢는 주소와 포트가 모두 맞아야 1점. 포트 68은 0점(68은 클라이언트 쪽 포트).</li>
     </ul>
-    <p>해설: 정상 임대 한 번은 같은 MAC 주소(Media Access Control Address)로 DISCOVER, OFFER, REQUEST, ACK(Acknowledgment) 네 줄을 남긴다. 주소가 없는 PC는 출발지 0.0.0.0:68에서 브로드캐스트(Broadcast)로 서버의 67번을 찾는다. 서버가 여럿이면 Offer도 여럿 올 수 있으므로, PC는 Request에 고른 서버의 식별자를 실어 그 서버의 제안을 받아들인다고 알린다. 이 기준 줄을 알아 두면, 처음 보는 MAC의 DISCOVER만 쏟아지는 고갈 공격이나 로그에 없는 서버 ID가 PC에 찍히는 가짜 DHCP 서버(Rogue DHCP Server)를 정상과 견주어 가려낼 수 있다. (개념편 10절, 그림 K10-21)</p>
+    <p>해설: 정상 임대 한 번은 같은 MAC 주소(Media Access Control Address)로 DISCOVER, OFFER, REQUEST, ACK(Acknowledgment) 네 줄을 남긴다. 주소가 없는 PC는 출발지 0.0.0.0:68에서 브로드캐스트(Broadcast)로 서버의 67번을 찾는다. 서버가 여럿이면 Offer도 여럿 올 수 있으므로, PC는 Request에 고른 서버의 식별자를 실어 그 서버의 제안을 받아들인다고 알린다. 이 기준 줄을 알아 두면, 처음 보는 MAC의 DISCOVER만 쏟아지는 고갈 공격이나 로그에 없는 서버 ID가 PC에 찍히는 가짜 DHCP 서버(Rogue DHCP Server)를 정상과 견주어 가려낼 수 있다. (개념편 10절, 그림 K10-35)</p>
   </details>
 </section>
 
@@ -418,7 +418,7 @@ Router(config)# snmp-server user opsadm OPSGRP v3 auth sha &lt;인증 비밀번�
       <li>인정 답안: DHCP Snooping. "서버 쪽 포트", "업링크 포트".</li>
       <li>채점 기준: 각 1.5점. 사용자 PC 포트를 쓰면 0점.</li>
     </ul>
-    <p>해설: DHCP 스누핑(DHCP Snooping)은 가짜 DHCP 서버(Rogue DHCP Server)를 막는다. 기본값은 모두 비신뢰다. 스누핑이 만든 바인딩(Binding) 테이블은 DAI(Dynamic ARP Inspection, ARP는 Address Resolution Protocol)와 IP 소스 가드(IP Source Guard)의 재료가 된다. (개념편 10절, 그림 K10-23)</p>
+    <p>해설: DHCP 스누핑(DHCP Snooping)은 가짜 DHCP 서버(Rogue DHCP Server)를 막는다. 기본값은 모두 비신뢰다. 스누핑이 만든 바인딩(Binding) 테이블은 DAI(Dynamic ARP Inspection, ARP는 Address Resolution Protocol)와 IP 소스 가드(IP Source Guard)의 재료가 된다. (개념편 10절, 그림 K10-37)</p>
   </details>
 </section>
 
@@ -522,7 +522,7 @@ S: 230 Login successful.</code></pre>
 </svg>
 <figcaption><b>그림 K10-P1</b> 붉은 막대는 부담을 지는 방화벽이다. 붉은 화살표는 바깥에서 안으로 들어오는 연결이다.</figcaption>
 </figure>
-    <p>해설: 능동 모드(Active Mode)·수동 모드(Passive Mode)의 이름은 서버 기준이다. 오늘날 클라이언트 대부분의 기본값은 수동 모드다. (개념편 6절, 그림 K10-12)</p>
+    <p>해설: 능동 모드(Active Mode)·수동 모드(Passive Mode)의 이름은 서버 기준이다. 오늘날 클라이언트 대부분의 기본값은 수동 모드다. (개념편 6절, 그림 K10-17)</p>
   </details>
 </section>
 
@@ -634,7 +634,7 @@ hanbit.example.        3600 IN SOA  ns1.hanbit.example. admin.hanbit.example. 20
       <li>(4) 출발지 포트 무작위화(고정 query-source 포트 설정 삭제), DNSSEC 검증 활성화(dnssec-validation auto), 재귀 허용 범위를 내부로 제한, 오염된 캐시 삭제(rndc flushname www.bank.example 또는 rndc flush), 최신 패치.</li>
     </ul>
     <p>채점 기준(16점): (1) 2점, (2) 4점, (3) 4점(고정 포트 53 지적 2점, 여러 질의의 출발지 포트가 같다는 근거 2점), (4) 6점(세 가지, 각 2점).</p>
-    <p>해설: 응답 줄의 표기는 ID 뒤 <code>*</code> = aa, <code>-</code> = ra 없음, <code>1/0/0</code> = 답·권한·추가 레코드 수다. 질의 한 줄만 보고는 출발지 포트 53이 우연인지 고정인지 가를 수 없으므로, 다른 목적지로 나간 질의들이 모두 .53인 것을 함께 근거로 든다. 출발지 IP(192.0.2.80)만으로는 위조를 구별할 수 없다. 응답 수와 ID 패턴이 근거다. 공격 성공 후 TTL 동안 이 리졸버를 쓰는 모든 사용자가 피해를 입으므로, 조치 후에도 캐시를 비워야 피해가 즉시 멈춘다. DNS 캐시 포이즈닝(DNS Cache Poisoning). 길이 검산: 질의 12 + 질문 22 + OPT 11 = 45, 위조 응답 12 + 22 + 답 16 = 50. (개념편 4절, 그림 K10-6)</p>
+    <p>해설: 응답 줄의 표기는 ID 뒤 <code>*</code> = aa, <code>-</code> = ra 없음, <code>1/0/0</code> = 답·권한·추가 레코드 수다. 질의 한 줄만 보고는 출발지 포트 53이 우연인지 고정인지 가를 수 없으므로, 다른 목적지로 나간 질의들이 모두 .53인 것을 함께 근거로 든다. 출발지 IP(192.0.2.80)만으로는 위조를 구별할 수 없다. 응답 수와 ID 패턴이 근거다. 공격 성공 후 TTL 동안 이 리졸버를 쓰는 모든 사용자가 피해를 입으므로, 조치 후에도 캐시를 비워야 피해가 즉시 멈춘다. DNS 캐시 포이즈닝(DNS Cache Poisoning). 길이 검산: 질의 12 + 질문 22 + OPT 11 = 45, 위조 응답 12 + 22 + 답 16 = 50. (개념편 4절, 그림 K10-9)</p>
   </details>
 </section>
 
@@ -743,7 +743,7 @@ syslocation IDC-3F
 # ④ 시작, 방화벽으로 10.10.5.20만 161/udp 허용
 # systemctl start snmpd</code></pre>
     <p>채점 기준(16점): 네 항목 판정 각 1.5점(6점, 첫 항목은 "문구상 취약"과 "필요성 소명 시 양호"를 근거와 함께 쓰면 둘 다 인정하고 근거 없이 판정만 쓰면 0점), 쓰기 뷰 위험 지적 2점, 수정 설정 8점(v3 사용자와 priv 수준 3, 커뮤니티 줄 삭제 1.5, 접근 제한[주소·방화벽] 2, 쓰기 권한 제거·뷰 축소 1.5). 도구가 넣은 <code>rouser nmsuser</code> 줄(수준 생략 = auth, 뷰 = 전체 트리)을 그대로 두고 priv 줄을 따로 추가한 답은 priv 강제 1.5점을 주지 않는다. 그 줄이 남으면 authNoPriv 요청도 전체 트리를 읽을 수 있어 priv 강제와 뷰 축소가 무력해질 수 있다. v2c를 유지해야 한다고 전제하고 <code>rocommunity &lt;영문·숫자 10자 이상 또는 특수 포함 8자 이상&gt; 10.10.5.20</code>로 고친 답은 버전 항목 3점을 빼고 채점.</p>
-    <p>해설: 한 줄(com2sec … default public)이 복잡성과 접근통제 두 항목에 동시에 걸린다. v3로 바꾸면 커뮤니티 복잡성 항목은 v3 인증 비밀번호의 복잡도로 판정한다. USM(User-based Security Model), VACM(View-based Access Control Model). (개념편 9절, 그림 K10-20)</p>
+    <p>해설: 한 줄(com2sec … default public)이 복잡성과 접근통제 두 항목에 동시에 걸린다. v3로 바꾸면 커뮤니티 복잡성 항목은 v3 인증 비밀번호의 복잡도로 판정한다. USM(User-based Security Model), VACM(View-based Access Control Model). (개념편 9절, 그림 K10-31)</p>
   </details>
 </section>
 
@@ -793,7 +793,7 @@ Switch(config-if-range)# switchport port-security maximum 2</code></pre>
       <li>그 밖에: 192.168.20.99가 연결된 포트를 찾아 차단하고 장비 회수, 고갈로 잡힌 가짜 임대를 정리(임대 만료 대기 또는 서버의 임대 기록 삭제), 피해 PC의 임대 갱신(<code>dhclient -r</code> 후 재요청), 스누핑 바인딩 테이블을 이용한 DAI 적용으로 후속 ARP 스푸핑(ARP Spoofing, ARP = Address Resolution Protocol) 차단.</li>
     </ul>
     <p>채점 기준(16점): 고갈 근거(무작위 MAC Discover 폭주, no free leases) 3점, 가짜 서버 근거(정식과 다른 Server-ID, 게이트웨이·DNS가 그 서버 자신) 3점, 고갈 → 가짜 서버 연계와 중간자 판단 2점, 스누핑 활성화·VLAN(Virtual LAN, LAN은 Local Area Network) 지정 3점, 서버 포트 trust 3점(사용자 포트를 trust로 쓰면 0점), 고갈 대응(limit rate 또는 포트 보안) 2점.</p>
-    <p>해설: 캡처에 정식 서버의 Offer가 없는 이유가 서버 로그에 있다. 같은 PC의 같은 시각 Discover에 dhcp01이 <code>no free leases</code>를 남겼으므로 정식 서버는 답할 주소가 없었다. 두 자료를 시각과 MAC으로 이어 읽는 것이 이 문제의 핵심이다. 로컬 관리 비트만으로는 공격이라 단정하지 않는다(단말의 MAC 무작위화도 같은 비트를 켠다). 1분 남짓에 수천 건이라는 양과 함께 근거가 된다. DHCP 고갈(DHCP Starvation), 가짜 DHCP 서버(Rogue DHCP Server), DHCP 스누핑(DHCP Snooping), 중간자 공격(Man-in-the-Middle Attack). DHCP 메시지에는 인증이 없으므로 서버 측 설정이 아니라 스위치에서 막는다. (개념편 10절, 그림 K10-23)</p>
+    <p>해설: 캡처에 정식 서버의 Offer가 없는 이유가 서버 로그에 있다. 같은 PC의 같은 시각 Discover에 dhcp01이 <code>no free leases</code>를 남겼으므로 정식 서버는 답할 주소가 없었다. 두 자료를 시각과 MAC으로 이어 읽는 것이 이 문제의 핵심이다. 로컬 관리 비트만으로는 공격이라 단정하지 않는다(단말의 MAC 무작위화도 같은 비트를 켠다). 1분 남짓에 수천 건이라는 양과 함께 근거가 된다. DHCP 고갈(DHCP Starvation), 가짜 DHCP 서버(Rogue DHCP Server), DHCP 스누핑(DHCP Snooping), 중간자 공격(Man-in-the-Middle Attack). DHCP 메시지에는 인증이 없으므로 서버 측 설정이 아니라 스위치에서 막는다. (개념편 10절, 그림 K10-37)</p>
   </details>
 </section>
 

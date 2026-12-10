@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>로그 관리와 시스템 보안 도구 — 1권 요약본</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body class="summary">
+<p class="book-head">1권 요약본 · PART 04 시스템 보안 · SECTION 17</p>
+<h1>로그 관리와 시스템 보안 도구</h1>
+<p class="lead">무엇이 어느 파일에 남고(바이너리 vs 텍스트), 어떤 명령으로 읽으며, syslog 규칙 한 줄이 무엇을 고르는가. 그리고 그 로그를 순환·원격 저장·무결성(Integrity) 점검으로 지키는 법. 실기는 로그 한 줄, 설정 한 줄을 해석하게 한다.</p>
+
+<h2>1. 한 장 지도</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 310" role="img">
+<title>로그의 발생, 수집, 관리 지도</title>
+<defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<rect class="bx-plain" x="10" y="20" width="170" height="50" rx="6"/><text class="t-c t-b" x="95" y="42">로그인 프로그램</text><text class="t-c t-s" x="95" y="61">login · sshd · 커널(acct)</text>
+<rect class="bx-note" x="230" y="20" width="230" height="50" rx="6"/><text class="t-c t-b" x="345" y="42">바이너리 로그</text><text class="t-c t-s" x="345" y="61">utmp · wtmp · btmp · lastlog · pacct</text>
+<rect class="bx-proc" x="510" y="20" width="200" height="50" rx="6"/><text class="t-c t-b" x="610" y="42">전용 명령</text><text class="t-c t-s" x="610" y="61">who · last · lastb · lastcomm 등</text>
+<rect class="bx-plain" x="10" y="100" width="170" height="50" rx="6"/><text class="t-c t-b" x="95" y="122">데몬 · 응용</text><text class="t-c t-s" x="95" y="141">sshd · crond · ftpd · 커널</text>
+<rect class="bx-proc" x="230" y="100" width="230" height="50" rx="6"/><text class="t-c t-b" x="345" y="122">syslog (rsyslogd)</text><text class="t-c t-s" x="345" y="141">facility.priority → action</text>
+<rect class="bx-plain" x="510" y="100" width="200" height="50" rx="6"/><text class="t-c t-b" x="610" y="122">텍스트 로그</text><text class="t-c t-s" x="610" y="141">messages · secure · xferlog</text>
+<rect class="bx-key" x="230" y="178" width="230" height="46" rx="6"/><text class="t-c t-b" x="345" y="198">원격 로그 서버</text><text class="t-c t-s" x="345" y="216">@ UDP · @@ TCP · 514 / TLS 6514</text>
+<path class="ln" d="M180,45H228" marker-end="url(#m1)"/><path class="ln" d="M460,45H508" marker-end="url(#m1)"/>
+<path class="ln" d="M180,125H228" marker-end="url(#m1)"/><path class="ln" d="M460,125H508" marker-end="url(#m1)"/>
+<path class="ln" d="M345,150V176" marker-end="url(#m1)"/>
+<path class="ln-dash" d="M10,238H710"/>
+<rect class="bx" x="10" y="250" width="160" height="50" rx="6"/><text class="t-c t-b" x="90" y="272">logrotate</text><text class="t-c t-s" x="90" y="290">주기 · 보관 개수</text>
+<rect class="bx" x="190" y="250" width="160" height="50" rx="6"/><text class="t-c t-b" x="270" y="272">로그 보호</text><text class="t-c t-s" x="270" y="290">0600 · chattr +a · 원격</text>
+<rect class="bx" x="370" y="250" width="160" height="50" rx="6"/><text class="t-c t-b" x="450" y="272">무결성 점검</text><text class="t-c t-s" x="450" y="290">Tripwire · AIDE · rpm -Va</text>
+<rect class="bx" x="550" y="250" width="160" height="50" rx="6"/><text class="t-c t-b" x="630" y="272">로그 분석</text><text class="t-c t-s" x="630" y="290">상관 분석 · 웹 로그</text>
+</svg>
+<figcaption><b>그림 1</b> 위 두 줄은 "남기는 길", 아래 줄은 "지키고 읽는 일". 바이너리 로그는 syslog를 거치지 않는다.</figcaption>
+</figure>
+
+<h2>2. 바이너리 로그와 명령</h2>
+<div class="tbl-wrap"><table>
+<thead><tr><th>파일(리눅스 경로)</th><th>내용</th><th>명령</th><th>유닉스(/var/adm)</th></tr></thead>
+<tbody>
+<tr><td><code>/var/run/utmp</code></td><td><b>현재</b> 로그인 사용자</td><td>who · w · users</td><td>utmpx</td></tr>
+<tr><td><code>/var/log/wtmp</code></td><td>로그인·로그아웃·<b>재부팅</b> 이력(누적)</td><td>last (last reboot)</td><td>wtmpx</td></tr>
+<tr><td><code>/var/log/btmp</code></td><td>로그인 <b>실패</b>(0600)</td><td>lastb = last -f btmp</td><td>loginlog(연속 실패)</td></tr>
+<tr><td><code>/var/log/lastlog</code></td><td>계정별 <b>최근 1건</b>(UID 위치, sparse)</td><td>lastlog</td><td>lastlog</td></tr>
+<tr><td><code>/var/account/pacct</code></td><td>종료된 명령(<b>인자 없음</b>), 플래그 S 권한 사용 · F fork만 · D 코어 · X 신호 종료</td><td>lastcomm(최근 기록이 위) · sa (켜기 accton)</td><td>pacct</td></tr>
+</tbody>
+</table></div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 200" role="img">
+<title>이벤트별로 바뀌는 바이너리 로그</title>
+<rect class="bx-plain" x="130" y="8" width="190" height="28" rx="5"/><text class="t-c t-b" x="225" y="27">로그인 성공</text>
+<rect class="bx-plain" x="325" y="8" width="190" height="28" rx="5"/><text class="t-c t-b" x="420" y="27">로그아웃</text>
+<rect class="bx-cipher" x="520" y="8" width="190" height="28" rx="5"/><text class="t-c t-b" x="615" y="27">로그인 실패</text>
+<rect class="bx-note" x="10" y="42" width="110" height="32" rx="5"/><text class="t-c t-m t-b" x="65" y="63">utmp</text>
+<rect class="bx-proc" x="130" y="42" width="190" height="32" rx="5"/><text class="t-c t-s" x="225" y="63">기록 (USER_PROCESS)</text>
+<rect class="bx-proc" x="325" y="42" width="190" height="32" rx="5"/><text class="t-c t-s" x="420" y="63">DEAD_PROCESS로 덮어씀</text>
+<text class="t-c t-s" x="615" y="63">—</text>
+<rect class="bx-note" x="10" y="80" width="110" height="32" rx="5"/><text class="t-c t-m t-b" x="65" y="101">wtmp</text>
+<rect class="bx-proc" x="130" y="80" width="190" height="32" rx="5"/><text class="t-c t-s" x="225" y="101">끝에 덧붙임</text>
+<rect class="bx-proc" x="325" y="80" width="190" height="32" rx="5"/><text class="t-c t-s" x="420" y="101">끝에 덧붙임</text>
+<text class="t-c t-s" x="615" y="101">—</text>
+<rect class="bx-note" x="10" y="118" width="110" height="32" rx="5"/><text class="t-c t-m t-b" x="65" y="139">btmp</text>
+<text class="t-c t-s" x="225" y="139">—</text><text class="t-c t-s" x="420" y="139">—</text>
+<rect class="bx-cipher" x="520" y="118" width="190" height="32" rx="5"/><text class="t-c t-s" x="615" y="139">끝에 덧붙임</text>
+<rect class="bx-note" x="10" y="156" width="110" height="32" rx="5"/><text class="t-c t-m t-b" x="65" y="177">lastlog</text>
+<rect class="bx-proc" x="130" y="156" width="190" height="32" rx="5"/><text class="t-c t-s" x="225" y="177">UID 칸 덮어씀</text>
+<text class="t-c t-s" x="420" y="177">—</text><text class="t-c t-s" x="615" y="177">—</text>
+</svg>
+<figcaption><b>그림 2</b> 덮어쓰는 파일(utmp·lastlog) = 지금·마지막, 덧붙이는 파일(wtmp·btmp) = 전부.</figcaption>
+</figure>
+
+<h2>3. 텍스트 로그 읽기</h2>
+<div class="cards">
+<div class="card"><h4>secure (데비안 auth.log)</h4><ul>
+<li><code>Failed password for invalid user X</code> = <b>없는</b> 계정 시도</li>
+<li><code>Failed password for root</code> = 있는 계정, 비번 오류</li>
+<li><code>Accepted password/publickey</code> = 성공</li>
+<li><code>sudo: user : … USER=root ; COMMAND=…</code> = 인자까지</li>
+<li><code>su: … authentication failure</code> = su 실패</li>
+<li>실패 다수 → 같은 IP의 성공 1건 = 대입 공격 성공</li>
+</ul></div>
+<div class="card"><h4>messages · cron</h4><ul>
+<li>형식: 시각(연도·시간대 없음) 호스트 프로그램[PID]: 메시지</li>
+<li><code>entered promiscuous mode</code> = 스니퍼(Sniffer) 의심</li>
+<li><code>out-of-tree module taints kernel</code> = 낯선 커널 모듈</li>
+<li>cron에 /tmp 경로 작업 = 지속성(Persistence) 확보 의심</li>
+</ul></div>
+<div class="card"><h4>xferlog (FTP, 14필드)</h4><ul>
+<li>시각 · 전송초 · 호스트 · 바이트 · 파일 · 형식(a/b) · 특수(C/U/T/_)</li>
+<li><b>방향</b> o 다운 · i 업 · d 삭제</li>
+<li><b>모드</b> a 익명 · g 게스트 · r 실계정</li>
+<li>사용자 · 서비스 · 인증(0/1) · 인증ID(*) · <b>완료</b> c/i</li>
+<li><code>i a</code> = 익명 업로드 → 설정 오류</li>
+</ul></div>
+</div>
+
+<h2>4. syslog 규칙</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 265" role="img">
+<title>심각도 순서와 선택자 연산자</title>
+<text class="t-c t-m t-s" x="215" y="20">mail.err</text>
+<text class="t-c t-m t-s" x="355" y="20">mail.=err</text>
+<text class="t-c t-m t-s" x="495" y="20">mail.*;mail.!err</text>
+<text class="t-c t-m t-s" x="635" y="20">mail.none</text>
+<rect class="bx-cipher" x="10" y="30" width="130" height="24" rx="3"/><text class="t-s" x="18" y="47">0 emerg</text>
+<rect class="bx-cipher" x="10" y="57" width="130" height="24" rx="3"/><text class="t-s" x="18" y="74">1 alert</text>
+<rect class="bx-cipher" x="10" y="84" width="130" height="24" rx="3"/><text class="t-s" x="18" y="101">2 crit</text>
+<rect class="bx-key" x="10" y="111" width="130" height="24" rx="3"/><text class="t-s" x="18" y="128">3 err</text>
+<rect class="bx-key" x="10" y="138" width="130" height="24" rx="3"/><text class="t-s" x="18" y="155">4 warning</text>
+<rect class="bx-plain" x="10" y="165" width="130" height="24" rx="3"/><text class="t-s" x="18" y="182">5 notice</text>
+<rect class="bx-plain" x="10" y="192" width="130" height="24" rx="3"/><text class="t-s" x="18" y="209">6 info</text>
+<rect class="bx-plain" x="10" y="219" width="130" height="24" rx="3"/><text class="t-s" x="18" y="236">7 debug</text>
+<rect class="bx-proc" x="150" y="30" width="130" height="105" rx="3"/><text class="t-c t-s" x="215" y="87">err 이상</text>
+<rect class="bx-proc" x="290" y="111" width="130" height="24" rx="3"/><text class="t-c t-s" x="355" y="128">err만</text>
+<rect class="bx-proc" x="430" y="138" width="130" height="105" rx="3"/><text class="t-c t-s" x="495" y="195">err 미만만</text>
+<rect class="bx" x="570" y="30" width="130" height="213" rx="3"/><text class="t-c t-s" x="635" y="141">mail 전부 제외</text>
+<text class="t-c t-s" x="360" y="259">점(.) = 그 등급 이상 · = 그 등급만 · ! 그 등급 이상 제외 · none = facility 제외</text>
+</svg>
+<figcaption><b>그림 3</b> 숫자가 작을수록 심각. 선택자(Selector)는 기본이 "이상"이다.</figcaption>
+</figure>
+
+<div class="cards">
+<div class="card"><h4>기본 규칙(RHEL)</h4><ul>
+<li><code>*.info;mail.none;authpriv.none;cron.none</code> → messages</li>
+<li><code>authpriv.*</code> → secure</li>
+<li><code>mail.*</code> → <code>-/var/log/maillog</code> (- = 동기화 생략)</li>
+<li><code>*.emerg</code> → 모든 사용자(<code>:omusrmsg:*</code>)</li>
+<li>맞는 규칙 <b>모두</b>에 기록(stop 전까지)</li>
+</ul></div>
+<div class="card"><h4>action</h4><ul>
+<li>파일 경로 · <code>@host</code> UDP(User Datagram Protocol) · <code>@@host</code> TCP(Transmission Control Protocol)</li>
+<li>사용자명 · <code>*</code> 전 사용자 · <code>/dev/console</code></li>
+<li>쉼표 = facility 나열, 세미콜론 = 선택자 나열</li>
+<li>시험: <code>logger -p local0.warning -t tag "msg"</code></li>
+</ul></div>
+<div class="card"><h4>PRI</h4><ul>
+<li>PRI = facility × 8 + priority</li>
+<li>&lt;34&gt; = auth(4).crit(2)</li>
+<li>&lt;13&gt; = user.notice (logger 기본)</li>
+<li>&lt;0&gt; = kern.emerg</li>
+</ul></div>
+</div>
+
+<h2>5. 원격 로그와 logrotate</h2>
+<div class="cards">
+<div class="card"><h4>원격 로그 서버</h4><ul>
+<li>목적: 침입자의 <b>삭제·변조로부터 증거 보존</b> + 통합 분석</li>
+<li>클라이언트 <code>*.* @@서버:514</code></li>
+<li>서버 imudp/imtcp(<code>$UDPServerRun 514</code>), 옛 syslogd는 <code>-r</code></li>
+<li>서버에서 원격분만 따로: <code>if $fromhost-ip != '127.0.0.1' then ?템플릿</code> + <code>&amp; stop</code></li>
+<li>UDP: 손실·평문·위조 → TCP, TLS(Transport Layer Security, 6514)</li>
+<li>NTP(Network Time Protocol)로 시각 동기화 필수</li>
+</ul></div>
+<div class="card"><h4>logrotate 지시자</h4><ul>
+<li>daily/weekly/monthly = 주기, <b>rotate N = 옛 파일 N개</b></li>
+<li>compress · delaycompress(직전 파일은 다음에)</li>
+<li>missingok · notifempty(빈 파일 순환 안 함)</li>
+<li>create 모드 소유자 그룹 · copytruncate</li>
+<li>postrotate…endscript(HUP) · sharedscripts(한 번만)</li>
+<li>size / minsize / maxsize · dateext · <code>-d</code> 미리보기</li>
+</ul></div>
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 200" role="img">
+<title>rotate 3 순환 예</title>
+<text class="t-c t-b" x="120" y="20">처음</text><text class="t-c t-b" x="360" y="20">1회 순환 후</text><text class="t-c t-b" x="600" y="20">4회 순환 후 (rotate 3)</text>
+<rect class="bx-plain" x="10" y="34" width="220" height="24" rx="4"/><text class="t-c t-m t-s" x="120" y="51">messages</text>
+<rect class="bx-plain" x="250" y="34" width="220" height="24" rx="4"/><text class="t-c t-m t-s" x="360" y="51">messages (새 파일)</text>
+<rect class="bx" x="250" y="62" width="220" height="24" rx="4"/><text class="t-c t-m t-s" x="360" y="79">messages.1</text>
+<rect class="bx-plain" x="490" y="34" width="220" height="24" rx="4"/><text class="t-c t-m t-s" x="600" y="51">messages</text>
+<rect class="bx" x="490" y="62" width="220" height="24" rx="4"/><text class="t-c t-m t-s" x="600" y="79">messages.1</text>
+<rect class="bx-note" x="490" y="90" width="220" height="24" rx="4"/><text class="t-c t-m t-s" x="600" y="107">messages.2.gz</text>
+<rect class="bx-note" x="490" y="118" width="220" height="24" rx="4"/><text class="t-c t-m t-s" x="600" y="135">messages.3.gz</text>
+<rect class="bx-cipher" x="490" y="146" width="220" height="24" rx="4"/><text class="t-c t-s" x="600" y="163">가장 옛 파일 삭제</text>
+<text class="t-c t-s" x="360" y="192">번호가 클수록 오래됨 · delaycompress로 .1은 압축 전 · create는 HUP 필요, copytruncate는 틈새 유실 위험</text>
+</svg>
+<figcaption><b>그림 4</b> rotate는 "주기"가 아니라 "보관 개수"다.</figcaption>
+</figure>
+
+<h2>6. 로그 보호와 무결성 점검</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 130" role="img">
+<title>Tripwire 절차</title>
+<defs><marker id="m5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<rect class="bx-plain" x="10" y="20" width="128" height="56" rx="6"/><text class="t-c t-b" x="74" y="42">정책 서명</text><text class="t-c t-s" x="74" y="62">twadmin · 사이트 키</text>
+<rect class="bx-key" x="153" y="20" width="128" height="56" rx="6"/><text class="t-c t-m t-s" x="217" y="42">--init</text><text class="t-c t-s" x="217" y="62">기준 DB · 로컬 키</text>
+<rect class="bx-proc" x="296" y="20" width="128" height="56" rx="6"/><text class="t-c t-m t-s" x="360" y="42">--check</text><text class="t-c t-s" x="360" y="62">현재 ↔ 기준 비교</text>
+<rect class="bx-note" x="439" y="20" width="128" height="56" rx="6"/><text class="t-c t-b" x="503" y="42">보고서 .twr</text><text class="t-c t-s" x="503" y="62">추가·삭제·변경</text>
+<rect class="bx-proc" x="582" y="20" width="128" height="56" rx="6"/><text class="t-c t-m t-s" x="646" y="42">--update</text><text class="t-c t-s" x="646" y="62">승인된 변경 반영</text>
+<path class="ln" d="M138,48H151" marker-end="url(#m5)"/><path class="ln" d="M281,48H294" marker-end="url(#m5)"/><path class="ln" d="M424,48H437" marker-end="url(#m5)"/><path class="ln" d="M567,48H580" marker-end="url(#m5)"/>
+<text class="t-c t-s" x="360" y="104">깨끗할 때 기준을 찍고, 해시로 비교한다(touch로 시각을 되돌려도 탐지). 탐지만 하고 복구·차단은 하지 않는다.</text>
+<text class="t-c t-s" x="360" y="122">마스크: ReadOnly(바뀌면 안 됨) · Growing(로그, 줄면 경보) · Dynamic · IgnoreAll · <tspan class="t-m">!</tspan> 제외</text>
+</svg>
+<figcaption><b>그림 5</b> Tripwire. 대안 AIDE(Advanced Intrusion Detection Environment, <code>aide --init</code> / <code>--check</code>), 패키지 검증 <code>rpm -Va</code>.</figcaption>
+</figure>
+
+<div class="cards">
+<div class="card"><h4>로그 보호</h4><ul>
+<li>secure·btmp 0600</li>
+<li>점검 기준(한국인터넷진흥원[KISA, Korea Internet &amp; Security Agency] 2026 가이드): (r)syslog.conf root·640 이하(U-21), 로그 파일 root·644 이하(U-67), 시각 동기화 NTP(U-65)</li>
+<li><code>chattr +a</code> 덧붙이기만(확인 <code>lsattr</code>), +i는 덧붙이기도 금지. a·i를 걸고 푸는 것은 root만</li>
+<li>+a는 이름 변경도 막아 logrotate와 충돌</li>
+<li>원격 사본 + 서로 다른 로그 대조 = 최강 탐지</li>
+<li>공격: sed·rm, 로그 와이퍼(wtmp 레코드 삭제), 데몬 정지, <code>unset HISTFILE</code></li>
+<li>pacct·auditd는 <b>일반 사용자</b>가 못 끈다. root는 끌 수 있어 <code>auditctl -e 2</code>로 잠금</li>
+</ul></div>
+<div class="card"><h4>rpm -Va 9칸</h4><ul>
+<li><b>S</b> 크기 · <b>M</b> 모드 · <b>5</b> 해시 · <b>D</b> 장치 · <b>L</b> 링크</li>
+<li><b>U</b> 소유자 · <b>G</b> 그룹 · <b>T</b> 시각 · <b>P</b> capability(파일 권한 분할)</li>
+<li><code>.</code> 일치 · <code>?</code> 검사 불가 · <code>c</code> 설정 파일</li>
+<li>/usr/bin 실행 파일에 5 = 교체 의심</li>
+</ul></div>
+<div class="card"><h4>auditd</h4><ul>
+<li><code>auditctl -w 경로 -p wa -k 키</code>: r 읽기 · w 쓰기 · x 실행 · <b>a 속성 변경</b></li>
+<li><code>ausearch -k 키</code>로 조회. 남는 것 = 어느 프로세스가 어떤 시스템 호출(System Call)로 건드렸나(내용 아님)</li>
+<li><code>auditctl -e 2</code> 불변: root도 재부팅 전까지 못 바꿈</li>
+<li>journald: <code>journalctl -u sshd</code> · <code>-p err</code> · <code>-f</code></li>
+</ul></div>
+<div class="card"><h4>Tripwire Growing</h4><ul>
+<li>마스크 <code>+pinugtdl-srbamcCMSH</code>: 크기·해시는 안 보고 "커지는 중(l)"과 inode(i)를 본다</li>
+<li>줄면 보고 → <b>정상 logrotate 순환도 보고</b>된다</li>
+<li>순환 직후 점검·확인 후 <code>--update</code>, 또는 순환 파일에 i·l 뺀 마스크</li>
+</ul></div>
+</div>
+
+<h2>7. 보안 도구 짝</h2>
+<div class="tbl-wrap"><table>
+<thead><tr><th>분류</th><th>도구</th></tr></thead>
+<tbody>
+<tr><td>호스트 취약점 점검(보고만)</td><td>COPS · TIGER · Lynis</td></tr>
+<tr><td>네트워크 취약점 스캐너(Vulnerability Scanner)</td><td>SATAN → SAINT · Nessus(플러그인 NASL[Nessus Attack Scripting Language]) → OpenVAS</td></tr>
+<tr><td>포트 스캐너(Port Scanner)</td><td>Nmap</td></tr>
+<tr><td>웹 서버 스캐너</td><td>Nikto</td></tr>
+<tr><td>무결성 점검</td><td>Tripwire · AIDE · Samhain</td></tr>
+<tr><td>루트킷(Rootkit) 탐지</td><td>chkrootkit · rkhunter (교차 비교 · 알려진 흔적)</td></tr>
+<tr><td>패스워드 크래커(Password Cracker)</td><td>John the Ripper · Crack</td></tr>
+<tr><td>스니퍼</td><td>tcpdump · Wireshark (무차별 모드[Promiscuous Mode] = PROMISC)</td></tr>
+</tbody>
+</table></div>
+
+<div class="cards">
+<div class="card"><h4>숨긴 백도어 추적(교차 관점 비교)</h4><ul>
+<li>ps에 없고 <code>/proc/PID</code>에 있음 = 숨긴 프로세스(ps 교체·가로채기)</li>
+<li><code>ss -antp</code>: 낯선 LISTEN 포트 → PID·이름(이름은 위장 가능)</li>
+<li><code>lsof -i :포트</code> / <code>lsof -p PID</code>: txt 줄 = 실행 파일, <code>(deleted)</code>면 <code>/proc/PID/exe</code>부터 복사</li>
+<li><code>ip link</code>의 PROMISC = 스니퍼 의심</li>
+<li>점검 도구도 교체될 수 있음 → 신뢰 매체의 바이너리로 재확인. LKM(Loadable Kernel Module) 루트킷은 /proc까지 속임</li>
+</ul></div>
+</div>
+
+<h2>8. 웹 로그</h2>
+<figure class="fig">
+<svg viewBox="0 0 720 125" role="img">
+<title>Combined 로그 형식 필드</title>
+<rect class="bx-plain" x="10" y="10" width="70" height="64" rx="3"/><text class="t-c t-m t-s" x="45" y="30">%h</text><text class="t-c t-s" x="45" y="48">IP</text><text class="t-c t-s" x="45" y="66">$1</text>
+<rect class="bx" x="80" y="10" width="50" height="64" rx="3"/><text class="t-c t-m t-s" x="105" y="30">%l</text><text class="t-c t-s" x="105" y="48">identd</text><text class="t-c t-s" x="105" y="66">$2</text>
+<rect class="bx" x="130" y="10" width="50" height="64" rx="3"/><text class="t-c t-m t-s" x="155" y="30">%u</text><text class="t-c t-s" x="155" y="48">사용자</text><text class="t-c t-s" x="155" y="66">$3</text>
+<rect class="bx-key" x="180" y="10" width="110" height="64" rx="3"/><text class="t-c t-m t-s" x="235" y="30">%t</text><text class="t-c t-s" x="235" y="48">시각</text><text class="t-c t-s" x="235" y="66">$4~$5</text>
+<rect class="bx-cipher" x="290" y="10" width="150" height="64" rx="3"/><text class="t-c t-m t-s" x="365" y="30">"%r"</text><text class="t-c t-s" x="365" y="48">메서드 URI 프로토콜</text><text class="t-c t-s" x="365" y="66">$6~$8</text>
+<rect class="bx-key" x="440" y="10" width="60" height="64" rx="3"/><text class="t-c t-m t-s" x="470" y="30">%&gt;s</text><text class="t-c t-s" x="470" y="48">상태</text><text class="t-c t-s" x="470" y="66">$9</text>
+<rect class="bx" x="500" y="10" width="60" height="64" rx="3"/><text class="t-c t-m t-s" x="530" y="30">%b</text><text class="t-c t-s" x="530" y="48">바이트</text><text class="t-c t-s" x="530" y="66">$10</text>
+<rect class="bx-note" x="560" y="10" width="70" height="64" rx="3"/><text class="t-c t-s" x="595" y="30">Referer</text><text class="t-c t-s" x="595" y="48">이전 쪽</text>
+<rect class="bx-note" x="630" y="10" width="80" height="64" rx="3"/><text class="t-c t-s" x="670" y="30">User-Agent</text><text class="t-c t-s" x="670" y="48">프로그램</text>
+<path class="ln-thin" d="M10,86H560M560,82V90M10,82V90"/><text class="t-c t-s" x="285" y="102">CLF (7필드)</text>
+<path class="ln-thin" d="M10,110H710M710,106V114"/><text class="t-c t-s" x="635" y="104">Combined = CLF + 2필드</text>
+</svg>
+<figcaption><b>그림 6</b> 공백으로 나눈 awk 필드 번호까지 외워 두면 실기 명령 작성이 바로 된다.</figcaption>
+</figure>
+
+<div class="cards">
+<div class="card"><h4>공격 신호</h4><ul>
+<li><code>%27</code>(') · <code>OR '1'='1</code> · <code>UNION SELECT</code> → SQL 인젝션(SQL Injection), 500 동반</li>
+<li><code>../</code>, <code>%2F</code> 반복 + <code>/etc/passwd</code> → 경로 조작(Path Traversal)</li>
+<li>같은 IP 404 폭주, UA에 sqlmap·Nikto(2.1.x 기본값. 2.5.0 배포본은 브라우저 문자열, 판마다 다름) → 스캐너</li>
+<li>업로드 경로 .php에 POST/GET 200, <code>cmd=</code> → 웹셸(Web Shell)</li>
+<li>POST 본문은 접근 로그(Access Log)에 <b>없다</b></li>
+</ul></div>
+<div class="card"><h4>명령 조합</h4><ul>
+<li><code>awk '$9==404{print $1}' access_log | sort | uniq -c | sort -nr</code></li>
+<li><code>grep "Failed password" secure | awk '{print $(NF-3)}' | sort | uniq -c | sort -nr</code></li>
+<li>uniq 앞에는 반드시 sort</li>
+</ul></div>
+</div>
+
+<h2>9. 숫자 암기 카드</h2>
+<div class="cards">
+<div class="card"><h4>심각도 0~7</h4><ul>
+<li>0 emerg · 1 alert · 2 crit · 3 err</li>
+<li>4 warning · 5 notice · 6 info · 7 debug</li>
+</ul></div>
+<div class="card"><h4>facility 번호</h4><ul>
+<li>kern 0 · user 1 · mail 2 · daemon 3</li>
+<li>auth 4 · syslog 5 · cron 9 · authpriv 10</li>
+<li>ftp 11 · local0~7 = 16~23</li>
+</ul></div>
+<div class="card"><h4>포트·기본값</h4><ul>
+<li>syslog UDP 514 · TLS syslog TCP 6514</li>
+<li>logrotate 기본 weekly · rotate 4</li>
+<li>wtmp monthly rotate 1 · btmp create 0600</li>
+<li>xferlog 14필드 · Combined 논리 9필드, 공백 분할 시 awk <code>$9</code> = 상태 · <code>$10</code> = 바이트</li>
+</ul></div>
+</div>
+
+<h2>10. 시험 함정 TOP 10</h2>
+<div class="trap"><strong>1. utmp와 wtmp 뒤바꾸기</strong>utmp = 현재(who), wtmp = 이력(last). 과거 로그인 기록을 utmp에서 본다는 보기는 틀렸다.</div>
+<div class="trap"><strong>2. btmp를 성공 기록으로</strong>btmp = 실패(lastb). 계정별 최근 성공 1건은 lastlog.</div>
+<div class="trap"><strong>3. lastcomm은 wtmp?</strong>lastcomm은 pacct. 명령 이름만 남고 인자는 없다. 플래그 S는 root 실행이 아니라 슈퍼유저 권한 <b>사용</b>(SetUID passwd도 S).</div>
+<div class="trap"><strong>4. 바이너리라서 안전?</strong>wtmp·utmp도 로그 와이퍼로 레코드를 지울 수 있다. 원격 사본과 대조해야 드러난다.</div>
+<div class="trap"><strong>5. mail.err = err만?</strong>err 이상(err·crit·alert·emerg). err만은 <code>mail.=err</code>.</div>
+<div class="trap"><strong>6. @와 @@</strong>@ = UDP, @@ = TCP. 둘 다 평문. 암호화(Encryption)는 TLS(6514).</div>
+<div class="trap"><strong>7. authpriv가 messages에도?</strong>기본 설정은 <code>authpriv.none</code>으로 빼서 secure에만 쓴다.</div>
+<div class="trap"><strong>8. rotate 4 = 4일마다?</strong>옛 파일 4개 보관. 주기는 daily·weekly가 정한다. notifempty는 빈 파일 순환 안 함.</div>
+<div class="trap"><strong>9. Tripwire가 복구한다?</strong>탐지·보고만 한다. 기준 DB는 깨끗할 때 만들고 서명·별도 보관. 정상 변경 뒤에는 --update.</div>
+<div class="trap"><strong>10. 도구 역할 바꿔치기</strong>Tripwire 무결성, Nessus 취약점, Nmap 포트, John the Ripper 패스워드, COPS 호스트 점검, chkrootkit 루트킷.</div>
+</body>
+</html>

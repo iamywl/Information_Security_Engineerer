@@ -1,0 +1,1769 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>네트워크 보안 장비 — 정보보안기사 2권 개념+문제집</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+
+<p class="book-head">2권 개념+문제집 · PART 05 네트워크 보안 · SECTION 20</p>
+<h1>네트워크 보안 장비</h1>
+<p class="lead">네트워크 보안 장비는 "어디에 놓여서, 패킷(Packet)의 어느 부분까지 보고, 무엇을 할 수 있는가"로 구분된다. 방화벽(Firewall)은 정해진 규칙으로 통과 여부를 가르고, IDS(Intrusion Detection System)는 지나가는 트래픽을 보고 경보를 울리며, IPS(Intrusion Prevention System)는 그 자리에서 끊는다. WAF(Web Application Firewall)는 HTTP(HyperText Transfer Protocol)만 깊게 보고, NAC(Network Access Control)는 단말이 망에 붙는 순간을 통제하며, ESM(Enterprise Security Management)·SIEM(Security Information and Event Management)은 이 모든 장비의 로그를 모아 한 사건으로 엮는다. 이 장은 방화벽의 동작 방식과 구축 형태, iptables 규칙 해석, IDS의 탐지 원리와 오탐(False Positive)·미탐(False Negative), Snort 룰 문법을 그림과 실제 규칙으로 정리한다. 실기에서는 iptables 규칙과 Snort 룰을 읽고 쓰는 문제가 거의 매번 나온다. 프로토콜 헤더와 포트는 SECTION 18, 공격 기법은 SECTION 19, VPN(Virtual Private Network)은 SECTION 21에서 다룬다.</p>
+
+<nav class="toc">
+<strong>이 장의 순서</strong>
+<ol>
+<li><a href="#s1">네트워크 보안 장비 지도</a></li>
+<li><a href="#s2">방화벽의 기능과 정책</a></li>
+<li><a href="#s3">방화벽의 동작 방식</a></li>
+<li><a href="#s4">방화벽 구축 형태</a></li>
+<li><a href="#s5">NAT</a></li>
+<li><a href="#s6">iptables</a></li>
+<li><a href="#s7">침입 탐지 시스템(IDS)</a></li>
+<li><a href="#s8">Snort 룰</a></li>
+<li><a href="#s9">침입 방지 시스템(IPS)</a></li>
+<li><a href="#s10">웹 방화벽(WAF)</a></li>
+<li><a href="#s11">NAC</a></li>
+<li><a href="#s12">UTM</a></li>
+<li><a href="#s13">ESM과 SIEM</a></li>
+<li><a href="#s14">허니팟과 허니넷</a></li>
+<li><a href="#s15">망분리</a></li>
+<li><a href="#s16">한눈에 정리</a></li>
+</ol>
+</nav>
+
+<!-- ====================================================== 1 -->
+<h2 id="s1">1. 네트워크 보안 장비 지도</h2>
+
+<figure class="fig">
+<svg viewBox="0 0 720 320" role="img" aria-labelledby="f20-1t" xmlns="http://www.w3.org/2000/svg"><title id="f20-1t">보안 장비 배치 지도</title><defs><marker id="ah20-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="230" y="12" width="260" height="46" rx="6" class="bx-key"/><text x="360" y="32" class="t-c t-b">ESM · SIEM</text><text x="360" y="50" class="t-c t-s">모든 장비의 로그 수집 · 상관분석</text>
+<path d="M290 58 L165 120" class="ln-dash"/><path d="M330 58 L280 120" class="ln-dash"/><path d="M390 58 L390 120" class="ln-dash"/><path d="M440 58 L500 120" class="ln-dash"/>
+<rect x="10" y="120" width="90" height="50" rx="6" class="bx-cipher"/><text x="55" y="150" class="t-c t-b">인터넷</text>
+<rect x="120" y="120" width="90" height="50" rx="6" class="bx"/><text x="165" y="141" class="t-c">경계 라우터</text><text x="165" y="160" class="t-c t-s">ACL 1차 필터</text>
+<rect x="230" y="120" width="100" height="50" rx="6" class="bx-proc"/><text x="280" y="141" class="t-c t-b">방화벽</text><text x="280" y="160" class="t-c t-s">상태 검사·NAT</text>
+<rect x="350" y="120" width="80" height="50" rx="6" class="bx-proc"/><text x="390" y="141" class="t-c t-b">IPS</text><text x="390" y="160" class="t-c t-s">인라인 차단</text>
+<rect x="450" y="120" width="100" height="50" rx="6" class="bx"/><text x="500" y="141" class="t-c">코어 스위치</text><text x="500" y="160" class="t-c t-s">미러 포트</text>
+<rect x="600" y="100" width="110" height="90" rx="6" class="bx-plain"/><text x="655" y="125" class="t-c t-b">내부 업무망</text><text x="655" y="150" class="t-c t-s">NAC 검사를</text><text x="655" y="168" class="t-c t-s">통과한 단말만</text>
+<path d="M100 145 L118 145" class="ln" marker-end="url(#ah20-1)"/><path d="M210 145 L228 145" class="ln" marker-end="url(#ah20-1)"/><path d="M330 145 L348 145" class="ln" marker-end="url(#ah20-1)"/><path d="M430 145 L448 145" class="ln" marker-end="url(#ah20-1)"/><path d="M550 145 L598 145" class="ln" marker-end="url(#ah20-1)"/>
+<rect x="190" y="215" width="280" height="95" rx="8" class="bx-note"/><text x="460" y="233" class="t-e t-s">DMZ (스크린드 서브넷)</text>
+<path d="M280 170 L280 200 L240 200 L240 248" class="ln" marker-end="url(#ah20-1)"/>
+<rect x="205" y="250" width="70" height="40" rx="6" class="bx-proc"/><text x="240" y="275" class="t-c t-b">WAF</text>
+<rect x="295" y="250" width="80" height="40" rx="6" class="bx-plain"/><text x="335" y="275" class="t-c">웹 서버</text>
+<rect x="390" y="250" width="70" height="40" rx="6" class="bx-key"/><text x="425" y="275" class="t-c">허니팟</text>
+<path d="M275 270 L293 270" class="ln" marker-end="url(#ah20-1)"/>
+<path d="M530 170 L530 228" class="ln-dash" marker-end="url(#ah20-1)"/><text x="538" y="204" class="t-s">복사본</text>
+<rect x="490" y="230" width="100" height="50" rx="6" class="bx-proc"/><text x="540" y="251" class="t-c t-b">NIDS</text><text x="540" y="270" class="t-c t-s">탐지 · 경보</text>
+<path d="M655 190 L655 220" class="ln-dash"/><rect x="605" y="220" width="100" height="46" rx="6" class="bx-note"/><text x="655" y="239" class="t-c t-s">망분리(15절)</text><text x="655" y="257" class="t-c t-s">인터넷망과 분리</text>
+</svg>
+<figcaption><b>그림 20-1</b> 대표적인 배치. 트래픽은 라우터(Router) → 방화벽 → IPS를 차례로 통과하고(인라인[In-line]), NIDS(Network-based IDS)는 미러 포트로 복사본만 받는다. 공개 서버는 DMZ(DeMilitarized Zone, 비무장지대)에 두고 WAF가 HTTP를 검사한다.</figcaption>
+</figure>
+
+<p>보안 장비는 한 대로 모든 위협을 막지 못한다. 그래서 바깥에서 안쪽으로 여러 겹을 쌓는 <strong>심층 방어(defense in depth)</strong>를 쓴다. 장비를 구분하는 기준은 세 가지다.</p>
+
+<ul>
+<li><strong>놓이는 방식</strong>: 트래픽이 반드시 장비를 지나가는 <strong>인라인(in-line, 방화벽·IPS·WAF)</strong>과, 복사본만 받는 <strong>수동(passive, out-of-band, NIDS)</strong>으로 나뉜다. 인라인이어야 차단할 수 있다.</li>
+<li><strong>보는 깊이</strong>: IP·포트 같은 헤더만 보는가, 연결 상태까지 기억하는가, 데이터(페이로드)의 내용까지 보는가.</li>
+<li><strong>하는 일</strong>: 허용·차단(통제), 탐지·경보, 접속 단말 관리, 로그 통합 분석.</li>
+</ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 290" role="img" aria-labelledby="f20-2t" xmlns="http://www.w3.org/2000/svg"><title id="f20-2t">장비별로 보는 OSI 계층</title><defs></defs>
+<text x="205" y="22" class="t-c t-s">패킷 필터</text><text x="283" y="22" class="t-c t-s">상태 검사</text><text x="361" y="22" class="t-c t-s">서킷 GW</text><text x="439" y="22" class="t-c t-s">응용 GW</text><text x="517" y="22" class="t-c t-s">IDS·IPS</text><text x="595" y="22" class="t-c t-s">WAF</text><text x="673" y="22" class="t-c t-s">NAC</text>
+<rect x="10" y="30" width="150" height="34" class="bx"/><text x="85" y="52" class="t-c">7 응용</text>
+<rect x="10" y="64" width="150" height="34" class="bx"/><text x="85" y="86" class="t-c">6 표현</text>
+<rect x="10" y="98" width="150" height="34" class="bx"/><text x="85" y="120" class="t-c">5 세션</text>
+<rect x="10" y="132" width="150" height="34" class="bx"/><text x="85" y="154" class="t-c">4 전송</text>
+<rect x="10" y="166" width="150" height="34" class="bx"/><text x="85" y="188" class="t-c">3 네트워크</text>
+<rect x="10" y="200" width="150" height="34" class="bx"/><text x="85" y="222" class="t-c">2 데이터링크</text>
+<rect x="10" y="234" width="150" height="34" class="bx"/><text x="85" y="256" class="t-c">1 물리</text>
+<path d="M160 64 L710 64 M160 98 L710 98 M160 132 L710 132 M160 166 L710 166 M160 200 L710 200 M160 234 L710 234" class="ln-thin"/>
+<rect x="175" y="134" width="60" height="64" rx="6" class="bx-proc"/><text x="205" y="170" class="t-c t-s">IP·포트</text>
+<rect x="253" y="134" width="60" height="64" rx="6" class="bx-proc"/><text x="283" y="162" class="t-c t-s">IP·포트</text><text x="283" y="180" class="t-c t-s">+상태</text>
+<rect x="331" y="100" width="60" height="30" rx="6" class="bx-proc"/><text x="361" y="120" class="t-c t-s">회로</text>
+<rect x="331" y="32" width="60" height="66" rx="6" class="bx-note"/><text x="361" y="70" class="t-c t-s">(5~7)</text>
+<rect x="409" y="32" width="60" height="30" rx="6" class="bx-proc"/><text x="439" y="52" class="t-c t-s">명령</text>
+<rect x="487" y="32" width="60" height="166" rx="6" class="bx-proc"/><text x="517" y="110" class="t-c t-s">헤더</text><text x="517" y="128" class="t-c t-s">+내용</text>
+<rect x="565" y="32" width="60" height="30" rx="6" class="bx-proc"/><text x="595" y="52" class="t-c t-s">HTTP</text>
+<rect x="643" y="168" width="60" height="64" rx="6" class="bx-proc"/><text x="673" y="196" class="t-c t-s">MAC·IP</text><text x="673" y="214" class="t-c t-s">단말 상태</text>
+<text x="360" y="284" class="t-c t-s">서킷 게이트웨이의 계층은 교재에 따라 "5계층" 또는 "5~7계층 사이"로 쓴다(보라색 칸).</text>
+</svg>
+<figcaption><b>그림 20-2</b> 장비별로 판단에 쓰는 계층(단순화). 아래쪽일수록 빠르고, 위쪽일수록 내용을 깊이 본다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>장비</th><th>위치</th><th>주된 일</th><th>보는 것</th><th>대응</th></tr></thead>
+<tbody>
+<tr><td>방화벽</td><td>경계, 인라인</td><td>정책에 따른 허용·차단</td><td>IP·포트·상태(방식에 따라 응용 명령)</td><td>차단</td></tr>
+<tr><td>IDS</td><td>미러 포트·TAP(Test Access Point, 수동), 호스트</td><td>침입 탐지·경보</td><td>헤더+페이로드, 호스트 로그</td><td>경보(차단은 제한적)</td></tr>
+<tr><td>IPS</td><td>인라인</td><td>탐지 즉시 차단</td><td>헤더+페이로드</td><td>패킷 폐기, 세션 차단</td></tr>
+<tr><td>WAF</td><td>웹 서버 앞, 인라인·리버스 프록시(Reverse Proxy)</td><td>웹 공격 차단</td><td>HTTP 요청·응답</td><td>요청 차단, 응답 마스킹(Masking)</td></tr>
+<tr><td>NAC</td><td>내부망 접속 지점</td><td>단말 접속 통제</td><td>단말 인증, 보안 상태</td><td>격리, 치료 유도</td></tr>
+<tr><td>UTM(Unified Threat Management)</td><td>경계</td><td>여러 기능 통합</td><td>모듈에 따라</td><td>모듈에 따라</td></tr>
+<tr><td>ESM·SIEM</td><td>관제 센터</td><td>로그 통합·상관분석</td><td>각 장비·서버 로그</td><td>경보, 대응 지시</td></tr>
+<tr><td>허니팟(Honeypot)</td><td>DMZ·내부(유인)</td><td>공격 유인·관찰</td><td>공격자 행위 전부</td><td>기록·분석</td></tr>
+</tbody>
+</table>
+
+<div class="tip"><strong>공부 요령</strong>
+장비 이름이 나오면 "인라인인가 수동인가", "헤더만 보나 내용까지 보나" 두 질문으로 위치를 잡는다. IDS와 IPS의 차이, 방화벽과 WAF의 차이를 묻는 문제는 거의 이 두 질문으로 풀린다.</div>
+
+<!-- ====================================================== 2 -->
+<h2 id="s2">2. 방화벽의 기능과 정책</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+인터넷 초기에는 망에 연결된 모든 호스트가 외부에 그대로 노출되어 있었다. 호스트마다 패치하고 서비스를 정리해야 했지만, 수백 대를 빈틈없이 관리하기는 불가능했다. 방화벽은 "내부와 외부가 만나는 지점 하나에서 통제한다"는 생각에서 나왔다. 관리 지점을 경계(choke point) 한 곳으로 모으면, 내부 호스트가 다 완벽하지 않아도 허용한 통로로만 공격이 들어온다. 남은 문제는 "허용한 통로로 들어오는 공격"과 "경계를 거치지 않는 공격"(내부자, 무선 AP[Access Point] 등 우회 경로)이며, 이것이 IDS·IPS·WAF·NAC로 이어진다.</div>
+
+<p>방화벽(firewall)은 신뢰하는 망과 신뢰하지 않는 망 사이에서 <strong>미리 정한 보안 정책(Security Policy, 규칙)</strong>에 따라 트래픽을 허용하거나 차단하는 시스템이다. 교재에서 꼽는 기능은 다음 다섯 가지다.</p>
+
+<table>
+<thead><tr><th>기능</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th>접근통제</th><td>IP 주소(Internet Protocol Address), 포트, 프로토콜, 사용자 등을 기준으로 통과 여부를 결정한다. 방화벽의 핵심 기능.</td></tr>
+<tr><th>식별·인증</th><td>사용자나 호스트를 인증한 뒤 통과시킨다. 주로 애플리케이션 게이트웨이(Application Gateway) 방식에서 제공한다.</td></tr>
+<tr><th>감사·로그</th><td>허용·차단 기록, 정책 변경 이력, 관리자 접속 기록을 남긴다.</td></tr>
+<tr><th>프록시</th><td>클라이언트 대신 서버에 접속해 요청을 중계한다. 내부 호스트가 외부에 직접 노출되지 않는다.</td></tr>
+<tr><th>NAT</th><td>사설 IP(Private IP Address)를 공인 IP(Public IP Address)로 바꿔 내부 주소 체계를 숨긴다(5절).</td></tr>
+</tbody>
+</table>
+
+<h3>규칙은 위에서부터, 처음 맞는 것이 이긴다</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f20-3t" xmlns="http://www.w3.org/2000/svg"><title id="f20-3t">규칙 테이블을 지나는 패킷</title><defs><marker id="ah20-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="30" width="410" height="30" class="bx-note"/>
+<text x="27" y="50" class="t-c t-b">번호</text><text x="110" y="50" class="t-c t-b">출발지</text><text x="235" y="50" class="t-c t-b">목적지</text><text x="330" y="50" class="t-c t-b">서비스</text><text x="392" y="50" class="t-c t-b">동작</text>
+<rect x="10" y="60" width="410" height="36" class="bx-plain"/><text x="27" y="83" class="t-c">1</text><text x="110" y="83" class="t-c t-m">any</text><text x="235" y="83" class="t-c t-m">10.0.0.10</text><text x="330" y="83" class="t-c t-m">TCP 80</text><text x="392" y="83" class="t-c t-b">허용</text>
+<rect x="10" y="96" width="410" height="36" class="bx-cipher"/><text x="27" y="119" class="t-c">2</text><text x="110" y="119" class="t-c t-m">203.0.113.0/24</text><text x="235" y="119" class="t-c t-m">10.0.0.0/24</text><text x="330" y="119" class="t-c t-m">any</text><text x="392" y="119" class="t-c t-b">거부</text>
+<rect x="10" y="132" width="410" height="36" class="bx-plain"/><text x="27" y="155" class="t-c">3</text><text x="110" y="155" class="t-c t-m">any</text><text x="235" y="155" class="t-c t-m">10.0.0.20</text><text x="330" y="155" class="t-c t-m">TCP 25</text><text x="392" y="155" class="t-c t-b">허용</text>
+<rect x="10" y="168" width="410" height="36" class="bx-cipher"/><text x="27" y="191" class="t-c">4</text><text x="110" y="191" class="t-c t-m">any</text><text x="235" y="191" class="t-c t-m">any</text><text x="330" y="191" class="t-c t-m">any</text><text x="392" y="191" class="t-c t-b">거부</text>
+<path d="M45 30 L45 204 M175 30 L175 204 M295 30 L295 204 M365 30 L365 204" class="ln-thin"/>
+<text x="215" y="20" class="t-c t-s">방화벽 규칙 테이블 (위 → 아래 순서로 비교)</text>
+<rect x="450" y="62" width="260" height="32" rx="6" class="bx"/><text x="580" y="83" class="t-c t-s t-m">A 203.0.113.7 → 10.0.0.10:80</text>
+<rect x="450" y="134" width="260" height="32" rx="6" class="bx"/><text x="580" y="155" class="t-c t-s t-m">B 198.51.100.4 → 10.0.0.20:25</text>
+<rect x="450" y="172" width="260" height="32" rx="6" class="bx"/><text x="580" y="193" class="t-c t-s t-m">C 198.51.100.4 → 10.0.0.30:3389</text>
+<path d="M450 78 L423 78" class="ln" marker-end="url(#ah20-3)"/><path d="M450 150 L423 150" class="ln" marker-end="url(#ah20-3)"/><path d="M450 188 L423 188" class="ln" marker-end="url(#ah20-3)"/>
+<text x="20" y="236">A: 1번에 먼저 맞아 <tspan class="t-b">허용</tspan>. 2번(차단 대역)은 아예 비교하지 않는다.</text>
+<text x="20" y="260">B: 1·2번에 안 맞고 3번에 맞아 <tspan class="t-b">허용</tspan>.</text>
+<text x="20" y="284">C: 허용 규칙에 하나도 안 맞아 마지막 4번(기본 거부)에서 <tspan class="t-bad">거부</tspan>.</text>
+</svg>
+<figcaption><b>그림 20-3</b> 첫 일치(first match) 원칙. 203.0.113.0/24를 막으려던 2번 규칙은 1번 아래에 있어서 웹 서버로 가는 A를 막지 못한다.</figcaption>
+</figure>
+
+<p>방화벽 규칙(ACL, Access Control List)은 위에서 아래로 차례로 비교하고, <strong>처음 조건이 맞는 규칙의 동작을 적용한 뒤 비교를 멈춘다</strong>. 그래서 같은 규칙들이라도 순서가 바뀌면 결과가 달라진다. 원칙은 두 가지다.</p>
+<ul>
+<li><strong>구체적인 규칙을 위에, 일반적인 규칙을 아래에.</strong> 특정 대역 차단(2번)은 넓은 허용(1번)보다 위에 있어야 효과가 있다.</li>
+<li><strong>마지막 줄은 "나머지 전부 거부".</strong> 어떤 규칙에도 맞지 않는 트래픽의 처리를 명시한다.</li>
+</ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 240" role="img" aria-labelledby="f20-4t" xmlns="http://www.w3.org/2000/svg"><title id="f20-4t">기본 거부 정책과 기본 허용 정책</title><defs></defs>
+<text x="180" y="22" class="t-c t-b">기본 거부 (화이트리스트)</text>
+<text x="540" y="22" class="t-c t-b">기본 허용 (블랙리스트)</text>
+<rect x="30" y="36" width="300" height="30" rx="5" class="bx-plain"/><text x="180" y="56" class="t-c">TCP 80 · 443 허용</text>
+<rect x="30" y="72" width="300" height="30" rx="5" class="bx-plain"/><text x="180" y="92" class="t-c">TCP 25 허용</text>
+<rect x="30" y="108" width="300" height="42" rx="5" class="bx-cipher"/><text x="180" y="134" class="t-c t-b">나머지 전부 거부</text>
+<rect x="390" y="36" width="300" height="30" rx="5" class="bx-cipher"/><text x="540" y="56" class="t-c">TCP 23 거부</text>
+<rect x="390" y="72" width="300" height="30" rx="5" class="bx-cipher"/><text x="540" y="92" class="t-c">TCP 135 · 445 거부</text>
+<rect x="390" y="108" width="300" height="42" rx="5" class="bx-plain"/><text x="540" y="134" class="t-c t-b">나머지 전부 허용</text>
+<path d="M360 30 L360 208" class="ln-dash"/>
+<text x="180" y="178" class="t-c t-s">새 백도어 포트 31337 → 목록에 없으므로 거부</text>
+<text x="180" y="198" class="t-c t-s">안전하지만 필요한 서비스를 빠뜨리면 불편</text>
+<text x="540" y="178" class="t-c t-sb">새 백도어 포트 31337 → 목록에 없으므로 허용</text>
+<text x="540" y="198" class="t-c t-s">편하지만 모르는 위협은 전부 통과</text>
+<text x="360" y="230" class="t-c t-s">보안 장비의 권장 기본값은 왼쪽(명시적으로 허용한 것 외에는 모두 거부)</text>
+</svg>
+<figcaption><b>그림 20-4</b> 기본 정책(default policy)의 두 가지. 목록에 없는 새 위협이 들어왔을 때 결과가 정반대다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>구분</th><th>기본 거부(default deny)</th><th>기본 허용(default allow)</th></tr></thead>
+<tbody>
+<tr><th>원칙</th><td>명시적으로 허용한 것만 통과</td><td>명시적으로 거부한 것만 차단</td></tr>
+<tr><th>다른 이름</th><td>화이트리스트(Whitelist), positive 모델</td><td>블랙리스트(Blacklist), negative 모델</td></tr>
+<tr><th>보안성</th><td>높다. 모르는 위협도 막힌다</td><td>낮다. 모르는 위협은 통과</td></tr>
+<tr><th>편의성</th><td>낮다. 서비스마다 규칙을 추가해야 한다</td><td>높다</td></tr>
+</tbody>
+</table>
+
+<h3>방화벽이 막지 못하는 것</h3>
+<ul>
+<li><strong>허용한 통로로 오는 공격</strong>: 웹 서버를 위해 80번을 열면 그 안에 담긴 SQL 인젝션(SQL Injection)은 패킷 필터가 보지 못한다(→ IPS, WAF).</li>
+<li><strong>방화벽을 거치지 않는 경로</strong>: 내부자, 무단 무선 AP, 테더링, USB(→ NAC, 매체 제어[Device Control], 망분리[Network Separation]).</li>
+<li><strong>암호화(Encryption)된 트래픽의 내용</strong>: 복호화(Decryption)하지 않으면 내용 검사를 할 수 없다.</li>
+<li><strong>악성코드(Malware) 자체</strong>: 일반 방화벽은 파일 내용을 검사하지 않는다(→ UTM의 안티바이러스 모듈).</li>
+<li><strong>방화벽 자신의 장애</strong>: 모든 트래픽이 지나가므로 병목과 단일 장애점(SPOF, Single Point of Failure)이 된다. 이중화로 보완한다.</li>
+</ul>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>"방화벽은 내부자 공격을 막는다", "방화벽만 있으면 바이러스(Virus)도 막힌다"는 틀린 선지의 단골이다.</li>
+<li>규칙 순서 문제에서 넓은 허용이 위에 있으면 아래의 좁은 거부는 영원히 적용되지 않는다(가려진 규칙, shadowed rule).</li>
+<li>기본 거부(Default Deny) = 화이트리스트 = 더 안전. "블랙리스트가 더 안전하다"는 거짓이다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 3 -->
+<h2 id="s3">3. 방화벽의 동작 방식</h2>
+
+<p>방화벽은 "패킷의 어디까지 보고 판단하는가"에 따라 다섯 가지로 나뉜다. 이 책은 발달 순서를 패킷 필터링(Packet Filtering) → 애플리케이션 게이트웨이 → 서킷 게이트웨이(Circuit-level Gateway) → 상태 검사(Stateful Inspection) → 하이브리드로 놓고, 3.1~3.5절도 이 순서로 설명한다(요약본 그림 2와 같다). 실제로는 여러 방식이 1980년대 말~1990년대 중반에 겹쳐 나왔으므로 한 줄로 세운 순서는 단순화이고, 교재마다 순서가 다르다(이 절 끝 함정 상자). 순서보다 중요한 것은 각 방식이 앞 방식의 어떤 약점을 메웠는가다.</p>
+
+<h3>3.1 패킷 필터링 (Packet Filtering)</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+라우터는 원래 목적지 IP만 보고 패킷을 넘긴다. 여기에 "이 출발지, 이 포트는 넘기지 말라"는 목록(ACL)을 붙인 것이 패킷 필터링이다. 별도 장비 없이 라우터 설정만으로 구현되고, 헤더 몇 바이트만 비교하므로 빠르다. 그러나 패킷을 한 장씩 따로 판단하므로 "이 패킷이 정상 연결의 응답인가"를 모르고, 데이터 내용도 보지 못한다. 내용을 보지 못하는 약점은 애플리케이션 게이트웨이(3.2)가, 응답 포트를 넓게 열어야 하는 약점은 상태 검사(3.4)가 메웠다.</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 220" role="img" aria-labelledby="f20-5t" xmlns="http://www.w3.org/2000/svg"><title id="f20-5t">패킷 필터가 검사하는 범위</title><defs></defs>
+<path d="M20 36 L20 28 L440 28 L440 36" class="ln"/><text x="230" y="20" class="t-c t-b">패킷 필터가 보는 곳</text>
+<text x="570" y="24" class="t-c t-sb">보지 않음</text>
+<rect x="20" y="40" width="210" height="64" class="bx-proc"/><text x="125" y="60" class="t-c t-b">IP 헤더</text><text x="125" y="78" class="t-c t-s">출발지 IP · 목적지 IP</text><text x="125" y="95" class="t-c t-s">프로토콜 번호(6=TCP)</text>
+<rect x="230" y="40" width="210" height="64" class="bx-proc"/><text x="335" y="60" class="t-c t-b">TCP·UDP 헤더</text><text x="335" y="78" class="t-c t-s">출발지 · 목적지 포트</text><text x="335" y="95" class="t-c t-s">TCP 플래그(SYN·ACK …)</text>
+<rect x="440" y="40" width="260" height="64" class="bx"/><text x="570" y="60" class="t-c t-b">데이터(페이로드)</text><text x="570" y="86" class="t-c t-s t-m">GET /item?id=1' OR '1'='1</text>
+<rect x="20" y="124" width="330" height="80" rx="6" class="bx-plain"/><text x="185" y="146" class="t-c t-b">판단할 수 있는 것</text><text x="185" y="168" class="t-c t-s">특정 출발지 IP 대역 차단, 특정 포트 차단</text><text x="185" y="188" class="t-c t-s">ICMP 차단, 내부 주소로 위장한 외부 패킷 차단</text>
+<rect x="370" y="124" width="330" height="80" rx="6" class="bx-cipher"/><text x="535" y="146" class="t-c t-b">판단할 수 없는 것</text><text x="535" y="168" class="t-c t-s">허용 포트(80) 안에 담긴 SQL 인젝션</text><text x="535" y="188" class="t-c t-s">이 패킷이 정상 연결의 응답인지 여부</text>
+</svg>
+<figcaption><b>그림 20-5</b> 패킷 필터링은 3계층(IP)과 4계층(TCP[Transmission Control Protocol]·UDP[User Datagram Protocol]) 헤더의 몇 개 필드만 비교한다. 페이로드의 공격 문자열은 보이지 않는다.</figcaption>
+</figure>
+
+<p>패킷 필터링 방화벽은 각 패킷의 <strong>출발지·목적지 IP, 프로토콜, 출발지·목적지 포트, TCP 플래그</strong>를 규칙과 비교한다. OSI(Open Systems Interconnection Reference Model) 3·4계층에서 동작한다. 스크리닝 라우터(Screening Router)가 이 방식이다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 318" role="img" aria-labelledby="f20-6t" xmlns="http://www.w3.org/2000/svg"><title id="f20-6t">상태 없는 필터의 응답 허용 문제</title><defs><marker id="ah20-6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ah20-6b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="40" width="140" height="200" rx="6" class="bx-plain"/><text x="90" y="165" class="t-c t-b">내부 PC</text><text x="90" y="183" class="t-c t-s t-m">10.0.0.5</text><text x="90" y="228" class="t-c t-sb">3306(DB) 노출</text>
+<rect x="300" y="40" width="120" height="200" rx="6" class="bx-proc"/><text x="360" y="62" class="t-c t-b">패킷 필터</text><text x="360" y="80" class="t-c t-s">(상태 없음)</text><text x="360" y="160" class="t-c t-s">포트 번호만</text><text x="360" y="176" class="t-c t-s">비교한다</text>
+<rect x="560" y="40" width="140" height="100" rx="6" class="bx-plain"/><text x="630" y="82" class="t-c t-b">웹 서버</text><text x="630" y="100" class="t-c t-s t-m">93.184.216.34</text>
+<rect x="560" y="190" width="140" height="50" rx="6" class="bx-cipher"/><text x="630" y="220" class="t-c t-b">공격자</text>
+<path d="M160 95 L298 95" class="ln" marker-end="url(#ah20-6)"/><path d="M420 95 L558 95" class="ln" marker-end="url(#ah20-6)"/>
+<text x="230" y="89" class="t-c t-s t-m">요청 :50123→:80</text>
+<path d="M560 125 L422 125" class="ln" marker-end="url(#ah20-6)"/><path d="M300 125 L162 125" class="ln" marker-end="url(#ah20-6)"/>
+<text x="490" y="119" class="t-c t-s t-m">응답 :80→:50123</text>
+<path d="M560 215 L422 215" class="ln-bad" marker-end="url(#ah20-6b)"/><path d="M300 215 L162 215" class="ln-bad" marker-end="url(#ah20-6b)"/>
+<text x="490" y="208" class="t-c t-sb">위조 :80→:3306</text><text x="230" y="208" class="t-c t-sb">규칙에 맞아 통과</text>
+<rect x="20" y="256" width="680" height="52" rx="6" class="bx-key"/><text x="360" y="276" class="t-c t-s">응답을 받으려면 "출발지 포트 80 → 목적지 포트 1024~65535 허용" 규칙이 필요하다.</text><text x="360" y="296" class="t-c t-s">→ 공격자도 출발지 포트만 80으로 바꾸면 이 규칙에 맞아 통과한다.</text>
+</svg>
+<figcaption><b>그림 20-6</b> 상태를 기억하지 못하는 필터의 고질적인 약점. 응답을 위해 연 높은 포트 대역이 공격 통로가 된다.</figcaption>
+</figure>
+
+<p>클라이언트는 접속할 때마다 운영체제가 정한 범위에서 고른 임의 포트(임시 포트, ephemeral port)를 쓴다. 범위는 운영체제마다 다르다(IANA 권고 49152~65535, 리눅스 기본 32768~60999). 상태가 없는 필터는 어떤 포트로 응답이 올지 모르므로, 관행상 1024 이상 대역 전체를 열어 두었다. 공격자는 출발지 포트를 80이나 53으로 위조해 이 규칙을 통과한다. TCP의 경우 "ACK(Acknowledgment) 플래그가 있는 패킷만 응답으로 허용"하는 규칙으로 일부 보완하지만, ACK 플래그도 위조할 수 있다(ACK 스캔[ACK Scan], SECTION 19).</p>
+
+<table>
+<thead><tr><th>장점</th><th>단점</th></tr></thead>
+<tbody>
+<tr><td>
+<ul>
+<li>헤더만 비교하므로 빠르다.</li>
+<li>사용자·응용 프로그램이 방화벽을 의식할 필요가 없다(투명성).</li>
+<li>라우터 기능으로 구현해 저렴하다.</li>
+</ul>
+</td><td>
+<ul>
+<li>페이로드를 보지 못해 응용 계층 공격을 막지 못한다.</li>
+<li>연결 상태를 모르므로 응답용 포트를 넓게 열어야 한다.</li>
+<li>IP 스푸핑(IP Spoofing)에 약하고, 사용자 인증(User Authentication)이 없다.</li>
+<li>로그가 빈약하고 규칙이 많아지면 관리가 어렵다.</li>
+</ul>
+</td></tr>
+</tbody>
+</table>
+
+<h3>3.2 애플리케이션 게이트웨이 (Application Gateway, 프록시 방화벽)</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+헤더만 보는 방식은 "허용한 서비스 안에서 무엇을 하는지"를 통제할 수 없었다. 애플리케이션 게이트웨이는 클라이언트와 서버 사이에 <strong>응용 프로그램, 곧 프록시(Proxy)</strong>를 두어 연결을 끊고 대신 접속한다. 프록시는 그 프로토콜을 이해하므로 명령 단위로 허용·차단하고, 사용자를 인증하고, 상세한 로그를 남긴다. 대가는 속도와 유연성이다. 패킷마다 응용 계층까지 해석하므로 느리고, 서비스(프로토콜)마다 프록시를 따로 만들어야 한다. 이 부담을 줄이려고 서킷 게이트웨이가 나왔다.</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="f20-9t" xmlns="http://www.w3.org/2000/svg"><title id="f20-9t">애플리케이션 게이트웨이의 두 연결과 명령 검사</title><defs><marker id="ah20-9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="60" width="130" height="70" rx="6" class="bx-plain"/><text x="85" y="90" class="t-c t-b">내부 사용자</text><text x="85" y="110" class="t-c t-s t-m">10.0.0.5</text>
+<rect x="280" y="20" width="160" height="210" rx="6" class="bx-proc"/><text x="360" y="44" class="t-c t-b">응용 게이트웨이</text><text x="360" y="62" class="t-c t-s">(FTP 프록시)</text>
+<rect x="570" y="60" width="130" height="70" rx="6" class="bx-plain"/><text x="635" y="90" class="t-c t-b">외부 서버</text><text x="635" y="110" class="t-c t-s">FTP 21</text>
+<path d="M152 95 L278 95" class="ln" marker-start="url(#ah20-9)" marker-end="url(#ah20-9)"/><text x="215" y="88" class="t-c t-s">연결 ①</text>
+<path d="M442 95 L568 95" class="ln" marker-start="url(#ah20-9)" marker-end="url(#ah20-9)"/><text x="505" y="88" class="t-c t-s">연결 ②</text>
+<text x="292" y="98" class="t-s t-m">USER kim</text><text x="428" y="98" class="t-e t-s">→ 인증</text>
+<text x="292" y="128" class="t-s t-m">RETR a.pdf</text><text x="428" y="128" class="t-e t-s">→ 허용</text>
+<text x="292" y="158" class="t-s t-m">STOR b.zip</text><text x="428" y="158" class="t-e t-sb">→ 차단</text>
+<text x="360" y="190" class="t-c t-s">명령 · 응답 · 사용자를</text><text x="360" y="208" class="t-c t-s">모두 로그로 남김</text>
+<text x="360" y="252" class="t-c t-s">두 연결이 분리되어 내부 주소가 외부에 드러나지 않는다. 대신 프로토콜마다 프록시가 따로 필요하다.</text>
+</svg>
+<figcaption><b>그림 20-7</b> 애플리케이션 게이트웨이. 클라이언트–프록시, 프록시–서버의 두 연결로 끊어 중계하면서 FTP 명령 하나하나를 정책과 비교한다(업로드 명령 STOR 차단 예).</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>장점</th><th>단점</th></tr></thead>
+<tbody>
+<tr><td>
+<ul>
+<li>응용 계층(7계층)의 명령·데이터까지 검사한다.</li>
+<li>사용자 인증, 상세 로깅이 가능하다.</li>
+<li>외부와 내부가 직접 연결되지 않아 내부 구조가 숨겨진다.</li>
+</ul>
+</td><td>
+<ul>
+<li>처리 속도가 느리다.</li>
+<li>서비스마다 전용 프록시가 필요하고, 새 서비스 지원이 어렵다(유연성 부족).</li>
+<li>클라이언트 설정이 필요할 수 있다(투명성 낮음).</li>
+</ul>
+</td></tr>
+</tbody>
+</table>
+
+<h3>3.3 서킷 게이트웨이 (Circuit-level Gateway)</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+애플리케이션 게이트웨이는 서비스마다 프록시를 만들어야 했다. 서킷 게이트웨이는 응용 명령은 해석하지 않고, <strong>연결(회로)을 세우는 단계에서만 정책을 확인</strong>한 뒤 이후 데이터는 그대로 중계하는 범용 프록시다. 대표 구현이 SOCKS(기본 포트 1080)다. 하나의 프록시로 여러 서비스를 처리할 수 있지만, 내용은 보지 않으므로 응용 계층 공격은 걸러 내지 못하고, 클라이언트가 SOCKS를 지원하거나 전용 클라이언트를 설치해야 한다.</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="f20-10t" xmlns="http://www.w3.org/2000/svg"><title id="f20-10t">SOCKS 서킷 게이트웨이의 회로 수립</title><defs><marker id="ah20-10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ah20-10d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="10" width="140" height="44" rx="6" class="bx-plain"/><text x="90" y="30" class="t-c t-b">클라이언트</text><text x="90" y="47" class="t-c t-s">SOCKS 지원</text>
+<rect x="290" y="10" width="140" height="44" rx="6" class="bx-proc"/><text x="360" y="30" class="t-c t-b">서킷 게이트웨이</text><text x="360" y="47" class="t-c t-s">SOCKS 서버 :1080</text>
+<rect x="560" y="10" width="140" height="44" rx="6" class="bx-plain"/><text x="630" y="30" class="t-c t-b">목적지 서버</text><text x="630" y="47" class="t-c t-s t-m">198.51.100.9:443</text>
+<path d="M90 54 L90 250 M360 54 L360 250 M630 54 L630 250" class="ln-thin"/>
+<path d="M90 85 L358 85" class="ln" marker-end="url(#ah20-10)"/><text x="225" y="78" class="t-c t-s">① 연결 요청(목적지 IP·포트, 사용자)</text>
+<rect x="290" y="100" width="140" height="30" rx="5" class="bx-key"/><text x="360" y="120" class="t-c t-s">② 정책 · 인증 확인</text>
+<path d="M360 150 L628 150" class="ln" marker-end="url(#ah20-10)"/><text x="495" y="143" class="t-c t-s">③ 목적지로 새 연결</text>
+<path d="M360 180 L92 180" class="ln" marker-end="url(#ah20-10)"/><text x="225" y="173" class="t-c t-s">④ 회로 수립 완료</text>
+<path d="M92 220 L628 220" class="ln-dash" marker-start="url(#ah20-10d)" marker-end="url(#ah20-10d)"/>
+<text x="360" y="212" class="t-c t-s">⑤ 이후 데이터는 내용을 해석하지 않고 그대로 양방향 중계</text>
+<text x="360" y="262" class="t-c t-s">검사는 ①~②의 연결 수립 단계에만 있다.</text>
+</svg>
+<figcaption><b>그림 20-8</b> 서킷 게이트웨이의 동작(단순화). 회로를 세울 때만 정책을 확인하고, 그 뒤로는 바이트를 그대로 넘긴다.</figcaption>
+</figure>
+
+<h3>3.4 상태 검사 (Stateful Inspection)</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+프록시 방식(3.2·3.3)은 연결을 끊고 대신 접속하므로 응답 포트 문제는 없었지만, 연결마다 프록시가 중계해야 해서 느리고 클라이언트 설정이 필요했다. 패킷 필터는 빠르지만 패킷을 하나하나 따로 보므로 응답 포트를 넓게 열어야 했다(그림 20-6). 상태 검사 방화벽(체크포인트가 처음 상용화)은 <strong>연결의 첫 패킷만 규칙으로 판단하고, 허용된 연결을 상태 테이블(State Table)에 기억</strong>한다. 이후 패킷은 테이블의 연결에 속하는지로 판단하므로 응답 포트 대역을 열 필요가 없고, 연결에 속하지 않는 위조 ACK는 버린다. 헤더 기반이라 속도는 패킷 필터와 비슷하다. 다만 데이터 내용은 여전히 보지 않으므로 응용 계층 공격은 IPS·WAF의 몫으로 남는다.</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f20-7t" xmlns="http://www.w3.org/2000/svg"><title id="f20-7t">상태 테이블 등록과 대조</title><defs><marker id="ah20-7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ah20-7d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="25" width="130" height="66" rx="6" class="bx-plain"/><text x="85" y="52" class="t-c t-b">내부 PC</text><text x="85" y="72" class="t-c t-s t-m">10.0.0.5</text>
+<rect x="290" y="15" width="140" height="80" rx="6" class="bx-proc"/><text x="360" y="45" class="t-c t-b">상태 검사</text><text x="360" y="65" class="t-c t-b">방화벽</text>
+<rect x="570" y="25" width="130" height="66" rx="6" class="bx-plain"/><text x="635" y="52" class="t-c t-b">웹 서버</text><text x="635" y="72" class="t-c t-s t-m">93.184.216.34</text>
+<path d="M150 42 L288 42" class="ln" marker-end="url(#ah20-7)"/><path d="M430 42 L568 42" class="ln" marker-end="url(#ah20-7)"/>
+<text x="220" y="36" class="t-c t-s">① SYN: 규칙 검사</text><text x="500" y="36" class="t-c t-s">허용 → 테이블 등록</text>
+<path d="M570 76 L432 76" class="ln" marker-end="url(#ah20-7)"/><path d="M290 76 L152 76" class="ln" marker-end="url(#ah20-7)"/>
+<text x="500" y="70" class="t-c t-s">② SYN/ACK 응답</text><text x="220" y="70" class="t-c t-s">테이블과 일치 → 통과</text>
+<path d="M360 95 L360 120" class="ln-dash" marker-end="url(#ah20-7d)"/>
+<rect x="20" y="122" width="680" height="30" class="bx-note"/>
+<text x="55" y="142" class="t-c t-b">종류</text><text x="170" y="142" class="t-c t-b">내부 주소:포트</text><text x="345" y="142" class="t-c t-b">외부 주소:포트</text><text x="510" y="142" class="t-c t-b">상태</text><text x="640" y="142" class="t-c t-b">남은 시간</text>
+<rect x="20" y="152" width="680" height="30" class="bx-key"/><text x="55" y="172" class="t-c t-m">TCP</text><text x="170" y="172" class="t-c t-m">10.0.0.5:50123</text><text x="345" y="172" class="t-c t-m">93.184.216.34:80</text><text x="510" y="172" class="t-c t-m">ESTABLISHED</text><text x="640" y="172" class="t-c">3590초</text>
+<rect x="20" y="182" width="680" height="30" class="bx"/><text x="55" y="202" class="t-c t-m">UDP</text><text x="170" y="202" class="t-c t-m">10.0.0.5:53001</text><text x="345" y="202" class="t-c t-m">8.8.8.8:53</text><text x="510" y="202" class="t-c">응답 대기</text><text x="640" y="202" class="t-c">25초</text>
+<rect x="20" y="212" width="680" height="30" class="bx"/><text x="55" y="232" class="t-c t-m">TCP</text><text x="170" y="232" class="t-c t-m">10.0.0.7:41000</text><text x="345" y="232" class="t-c t-m">198.51.100.9:22</text><text x="510" y="232" class="t-c t-m">SYN_SENT</text><text x="640" y="232" class="t-c">110초</text>
+<path d="M90 122 L90 242 M250 122 L250 242 M440 122 L440 242 M580 122 L580 242" class="ln-thin"/>
+<text x="360" y="268" class="t-c t-s">응답 패킷은 출발지와 목적지를 뒤집어 테이블의 한 줄과 맞으면 규칙을 다시 보지 않고 통과한다.</text>
+<text x="360" y="288" class="t-c t-s">UDP는 연결이 없지만 "보낸 요청에 대한 응답"을 짧은 시간 동안 기억하는 방식으로 상태를 흉내 낸다. (시간 값은 예시)</text>
+</svg>
+<figcaption><b>그림 20-9</b> 상태 테이블. 연결의 첫 패킷이 규칙을 통과하면 한 줄이 등록되고, 이후 양방향 패킷은 이 줄과 대조된다. 연결이 끝나거나 시간이 지나면 줄이 지워진다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 220" role="img" aria-labelledby="f20-8t" xmlns="http://www.w3.org/2000/svg"><title id="f20-8t">위조 ACK 패킷에 대한 두 방식의 차이</title><defs><marker id="ah20-8b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="30" width="130" height="60" rx="6" class="bx-cipher"/><text x="85" y="65" class="t-c t-b">공격자</text>
+<rect x="290" y="30" width="140" height="60" rx="6" class="bx"/><text x="360" y="55" class="t-c t-b">패킷 필터</text><text x="360" y="76" class="t-c t-s">ACK면 응답으로 봄</text>
+<rect x="570" y="30" width="130" height="60" rx="6" class="bx-plain"/><text x="635" y="57" class="t-c t-b">내부 호스트</text><text x="635" y="77" class="t-c t-s t-m">10.0.0.5:3306</text>
+<path d="M150 60 L288 60" class="ln-bad" marker-end="url(#ah20-8b)"/><path d="M430 60 L568 60" class="ln-bad" marker-end="url(#ah20-8b)"/>
+<text x="220" y="52" class="t-c t-sb">ACK :80→:3306</text><text x="500" y="52" class="t-c t-sb">통과(응답·RST 유발)</text>
+<rect x="20" y="130" width="130" height="60" rx="6" class="bx-cipher"/><text x="85" y="165" class="t-c t-b">공격자</text>
+<rect x="290" y="130" width="140" height="60" rx="6" class="bx-proc"/><text x="360" y="155" class="t-c t-b">상태 검사</text><text x="360" y="176" class="t-c t-s">테이블에 연결 없음</text>
+<rect x="570" y="130" width="130" height="60" rx="6" class="bx-plain"/><text x="635" y="157" class="t-c t-b">내부 호스트</text><text x="635" y="177" class="t-c t-s t-m">10.0.0.5:3306</text>
+<path d="M150 160 L288 160" class="ln-bad" marker-end="url(#ah20-8b)"/>
+<text x="220" y="152" class="t-c t-sb">ACK :80→:3306</text>
+<text x="500" y="166" class="t-c t-bad">✕ 폐기</text>
+<text x="360" y="212" class="t-c t-s">SYN 없이 나타난 ACK는 어떤 연결에도 속하지 않으므로 상태 검사 방화벽은 버린다.</text>
+</svg>
+<figcaption><b>그림 20-10</b> 연결 없이 날아든 ACK 패킷. 상태 없는 필터는 통과시켜 ACK 스캔에 정보를 흘리고, 상태 검사 방화벽은 버린다.</figcaption>
+</figure>
+
+<ul>
+<li><strong>상태 테이블(state table, 연결 추적[Connection Tracking] 테이블)</strong>에는 프로토콜, 양쪽 IP·포트, TCP 상태(SYN[Synchronize]을 보낸 뒤의 SYN_SENT, ESTABLISHED 등), 순서 번호(Sequence Number) 범위, 만료 시간이 들어간다.</li>
+<li>FTP(File Transfer Protocol)처럼 제어 연결(Control Connection) 안에서 데이터 연결(Data Connection)의 포트를 알려 주는 프로토콜은, 제어 연결의 내용을 읽어 데이터 연결을 미리 허용한다. 능동 모드(Active Mode)에서는 클라이언트가 PORT 명령으로 "데이터 연결을 받을 내 IP·포트"를 알리고, 수동 모드(Passive Mode)에서는 클라이언트의 PASV 명령에 서버가 "데이터 연결용으로 열어 둔 내 포트"를 응답한다. 방화벽은 이 포트를 보고 데이터 연결을 RELATED(관련 연결, 6.5절)로 받아 준다. 이를 위해 응용 계층 정보를 일부 참조하므로 "모든 계층의 정보를 참조한다"고 설명하기도 한다.</li>
+<li>약점: 테이블 크기에 한계가 있어 SYN Flood처럼 가짜 연결을 대량으로 만들면 테이블이 가득 찬다(상태 테이블 고갈). 이를 막기 위해 미완성 연결의 수와 시간을 제한한다.</li>
+</ul>
+
+<div class="deep"><strong>심화 — 상태 검사는 TCP를 어디까지 추적하나</strong>
+<p>"연결에 속하는가"를 주소·포트 네 개만으로 판단하면, 진행 중인 연결의 주소·포트를 알아낸 공격자가 위조 RST(Reset)나 데이터를 끼워 넣을 수 있다. 그래서 정교한 상태 검사 구현은 양방향의 <b>순서 번호(Sequence Number)와 확인 응답 번호(Acknowledgment Number), 수신 창(Window) 크기</b>를 기억해, 들어온 세그먼트(Segment)의 순서 번호가 상대가 받아들일 수 있는 범위(창) 안에 있는지 확인한다. 창 밖의 세그먼트는 연결에 속하지 않는 것(리눅스 conntrack의 INVALID)으로 보고 버릴 수 있다. 공격자는 32비트 순서 번호 공간에서 창 크기만 한 범위를 맞혀야 하므로, 위조가 훨씬 어려워진다.</p>
+<p>UDP와 ICMP(Internet Control Message Protocol)에는 연결이 없다. 상태 검사는 이들을 <b>의사 상태(pseudo-state)</b>로 다룬다. UDP는 "내부에서 나간 요청과 주소·포트가 뒤집힌 패킷"을 짧은 시간 동안 응답으로 받아 주고(그림 20-9의 25초), ICMP 에코는 요청의 식별자로 응답을 짝지운다. ICMP 오류 메시지(목적지 도달 불가 등)는 안에 담긴 원래 패킷 헤더를 꺼내 어느 연결에 대한 오류인지 찾아 "관련된(RELATED)" 패킷으로 통과시킨다. 시간 제한으로 흉내 낸 상태이므로, UDP는 TCP만큼 위조를 걸러 내지 못한다.</p>
+</div>
+
+<h3>3.5 하이브리드와 차세대 방화벽</h3>
+
+<p><strong>하이브리드 방식</strong>은 위 방식들을 섞는다. 대부분의 트래픽은 빠른 패킷 필터링·상태 검사로 처리하고, 보안이 중요한 서비스(예: 메일, 파일 전송)만 애플리케이션 게이트웨이로 보낸다. 서비스별로 속도와 보안 수준을 고를 수 있지만 구성과 관리가 복잡하다.</p>
+<p><strong>차세대 방화벽(NGFW, Next-Generation Firewall)</strong>은 상태 검사에 포트가 아닌 <strong>응용 프로그램 식별</strong>, 사용자 식별, 침입 방지(IPS), TLS(Transport Layer Security) 복호화 검사를 결합한 장비를 가리키는 업계 용어다. 80번 포트를 쓰는 메신저나 P2P를 "포트"가 아니라 "앱"으로 구분해 통제한다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 280" role="img" aria-labelledby="f20-11t" xmlns="http://www.w3.org/2000/svg"><title id="f20-11t">방화벽 방식별 속도와 검사 깊이</title><defs><marker id="ah20-11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<path d="M80 240 L690 240" class="ln" marker-end="url(#ah20-11)"/><path d="M80 240 L80 12" class="ln" marker-end="url(#ah20-11)"/>
+<text x="690" y="262" class="t-e t-s">처리 속도 빠름 →</text><text x="88" y="20" class="t-s">↑ 검사 깊이 · 통제 수준</text>
+<path d="M170 60 L380 135 L540 150 L620 200" class="ln-dash"/>
+<circle cx="620" cy="200" r="9" class="bx-proc"/><text x="620" y="226" class="t-c">패킷 필터링</text>
+<circle cx="540" cy="150" r="9" class="bx-proc"/><text x="552" y="140">상태 검사</text>
+<circle cx="380" cy="135" r="9" class="bx-proc"/><text x="380" y="162" class="t-c">서킷 게이트웨이</text>
+<circle cx="170" cy="60" r="9" class="bx-proc"/><text x="185" y="46">애플리케이션 게이트웨이</text>
+<rect x="420" y="40" width="250" height="56" rx="6" class="bx-key"/><text x="545" y="62" class="t-c t-b">하이브리드</text><text x="545" y="82" class="t-c t-s">서비스별로 위 방식을 골라 조합</text>
+</svg>
+<figcaption><b>그림 20-11</b> 방식별 속도와 검사 깊이의 맞바꿈(정성적 비교, 단순화). 깊이 볼수록 느려진다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>구분</th><th>패킷 필터링</th><th>상태 검사</th><th>서킷 게이트웨이</th><th>애플리케이션 게이트웨이</th></tr></thead>
+<tbody>
+<tr><th>동작 계층</th><td>3·4계층</td><td>3·4계층 + 연결 상태</td><td>5계층(5~7계층 사이)</td><td>7계층</td></tr>
+<tr><th>판단 근거</th><td>IP·포트·플래그</td><td>규칙 + 상태 테이블</td><td>연결 수립 요청</td><td>응용 명령·데이터</td></tr>
+<tr><th>연결 구조</th><td>그대로 통과</td><td>그대로 통과</td><td>두 연결로 분리(내용은 해석하지 않고 중계)</td><td>두 연결로 분리(응용 명령을 해석해 중계)</td></tr>
+<tr><th>속도</th><td>빠름</td><td>빠름</td><td>중간</td><td>느림</td></tr>
+<tr><th>사용자 인증</th><td>불가</td><td>기본 동작에는 없음(교재 관용은 "불가")</td><td>가능</td><td>가능</td></tr>
+<tr><th>클라이언트 수정</th><td>불필요</td><td>불필요</td><td>필요(SOCKS 지원)</td><td>필요할 수 있음</td></tr>
+<tr><th>대표</th><td>스크리닝 라우터</td><td>대부분의 상용 방화벽</td><td>SOCKS</td><td>웹·FTP·메일 프록시</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>"서킷 게이트웨이는 응용 명령을 검사한다" → 틀리다. 연결 수립만 통제하고 내용은 보지 않는다. 명령을 보는 것은 애플리케이션 게이트웨이다.</li>
+<li>"애플리케이션 게이트웨이는 하나의 프록시로 모든 서비스를 처리한다" → 틀리다. 서비스별 프록시가 필요하다. 하나로 여러 서비스를 처리하는 것은 서킷 게이트웨이다.</li>
+<li>서킷 게이트웨이의 계층은 "세션 계층(5계층)" 또는 "5~7계층 사이"로 교재마다 다르게 쓴다. 보기에 둘 중 하나가 나오면 맞는 것으로 본다.</li>
+<li>방화벽의 발달(세대) 순서는 교재마다 다르다. 이 책은 "패킷 필터링 → 애플리케이션 게이트웨이 → 서킷 게이트웨이 → 상태 검사 → 하이브리드"로 놓지만, 상태 검사를 2세대로 놓아 "패킷 필터링 → 상태 검사 → 애플리케이션 게이트웨이 → …"로 쓰는 교재도 있다. 시험은 순서 자체보다 각 방식이 앞 방식의 어떤 약점을 메웠는지(상태 검사 ← 응답 포트 개방, 애플리케이션 게이트웨이 ← 내용 검사 불가, 서킷 게이트웨이 ← 서비스별 프록시 부담)를 묻는다.</li>
+<li>상태 검사 방화벽도 기본은 헤더 기반이다. "상태 검사는 페이로드의 공격 패턴을 탐지한다"는 IPS의 설명이다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 4 -->
+<h2 id="s4">4. 방화벽 구축 형태</h2>
+
+<div class="motive"><strong>왜 여러 형태가 나왔나</strong>
+방화벽 하나를 경계에 세우면, 그 하나가 뚫리거나 잘못 설정되는 순간 내부 전체가 열린다. 구축 형태의 발전은 "외부에 노출되는 지점을 어떻게 줄이고, 몇 겹으로 막을 것인가"의 역사다. 라우터 하나(스크리닝 라우터) → 강화된 호스트 하나(배스천·듀얼홈드) → 라우터와 호스트 두 겹(스크린드 호스트) → 라우터 두 대 사이에 완충 구역(스크린드 서브넷, DMZ) 순으로 안전해지고, 그만큼 비싸고 복잡해진다.</div>
+
+<h3>4.1 스크리닝 라우터 (Screening Router)</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 180" role="img" aria-labelledby="f20-12t" xmlns="http://www.w3.org/2000/svg"><title id="f20-12t">스크리닝 라우터 구성</title><defs><marker id="ah20-12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="60" width="100" height="50" rx="6" class="bx-cipher"/><text x="70" y="90" class="t-c t-b">인터넷</text>
+<rect x="200" y="55" width="140" height="60" rx="20" class="bx-proc"/><text x="270" y="80" class="t-c t-b">스크리닝 라우터</text><text x="270" y="100" class="t-c t-s">ACL: IP · 포트</text>
+<rect x="420" y="25" width="280" height="115" rx="8" class="bx-plain"/><text x="560" y="45" class="t-c t-b">내부망</text>
+<rect x="440" y="65" width="70" height="40" rx="5" class="bx"/><text x="475" y="90" class="t-c">서버</text>
+<rect x="525" y="65" width="70" height="40" rx="5" class="bx"/><text x="560" y="90" class="t-c">PC</text>
+<rect x="610" y="65" width="70" height="40" rx="5" class="bx"/><text x="645" y="90" class="t-c">PC</text>
+<path d="M120 85 L198 85" class="ln" marker-end="url(#ah20-12)"/><path d="M340 85 L418 85" class="ln" marker-end="url(#ah20-12)"/>
+<text x="360" y="162" class="t-c t-s">장점: 기존 라우터 활용, 빠르고 저렴 | 단점: 패킷 필터의 한계, 로그 빈약, 뚫리면 내부 전체 노출</text>
+</svg>
+<figcaption><b>그림 20-12</b> 스크리닝 라우터. 라우터의 ACL만으로 패킷을 거르는 가장 단순한 형태다.</figcaption>
+</figure>
+
+<p>IP·포트 기반 패킷 필터링 기능을 가진 라우터를 경계에 두는 형태다. 망 전체에 대한 1차 방어로 저렴하게 쓸 수 있지만, 그 자체로는 인증·상세 로깅·응용 계층 통제가 없다. 실무에서는 단독보다 다른 형태의 앞단(외부 라우터)으로 쓴다.</p>
+
+<h3>4.2 배스천 호스트 (Bastion Host)</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 220" role="img" aria-labelledby="f20-13t" xmlns="http://www.w3.org/2000/svg"><title id="f20-13t">배스천 호스트의 특징</title><defs><marker id="ah20-13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="85" width="100" height="50" rx="6" class="bx-cipher"/><text x="70" y="115" class="t-c t-b">인터넷</text>
+<rect x="230" y="20" width="260" height="180" rx="8" class="bx-key"/><text x="360" y="44" class="t-c t-b">배스천 호스트</text><text x="360" y="62" class="t-c t-s">(요새 호스트, 강화된 관문)</text>
+<text x="250" y="92" class="t-s">· 불필요한 서비스 · 계정 제거</text>
+<text x="250" y="114" class="t-s">· 최신 패치, 최소 권한 설정</text>
+<text x="250" y="136" class="t-s">· 프록시 · 인증 서비스만 실행</text>
+<text x="250" y="158" class="t-s">· 모든 접속을 상세히 기록</text>
+<text x="250" y="182" class="t-sb">· 외부 공격의 첫 번째 표적</text>
+<rect x="600" y="85" width="100" height="50" rx="6" class="bx-plain"/><text x="650" y="115" class="t-c t-b">내부망</text>
+<path d="M120 110 L228 110" class="ln" marker-end="url(#ah20-13)"/><path d="M490 110 L598 110" class="ln" marker-end="url(#ah20-13)"/>
+</svg>
+<figcaption><b>그림 20-13</b> 배스천 호스트(Bastion Host). 외부에 노출되는 것을 전제로 철저히 강화한 호스트이며, 다른 구축 형태의 핵심 부품이다.</figcaption>
+</figure>
+
+<p>배스천 호스트는 내부망을 지키는 관문으로서 <strong>외부에 노출되어 공격을 직접 받는 위치</strong>에 두는, 보안을 극도로 강화한 호스트다. 이름은 성곽의 돌출 보루(bastion)에서 왔다. 그 자체가 하나의 구축 형태라기보다, 듀얼홈드·스크린드 호스트·스크린드 서브넷에 들어가는 부품이다. 배스천 호스트가 뚫리면 내부망이 위험해지므로 로그 감시가 필수다.</p>
+
+<h3>4.3 듀얼홈드 게이트웨이 (Dual-homed Gateway)</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 220" role="img" aria-labelledby="f20-14t" xmlns="http://www.w3.org/2000/svg"><title id="f20-14t">듀얼홈드 게이트웨이</title><defs><marker id="ah20-14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="85" width="100" height="50" rx="6" class="bx-cipher"/><text x="70" y="115" class="t-c t-b">인터넷</text>
+<rect x="210" y="20" width="300" height="180" rx="8" class="bx-key"/><text x="360" y="44" class="t-c t-b">듀얼홈드 게이트웨이</text><text x="360" y="62" class="t-c t-s">(NIC 2개를 가진 배스천 호스트)</text>
+<rect x="220" y="90" width="70" height="40" rx="5" class="bx"/><text x="255" y="107" class="t-c t-s">NIC 1</text><text x="255" y="123" class="t-c t-s">외부</text>
+<rect x="430" y="90" width="70" height="40" rx="5" class="bx"/><text x="465" y="107" class="t-c t-s">NIC 2</text><text x="465" y="123" class="t-c t-s">내부</text>
+<rect x="310" y="90" width="100" height="40" rx="5" class="bx-cipher"/><text x="360" y="108" class="t-c t-s">IP 포워딩</text><text x="360" y="124" class="t-c t-sb">OFF</text>
+<rect x="300" y="148" width="120" height="34" rx="5" class="bx-proc"/><text x="360" y="170" class="t-c t-s">프록시가 중계</text>
+<path d="M255 130 L255 165 L298 165" class="ln" marker-end="url(#ah20-14)"/><path d="M420 165 L465 165 L465 132" class="ln" marker-end="url(#ah20-14)"/>
+<rect x="600" y="85" width="100" height="50" rx="6" class="bx-plain"/><text x="650" y="115" class="t-c t-b">내부망</text>
+<path d="M120 110 L218 110" class="ln" marker-end="url(#ah20-14)"/><path d="M500 110 L598 110" class="ln" marker-end="url(#ah20-14)"/>
+</svg>
+<figcaption><b>그림 20-14</b> 듀얼홈드 게이트웨이(Dual-homed Gateway). 두 네트워크 카드 사이의 라우팅(IP 포워딩[IP Forwarding])을 끄므로, 패킷이 그대로 건너가지 못하고 반드시 프록시를 거친다.</figcaption>
+</figure>
+
+<p>네트워크 인터페이스를 두 개(외부용, 내부용) 가진 배스천 호스트다. 커널(Kernel)의 IP 포워딩을 꺼서 두 망 사이의 <strong>직접 라우팅을 차단</strong>하고, 모든 서비스는 프록시(애플리케이션 게이트웨이)가 중계한다. 구조가 단순하고 정보 흐름을 완전히 통제하지만, 이 호스트 하나가 뚫리면(또는 누군가 포워딩을 켜면) 내부가 그대로 열리고, 모든 트래픽이 프록시를 지나므로 성능 부담이 크다.</p>
+
+<h3>4.4 스크린드 호스트 게이트웨이 (Screened Host Gateway)</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 260" role="img" aria-labelledby="f20-15t" xmlns="http://www.w3.org/2000/svg"><title id="f20-15t">스크린드 호스트 게이트웨이</title><defs><marker id="ah20-15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ah20-15b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="100" width="90" height="50" rx="6" class="bx-cipher"/><text x="55" y="130" class="t-c t-b">인터넷</text>
+<rect x="140" y="95" width="130" height="60" rx="20" class="bx-proc"/><text x="205" y="120" class="t-c t-b">스크리닝</text><text x="205" y="140" class="t-c t-b">라우터</text>
+<path d="M100 125 L138 125" class="ln" marker-end="url(#ah20-15)"/>
+<rect x="320" y="20" width="390" height="210" rx="8" class="bx-plain"/><text x="515" y="40" class="t-c t-b">내부망</text>
+<rect x="350" y="55" width="150" height="50" rx="6" class="bx-key"/><text x="425" y="85" class="t-c t-b">배스천 호스트</text>
+<rect x="570" y="60" width="120" height="40" rx="5" class="bx"/><text x="630" y="85" class="t-c">내부 서버</text>
+<rect x="570" y="160" width="120" height="40" rx="5" class="bx"/><text x="630" y="185" class="t-c">내부 PC</text>
+<path d="M270 110 L348 85" class="ln" marker-end="url(#ah20-15)"/><text x="296" y="84" class="t-c t-s">허용</text>
+<path d="M500 80 L568 80" class="ln" marker-end="url(#ah20-15)"/>
+<path d="M270 140 L568 180" class="ln-bad-dash" marker-end="url(#ah20-15b)"/><text x="420" y="152" class="t-c t-bad">✕</text>
+<text x="445" y="214" class="t-c t-sb">직접 접근은 라우터가 차단</text>
+<text x="360" y="252" class="t-c t-s">라우터(1차, 패킷 필터) + 배스천 호스트(2차, 프록시)의 두 겹. 라우터 규칙이 뚫리면 직접 경로가 열린다.</text>
+</svg>
+<figcaption><b>그림 20-15</b> 스크린드 호스트 게이트웨이(Screened Host Gateway). 라우터는 외부에서 오는 트래픽을 배스천 호스트로만 보내고, 내부 호스트는 배스천 호스트를 거쳐서만 외부와 통신한다.</figcaption>
+</figure>
+
+<p>스크리닝 라우터와 내부망 안의 배스천 호스트를 함께 쓴다. 라우터에서 1차로 패킷을 거르고, 배스천 호스트에서 2차로 응용 계층을 통제하므로 두 겹 방어가 된다. 듀얼홈드보다 유연하고(라우터 규칙으로 일부 서비스는 직접 허용 가능) 안전하지만, 스크리닝 라우터의 규칙이 변조되면 배스천 호스트를 건너뛰고 내부로 직접 들어갈 수 있다. 라우터 뒤에 듀얼홈드 게이트웨이를 두는 변형도 있다.</p>
+
+<h3>4.5 스크린드 서브넷 게이트웨이 (Screened Subnet Gateway)와 DMZ</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 260" role="img" aria-labelledby="f20-16t" xmlns="http://www.w3.org/2000/svg"><title id="f20-16t">스크린드 서브넷과 DMZ</title><defs><marker id="ah20-16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="95" width="80" height="50" rx="6" class="bx-cipher"/><text x="50" y="125" class="t-c t-b">인터넷</text>
+<rect x="115" y="90" width="110" height="60" rx="20" class="bx-proc"/><text x="170" y="115" class="t-c t-b">외부</text><text x="170" y="135" class="t-c t-b">라우터</text>
+<rect x="250" y="15" width="220" height="215" rx="8" class="bx-note"/><text x="360" y="36" class="t-c t-b">DMZ (경계망)</text>
+<rect x="270" y="50" width="180" height="40" rx="5" class="bx-key"/><text x="360" y="75" class="t-c">배스천 호스트</text>
+<rect x="270" y="105" width="85" height="40" rx="5" class="bx-plain"/><text x="312" y="130" class="t-c">웹</text>
+<rect x="365" y="105" width="85" height="40" rx="5" class="bx-plain"/><text x="407" y="130" class="t-c">메일</text>
+<rect x="270" y="160" width="180" height="40" rx="5" class="bx-plain"/><text x="360" y="185" class="t-c">외부용 DNS</text>
+<rect x="495" y="90" width="110" height="60" rx="20" class="bx-proc"/><text x="550" y="115" class="t-c t-b">내부</text><text x="550" y="135" class="t-c t-b">라우터</text>
+<rect x="630" y="80" width="80" height="80" rx="6" class="bx-plain"/><text x="670" y="125" class="t-c t-b">내부망</text>
+<path d="M90 120 L113 120" class="ln" marker-end="url(#ah20-16)"/><path d="M225 120 L248 120" class="ln" marker-end="url(#ah20-16)"/><path d="M470 120 L493 120" class="ln" marker-end="url(#ah20-16)"/><path d="M605 120 L628 120" class="ln" marker-end="url(#ah20-16)"/>
+<text x="360" y="252" class="t-c t-s">외부 라우터는 인터넷 ↔ DMZ만, 내부 라우터는 DMZ ↔ 내부망만 허용 → 인터넷에서 내부망으로 직접 가는 길이 없다</text>
+</svg>
+<figcaption><b>그림 20-16</b> 스크린드 서브넷 게이트웨이(Screened Subnet Gateway). 두 라우터(또는 방화벽) 사이에 공개 서버를 모은 완충 지대(DMZ)를 둔다. 가장 안전하지만 가장 비싸고 복잡하다.</figcaption>
+</figure>
+
+<p>외부 라우터와 내부 라우터 사이에 별도의 서브넷을 만들고 여기에 배스천 호스트와 외부에 공개할 서버(웹, 메일, 외부용 DNS[Domain Name System])를 둔다. 이 서브넷을 <strong>DMZ(DeMilitarized Zone, 비무장지대·경계망)</strong>라 한다. DMZ의 서버가 뚫려도 공격자는 내부 라우터를 한 번 더 넘어야 한다. 실무에서는 라우터 두 대 대신 인터페이스 세 개를 가진 방화벽 한 대(외부·DMZ·내부, 3-leg 또는 multi-homed 구성)로 DMZ를 만드는 경우가 많다.</p>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>구축 형태</th><th>구성</th><th>장점</th><th>단점</th></tr></thead>
+<tbody>
+<tr><td>스크리닝 라우터</td><td>패킷 필터 라우터 1대</td><td>저렴, 빠름, 사용자 투명</td><td>응용 계층 통제·인증·로그 부족, 뚫리면 전체 노출</td></tr>
+<tr><td>배스천 호스트(부품, 단독으로 세는 교재 기준)</td><td>강화된 호스트 1대(프록시)</td><td>응용 계층 통제, 상세 로그</td><td>호스트가 뚫리면 내부 노출</td></tr>
+<tr><td>듀얼홈드 게이트웨이</td><td>NIC(Network Interface Card) 2개 호스트, 포워딩 OFF</td><td>정보 흐름 완전 통제, 단순</td><td>단일 장애점, 성능 부담, 서비스마다 프록시</td></tr>
+<tr><td>스크린드 호스트</td><td>스크리닝 라우터 + 내부 배스천 호스트</td><td>2단계 방어, 유연</td><td>라우터 규칙 변조 시 배스천 우회</td></tr>
+<tr><td>스크린드 서브넷</td><td>외부 라우터 + DMZ(배스천) + 내부 라우터</td><td>가장 안전, 공개 서버 분리</td><td>비용·복잡도 최대, 처리 속도 저하</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>"스크린드 호스트 = 라우터 + 배스천 호스트", "스크린드 서브넷 = 라우터 두 대 사이의 DMZ". 둘을 바꿔 놓은 설명이 자주 나온다.</li>
+<li>듀얼홈드에서 꺼야 하는 것은 <strong>IP 포워딩(라우팅)</strong>이다. "NAT(Network Address Translation)를 켠다", "프록시를 끈다"는 틀리다.</li>
+<li>DMZ에는 외부 공개 서버를 둔다. 내부 DB 서버, 인사 시스템을 DMZ에 두는 것은 잘못된 설계다.</li>
+<li>가장 안전한 형태를 물으면 스크린드 서브넷, 가장 단순·저렴한 형태를 물으면 스크리닝 라우터다.</li>
+<li>구축 형태를 몇 가지로 세는지는 교재마다 다르다. 위 표처럼 배스천 호스트까지 넣어 다섯 가지로 나열하는 교재가 많지만, 배스천 호스트는 다른 형태에 들어가는 부품(4.2)이므로 이 책은 "네 가지(스크리닝 라우터·듀얼홈드·스크린드 호스트·스크린드 서브넷) + 부품(배스천 호스트)"으로 정리한다. 보기에 배스천 호스트가 구축 형태의 하나로 나와도 틀린 설명으로 보지 않는다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 5 -->
+<h2 id="s5">5. NAT</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+IPv4 주소가 모자라자 내부망은 사설 IP(10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16)를 쓰고, 경계에서 공인 IP로 바꿔 내보내는 NAT(Network Address Translation)가 표준이 되었다. 주소 절약이 원래 목적이지만 부수 효과로 <strong>내부 주소 체계가 외부에 드러나지 않고</strong>, 내부에서 먼저 연결하지 않은 외부 접속은 기본적으로 들어올 수 없게 된다. 그래서 방화벽의 기본 기능으로 들어갔다. 다만 NAT 자체는 접근통제 정책(Access Control Policy)이 아니며, 포트 포워딩(Port Forwarding, DNAT[Destination NAT])으로 연 서비스는 그대로 공격받는다.</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 310" role="img" aria-labelledby="f20-17t" xmlns="http://www.w3.org/2000/svg"><title id="f20-17t">SNAT와 DNAT의 주소 변환</title><defs><marker id="ah20-17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="10" y="18" class="t-b">SNAT — 나가는 패킷의 출발지를 바꾼다</text>
+<rect x="10" y="30" width="120" height="40" rx="6" class="bx-plain"/><text x="70" y="55" class="t-c">내부 PC</text>
+<rect x="300" y="30" width="120" height="40" rx="6" class="bx-proc"/><text x="360" y="55" class="t-c t-b">방화벽(NAT)</text>
+<rect x="590" y="30" width="120" height="40" rx="6" class="bx-plain"/><text x="650" y="55" class="t-c">외부 서버</text>
+<path d="M130 50 L298 50" class="ln" marker-end="url(#ah20-17)"/><path d="M420 50 L588 50" class="ln" marker-end="url(#ah20-17)"/>
+<rect x="132" y="78" width="166" height="44" rx="5" class="bx"/><text x="215" y="96" class="t-c t-s t-m">src 192.168.10.5:50123</text><text x="215" y="114" class="t-c t-s t-m">dst 198.51.100.9:443</text>
+<rect x="422" y="78" width="166" height="44" rx="5" class="bx-key"/><text x="505" y="96" class="t-c t-s t-m">src 203.0.113.1:61001</text><text x="505" y="114" class="t-c t-s t-m">dst 198.51.100.9:443</text>
+<rect x="150" y="130" width="420" height="26" rx="5" class="bx-note"/><text x="360" y="148" class="t-c t-s t-m">NAT 테이블: 192.168.10.5:50123 ↔ 203.0.113.1:61001</text>
+<text x="10" y="188" class="t-b">DNAT — 들어오는 패킷의 목적지를 바꾼다(포트 포워딩)</text>
+<rect x="10" y="200" width="120" height="40" rx="6" class="bx-plain"/><text x="70" y="225" class="t-c">내부 웹 서버</text>
+<rect x="300" y="200" width="120" height="40" rx="6" class="bx-proc"/><text x="360" y="225" class="t-c t-b">방화벽(NAT)</text>
+<rect x="590" y="200" width="120" height="40" rx="6" class="bx-plain"/><text x="650" y="225" class="t-c">외부 사용자</text>
+<path d="M590 220 L422 220" class="ln" marker-end="url(#ah20-17)"/><path d="M300 220 L132 220" class="ln" marker-end="url(#ah20-17)"/>
+<rect x="422" y="248" width="166" height="44" rx="5" class="bx"/><text x="505" y="266" class="t-c t-s t-m">src 198.51.100.77</text><text x="505" y="284" class="t-c t-s t-m">dst 203.0.113.1:80</text>
+<rect x="132" y="248" width="166" height="44" rx="5" class="bx-key"/><text x="215" y="266" class="t-c t-s t-m">src 198.51.100.77</text><text x="215" y="284" class="t-c t-s t-m">dst 192.168.20.10:80</text>
+</svg>
+<figcaption><b>그림 20-17</b> SNAT(Source NAT)와 DNAT. 노란 상자가 변환 뒤의 헤더다. 응답 패킷은 NAT 테이블을 거꾸로 적용해 원래 주소로 돌아간다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>종류</th><th>바꾸는 것</th><th>쓰임</th><th>iptables</th></tr></thead>
+<tbody>
+<tr><td>SNAT(Source NAT)</td><td>출발지 주소</td><td>내부 → 외부 접속</td><td>nat 테이블 POSTROUTING, <code>-j SNAT --to-source</code></td></tr>
+<tr><td>MASQUERADE</td><td>출발지 주소(인터페이스의 현재 IP로)</td><td>공인 IP가 유동(DHCP[Dynamic Host Configuration Protocol]·PPPoE[PPP over Ethernet, PPP는 Point-to-Point Protocol])일 때</td><td>POSTROUTING, <code>-j MASQUERADE</code></td></tr>
+<tr><td>DNAT(Destination NAT)</td><td>목적지 주소·포트</td><td>외부 → 내부 서버 공개(포트 포워딩)</td><td>nat 테이블 PREROUTING, <code>-j DNAT --to-destination</code></td></tr>
+<tr><td>PAT(Port Address Translation, NAPT[Network Address Port Translation])</td><td>주소 + 포트</td><td>공인 IP 하나를 여러 내부 호스트가 공유</td><td>SNAT·MASQUERADE가 포트까지 바꿔 구현</td></tr>
+</tbody>
+</table>
+
+<div class="tip"><strong>정리</strong>
+정적 NAT은 내부 주소와 공인 주소를 1:1로 고정, 동적 NAT은 공인 주소 풀에서 그때그때 할당, PAT는 포트 번호로 구분해 N:1로 공유한다. 집과 사무실의 공유기는 PAT다.</div>
+
+<div class="deep"><strong>심화 — NAT가 막아 주는 것처럼 보이는 이유와 한계</strong>
+<p>PAT 장비는 내부에서 먼저 나간 패킷을 보고서야 변환 테이블에 한 줄을 만든다. 외부에서 먼저 들어온 패킷은 어느 내부 호스트로 보낼지 정할 줄이 없으므로 버려진다. 이 성질이 "기본 거부" 방화벽과 비슷한 효과를 내지만, 정책으로 정한 통제가 아니라 주소 변환의 부수 효과다. 그래서 다음은 막지 못한다.</p>
+<ul>
+<li>내부 호스트가 먼저 바깥으로 연결하는 경우(악성코드의 역방향 연결, C&amp;C[Command and Control] 통신). 매핑이 생기고 응답이 그대로 들어온다.</li>
+<li>UPnP(Universal Plug and Play)처럼 내부 단말이 공유기에 포트 포워딩을 스스로 요청하는 기능, 관리자가 연 DNAT.</li>
+<li>매핑이 살아 있는 동안 같은 외부 포트로 들어오는 패킷(구현에 따라 다른 외부 주소의 패킷도 받아 준다. P2P의 NAT 통과[NAT Traversal]가 이 성질을 이용한다).</li>
+</ul>
+<p>IPv6(Internet Protocol version 6)는 주소가 충분해 NAT를 쓸 이유가 없다. NAT에 기대던 "외부 개시 연결 차단"은 IPv6에서는 상태 검사 방화벽의 명시적 정책으로 따로 설정해야 한다.</p>
+</div>
+
+<!-- ====================================================== 6 -->
+<h2 id="s6">6. iptables</h2>
+
+<div class="motive"><strong>왜 배우나</strong>
+iptables는 리눅스 커널의 패킷 필터(Netfilter)를 설정하는 명령이다. 리눅스 서버의 호스트 방화벽, 소규모 경계 방화벽, NAT 공유기에 두루 쓰인다. 최근 배포판은 nftables와 firewalld로 옮겨 가고 있지만, 규칙을 "테이블 → 체인 → 조건 → 타깃"으로 읽는 사고방식은 그대로이고, 실기에서는 iptables 규칙을 해석하거나 요구 사항대로 작성하는 문제가 꾸준히 나온다. 이 절은 상태 없는 필터의 한계(3.1)를 연결 추적(conntrack)으로 어떻게 넘는지도 함께 보여 준다.</div>
+
+<h3>6.1 테이블과 체인</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f20-18t" xmlns="http://www.w3.org/2000/svg"><title id="f20-18t">iptables 체인을 지나는 패킷 흐름</title><defs><marker id="ah20-18" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="55" width="80" height="50" rx="6" class="bx-plain"/><text x="50" y="76" class="t-c t-s">들어오는</text><text x="50" y="94" class="t-c t-s">패킷</text>
+<rect x="110" y="45" width="130" height="70" rx="6" class="bx-proc"/><text x="175" y="66" class="t-c t-b t-m">PREROUTING</text><text x="175" y="86" class="t-c t-s">raw · mangle</text><text x="175" y="104" class="t-c t-s">nat (DNAT)</text>
+<polygon points="290,45 335,80 290,115 245,80" class="bx-key"/><text x="290" y="78" class="t-c t-s">라우팅</text><text x="290" y="94" class="t-c t-s">결정</text>
+<rect x="390" y="45" width="110" height="70" rx="6" class="bx-proc"/><text x="445" y="66" class="t-c t-b t-m">FORWARD</text><text x="445" y="86" class="t-c t-s">mangle</text><text x="445" y="104" class="t-c t-s">filter</text>
+<rect x="530" y="45" width="110" height="70" rx="6" class="bx-proc"/><text x="585" y="66" class="t-c t-b t-m">POSTROUTING</text><text x="585" y="86" class="t-c t-s">mangle</text><text x="585" y="104" class="t-c t-s">nat (SNAT)</text>
+<rect x="652" y="55" width="62" height="50" rx="6" class="bx-plain"/><text x="683" y="76" class="t-c t-s">나가는</text><text x="683" y="94" class="t-c t-s">패킷</text>
+<rect x="230" y="190" width="120" height="60" rx="6" class="bx-proc"/><text x="290" y="214" class="t-c t-b t-m">INPUT</text><text x="290" y="236" class="t-c t-s">mangle · filter</text>
+<rect x="375" y="190" width="120" height="60" rx="6" class="bx-plain"/><text x="435" y="214" class="t-c">로컬 프로세스</text><text x="435" y="236" class="t-c t-s">sshd · httpd</text>
+<rect x="525" y="190" width="120" height="60" rx="6" class="bx-proc"/><text x="585" y="208" class="t-c t-b t-m">OUTPUT</text><text x="585" y="226" class="t-c t-s">raw · mangle</text><text x="585" y="242" class="t-c t-s">nat · filter</text>
+<path d="M90 80 L108 80" class="ln" marker-end="url(#ah20-18)"/><path d="M240 80 L245 80" class="ln"/>
+<path d="M335 80 L388 80" class="ln" marker-end="url(#ah20-18)"/><text x="362" y="72" class="t-c t-s">통과</text>
+<path d="M500 80 L528 80" class="ln" marker-end="url(#ah20-18)"/><path d="M640 80 L650 80" class="ln" marker-end="url(#ah20-18)"/>
+<path d="M290 115 L290 188" class="ln" marker-end="url(#ah20-18)"/><text x="298" y="155" class="t-s">자기 앞</text>
+<path d="M350 220 L373 220" class="ln" marker-end="url(#ah20-18)"/><path d="M495 220 L523 220" class="ln" marker-end="url(#ah20-18)"/>
+<path d="M585 190 L585 117" class="ln" marker-end="url(#ah20-18)"/>
+<text x="360" y="284" class="t-c t-s">패킷 필터링 규칙은 대부분 filter 테이블의 INPUT · FORWARD · OUTPUT 체인에 넣는다.</text>
+</svg>
+<figcaption><b>그림 20-18</b> Netfilter의 다섯 체인과 패킷 경로(단순화: security 테이블과 nat의 INPUT 체인은 생략). 자기 앞으로 온 패킷은 INPUT, 거쳐 가는 패킷은 FORWARD, 자기가 내보내는 패킷은 OUTPUT을 지난다.</figcaption>
+</figure>
+
+<p>iptables는 <strong>테이블</strong>(무슨 일을 하는가) 안에 <strong>체인</strong>(패킷 경로의 어느 지점인가)이 있고, 체인 안에 <strong>규칙</strong>이 순서대로 들어 있는 구조다.</p>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>테이블</th><th>용도</th><th>들어 있는 체인</th></tr></thead>
+<tbody>
+<tr><td><code>filter</code> (기본)</td><td>허용·차단. <code>-t</code>를 생략하면 이 테이블</td><td>INPUT, FORWARD, OUTPUT</td></tr>
+<tr><td><code>nat</code></td><td>주소 변환</td><td>PREROUTING(DNAT), INPUT, OUTPUT, POSTROUTING(SNAT). INPUT(리눅스 커널 2.6.36부터)은 드물게 써서 그림 20-18에서는 뺐다</td></tr>
+<tr><td><code>mangle</code></td><td>TOS(Type of Service)·TTL(Time To Live)·마크 등 헤더 값 수정</td><td>다섯 체인 모두</td></tr>
+<tr><td><code>raw</code></td><td>연결 추적 제외(NOTRACK) 등</td><td>PREROUTING, OUTPUT</td></tr>
+</tbody>
+</table>
+</div>
+
+<table>
+<thead><tr><th>체인</th><th>지나는 패킷</th><th>쓸 수 있는 인터페이스 조건</th></tr></thead>
+<tbody>
+<tr><td>INPUT</td><td>이 호스트가 목적지인 패킷</td><td><code>-i</code>(들어온 인터페이스)</td></tr>
+<tr><td>OUTPUT</td><td>이 호스트가 만들어 내보내는 패킷</td><td><code>-o</code>(나갈 인터페이스)</td></tr>
+<tr><td>FORWARD</td><td>이 호스트를 거쳐 다른 곳으로 가는 패킷(라우터·방화벽 역할)</td><td><code>-i</code>, <code>-o</code> 둘 다</td></tr>
+<tr><td>PREROUTING</td><td>라우팅 결정 전 모든 수신 패킷</td><td><code>-i</code></td></tr>
+<tr><td>POSTROUTING</td><td>라우팅 결정 후 모든 송신 패킷</td><td><code>-o</code></td></tr>
+</tbody>
+</table>
+
+<h3>6.2 명령 한 줄 읽는 법</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 215" role="img" aria-labelledby="f20-19t" xmlns="http://www.w3.org/2000/svg"><title id="f20-19t">iptables 명령의 구성 요소</title><defs></defs>
+<path d="M100 50 L100 44 L268 44 L268 50" class="ln"/><text x="184" y="36" class="t-c t-s">어느 테이블 · 체인에</text>
+<path d="M276 50 L276 44 L604 44 L604 50" class="ln"/><text x="440" y="36" class="t-c t-s">어떤 패킷이면(조건, match)</text>
+<path d="M612 50 L612 44 L700 44 L700 50" class="ln"/><text x="656" y="36" class="t-c t-s">무엇을(타깃)</text>
+<rect x="20" y="58" width="72" height="36" rx="5" class="bx"/><text x="56" y="81" class="t-c t-m">iptables</text>
+<rect x="100" y="58" width="84" height="36" rx="5" class="bx-note"/><text x="142" y="81" class="t-c t-m">-t filter</text>
+<rect x="192" y="58" width="76" height="36" rx="5" class="bx-note"/><text x="230" y="81" class="t-c t-m">-A INPUT</text>
+<rect x="276" y="58" width="60" height="36" rx="5" class="bx-plain"/><text x="306" y="81" class="t-c t-m">-p tcp</text>
+<rect x="344" y="58" width="160" height="36" rx="5" class="bx-plain"/><text x="424" y="81" class="t-c t-m">-s 192.168.10.0/24</text>
+<rect x="512" y="58" width="92" height="36" rx="5" class="bx-plain"/><text x="558" y="81" class="t-c t-m">--dport 22</text>
+<rect x="612" y="58" width="88" height="36" rx="5" class="bx-proc"/><text x="656" y="81" class="t-c t-m">-j ACCEPT</text>
+<path d="M56 94 L56 106 M230 94 L230 106 M424 94 L424 106 M656 94 L656 106" class="ln-thin"/>
+<path d="M142 94 L142 136 M306 94 L306 136 M558 94 L558 136" class="ln-thin"/>
+<text x="56" y="121" class="t-c t-s">실행 명령</text><text x="230" y="121" class="t-c t-s">체인 끝에 추가</text><text x="424" y="121" class="t-c t-s">출발지 주소 · 대역</text><text x="656" y="121" class="t-c t-s">허용</text>
+<text x="142" y="151" class="t-c t-s">테이블(생략 시 filter)</text><text x="306" y="151" class="t-c t-s">프로토콜</text><text x="558" y="151" class="t-c t-s">목적지 포트</text>
+<text x="360" y="182" class="t-c t-s">읽는 법: filter 테이블 INPUT 체인의 맨 끝에 "192.168.10.0/24에서 오는</text>
+<text x="360" y="200" class="t-c t-s">TCP 목적지 포트 22번 패킷은 허용한다"는 규칙을 추가한다. 조건은 모두 AND로 묶인다.</text>
+</svg>
+<figcaption><b>그림 20-19</b> iptables 명령의 해부. 명령(체인 조작) → 조건(match) → 타깃(-j)의 순서로 읽는다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>구분</th><th>옵션</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th rowspan="9">체인 조작</th><td><code>-A 체인</code></td><td>체인의 <strong>맨 끝</strong>에 규칙 추가(append)</td></tr>
+<tr><td><code>-I 체인 [번호]</code></td><td>지정 위치에 삽입(insert). 번호를 생략하면 <strong>맨 앞(1번)</strong></td></tr>
+<tr><td><code>-D 체인 번호|규칙</code></td><td>규칙 삭제</td></tr>
+<tr><td><code>-R 체인 번호 규칙</code></td><td>해당 번호의 규칙 교체</td></tr>
+<tr><td><code>-L [체인]</code></td><td>규칙 목록. <code>-n</code>(주소·포트를 숫자로), <code>-v</code>(카운터·인터페이스), <code>--line-numbers</code>와 함께 쓴다</td></tr>
+<tr><td><code>-F [체인]</code></td><td>규칙 전부 삭제(flush). 기본 정책은 그대로 남는다</td></tr>
+<tr><td><code>-P 체인 타깃</code></td><td>기본 정책(policy). 내장 체인에만, ACCEPT 또는 DROP</td></tr>
+<tr><td><code>-N</code> / <code>-X</code></td><td>사용자 정의 체인 생성 / 삭제</td></tr>
+<tr><td><code>-Z</code></td><td>패킷·바이트 카운터를 0으로</td></tr>
+<tr><th rowspan="7">조건</th><td><code>-p tcp|udp|icmp|all</code></td><td>프로토콜</td></tr>
+<tr><td><code>-s</code> / <code>-d</code></td><td>출발지 / 목적지 주소(대역). 앞에 <code>!</code>를 붙이면 부정</td></tr>
+<tr><td><code>-i</code> / <code>-o</code></td><td>들어온 / 나갈 인터페이스</td></tr>
+<tr><td><code>--sport</code> / <code>--dport</code></td><td>출발지 / 목적지 포트. <code>-p tcp</code>나 <code>-p udp</code>가 있어야 쓸 수 있다. 범위는 <code>1024:65535</code></td></tr>
+<tr><td><code>--syn</code></td><td>SYN만 켜지고 ACK·RST(Reset)·FIN(Finish)은 꺼진 TCP 패킷(연결 시작). <code>--tcp-flags SYN,RST,ACK,FIN SYN</code>과 같다</td></tr>
+<tr><td><code>--tcp-flags 검사할플래그 켜져야할플래그</code></td><td>앞 목록의 플래그를 검사해 뒤 목록만 켜져 있으면 일치</td></tr>
+<tr><td><code>-m 모듈</code></td><td>확장 조건: <code>conntrack</code>(<code>state</code>), <code>multiport</code>, <code>limit</code>, <code>connlimit</code>, <code>recent</code>, <code>string</code> 등</td></tr>
+<tr><th rowspan="5">타깃(-j)</th><td><code>ACCEPT</code></td><td>허용. 이 체인의 비교를 끝낸다</td></tr>
+<tr><td><code>DROP</code></td><td>조용히 버린다. 상대는 응답을 받지 못하고 응답 대기 시간이 끝날 때까지 기다린다</td></tr>
+<tr><td><code>REJECT</code></td><td>버리고 오류를 돌려준다. 기본은 ICMP(Internet Control Message Protocol) port unreachable, <code>--reject-with tcp-reset</code>이면 RST</td></tr>
+<tr><td><code>LOG</code></td><td>커널 로그에 기록하고 <strong>다음 규칙으로 계속 진행</strong>(비종료 타깃)</td></tr>
+<tr><td><code>RETURN</code></td><td>사용자 체인에서 호출한 체인으로 돌아간다</td></tr>
+</tbody>
+</table>
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 200" role="img" aria-labelledby="f20-20t" xmlns="http://www.w3.org/2000/svg"><title id="f20-20t">DROP과 REJECT의 차이</title><defs><marker id="ah20-20" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="20" class="t-c t-b">-j DROP</text><text x="540" y="20" class="t-c t-b">-j REJECT</text>
+<rect x="20" y="35" width="100" height="40" rx="6" class="bx-plain"/><text x="70" y="60" class="t-c">요청자</text>
+<rect x="240" y="35" width="100" height="40" rx="6" class="bx-proc"/><text x="290" y="60" class="t-c">방화벽</text>
+<path d="M120 55 L238 55" class="ln" marker-end="url(#ah20-20)"/><text x="180" y="48" class="t-c t-s t-m">SYN :23</text>
+<text x="290" y="100" class="t-c t-bad">버림(응답 없음)</text>
+<text x="180" y="135" class="t-c t-s">재전송을 반복하다 시간 초과</text>
+<text x="180" y="155" class="t-c t-s">포트 스캐너 판정: filtered(무응답)</text>
+<rect x="380" y="35" width="100" height="40" rx="6" class="bx-plain"/><text x="430" y="60" class="t-c">요청자</text>
+<rect x="600" y="35" width="100" height="40" rx="6" class="bx-proc"/><text x="650" y="60" class="t-c">방화벽</text>
+<path d="M480 50 L598 50" class="ln" marker-end="url(#ah20-20)"/><text x="540" y="43" class="t-c t-s t-m">SYN :23</text>
+<path d="M600 65 L482 65" class="ln" marker-end="url(#ah20-20)"/><text x="540" y="85" class="t-c t-s">ICMP port unreachable</text>
+<text x="540" y="105" class="t-c t-s">(tcp-reset 옵션이면 RST)</text>
+<text x="540" y="135" class="t-c t-s">즉시 실패를 알게 된다</text>
+<text x="540" y="155" class="t-c t-s">RST를 받으면 스캐너는 closed로 판정</text>
+<path d="M360 15 L360 165" class="ln-dash"/>
+<text x="360" y="190" class="t-c t-s">외부에는 DROP(정보 노출·응답 트래픽 최소화), 내부에는 REJECT(사용자가 빨리 실패를 알게)를 쓰는 경우가 많다.</text>
+</svg>
+<figcaption><b>그림 20-20</b> DROP은 아무 말 없이 버리고, REJECT는 거부했다고 알려 준다.</figcaption>
+</figure>
+
+<h3>6.3 서버 한 대의 기본 방화벽 규칙</h3>
+
+<p>웹 서버 한 대를 "필요한 것만 열고 나머지는 닫는" 정책으로 설정한 예다. 실기에서 가장 많이 나오는 형태다.</p>
+
+<pre><code>1  iptables -F
+2  iptables -P INPUT DROP
+3  iptables -P FORWARD DROP
+4  iptables -P OUTPUT ACCEPT
+5  iptables -A INPUT -i lo -j ACCEPT
+6  iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+7  iptables -A INPUT -m conntrack --ctstate INVALID -j DROP
+8  iptables -A INPUT -p tcp -s 192.168.10.0/24 --dport 22 -j ACCEPT
+9  iptables -A INPUT -p tcp -m multiport --dports 80,443 -j ACCEPT
+10 iptables -A INPUT -p icmp --icmp-type echo-request -m limit --limit 1/s --limit-burst 5 -j ACCEPT
+11 iptables -A INPUT -j LOG --log-prefix "IN-DROP: "</code></pre>
+
+<ol class="steps">
+<li>filter 테이블의 모든 규칙을 지운다. 기본 정책은 지워지지 않는다.</li>
+<li>INPUT의 기본 정책을 DROP으로 한다. 아래 규칙 어디에도 맞지 않는 수신 패킷은 버려진다(기본 거부).</li>
+<li>이 서버는 라우터가 아니므로 거쳐 가는 패킷도 모두 버린다.</li>
+<li>서버가 내보내는 패킷은 모두 허용한다(보안 수준이 높은 곳은 OUTPUT도 DROP으로 두고 필요한 것만 연다).</li>
+<li>루프백(Loopback, lo) 인터페이스는 허용한다. 막으면 자기 자신과의 통신(로컬 DB 접속 등)이 끊긴다.</li>
+<li>이미 성립된 연결과 그에 딸린 연결의 패킷은 허용한다. 서버가 먼저 보낸 요청의 응답이 여기로 들어온다. 상태 없는 필터처럼 높은 포트를 열 필요가 없다.</li>
+<li>어떤 연결에도 속하지 않는 비정상 패킷(INVALID)은 버린다.</li>
+<li>관리망 192.168.10.0/24에서 오는 SSH(Secure Shell, 22)만 허용한다.</li>
+<li>웹(80, 443)은 출발지와 관계없이 허용한다. multiport 모듈로 포트 여러 개를 한 줄에 쓴다.</li>
+<li>ping 요청은 초당 1개(처음 5개까지는 한꺼번에)만 허용한다. 넘치는 ping은 이 규칙에 맞지 않아 아래로 내려가 결국 DROP된다(ICMP 플러딩 완화).</li>
+<li>여기까지 온 패킷은 모두 버려질 패킷이다. 기록만 하고 다음으로 넘어가며(LOG는 비종료), 체인 끝에 도달해 기본 정책 DROP이 적용된다.</li>
+</ol>
+
+<div class="trap"><strong>시험 함정과 실무 주의</strong>
+<ul>
+<li>원격(SSH)으로 접속한 상태에서 <code>-P INPUT DROP</code>을 먼저 실행하고 허용 규칙을 나중에 넣으면 그 사이에 자기 세션이 끊긴다. 6행(ESTABLISHED 허용)을 먼저 넣거나 콘솔에서 작업한다.</li>
+<li><code>-F</code>는 기본 정책을 바꾸지 않는다. 정책이 DROP인 상태에서 <code>-F</code>만 하면 모든 접속이 막힌다.</li>
+<li><code>--dport</code>는 <code>-p tcp</code>/<code>-p udp</code> 없이 쓸 수 없다. <code>-m multiport</code>의 옵션은 <code>--dports</code>(복수형)다.</li>
+<li>LOG 규칙은 패킷을 막지 않는다. LOG만 있고 뒤에 DROP이나 DROP 정책이 없으면 패킷은 그대로 통과한다.</li>
+</ul>
+</div>
+
+<h3>6.4 규칙 순서가 결과를 바꾼다</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 340" role="img" aria-labelledby="f20-21t" xmlns="http://www.w3.org/2000/svg"><title id="f20-21t">INPUT 체인을 지나는 세 패킷</title><defs><marker id="ah20-21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ah20-21d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="240" y="20" class="t-c t-s">INPUT 체인 (위에서 아래로)</text>
+<rect x="10" y="30" width="460" height="30" class="bx-plain"/><text x="20" y="50" class="t-s t-m">1 -i lo -j ACCEPT</text>
+<rect x="10" y="60" width="460" height="30" class="bx-plain"/><text x="20" y="80" class="t-s t-m">2 -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT</text>
+<rect x="10" y="90" width="460" height="30" class="bx-cipher"/><text x="20" y="110" class="t-s t-m">3 -s 203.0.113.0/24 -j DROP</text>
+<rect x="10" y="120" width="460" height="30" class="bx-plain"/><text x="20" y="140" class="t-s t-m">4 -p tcp -s 192.168.10.0/24 --dport 22 -j ACCEPT</text>
+<rect x="10" y="150" width="460" height="30" class="bx-plain"/><text x="20" y="170" class="t-s t-m">5 -p tcp --dport 80 -j ACCEPT</text>
+<rect x="10" y="180" width="460" height="30" class="bx-note"/><text x="20" y="200" class="t-s t-m">6 -j LOG --log-prefix "IN-DROP: "</text>
+<rect x="10" y="210" width="460" height="30" class="bx-cipher"/><text x="20" y="230" class="t-s t-m">정책(policy) DROP</text>
+<rect x="500" y="92" width="210" height="26" rx="5" class="bx"/><text x="605" y="110" class="t-c t-s t-m">P2 203.0.113.9 → :80</text>
+<rect x="500" y="122" width="210" height="26" rx="5" class="bx"/><text x="605" y="140" class="t-c t-s t-m">P1 192.168.10.30 → :22</text>
+<rect x="500" y="182" width="210" height="26" rx="5" class="bx"/><text x="605" y="200" class="t-c t-s t-m">P3 198.51.100.4 → :3306</text>
+<path d="M500 105 L473 105" class="ln" marker-end="url(#ah20-21)"/><path d="M500 135 L473 135" class="ln" marker-end="url(#ah20-21)"/><path d="M500 195 L473 195" class="ln" marker-end="url(#ah20-21)"/>
+<path d="M485 200 L485 225 L473 225" class="ln-dash" marker-end="url(#ah20-21d)"/>
+<text x="20" y="268">P1: 4번에서 <tspan class="t-b">ACCEPT</tspan></text>
+<text x="20" y="292">P2: 3번에서 <tspan class="t-bad">DROP</tspan>. 웹 허용(5번)보다 위에 있어 차단 대역이 먼저 적용된다</text>
+<text x="20" y="316">P3: 6번 LOG로 기록만 되고 계속 → 맞는 규칙 없이 체인 끝 → 정책 <tspan class="t-bad">DROP</tspan></text>
+</svg>
+<figcaption><b>그림 20-21</b> 세 패킷의 판정. 모두 새 연결(NEW)이라 2번에는 맞지 않는다. 3번과 5번의 순서를 바꾸면 P2는 허용된다.</figcaption>
+</figure>
+
+<p>규칙을 고칠 때는 위치를 지정해야 한다. 이미 있는 체인 끝에 <code>-A</code>로 차단 규칙을 붙이면, 위쪽의 넓은 허용 규칙에 먼저 걸려 효과가 없다. 이럴 때는 <code>-I</code>로 원하는 위치에 넣는다.</p>
+
+<pre><code>iptables -I INPUT 3 -s 198.51.100.4 -j DROP     # 3번 자리에 삽입, 기존 3번 이하는 한 칸씩 밀린다
+iptables -D INPUT 6                              # 6번 규칙 삭제
+iptables -R INPUT 5 -p tcp --dport 8080 -j ACCEPT   # 5번 규칙을 교체</code></pre>
+
+<h3>6.5 연결 추적(conntrack)의 상태</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 260" role="img" aria-labelledby="f20-22t" xmlns="http://www.w3.org/2000/svg"><title id="f20-22t">conntrack 상태 네 가지</title><defs><marker id="ah20-22" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="400" height="44" rx="6" class="bx"/><text x="220" y="47" class="t-c">연결의 첫 패킷 (예: TCP SYN)</text>
+<rect x="20" y="80" width="400" height="44" rx="6" class="bx"/><text x="220" y="107" class="t-c">양방향으로 패킷이 오간 연결의 이후 패킷</text>
+<rect x="20" y="140" width="400" height="44" rx="6" class="bx"/><text x="220" y="158" class="t-c t-s">기존 연결에 딸려 새로 생긴 연결</text><text x="220" y="176" class="t-c t-s">FTP 데이터 연결, 기존 흐름에 대한 ICMP 오류</text>
+<rect x="20" y="200" width="400" height="44" rx="6" class="bx"/><text x="220" y="218" class="t-c t-s">어느 연결에도 속하지 않거나 형식이 잘못된 패킷</text><text x="220" y="236" class="t-c t-s">연결 없이 나타난 ACK, 비정상 플래그 조합</text>
+<rect x="470" y="20" width="160" height="44" rx="6" class="bx-plain"/><text x="550" y="47" class="t-c t-b t-m">NEW</text>
+<rect x="470" y="80" width="160" height="44" rx="6" class="bx-proc"/><text x="550" y="107" class="t-c t-b t-m">ESTABLISHED</text>
+<rect x="470" y="140" width="160" height="44" rx="6" class="bx-key"/><text x="550" y="167" class="t-c t-b t-m">RELATED</text>
+<rect x="470" y="200" width="160" height="44" rx="6" class="bx-cipher"/><text x="550" y="227" class="t-c t-b t-m">INVALID</text>
+<path d="M420 42 L468 42" class="ln" marker-end="url(#ah20-22)"/><path d="M420 102 L468 102" class="ln" marker-end="url(#ah20-22)"/><path d="M420 162 L468 162" class="ln" marker-end="url(#ah20-22)"/><path d="M420 222 L468 222" class="ln" marker-end="url(#ah20-22)"/>
+<path d="M630 42 L660 42 L660 100 L632 100" class="ln" marker-end="url(#ah20-22)"/><text x="666" y="76" class="t-s">응답</text>
+<path d="M630 110 L660 110 L660 160 L632 160" class="ln-dash" marker-end="url(#ah20-22)"/><text x="666" y="140" class="t-s">파생</text>
+</svg>
+<figcaption><b>그림 20-22</b> 연결 추적의 상태. 응답 패킷이 보이면 NEW가 ESTABLISHED로 바뀌고, 성립된 연결에서 파생된 연결은 RELATED가 된다(FTP는 도우미 모듈이 있어야 인식한다).</figcaption>
+</figure>
+
+<p><code>-m conntrack --ctstate</code>(옛 문법 <code>-m state --state</code>)로 상태를 조건에 쓴다. 상태 기반 규칙의 정석은 "ESTABLISHED,RELATED는 맨 위에서 허용, 새 연결(NEW)만 서비스별 규칙으로 판단"이다. 이것이 iptables로 구현한 상태 검사 방화벽이다.</p>
+
+<h3>6.6 확장 모듈로 공격 완화하기</h3>
+
+<pre><code># (가) TCP 플래그가 비정상인 스캔 패킷 차단
+iptables -A INPUT -p tcp --tcp-flags ALL NONE -j DROP
+iptables -A INPUT -p tcp --tcp-flags ALL FIN,PSH,URG -j DROP
+iptables -A INPUT -p tcp --tcp-flags SYN,FIN SYN,FIN -j DROP
+iptables -A INPUT -p tcp ! --syn -m conntrack --ctstate NEW -j DROP
+
+# (나) 출발지 IP 하나가 웹에 동시에 30개를 넘는 연결을 열면 RST로 거부
+iptables -A INPUT -p tcp --syn --dport 80 -m connlimit --connlimit-above 30 -j REJECT --reject-with tcp-reset
+
+# (다) SSH 무차별 대입: 같은 IP가 60초 안에 4번째 새 연결을 시도하면 차단
+iptables -A INPUT -p tcp --dport 22 -m conntrack --ctstate NEW -m recent --set --name SSH
+iptables -A INPUT -p tcp --dport 22 -m conntrack --ctstate NEW -m recent --update --seconds 60 --hitcount 4 --name SSH -j DROP
+
+# (라) 요청에 특정 문자열이 들어 있으면 차단
+iptables -A INPUT -p tcp --dport 80 -m string --string "/etc/passwd" --algo bm -j DROP</code></pre>
+
+<ul>
+<li><strong>(가)</strong> <code>--tcp-flags 검사목록 켜진목록</code>. 첫 줄은 모든 플래그(ALL)를 검사해 하나도 켜지지 않은(NONE) NULL 스캔(NULL Scan), 둘째 줄은 FIN·PSH(Push)·URG(Urgent)만 켜진 XMAS 스캔(Xmas Scan), 셋째 줄은 SYN과 FIN이 함께 켜진 비정상 패킷을 버린다. 넷째 줄은 새 연결인데 SYN 패킷이 아닌 것(<code>! --syn</code>), 예컨대 연결 없이 들어온 ACK를 버린다. 스캔 기법은 SECTION 19.</li>
+<li><strong>(나)</strong> connlimit은 출발지 IP별(기본 /32) 동시 연결 수를 센다. 30개까지는 통과하고 31번째부터 이 규칙에 걸린다.</li>
+<li><strong>(다)</strong> recent 모듈은 출발지 IP 목록(이름 SSH)을 커널에 유지한다. 첫 줄이 새 연결마다 기록(<code>--set</code>)하고, 둘째 줄이 최근 60초 동안 4번 이상 기록된 IP의 새 연결을 버린다. 즉 1~3번째 시도는 통과하고 4번째부터 막힌다.</li>
+<li><strong>(라)</strong> string 모듈은 페이로드에서 문자열을 찾는다(<code>--algo bm</code>은 Boyer-Moore 알고리즘). 패킷 단위 비교라 분할·인코딩으로 쉽게 우회되므로 IPS·WAF를 대신하지 못한다.</li>
+</ul>
+
+<h3>6.7 목록 출력 읽기</h3>
+
+<pre><code># iptables -L INPUT -n -v --line-numbers
+Chain INPUT (policy DROP 52 packets, 3120 bytes)
+num   pkts bytes target     prot opt in     out     source               destination
+1      220 17600 ACCEPT     all  --  lo     *       0.0.0.0/0            0.0.0.0/0
+2     8810 3105K ACCEPT     all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate RELATED,ESTABLISHED
+3       31  1860 ACCEPT     tcp  --  *      *       192.168.10.0/24      0.0.0.0/0            tcp dpt:22
+4      402 24120 ACCEPT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            multiport dports 80,443
+5       52  3120 LOG        all  --  *      *       0.0.0.0/0            0.0.0.0/0            LOG flags 0 level 4 prefix "IN-DROP: "</code></pre>
+
+<ul>
+<li>첫 줄: INPUT의 기본 정책은 DROP이고, 지금까지 52개 패킷이 정책에 의해 버려졌다.</li>
+<li><code>0.0.0.0/0</code>은 모든 주소(any), <code>*</code>는 모든 인터페이스다. <code>-n</code>을 주지 않으면 주소와 포트를 이름으로 바꿔 보여 주느라 느려진다.</li>
+<li>5번 LOG의 카운터(52)와 정책 카운터(52)가 같다. LOG를 지난 패킷이 모두 정책 DROP으로 처리되었다는 뜻이다.</li>
+<li>pkts·bytes 카운터는 어느 규칙이 실제로 쓰이는지 확인하는 데 쓴다. 0인 규칙은 위쪽 규칙에 가려졌을 가능성이 있다.</li>
+</ul>
+
+<p>LOG 규칙이 남기는 커널 로그(syslog) 한 줄은 다음과 같다.</p>
+
+<pre><code>Dec  7 14:21:05 web01 kernel: IN-DROP: IN=eth0 OUT= MAC=... SRC=198.51.100.4 DST=192.168.20.10 LEN=60 TOS=0x00 PREC=0x00 TTL=52 ID=40211 DF PROTO=TCP SPT=51544 DPT=3306 WINDOW=64240 RES=0x00 SYN URGP=0</code></pre>
+
+<p>접두어 IN-DROP으로 규칙을 구분하고, IN(수신 인터페이스), SRC·DST(주소), PROTO·SPT·DPT(프로토콜·포트), 끝의 플래그(SYN)로 "외부 198.51.100.4가 DB 포트 3306에 새 연결을 시도했다"는 것을 읽어 낸다.</p>
+
+<h3>6.8 NAT 규칙</h3>
+
+<pre><code>1  echo 1 &gt; /proc/sys/net/ipv4/ip_forward
+2  iptables -t nat -A POSTROUTING -s 192.168.10.0/24 -o eth0 -j SNAT --to-source 203.0.113.1
+3  iptables -t nat -A POSTROUTING -s 192.168.10.0/24 -o eth0 -j MASQUERADE
+4  iptables -t nat -A PREROUTING -i eth0 -p tcp -d 203.0.113.1 --dport 80 -j DNAT --to-destination 192.168.20.10:80
+5  iptables -A FORWARD -p tcp -d 192.168.20.10 --dport 80 -m conntrack --ctstate NEW -j ACCEPT</code></pre>
+
+<ol class="steps">
+<li>커널의 IP 포워딩을 켠다. 꺼져 있으면 FORWARD 경로 자체가 동작하지 않는다(듀얼홈드 게이트웨이는 반대로 이것을 끈다).</li>
+<li>내부 대역이 eth0으로 나갈 때 출발지를 고정 공인 IP 203.0.113.1로 바꾼다(SNAT).</li>
+<li>2와 같은 일을 하되 eth0의 현재 IP를 자동으로 쓴다. 공인 IP가 바뀌는 회선용이다. 2와 3 가운데 하나만 쓴다.</li>
+<li>공인 IP의 80번으로 들어온 요청의 목적지를 내부 웹 서버 192.168.20.10:80으로 바꾼다(DNAT).</li>
+<li>DNAT는 PREROUTING에서 일어나 FORWARD보다 먼저이므로, FORWARD 규칙에는 <strong>바뀐 뒤의 내부 주소</strong>를 쓴다.</li>
+</ol>
+
+<div class="tip"><strong>실무 메모</strong>
+<ul>
+<li>iptables 명령은 메모리에만 적용된다. 재부팅 뒤에도 유지하려면 <code>iptables-save &gt; 파일</code>로 저장하고 <code>iptables-restore &lt; 파일</code>로 불러온다.</li>
+<li>CentOS·RHEL 계열의 firewalld(<code>firewall-cmd</code>), 우분투의 ufw는 iptables·nftables를 쉽게 다루는 관리 도구다.</li>
+<li>호스트 수준에서 서비스별로 접속 IP를 제한하는 TCP Wrapper(<code>/etc/hosts.allow</code>, <code>/etc/hosts.deny</code>)는 SECTION 15에서 다룬다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 7 -->
+<h2 id="s7">7. 침입 탐지 시스템(IDS)</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+방화벽은 "허용한 통로"를 지나는 공격과 내부에서 일어나는 공격을 보지 못한다(2절). 침입 탐지 시스템(IDS, Intrusion Detection System)은 통과가 허용된 트래픽과 호스트의 활동을 <strong>지켜보다가 공격의 흔적을 찾아 경보</strong>를 울린다. 방화벽이 출입문의 자물쇠라면 IDS는 CCTV(Closed-Circuit Television)다. 다만 IDS는 대개 복사본을 보는 수동 장비라 공격 패킷이 이미 목적지에 도착한 뒤에 경보가 나고, 경보의 상당수가 오탐이라 사람이 분석해야 한다. 탐지 즉시 차단하려는 요구가 IPS(9절)를, 경보 홍수를 줄이려는 요구가 SIEM(13절)을 낳았다.</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 170" role="img" aria-labelledby="f20-23t" xmlns="http://www.w3.org/2000/svg"><title id="f20-23t">IDS의 처리 단계</title><defs><marker id="ah20-23" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="30" width="150" height="90" rx="6" class="bx-plain"/><text x="95" y="56" class="t-c t-b">① 정보 수집</text><text x="95" y="82" class="t-c t-s">패킷 캡처,</text><text x="95" y="100" class="t-c t-s">시스템 로그 수집</text>
+<rect x="195" y="30" width="150" height="90" rx="6" class="bx-note"/><text x="270" y="56" class="t-c t-b">② 가공 · 축약</text><text x="270" y="82" class="t-c t-s">필터링, 정규화,</text><text x="270" y="100" class="t-c t-s">세션 재조립</text>
+<rect x="370" y="30" width="150" height="90" rx="6" class="bx-proc"/><text x="445" y="56" class="t-c t-b">③ 분석 · 탐지</text><text x="445" y="82" class="t-c t-s">시그니처 대조,</text><text x="445" y="100" class="t-c t-s">정상 프로파일 비교</text>
+<rect x="545" y="30" width="155" height="90" rx="6" class="bx-key"/><text x="622" y="56" class="t-c t-b">④ 보고 · 대응</text><text x="622" y="82" class="t-c t-s">경보, 관리자 통보,</text><text x="622" y="100" class="t-c t-s">방화벽 연동 · RST</text>
+<path d="M170 75 L193 75" class="ln" marker-end="url(#ah20-23)"/><path d="M345 75 L368 75" class="ln" marker-end="url(#ah20-23)"/><path d="M520 75 L543 75" class="ln" marker-end="url(#ah20-23)"/>
+<text x="360" y="152" class="t-c t-s">구성 요소로 보면 센서(①②) → 분석 엔진(③) → 관리 콘솔(④)이다.</text>
+</svg>
+<figcaption><b>그림 20-23</b> IDS의 네 단계. 시험에서는 이 순서를 그대로 묻거나 빈칸으로 낸다.</figcaption>
+</figure>
+
+<p>IDS는 세 가지 기준으로 분류한다.</p>
+<table>
+<thead><tr><th>기준</th><th>종류</th></tr></thead>
+<tbody>
+<tr><th>정보 출처(설치 위치)</th><td>호스트 기반(HIDS, Host-based IDS), 네트워크 기반(NIDS), 둘을 합친 하이브리드</td></tr>
+<tr><th>탐지 방법</th><td>오용 탐지(Misuse Detection, 시그니처[Signature]·지식 기반), 이상 탐지(Anomaly Detection, 행위·통계 기반)</td></tr>
+<tr><th>대응 방식</th><td>수동 대응(경보·기록), 능동 대응(세션 강제 종료, 방화벽 규칙 추가 요청)</td></tr>
+</tbody>
+</table>
+
+<h3>7.1 오용 탐지와 이상 탐지</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 240" role="img" aria-labelledby="f20-24t" xmlns="http://www.w3.org/2000/svg"><title id="f20-24t">오용 탐지와 이상 탐지의 원리</title><defs><marker id="ah20-24" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="20" class="t-c t-b">오용 탐지 (시그니처)</text>
+<rect x="20" y="35" width="140" height="120" rx="6" class="bx-key"/><text x="90" y="56" class="t-c t-b">시그니처 DB</text><text x="90" y="80" class="t-c t-s t-m">/etc/passwd</text><text x="90" y="100" class="t-c t-s t-m">union select</text><text x="90" y="120" class="t-c t-s t-m">|90 90 90 90|</text><text x="90" y="140" class="t-c t-s">…</text>
+<rect x="200" y="40" width="145" height="44" rx="6" class="bx-cipher"/><text x="272" y="58" class="t-c t-s">알려진 공격</text><text x="272" y="76" class="t-c t-s t-m">/../etc/passwd</text>
+<rect x="200" y="105" width="145" height="44" rx="6" class="bx-cipher"/><text x="272" y="123" class="t-c t-s">신종 공격</text><text x="272" y="141" class="t-c t-s">(제로데이)</text>
+<path d="M198 62 L162 62" class="ln" marker-end="url(#ah20-24)"/><path d="M198 127 L162 127" class="ln-dash" marker-end="url(#ah20-24)"/>
+<text x="180" y="185" class="t-c t-s">알려진 공격 → 일치 → 경보 (오탐 적음)</text>
+<text x="180" y="207" class="t-c t-sb">신종 공격 → 시그니처 없음 → 미탐</text>
+<path d="M360 10 L360 225" class="ln-dash"/>
+<text x="545" y="20" class="t-c t-b">이상 탐지 (정상 프로파일)</text>
+<path d="M390 170 L700 170" class="ln-thin"/><path d="M390 170 L390 38" class="ln-thin"/>
+<text x="396" y="46" class="t-s">요청 수</text><text x="700" y="186" class="t-e t-s">시간 →</text>
+<rect x="390" y="110" width="310" height="40" class="bx-proc"/><text x="694" y="164" class="t-e t-s">정상 범위(띠)</text>
+<polyline points="400,135 430,128 460,140 490,125 520,62 550,132 580,138 610,78 640,130 670,136 700,128" class="ln"/>
+<text x="520" y="54" class="t-c t-sb">공격 → 탐지</text><text x="610" y="70" class="t-c t-s">월말 백업 → 오탐</text>
+<text x="545" y="207" class="t-c t-s">범위를 벗어나면 경보: 신종 공격도 잡지만</text>
+<text x="545" y="225" class="t-c t-s">정상 업무의 변화도 경보한다(오탐 많음)</text>
+</svg>
+<figcaption><b>그림 20-24</b> 오용 탐지는 "알려진 나쁜 것"과 비교하고, 이상 탐지는 "평소의 정상"과 비교한다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>구분</th><th>오용 탐지 (Misuse Detection)</th><th>이상 탐지 (Anomaly Detection)</th></tr></thead>
+<tbody>
+<tr><th>다른 이름</th><td>시그니처 기반, 지식 기반, 규칙 기반</td><td>행위 기반, 통계 기반, 프로파일 기반</td></tr>
+<tr><th>원리</th><td>알려진 공격 패턴(시그니처)과 일치하는지 비교</td><td>정상 행위의 기준(프로파일)에서 벗어나는지 판단</td></tr>
+<tr><th>기법</th><td>패턴 매칭, 전문가 시스템(Expert System), 상태 전이 분석(State Transition Analysis), 페트리넷(Petri Net)</td><td>통계적 분석, 신경망·머신러닝, 데이터 마이닝, 면역 시스템 모방</td></tr>
+<tr><th>오탐(FP)</th><td><strong>낮다</strong></td><td><strong>높다</strong></td></tr>
+<tr><th>미탐(FN)</th><td>신종 공격에 대해 <strong>높다</strong></td><td>상대적으로 <strong>낮다</strong>(제로데이[Zero-day] 탐지 가능)</td></tr>
+<tr><th>유지보수</th><td>새 공격마다 시그니처 갱신 필요</td><td>학습 기간 필요, 정상 행위가 바뀌면 재학습</td></tr>
+<tr><th>대표</th><td>Snort, Suricata의 룰</td><td>트래픽 급증 탐지, UEBA(User and Entity Behavior Analytics)</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>표에 나온 기법의 뜻을 한 줄씩 정리한다. 시험은 이름을 오용·이상 탐지 가운데 어디에 넣는지를 주로 묻는다.</p>
+<ul>
+<li><strong>패턴 매칭(Pattern Matching)</strong>: 패킷·로그에서 알려진 공격 문자열을 찾는다. 8절 Snort 룰의 content가 이 방식이다.</li>
+<li><strong>전문가 시스템</strong>: 보안 전문가의 지식을 "이런 조건이면 이런 공격" 꼴의 규칙으로 적어 두고, 추론 엔진이 들어온 이벤트에 규칙을 적용한다.</li>
+<li><strong>상태 전이 분석(State Transition Analysis)</strong>: 공격을 "시스템 상태가 바뀌는 순서"로 정의해 두고, 관찰한 이벤트가 그 순서를 따라 마지막 상태(침해 완료)에 이르면 탐지한다. 예: 셸 파일 복사 → 그 파일에 SetUID 설정 → 일반 사용자가 그 파일 실행. 한 이벤트만 보면 정상이어도 순서가 맞으면 공격으로 본다.</li>
+<li><strong>페트리넷(Petri Net)</strong>: 상태(자리)와 전이를 그래프로 그리는 수학 모델로 공격 순서를 표현한다. 여러 사건이 동시에 진행되거나 순서가 갈라지는 공격도 그릴 수 있어, 상태 전이 분석을 넓힌 방식으로 보면 된다.</li>
+<li><strong>UEBA(User and Entity Behavior Analytics, 사용자·개체 행위 분석)</strong>: 사용자와 서버·단말 같은 개체(Entity)의 평소 행위를 학습해 두고, 심야 대량 다운로드나 평소 접근하지 않던 서버 접속처럼 기준에서 벗어난 행위를 찾는 이상 탐지 제품군이다.</li>
+</ul>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>전문가 시스템(Expert System)은 이 책과 대부분의 교재가 오용 탐지 기법으로 분류하지만, 초기 IDS가 통계적 이상 탐지와 규칙 기반 전문가 시스템을 함께 썼던 데서 이상 탐지 쪽(또는 양쪽)에 넣는 교재도 있다. 보기에서는 패턴 매칭·상태 전이 분석처럼 분류가 분명한 기법으로 판단한다.</li>
+</ul>
+</div>
+
+<h3>7.2 HIDS와 NIDS</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="f20-25t" xmlns="http://www.w3.org/2000/svg"><title id="f20-25t">HIDS와 NIDS의 배치</title><defs><marker id="ah20-25" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="95" width="80" height="44" rx="6" class="bx-cipher"/><text x="50" y="122" class="t-c t-b">인터넷</text>
+<rect x="115" y="95" width="90" height="44" rx="6" class="bx-proc"/><text x="160" y="122" class="t-c">방화벽</text>
+<rect x="235" y="95" width="100" height="44" rx="6" class="bx"/><text x="285" y="122" class="t-c">스위치</text>
+<path d="M90 117 L113 117" class="ln" marker-end="url(#ah20-25)"/><path d="M205 117 L233 117" class="ln" marker-end="url(#ah20-25)"/>
+<rect x="420" y="25" width="190" height="56" rx="6" class="bx-plain"/><text x="470" y="58" class="t-c">웹 서버</text><rect x="520" y="35" width="80" height="36" rx="5" class="bx-proc"/><text x="560" y="58" class="t-c t-s t-b">HIDS</text>
+<rect x="420" y="150" width="190" height="56" rx="6" class="bx-plain"/><text x="470" y="183" class="t-c">DB 서버</text><rect x="520" y="160" width="80" height="36" rx="5" class="bx-proc"/><text x="560" y="183" class="t-c t-s t-b">HIDS</text>
+<path d="M335 110 L418 55" class="ln" marker-end="url(#ah20-25)"/><path d="M335 125 L418 178" class="ln" marker-end="url(#ah20-25)"/>
+<rect x="235" y="190" width="100" height="44" rx="6" class="bx-proc"/><text x="285" y="211" class="t-c t-b">NIDS</text><text x="285" y="227" class="t-c t-s">센서</text>
+<path d="M285 139 L285 188" class="ln-dash" marker-end="url(#ah20-25)"/><text x="292" y="168" class="t-s">미러링</text>
+<rect x="640" y="95" width="70" height="60" rx="6" class="bx-key"/><text x="675" y="120" class="t-c t-s">관리</text><text x="675" y="138" class="t-c t-s">콘솔</text>
+<path d="M600 53 L640 105" class="ln-dash"/><path d="M600 178 L640 145" class="ln-dash"/><path d="M335 220 L620 220 L660 155" class="ln-dash"/>
+<text x="515" y="112" class="t-c t-s">로그 · 파일 · 프로세스 감시</text>
+<text x="120" y="215" class="t-c t-s">구간 전체 패킷 감시</text>
+</svg>
+<figcaption><b>그림 20-25</b> HIDS는 서버마다 에이전트(Agent)로 설치해 그 호스트 안을 보고, NIDS는 네트워크 구간의 패킷을 본다. 둘의 경보는 관리 콘솔로 모인다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>구분</th><th>HIDS (Host-based)</th><th>NIDS (Network-based)</th></tr></thead>
+<tbody>
+<tr><th>정보 출처</th><td>시스템 로그, 감사 기록, 파일 무결성(Integrity), 프로세스, 레지스트리(Registry)</td><td>네트워크 패킷</td></tr>
+<tr><th>강점</th><td>공격의 <strong>성공 여부</strong> 확인, 암호화 통신도 복호화된 뒤 호스트에서 확인, 내부자·로컬 공격 탐지</td><td>구간 전체를 센서 하나로 감시, 호스트에 부담 없음, 공격자에게 잘 드러나지 않음, 스캔·DoS(Denial of Service) 같은 네트워크 공격 탐지</td></tr>
+<tr><th>약점</th><td>호스트마다 설치·관리, 호스트 자원 사용, 호스트가 장악되면 HIDS도 무력화, OS 의존</td><td><strong>암호화 트래픽 내용을 못 봄</strong>, 단편화(Fragmentation)·인코딩·세그먼트 분할로 시그니처를 피하는 우회, 고속망에서 패킷 누락, 성공 여부를 알기 어려움, 호스트 내부 행위는 못 봄</td></tr>
+<tr><th>예</th><td>Tripwire(무결성, SECTION 17), OSSEC</td><td>Snort, Suricata</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>NIDS는 패킷을 보고 판단하므로, 공격자는 같은 공격을 시그니처와 다른 모양으로 보내 탐지를 피하려 한다. 공격 문자열을 여러 IP 단편이나 TCP 세그먼트로 잘라 보내기(단편화·세그먼트 분할), URL 인코딩(URL Encoding)으로 문자를 바꿔 쓰기(<code>/etc/passwd</code> → <code>%2f%65tc%2fpasswd</code>), 암호화 채널에 싣기가 대표적이다. 그래서 NIDS는 룰과 비교하기 전에 <strong>전처리기(Preprocessor)</strong>로 단편을 재조립하고 TCP 스트림을 이어 붙이며 URL을 정규화(Normalization, 표준 형태로 되돌림)한다(8절 그림 20-29의 처리 흐름). 암호화는 전처리로 풀 수 없어 HIDS나 복호화 장비의 몫이다.</p>
+
+<div class="deep"><strong>심화 — 삽입 공격(Insertion Attack)과 회피 공격(Evasion Attack), 대상 기반 재조립(Target-based Reassembly)</strong>
+<p>NIDS는 패킷을 받는 종단 호스트가 아니라 옆에서 엿보는 제3자다. 그래서 "호스트가 실제로 받아들인 바이트열"을 정확히 알 수 없고, 둘이 다르게 해석하는 틈을 공격자가 이용한다.</p>
+<ul>
+<li><b>삽입 공격(Insertion)</b>: NIDS는 받아들이지만 호스트는 버리는 패킷을 끼운다. 예를 들어 TTL을 호스트까지 닿지 못할 만큼 작게 하거나 체크섬(Checksum)을 틀리게 한 "X"를 끼우면, NIDS는 <code>atXtack</code>을 보고 호스트는 <code>attack</code>을 받는다. 시그니처 <code>attack</code>은 맞지 않는다.</li>
+<li><b>회피 공격(Evasion)</b>: 반대로 호스트는 받아들이지만 NIDS는 버리는 패킷으로 공격 일부를 보낸다. NIDS가 본 스트림에는 그 조각이 빠져 있다.</li>
+<li><b>겹치는 단편·세그먼트</b>: 같은 위치에 서로 다른 내용을 담은 조각 두 개를 보내면, 운영체제마다 먼저 온 쪽을 택하기도 하고 나중 온 쪽을 택하기도 한다. NIDS가 한 가지 규칙으로만 재조립하면 어떤 호스트에 대해서는 틀린 스트림을 검사하게 된다.</li>
+</ul>
+<p>대응은 <b>대상 기반 재조립(Target-based Reassembly)</b>과 <b>정규화</b>다. Snort 2.9의 frag3(IP 재조립)와 stream5(TCP 재조립) 전처리기는 보호 대상 호스트의 운영체제 유형에 맞춘 재조립 정책을 호스트·대역별로 지정할 수 있고, http_inspect는 URL의 % 인코딩·이중 인코딩(Double Encoding)·<code>../</code> 경로를 표준 형태로 되돌린 뒤 룰과 비교한다. 인라인 IPS는 한 걸음 더 나아가 모호한 패킷(겹치는 조각, 비정상 TTL)을 아예 정상 형태로 고쳐 보내거나 버려서, 호스트와 IPS가 같은 바이트열을 보게 만든다.</p>
+</div>
+
+<h3>7.3 NIDS는 트래픽을 어떻게 받나</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 230" role="img" aria-labelledby="f20-26t" xmlns="http://www.w3.org/2000/svg"><title id="f20-26t">SPAN, TAP, 인라인 배치</title><defs><marker id="ah20-26" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ah20-26d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="120" y="20" class="t-c t-b">SPAN (포트 미러링)</text>
+<path d="M15 70 L60 70 M180 70 L225 70" class="ln"/>
+<rect x="60" y="50" width="120" height="40" rx="6" class="bx"/><text x="120" y="75" class="t-c">스위치</text>
+<path d="M120 90 L120 138" class="ln-dash" marker-end="url(#ah20-26d)"/><text x="127" y="118" class="t-s">복사 포트</text>
+<rect x="70" y="140" width="100" height="36" rx="6" class="bx-proc"/><text x="120" y="163" class="t-c">NIDS</text>
+<text x="120" y="200" class="t-c t-s">스위치 설정만으로 구성</text><text x="120" y="218" class="t-c t-s">과부하 때 복사 누락 가능</text>
+<path d="M240 10 L240 225 M480 10 L480 225" class="ln-dash"/>
+<text x="360" y="20" class="t-c t-b">TAP</text>
+<path d="M255 70 L320 70 M400 70 L465 70" class="ln"/>
+<rect x="320" y="50" width="80" height="40" rx="6" class="bx-note"/><text x="360" y="75" class="t-c">TAP</text>
+<path d="M345 90 L345 138" class="ln-dash" marker-end="url(#ah20-26d)"/><path d="M375 90 L375 138" class="ln-dash" marker-end="url(#ah20-26d)"/>
+<rect x="310" y="140" width="100" height="36" rx="6" class="bx-proc"/><text x="360" y="163" class="t-c">NIDS</text>
+<text x="360" y="200" class="t-c t-s">회선을 물리적으로 복사</text><text x="360" y="218" class="t-c t-s">누락 없음 · 수동 장비</text>
+<text x="600" y="20" class="t-c t-b">인라인 (IPS)</text>
+<path d="M495 70 L543 70" class="ln" marker-end="url(#ah20-26)"/><path d="M655 70 L705 70" class="ln" marker-end="url(#ah20-26)"/>
+<rect x="545" y="50" width="110" height="40" rx="6" class="bx-proc"/><text x="600" y="75" class="t-c t-b">IPS</text>
+<text x="600" y="130" class="t-c t-s">모든 패킷이 장비를 통과</text><text x="600" y="150" class="t-c t-s">그 자리에서 차단 가능</text>
+<text x="600" y="200" class="t-c t-sb">장애 · 지연이 곧</text><text x="600" y="218" class="t-c t-sb">서비스 장애</text>
+</svg>
+<figcaption><b>그림 20-26</b> 수집 방식 세 가지. SPAN(Switched Port Analyzer)과 TAP은 복사본을 받으므로 장비가 멈춰도 서비스는 영향을 받지 않지만, 차단은 할 수 없다.</figcaption>
+</figure>
+
+<h3>7.4 오탐과 미탐</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 302" role="img" aria-labelledby="f20-27t" xmlns="http://www.w3.org/2000/svg"><title id="f20-27t">탐지 결과의 혼동 행렬과 계산 예</title><defs></defs>
+<text x="280" y="30" class="t-c t-b">실제 공격 (50건)</text><text x="440" y="30" class="t-c t-b">실제 정상 (950건)</text>
+<text x="130" y="76" class="t-c t-b">경보 발생</text><text x="130" y="94" class="t-c t-s">(양성, Positive)</text>
+<text x="130" y="146" class="t-c t-b">경보 없음</text><text x="130" y="164" class="t-c t-s">(음성, Negative)</text>
+<rect x="200" y="45" width="160" height="70" class="bx-proc"/><text x="280" y="70" class="t-c t-b">정탐 TP</text><text x="280" y="90" class="t-c">45건</text><text x="280" y="107" class="t-c t-s">공격을 공격으로</text>
+<rect x="360" y="45" width="160" height="70" class="bx-cipher"/><text x="440" y="70" class="t-c t-b">오탐 FP</text><text x="440" y="90" class="t-c">15건</text><text x="440" y="107" class="t-c t-s">정상인데 경보</text>
+<rect x="200" y="115" width="160" height="70" class="bx-cipher"/><text x="280" y="140" class="t-c t-b">미탐 FN</text><text x="280" y="160" class="t-c">5건</text><text x="280" y="177" class="t-c t-s">공격인데 놓침</text>
+<rect x="360" y="115" width="160" height="70" class="bx-plain"/><text x="440" y="140" class="t-c t-b">정상 판정 TN</text><text x="440" y="160" class="t-c">935건</text><text x="440" y="177" class="t-c t-s">정상을 정상으로</text>
+<text x="540" y="76" class="t-s">거짓 양성 = 오탐</text><text x="540" y="96" class="t-s">(False Positive)</text>
+<text x="540" y="146" class="t-s">거짓 음성 = 미탐</text><text x="540" y="166" class="t-s">(False Negative)</text>
+<text x="40" y="222" class="t-s">탐지율 = TP / (TP + FN) = 45 / 50 = 90%</text>
+<text x="40" y="244" class="t-s">미탐률 = FN / (TP + FN) = 5 / 50 = 10%</text>
+<text x="380" y="222" class="t-s">오탐률 = FP / (FP + TN) = 15 / 950 ≈ 1.6%</text>
+<text x="380" y="244" class="t-s">정밀도 = TP / (TP + FP) = 45 / 60 = 75%</text>
+<text x="360" y="274" class="t-c t-s">경보 60건 가운데 15건(25%)이 헛경보다. 오탐률이 1.6%로 낮아 보여도</text><text x="360" y="292" class="t-c t-s">정상 트래픽이 압도적으로 많으면 경보 속 헛경보의 비율은 커진다.</text>
+</svg>
+<figcaption><b>그림 20-27</b> 이벤트 1,000건(공격 50건)에 대한 IDS 판정 예. 이름은 "판정(양성·음성)"과 "그 판정이 맞았는가(참·거짓)"를 합친 것이다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>용어</th><th>뜻</th><th>나쁜 결과</th></tr></thead>
+<tbody>
+<tr><td>오탐 (False Positive, 거짓 양성·긍정 오류, 통계의 1종 오류)</td><td>정상 행위를 공격으로 판단해 경보</td><td>관리자 피로, 진짜 경보를 놓침, IPS라면 정상 서비스 차단</td></tr>
+<tr><td>미탐 (False Negative, 거짓 음성·부정 오류, 통계의 2종 오류)</td><td>공격을 정상으로 판단해 놓침</td><td>침해사고(Security Incident)로 직결. 보안상 더 치명적</td></tr>
+<tr><td>정탐 (True Positive)</td><td>공격을 공격으로 판단</td><td>—</td></tr>
+<tr><td>정상 판정 (True Negative)</td><td>정상을 정상으로 판단</td><td>—</td></tr>
+</tbody>
+</table>
+
+<figure class="fig">
+<svg viewBox="0 0 720 260" role="img" aria-labelledby="f20-28t" xmlns="http://www.w3.org/2000/svg"><title id="f20-28t">임계값에 따른 오탐과 미탐의 맞바꿈</title><defs><marker id="ah20-28" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<path d="M40 200 L690 200" class="ln" marker-end="url(#ah20-28)"/><text x="690" y="218" class="t-e t-s">이상 점수 →</text>
+<path d="M60 200 C180 200 190 60 250 60 C310 60 320 200 440 200" class="ln"/>
+<path d="M260 200 C380 200 390 80 450 80 C510 80 520 200 640 200" class="ln-bad"/>
+<text x="230" y="50" class="t-c t-s">정상 트래픽 분포</text><text x="470" y="70" class="t-c t-sb">공격 트래픽 분포</text>
+<path d="M350 30 L350 200" class="ln-dash"/><text x="350" y="24" class="t-c t-s t-b">임계값</text>
+<text x="390" y="190" class="t-c t-sb">FP</text><text x="312" y="190" class="t-c t-sb">FN</text>
+<text x="360" y="232" class="t-c t-s">임계값을 낮추면(왼쪽) 경보가 늘어 미탐↓ 오탐↑, 높이면(오른쪽) 경보가 줄어 오탐↓ 미탐↑</text>
+<text x="360" y="250" class="t-c t-s">임계값 오른쪽의 정상 = 오탐(FP), 왼쪽의 공격 = 미탐(FN)</text>
+</svg>
+<figcaption><b>그림 20-28</b> 탐지 임계값과 오류의 맞바꿈(단순화한 개념도). 두 분포가 겹치는 한 오탐과 미탐을 동시에 0으로 만들 수는 없다.</figcaption>
+</figure>
+
+<div class="deep"><strong>심화 — 기저율 오류(Base Rate Fallacy): 오탐률이 낮아도 경보 대부분이 헛경보인 이유</strong>
+<p>정밀도(경보 가운데 진짜 공격의 비율)는 탐지율과 오탐률만으로 정해지지 않고, 전체 이벤트 가운데 공격의 비율(기저율, Base Rate) <i>p</i>에 크게 좌우된다. 이 비율을 무시하고 "오탐률 1.6%면 경보는 거의 다 진짜"라고 믿는 착각을 기저율 오류(Base-rate Fallacy)라 한다. 베이즈 정리(Bayes' Theorem)로 쓰면 다음과 같다.</p>
+<p class="eq">정밀도 = P(공격 | 경보) = 탐지율 × p ÷ [탐지율 × p + 오탐률 × (1 − p)]</p>
+<p>그림 20-27은 p = 5%(1,000건 중 50건)라서 0.9 × 0.05 ÷ (0.9 × 0.05 + 0.0158 × 0.95) = 75%가 나온다. 탐지율 90%, 오탐률 15/950(약 1.58%)을 그대로 두고 공격 비율만 실제 망에 가까운 0.1%로 낮춰 보자. 이벤트 1,000,000건이면 공격 1,000건 중 900건이 탐지되고, 정상 999,000건 중 약 15,774건이 오탐으로 울린다. 경보 16,674건 가운데 진짜는 900건, 정밀도는 약 5.4%다. 경보 20건 중 19건이 헛경보인 셈이다.</p>
+<p>공격이 드문 환경에서는 오탐률이 아주 낮지 않으면 경보의 대부분이 오탐이 된다. 관제 인력이 경보에 무뎌지는(경보 피로, Alert Fatigue) 원인이 이것이고, 경보를 상관 분석으로 걸러 내는 SIEM(13절)이 필요해진 수학적 이유이기도 하다.</p>
+</div>
+
+<div class="deep"><strong>심화 — 임계값을 바꿔 가며 그리는 ROC 곡선</strong>
+<p>그림 20-28의 임계값을 왼쪽 끝에서 오른쪽 끝으로 옮기면서, 각 위치의 (오탐률, 탐지율) 쌍을 가로축·세로축에 찍어 이으면 <b>ROC 곡선(Receiver Operating Characteristic Curve)</b>이 된다. 임계값이 아주 낮으면 모두 경보이므로 (1, 1), 아주 높으면 아무것도 경보하지 않으므로 (0, 0)이고, 그 사이를 잇는 곡선이 왼쪽 위 모서리 (0, 1)에 가까울수록 좋은 탐지기다. 대각선(탐지율 = 오탐률)은 동전을 던지는 것과 같은 수준이다.</p>
+<ul>
+<li>두 탐지 기법을 비교할 때 임계값 하나에서의 수치만 보면 임계값 선택에 따라 순위가 뒤바뀔 수 있다. 곡선 아래 넓이(AUC, Area Under the Curve)는 임계값과 무관하게 탐지기 자체의 분별력을 한 수로 요약한다.</li>
+<li>오탐률과 미탐률(1 − 탐지율)이 같아지는 점의 오류율을 동일 오류율(EER, Equal Error Rate)이라 한다. SECTION 09 생체 인증(Biometric Authentication)에서 FAR(False Acceptance Rate)과 FRR(False Rejection Rate)이 만나는 교차 오류율, 곧 CER(Crossover Error Rate)과 같은 개념이다. 실제 운영점은 EER이 아니라 오탐 처리 비용과 미탐 피해의 크기를 견주어 정한다.</li>
+</ul>
+</div>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>오탐 = False <strong>Positive</strong>(경보가 났는데 거짓), 미탐 = False <strong>Negative</strong>(경보가 안 났는데 거짓). 영어와 우리말을 엇갈려 짝지은 보기가 단골이다.</li>
+<li>"오용 탐지는 오탐이 높다"는 틀리다. 오용 탐지는 오탐이 낮고 신종 공격 미탐이 높다. 이상 탐지는 그 반대다.</li>
+<li>"NIDS는 암호화된 공격도 탐지한다", "HIDS는 네트워크 전체를 감시한다"는 틀리다.</li>
+<li>보안 관점에서는 미탐이 더 위험하다. 반면 IPS에서는 오탐이 곧 정상 서비스 차단이므로 오탐도 치명적이다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 8 -->
+<h2 id="s8">8. Snort 룰</h2>
+
+<div class="motive"><strong>왜 배우나</strong>
+Snort는 오픈소스 NIDS·IPS로, 오용 탐지의 표준처럼 쓰인다. 탐지 능력은 룰(rule)에서 나오고, 룰은 "어떤 패킷의 어디에 무엇이 있으면 무엇을 하라"를 한 줄로 쓴 것이다. Suricata 같은 다른 IDS도 거의 같은 문법을 받아들이므로 Snort 룰을 읽을 줄 알면 시그니처 탐지 전반을 이해하게 된다. 실기에서는 룰의 빈칸 채우기, 요구 사항에 맞는 룰 작성, 룰이 어떤 패킷에 반응하는지 판정하는 문제가 반복해서 나온다. 이 책은 수험 기준인 Snort 2.9 문법을 따른다. 실무의 최신판인 Snort 3은 HTTP 버퍼를 지정하는 방식(버퍼 이름을 content 앞에 두는 스티키 버퍼)과 일부 옵션(threshold 등)이 달라, 이 장의 룰을 그대로 읽어 들이지 못할 수 있다.</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 170" role="img" aria-labelledby="f20-29t" xmlns="http://www.w3.org/2000/svg"><title id="f20-29t">Snort의 내부 구조</title><defs><marker id="ah20-29" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="30" width="125" height="76" rx="6" class="bx-plain"/><text x="72" y="56" class="t-c t-b">패킷 획득</text><text x="72" y="80" class="t-c t-s">libpcap · DAQ</text>
+<rect x="153" y="30" width="125" height="76" rx="6" class="bx"/><text x="215" y="56" class="t-c t-b">디코더</text><text x="215" y="80" class="t-c t-s">계층별 헤더 해석</text>
+<rect x="296" y="30" width="125" height="76" rx="6" class="bx-note"/><text x="358" y="56" class="t-c t-b">전처리기</text><text x="358" y="78" class="t-c t-s">IP·TCP 재조립</text><text x="358" y="96" class="t-c t-s">HTTP 정규화</text>
+<rect x="439" y="30" width="125" height="76" rx="6" class="bx-proc"/><text x="501" y="56" class="t-c t-b">탐지 엔진</text><text x="501" y="80" class="t-c t-s">룰과 비교</text>
+<rect x="582" y="30" width="125" height="76" rx="6" class="bx-key"/><text x="644" y="56" class="t-c t-b">출력 모듈</text><text x="644" y="80" class="t-c t-s">경보 · 로그 기록</text>
+<path d="M135 68 L151 68" class="ln" marker-end="url(#ah20-29)"/><path d="M278 68 L294 68" class="ln" marker-end="url(#ah20-29)"/><path d="M421 68 L437 68" class="ln" marker-end="url(#ah20-29)"/><path d="M564 68 L580 68" class="ln" marker-end="url(#ah20-29)"/>
+<text x="360" y="138" class="t-c t-s">탐지 엔진은 전처리기가 재조립 · 정규화한 데이터와 룰을 비교한다.</text>
+<text x="360" y="158" class="t-c t-s">그래서 패킷을 잘게 쪼개거나 URL을 인코딩해 시그니처를 피하는 우회가 어려워진다.</text>
+</svg>
+<figcaption><b>그림 20-29</b> Snort의 처리 흐름. 첫 단계의 libpcap과 DAQ(Data Acquisition, 패킷 획득 계층)는 네트워크 카드에서 패킷을 받아 오는 라이브러리 층이다. 포트 스캔(Port Scan) 탐지처럼 룰 한 줄로 표현하기 어려운 탐지는 전처리기가 맡는다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>동작 모드</th><th>하는 일</th><th>명령 예</th></tr></thead>
+<tbody>
+<tr><td>스니퍼(Sniffer)</td><td>패킷을 화면에 출력</td><td><code>snort -v</code> (헤더), <code>-vd</code>(+데이터), <code>-vde</code>(+링크 계층)</td></tr>
+<tr><td>패킷 로거</td><td>패킷을 디스크에 기록</td><td><code>snort -dev -l ./log</code></td></tr>
+<tr><td>NIDS</td><td>룰로 탐지해 경보</td><td><code>snort -c /etc/snort/snort.conf -i eth0 -A fast</code></td></tr>
+<tr><td>인라인(IPS)</td><td>트래픽 경로에 서서 drop 룰로 차단</td><td><code>snort -Q -c snort.conf</code> (DAQ를 인라인 방식으로 설정해야 한다)</td></tr>
+</tbody>
+</table>
+
+<h3>8.1 룰의 구조: 헤더와 옵션</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 280" role="img" aria-labelledby="f20-30t" xmlns="http://www.w3.org/2000/svg"><title id="f20-30t">Snort 룰의 해부</title><defs></defs>
+<path d="M20 50 L20 44 L500 44 L500 50" class="ln"/><text x="260" y="36" class="t-c t-s t-b">룰 헤더 (Rule Header) — 누구에서 누구로 가는 어떤 패킷인가</text>
+<rect x="20" y="56" width="56" height="34" rx="5" class="bx-cipher"/><text x="48" y="78" class="t-c t-m">alert</text>
+<rect x="84" y="56" width="44" height="34" rx="5" class="bx"/><text x="106" y="78" class="t-c t-m">tcp</text>
+<rect x="136" y="56" width="124" height="34" rx="5" class="bx-plain"/><text x="198" y="78" class="t-c t-m">$EXTERNAL_NET</text>
+<rect x="268" y="56" width="44" height="34" rx="5" class="bx-plain"/><text x="290" y="78" class="t-c t-m">any</text>
+<rect x="320" y="56" width="36" height="34" rx="5" class="bx-key"/><text x="338" y="78" class="t-c t-m">-&gt;</text>
+<rect x="364" y="56" width="92" height="34" rx="5" class="bx-plain"/><text x="410" y="78" class="t-c t-m">$HOME_NET</text>
+<rect x="464" y="56" width="36" height="34" rx="5" class="bx-plain"/><text x="482" y="78" class="t-c t-m">80</text>
+<path d="M48 90 L48 100 M198 90 L198 100 M338 90 L338 100 M482 90 L482 100" class="ln-thin"/>
+<path d="M106 90 L106 128 M290 90 L290 128 M410 90 L410 128" class="ln-thin"/>
+<text x="48" y="114" class="t-c t-s">동작</text><text x="198" y="114" class="t-c t-s">출발지 IP</text><text x="338" y="114" class="t-c t-s">방향</text><text x="482" y="114" class="t-c t-s">목적지 포트</text>
+<text x="106" y="142" class="t-c t-s">프로토콜</text><text x="290" y="142" class="t-c t-s">출발지 포트</text><text x="410" y="142" class="t-c t-s">목적지 IP</text>
+<path d="M22 178 L22 172 L676 172 L676 178" class="ln"/><text x="349" y="164" class="t-c t-s t-b">룰 옵션 (Rule Options) — 괄호 안, 세미콜론(;)으로 구분</text>
+<text x="24" y="200" class="t-m">(</text>
+<rect x="32" y="182" width="220" height="28" rx="5" class="bx-note"/><text x="142" y="201" class="t-c t-s t-m">msg:"WEB /etc/passwd access";</text>
+<rect x="262" y="182" width="166" height="28" rx="5" class="bx-proc"/><text x="345" y="201" class="t-c t-s t-m">content:"/etc/passwd";</text>
+<rect x="438" y="182" width="56" height="28" rx="5" class="bx-proc"/><text x="466" y="201" class="t-c t-s t-m">nocase;</text>
+<rect x="504" y="182" width="94" height="28" rx="5" class="bx-note"/><text x="551" y="201" class="t-c t-s t-m">sid:1000001;</text>
+<rect x="608" y="182" width="52" height="28" rx="5" class="bx-note"/><text x="634" y="201" class="t-c t-s t-m">rev:1;</text>
+<text x="666" y="200" class="t-m">)</text>
+<text x="142" y="230" class="t-c t-s">경보 메시지</text><text x="345" y="230" class="t-c t-s">찾을 문자열</text><text x="466" y="230" class="t-c t-s">대소문자 무시</text><text x="551" y="248" class="t-c t-s">룰 고유 번호</text><text x="634" y="230" class="t-c t-s">개정 번호</text>
+<text x="360" y="272" class="t-c t-s">헤더의 모든 조건과 옵션의 모든 탐지 조건이 함께(AND) 맞아야 동작(alert)이 실행된다.</text>
+</svg>
+<figcaption><b>그림 20-30</b> Snort 룰 한 줄. 외부에서 내부 80번 포트로 가는 TCP 패킷에 "/etc/passwd"(대소문자 무관)가 있으면 경보를 낸다.</figcaption>
+</figure>
+
+<h4>룰 헤더의 일곱 칸</h4>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>칸</th><th>쓸 수 있는 값</th><th>주의</th></tr></thead>
+<tbody>
+<tr><td>동작(action)</td><td><code>alert</code> 경보+기록, <code>log</code> 기록만, <code>pass</code> 무시(통과), <code>activate</code>·<code>dynamic</code>(Snort 2 구버전의 연동 룰: activate 룰이 맞으면 짝인 dynamic 룰을 켜서 뒤따르는 패킷을 기록한다. 2.9에서는 tag[룰이 맞은 뒤 이어지는 패킷 기록]·flowbits[세션에 표시를 남겨 다른 룰의 조건으로 씀]로 대체를 권장. 시험에는 이름 정도만 나온다)<br>인라인 전용: <code>drop</code> 차단+기록, <code>reject</code> 차단+RST/ICMP 응답+기록, <code>sdrop</code> 차단만(기록 없음)</td><td>IDS 모드에서 drop 룰은 차단하지 못한다</td></tr>
+<tr><td>프로토콜</td><td><code>tcp</code>, <code>udp</code>, <code>icmp</code>, <code>ip</code></td><td>Snort 2 기준 네 가지</td></tr>
+<tr><td>IP 주소</td><td><code>any</code>, <code>192.168.10.0/24</code>, <code>[10.0.0.1,10.0.0.2]</code>, <code>!192.168.10.5</code>, 변수 <code>$HOME_NET</code></td><td><code>!</code>는 부정</td></tr>
+<tr><td>포트</td><td><code>any</code>, <code>80</code>, <code>1:1024</code>(1~1024), <code>:1024</code>(1024 이하), <code>1024:</code>(1024 이상), <code>!80</code>, <code>[80,8080]</code></td><td>범위 구분자는 콜론(:)</td></tr>
+<tr><td>방향</td><td><code>-&gt;</code>(왼쪽이 출발지), <code>&lt;&gt;</code>(양방향)</td><td><strong><code>&lt;-</code>는 없다</strong></td></tr>
+</tbody>
+</table>
+</div>
+
+<p>변수는 설정 파일(snort.conf)에서 정의한다.</p>
+<pre><code>ipvar HOME_NET 192.168.10.0/24
+ipvar EXTERNAL_NET !$HOME_NET
+ipvar HTTP_SERVERS 192.168.20.10
+portvar HTTP_PORTS [80,8080]
+include $RULE_PATH/local.rules</code></pre>
+<p>HOME_NET은 보호할 내부 대역, EXTERNAL_NET은 그 나머지(<code>!$HOME_NET</code>)다. 사용자가 직접 만든 룰은 보통 local.rules에 넣는다.</p>
+
+<h4>룰 옵션의 네 범주</h4>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>범주</th><th>대표 옵션</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th rowspan="5">일반(general)</th><td><code>msg</code></td><td>경보·로그에 찍힐 메시지</td></tr>
+<tr><td><code>sid</code></td><td>룰 식별 번호. <strong>100 미만 예약, 100~999,999 Snort 배포 룰, 1,000,000 이상 사용자 정의 룰</strong></td></tr>
+<tr><td><code>rev</code></td><td>룰의 개정 번호. 룰을 고칠 때마다 올린다</td></tr>
+<tr><td><code>classtype</code></td><td>공격 분류(attempted-admin, web-application-attack 등). 분류마다 기본 우선순위가 있다</td></tr>
+<tr><td><code>priority</code>, <code>reference</code></td><td>우선순위(1이 가장 높음) 직접 지정, 외부 참고 자료(CVE[Common Vulnerabilities and Exposures] 등)</td></tr>
+<tr><th rowspan="5">페이로드(payload)</th><td><code>content</code></td><td>찾을 문자열. 16진수는 <code>|90 90|</code>처럼 파이프 사이에. 앞에 <code>!</code>면 "없을 때"</td></tr>
+<tr><td><code>nocase</code></td><td>바로 앞 content를 대소문자 구분 없이</td></tr>
+<tr><td><code>offset</code>, <code>depth</code></td><td>페이로드 <strong>처음</strong> 기준: 몇 바이트 뒤부터(offset), 몇 바이트 안에서(depth) 찾나</td></tr>
+<tr><td><code>distance</code>, <code>within</code></td><td><strong>앞 content 일치 지점</strong> 기준: 몇 바이트 띄우고(distance), 몇 바이트 안에서(within)</td></tr>
+<tr><td><code>pcre</code>, <code>http_uri</code> 등</td><td>펄 호환 정규 표현식, 검사 범위를 HTTP URI·헤더 등으로 한정</td></tr>
+<tr><th rowspan="4">비페이로드(non-payload)</th><td><code>flow</code></td><td>세션 방향과 상태(to_server, to_client, established …)</td></tr>
+<tr><td><code>flags</code></td><td>TCP 플래그 조합</td></tr>
+<tr><td><code>dsize</code></td><td>페이로드 크기(<code>dsize:&gt;800</code>)</td></tr>
+<tr><td><code>itype</code>, <code>icode</code>, <code>ttl</code>, <code>sameip</code></td><td>ICMP 유형·코드, TTL, 출발지와 목적지 IP가 같은지</td></tr>
+<tr><th rowspan="2">사후 처리(post-detection)</th><td><code>threshold</code></td><td>경보 빈도 조절(limit·threshold·both). Snort 2.9에서는 <code>detection_filter</code>와 별도 설정 event_filter로 대체가 권장된다</td></tr>
+<tr><td><code>detection_filter</code></td><td>출발지·목적지별로 정한 횟수를 넘어야 경보</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>8.2 content의 위치 지정: offset과 depth</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 280" role="img" aria-labelledby="f20-31t" xmlns="http://www.w3.org/2000/svg"><title id="f20-31t">offset과 depth의 탐색 창</title><defs></defs>
+<text x="40" y="22" class="t-s">페이로드 앞 20바이트 (위치는 0부터 센다)</text>
+<text x="56" y="48" class="t-c t-s">0</text><text x="88" y="48" class="t-c t-s">1</text><text x="120" y="48" class="t-c t-s">2</text><text x="152" y="48" class="t-c t-s">3</text><text x="184" y="48" class="t-c t-s">4</text><text x="216" y="48" class="t-c t-s">5</text><text x="248" y="48" class="t-c t-s">6</text><text x="280" y="48" class="t-c t-s">7</text><text x="312" y="48" class="t-c t-s">8</text><text x="344" y="48" class="t-c t-s">9</text><text x="376" y="48" class="t-c t-s">10</text><text x="408" y="48" class="t-c t-s">11</text><text x="440" y="48" class="t-c t-s">12</text><text x="472" y="48" class="t-c t-s">13</text><text x="504" y="48" class="t-c t-s">14</text><text x="536" y="48" class="t-c t-s">15</text><text x="568" y="48" class="t-c t-s">16</text><text x="600" y="48" class="t-c t-s">17</text><text x="632" y="48" class="t-c t-s">18</text><text x="664" y="48" class="t-c t-s">19</text>
+<rect x="40" y="56" width="32" height="32" class="bx"/><rect x="72" y="56" width="32" height="32" class="bx"/><rect x="104" y="56" width="32" height="32" class="bx"/><rect x="136" y="56" width="32" height="32" class="bx"/><rect x="168" y="56" width="32" height="32" class="bx"/><rect x="200" y="56" width="32" height="32" class="bx"/>
+<rect x="232" y="56" width="32" height="32" class="bx-proc"/><rect x="264" y="56" width="32" height="32" class="bx-proc"/><rect x="296" y="56" width="32" height="32" class="bx-proc"/><rect x="328" y="56" width="32" height="32" class="bx-proc"/><rect x="360" y="56" width="32" height="32" class="bx-proc"/>
+<rect x="392" y="56" width="32" height="32" class="bx"/><rect x="424" y="56" width="32" height="32" class="bx"/><rect x="456" y="56" width="32" height="32" class="bx"/><rect x="488" y="56" width="32" height="32" class="bx"/><rect x="520" y="56" width="32" height="32" class="bx"/><rect x="552" y="56" width="32" height="32" class="bx"/><rect x="584" y="56" width="32" height="32" class="bx"/><rect x="616" y="56" width="32" height="32" class="bx"/><rect x="648" y="56" width="32" height="32" class="bx"/>
+<text x="56" y="77" class="t-c t-m">P</text><text x="88" y="77" class="t-c t-m">O</text><text x="120" y="77" class="t-c t-m">S</text><text x="152" y="77" class="t-c t-m">T</text><text x="184" y="77" class="t-c t-s">·</text><text x="216" y="77" class="t-c t-m">/</text><text x="248" y="77" class="t-c t-m">a</text><text x="280" y="77" class="t-c t-m">d</text><text x="312" y="77" class="t-c t-m">m</text><text x="344" y="77" class="t-c t-m">i</text><text x="376" y="77" class="t-c t-m">n</text><text x="408" y="77" class="t-c t-m">/</text><text x="440" y="77" class="t-c t-m">l</text><text x="472" y="77" class="t-c t-m">o</text><text x="504" y="77" class="t-c t-m">g</text><text x="536" y="77" class="t-c t-m">i</text><text x="568" y="77" class="t-c t-m">n</text><text x="600" y="77" class="t-c t-s">·</text><text x="632" y="77" class="t-c t-m">H</text><text x="664" y="77" class="t-c t-m">T</text>
+<text x="40" y="116" class="t-s t-m">A: content:"admin"; offset:5; depth:10;</text>
+<rect x="200" y="124" width="320" height="22" rx="4" class="bx-key"/><text x="360" y="140" class="t-c t-s">창 5~14 안에 admin(6~10)이 들어 있음 → 일치</text>
+<text x="40" y="174" class="t-s t-m">B: content:"admin"; offset:5; depth:5;</text>
+<rect x="200" y="182" width="160" height="22" rx="4" class="bx-cipher"/><text x="280" y="198" class="t-c t-s">창 5~9</text><text x="372" y="198" class="t-sb">admin(6~10)이 창 밖으로 1바이트 넘침 → 불일치</text>
+<text x="40" y="232" class="t-s t-m">C: content:"POST"; depth:4;</text>
+<rect x="40" y="240" width="128" height="22" rx="4" class="bx-key"/><text x="104" y="256" class="t-c t-s">창 0~3</text><text x="180" y="256" class="t-s">offset 생략 = 0. 요청이 POST로 시작할 때만 일치</text>
+</svg>
+<figcaption><b>그림 20-31</b> offset은 탐색 시작 위치, depth는 그 위치부터 탐색할 길이다. 찾는 문자열 전체가 창 안에 들어와야 일치한다(· 은 공백). depth는 문자열 길이(admin = 5) 이상이어야 하므로 B의 depth 5가 줄 수 있는 최솟값이다.</figcaption>
+</figure>
+
+<p>offset과 depth를 쓰는 이유는 두 가지다. 첫째, <strong>정확도</strong>: "POST"가 페이로드 어디에나 있을 수 있지만 HTTP 메서드로서의 POST는 맨 앞에만 있다. 둘째, <strong>성능</strong>: 긴 페이로드 전체를 뒤지지 않고 정해진 구간만 본다. depth는 찾는 문자열의 길이보다 작게 줄 수 없다. 작게 주면 "일치하지 않는 룰"이 아니라 문법 오류로 룰을 읽어 들이지 못한다(within도 같다).</p>
+
+<h3>8.3 상대 위치: distance와 within</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 285" role="img" aria-labelledby="f20-32t" xmlns="http://www.w3.org/2000/svg"><title id="f20-32t">distance와 within의 상대 탐색 창</title><defs><marker id="ah20-32" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="40" y="22" class="t-s t-m">content:"USER"; content:"root"; distance:1; within:6;</text>
+<text x="56" y="46" class="t-c t-s">0</text><text x="88" y="46" class="t-c t-s">1</text><text x="120" y="46" class="t-c t-s">2</text><text x="152" y="46" class="t-c t-s">3</text><text x="184" y="46" class="t-c t-s">4</text><text x="216" y="46" class="t-c t-s">5</text><text x="248" y="46" class="t-c t-s">6</text><text x="280" y="46" class="t-c t-s">7</text><text x="312" y="46" class="t-c t-s">8</text><text x="344" y="46" class="t-c t-s">9</text><text x="376" y="46" class="t-c t-s">10</text>
+<rect x="40" y="52" width="32" height="30" class="bx-proc"/><rect x="72" y="52" width="32" height="30" class="bx-proc"/><rect x="104" y="52" width="32" height="30" class="bx-proc"/><rect x="136" y="52" width="32" height="30" class="bx-proc"/><rect x="168" y="52" width="32" height="30" class="bx"/><rect x="200" y="52" width="32" height="30" class="bx-key"/><rect x="232" y="52" width="32" height="30" class="bx-key"/><rect x="264" y="52" width="32" height="30" class="bx-key"/><rect x="296" y="52" width="32" height="30" class="bx-key"/><rect x="328" y="52" width="32" height="30" class="bx"/><rect x="360" y="52" width="32" height="30" class="bx"/>
+<text x="56" y="72" class="t-c t-m">U</text><text x="88" y="72" class="t-c t-m">S</text><text x="120" y="72" class="t-c t-m">E</text><text x="152" y="72" class="t-c t-m">R</text><text x="184" y="72" class="t-c t-s">·</text><text x="216" y="72" class="t-c t-m">r</text><text x="248" y="72" class="t-c t-m">o</text><text x="280" y="72" class="t-c t-m">o</text><text x="312" y="72" class="t-c t-m">t</text><text x="344" y="72" class="t-c t-s t-m">\r</text><text x="376" y="72" class="t-c t-s t-m">\n</text>
+<path d="M168 92 L198 92" class="ln-dash" marker-end="url(#ah20-32)"/><text x="183" y="108" class="t-c t-s">1</text>
+<rect x="200" y="88" width="192" height="20" rx="4" class="bx-note"/><text x="296" y="103" class="t-c t-s">within 6: 5~10</text>
+<text x="420" y="64" class="t-s">① USER 일치(0~3), 끝 다음 위치 4</text><text x="420" y="84" class="t-s">② distance 1 → 5부터 탐색</text><text x="420" y="104" class="t-s">③ root(5~8)가 창 5~10 안 → <tspan class="t-b">일치</tspan></text>
+<text x="40" y="150" class="t-s">다른 페이로드: "USER admin root"</text>
+<text x="56" y="172" class="t-c t-s">0</text><text x="216" y="172" class="t-c t-s">5</text><text x="376" y="172" class="t-c t-s">10</text><text x="408" y="172" class="t-c t-s">11</text><text x="504" y="172" class="t-c t-s">14</text>
+<rect x="40" y="178" width="32" height="30" class="bx-proc"/><rect x="72" y="178" width="32" height="30" class="bx-proc"/><rect x="104" y="178" width="32" height="30" class="bx-proc"/><rect x="136" y="178" width="32" height="30" class="bx-proc"/><rect x="168" y="178" width="32" height="30" class="bx"/><rect x="200" y="178" width="32" height="30" class="bx"/><rect x="232" y="178" width="32" height="30" class="bx"/><rect x="264" y="178" width="32" height="30" class="bx"/><rect x="296" y="178" width="32" height="30" class="bx"/><rect x="328" y="178" width="32" height="30" class="bx"/><rect x="360" y="178" width="32" height="30" class="bx"/><rect x="392" y="178" width="32" height="30" class="bx-cipher"/><rect x="424" y="178" width="32" height="30" class="bx-cipher"/><rect x="456" y="178" width="32" height="30" class="bx-cipher"/><rect x="488" y="178" width="32" height="30" class="bx-cipher"/>
+<text x="56" y="198" class="t-c t-m">U</text><text x="88" y="198" class="t-c t-m">S</text><text x="120" y="198" class="t-c t-m">E</text><text x="152" y="198" class="t-c t-m">R</text><text x="184" y="198" class="t-c t-s">·</text><text x="216" y="198" class="t-c t-m">a</text><text x="248" y="198" class="t-c t-m">d</text><text x="280" y="198" class="t-c t-m">m</text><text x="312" y="198" class="t-c t-m">i</text><text x="344" y="198" class="t-c t-m">n</text><text x="376" y="198" class="t-c t-s">·</text><text x="408" y="198" class="t-c t-m">r</text><text x="440" y="198" class="t-c t-m">o</text><text x="472" y="198" class="t-c t-m">o</text><text x="504" y="198" class="t-c t-m">t</text>
+<rect x="200" y="214" width="192" height="20" rx="4" class="bx-note"/><text x="296" y="229" class="t-c t-s">within 6: 5~10</text>
+<text x="530" y="198" class="t-sb">root(11~14)가 창 밖</text><text x="530" y="218" class="t-sb">→ 불일치</text>
+<text x="360" y="254" class="t-c t-s">distance = 앞 일치의 끝에서 몇 바이트 띄우고 찾기 시작할지</text><text x="360" y="272" class="t-c t-s">within = 그 시작 위치부터 몇 바이트 안에 끝나야 할지</text>
+</svg>
+<figcaption><b>그림 20-32</b> distance·within은 앞 content가 일치한 위치를 기준으로 창을 연다. "USER 바로 뒤에 root"라는 순서와 거리까지 조건으로 걸 수 있다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>짝</th><th>기준점</th><th>시작 위치</th><th>범위</th></tr></thead>
+<tbody>
+<tr><td>offset · depth</td><td>페이로드의 처음(절대 위치)</td><td>offset(기본 0)</td><td>시작 위치부터 depth 바이트</td></tr>
+<tr><td>distance · within</td><td>앞 content가 일치한 끝(상대 위치)</td><td>끝 + distance(기본 0)</td><td>시작 위치부터 within 바이트</td></tr>
+</tbody>
+</table>
+
+<h3>8.4 flow: 세션의 방향과 상태</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="f20-33t" xmlns="http://www.w3.org/2000/svg"><title id="f20-33t">flow 옵션이 가리키는 방향과 상태</title><defs><marker id="ah20-33" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="40" y="10" width="120" height="32" rx="6" class="bx-cipher"/><text x="100" y="31" class="t-c">클라이언트</text>
+<rect x="560" y="10" width="120" height="32" rx="6" class="bx-plain"/><text x="620" y="31" class="t-c">서버</text>
+<path d="M100 42 L100 240 M620 42 L620 240" class="ln-thin"/>
+<path d="M100 65 L618 65" class="ln" marker-end="url(#ah20-33)"/><text x="360" y="60" class="t-c t-s">SYN (아직 established 아님)</text>
+<path d="M620 92 L102 92" class="ln" marker-end="url(#ah20-33)"/><text x="360" y="87" class="t-c t-s">SYN/ACK</text>
+<path d="M100 119 L618 119" class="ln" marker-end="url(#ah20-33)"/><text x="360" y="114" class="t-c t-s">ACK → 3-way handshake 완료, 이제부터 established</text>
+<path d="M100 165 L618 165" class="ln-bad" marker-end="url(#ah20-33)"/><text x="360" y="160" class="t-c t-s t-m">GET /?id=1 union select …</text>
+<text x="360" y="182" class="t-c t-sb">flow:to_server,established (= from_client)</text>
+<path d="M620 210 L102 210" class="ln" marker-end="url(#ah20-33)"/><text x="360" y="205" class="t-c t-s t-m">HTTP/1.1 500 … SQL syntax error</text>
+<text x="360" y="227" class="t-c t-s">flow:to_client,established (= from_server)</text>
+<text x="360" y="260" class="t-c t-s">established는 Stream 전처리기가 세션을 추적해야 판단할 수 있다. 세션 없이 던진 위조 패킷에는 반응하지 않는다.</text>
+</svg>
+<figcaption><b>그림 20-33</b> flow는 "누가 보낸 패킷인가"(to_server·to_client)와 "세션이 성립했는가"(established)를 조건으로 건다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>flow 값</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><td><code>to_server</code> = <code>from_client</code></td><td>클라이언트가 서버로 보내는 패킷(요청)</td></tr>
+<tr><td><code>to_client</code> = <code>from_server</code></td><td>서버가 클라이언트로 보내는 패킷(응답)</td></tr>
+<tr><td><code>established</code></td><td>TCP 연결이 성립된 세션의 패킷</td></tr>
+<tr><td><code>not_established</code>, <code>stateless</code></td><td>성립 전 세션의 패킷 / 상태와 무관하게</td></tr>
+</tbody>
+</table>
+<p>flow를 쓰면 공격자가 세션 없이 시그니처 문자열만 담은 패킷을 대량으로 뿌려 IDS를 경보로 마비시키는 수법(stick, snot 같은 도구)을 피할 수 있다.</p>
+
+<h3>8.5 flags: TCP 플래그 조합</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="f20-34t" xmlns="http://www.w3.org/2000/svg"><title id="f20-34t">TCP 플래그 비트와 Snort flags 값</title><defs></defs>
+<text x="185" y="22" class="t-c t-s">CWR</text><text x="235" y="22" class="t-c t-s">ECE</text><text x="285" y="22" class="t-c t-s">URG</text><text x="335" y="22" class="t-c t-s">ACK</text><text x="385" y="22" class="t-c t-s">PSH</text><text x="435" y="22" class="t-c t-s">RST</text><text x="485" y="22" class="t-c t-s">SYN</text><text x="535" y="22" class="t-c t-s">FIN</text>
+<text x="185" y="40" class="t-c t-m t-b">C</text><text x="235" y="40" class="t-c t-m t-b">E</text><text x="285" y="40" class="t-c t-m t-b">U</text><text x="335" y="40" class="t-c t-m t-b">A</text><text x="385" y="40" class="t-c t-m t-b">P</text><text x="435" y="40" class="t-c t-m t-b">R</text><text x="485" y="40" class="t-c t-m t-b">S</text><text x="535" y="40" class="t-c t-m t-b">F</text>
+<text x="20" y="40" class="t-s">Snort 문자</text>
+<text x="20" y="72">SYN 스캔</text>
+<rect x="160" y="52" width="50" height="28" class="bx"/><rect x="210" y="52" width="50" height="28" class="bx"/><rect x="260" y="52" width="50" height="28" class="bx"/><rect x="310" y="52" width="50" height="28" class="bx"/><rect x="360" y="52" width="50" height="28" class="bx"/><rect x="410" y="52" width="50" height="28" class="bx"/><rect x="460" y="52" width="50" height="28" class="bx-cipher"/><rect x="510" y="52" width="50" height="28" class="bx"/>
+<text x="575" y="72" class="t-m">flags:S  0x02</text>
+<text x="20" y="108">NULL 스캔</text>
+<rect x="160" y="88" width="50" height="28" class="bx"/><rect x="210" y="88" width="50" height="28" class="bx"/><rect x="260" y="88" width="50" height="28" class="bx"/><rect x="310" y="88" width="50" height="28" class="bx"/><rect x="360" y="88" width="50" height="28" class="bx"/><rect x="410" y="88" width="50" height="28" class="bx"/><rect x="460" y="88" width="50" height="28" class="bx"/><rect x="510" y="88" width="50" height="28" class="bx"/>
+<text x="575" y="108" class="t-m">flags:0  0x00</text>
+<text x="20" y="144">FIN 스캔</text>
+<rect x="160" y="124" width="50" height="28" class="bx"/><rect x="210" y="124" width="50" height="28" class="bx"/><rect x="260" y="124" width="50" height="28" class="bx"/><rect x="310" y="124" width="50" height="28" class="bx"/><rect x="360" y="124" width="50" height="28" class="bx"/><rect x="410" y="124" width="50" height="28" class="bx"/><rect x="460" y="124" width="50" height="28" class="bx"/><rect x="510" y="124" width="50" height="28" class="bx-cipher"/>
+<text x="575" y="144" class="t-m">flags:F  0x01</text>
+<text x="20" y="180">XMAS 스캔</text>
+<rect x="160" y="160" width="50" height="28" class="bx"/><rect x="210" y="160" width="50" height="28" class="bx"/><rect x="260" y="160" width="50" height="28" class="bx-cipher"/><rect x="310" y="160" width="50" height="28" class="bx"/><rect x="360" y="160" width="50" height="28" class="bx-cipher"/><rect x="410" y="160" width="50" height="28" class="bx"/><rect x="460" y="160" width="50" height="28" class="bx"/><rect x="510" y="160" width="50" height="28" class="bx-cipher"/>
+<text x="575" y="180" class="t-m">flags:FPU 0x29</text>
+<text x="20" y="216">SYN+FIN</text>
+<rect x="160" y="196" width="50" height="28" class="bx"/><rect x="210" y="196" width="50" height="28" class="bx"/><rect x="260" y="196" width="50" height="28" class="bx"/><rect x="310" y="196" width="50" height="28" class="bx"/><rect x="360" y="196" width="50" height="28" class="bx"/><rect x="410" y="196" width="50" height="28" class="bx"/><rect x="460" y="196" width="50" height="28" class="bx-cipher"/><rect x="510" y="196" width="50" height="28" class="bx-cipher"/>
+<text x="575" y="216" class="t-m">flags:SF  0x03</text>
+<text x="360" y="252" class="t-c t-s t-m">S = SYN만 · S+ = SYN 포함(나머지 무관) · *SF = S나 F 중 하나라도 · !A = ACK 꺼짐</text>
+</svg>
+<figcaption><b>그림 20-34</b> TCP 플래그 바이트(왼쪽이 최상위 비트)와 Snort의 flags 표기. 색칠한 칸이 1이다. 스캔 기법의 원리는 SECTION 19.</figcaption>
+</figure>
+
+<h3>8.6 threshold: 경보 횟수 조절</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 260" role="img" aria-labelledby="f20-35t" xmlns="http://www.w3.org/2000/svg"><title id="f20-35t">threshold 세 유형의 경보 시점</title><defs></defs>
+<text x="360" y="20" class="t-c t-s">같은 출발지에서 60초 안에 이벤트 10개 발생 (count 3, seconds 60, track by_src) · 붉은 원 = 경보</text>
+<text x="166" y="44" class="t-c t-s">1</text><text x="198" y="44" class="t-c t-s">2</text><text x="230" y="44" class="t-c t-s">3</text><text x="270" y="44" class="t-c t-s">4</text><text x="318" y="44" class="t-c t-s">5</text><text x="366" y="44" class="t-c t-s">6</text><text x="414" y="44" class="t-c t-s">7</text><text x="470" y="44" class="t-c t-s">8</text><text x="534" y="44" class="t-c t-s">9</text><text x="590" y="44" class="t-c t-s">10</text>
+<text x="20" y="74" class="t-m t-b">type limit</text><text x="20" y="92" class="t-s">처음 3번만 경보</text>
+<path d="M150 80 L630 80" class="ln-thin"/>
+<circle cx="166" cy="80" r="9" class="bx-cipher"/><circle cx="198" cy="80" r="9" class="bx-cipher"/><circle cx="230" cy="80" r="9" class="bx-cipher"/><circle cx="270" cy="80" r="9" class="bx"/><circle cx="318" cy="80" r="9" class="bx"/><circle cx="366" cy="80" r="9" class="bx"/><circle cx="414" cy="80" r="9" class="bx"/><circle cx="470" cy="80" r="9" class="bx"/><circle cx="534" cy="80" r="9" class="bx"/><circle cx="590" cy="80" r="9" class="bx"/>
+<text x="20" y="124" class="t-m t-b">type threshold</text><text x="20" y="142" class="t-s">3번째마다 경보</text>
+<path d="M150 130 L630 130" class="ln-thin"/>
+<circle cx="166" cy="130" r="9" class="bx"/><circle cx="198" cy="130" r="9" class="bx"/><circle cx="230" cy="130" r="9" class="bx-cipher"/><circle cx="270" cy="130" r="9" class="bx"/><circle cx="318" cy="130" r="9" class="bx"/><circle cx="366" cy="130" r="9" class="bx-cipher"/><circle cx="414" cy="130" r="9" class="bx"/><circle cx="470" cy="130" r="9" class="bx"/><circle cx="534" cy="130" r="9" class="bx-cipher"/><circle cx="590" cy="130" r="9" class="bx"/>
+<text x="20" y="174" class="t-m t-b">type both</text><text x="20" y="192" class="t-s">3번 채우면 1번만</text>
+<path d="M150 180 L630 180" class="ln-thin"/>
+<circle cx="166" cy="180" r="9" class="bx"/><circle cx="198" cy="180" r="9" class="bx"/><circle cx="230" cy="180" r="9" class="bx-cipher"/><circle cx="270" cy="180" r="9" class="bx"/><circle cx="318" cy="180" r="9" class="bx"/><circle cx="366" cy="180" r="9" class="bx"/><circle cx="414" cy="180" r="9" class="bx"/><circle cx="470" cy="180" r="9" class="bx"/><circle cx="534" cy="180" r="9" class="bx"/><circle cx="590" cy="180" r="9" class="bx"/>
+<path d="M150 214 L630 214" class="ln"/>
+<text x="150" y="232" class="t-c t-s">0초</text><text x="310" y="232" class="t-c t-s">20초</text><text x="470" y="232" class="t-c t-s">40초</text><text x="630" y="232" class="t-c t-s">60초</text>
+<text x="360" y="254" class="t-c t-s">60초가 지나면 카운트가 새로 시작된다.</text>
+</svg>
+<figcaption><b>그림 20-35</b> threshold 옵션의 세 유형. 같은 이벤트 열에 대해 limit는 앞 3개, threshold는 3·6·9번째, both는 3번째 한 번만 경보한다.</figcaption>
+</figure>
+
+<pre><code>threshold:type &lt;limit|threshold|both&gt;, track &lt;by_src|by_dst&gt;, count &lt;N&gt;, seconds &lt;T&gt;;</code></pre>
+<ul>
+<li><strong>limit</strong>: T초 동안 처음 N번까지만 경보하고 나머지는 무시한다. 같은 공격이 수천 번 반복될 때 경보 홍수를 막는다.</li>
+<li><strong>threshold</strong>: T초 동안 N번째 이벤트마다 경보한다.</li>
+<li><strong>both</strong>: T초 동안 N번이 쌓이면 한 번 경보하고, 그 구간의 나머지는 무시한다. 무차별 대입처럼 "횟수 자체가 공격의 증거"인 경우에 알맞다.</li>
+<li><strong>track by_src</strong>는 출발지 IP별로, <strong>by_dst</strong>는 목적지 IP별로 센다.</li>
+<li>Snort 2.9에서 룰 안의 threshold는 이전 버전 호환용이며, 대신 <code>detection_filter:track by_src, count 5, seconds 60;</code>(횟수를 넘은 뒤부터 경보)와 설정 파일의 event_filter를 쓰도록 권장한다. 시험에서는 threshold 세 유형의 차이가 자주 나온다.</li>
+</ul>
+
+<h3>8.7 룰 읽기 연습</h3>
+
+<pre><code>1 alert tcp $EXTERNAL_NET any -&gt; $HOME_NET 22 (msg:"SSH brute force attempt"; flags:S; threshold:type both, track by_src, count 5, seconds 60; classtype:attempted-admin; sid:1000001; rev:1;)</code></pre>
+<p>외부에서 내부 22번(SSH)으로 가는 <strong>SYN만 켜진</strong> 패킷(새 연결 시도)을 출발지 IP별로 센다. 60초 안에 5번이 되면 경보를 한 번 내고, 그 60초 동안은 더 내지 않는다. 사용자 룰이므로 sid가 1,000,000 이상이다.</p>
+
+<pre><code>2 alert tcp $EXTERNAL_NET any -&gt; $HTTP_SERVERS $HTTP_PORTS (msg:"WEB-ATTACK SQL injection UNION SELECT"; flow:to_server,established; content:"union"; nocase; http_uri; pcre:"/union\s+(all\s+)?select/Ui"; classtype:web-application-attack; sid:1000002; rev:1;)</code></pre>
+<ul>
+<li><code>flow:to_server,established</code>: 연결이 성립된 세션에서 클라이언트가 보낸 요청만 본다.</li>
+<li><code>content:"union"; nocase; http_uri;</code>: 정규화된 URI에 "union"이 대소문자 무관하게 있는지 먼저 빠르게 거른다(정규식은 비싸므로 content로 1차 선별). 옛 문법으로는 <code>uricontent:"union"; nocase;</code>라고 썼고 뜻은 같다.</li>
+<li><code>pcre:"/union\s+(all\s+)?select/Ui"</code>: URI(<code>U</code>)에서 "union 공백 (all 공백) select"를 대소문자 무관(<code>i</code>)하게 찾는다. <code>\s+</code>는 공백 한 개 이상이라 "UNION&nbsp;&nbsp;SELECT"처럼 공백을 늘린 우회도 잡는다. SQL 인젝션 기법은 SECTION 23.</li>
+</ul>
+
+<pre><code>3 alert tcp $EXTERNAL_NET any -&gt; $HOME_NET 21 (msg:"FTP root login attempt"; flow:to_server,established; content:"USER"; nocase; content:"root"; nocase; distance:1; within:6; sid:1000003; rev:1;)</code></pre>
+<p>FTP 명령 채널에서 "USER" 다음 한 바이트를 건너뛴 위치부터 6바이트 안에 "root"가 있으면 경보한다. 그림 20-32의 예가 이 룰이다.</p>
+
+<pre><code>4 alert tcp $HOME_NET 23 -&gt; $EXTERNAL_NET any (msg:"TELNET login failed"; flow:to_client,established; content:"Login incorrect"; sid:1000004; rev:1;)</code></pre>
+<p>방향이 반대인 룰이다. 내부 텔넷 서버(출발지 포트 23)가 외부 클라이언트에게 보내는 <strong>응답</strong>에서 로그인 실패 문구를 찾는다. 요청이 아니라 서버 응답을 보면 "공격 시도"가 아니라 "실패한 로그인"이라는 결과를 탐지할 수 있다.</p>
+<p>FTP도 같은 방식으로 결과를 본다. FTP 서버의 응답은 세 자리 숫자 코드로 시작하는데, <strong>230은 로그인 성공</strong>, <strong>530은 로그인 실패(인증되지 않음)</strong>다. 3번 룰은 요청(USER 명령)만 보므로 시도만 알려 준다. 시도가 실제로 성공했는지는 서버 로그를 보거나, 서버(출발지 포트 21)가 보낸 응답에서 "230"을 찾는 <code>flow:to_client,established</code> 룰로 확인한다.</p>
+
+<pre><code>5 alert icmp $EXTERNAL_NET any -&gt; $HOME_NET any (msg:"ICMP large echo request"; itype:8; dsize:&gt;800; sid:1000005; rev:1;)
+6 alert tcp $EXTERNAL_NET any -&gt; $HOME_NET any (msg:"SCAN XMAS"; flags:FPU; sid:1000006; rev:1;)
+7 alert tcp any any -&gt; $HOME_NET any (msg:"DOS LAND attack"; flags:S; sameip; sid:1000007; rev:1;)
+8 alert tcp $EXTERNAL_NET any -&gt; $HOME_NET any (msg:"SHELLCODE x86 NOP sled"; content:"|90 90 90 90 90 90 90 90|"; sid:1000008; rev:1;)
+9 drop tcp $EXTERNAL_NET any -&gt; $HOME_NET 445 (msg:"Block inbound SMB"; flow:to_server; sid:1000009; rev:1;)</code></pre>
+<ul>
+<li>5: ICMP 유형 8(Echo Request)인데 데이터가 800바이트를 넘는 큰 ping. 보통 ping의 데이터는 수십 바이트다.</li>
+<li>6: FIN·PSH·URG만 켜진 XMAS 스캔 패킷.</li>
+<li>7: 출발지 IP와 목적지 IP가 같은 SYN 패킷. 랜드(LAND) 공격의 특징이다.</li>
+<li>8: 16진수 0x90(x86의 NOP 명령) 8바이트가 연속된 패킷. 버퍼 오버플로(Buffer Overflow) 공격 코드의 NOP 썰매(NOP Sled, SECTION 16)다.</li>
+<li>9: 외부에서 SMB(Server Message Block, 445)로 오는 요청을 차단한다. drop은 인라인(IPS) 모드에서만 실제로 차단되고, IDS 모드에서는 경보만 남는다.</li>
+</ul>
+
+<h3>8.8 경보 읽기</h3>
+
+<pre><code>12/07-14:03:22.481022  [**] [1:1000001:1] SSH brute force attempt [**] [Classification: Attempted Administrator Privilege Gain] [Priority: 1] {TCP} 203.0.113.50:51234 -&gt; 192.168.10.20:22</code></pre>
+<table>
+<thead><tr><th>부분</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><td><code>12/07-14:03:22.481022</code></td><td>탐지 시각(월/일-시:분:초.마이크로초)</td></tr>
+<tr><td><code>[1:1000001:1]</code></td><td>[gid:sid:rev]. gid(Generator ID, 생성기 번호)는 경보를 낸 구성 요소의 번호다. 1은 일반 텍스트 룰을 처리하는 탐지 엔진이고, 전처리기가 낸 경보는 전처리기마다 다른 gid를 쓴다. 1000001은 sid(룰 번호), 마지막 1은 rev(룰의 개정 번호)</td></tr>
+<tr><td><code>SSH brute force attempt</code></td><td>룰의 msg</td></tr>
+<tr><td><code>[Classification: …] [Priority: 1]</code></td><td>classtype(attempted-admin)의 설명과 우선순위(1이 가장 높다)</td></tr>
+<tr><td><code>{TCP} 203.0.113.50:51234 -&gt; 192.168.10.20:22</code></td><td>프로토콜, 출발지 IP:포트 → 목적지 IP:포트</td></tr>
+</tbody>
+</table>
+<p>이 경보 한 줄로 "외부 203.0.113.50이 내부 SSH 서버 192.168.10.20에 60초 안에 5번 이상 접속을 시도했다"는 것을 알 수 있다. 다음 조치는 해당 서버의 인증 로그(/var/log/secure 등, SECTION 17)에서 로그인 성공 여부를 확인하는 것이다.</p>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>방향 연산자는 <code>-&gt;</code>와 <code>&lt;&gt;</code> 두 개뿐이다. <code>&lt;-</code>가 들어간 룰은 문법 오류다.</li>
+<li>포트 범위는 <code>1:1024</code>(콜론). <code>1-1024</code>는 틀리다. <code>:1024</code>는 "1024 이하", <code>1024:</code>는 "1024 이상".</li>
+<li>사용자 정의 룰의 sid는 <strong>1,000,000 이상</strong>. 100 미만은 예약, 100~999,999는 배포 룰.</li>
+<li>offset·depth는 페이로드 처음 기준, distance·within은 앞 content 기준. offset은 0부터 센다.</li>
+<li>nocase는 바로 앞의 content 하나에만 적용된다. content가 둘이면 각각 붙여야 한다.</li>
+<li>alert는 경보+기록, log는 기록만, pass는 무시. drop·reject·sdrop은 인라인에서만 차단 효과가 있다. sdrop은 기록도 남기지 않는다.</li>
+<li>옵션 사이 구분자는 세미콜론(;), 옵션 이름과 값 사이는 콜론(:)이다. 마지막 옵션 뒤에도 세미콜론을 붙인다.</li>
+</ul>
+</div>
+
+<div class="tip"><strong>룰 작성 순서</strong>
+① 동작과 프로토콜 → ② 출발지·목적지와 방향(요청인가 응답인가) → ③ flow로 세션 조건 → ④ content(+nocase, 위치 옵션) → ⑤ 필요하면 pcre → ⑥ 빈도 조건(threshold/detection_filter) → ⑦ msg, classtype, sid, rev. 실기 작성형은 msg·sid·rev까지 써야 감점이 없다.</div>
+
+<!-- ====================================================== 9 -->
+<h2 id="s9">9. 침입 방지 시스템(IPS)</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+IDS는 복사본을 보므로 경보가 울릴 때 공격 패킷은 이미 서버에 도착해 있다. 능동 대응(RST 전송, 방화벽 연동)도 공격 속도를 따라가지 못하는 경우가 많았다. 웜이 몇 분 만에 퍼지는 시대가 되자 "탐지한 그 자리에서 버린다"는 요구가 생겼고, IDS의 탐지 엔진을 트래픽 경로 위(인라인)에 올린 것이 IPS(Intrusion Prevention System)다. 대신 IPS의 오탐은 곧 정상 서비스 차단이고, 장비 장애는 곧 네트워크 장애가 된다. 그래서 운영 초기에는 탐지 모드로 돌려 오탐을 걸러 낸 뒤 차단 모드로 바꾼다.</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 260" role="img" aria-labelledby="f20-36t" xmlns="http://www.w3.org/2000/svg"><title id="f20-36t">IPS의 인라인 차단과 장애 시 동작</title><defs><marker id="ah20-36" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ah20-36b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="60" width="90" height="44" rx="6" class="bx-cipher"/><text x="55" y="87" class="t-c t-b">인터넷</text>
+<rect x="160" y="35" width="190" height="95" rx="6" class="bx-proc"/><text x="255" y="60" class="t-c t-b">IPS 엔진</text><text x="255" y="84" class="t-c t-s">시그니처 · 이상 탐지</text><text x="255" y="104" class="t-c t-s">프로토콜 분석</text>
+<path d="M100 82 L158 82" class="ln" marker-end="url(#ah20-36)"/>
+<rect x="560" y="25" width="140" height="44" rx="6" class="bx-plain"/><text x="630" y="52" class="t-c">내부 서버</text>
+<rect x="480" y="100" width="140" height="44" rx="6" class="bx-cipher"/><text x="550" y="120" class="t-c t-s">폐기 · 세션 차단</text><text x="550" y="137" class="t-c t-s">로그 · 경보</text>
+<path d="M350 55 L558 47" class="ln" marker-end="url(#ah20-36)"/><text x="455" y="42" class="t-c t-s">정상 → 그대로 전달</text>
+<path d="M350 110 L478 120" class="ln-bad" marker-end="url(#ah20-36b)"/><text x="410" y="140" class="t-c t-sb">공격</text>
+<rect x="20" y="170" width="330" height="76" rx="6" class="bx-plain"/><text x="185" y="194" class="t-c t-b">Fail-open (바이패스)</text><text x="185" y="216" class="t-c t-s">장비 장애 시 검사 없이 통과시킨다</text><text x="185" y="234" class="t-c t-s">가용성 우선 · 그동안은 무방비</text>
+<rect x="370" y="170" width="330" height="76" rx="6" class="bx-cipher"/><text x="535" y="194" class="t-c t-b">Fail-close</text><text x="535" y="216" class="t-c t-s">장비 장애 시 모든 트래픽을 차단한다</text><text x="535" y="234" class="t-c t-s">보안성 우선 · 서비스는 중단</text>
+</svg>
+<figcaption><b>그림 20-36</b> IPS는 경로 위에서 패킷마다 통과·폐기를 결정한다. 장비가 멈췄을 때 어느 쪽으로 실패할지를 미리 정해 둔다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>구분</th><th>방화벽</th><th>IDS</th><th>IPS</th></tr></thead>
+<tbody>
+<tr><th>배치</th><td>인라인</td><td>수동(미러·TAP)</td><td>인라인</td></tr>
+<tr><th>판단 근거</th><td>정책(IP·포트·상태)</td><td>시그니처·이상 행위</td><td>시그니처·이상 행위·프로토콜 이상</td></tr>
+<tr><th>보는 깊이</th><td>주로 헤더</td><td>헤더+페이로드</td><td>헤더+페이로드</td></tr>
+<tr><th>대응</th><td>차단</td><td>경보(사후)</td><td>실시간 차단(사전)</td></tr>
+<tr><th>오탐의 영향</th><td>—</td><td>불필요한 분석 업무</td><td>정상 서비스 차단</td></tr>
+<tr><th>장애의 영향</th><td>네트워크 단절</td><td>없음(탐지만 중단)</td><td>네트워크 단절(fail-open이면 무방비)</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>IPS는 설치 위치에 따라 네트워크 기반(NIPS)과 호스트 기반(HIPS)으로 나뉜다. HIPS는 서버 커널 수준에서 시스템 호출(System Call)이나 파일 접근을 감시해, 버퍼 오버플로로 셸을 띄우는 것 같은 행위를 막는다. 차단 방식으로는 해당 패킷 폐기, 세션 차단(양쪽에 RST), 출발지 IP를 일정 시간 차단하는 방식이 있다.</p>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>"IPS는 미러 포트에 연결해 차단한다" → 틀리다. 차단하려면 인라인이어야 한다.</li>
+<li>"IDS는 실시간으로 공격 패킷이 서버에 도달하기 전에 차단한다" → IPS의 설명이다.</li>
+<li>IPS에서는 오탐이 서비스 장애로 이어지므로 "오탐은 IDS보다 IPS에서 더 심각하다"가 맞는 설명이다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 10 -->
+<h2 id="s10">10. 웹 방화벽(WAF)</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+웹 서비스는 80·443번 포트를 반드시 열어야 하므로 네트워크 방화벽은 웹 공격을 통과시킨다. 범용 IPS는 수많은 프로토콜을 다루느라 HTTP를 깊게 보기 어렵고, TLS 복호화 기능이 없으면 암호화된 HTTPS(HTTP over TLS)의 내용은 보지 못한다. 웹 방화벽(WAF, Web Application Firewall)은 <strong>HTTP·HTTPS만 전문으로</strong> 해석한다. 웹 서버 앞에서 TLS를 풀고, URL·파라미터·쿠키(Cookie)·헤더·본문을 디코딩한 뒤 SQL 인젝션, XSS(Cross-Site Scripting), 파일 업로드 같은 공격을 막고, 응답에서 개인정보가 새어 나가는 것도 가린다. 근본 해결은 여전히 안전한 코딩(SECTION 24)이며, WAF는 패치가 나오기 전의 시간을 벌어 주는 보완책이다.</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 240" role="img" aria-labelledby="f20-37t" xmlns="http://www.w3.org/2000/svg"><title id="f20-37t">WAF의 요청과 응답 검사</title><defs><marker id="ah20-37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="60" width="110" height="50" rx="6" class="bx-plain"/><text x="65" y="90" class="t-c">클라이언트</text>
+<rect x="210" y="15" width="290" height="210" rx="8" class="bx-proc"/><text x="355" y="38" class="t-c t-b">WAF (리버스 프록시)</text><text x="355" y="56" class="t-c t-s">TLS 복호화 → URL·파라미터 디코딩 → 검사</text>
+<rect x="225" y="68" width="260" height="68" rx="6" class="bx-note"/><text x="355" y="88" class="t-c t-b">요청 검사</text><text x="355" y="108" class="t-c t-s">SQL 인젝션 · XSS · 경로 조작</text><text x="355" y="126" class="t-c t-s">업로드 확장자 · 쿠키 변조</text>
+<rect x="225" y="146" width="260" height="68" rx="6" class="bx-key"/><text x="355" y="166" class="t-c t-b">응답 검사</text><text x="355" y="186" class="t-c t-s">주민번호 · 카드번호 마스킹</text><text x="355" y="204" class="t-c t-s">오류 메시지 · 서버 정보 숨김</text>
+<rect x="600" y="60" width="110" height="50" rx="6" class="bx-plain"/><text x="655" y="90" class="t-c">웹 서버</text>
+<path d="M120 85 L208 85" class="ln" marker-end="url(#ah20-37)"/><text x="164" y="78" class="t-c t-s">HTTPS</text>
+<path d="M500 85 L598 85" class="ln" marker-end="url(#ah20-37)"/><text x="549" y="78" class="t-c t-s">통과 요청</text>
+<path d="M655 110 L655 180 L502 180" class="ln" marker-end="url(#ah20-37)"/><text x="580" y="173" class="t-c t-s">응답</text>
+<path d="M208 180 L65 180 L65 112" class="ln" marker-end="url(#ah20-37)"/><text x="140" y="173" class="t-c t-s">가린 응답</text>
+</svg>
+<figcaption><b>그림 20-37</b> WAF는 요청과 응답을 모두 본다. HTTPS를 검사하려면 TLS를 종료(복호화)할 수 있어야 한다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>구분</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th>주요 기능</th><td>웹 공격 차단(OWASP[Open Worldwide Application Security Project] Top 10 유형), 정보 유출 방지(Data Loss Prevention, 응답 마스킹), 부정 로그인 방지(무차별 대입·계정 도용 대응), 웹 사이트 위·변조(Defacement) 방지</td></tr>
+<tr><th>탐지 모델</th><td>네거티브(블랙리스트, 알려진 공격 패턴 차단)와 포지티브(화이트리스트, 허용된 URL·파라미터 형식만 통과)</td></tr>
+<tr><th>배치 형태</th><td>네트워크 인라인, 리버스 프록시, 호스트 기반(웹 서버 모듈, 예: ModSecurity), 클라우드(DNS를 바꿔 트래픽을 WAF 서비스로 우회)</td></tr>
+<tr><th>한계</th><td>업무 로직 결함(권한 검사 누락 등)은 패턴으로 잡기 어렵다. 정상 요청을 막는 오탐 튜닝이 필요하다.</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>WAF는 7계층(HTTP) 장비다. "IP·포트 기반으로 웹 서버를 보호하는 장비"라는 설명은 네트워크 방화벽이다.</li>
+<li>WAF가 HTTPS 요청을 보려면 TLS를 종단(WAF가 클라이언트와 TLS 세션을 직접 맺음)해야 하고, 이를 위해 웹 서버의 인증서와 개인키(Private Key)를 WAF에 설치한다. "암호화된 요청도 복호화 없이 검사한다"는 틀리다. 미러링(Mirroring)한 트래픽을 개인키로 풀어 보는 방식은 옛 RSA 키 교환에서만 되고, ECDHE(Elliptic Curve Diffie-Hellman Ephemeral)·TLS 1.3에서는 쓸 수 없다(이유는 바로 아래 심화 상자).</li>
+<li>WAF는 시큐어 코딩(Secure Coding)을 대체하지 않는다.</li>
+</ul>
+</div>
+
+<div class="deep"><strong>심화 — 개인키만으로는 HTTPS를 엿볼 수 없는 이유</strong>
+<p>세션 키가 어떻게 정해지느냐에 따라 달라진다(SECTION 07·21).</p>
+<ul>
+<li><b>RSA 키 교환</b>(TLS 1.2 이하의 옛 방식): 클라이언트가 세션 키의 재료(premaster secret)를 서버 공개키(Public Key)로 암호화해 보낸다. 서버 개인키를 가진 장비는 미러링한 패킷에서 이 값을 풀어 세션 키를 다시 만들 수 있다. 그래서 예전 IDS·WAF는 개인키만 받아 두고 옆에서 수동으로 복호화했다. 같은 이유로 개인키가 나중에 유출되면 과거에 녹화된 통신도 모두 풀린다.</li>
+<li><b>ECDHE 키 교환</b>: 양쪽이 연결마다 새 임시 키 쌍(Key Pair)을 만들어 Diffie-Hellman으로 세션 키를 합의한다. 서버 개인키는 서명(인증)에만 쓰이고 세션 키를 만드는 데는 들어가지 않는다. 임시 비밀값은 연결이 끝나면 버려지므로 개인키를 가진 제3자도 세션 키를 계산할 수 없다. 이것이 전방향 안전성(PFS, Perfect Forward Secrecy)이다.</li>
+<li><b>TLS 1.3</b>은 RSA 키 교환을 없애고 (EC)DHE만 남겼다. 수동 복호화는 원천적으로 불가능하다.</li>
+</ul>
+<p>그래서 오늘날 HTTPS를 검사하는 장비는 연결 한가운데에 끼어 TLS를 끝내는 <b>종단 프록시</b>가 되어야 한다. 서버 앞의 WAF는 서버의 인증서·개인키로 클라이언트와 직접 TLS를 맺고(리버스 프록시), 내부 사용자의 외부 접속을 검사하는 NGFW·TLS 검사 장비는 조직이 단말에 배포한 사설 루트 인증서로 접속 사이트의 인증서를 즉석에서 만들어 대신 제시한다(포워드 프록시[Forward Proxy]). 후자는 구조상 중간자 공격(MITM, Man-in-the-Middle Attack)과 같으므로, 인증서 고정(Certificate Pinning)을 쓰는 앱과 충돌하고 금융·의료 사이트는 검사 대상에서 빼는 등 운영 정책이 따로 필요하다.</p>
+</div>
+
+<!-- ====================================================== 11 -->
+<h2 id="s11">11. NAC (Network Access Control)</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+경계 장비는 바깥에서 들어오는 것만 본다. 그런데 백신이 꺼진 노트북, 패치하지 않은 PC, 허가받지 않은 개인 단말이 내부 LAN(Local Area Network) 포트에 꽂히는 순간 웜은 경계 안에서 퍼진다. NAC는 <strong>단말이 망에 접속하는 순간</strong>에 "누구의 단말인가(인증)"와 "보안 정책을 지키고 있는가(무결성 검사)"를 확인해, 통과한 단말만 업무망에 붙이고 나머지는 격리망으로 보낸다. 접속 후에도 상태를 계속 확인한다.</div>
+
+<p>NAC(Network Access Control)는 단말이 망에 접속할 때 사용자·단말 인증과 보안 상태 검사를 해 접속 허용·격리를 결정하는 접근통제 체계다. 방화벽이 "어떤 트래픽을 통과시킬까"를 묻는다면 NAC는 "어떤 단말을 망에 붙일까"를 묻는다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 290" role="img" aria-labelledby="f20-38t" xmlns="http://www.w3.org/2000/svg"><title id="f20-38t">NAC의 접속 통제 흐름</title><defs><marker id="ah20-38" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ah20-38b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="60" width="120" height="60" rx="6" class="bx-plain"/><text x="70" y="85" class="t-c t-b">① 단말 접속</text><text x="70" y="105" class="t-c t-s">랜 · 무선 연결</text>
+<rect x="160" y="60" width="130" height="60" rx="6" class="bx-note"/><text x="225" y="85" class="t-c t-b">② 인증</text><text x="225" y="105" class="t-c t-s">사용자 · MAC · 인증서</text>
+<rect x="320" y="50" width="150" height="80" rx="6" class="bx-key"/><text x="395" y="74" class="t-c t-b">③ 상태 검사</text><text x="395" y="96" class="t-c t-s">백신 · OS 패치</text><text x="395" y="114" class="t-c t-s">금지 SW · 보안 설정</text>
+<rect x="530" y="20" width="180" height="50" rx="6" class="bx-proc"/><text x="620" y="42" class="t-c t-b">④ 업무망 접속 허용</text><text x="620" y="60" class="t-c t-s">⑤ 접속 중 지속 감시</text>
+<rect x="530" y="110" width="180" height="50" rx="6" class="bx-cipher"/><text x="620" y="132" class="t-c t-b">격리망(격리 VLAN)</text><text x="620" y="150" class="t-c t-s">치료 서버만 접근 가능</text>
+<rect x="320" y="190" width="150" height="50" rx="6" class="bx-proc"/><text x="395" y="212" class="t-c t-b">치료</text><text x="395" y="230" class="t-c t-s">패치 · 백신 업데이트</text>
+<path d="M130 90 L158 90" class="ln" marker-end="url(#ah20-38)"/><path d="M290 90 L318 90" class="ln" marker-end="url(#ah20-38)"/>
+<path d="M470 75 L528 50" class="ln" marker-end="url(#ah20-38)"/><text x="490" y="52" class="t-c t-s">적합</text>
+<path d="M470 110 L528 130" class="ln-bad" marker-end="url(#ah20-38b)"/><text x="494" y="138" class="t-c t-sb">부적합</text>
+<path d="M620 160 L620 215 L472 215" class="ln" marker-end="url(#ah20-38)"/>
+<path d="M350 190 L350 132" class="ln-dash" marker-end="url(#ah20-38)"/><text x="345" y="168" class="t-e t-s">재검사</text>
+<path d="M225 120 L225 160 L150 160" class="ln-bad" marker-end="url(#ah20-38b)"/><text x="80" y="164" class="t-c t-sb">인증 실패: 차단</text>
+<text x="360" y="272" class="t-c t-s">802.1X 방식 역할: 단말(Supplicant) – 스위치·AP(Authenticator) – RADIUS 인증 서버(SECTION 21)</text>
+</svg>
+<figcaption><b>그림 20-38</b> NAC의 흐름. 인증과 상태 검사를 모두 통과한 단말만 업무망에 붙고, 보안 정책에 맞지 않는 단말은 격리되어 치료 후 다시 검사받는다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>구분</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th>핵심 기능</th><td>접근통제·인증, 단말 보안 상태(무결성) 검사, 정책 위반 단말 격리·치료, IP·MAC(Media Access Control) 등 단말 자산 관리, 접속 이력 기록</td></tr>
+<tr><th>에이전트</th><td>에이전트 방식(단말에 설치, 상세 검사 가능) / 비에이전트 방식(설치 없이 네트워크에서 판별, 프린터·IoT 등에 적용)</td></tr>
+<tr><th>통제 방식</th><td>802.1X 포트 인증, VLAN(Virtual LAN) 할당, ARP(Address Resolution Protocol) 제어(ARP 응답을 조작해 미허가 단말의 통신을 막음), DHCP 기반 IP 할당 통제, 게이트웨이(인라인) 방식</td></tr>
+</tbody>
+</table>
+
+<p>통제 방식 가운데 가장 표준적인 IEEE 802.1X(포트 기반 네트워크 접근통제)는 세 요소로 이루어진다. 접속하려는 단말인 신청자(Supplicant), 단말이 붙는 스위치(Switch)나 무선 AP(Access Point)인 인증자(Authenticator), 실제로 자격을 확인하는 인증 서버(Authentication Server, 보통 RADIUS[Remote Authentication Dial-In User Service] 서버)다. 신청자와 인증 서버가 EAP(Extensible Authentication Protocol)로 인증을 주고받고 인증자는 이를 중계한다. 인증이 끝나기 전에는 인증자가 그 포트에 인증 트래픽만 통과시키고, 성공하면 포트를 열며 인증 서버가 정해 준 VLAN에 단말을 넣기도 한다(자세한 메시지 흐름은 SECTION 21).</p>
+
+<div class="tip"><strong>정리</strong>
+방화벽·IPS는 "트래픽"을, NAC는 "단말"을 통제한다. NAC의 질문은 "이 단말을 망에 붙여도 되는가"다. 내부 확산 방지, 비인가 단말 차단, 보안 정책 준수 강제가 키워드다.</div>
+
+<!-- ====================================================== 12 -->
+<h2 id="s12">12. UTM (Unified Threat Management)</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+방화벽, VPN, IPS, 안티바이러스, 스팸(Spam) 차단, 웹 필터를 따로 사면 장비 수만큼 비용·공간·관리 인력이 든다. 중소 규모 조직은 이것을 감당하기 어려웠다. UTM은 <strong>여러 보안 기능을 장비 하나에 통합</strong>해 하나의 콘솔로 관리한다. 대신 모든 트래픽이 한 장비에 몰리므로 기능을 다 켜면 성능이 떨어지고, 장비가 멈추면 모든 보안 기능이 함께 멈춘다(단일 장애점).</div>
+
+<p>UTM(Unified Threat Management)은 방화벽·VPN·IPS·안티바이러스·웹 필터 등 여러 보안 기능을 한 장비와 한 관리 콘솔로 통합한 보안 장비다. 장비의 종류라기보다 "통합 제품"이라는 포장 방식에 붙은 이름이어서, 같은 기능을 가진 NGFW와의 경계는 제품마다 흐리다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 240" role="img" aria-labelledby="f20-39t" xmlns="http://www.w3.org/2000/svg"><title id="f20-39t">UTM의 통합 기능</title><defs><marker id="ah20-39" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="70" width="100" height="50" rx="6" class="bx-cipher"/><text x="60" y="100" class="t-c t-b">인터넷</text>
+<rect x="230" y="15" width="260" height="165" rx="8" class="bx-proc"/><text x="360" y="38" class="t-c t-b">UTM (장비 1대 · 콘솔 1개)</text>
+<rect x="245" y="50" width="115" height="36" rx="5" class="bx"/><text x="302" y="73" class="t-c">방화벽</text>
+<rect x="365" y="50" width="115" height="36" rx="5" class="bx"/><text x="422" y="73" class="t-c">VPN</text>
+<rect x="245" y="92" width="115" height="36" rx="5" class="bx"/><text x="302" y="115" class="t-c">IPS</text>
+<rect x="365" y="92" width="115" height="36" rx="5" class="bx"/><text x="422" y="115" class="t-c">안티바이러스</text>
+<rect x="245" y="134" width="115" height="36" rx="5" class="bx"/><text x="302" y="157" class="t-c">안티스팸</text>
+<rect x="365" y="134" width="115" height="36" rx="5" class="bx"/><text x="422" y="157" class="t-c">웹 필터링</text>
+<rect x="610" y="70" width="100" height="50" rx="6" class="bx-plain"/><text x="660" y="100" class="t-c t-b">내부망</text>
+<path d="M110 95 L228 95" class="ln" marker-end="url(#ah20-39)"/><path d="M490 95 L608 95" class="ln" marker-end="url(#ah20-39)"/>
+<text x="20" y="200" class="t-b">장점</text><text x="20" y="220" class="t-s">한 장비 · 한 콘솔, 도입 · 운영비 절감, 정책 일관성</text>
+<text x="400" y="200" class="t-bad">단점</text><text x="400" y="220" class="t-s">단일 장애점(SPOF), 기능을 다 켜면 성능 저하</text>
+</svg>
+<figcaption><b>그림 20-39</b> UTM은 여러 보안 기능을 한 장비에 모은다. 편리함과 집중 위험을 함께 얻는다.</figcaption>
+</figure>
+
+<!-- ====================================================== 13 -->
+<h2 id="s13">13. ESM과 SIEM</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+방화벽, IDS, IPS, 백신, 서버가 저마다 다른 형식의 로그와 경보를 하루 수백만 건씩 쏟아내자, 장비별 콘솔을 따로 보는 방식으로는 공격의 전체 그림을 볼 수 없게 되었다. 방화벽의 차단 기록 하나, IDS 경보 하나, 서버 로그인 성공 하나는 각각 사소하지만 같은 IP로 몇 분 안에 이어지면 침해사고다. <strong>ESM(Enterprise Security Management)</strong>은 이기종 보안 장비를 하나의 콘솔에서 통합 관리하고 이벤트를 상관분석하는 데서 출발했다. 이후 분석 대상이 보안 장비를 넘어 서버·네트워크·애플리케이션 로그 전부로 넓어지고, 빅데이터 기술로 장기 보관과 대용량 검색이 가능해진 것이 <strong>SIEM(Security Information and Event Management)</strong>이다. 경보에 대한 대응 절차까지 자동화하는 SOAR(Security Orchestration, Automation and Response)가 그 다음 흐름이다.</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 240" role="img" aria-labelledby="f20-40t" xmlns="http://www.w3.org/2000/svg"><title id="f20-40t">ESM의 3계층 구조</title><defs><marker id="ah20-40" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="160" height="40" rx="6" class="bx"/><text x="62" y="45" class="t-c">방화벽</text><rect x="110" y="26" width="64" height="28" rx="4" class="bx-note"/><text x="142" y="45" class="t-c t-s">에이전트</text>
+<rect x="20" y="70" width="160" height="40" rx="6" class="bx"/><text x="62" y="95" class="t-c">IDS·IPS</text><rect x="110" y="76" width="64" height="28" rx="4" class="bx-note"/><text x="142" y="95" class="t-c t-s">에이전트</text>
+<rect x="20" y="120" width="160" height="40" rx="6" class="bx"/><text x="62" y="145" class="t-c">백신 서버</text><rect x="110" y="126" width="64" height="28" rx="4" class="bx-note"/><text x="142" y="145" class="t-c t-s">에이전트</text>
+<rect x="20" y="170" width="160" height="40" rx="6" class="bx"/><text x="62" y="195" class="t-c">서버</text><rect x="110" y="176" width="64" height="28" rx="4" class="bx-note"/><text x="142" y="195" class="t-c t-s">에이전트</text>
+<rect x="290" y="40" width="180" height="150" rx="8" class="bx-key"/><text x="380" y="68" class="t-c t-b">매니저</text><text x="380" y="98" class="t-c t-s">이벤트 수집 · 저장</text><text x="380" y="120" class="t-c t-s">정규화 · 상관분석</text><text x="380" y="142" class="t-c t-s">위험도 산정</text><text x="380" y="164" class="t-c t-s">정책 일괄 배포</text>
+<rect x="570" y="85" width="130" height="60" rx="6" class="bx-plain"/><text x="635" y="110" class="t-c t-b">콘솔</text><text x="635" y="130" class="t-c t-s">관제 화면 · 보고</text>
+<path d="M180 40 L288 80" class="ln" marker-start="url(#ah20-40)" marker-end="url(#ah20-40)"/><path d="M180 90 L288 105" class="ln" marker-start="url(#ah20-40)" marker-end="url(#ah20-40)"/><path d="M180 140 L288 128" class="ln" marker-start="url(#ah20-40)" marker-end="url(#ah20-40)"/><path d="M180 190 L288 152" class="ln" marker-start="url(#ah20-40)" marker-end="url(#ah20-40)"/>
+<path d="M470 115 L568 115" class="ln" marker-start="url(#ah20-40)" marker-end="url(#ah20-40)"/>
+<text x="234" y="225" class="t-c t-s">이벤트 → · ← 정책</text>
+</svg>
+<figcaption><b>그림 20-40</b> ESM의 구성: 에이전트(장비별 이벤트 수집·정책 적용) – 매니저(저장·상관분석·정책 관리) – 콘솔(관제·보고).</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="f20-41t" xmlns="http://www.w3.org/2000/svg"><title id="f20-41t">상관분석으로 묶이는 다섯 이벤트</title><defs><marker id="ah20-41" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="16" class="t-c t-s">모두 외부 IP 203.0.113.50 관련 (방화벽 인바운드는 SSH 22번만 허용, 장비마다 로그 형식이 다름)</text>
+<rect x="20" y="28" width="120" height="84" rx="6" class="bx"/><text x="80" y="48" class="t-c t-s t-b">09:00 방화벽</text><text x="80" y="70" class="t-c t-s">여러 포트 거부</text><text x="80" y="90" class="t-c t-s">수십 건(스캔)</text>
+<rect x="150" y="28" width="120" height="84" rx="6" class="bx"/><text x="210" y="48" class="t-c t-s t-b">09:02 IDS</text><text x="210" y="70" class="t-c t-s">SSH 무차별</text><text x="210" y="90" class="t-c t-s">대입 경보</text>
+<rect x="280" y="28" width="120" height="84" rx="6" class="bx"/><text x="340" y="48" class="t-c t-s t-b">09:05 서버</text><text x="340" y="70" class="t-c t-s">root 로그인</text><text x="340" y="90" class="t-c t-s">성공</text>
+<rect x="410" y="28" width="120" height="84" rx="6" class="bx"/><text x="470" y="48" class="t-c t-s t-b">09:07 서버</text><text x="470" y="70" class="t-c t-s">새 계정 생성</text><text x="470" y="90" class="t-c t-s">cron 변경</text>
+<rect x="540" y="28" width="120" height="84" rx="6" class="bx"/><text x="600" y="48" class="t-c t-s t-b">09:12 방화벽</text><text x="600" y="70" class="t-c t-s">외부로 2GB</text><text x="600" y="90" class="t-c t-s">전송 허용</text>
+<path d="M30 140 L690 140" class="ln" marker-end="url(#ah20-41)"/><text x="690" y="132" class="t-e t-s">시간</text>
+<circle cx="80" cy="140" r="6" class="bx-key"/><circle cx="210" cy="140" r="6" class="bx-key"/><circle cx="340" cy="140" r="6" class="bx-key"/><circle cx="470" cy="140" r="6" class="bx-key"/><circle cx="600" cy="140" r="6" class="bx-key"/>
+<path d="M80 146 L80 168 M210 146 L210 168 M340 146 L340 168 M470 146 L470 168 M600 146 L600 168" class="ln-dash"/>
+<rect x="20" y="170" width="680" height="64" rx="8" class="bx-cipher"/><text x="360" y="194" class="t-c t-b">상관분석: 스캔 → 무차별 대입 → 로그인 성공 → 지속성 확보 → 대량 유출</text><text x="360" y="220" class="t-c t-s">하나하나는 "낮음~중간" 이벤트 다섯 개를 하나의 침해사고(위험도 높음)로 묶어 경보</text>
+<text x="360" y="262" class="t-c t-s">전제: 정규화(장비마다 다른 로그를 공통 필드로 변환)와 장비 간 시각 동기화(NTP)</text>
+<text x="360" y="284" class="t-c t-s">SIEM 처리 흐름: 수집 → 정규화 → 상관분석 → 경보 · 대시보드 → 장기 보관(포렌식 · 컴플라이언스)</text>
+</svg>
+<figcaption><b>그림 20-41</b> 상관분석의 예. 방화벽이 외부에서 들어오는 접속은 SSH(22번)만 열어 두었으므로 스캔의 다른 포트는 거부되고, 열린 22번으로 무차별 대입이 이어졌다. 따로 보면 놓치기 쉬운 이벤트를 출발지 IP와 시간 순서로 엮어 하나의 공격 시나리오로 인식한다. 장비 간 시각은 NTP(Network Time Protocol)로 맞춘다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>구분</th><th>ESM</th><th>SIEM</th></tr></thead>
+<tbody>
+<tr><th>출발점</th><td>이기종 <strong>보안 장비</strong>의 통합 관리</td><td>보안 정보(로그)와 이벤트의 통합 분석</td></tr>
+<tr><th>수집 대상</th><td>방화벽·IDS·IPS·백신 등 보안 장비 이벤트 중심</td><td>보안 장비 + 서버·DB·네트워크 장비·애플리케이션 로그 전반</td></tr>
+<tr><th>저장·분석</th><td>관계형 DB, 정형 데이터, 실시간 관제 중심</td><td>빅데이터 저장소, 비정형 포함 대용량, 장기 보관·검색</td></tr>
+<tr><th>강점</th><td>장비 정책 일괄 관리, 실시간 통합 관제</td><td>장기간 상관분석, 지능형 지속 위협(APT, Advanced Persistent Threat) 추적, 포렌식, 컴플라이언스 보고</td></tr>
+<tr><th>구성</th><td>에이전트 – 매니저 – 콘솔</td><td>수집기 – 정규화·저장 – 상관분석 엔진 – 대시보드</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="tip"><strong>정리</strong>
+ESM = 보안 장비를 모아 "관리"하는 것, SIEM = 모든 로그를 모아 "분석"하는 것. SOAR(Security Orchestration, Automation and Response)는 SIEM의 경보를 받아 차단·격리 같은 대응 절차(플레이북)를 자동으로 실행한다. 이 셋을 묶어 운영하는 조직이 보안 관제 센터(SOC, Security Operations Center)다.</div>
+
+<!-- ====================================================== 14 -->
+<h2 id="s14">14. 허니팟과 허니넷</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+IDS의 경보는 대부분 정상 트래픽 속에서 공격을 골라내는 일이라 오탐에 시달린다. 허니팟(honeypot)은 발상을 뒤집는다. <strong>정상 사용자가 접근할 이유가 전혀 없는</strong> 가짜 시스템을 만들어 두면, 거기에 오는 접속은 거의 전부 공격이나 탐색이다. 공격자를 끌어들여 진짜 자산에서 주의를 돌리고, 공격 도구와 기법을 관찰해 새 시그니처를 만들고, 내부에 둔 허니팟은 내부 확산의 조기 경보 장치가 된다. 허니팟이 공격의 발판이 되지 않도록 통제하는 장치를 붙여 여러 대를 망으로 구성한 것이 허니넷(Honeynet)이다.</div>
+
+<p>허니팟은 탐색·공격·침해를 당하는 것 자체에서 가치를 얻도록 일부러 노출한 정보 시스템 자원이다. 이름은 꿀단지(honey pot)로 벌레를 꾀는 데서 왔다. 업무 기능이 없으므로 이 자원에 닿는 접속은 그 자체가 의심 신호가 된다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 230" role="img" aria-labelledby="f20-42t" xmlns="http://www.w3.org/2000/svg"><title id="f20-42t">저상호작용과 고상호작용 허니팟</title><defs></defs>
+<text x="180" y="20" class="t-c t-b">저상호작용 (low-interaction)</text><text x="540" y="20" class="t-c t-b">고상호작용 (high-interaction)</text>
+<rect x="30" y="32" width="300" height="70" rx="6" class="bx-note"/><text x="180" y="56" class="t-c">서비스를 흉내 내는 프로그램</text><text x="180" y="80" class="t-c t-s">포트 응답 · 배너 · 가짜 로그인 화면까지만</text>
+<rect x="390" y="32" width="300" height="70" rx="6" class="bx-key"/><text x="540" y="56" class="t-c">실제 운영체제 · 실제 서비스</text><text x="540" y="80" class="t-c t-s">공격자가 실제로 침투해 명령을 실행</text>
+<path d="M360 28 L360 108" class="ln-dash"/>
+<text x="360" y="134" class="t-c t-s">수집 정보</text><rect x="240" y="122" width="60" height="16" class="bx-proc"/><rect x="420" y="122" width="220" height="16" class="bx-proc"/>
+<text x="360" y="166" class="t-c t-s">악용 위험</text><rect x="240" y="154" width="60" height="16" class="bx-cipher"/><rect x="420" y="154" width="220" height="16" class="bx-cipher"/>
+<text x="360" y="198" class="t-c t-s">구축 비용</text><rect x="240" y="186" width="60" height="16" class="bx"/><rect x="420" y="186" width="220" height="16" class="bx"/>
+<text x="230" y="134" class="t-e t-s">적다</text><text x="230" y="166" class="t-e t-s">낮다</text><text x="230" y="198" class="t-e t-s">낮다</text><text x="648" y="134" class="t-s">많다</text><text x="648" y="166" class="t-s">높다</text><text x="648" y="198" class="t-s">높다</text>
+</svg>
+<figcaption><b>그림 20-42</b> 허니팟의 상호작용 수준(정성적 비교). 진짜 시스템에 가까울수록 많이 배우지만, 장악된 허니팟이 다른 곳을 공격하는 발판이 될 위험도 커진다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 266" role="img" aria-labelledby="f20-43t" xmlns="http://www.w3.org/2000/svg"><title id="f20-43t">허니넷과 허니월</title><defs><marker id="ah20-43" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="90" width="90" height="44" rx="6" class="bx-cipher"/><text x="55" y="117" class="t-c t-b">인터넷</text>
+<rect x="140" y="90" width="100" height="44" rx="6" class="bx-proc"/><text x="190" y="117" class="t-c">방화벽</text>
+<rect x="300" y="20" width="130" height="44" rx="6" class="bx-plain"/><text x="365" y="47" class="t-c">실제 운영망</text>
+<rect x="300" y="150" width="130" height="56" rx="6" class="bx-key"/><text x="365" y="172" class="t-c t-b">허니월</text><text x="365" y="192" class="t-c t-s">브리지 · 통제 · 수집</text>
+<rect x="470" y="120" width="240" height="90" rx="8" class="bx-note"/><text x="590" y="140" class="t-c t-b">허니넷</text>
+<rect x="485" y="155" width="100" height="40" rx="5" class="bx"/><text x="535" y="180" class="t-c t-s">웹 허니팟</text>
+<rect x="595" y="155" width="100" height="40" rx="5" class="bx"/><text x="645" y="180" class="t-c t-s">DB 허니팟</text>
+<path d="M100 112 L138 112" class="ln" marker-end="url(#ah20-43)"/>
+<path d="M240 105 L298 50" class="ln" marker-end="url(#ah20-43)"/><path d="M240 120 L298 172" class="ln" marker-end="url(#ah20-43)"/>
+<path d="M430 178 L468 178" class="ln" marker-end="url(#ah20-43)"/>
+<text x="20" y="238" class="t-s">데이터 통제: 허니팟에서 밖으로 나가는 연결 수 · 속도를 제한해 2차 공격의 발판이 되지 않게 한다.</text>
+<text x="20" y="257" class="t-s">데이터 수집: 패킷 · 키 입력 · 세션을 공격자 모르게 기록한다(허니팟 자체 로그는 지워질 수 있으므로 밖에서).</text>
+</svg>
+<figcaption><b>그림 20-43</b> 허니넷. 허니월(Honeywall)은 IP 주소 없이 브리지(Bridge)로 동작해 공격자 눈에 띄지 않으면서 통제와 수집을 맡는다(단순화).</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>구분</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th>갖춰야 할 조건</th><td>공격자에게 쉽게 노출되고 취약해 보일 것, 모든 접근과 행위를 기록할 것, 공격자가 허니팟임을 눈치채지 못할 것, 정상 사용자가 접근할 이유가 없을 것</td></tr>
+<tr><th>목적</th><td>공격 기법·도구 연구, 공격자 주의 분산(시간 끌기), 조기 경보, 새 시그니처 확보</td></tr>
+<tr><th>장점</th><td>들어오는 접속이 곧 의심 대상이라 오탐이 거의 없다. 적은 양의 고품질 데이터</td></tr>
+<tr><th>단점·주의</th><td>허니팟을 건드리지 않는 공격은 보지 못한다. 장악되면 다른 시스템 공격의 발판이 될 수 있다. 수집 데이터의 개인정보 처리, 함정 유도 논란 같은 법적 검토가 필요하다</td></tr>
+<tr><th>관련 개념</th><td>허니토큰(honeytoken): 시스템이 아니라 가짜 계정·가짜 DB 레코드·가짜 API 키 같은 "데이터 미끼". 이것이 쓰이면 유출이나 침입이 있었다는 뜻이다</td></tr>
+</tbody>
+</table>
+
+<!-- ====================================================== 15 -->
+<h2 id="s15">15. 망분리</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+경계 방어를 아무리 겹겹이 해도, 직원이 업무용 PC로 인터넷을 쓰는 한 악성 메일 첨부 파일이나 감염된 웹 사이트를 통해 내부로 들어오는 길은 남는다. 실제 대형 사고 다수가 이렇게 시작되었다. 망분리는 <strong>중요 자료를 다루는 업무망과 인터넷망을 아예 나누어</strong>, 인터넷에서 들어온 악성코드가 업무망에 닿지 못하게 한다. 대신 두 망 사이에 자료를 옮길 통로(망연계)가 필요하고, 그 통로가 새로운 공격 지점이 된다.</div>
+
+<div class="tip"><strong>망분리를 요구하는 기준</strong>
+법규 기준은 SECTION 30·31에서 다룬다. 개인정보처리자(Personal Information Controller) 가운데 저장·관리하는 이용자 수가 일일평균 100만 명 이상인 처리자의 일부 취급자 컴퓨터(인터넷망 차단 조치, SECTION 30)와 금융회사(전자금융감독규정, SECTION 31)가 대표적이다. 금융 분야 기준은 완화·개편이 진행 중이어서 바뀔 수 있다. 이 장에서는 수치보다 "왜 나누는가"와 두 방식의 차이를 잡으면 된다.</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 275" role="img" aria-labelledby="f20-44t" xmlns="http://www.w3.org/2000/svg"><title id="f20-44t">물리적 망분리와 논리적 망분리</title><defs><marker id="ah20-44" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ah20-44d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="20" class="t-c t-b">물리적 망분리</text><text x="545" y="20" class="t-c t-b">논리적 망분리 (SBC 예)</text>
+<rect x="30" y="35" width="120" height="40" rx="6" class="bx-plain"/><text x="90" y="60" class="t-c">업무용 PC</text>
+<rect x="210" y="35" width="120" height="40" rx="6" class="bx-plain"/><text x="270" y="60" class="t-c">인터넷용 PC</text>
+<rect x="30" y="105" width="120" height="40" rx="6" class="bx-proc"/><text x="90" y="130" class="t-c">업무망</text>
+<rect x="210" y="105" width="120" height="40" rx="6" class="bx-cipher"/><text x="270" y="130" class="t-c">인터넷망</text>
+<path d="M90 75 L90 103" class="ln" marker-end="url(#ah20-44)"/><path d="M270 75 L270 103" class="ln" marker-end="url(#ah20-44)"/>
+<rect x="110" y="170" width="140" height="40" rx="6" class="bx-key"/><text x="180" y="188" class="t-c t-s t-b">망연계</text><text x="180" y="203" class="t-c t-s">승인된 자료만 전송</text>
+<path d="M90 145 L90 190 L108 190" class="ln-dash" marker-end="url(#ah20-44d)"/><path d="M270 145 L270 190 L252 190" class="ln-dash" marker-end="url(#ah20-44d)"/>
+<text x="180" y="236" class="t-c t-s">PC · 회선 · 스위치를 모두 따로</text><text x="180" y="254" class="t-c t-s">가장 확실하지만 비용 · 공간 부담</text>
+<path d="M360 10 L360 265" class="ln-dash"/>
+<rect x="385" y="35" width="150" height="80" rx="6" class="bx-plain"/><text x="460" y="55" class="t-c">PC 1대</text>
+<rect x="397" y="66" width="126" height="38" rx="4" class="bx-note"/><text x="460" y="82" class="t-c t-s">인터넷용 가상</text><text x="460" y="98" class="t-c t-s">데스크톱 화면</text>
+<rect x="580" y="35" width="125" height="44" rx="6" class="bx-key"/><text x="642" y="54" class="t-c t-s t-b">가상화 서버</text><text x="642" y="70" class="t-c t-s">인터넷용 PC 실행</text>
+<rect x="580" y="115" width="125" height="40" rx="6" class="bx-cipher"/><text x="642" y="140" class="t-c">인터넷</text>
+<rect x="385" y="140" width="150" height="40" rx="6" class="bx-proc"/><text x="460" y="165" class="t-c">업무망</text>
+<path d="M523 85 L578 60" class="ln-dash" marker-start="url(#ah20-44d)" marker-end="url(#ah20-44d)"/><text x="556" y="96" class="t-c t-s">화면만</text>
+<path d="M642 79 L642 113" class="ln" marker-end="url(#ah20-44)"/><path d="M460 115 L460 138" class="ln" marker-end="url(#ah20-44)"/>
+<text x="545" y="210" class="t-c t-s">SBC: 서버의 가상 PC 화면만 받아 인터넷 사용</text>
+<text x="545" y="230" class="t-c t-s">CBC: 내 PC 안의 격리된 가상 영역에서 인터넷 사용</text>
+<text x="545" y="254" class="t-c t-s">비용 절감 · 가상화 취약점과 설정 오류가 위험 요소</text>
+</svg>
+<figcaption><b>그림 20-44</b> 망분리의 두 방식(단순화). 물리적 방식은 장비를 나누고, 논리적 방식은 가상화로 나눈다. 어느 쪽이든 두 망 사이의 자료 이동은 망연계 솔루션으로 통제한다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>구분</th><th>물리적 망분리</th><th>논리적 망분리</th></tr></thead>
+<tbody>
+<tr><th>방법</th><td>업무용·인터넷용 PC와 네트워크를 물리적으로 따로 구성</td><td>PC 한 대에서 가상화로 영역을 분리<br>· SBC(Server Based Computing): 서버의 가상 데스크톱을 화면으로 받아 씀<br>· CBC(Client Based Computing): PC 안에 격리된 가상 영역 생성</td></tr>
+<tr><th>보안성</th><td>높다</td><td>상대적으로 낮다(가상화 우회·설정 오류)</td></tr>
+<tr><th>비용·관리</th><td>PC·회선 이중화로 비싸고 공간 차지</td><td>저렴하고 관리가 쉽다</td></tr>
+<tr><th>자료 이동</th><td colspan="2">망연계 솔루션(자료 전송 시스템): 승인 절차, 악성코드 검사, 전송 이력 기록을 거쳐서만 이동</td></tr>
+</tbody>
+</table>
+</div>
+
+<!-- ====================================================== 16 -->
+<h2 id="s16">16. 한눈에 정리</h2>
+
+<div class="key"><strong>이 장의 핵심</strong>
+<ul>
+<li><b>방화벽 방식</b>(이 책의 발달 순서, 교재마다 다름): 패킷 필터링(3·4계층, 빠름, 상태 없음) → 애플리케이션 게이트웨이(7계층, 서비스별 프록시, 인증·로그, 느림) → 서킷 게이트웨이(5계층, SOCKS, 범용 중계, 내용 안 봄) → 상태 검사(상태 테이블, 응답 자동 허용) → 하이브리드.</li>
+<li><b>구축 형태</b>: 스크리닝 라우터(라우터 1대) → 배스천 호스트(강화 호스트) → 듀얼홈드(NIC 2개, IP 포워딩 OFF) → 스크린드 호스트(라우터 + 내부 배스천) → 스크린드 서브넷(라우터 2대 사이 DMZ, 가장 안전).</li>
+<li><b>규칙</b>: 위에서부터 첫 일치. 구체적인 규칙을 위로, 마지막은 기본 거부.</li>
+<li><b>iptables</b>: filter(INPUT·FORWARD·OUTPUT), nat(PREROUTING=DNAT, POSTROUTING=SNAT·MASQUERADE, 그 밖에 INPUT·OUTPUT). -A 끝 추가, -I 앞 삽입, -P 기본 정책, -F 규칙 삭제(정책은 유지). DROP=무응답, REJECT=오류 응답, LOG=기록 후 계속. ESTABLISHED,RELATED 허용이 상태 검사의 핵심.</li>
+<li><b>IDS</b>: 수집 → 가공·축약 → 분석·탐지 → 보고·대응. 오용(오탐↓ 미탐↑, 신종 못 잡음) 대 이상(오탐↑, 제로데이 가능). HIDS(성공 여부·암호화 후 확인) 대 NIDS(구간 감시, 암호화 못 봄). 오탐=FP, 미탐=FN.</li>
+<li><b>Snort</b>: 헤더(동작 프로토콜 IP 포트 방향 IP 포트) + (옵션;). 방향은 -&gt;와 &lt;&gt;만. 포트 범위는 콜론. sid 1,000,000 이상이 사용자 룰. offset·depth=절대, distance·within=상대. flow:to_server,established. threshold limit·threshold·both.</li>
+<li><b>IPS</b>=인라인 실시간 차단, 오탐이 곧 서비스 장애, fail-open/close. <b>WAF</b>=HTTP 전용, 요청·응답 검사, HTTPS는 TLS 종단(인증서·개인키 설치) 필요. <b>NAC</b>=단말 인증·상태 검사·격리. <b>UTM</b>=통합, SPOF.</li>
+<li><b>ESM</b>(보안 장비 통합 관리, 에이전트–매니저–콘솔) → <b>SIEM</b>(모든 로그, 빅데이터, 상관분석·장기 보관) → SOAR(대응 자동화).</li>
+<li><b>허니팟</b>: 정상 접근이 없으므로 접근 자체가 의심. 저·고상호작용. 허니넷의 허니월은 데이터 통제·수집. <b>망분리</b>: 물리적 대 논리적(SBC·CBC), 망연계로 자료 이동 통제.</li>
+</ul>
+</div>
+
+</body>
+</html>

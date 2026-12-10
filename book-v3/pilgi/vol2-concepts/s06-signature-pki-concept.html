@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>전자서명과 PKI — 정보보안기사 2권 개념+문제집</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+
+<p class="book-head">2권 개념+문제집 · PART 02 암호학 · SECTION 06</p>
+<h1>전자서명과 PKI</h1>
+<p class="lead">전자서명(Digital Signature)은 "이 문서를 누가 만들었고, 그 뒤로 바뀌지 않았다"는 사실을 제3자에게까지 증명하는 기술이다. 공개키 암호(Public-key Cryptography)의 키 사용 방향을 뒤집어 개인키(Private Key)로 서명하고 공개키(Public Key)로 검증한다. 그런데 검증에 쓰는 공개키가 정말 그 사람의 것인지는 서명만으로 알 수 없다. 이 빈틈을 메우는 것이 인증서(Public-key Certificate)와 공개키 기반 구조(PKI, Public Key Infrastructure)다. 이 장에서는 서명의 생성·검증 흐름과 알고리즘인 RSA, ElGamal, Schnorr, DSA(Digital Signature Algorithm), ECDSA(Elliptic Curve Digital Signature Algorithm), KCDSA(Korean Certificate-based Digital Signature Algorithm)를 작은 수로 따라가 보고, 인증서의 발급·검증·폐지 확인 절차를 단계별로 정리한다. 서명과 암호화(Encryption)의 키 방향, X.509 필드, CRL(Certificate Revocation List)과 OCSP(Online Certificate Status Protocol)의 차이, PKCS(Public-Key Cryptography Standards) 번호는 필기와 실기에 모두 나온다.</p>
+
+<nav class="toc">
+<strong>이 장의 순서</strong>
+<ol>
+<li><a href="#s1">전자서명이 필요한 이유와 제공 서비스</a></li>
+<li><a href="#s2">전자서명의 요건과 서명 방식</a></li>
+<li><a href="#s3">서명 알고리즘</a></li>
+<li><a href="#s4">특수 전자서명</a></li>
+<li><a href="#s5">전자서명에 대한 공격과 공개키 진위 문제</a></li>
+<li><a href="#s6">PKI의 구성 요소와 인증서 발급</a></li>
+<li><a href="#s7">PKI 신뢰 모델</a></li>
+<li><a href="#s8">X.509 인증서</a></li>
+<li><a href="#s9">인증서 폐지와 상태 확인</a></li>
+<li><a href="#s10">인증서 관리 프로토콜과 표준</a></li>
+<li><a href="#s11">전자서명법의 변화</a></li>
+<li><a href="#s12">한눈에 정리</a></li>
+</ol>
+</nav>
+
+<!-- ====================================================== 1 -->
+<h2 id="s1">1. 전자서명이 필요한 이유와 제공 서비스</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+메시지 인증 코드(MAC, Message Authentication Code)는 무결성(Integrity)과 메시지 인증을 제공하지만, 송신자와 수신자가 <strong>같은 키</strong>를 갖는다는 한계가 있다. 수신자도 똑같은 MAC을 만들 수 있으므로, 분쟁이 생겼을 때 "이 메시지는 상대가 만든 것"이라고 제3자(법원, 중재자)에게 증명할 길이 없다. 송신자는 "내가 보낸 적 없다"고 부인(Repudiation)할 수 있고, 수신자는 메시지를 지어낼 수 있다. 전자상거래와 전자문서에는 종이 문서의 도장·서명처럼 <strong>한 사람만 만들 수 있고 누구나 확인할 수 있는</strong> 표식이 필요했다. 공개키 암호에서 개인키는 한 사람만 갖는다는 점을 이용한 것이 전자서명이다.
+</div>
+
+<p><strong>전자서명(digital signature)은 서명자만 가진 개인키로 메시지에서 계산한 값으로, 대응하는 공개키를 가진 누구나 그 값이 그 메시지와 그 개인키에서 나왔는지 확인할 수 있게 하는 것이다.</strong> 형식적으로는 키 생성(키 쌍[Key Pair]을 만든다), 서명(개인키와 메시지로 서명값을 만든다), 검증(공개키·메시지·서명값을 넣어 유효/무효를 낸다)의 세 알고리즘으로 이루어진다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 245" role="img" aria-labelledby="f1t" xmlns="http://www.w3.org/2000/svg"><title id="f1t">MAC과 전자서명의 차이</title><defs><marker id="ah1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="22" class="t-c t-b">MAC: 두 사람이 같은 키</text>
+<rect x="20" y="36" width="110" height="40" rx="6" class="bx-plain"/><text x="75.0" y="61.0" class="t-c">앨리스</text>
+<rect x="230" y="36" width="110" height="40" rx="6" class="bx-plain"/><text x="285.0" y="61.0" class="t-c">밥</text>
+<text x="180" y="48" class="t-c t-s">M + MAC</text>
+<path d="M130 56 L230 56" class="ln" marker-end="url(#ah1)"/>
+<rect x="30" y="86" width="90" height="28" rx="6" class="bx-key"/><text x="75.0" y="104.3" class="t-c t-s">공유키 K</text>
+<rect x="240" y="86" width="90" height="28" rx="6" class="bx-key"/><text x="285.0" y="104.3" class="t-c t-s">공유키 K</text>
+<rect x="20" y="128" width="320" height="48" rx="6" class="bx-cipher"/><text x="180.0" y="148.8" class="t-c t-s">밥도 K로 같은 MAC을 만들 수 있다</text><text x="180.0" y="163.8" class="t-c t-s">→ 누가 만들었는지 제3자가 가릴 수 없다</text>
+<rect x="20" y="190" width="320" height="34" rx="6" class="bx"/><text x="180.0" y="211.3" class="t-c t-s">무결성 O · 인증 O(둘 사이) · 부인방지 X</text>
+<path d="M360 10 L360 235" class="ln-dash"/>
+<text x="550" y="22" class="t-c t-b">전자서명: 서명자만 가진 키</text>
+<rect x="390" y="36" width="110" height="40" rx="6" class="bx-plain"/><text x="445.0" y="61.0" class="t-c">앨리스</text>
+<rect x="600" y="36" width="110" height="40" rx="6" class="bx-plain"/><text x="655.0" y="61.0" class="t-c">밥</text>
+<text x="550" y="48" class="t-c t-s">M + 서명</text>
+<path d="M500 56 L600 56" class="ln" marker-end="url(#ah1)"/>
+<rect x="385" y="86" width="120" height="28" rx="6" class="bx-key"/><text x="445.0" y="104.3" class="t-c t-s">앨리스 개인키</text>
+<rect x="595" y="86" width="120" height="28" rx="6" class="bx-plain"/><text x="655.0" y="104.3" class="t-c t-s">앨리스 공개키</text>
+<rect x="390" y="128" width="320" height="48" rx="6" class="bx-proc"/><text x="550.0" y="148.8" class="t-c t-s">개인키는 앨리스만 가진다</text><text x="550.0" y="163.8" class="t-c t-s">→ 공개키로 누구나(제3자도) 검증한다</text>
+<rect x="390" y="190" width="320" height="34" rx="6" class="bx"/><text x="550.0" y="211.3" class="t-c t-s">무결성 O · 인증 O · 부인방지 O</text>
+</svg>
+<figcaption><b>그림 6-1</b> MAC은 두 사람이 같은 키를 가지므로 작성자를 제3자에게 증명할 수 없다. 전자서명은 서명자만 가진 개인키로 만든다.</figcaption>
+</figure>
+
+<p>전자서명은 공개키 암호의 키 쌍을 <strong>암호화와 반대 방향</strong>으로 쓴다. 암호화는 받는 사람의 공개키로 잠그고 받는 사람의 개인키로 연다. 서명은 보내는 사람의 개인키로 만들고 보내는 사람의 공개키로 확인한다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="f2t" xmlns="http://www.w3.org/2000/svg"><title id="f2t">암호화와 전자서명의 키 사용 방향</title><defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="15" y="26" class="t-b">공개키 암호화: 누구나 잠그고, 한 사람만 연다 (기밀성)</text>
+<rect x="15" y="44" width="90" height="40" rx="6" class="bx-plain"/><text x="60.0" y="69.0" class="t-c">평문</text>
+<path d="M105 64 L145 64" class="ln" marker-end="url(#ah2)"/>
+<rect x="145" y="44" width="130" height="40" rx="6" class="bx-proc"/><text x="210.0" y="69.0" class="t-c">암호화 E</text>
+<path d="M275 64 L315 64" class="ln" marker-end="url(#ah2)"/>
+<rect x="315" y="44" width="90" height="40" rx="6" class="bx-cipher"/><text x="360.0" y="69.0" class="t-c">암호문</text>
+<path d="M405 64 L445 64" class="ln" marker-end="url(#ah2)"/>
+<rect x="445" y="44" width="130" height="40" rx="6" class="bx-proc"/><text x="510.0" y="69.0" class="t-c">복호화 D</text>
+<path d="M575 64 L615 64" class="ln" marker-end="url(#ah2)"/>
+<rect x="615" y="44" width="90" height="40" rx="6" class="bx-plain"/><text x="660.0" y="69.0" class="t-c">평문</text>
+<rect x="150" y="98" width="120" height="26" rx="6" class="bx-plain"/><text x="210.0" y="115.3" class="t-c t-s">수신자 공개키</text>
+<path d="M210 98 L210 84" class="ln" marker-end="url(#ah2)"/>
+<rect x="450" y="98" width="120" height="26" rx="6" class="bx-key"/><text x="510.0" y="115.3" class="t-c t-s">수신자 개인키</text>
+<path d="M510 98 L510 84" class="ln" marker-end="url(#ah2)"/>
+<text x="15" y="152" class="t-b">전자서명: 한 사람만 만들고, 누구나 확인한다 (인증·부인방지)</text>
+<rect x="15" y="170" width="90" height="40" rx="6" class="bx-plain"/><text x="60.0" y="195.0" class="t-c">메시지 M</text>
+<path d="M105 190 L145 190" class="ln" marker-end="url(#ah2)"/>
+<rect x="145" y="170" width="130" height="40" rx="6" class="bx-proc"/><text x="210.0" y="195.0" class="t-c">서명 생성 S</text>
+<path d="M275 190 L315 190" class="ln" marker-end="url(#ah2)"/>
+<rect x="315" y="170" width="90" height="40" rx="6" class="bx-note"/><text x="360.0" y="195.0" class="t-c">서명값</text>
+<path d="M405 190 L445 190" class="ln" marker-end="url(#ah2)"/>
+<rect x="445" y="170" width="130" height="40" rx="6" class="bx-proc"/><text x="510.0" y="195.0" class="t-c">서명 검증 V</text>
+<path d="M575 190 L615 190" class="ln" marker-end="url(#ah2)"/>
+<rect x="615" y="170" width="90" height="40" rx="6" class="bx"/><text x="660.0" y="195.0" class="t-c">유효/무효</text>
+<rect x="150" y="224" width="120" height="26" rx="6" class="bx-key"/><text x="210.0" y="241.3" class="t-c t-s">송신자 개인키</text>
+<path d="M210 224 L210 210" class="ln" marker-end="url(#ah2)"/>
+<rect x="450" y="224" width="120" height="26" rx="6" class="bx-plain"/><text x="510.0" y="241.3" class="t-c t-s">송신자 공개키</text>
+<path d="M510 224 L510 210" class="ln" marker-end="url(#ah2)"/>
+</svg>
+<figcaption><b>그림 6-2</b> 공개키 암호화는 수신자의 키 쌍을, 전자서명은 송신자의 키 쌍을 쓴다. 개인키와 공개키의 순서가 서로 반대다.</figcaption>
+</figure>
+
+<h3>전자서명이 제공하는 보안 서비스</h3>
+<table>
+<thead><tr><th>서비스</th><th class="c">제공</th><th>근거</th></tr></thead>
+<tbody>
+<tr><th>무결성</th><td class="c">O</td><td>메시지가 1비트라도 바뀌면 해시값이 달라져 검증이 실패한다.</td></tr>
+<tr><th>메시지 인증(출처 인증)</th><td class="c">O</td><td>서명자의 공개키로 검증된다는 것은 대응하는 개인키로 만들었다는 뜻이다.</td></tr>
+<tr><th>부인방지</th><td class="c">O</td><td>개인키는 서명자만 가지므로 서명 사실을 부인할 수 없다. 제3자도 공개키로 확인할 수 있다.</td></tr>
+<tr><th>기밀성</th><td class="c">X</td><td>서명은 메시지를 숨기지 않는다. 공개키는 누구나 가지므로 누구나 검증할 수 있고, 부가형에서는 메시지를 그대로 함께 보낸다. 기밀성(Confidentiality)이 필요하면 따로 암호화한다.</td></tr>
+</tbody>
+</table>
+
+<table>
+<thead><tr><th>구분</th><th>해시함수</th><th>MAC</th><th>전자서명</th></tr></thead>
+<tbody>
+<tr><th>쓰는 키</th><td>없음</td><td>공유 비밀키(Shared Secret Key, 대칭)</td><td>개인키로 생성, 공개키로 검증</td></tr>
+<tr><th>무결성</th><td class="c">O</td><td class="c">O</td><td class="c">O</td></tr>
+<tr><th>인증</th><td class="c">X</td><td class="c">O (키를 가진 둘 사이)</td><td class="c">O</td></tr>
+<tr><th>부인방지</th><td class="c">X</td><td class="c">X</td><td class="c">O</td></tr>
+<tr><th>제3자 검증</th><td class="c">—</td><td class="c">불가(키를 알려 주면 위조 가능)</td><td class="c">가능</td></tr>
+<tr><th>속도</th><td>빠름</td><td>빠름</td><td>느림(공개키 연산)</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>"전자서명은 기밀성을 제공한다"는 틀린 보기다. 서명은 메시지를 감추지 않는다.</li>
+<li>서명 생성에 쓰는 키는 <strong>송신자의 개인키</strong>, 검증에 쓰는 키는 <strong>송신자의 공개키</strong>다. "수신자의 공개키로 서명"처럼 암호화와 섞어 놓은 보기가 단골이다.</li>
+<li>MAC은 무결성과 인증까지만 준다. 부인방지(Non-repudiation)는 전자서명만 준다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 2 -->
+<h2 id="s2">2. 전자서명의 요건과 서명 방식</h2>
+
+<h3>전자서명의 다섯 가지 요건</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 205" role="img" aria-labelledby="f3t" xmlns="http://www.w3.org/2000/svg"><title id="f3t">전자서명의 다섯 가지 요건</title><defs><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="16" width="134" height="34" rx="6" class="bx-key"/><text x="77.0" y="38.0" class="t-c t-b">위조 불가</text>
+<rect x="10" y="56" width="134" height="66" rx="6" class="bx"/><text x="77.0" y="78.3" class="t-c t-s">합법적 서명자만</text><text x="77.0" y="93.3" class="t-c t-s">서명을 만들 수</text><text x="77.0" y="108.3" class="t-c t-s">있어야 한다</text>
+<rect x="10" y="128" width="134" height="44" rx="6" class="bx-proc"/><text x="77.0" y="146.8" class="t-c t-s">개인키는</text><text x="77.0" y="161.8" class="t-c t-s">서명자만 보유</text>
+<rect x="151" y="16" width="134" height="34" rx="6" class="bx-key"/><text x="218.0" y="38.0" class="t-c t-b">서명자 인증</text>
+<rect x="151" y="56" width="134" height="66" rx="6" class="bx"/><text x="218.0" y="78.3" class="t-c t-s">누가 서명했는지</text><text x="218.0" y="93.3" class="t-c t-s">누구나 확인할 수</text><text x="218.0" y="108.3" class="t-c t-s">있어야 한다</text>
+<rect x="151" y="128" width="134" height="44" rx="6" class="bx-proc"/><text x="218.0" y="146.8" class="t-c t-s">공개키로</text><text x="218.0" y="161.8" class="t-c t-s">누구나 검증</text>
+<rect x="292" y="16" width="134" height="34" rx="6" class="bx-key"/><text x="359.0" y="38.0" class="t-c t-b">부인방지</text>
+<rect x="292" y="56" width="134" height="66" rx="6" class="bx"/><text x="359.0" y="78.3" class="t-c t-s">서명자가 서명한</text><text x="359.0" y="93.3" class="t-c t-s">사실을 나중에</text><text x="359.0" y="108.3" class="t-c t-s">부인할 수 없다</text>
+<rect x="292" y="128" width="134" height="44" rx="6" class="bx-proc"/><text x="359.0" y="146.8" class="t-c t-s">개인키의 유일성</text><text x="359.0" y="161.8" class="t-c t-s">+ 인증서</text>
+<rect x="433" y="16" width="134" height="34" rx="6" class="bx-key"/><text x="500.0" y="38.0" class="t-c t-b">변경 불가</text>
+<rect x="433" y="56" width="134" height="66" rx="6" class="bx"/><text x="500.0" y="78.3" class="t-c t-s">서명한 문서의</text><text x="500.0" y="93.3" class="t-c t-s">내용을 바꿀 수</text><text x="500.0" y="108.3" class="t-c t-s">없어야 한다</text>
+<rect x="433" y="128" width="134" height="44" rx="6" class="bx-proc"/><text x="500.0" y="146.8" class="t-c t-s">해시값이</text><text x="500.0" y="161.8" class="t-c t-s">서명에 묶인다</text>
+<rect x="574" y="16" width="134" height="34" rx="6" class="bx-key"/><text x="641.0" y="38.0" class="t-c t-b">재사용 불가</text>
+<rect x="574" y="56" width="134" height="66" rx="6" class="bx"/><text x="641.0" y="78.3" class="t-c t-s">서명을 떼어 다른</text><text x="641.0" y="93.3" class="t-c t-s">문서에 붙일 수</text><text x="641.0" y="108.3" class="t-c t-s">없어야 한다</text>
+<rect x="574" y="128" width="134" height="44" rx="6" class="bx-proc"/><text x="641.0" y="146.8" class="t-c t-s">서명이 그 문서의</text><text x="641.0" y="161.8" class="t-c t-s">해시에 종속</text>
+<text x="360" y="194" class="t-c t-s">Unforgeable · Authentic · Non-repudiation · Unalterable · Not reusable</text>
+</svg>
+<figcaption><b>그림 6-3</b> 위 줄은 요건, 가운데는 뜻, 아래는 그 요건을 만족시키는 수단이다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>요건</th><th>뜻</th><th>깨지는 상황</th></tr></thead>
+<tbody>
+<tr><th>위조 불가<br>(unforgeable)</th><td>합법적인 서명자 외에는 유효한 서명을 만들 수 없어야 한다.</td><td>개인키가 유출되거나 알고리즘이 약할 때</td></tr>
+<tr><th>서명자 인증<br>(authentic)</th><td>서명이 누구의 것인지 누구든지 검증할 수 있어야 한다.</td><td>공개키의 주인을 확인할 수 없을 때(인증서가 필요한 이유)</td></tr>
+<tr><th>부인방지<br>(non-repudiation)</th><td>서명자는 서명한 뒤에 그 사실을 부인할 수 없어야 한다.</td><td>개인키를 여럿이 공유하거나 백업·위탁했을 때</td></tr>
+<tr><th>변경 불가<br>(unalterable)</th><td>서명한 문서의 내용을 바꿀 수 없어야 한다. 바꾸면 검증이 실패한다.</td><td>해시함수(Hash Function)의 충돌이 쉽게 찾아질 때</td></tr>
+<tr><th>재사용 불가<br>(not reusable)</th><td>한 문서의 서명을 다른 문서의 서명으로 쓸 수 없어야 한다.</td><td>서명이 문서 내용과 무관하게 만들어질 때(스캔한 도장 이미지)</td></tr>
+</tbody>
+</table>
+
+<p>손으로 쓴 서명은 문서가 달라도 모양이 같다. 전자서명은 문서의 해시값에서 계산하므로 <strong>문서마다 서명값이 다르다</strong>. 변경 불가와 재사용 불가는 이 성질에서 나온다.</p>
+
+<h3>서명 방식 ① 메시지 복원형 — 메시지에 직접 서명</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 190" role="img" aria-labelledby="f4t" xmlns="http://www.w3.org/2000/svg"><title id="f4t">메시지 복원형 전자서명</title><defs><marker id="ah4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="15" y="26" class="t-b">송신자</text>
+<text x="705" y="26" class="t-e t-b">수신자</text>
+<rect x="15" y="44" width="80" height="46" rx="6" class="bx-plain"/><text x="55.0" y="72.0" class="t-c">메시지 M</text>
+<path d="M95 67 L135 67" class="ln" marker-end="url(#ah4)"/>
+<rect x="135" y="44" width="130" height="46" rx="6" class="bx-proc"/><text x="200.0" y="63.8" class="t-c t-s">개인키로 변환</text><text x="200.0" y="78.8" class="t-c t-s">σ = M^d mod n</text>
+<path d="M265 67 L305 67" class="ln" marker-end="url(#ah4)"/>
+<rect x="305" y="44" width="80" height="46" rx="6" class="bx-note"/><text x="345.0" y="72.0" class="t-c">서명 σ</text>
+<path d="M385 67 L425 67" class="ln" marker-end="url(#ah4)"/>
+<rect x="425" y="44" width="140" height="46" rx="6" class="bx-proc"/><text x="495.0" y="63.8" class="t-c t-s">공개키로 복원</text><text x="495.0" y="78.8" class="t-c t-s">M' = σ^e mod n</text>
+<path d="M565 67 L605 67" class="ln" marker-end="url(#ah4)"/>
+<rect x="605" y="44" width="100" height="46" rx="6" class="bx-plain"/><text x="655.0" y="72.0" class="t-c">M' 복원</text>
+<text x="290" y="34" class="t-c t-s">서명만 전송</text>
+<rect x="15" y="112" width="335" height="62" rx="6" class="bx"/><text x="182.5" y="132.3" class="t-c t-s">메시지 자체를 개인키로 변환한다.</text><text x="182.5" y="147.3" class="t-c t-s">메시지가 길면 블록마다 서명해야 하므로</text><text x="182.5" y="162.3" class="t-c t-s">느리고 서명도 길어진다.</text>
+<rect x="370" y="112" width="335" height="62" rx="6" class="bx"/><text x="537.5" y="132.3" class="t-c t-s">복원된 M'이 약속된 형식(여분 정보)을</text><text x="537.5" y="147.3" class="t-c t-s">갖는지 확인한다. 형식이 맞으면 유효.</text><text x="537.5" y="162.3" class="t-c t-s">RSA, Rabin 서명이 이 방식을 지원한다.</text>
+</svg>
+<figcaption><b>그림 6-4</b> 메시지 복원형. 서명만 보내면 검증 과정에서 메시지가 되살아난다.</figcaption>
+</figure>
+
+<p>메시지 복원형(message recovery)은 메시지 자체에 개인키 연산을 적용한다. 검증자는 공개키로 서명을 풀어 메시지를 얻고, 그것이 미리 약속한 형식을 갖추었는지 본다. 원본 메시지를 따로 보내지 않아도 되지만, 긴 메시지는 블록으로 나눠 블록마다 공개키 연산을 해야 하므로 실용적이지 않다. 그림의 Rabin 서명은 RSA처럼 소인수분해의 어려움에 기대되, 거듭제곱 대신 법 n의 <strong>제곱근</strong>을 서명값으로 삼고 제곱 한 번으로 검증하는 방식이다(3절 끝 비교표).</p>
+
+<h3>서명 방식 ② 부가형 — 해시값에 서명</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+공개키 연산은 대칭키(Symmetric Key)나 해시보다 수백 배 이상 느리다. 메시지 전체에 서명하면 메시지 길이만큼 느려지고 서명도 메시지만큼 길어진다. 그래서 메시지를 먼저 해시함수에 넣어 <strong>짧은 고정 길이 해시값</strong>을 만들고 그 해시값에만 서명한다. 메시지가 아무리 길어도 공개키 연산은 한 번이고 서명 길이도 일정하다. 대신 안전성의 일부가 해시함수로 넘어간다. 해시가 충돌하면 서명도 위조된다(5절).
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 345" role="img" aria-labelledby="f5t" xmlns="http://www.w3.org/2000/svg"><title id="f5t">부가형 전자서명의 생성과 검증</title><defs><marker id="ah5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="15" y="24" class="t-b">송신자: 서명 생성</text>
+<rect x="15" y="40" width="100" height="40" rx="6" class="bx-plain"/><text x="65.0" y="65.0" class="t-c">메시지 M</text>
+<path d="M115 60 L145 60" class="ln" marker-end="url(#ah5)"/>
+<rect x="145" y="40" width="80" height="40" rx="6" class="bx-proc"/><text x="185.0" y="65.0" class="t-c">해시 H</text>
+<path d="M225 60 L255 60" class="ln" marker-end="url(#ah5)"/>
+<rect x="255" y="40" width="90" height="40" rx="6" class="bx"/><text x="300.0" y="65.0" class="t-c">해시값 h</text>
+<path d="M345 60 L375 60" class="ln" marker-end="url(#ah5)"/>
+<rect x="375" y="40" width="120" height="40" rx="6" class="bx-proc"/><text x="435.0" y="65.0" class="t-c">서명 생성 S</text>
+<path d="M495 60 L525 60" class="ln" marker-end="url(#ah5)"/>
+<rect x="525" y="40" width="90" height="40" rx="6" class="bx-note"/><text x="570.0" y="65.0" class="t-c">서명 σ</text>
+<rect x="375" y="96" width="120" height="26" rx="6" class="bx-key"/><text x="435.0" y="113.3" class="t-c t-s">송신자 개인키</text>
+<path d="M435 96 L435 80" class="ln" marker-end="url(#ah5)"/>
+<path d="M10 140 L500 140" class="ln-dash"/>
+<text x="250" y="134" class="t-c t-s">전송: M과 σ를 함께 보낸다</text>
+<path d="M65 80 L65 216" class="ln" marker-end="url(#ah5)"/>
+<path d="M570 80 L570 150" class="ln" marker-end="url(#ah5)"/>
+<text x="145" y="200" class="t-b">수신자: 서명 검증(RSA 기준)</text>
+<rect x="15" y="216" width="100" height="40" rx="6" class="bx-plain"/><text x="65.0" y="241.0" class="t-c">메시지 M</text>
+<path d="M115 236 L145 236" class="ln" marker-end="url(#ah5)"/>
+<rect x="145" y="216" width="80" height="40" rx="6" class="bx-proc"/><text x="185.0" y="241.0" class="t-c">해시 H</text>
+<path d="M225 236 L255 236" class="ln" marker-end="url(#ah5)"/>
+<rect x="255" y="216" width="90" height="40" rx="6" class="bx"/><text x="300.0" y="241.0" class="t-c">해시값 h'</text>
+<path d="M345 236 L385 236" class="ln" marker-end="url(#ah5)"/>
+<rect x="385" y="216" width="130" height="40" rx="6" class="bx"/><text x="450.0" y="241.0" class="t-c t-b">h' = h ?</text>
+<rect x="520" y="150" width="100" height="40" rx="6" class="bx-note"/><text x="570.0" y="175.0" class="t-c">서명 σ</text>
+<path d="M600 190 L600 216" class="ln" marker-end="url(#ah5)"/>
+<rect x="575" y="216" width="130" height="40" rx="6" class="bx-proc"/><text x="640.0" y="240.3" class="t-c t-s">공개키로 복원 V(RSA)</text>
+<path d="M575 236 L515 236" class="ln" marker-end="url(#ah5)"/>
+<text x="545" y="228" class="t-c t-s">h</text>
+<rect x="575" y="276" width="130" height="28" rx="6" class="bx-plain"/><text x="640.0" y="294.3" class="t-c t-s">송신자 공개키</text>
+<path d="M640 276 L640 256" class="ln" marker-end="url(#ah5)"/>
+<path d="M425 256 L365 296" class="ln" marker-end="url(#ah5)"/>
+<path d="M475 256 L480 296" class="ln" marker-end="url(#ah5)"/>
+<rect x="300" y="296" width="115" height="32" rx="6" class="bx-proc"/><text x="357.5" y="316.3" class="t-c t-s">같다 → 유효</text>
+<rect x="430" y="296" width="125" height="32" rx="6" class="bx-cipher"/><text x="492.5" y="316.3" class="t-c t-s">다르다 → 무효</text>
+</svg>
+<figcaption><b>그림 6-5</b> 부가형(해시 후 서명), RSA 기준. 메시지와 서명을 함께 보내고, 검증자는 직접 계산한 해시값 h'와 서명에서 복원한 h를 비교한다. DSA·ECDSA 같은 이산대수 계열은 서명에서 h를 되살리지 않는다. 검증자는 h′와 공개키, 서명 (r, s)를 검증식에 넣어 등식이 성립하는지 본다(그림 6-11·6-13).</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>단계</th><th>송신자(서명 생성)</th><th>수신자(서명 검증, RSA 기준)</th></tr></thead>
+<tbody>
+<tr><th class="c">1</th><td>메시지 M을 해시해 h = H(M)을 구한다.</td><td>받은 메시지 M을 같은 해시함수로 해시해 h′를 구한다.</td></tr>
+<tr><th class="c">2</th><td>h를 <strong>자신의 개인키</strong>로 서명해 σ를 만든다.</td><td>받은 σ에 <strong>송신자의 공개키</strong>로 검증 연산을 해 h를 얻는다(RSA). 이산대수 계열은 h를 꺼내지 않고 h′·공개키·σ가 검증식을 만족하는지 본다.</td></tr>
+<tr><th class="c">3</th><td>M과 σ를 함께 보낸다.</td><td>h′ = h이면(이산대수 계열은 검증식이 성립하면) 유효, 아니면 변조 또는 위조로 판정한다.</td></tr>
+</tbody>
+</table>
+
+<table>
+<thead><tr><th>구분</th><th>메시지 복원형</th><th>부가형(appendix)</th></tr></thead>
+<tbody>
+<tr><th>서명 대상</th><td>메시지 자체</td><td>메시지의 해시값</td></tr>
+<tr><th>보내는 것</th><td>서명</td><td>메시지 + 서명</td></tr>
+<tr><th>검증</th><td>서명에서 메시지를 복원해 형식 확인</td><td>RSA는 해시값 비교, 이산대수 계열은 검증식 확인(어느 쪽이든 원본 메시지가 필요)</td></tr>
+<tr><th>속도·크기</th><td>메시지가 길면 느리고 서명이 길다</td><td>공개키 연산 1회, 서명 길이 일정</td></tr>
+<tr><th>추가 요소</th><td>여분(redundancy) 형식</td><td>충돌 저항성(Collision Resistance)이 필요한 해시함수</td></tr>
+<tr><th>알고리즘</th><td>RSA, Rabin</td><td>RSA(해시 후 서명), ElGamal, Schnorr, DSA, ECDSA, KCDSA</td></tr>
+<tr><th>실제 사용</th><td>드묾</td><td>대부분</td></tr>
+</tbody>
+</table>
+
+<div class="deep"><strong>심화 — 해시 후 서명이 해시함수에 요구하는 성질</strong>
+<p>부가형 서명(Signature with Appendix)에서 서명은 사실상 해시값 H(M)에 대한 것이므로, H(M) = H(M′)인 다른 메시지 M′가 있으면 M의 서명이 그대로 M′의 서명이 된다. 어떤 저항성이 필요한지는 공격자가 무엇을 고를 수 있느냐에 달렸다. 서명자가 스스로 고른 문서에 서명하고 공격자는 그 결과만 본다면, 공격자는 주어진 M에 대해 같은 해시값을 갖는 M′를 찾아야 하므로 <strong>제2 역상 저항성</strong>(Second Preimage Resistance)이 버팀목이다. 공격자가 서명받을 문서를 만들어 내밀 수 있다면(계약서 초안을 공격자가 작성하는 경우) 공격자는 아무 충돌 쌍 (M, M′)이나 미리 찾아 두고 M에 서명을 받으면 되므로 <strong>충돌 저항성</strong>이 필요하다. 충돌은 생일 공격(Birthday Attack)으로 출력 n비트일 때 약 2<sup>n/2</sup>번 계산이면 찾아지므로, 서명용 해시의 출력은 목표 보안 강도(Security Strength)의 두 배여야 한다. 128비트 강도를 원하면 SHA-256 이상을 쓴다.</p>
+</div>
+
+<h3>서명과 암호화를 함께 쓸 때</h3>
+<p>서명은 기밀성을 주지 않는다. 내용도 숨기려면 서명한 결과를 다시 암호화한다. 이때 서명에는 <strong>송신자</strong>의 키 쌍, 암호화에는 <strong>수신자</strong>의 키 쌍을 쓴다. 실제로는 메시지를 대칭키로 암호화하고 그 대칭키만 수신자 공개키로 암호화한다(하이브리드 방식, 전자봉투[Digital Envelope]).</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 292" role="img" aria-labelledby="f6t" xmlns="http://www.w3.org/2000/svg"><title id="f6t">서명 후 암호화</title><defs><marker id="ah6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="15" y="26" class="t-b">송신자</text>
+<rect x="15" y="44" width="90" height="40" rx="6" class="bx-plain"/><text x="60.0" y="69.0" class="t-c">메시지 M</text>
+<path d="M105 64 L145 64" class="ln" marker-end="url(#ah6)"/>
+<rect x="145" y="44" width="120" height="40" rx="6" class="bx-proc"/><text x="205.0" y="69.0" class="t-c">① 서명</text>
+<path d="M265 64 L305 64" class="ln" marker-end="url(#ah6)"/>
+<rect x="305" y="44" width="90" height="40" rx="6" class="bx-note"/><text x="350.0" y="69.0" class="t-c">M + σ</text>
+<path d="M395 64 L435 64" class="ln" marker-end="url(#ah6)"/>
+<rect x="435" y="44" width="120" height="40" rx="6" class="bx-proc"/><text x="495.0" y="69.0" class="t-c">② 암호화</text>
+<path d="M555 64 L595 64" class="ln" marker-end="url(#ah6)"/>
+<rect x="595" y="44" width="110" height="40" rx="6" class="bx-cipher"/><text x="650.0" y="69.0" class="t-c">암호문 C</text>
+<rect x="145" y="98" width="120" height="26" rx="6" class="bx-key"/><text x="205.0" y="115.3" class="t-c t-s">송신자 개인키</text>
+<path d="M205 98 L205 84" class="ln" marker-end="url(#ah6)"/>
+<rect x="395" y="98" width="120" height="26" rx="6" class="bx-plain"/><text x="455.0" y="115.3" class="t-c t-s">수신자 공개키</text>
+<path d="M455 98 L455 84" class="ln" marker-end="url(#ah6)"/>
+<path d="M650 84 L650 145 L70 145 L70 176" class="ln" marker-end="url(#ah6)"/>
+<text x="140" y="164" class="t-b">수신자</text>
+<rect x="15" y="176" width="110" height="40" rx="6" class="bx-cipher"/><text x="70.0" y="201.0" class="t-c">암호문 C</text>
+<path d="M125 196 L165 196" class="ln" marker-end="url(#ah6)"/>
+<rect x="165" y="176" width="120" height="40" rx="6" class="bx-proc"/><text x="225.0" y="201.0" class="t-c">③ 복호화</text>
+<path d="M285 196 L325 196" class="ln" marker-end="url(#ah6)"/>
+<rect x="325" y="176" width="90" height="40" rx="6" class="bx-note"/><text x="370.0" y="201.0" class="t-c">M + σ</text>
+<path d="M415 196 L455 196" class="ln" marker-end="url(#ah6)"/>
+<rect x="455" y="176" width="120" height="40" rx="6" class="bx-proc"/><text x="515.0" y="201.0" class="t-c">④ 서명 검증</text>
+<path d="M575 196 L615 196" class="ln" marker-end="url(#ah6)"/>
+<rect x="615" y="176" width="90" height="40" rx="6" class="bx-plain"/><text x="660.0" y="201.0" class="t-c">M, 유효</text>
+<rect x="165" y="230" width="120" height="26" rx="6" class="bx-key"/><text x="225.0" y="247.3" class="t-c t-s">수신자 개인키</text>
+<path d="M225 230 L225 216" class="ln" marker-end="url(#ah6)"/>
+<rect x="455" y="230" width="120" height="26" rx="6" class="bx-plain"/><text x="515.0" y="247.3" class="t-c t-s">송신자 공개키</text>
+<path d="M515 230 L515 216" class="ln" marker-end="url(#ah6)"/>
+<text x="360" y="280" class="t-c t-s">기밀성은 암호화가, 인증·무결성·부인방지는 서명이 맡는다.</text>
+</svg>
+<figcaption><b>그림 6-6</b> 서명 후 암호화. 네 단계에 쓰이는 키가 모두 다르다. ①④는 송신자의 키 쌍, ②③은 수신자의 키 쌍이다.</figcaption>
+</figure>
+
+<div class="tip"><strong>암기 요령</strong>
+<ul>
+<li>"<strong>서명은 내 개인키, 암호화는 네 공개키</strong>." 나만 할 수 있어야 하는 일(서명, 복호화[Decryption])에는 개인키가, 누구나 할 수 있어야 하는 일(검증, 암호화)에는 공개키가 쓰인다.</li>
+<li>다섯 요건은 "위·인·부·변·재"(위조 불가, 서명자 인증, 부인방지, 변경 불가, 재사용 불가)로 묶어 외운다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 3 -->
+<h2 id="s3">3. 서명 알고리즘</h2>
+
+<p>서명 알고리즘은 기반이 되는 수학 문제에 따라 세 갈래로 나뉜다. 소인수분해 문제(IFP, Integer Factorization Problem; RSA, Rabin), 이산대수 문제(DLP, Discrete Logarithm Problem; ElGamal, Schnorr, DSA, KCDSA), 타원곡선 이산대수 문제(ECDLP, Elliptic Curve Discrete Logarithm Problem; ECDSA, Elliptic Curve KCDSA인 EC-KCDSA)다.</p>
+
+<h3>RSA 서명</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+1976년 디피와 헬먼은 공개키 암호의 개념과 함께 "개인키로 변환한 것을 공개키로 확인한다"는 전자서명의 개념을 제시했지만 실제 방법은 내놓지 못했다. 1978년 발표된 RSA는 암호화와 복호화가 같은 꼴의 거듭제곱 연산이어서 <strong>순서를 바꾸면 그대로 서명이 된다</strong>. 최초의 실용적 전자서명이며 지금도 가장 널리 쓰인다. 남은 문제는 키가 길고(2048비트 이상) 개인키 연산이 느리다는 점, 그리고 수식 그대로 쓰면 곱셈 성질을 이용한 위조가 가능하다는 점이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 275" role="img" aria-labelledby="f7t" xmlns="http://www.w3.org/2000/svg"><title id="f7t">RSA 서명의 작은 수 예제</title><defs><marker id="ah7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="15" y="12" width="690" height="48" rx="6" class="bx-key"/><text x="360.0" y="32.8" class="t-c t-s">키 생성: p = 5, q = 11 → n = 55, φ(n) = 4 × 10 = 40</text><text x="360.0" y="47.8" class="t-c t-s">공개키 (e, n) = (3, 55) · 개인키 d = 27  (e × d = 81 = 40 × 2 + 1 ≡ 1 mod 40)</text>
+<text x="15" y="96" class="t-b">서명 생성 — 개인키 d 사용</text>
+<rect x="15" y="108" width="100" height="44" rx="6" class="bx-plain"/><text x="65.0" y="135.0" class="t-c">메시지 M</text>
+<path d="M115 130 L145 130" class="ln" marker-end="url(#ah7)"/>
+<rect x="145" y="108" width="90" height="44" rx="6" class="bx-proc"/><text x="190.0" y="135.0" class="t-c">해시 H</text>
+<path d="M235 130 L265 130" class="ln" marker-end="url(#ah7)"/>
+<rect x="265" y="108" width="90" height="44" rx="6" class="bx"/><text x="310.0" y="135.0" class="t-c">h = 13</text>
+<path d="M355 130 L385 130" class="ln" marker-end="url(#ah7)"/>
+<rect x="385" y="108" width="190" height="44" rx="6" class="bx-proc"/><text x="480.0" y="126.8" class="t-c t-s">S = h^d mod n</text><text x="480.0" y="141.8" class="t-c t-s">= 13^27 mod 55</text>
+<path d="M575 130 L605 130" class="ln" marker-end="url(#ah7)"/>
+<rect x="605" y="108" width="100" height="44" rx="6" class="bx-note"/><text x="655.0" y="135.0" class="t-c">서명 S = 7</text>
+<text x="15" y="184" class="t-b">서명 검증 — 공개키 e 사용</text>
+<rect x="16" y="196" width="90" height="44" rx="6" class="bx-note"/><text x="61.0" y="223.0" class="t-c">S = 7</text>
+<path d="M106 218 L128 218" class="ln" marker-end="url(#ah7)"/>
+<rect x="128" y="196" width="200" height="44" rx="6" class="bx-proc"/><text x="228.0" y="214.8" class="t-c t-s">h = S^e mod n</text><text x="228.0" y="229.8" class="t-c t-s">= 7^3 mod 55 = 343 mod 55</text>
+<path d="M328 218 L350 218" class="ln" marker-end="url(#ah7)"/>
+<rect x="350" y="196" width="80" height="44" rx="6" class="bx"/><text x="390.0" y="223.0" class="t-c">h = 13</text>
+<path d="M430 218 L452 218" class="ln" marker-end="url(#ah7)"/>
+<rect x="452" y="196" width="140" height="44" rx="6" class="bx"/><text x="522.0" y="222.3" class="t-c t-s">H(M) = 13 과 비교</text>
+<path d="M592 218 L614 218" class="ln" marker-end="url(#ah7)"/>
+<rect x="614" y="196" width="90" height="44" rx="6" class="bx-proc"/><text x="659.0" y="222.3" class="t-c t-s">일치 → 유효</text>
+<text x="360" y="262" class="t-c t-s">검산: 7^3 = 343 = 55 × 6 + 13</text>
+</svg>
+<figcaption><b>그림 6-7</b> RSA 서명의 작은 수 예제. 해시값 13은 설명을 위해 정한 값이다. 실제로는 2048비트 이상의 n과 패딩(Padding)을 쓴다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>단계</th><th>식</th><th>예제 값</th></tr></thead>
+<tbody>
+<tr><th>키 생성</th><td>n = p·q, φ(n) = (p−1)(q−1), e·d ≡ 1 (mod φ(n))</td><td>n = 55, φ(n) = 40, e = 3, d = 27</td></tr>
+<tr><th>서명 생성</th><td>S = h<sup>d</sup> mod n (h = H(M))</td><td>S = 13<sup>27</sup> mod 55 = 7</td></tr>
+<tr><th>서명 검증</th><td>h = S<sup>e</sup> mod n 이 H(M)과 같은가</td><td>7<sup>3</sup> mod 55 = 13 = H(M) → 유효</td></tr>
+</tbody>
+</table>
+
+<ul>
+<li>RSA 암호화는 C = M<sup>e</sup>, 복호화는 M = C<sup>d</sup>다. 서명은 지수의 순서만 바꾼 S = h<sup>d</sup>, h = S<sup>e</sup>다.</li>
+<li>공개 지수(Public Exponent) e는 보통 65537처럼 작게 잡으므로 <strong>검증이 빠르고 서명 생성이 느리다</strong>.</li>
+<li>암호화와 서명에 같은 알고리즘을 쓸 수 있고, 메시지 복원형도 가능하다.</li>
+</ul>
+
+<h4>RSA의 곱셈 성질과 패딩</h4>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="f8t" xmlns="http://www.w3.org/2000/svg"><title id="f8t">RSA 곱셈 성질을 이용한 서명 위조</title><defs><marker id="ah8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="15" y="26" width="210" height="46" rx="6" class="bx-plain"/><text x="120.0" y="45.8" class="t-c t-s">M1 = 2 의 정상 서명</text><text x="120.0" y="60.8" class="t-c t-s">S1 = 2^27 mod 55 = 18</text>
+<rect x="15" y="88" width="210" height="46" rx="6" class="bx-plain"/><text x="120.0" y="107.8" class="t-c t-s">M2 = 3 의 정상 서명</text><text x="120.0" y="122.8" class="t-c t-s">S2 = 3^27 mod 55 = 42</text>
+<path d="M225 49 L270 70" class="ln" marker-end="url(#ah8)"/>
+<path d="M225 111 L270 90" class="ln" marker-end="url(#ah8)"/>
+<rect x="270" y="54" width="190" height="52" rx="6" class="bx-cipher"/><text x="365.0" y="76.8" class="t-c t-s">공격자: S1 × S2 mod 55</text><text x="365.0" y="91.8" class="t-c t-s">= 756 mod 55 = 41</text>
+<path d="M460 80 L505 80" class="ln" marker-end="url(#ah8)"/>
+<rect x="505" y="54" width="200" height="52" rx="6" class="bx-cipher"/><text x="605.0" y="76.8" class="t-c t-s">M = 6 (= 2 × 3)의</text><text x="605.0" y="91.8" class="t-c t-s">유효한 서명 41을 얻는다</text>
+<text x="360" y="164" class="t-c t-s">검증: 41^3 mod 55 = 6  →  개인키 없이 만든 서명이 검증을 통과한다</text>
+<rect x="15" y="184" width="690" height="48" rx="6" class="bx-proc"/><text x="360.0" y="204.8" class="t-c t-s">대책: 메시지가 아니라 해시값에 서명하고, 서명 전에 정해진 형식의 패딩을 붙인다.</text><text x="360.0" y="219.8" class="t-c t-s">PKCS #1 v1.5 서명 패딩, RSA-PSS(확률적 서명 방식)</text>
+</svg>
+<figcaption><b>그림 6-8</b> 패딩 없는 RSA 서명은 두 서명을 곱해 새 메시지의 서명을 만들 수 있다(존재적 위조, Existential Forgery). 키는 그림 6-7과 같다.</figcaption>
+</figure>
+
+<p>RSA는 (M1·M2)<sup>d</sup> = M1<sup>d</sup>·M2<sup>d</sup>가 성립한다. 이 곱셈 성질(준동형) 때문에 수식 그대로의 RSA("교과서 RSA") 서명은 위조에 약하다. 실제 표준은 해시값 앞에 고정 형식의 패딩을 붙이거나(PKCS #1 v1.5), 난수(salt)를 섞어 매번 다른 서명이 나오게 한다(RSA-PSS, RSA Probabilistic Signature Scheme). 뒤에 나오는 은닉 서명(Blind Signature)은 이 곱셈 성질을 거꾸로 유용하게 쓴 것이다.</p>
+
+<h3>ElGamal 서명</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+RSA는 소인수분해 문제에 기대고 있고 당시 특허로 묶여 있었다. 1985년 엘가말(Taher ElGamal)은 Diffie-Hellman과 같은 <strong>이산대수 문제</strong> 위에서 암호와 서명을 각각 설계했다. ElGamal 서명은 서명할 때마다 난수 k를 쓰므로 같은 메시지도 서명이 매번 달라진다. 단점은 서명이 (r, s) 두 값이라 법 p의 두 배 길이가 되고 검증에 거듭제곱이 여러 번 든다는 것이다. 이 단점을 줄인 것이 Schnorr와 DSA다.
+</div>
+
+<p>이산대수 계열의 예제를 읽기 전에 세 용어를 정해 둔다. 법 p에서 g를 거듭 곱해 처음으로 1이 되는 지수, 곧 g<sup>m</sup> mod p = 1을 만족하는 가장 작은 m을 g의 <strong>위수(Order)</strong>라 한다. 위수가 p−1이어서 거듭제곱으로 1부터 p−1까지의 값을 모두 만들어 내는 g를 <strong>생성원(Generator)</strong>이라 한다. 위수가 m인 g의 거듭제곱 g, g<sup>2</sup>, …, g<sup>m</sup> = 1은 곱셈에 대해 닫힌 m개 원소의 작은 집합을 이루며, 이를 g가 생성하는 <strong>부분군(Subgroup)</strong>이라 한다. 아래 ElGamal 예의 5는 법 23의 생성원(위수 22)이고, Schnorr·DSA 예의 4는 4<sup>11</sup> mod 23 = 1이므로 위수 11인 부분군을 만든다. 부분군 안에서는 지수를 위수 q로 줄여 계산해도 결과가 같다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 292" role="img" aria-labelledby="f9t" xmlns="http://www.w3.org/2000/svg"><title id="f9t">ElGamal 서명의 작은 수 예제</title><defs><marker id="ah9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="15" y="12" width="690" height="44" rx="6" class="bx-key"/><text x="360.0" y="30.8" class="t-c t-s">공개: 소수 p = 23, 생성원 g = 5, 공개키 y = g^x mod p = 5^6 mod 23 = 8</text><text x="360.0" y="45.8" class="t-c t-s">개인키 x = 6</text>
+<text x="182" y="84" class="t-c t-b">서명 생성 — h = H(M) = 7</text>
+<text x="537" y="84" class="t-c t-b">서명 검증</text>
+<rect x="15" y="96" width="335" height="34" rx="6" class="bx-key"/><text x="182.5" y="117.3" class="t-c t-s">① 난수 k = 3 선택 (gcd(k, p−1) = 1, 매번 새로)</text>
+<path d="M182 130 L182 142" class="ln" marker-end="url(#ah9)"/>
+<rect x="15" y="142" width="335" height="34" rx="6" class="bx-proc"/><text x="182.5" y="163.3" class="t-c t-s">② r = g^k mod p = 5^3 mod 23 = 125 mod 23 = 10</text>
+<path d="M182 176 L182 188" class="ln" marker-end="url(#ah9)"/>
+<rect x="15" y="188" width="335" height="44" rx="6" class="bx-proc"/><text x="182.5" y="206.8" class="t-c t-s">③ s = k⁻¹·(h − x·r) mod (p−1)</text><text x="182.5" y="221.8" class="t-c t-s">= 15 × (7 − 60) mod 22 = 15 × 13 mod 22 = 19</text>
+<path d="M182 232 L182 244" class="ln" marker-end="url(#ah9)"/>
+<rect x="15" y="244" width="335" height="32" rx="6" class="bx-note"/><text x="182.5" y="264.3" class="t-c t-s t-b">서명 (r, s) = (10, 19)</text>
+<rect x="370" y="96" width="335" height="34" rx="6" class="bx-proc"/><text x="537.5" y="117.3" class="t-c t-s">① 좌변: g^h mod p = 5^7 mod 23 = 17</text>
+<path d="M537 130 L537 142" class="ln" marker-end="url(#ah9)"/>
+<rect x="370" y="142" width="335" height="44" rx="6" class="bx-proc"/><text x="537.5" y="160.8" class="t-c t-s">② 우변: y^r · r^s mod p</text><text x="537.5" y="175.8" class="t-c t-s">= 8^10 · 10^19 mod 23 = 3 × 21 mod 23 = 17</text>
+<path d="M537 186 L537 198" class="ln" marker-end="url(#ah9)"/>
+<rect x="370" y="198" width="335" height="34" rx="6" class="bx"/><text x="537.5" y="219.3" class="t-c t-s">③ 좌변 = 우변 → 유효</text>
+<path d="M537 232 L537 244" class="ln" marker-end="url(#ah9)"/>
+<rect x="370" y="244" width="335" height="32" rx="6" class="bx"/><text x="537.5" y="264.3" class="t-c t-s">y^r·r^s = g^(xr)·g^(ks) = g^(xr+ks) = g^h</text>
+<path d="M360 72 L360 280" class="ln-dash"/>
+</svg>
+<figcaption><b>그림 6-9</b> ElGamal 서명. k⁻¹은 mod (p−1)에서의 역원이다(3 × 15 = 45 ≡ 1 mod 22). 해시값 7은 예시 값이다.</figcaption>
+</figure>
+
+<ul>
+<li>안전성: 이산대수 문제(y = g<sup>x</sup> mod p에서 x를 구하기 어렵다).</li>
+<li>서명은 (r, s) 한 쌍이고 <strong>부가형</strong>만 가능하다. 서명 길이는 p의 두 배다.</li>
+<li>난수 k는 <strong>서명마다 새로</strong> 뽑아야 한다. 같은 k를 두 번 쓰면 개인키가 드러난다(그림 6-12).</li>
+<li>ElGamal 암호(ElGamal Cryptosystem)와 ElGamal 서명은 같은 키 쌍 구조를 쓰지만 서로 다른 알고리즘이다. RSA처럼 "순서만 바꾼 것"이 아니다.</li>
+</ul>
+
+<h3>Schnorr 서명</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+ElGamal 서명은 모든 계산을 큰 소수 p 크기로 하기 때문에 서명이 길고 느리다. 슈노어(Claus Schnorr)는 p−1을 나누는 <strong>작은 소수 q</strong>를 골라, 위수가 q인 부분군 안에서만 계산하도록 바꿨다. 지수 연산이 q 크기로 줄어 서명이 짧아지고 빨라진다. 이 "큰 p, 작은 q" 구조를 DSA가 그대로 이어받았다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 292" role="img" aria-labelledby="f10t" xmlns="http://www.w3.org/2000/svg"><title id="f10t">Schnorr 서명의 작은 수 예제</title><defs><marker id="ah10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="15" y="12" width="690" height="44" rx="6" class="bx-key"/><text x="360.0" y="30.8" class="t-c t-s">공개: p = 23, q = 11 (q는 p−1 = 22의 약수), g = 4 (위수 11), 공개키 y = g^x mod p = 4^3 mod 23 = 18</text><text x="360.0" y="45.8" class="t-c t-s">개인키 x = 3</text>
+<text x="182" y="84" class="t-c t-b">서명 생성</text>
+<text x="537" y="84" class="t-c t-b">서명 검증</text>
+<rect x="15" y="96" width="335" height="34" rx="6" class="bx-key"/><text x="182.5" y="117.3" class="t-c t-s">① 난수 k = 7, r = g^k mod p = 4^7 mod 23 = 8</text>
+<path d="M182 130 L182 142" class="ln" marker-end="url(#ah10)"/>
+<rect x="15" y="142" width="335" height="34" rx="6" class="bx-proc"/><text x="182.5" y="163.3" class="t-c t-s">② e = H(M ∥ r) = 4 (예시로 정한 해시값)</text>
+<path d="M182 176 L182 188" class="ln" marker-end="url(#ah10)"/>
+<rect x="15" y="188" width="335" height="34" rx="6" class="bx-proc"/><text x="182.5" y="209.3" class="t-c t-s">③ s = k + x·e mod q = 7 + 3 × 4 mod 11 = 8</text>
+<path d="M182 222 L182 234" class="ln" marker-end="url(#ah10)"/>
+<rect x="15" y="234" width="335" height="32" rx="6" class="bx-note"/><text x="182.5" y="254.3" class="t-c t-s t-b">서명 (e, s) = (4, 8)</text>
+<rect x="370" y="96" width="335" height="44" rx="6" class="bx-proc"/><text x="537.5" y="114.8" class="t-c t-s">① r' = g^s · y^(−e) mod p</text><text x="537.5" y="129.8" class="t-c t-s">= 4^8 · (18^4)⁻¹ mod 23 = 9 × 6 mod 23 = 8</text>
+<path d="M537 140 L537 152" class="ln" marker-end="url(#ah10)"/>
+<rect x="370" y="152" width="335" height="34" rx="6" class="bx-proc"/><text x="537.5" y="173.3" class="t-c t-s">② e' = H(M ∥ r') 를 다시 계산</text>
+<path d="M537 186 L537 198" class="ln" marker-end="url(#ah10)"/>
+<rect x="370" y="198" width="335" height="34" rx="6" class="bx"/><text x="537.5" y="219.3" class="t-c t-s">③ e' = e → 유효</text>
+<path d="M537 232 L537 244" class="ln" marker-end="url(#ah10)"/>
+<rect x="370" y="244" width="335" height="32" rx="6" class="bx"/><text x="537.5" y="264.3" class="t-c t-s">g^s·y^(−e) = g^(k+xe)·g^(−xe) = g^k = r</text>
+<path d="M360 72 L360 280" class="ln-dash"/>
+</svg>
+<figcaption><b>그림 6-10</b> Schnorr 서명(Schnorr Signature, 단순화). 18^4 mod 23 = 4이고 4의 역원은 6이다. s의 부호 규약(k + xe, k − xe)은 문헌마다 다르다.</figcaption>
+</figure>
+
+<ul>
+<li>이산대수 문제 기반. 소수 위수 q인 부분군을 써서 서명 길이를 줄였다.</li>
+<li>해시에 메시지와 r을 함께 넣는다(H(M ∥ r)). 서명 식에 역원 계산이 없어 단순하다.</li>
+<li>g<sup>k</sup>는 메시지와 무관하므로 미리 계산해 둘 수 있다. 스마트카드(Smart Card)처럼 느린 장치에 유리하다.</li>
+</ul>
+
+<div class="deep"><strong>심화 — 왜 소수 위수 q의 부분군에서 계산하나</strong>
+<p>법 p의 곱셈군은 위수가 p−1이고, p−1은 2를 비롯한 여러 소인수로 쪼개진다. 군의 위수가 작은 소인수들의 곱이면 Pohlig–Hellman 방법으로 이산대수 문제를 소인수마다 작은 문제로 나눠 푼 뒤 중국인의 나머지 정리(CRT, Chinese Remainder Theorem)로 합칠 수 있다. 이때 어려움은 위수의 <strong>가장 큰 소인수</strong> 크기로 정해진다. 위수가 큰 소수 q인 부분군 안에서만 계산하면 이렇게 쪼갤 길이 막힌다. 그 부분군 안의 이산대수에 대해 알려진 일반 공격(Pollard rho 등)은 약 √q 번 계산이 들므로, q를 256비트로 잡으면 이 경로로는 128비트 강도가 된다. 한편 p 자체는 수체 체(number field sieve) 계열 공격을 막을 만큼 커야 하므로 "큰 p, 그보다 훨씬 작은 소수 q"라는 구조가 나온다. 지수를 q 크기로 줄여 서명이 짧고 빨라지는데도 안전성이 유지되는 이유다.</p>
+</div>
+
+<h3>DSS와 DSA</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+미국 정부는 특허에 묶이지 않고 정부 기관이 자유롭게 쓸 수 있는 서명 표준이 필요했다. NIST는 1991년 ElGamal 서명에 Schnorr의 부분군 기법을 결합한 DSA(Digital Signature Algorithm)를 제안했고, 이것을 담은 표준이 DSS(Digital Signature Standard, FIPS 186)다. DSA는 <strong>서명 전용</strong>으로 설계되어 암호화나 키 교환에는 쓸 수 없다. 남은 문제는 RSA와 마찬가지로 키가 길다는 점이며, 이것은 타원곡선을 쓰는 ECDSA로 이어진다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 316" role="img" aria-labelledby="f11t" xmlns="http://www.w3.org/2000/svg"><title id="f11t">DSA 서명의 작은 수 예제</title><defs><marker id="ah11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="15" y="12" width="690" height="44" rx="6" class="bx-key"/><text x="360.0" y="30.8" class="t-c t-s">공개: p = 23, q = 11 (p−1의 소인수), g = 4 (위수 q) · 공개키 y = g^x mod p = 4^3 mod 23 = 18</text><text x="360.0" y="45.8" class="t-c t-s">개인키 x = 3</text>
+<text x="182" y="84" class="t-c t-b">서명 생성 — h = H(M) = 6</text>
+<text x="537" y="84" class="t-c t-b">서명 검증</text>
+<rect x="15" y="96" width="335" height="34" rx="6" class="bx-key"/><text x="182.5" y="117.3" class="t-c t-s">① 난수 k = 7 선택 (0 &lt; k &lt; q), k⁻¹ mod q = 8</text>
+<path d="M182 130 L182 142" class="ln" marker-end="url(#ah11)"/>
+<rect x="15" y="142" width="335" height="44" rx="6" class="bx-proc"/><text x="182.5" y="160.8" class="t-c t-s">② r = (g^k mod p) mod q</text><text x="182.5" y="175.8" class="t-c t-s">= (4^7 mod 23) mod 11 = 8 mod 11 = 8</text>
+<path d="M182 186 L182 198" class="ln" marker-end="url(#ah11)"/>
+<rect x="15" y="198" width="335" height="44" rx="6" class="bx-proc"/><text x="182.5" y="216.8" class="t-c t-s">③ s = k⁻¹·(h + x·r) mod q</text><text x="182.5" y="231.8" class="t-c t-s">= 8 × (6 + 3 × 8) mod 11 = 240 mod 11 = 9</text>
+<path d="M182 242 L182 254" class="ln" marker-end="url(#ah11)"/>
+<rect x="15" y="254" width="335" height="32" rx="6" class="bx-note"/><text x="182.5" y="274.3" class="t-c t-s t-b">서명 (r, s) = (8, 9)</text>
+<rect x="370" y="96" width="335" height="34" rx="6" class="bx-proc"/><text x="537.5" y="117.3" class="t-c t-s">① w = s⁻¹ mod q = 9⁻¹ mod 11 = 5</text>
+<path d="M537 130 L537 142" class="ln" marker-end="url(#ah11)"/>
+<rect x="370" y="142" width="335" height="44" rx="6" class="bx-proc"/><text x="537.5" y="160.8" class="t-c t-s">② u1 = h·w mod q = 30 mod 11 = 8</text><text x="537.5" y="175.8" class="t-c t-s">u2 = r·w mod q = 40 mod 11 = 7</text>
+<path d="M537 186 L537 198" class="ln" marker-end="url(#ah11)"/>
+<rect x="370" y="198" width="335" height="58" rx="6" class="bx-proc"/><text x="537.5" y="216.3" class="t-c t-s">③ v = (g^u1 · y^u2 mod p) mod q</text><text x="537.5" y="231.3" class="t-c t-s">= (4^8 · 18^7 mod 23) mod 11</text><text x="537.5" y="246.3" class="t-c t-s">= (9 × 6 mod 23) mod 11 = 8</text>
+<path d="M537 256 L537 268" class="ln" marker-end="url(#ah11)"/>
+<rect x="370" y="268" width="335" height="32" rx="6" class="bx"/><text x="537.5" y="288.3" class="t-c t-s">④ v = r (8 = 8) → 유효</text>
+<path d="M360 72 L360 304" class="ln-dash"/>
+</svg>
+<figcaption><b>그림 6-11</b> DSA 서명. 7 × 8 = 56 ≡ 1 (mod 11), 9 × 5 = 45 ≡ 1 (mod 11). FIPS 186-4의 규격은 p와 q의 비트 길이 (L, N) = (1024, 160)·(2048, 224)·(2048, 256)·(3072, 256)이었다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>항목</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th>DSS와 DSA</th><td>DSS는 표준의 이름, DSA는 그 안에 든 알고리즘의 이름이다. 이후 개정판에서 RSA 서명과 ECDSA가 DSS에 추가됐다. 현행판 FIPS 186-5(2023)는 RSA·ECDSA·EdDSA(Edwards-curve Digital Signature Algorithm)만 승인하고 DSA는 규격에서 뺐다. DSA는 이미 만든 서명을 검증하는 데에만 쓸 수 있다.</td></tr>
+<tr><th>기반 문제</th><td>이산대수 문제</td></tr>
+<tr><th>용도</th><td><strong>전자서명 전용</strong>. 암호화·키 교환 불가</td></tr>
+<tr><th>서명 크기</th><td>(r, s) 각각 q 길이. q가 160비트면 서명은 320비트로, 같은 보안 수준의 RSA 서명보다 훨씬 짧다.</td></tr>
+<tr><th>속도</th><td>서명 생성은 빠르고(g<sup>k</sup>는 사전 계산 가능) <strong>검증은 RSA보다 느리다</strong>(거듭제곱 2회).</td></tr>
+<tr><th>해시</th><td>SHA 계열: 초기 SHA-1(Secure Hash Algorithm 1), 이후 SHA-2(Secure Hash Algorithm 2)</td></tr>
+<tr><th>주의</th><td>서명마다 난수 k가 필요하다. k가 재사용되거나 예측되면 개인키가 노출된다(대책은 좋은 난수 발생기, 또는 k를 결정적으로 만드는 방식. ECDSA 절 참조).</td></tr>
+</tbody>
+</table>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="f12t" xmlns="http://www.w3.org/2000/svg"><title id="f12t">난수 k 재사용에 따른 개인키 노출</title><defs><marker id="ah12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ahb12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="15" y="16" width="335" height="40" rx="6" class="bx-plain"/><text x="182.5" y="41.0" class="t-c">서명 1: h1 = 6 → (r, s1) = (8, 9)</text>
+<rect x="370" y="16" width="335" height="40" rx="6" class="bx-plain"/><text x="537.5" y="41.0" class="t-c">서명 2: h2 = 2 → (r, s2) = (8, 10)</text>
+<text x="360" y="82" class="t-c t-bad">두 서명의 r이 같다 → 같은 k를 썼다는 것이 드러난다</text>
+<path d="M182 56 L182 98" class="ln-bad" marker-end="url(#ahb12)"/>
+<path d="M537 56 L537 98" class="ln-bad" marker-end="url(#ahb12)"/>
+<rect x="40" y="98" width="640" height="40" rx="6" class="bx-cipher"/><text x="360.0" y="122.3" class="t-c t-s">k = (h1 − h2)·(s1 − s2)⁻¹ mod q = 4 × (−1)⁻¹ mod 11 = 4 × 10 mod 11 = 7</text>
+<path d="M360 138 L360 158" class="ln-bad" marker-end="url(#ahb12)"/>
+<rect x="40" y="158" width="640" height="40" rx="6" class="bx-cipher"/><text x="360.0" y="174.3" class="t-c t-s">x = (s1·k − h1)·r⁻¹ mod q = (63 − 6) × 8⁻¹ mod 11 = 2 × 7 mod 11 = 3  → 개인키 노출</text><text x="360.0" y="190.3" class="t-c t-s">r = 8의 역원: 8 × 7 = 56 ≡ 1 (mod 11)이므로 r⁻¹ = 7. 이 7은 k가 아니다</text>
+<rect x="15" y="214" width="690" height="36" rx="6" class="bx-proc"/><text x="360.0" y="236.3" class="t-c t-s">ElGamal · Schnorr · DSA · ECDSA 공통: k는 서명마다 새로, 예측할 수 없게 뽑고 절대 공개하지 않는다</text>
+</svg>
+<figcaption><b>그림 6-12</b> 그림 6-11의 DSA 키로 두 메시지에 같은 k = 7을 썼을 때. 공격자는 공개된 값만으로 k와 개인키 x를 계산한다.</figcaption>
+</figure>
+
+<h3>ECDSA</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+RSA와 DSA는 안전성을 높이려면 키를 2048비트, 3072비트로 계속 늘려야 한다. 모바일 기기, 스마트카드, 사물인터넷 장치에는 부담이 크다. 타원곡선 이산대수 문제(ECDLP)는 알려진 공격이 훨씬 느려서 <strong>256비트 키로 RSA 3072비트와 비슷한 안전성</strong>을 낸다. ECDSA(Elliptic Curve DSA)는 DSA의 "g<sup>k</sup> mod p"를 타원곡선 위의 "점 G를 k번 더하기(k·G)"로 바꾼 것이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 272" role="img" aria-labelledby="f13t" xmlns="http://www.w3.org/2000/svg"><title id="f13t">ECDSA 서명의 생성과 검증</title><defs><marker id="ah13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="15" y="12" width="690" height="36" rx="6" class="bx-key"/><text x="360.0" y="34.3" class="t-c t-s">공개: 타원곡선과 기준점 G(위수 n) · 개인키 d · 공개키 Q = d·G (점 G를 d번 더한 점)</text>
+<text x="182" y="74" class="t-c t-b">서명 생성 — h = H(M)</text>
+<text x="537" y="74" class="t-c t-b">서명 검증</text>
+<rect x="15" y="86" width="335" height="34" rx="6" class="bx-key"/><text x="182.5" y="107.3" class="t-c t-s">① 난수 k 선택, 점 (x1, y1) = k·G 계산</text>
+<path d="M182 120 L182 132" class="ln" marker-end="url(#ah13)"/>
+<rect x="15" y="132" width="335" height="34" rx="6" class="bx-proc"/><text x="182.5" y="153.3" class="t-c t-s">② r = x1 mod n</text>
+<path d="M182 166 L182 178" class="ln" marker-end="url(#ah13)"/>
+<rect x="15" y="178" width="335" height="34" rx="6" class="bx-proc"/><text x="182.5" y="199.3" class="t-c t-s">③ s = k⁻¹·(h + d·r) mod n</text>
+<path d="M182 212 L182 224" class="ln" marker-end="url(#ah13)"/>
+<rect x="15" y="224" width="335" height="32" rx="6" class="bx-note"/><text x="182.5" y="244.3" class="t-c t-s t-b">서명 (r, s)</text>
+<rect x="370" y="86" width="335" height="34" rx="6" class="bx-proc"/><text x="537.5" y="107.3" class="t-c t-s">① w = s⁻¹ mod n</text>
+<path d="M537 120 L537 132" class="ln" marker-end="url(#ah13)"/>
+<rect x="370" y="132" width="335" height="34" rx="6" class="bx-proc"/><text x="537.5" y="153.3" class="t-c t-s">② u1 = h·w mod n,  u2 = r·w mod n</text>
+<path d="M537 166 L537 178" class="ln" marker-end="url(#ah13)"/>
+<rect x="370" y="178" width="335" height="34" rx="6" class="bx-proc"/><text x="537.5" y="199.3" class="t-c t-s">③ 점 (x1, y1) = u1·G + u2·Q</text>
+<path d="M537 212 L537 224" class="ln" marker-end="url(#ah13)"/>
+<rect x="370" y="224" width="335" height="32" rx="6" class="bx"/><text x="537.5" y="244.3" class="t-c t-s">④ x1 mod n = r → 유효</text>
+<path d="M360 62 L360 260" class="ln-dash"/>
+</svg>
+<figcaption><b>그림 6-13</b> ECDSA의 흐름(단순화). DSA와 식의 모양이 같고, 거듭제곱이 타원곡선 점의 스칼라 곱으로 바뀌었다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>보안 강도(대칭키 기준)</th><th class="c">RSA · DSA 키 길이</th><th class="c">타원곡선 키 길이</th></tr></thead>
+<tbody>
+<tr><td>112비트</td><td class="c">2048비트</td><td class="c">224비트</td></tr>
+<tr><td>128비트</td><td class="c">3072비트</td><td class="c">256비트</td></tr>
+<tr><td>192비트</td><td class="c">7680비트</td><td class="c">384비트</td></tr>
+<tr><td>256비트</td><td class="c">15360비트</td><td class="c">512비트 이상</td></tr>
+</tbody>
+</table>
+</div>
+<p>이 표는 고전 컴퓨터로 공격할 때의 기준이다. 큰 양자 컴퓨터 앞에서는 키 길이를 늘려도 RSA·DSA·타원곡선 서명이 모두 안전하지 않다(아래 EdDSA 다음 문단).</p>
+
+<ul>
+<li>짧은 키와 짧은 서명으로 같은 안전성을 낸다. 저장 공간·통신량·전력이 제한된 환경에 적합하다.</li>
+<li>TLS(Transport Layer Security) 인증서, 모바일 기기, 블록체인(Blockchain, 거래 서명) 등에 널리 쓰인다.</li>
+<li>DSA와 마찬가지로 난수 k의 품질이 안전성을 좌우한다. 난수 발생기에 기대지 않도록 k를 개인키와 메시지 해시에서 결정적으로 만드는 방법(결정적 ECDSA[Deterministic ECDSA], RFC 6979)이 표준화돼 있고, 현행 DSS도 이 방식을 승인했다.</li>
+</ul>
+
+<h4>EdDSA</h4>
+<p>EdDSA(Edwards-curve Digital Signature Algorithm)는 Schnorr 서명을 에드워즈 곡선(Edwards curve) 위에 옮긴 타원곡선 서명이다. 서명마다 쓰는 일회용 값 k를 난수 발생기에서 뽑지 않고, 개인키에서 유도한 비밀값과 메시지를 해시해 <strong>결정적으로</strong> 만든다. 같은 메시지면 같은 서명이 나오고, 다른 메시지면 k도 달라지므로 k 재사용 사고(그림 6-12)가 구조적으로 생기지 않는다. 255비트 곡선을 쓰는 Ed25519가 대표이며(공개키 32바이트, 서명 64바이트), SSH(Secure Shell)와 TLS 1.3에서 널리 쓰이고 현행 DSS에서 승인됐다.</p>
+
+<h4>양자 컴퓨터와 서명 알고리즘의 교체</h4>
+<p>양자 내성 서명은 충분히 큰 양자 컴퓨터로도 효율적인 풀이가 알려지지 않은 문제에 기댄 서명 방식이다. 지금까지 본 RSA·DSA·ECDSA·EdDSA는 모두 소인수분해나 이산대수의 어려움에 기대므로, 그만한 양자 컴퓨터가 나오면 쇼어 알고리즘(Shor's Algorithm)으로 깨진다. 그래서 NIST는 2024년에 격자(Lattice) 문제에 기댄 ML-DSA(Module-Lattice-Based Digital Signature Algorithm, FIPS 204)와 해시함수의 안전성에만 기댄 SLH-DSA(Stateless Hash-Based Digital Signature Algorithm, FIPS 205)를 양자 내성 암호(PQC, Post-Quantum Cryptography)의 서명 표준으로 확정했다. 그리고 전환 계획(NIST IR 8547)에서 기존 서명 알고리즘을 2030년 이후 사용 자제, 2035년 이후 사용 금지하는 일정을 제시했다. 양자 내성 암호 전반은 SECTION 04에서 다룬다.</p>
+
+<h3>국산 서명 알고리즘: KCDSA와 EC-KCDSA</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+1990년대 후반 전자상거래와 공인인증 체계(11절)를 준비하면서 국내 기술로 만든 서명 표준이 필요했다. 국내 암호 전문가들이 한국정보보호센터(현 KISA[Korea Internet & Security Agency])와 함께 이산대수 기반의 KCDSA(Korean Certificate-based Digital Signature Algorithm)를 개발했고, 한국정보통신기술협회(TTA) 표준으로 제정됐다. 이름 그대로 <strong>인증서 정보를 서명 계산에 넣는</strong> 것이 특징이다. 타원곡선 위로 옮긴 것이 EC-KCDSA다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 318" role="img" aria-labelledby="f14t" xmlns="http://www.w3.org/2000/svg"><title id="f14t">KCDSA 서명의 생성과 검증</title><defs><marker id="ah14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="15" y="12" width="690" height="36" rx="6" class="bx-key"/><text x="360.0" y="34.3" class="t-c t-s">공개: p, q, g · 개인키 x · 공개키 y = g^(x⁻¹) mod p · z = 서명자 인증서 정보의 해시값</text>
+<text x="182" y="74" class="t-c t-b">서명 생성</text>
+<text x="537" y="74" class="t-c t-b">서명 검증</text>
+<rect x="15" y="86" width="335" height="34" rx="6" class="bx-key"/><text x="182.5" y="107.3" class="t-c t-s">① 난수 k 선택, w = g^k mod p</text>
+<path d="M182 120 L182 132" class="ln" marker-end="url(#ah14)"/>
+<rect x="15" y="132" width="335" height="34" rx="6" class="bx-proc"/><text x="182.5" y="153.3" class="t-c t-s">② r = H(w)</text>
+<path d="M182 166 L182 178" class="ln" marker-end="url(#ah14)"/>
+<rect x="15" y="178" width="335" height="34" rx="6" class="bx-proc"/><text x="182.5" y="199.3" class="t-c t-s">③ e = (r ⊕ H(z ∥ M)) mod q</text>
+<path d="M182 212 L182 224" class="ln" marker-end="url(#ah14)"/>
+<rect x="15" y="224" width="335" height="34" rx="6" class="bx-proc"/><text x="182.5" y="245.3" class="t-c t-s">④ s = x·(k − e) mod q</text>
+<path d="M182 258 L182 270" class="ln" marker-end="url(#ah14)"/>
+<rect x="15" y="270" width="335" height="32" rx="6" class="bx-note"/><text x="182.5" y="290.3" class="t-c t-s t-b">서명 (r, s)</text>
+<rect x="370" y="86" width="335" height="34" rx="6" class="bx-proc"/><text x="537.5" y="107.3" class="t-c t-s">① e = (r ⊕ H(z ∥ M)) mod q</text>
+<path d="M537 120 L537 132" class="ln" marker-end="url(#ah14)"/>
+<rect x="370" y="132" width="335" height="34" rx="6" class="bx-proc"/><text x="537.5" y="153.3" class="t-c t-s">② w' = y^s · g^e mod p</text>
+<path d="M537 166 L537 178" class="ln" marker-end="url(#ah14)"/>
+<rect x="370" y="178" width="335" height="34" rx="6" class="bx"/><text x="537.5" y="199.3" class="t-c t-s">③ H(w') = r → 유효</text>
+<path d="M537 212 L537 224" class="ln" marker-end="url(#ah14)"/>
+<rect x="370" y="224" width="335" height="32" rx="6" class="bx"/><text x="537.5" y="244.3" class="t-c t-s">y^s · g^e = g^(x⁻¹·x·(k − e)) · g^e = g^k = w</text>
+<path d="M360 62 L360 306" class="ln-dash"/>
+</svg>
+<figcaption><b>그림 6-14</b> KCDSA의 흐름(단순화). 공개키를 g의 x⁻¹ 제곱으로 정의해 두었기 때문에 서명할 때 역원을 계산하지 않는다.</figcaption>
+</figure>
+
+<ul>
+<li><strong>KCDSA</strong>: 이산대수 문제 기반. ElGamal 계열(Schnorr·DSA와 같은 "큰 p, 작은 q" 구조)의 변형이다.</li>
+<li>서명자의 인증서 정보에서 얻은 값 z를 해시에 함께 넣어, 서명이 특정 인증서(공개키)에 묶이게 한다.</li>
+<li>공개키가 y = g<sup>x⁻¹</sup>이어서 서명 생성 때 곱셈 역원(Multiplicative Inverse, 모듈러 역원) 계산이 필요 없다(DSA는 서명마다 k⁻¹을 계산한다).</li>
+<li><strong>EC-KCDSA</strong>: KCDSA를 타원곡선 위에서 구현한 것. 타원곡선 이산대수 문제 기반으로 키와 서명이 짧다.</li>
+</ul>
+
+<h3>서명 알고리즘 비교</h3>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>알고리즘</th><th>기반 문제</th><th>용도</th><th>서명 형태</th><th>특징</th></tr></thead>
+<tbody>
+<tr><th>RSA</th><td>소인수분해</td><td>암호화·서명·키 전송(Key Transport)</td><td>값 1개(n 길이)<br>복원형·부가형</td><td>가장 널리 쓰인다. 검증이 빠르고 생성이 느리다. 패딩(PKCS #1 v1.5, PSS) 필수</td></tr>
+<tr><th>Rabin</th><td>소인수분해(제곱근)</td><td>암호화·서명</td><td>값 1개</td><td>검증이 제곱 한 번으로 매우 빠르다. 제곱근 구하기가 소인수분해와 동등함이 증명됨(서명 방식 자체는 패딩·해시가 있어야 안전)</td></tr>
+<tr><th>ElGamal</th><td>이산대수</td><td>서명(암호는 별도 알고리즘)</td><td>(r, s), p 길이의 2배<br>부가형</td><td>난수 k 사용. DSA·Schnorr·KCDSA의 원형</td></tr>
+<tr><th>Schnorr</th><td>이산대수</td><td>서명·신원 확인</td><td>(e, s), 짧다</td><td>위수 q인 부분군 사용. 식이 단순하고 사전 계산 가능</td></tr>
+<tr><th>DSA (DSS)</th><td>이산대수</td><td><strong>서명 전용</strong></td><td>(r, s), q 길이의 2배</td><td>NIST 표준(FIPS 186-4까지). 현행판에서 신규 서명 생성 승인 제외(기존 서명 검증만). ElGamal + Schnorr. 생성이 빠르고 검증이 느리다</td></tr>
+<tr><th>ECDSA</th><td>타원곡선 이산대수</td><td>서명 전용</td><td>(r, s), 짧다</td><td>짧은 키로 높은 안전성. 모바일·IoT·TLS</td></tr>
+<tr><th>KCDSA</th><td>이산대수</td><td>서명 전용</td><td>(r, s)</td><td>국내 표준(TTA). 인증서 정보를 해시에 포함. 서명 시 역원 계산 불필요</td></tr>
+<tr><th>EC-KCDSA</th><td>타원곡선 이산대수</td><td>서명 전용</td><td>(r, s), 짧다</td><td>KCDSA의 타원곡선 버전. 국내 표준(TTA)</td></tr>
+<tr><th>EdDSA</th><td>타원곡선 이산대수(에드워즈 곡선)</td><td>서명 전용</td><td>(R, S), 짧다(Ed25519는 64바이트)</td><td>Schnorr 계열. 난수 k를 메시지와 개인키에서 결정적으로 만든다. Ed25519. 현행 DSS 승인</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>DSA는 <strong>이산대수</strong> 기반이고 <strong>서명 전용</strong>이다. "DSA는 소인수분해 기반" "DSA로 키를 암호화한다"는 틀린 보기다.</li>
+<li>DSS는 표준, DSA는 알고리즘이다. 둘을 같은 층위의 알고리즘 이름으로 나열한 보기에 주의한다.</li>
+<li>옛 교재는 "DSA = NIST 표준 서명 알고리즘"으로만 적는다. 현행판 DSS(2023)는 DSA를 새 서명용으로 승인하지 않고 기존 서명의 검증에만 허용한다. "NIST가 DSS에 채택한 알고리즘"이라는 역사적 사실은 그대로다.</li>
+<li>RSA는 검증이 빠르고, DSA는 서명 생성이 빠르다. 속도를 맞바꾼 보기가 나온다.</li>
+<li>KCDSA는 이산대수, EC-KCDSA는 타원곡선 이산대수 기반이다. 국산 대칭키 SEED, ARIA, HIGHT, LEA(Lightweight Encryption Algorithm)와 섞어 "국산 전자서명 알고리즘이 아닌 것"을 고르게 한다.</li>
+<li>ECC(Elliptic Curve Cryptography)는 "키가 짧아도 안전하다"는 것이지 "키가 짧아서 약하다"가 아니다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 4 -->
+<h2 id="s4">4. 특수 전자서명</h2>
+
+<p>일반 전자서명은 "서명자가 내용을 보고 서명하고, 누구나 검증한다"는 모델이다. 전자화폐(Electronic Cash), 전자투표(Electronic Voting), 전자결제처럼 익명성이나 역할 분담이 필요한 곳에서는 이 모델을 조금씩 바꾼 특수 서명을 쓴다.</p>
+
+<h3>은닉 서명(blind signature)</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+은행이 전자화폐에 서명해 주면 그 화폐는 진짜임이 보장된다. 그런데 은행이 서명할 때 화폐의 일련번호를 보게 되면, 나중에 그 화폐가 쓰인 곳을 추적해 <strong>누가 어디서 무엇을 샀는지</strong> 알 수 있다. 전자투표도 마찬가지다. 선거 관리자가 투표용지에 "유효한 용지"라는 서명을 해 주어야 하지만 그 내용을 봐서는 안 된다. 차움(David Chaum)이 제안한 은닉 서명은 서명자가 <strong>내용을 보지 못한 채</strong> 서명하게 한다. 먹지를 넣은 봉투 위에 서명하면 안쪽 문서에 서명이 찍히는 것과 같다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 450" role="img" aria-labelledby="f15t" xmlns="http://www.w3.org/2000/svg"><title id="f15t">RSA 은닉 서명의 흐름</title><defs><marker id="ah15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<path d="M160 44 L160 420" class="ln-dash"/>
+<path d="M540 44 L540 420" class="ln-dash"/>
+<rect x="75.0" y="8" width="170" height="36" rx="6" class="bx-plain"/><text x="160.0" y="31.0" class="t-c t-b">사용자(앨리스)</text>
+<rect x="455.0" y="8" width="170" height="36" rx="6" class="bx-plain"/><text x="540.0" y="31.0" class="t-c t-b">서명자(은행)</text>
+<rect x="15.0" y="58" width="290" height="30" rx="6" class="bx-key"/><text x="160.0" y="77.3" class="t-c t-s">메시지 m = 8, 은닉 인수 r = 7 선택</text>
+<rect x="15.0" y="104" width="290" height="42" rx="6" class="bx-proc"/><text x="160.0" y="121.8" class="t-c t-s">① 은닉: m' = m · r^e mod n</text><text x="160.0" y="136.8" class="t-c t-s">= 8 × 13 mod 55 = 49</text>
+<text x="350.0" y="179" class="t-c t-s">② 은닉된 메시지 m' = 49 전송</text>
+<path d="M160 186 L540 186" class="ln" marker-end="url(#ah15)"/>
+<rect x="380.0" y="208" width="320" height="42" rx="6" class="bx-proc"/><text x="540.0" y="225.8" class="t-c t-s">③ 내용을 모른 채 서명</text><text x="540.0" y="240.8" class="t-c t-s">s' = m'^d mod n = 49^27 mod 55 = 14</text>
+<text x="350.0" y="283" class="t-c t-s">④ 은닉 서명 s' = 14</text>
+<path d="M540 290 L160 290" class="ln" marker-end="url(#ah15)"/>
+<rect x="15.0" y="312" width="290" height="42" rx="6" class="bx-proc"/><text x="160.0" y="329.8" class="t-c t-s">⑤ 은닉 해제: s = s' · r⁻¹ mod n</text><text x="160.0" y="344.8" class="t-c t-s">= 14 × 8 mod 55 = 2</text>
+<rect x="15.0" y="370" width="290" height="30" rx="6" class="bx-note"/><text x="160.0" y="389.3" class="t-c t-s">⑥ 검증: s^e = 2^3 = 8 = m → 유효한 서명</text>
+<text x="360" y="440" class="t-c t-s">s' = (m · r^e)^d = m^d · r  →  r로 나누면 m^d, 곧 m에 대한 정상 서명이 남는다</text>
+</svg>
+<figcaption><b>그림 6-15</b> RSA 기반 은닉 서명. n = 55, e = 3, d = 27이다. r^e = 7^3 mod 55 = 13, r⁻¹ = 8(7 × 8 = 56 ≡ 1 mod 55). 은행은 m = 8과 최종 서명 2를 본 적이 없다.</figcaption>
+</figure>
+
+<ul>
+<li>서명자는 자신이 서명한 메시지의 내용도, 나중에 공개된 (메시지, 서명) 쌍이 언제 자신이 서명해 준 것인지도 알 수 없다(<strong>익명성·불추적성</strong>).</li>
+<li>RSA의 곱셈 성질을 이용한다. 3절에서 약점이던 성질이 여기서는 기능이 된다.</li>
+<li>용도: <strong>전자화폐</strong>(사용자의 구매 내역 추적 방지), <strong>전자투표</strong>(투표 내용의 비밀 보장).</li>
+<li>한계: 서명자가 내용을 모르므로 부정한 내용에 서명하게 될 수 있다. 실제 시스템은 여러 개를 내게 하고 일부를 열어 보는 방식(cut-and-choose) 등으로 보완한다.</li>
+</ul>
+
+<h3>이중 서명(dual signature)</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+신용카드 온라인 결제에는 고객, 상점, 은행(지불 게이트웨이[Payment Gateway])이 참여한다. 상점은 주문 내용만 알면 되고 카드 번호는 볼 필요가 없다. 은행은 결제 정보만 알면 되고 무엇을 샀는지는 알 필요가 없다. 그렇다고 두 정보를 따로 서명해 보내면 "이 결제가 이 주문에 대한 것"이라는 <strong>연결</strong>이 사라져, 상점이 결제 정보를 다른 주문에 붙일 수 있다. 반대로 두 정보를 이어 붙여 통째로 한 번 서명하면, 서명을 검증하는 쪽이 두 원문을 모두 받아야 하므로 상점은 카드 정보를, 은행은 주문 내용을 보게 된다. SET(Secure Electronic Transaction)의 이중 서명(Dual Signature)은 두 정보를 서로에게 숨기면서도 하나의 서명으로 묶는다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 392" role="img" aria-labelledby="f16t" xmlns="http://www.w3.org/2000/svg"><title id="f16t">SET의 이중 서명 생성</title><defs><marker id="ah16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="15" y="30" width="150" height="40" rx="6" class="bx-plain"/><text x="90.0" y="55.0" class="t-c">주문 정보 OI</text>
+<path d="M165 50 L195 50" class="ln" marker-end="url(#ah16)"/>
+<rect x="195" y="36" width="40" height="28" rx="6" class="bx-proc"/><text x="215.0" y="55.0" class="t-c">H</text>
+<path d="M235 50 L260 50" class="ln" marker-end="url(#ah16)"/>
+<rect x="260" y="30" width="110" height="40" rx="6" class="bx"/><text x="315.0" y="55.0" class="t-c">OIMD</text>
+<rect x="15" y="150" width="150" height="40" rx="6" class="bx-plain"/><text x="90.0" y="175.0" class="t-c">지불 정보 PI</text>
+<path d="M165 170 L195 170" class="ln" marker-end="url(#ah16)"/>
+<rect x="195" y="156" width="40" height="28" rx="6" class="bx-proc"/><text x="215.0" y="175.0" class="t-c">H</text>
+<path d="M235 170 L260 170" class="ln" marker-end="url(#ah16)"/>
+<rect x="260" y="150" width="110" height="40" rx="6" class="bx"/><text x="315.0" y="175.0" class="t-c">PIMD</text>
+<path d="M315 70 L315 150" class="ln"/>
+<path d="M315 110 L385 110" class="ln" marker-end="url(#ah16)"/>
+<rect x="385" y="90" width="110" height="40" rx="6" class="bx"/><text x="440.0" y="114.3" class="t-c t-s">PIMD ∥ OIMD</text>
+<path d="M495 110 L520 110" class="ln" marker-end="url(#ah16)"/>
+<rect x="520" y="96" width="40" height="28" rx="6" class="bx-proc"/><text x="540.0" y="115.0" class="t-c">H</text>
+<path d="M560 110 L585 110" class="ln" marker-end="url(#ah16)"/>
+<rect x="585" y="90" width="120" height="40" rx="6" class="bx"/><text x="645.0" y="115.0" class="t-c">POMD</text>
+<path d="M645 130 L645 170" class="ln" marker-end="url(#ah16)"/>
+<rect x="585" y="170" width="120" height="40" rx="6" class="bx-proc"/><text x="645.0" y="195.0" class="t-c">서명 생성</text>
+<rect x="440" y="176" width="115" height="28" rx="6" class="bx-key"/><text x="497.5" y="194.3" class="t-c t-s">고객 개인키</text>
+<path d="M555 190 L585 190" class="ln" marker-end="url(#ah16)"/>
+<path d="M645 210 L645 246" class="ln" marker-end="url(#ah16)"/>
+<rect x="585" y="246" width="120" height="40" rx="6" class="bx-note"/><text x="645.0" y="271.0" class="t-c t-b">이중 서명 DS</text>
+<text x="190" y="100" class="t-c t-s">MD = 메시지 다이제스트(해시값)</text>
+<rect x="15" y="316" width="335" height="60" rx="6" class="bx"/><text x="182.5" y="335.3" class="t-c t-s">상점이 받는 것: OI + PIMD + DS</text><text x="182.5" y="350.3" class="t-c t-s">H(OI)와 PIMD로 POMD를 만들어 DS 검증</text><text x="182.5" y="365.3" class="t-c t-s">→ PI(카드 정보)는 볼 수 없다</text>
+<rect x="370" y="316" width="335" height="60" rx="6" class="bx"/><text x="537.5" y="335.3" class="t-c t-s">지불 게이트웨이가 받는 것: PI + OIMD + DS</text><text x="537.5" y="350.3" class="t-c t-s">H(PI)와 OIMD로 POMD를 만들어 DS 검증</text><text x="537.5" y="365.3" class="t-c t-s">→ OI(주문 내용)는 볼 수 없다</text>
+</svg>
+<figcaption><b>그림 6-16</b> SET의 이중 서명. 상대에게 숨길 정보는 해시값(다이제스트)으로만 건네므로 내용은 보이지 않고 연결만 검증된다.</figcaption>
+</figure>
+
+<ul>
+<li>고객은 주문 정보(OI, Order Information)와 지불 정보(PI, Payment Information)를 각각 해시하고, 두 해시값을 이어 붙여 다시 해시한 값(POMD)에 <strong>고객의 개인키</strong>로 한 번 서명한다.</li>
+<li>상점은 OI 원문과 PI의 해시값만, 지불 게이트웨이는 PI 원문과 OI의 해시값만 받는다. 양쪽 모두 같은 서명 DS를 검증할 수 있다.</li>
+<li>효과: 상점은 카드 정보를, 은행은 구매 내역을 알 수 없다. 동시에 주문과 결제가 한 거래임이 증명된다.</li>
+</ul>
+
+<h3>그 밖의 특수 서명</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 305" role="img" aria-labelledby="f17t" xmlns="http://www.w3.org/2000/svg"><title id="f17t">그룹 서명, 다중 서명, 위임 서명</title><defs><marker id="ah17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="123" y="22" class="t-c t-b">그룹 서명</text>
+<rect x="25" y="36" width="196" height="66" rx="6" class="bx-note"/>
+<text x="123" y="52" class="t-c t-s">그룹</text>
+<circle cx="65" cy="76" r="15" class="bx-plain"/><text x="65" y="81" class="t-c t-b">A</text>
+<circle cx="123" cy="76" r="15" class="bx-key"/><text x="123" y="81" class="t-c t-b">B</text>
+<circle cx="181" cy="76" r="15" class="bx-plain"/><text x="181" y="81" class="t-c t-b">C</text>
+<path d="M123 102 L123 128" class="ln" marker-end="url(#ah17)"/>
+<rect x="48" y="128" width="150" height="32" rx="6" class="bx-note"/><text x="123.0" y="149.0" class="t-c">그룹 서명 σ</text>
+<path d="M123 160 L123 186" class="ln" marker-end="url(#ah17)"/>
+<rect x="25" y="186" width="196" height="46" rx="6" class="bx"/><text x="123.0" y="205.8" class="t-c t-s">검증자: 그룹 공개키로 검증</text><text x="123.0" y="220.8" class="t-c t-s">구성원 중 누구인지는 모른다</text>
+<rect x="25" y="244" width="196" height="46" rx="6" class="bx-proc"/><text x="123.0" y="263.8" class="t-c t-s">분쟁 시 그룹 관리자만</text><text x="123.0" y="278.8" class="t-c t-s">서명자를 밝힐 수 있다</text>
+<path d="M241 10 L241 295" class="ln-dash"/>
+<text x="360" y="22" class="t-c t-b">다중 서명</text>
+<rect x="285" y="36" width="150" height="30" rx="6" class="bx-plain"/><text x="360.0" y="56.0" class="t-c">문서 M</text>
+<path d="M360 66 L360 86" class="ln" marker-end="url(#ah17)"/>
+<rect x="285" y="86" width="150" height="30" rx="6" class="bx-proc"/><text x="360.0" y="106.0" class="t-c">A가 서명</text>
+<path d="M360 116 L360 136" class="ln" marker-end="url(#ah17)"/>
+<rect x="285" y="136" width="150" height="30" rx="6" class="bx-proc"/><text x="360.0" y="156.0" class="t-c">B가 서명</text>
+<path d="M360 166 L360 186" class="ln" marker-end="url(#ah17)"/>
+<rect x="285" y="186" width="150" height="30" rx="6" class="bx-proc"/><text x="360.0" y="206.0" class="t-c">C가 서명</text>
+<path d="M360 216 L360 244" class="ln" marker-end="url(#ah17)"/>
+<rect x="270" y="244" width="180" height="46" rx="6" class="bx-note"/><text x="360.0" y="263.8" class="t-c t-s">다중 서명</text><text x="360.0" y="278.8" class="t-c t-s">(여러 서명자의 서명을 묶음)</text>
+<path d="M479 10 L479 295" class="ln-dash"/>
+<text x="597" y="22" class="t-c t-b">위임 서명</text>
+<rect x="499" y="36" width="196" height="34" rx="6" class="bx-plain"/><text x="597.0" y="58.0" class="t-c">원서명자</text>
+<path d="M597 70 L597 112" class="ln" marker-end="url(#ah17)"/>
+<text x="605" y="96" class="t-s">위임 정보(위임키)</text>
+<rect x="499" y="112" width="196" height="34" rx="6" class="bx-key"/><text x="597.0" y="134.0" class="t-c">대리 서명자</text>
+<path d="M597 146 L597 180" class="ln" marker-end="url(#ah17)"/>
+<rect x="499" y="180" width="196" height="34" rx="6" class="bx-note"/><text x="597.0" y="202.0" class="t-c">위임 서명 σ</text>
+<path d="M597 214 L597 244" class="ln" marker-end="url(#ah17)"/>
+<rect x="499" y="244" width="196" height="46" rx="6" class="bx"/><text x="597.0" y="263.8" class="t-c t-s">검증자: 원서명자의 위임과</text><text x="597.0" y="278.8" class="t-c t-s">대리인의 서명을 함께 확인</text>
+</svg>
+<figcaption><b>그림 6-17</b> 역할을 나누는 서명 세 가지의 개요.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>서명</th><th>핵심 성질</th><th>용도</th></tr></thead>
+<tbody>
+<tr><th>은닉 서명<br>(blind)</th><td>서명자가 메시지 내용을 모르는 채 서명한다. 사용자의 익명성 보장</td><td>전자화폐, 전자투표</td></tr>
+<tr><th>이중 서명<br>(dual)</th><td>두 메시지를 서로 다른 수신자에게 숨기면서 하나의 서명으로 연결한다</td><td>SET 전자결제(주문 정보와 지불 정보)</td></tr>
+<tr><th>부인방지 서명<br>(undeniable)</th><td><strong>서명자의 협력 없이는 검증할 수 없다</strong>. 서명자와 확인 프로토콜을 수행해야 하며, 위조된 서명임을 밝히는 부인 프로토콜도 있다</td><td>서명의 무단 복제·유포 방지(소프트웨어 정품 확인 등)</td></tr>
+<tr><th>위임 서명<br>(proxy)</th><td>원서명자가 지정한 대리인이 원서명자를 대신해 서명한다. 검증자는 위임 사실을 확인할 수 있다</td><td>부재 중 결재 대행, 권한 위임</td></tr>
+<tr><th>그룹 서명<br>(group)</th><td>그룹 구성원 누구나 그룹을 대표해 서명한다. 검증자는 그룹의 서명임만 알고 서명자는 모른다. 그룹 관리자는 필요하면 서명자를 추적한다</td><td>조직 명의 서명, 익명 인증</td></tr>
+<tr><th>링 서명<br>(ring)</th><td>그룹 서명(Group Signature)과 비슷하나 관리자가 없고 서명자를 추적할 수 없다</td><td>익명 제보, 익명성 중심 암호화폐</td></tr>
+<tr><th>다중 서명<br>(multi)</th><td>여러 서명자가 같은 문서에 서명해 하나의 서명을 만든다. 서명자가 늘면 길이가 늘어나는 순차형도 있고, 서명자 수와 무관한 크기로 합치는 집합형(aggregate)도 있다</td><td>공동 결재, 계약서, 공동 계좌</td></tr>
+<tr><th>수신자 지정 서명<br>(nominative)</th><td>지정된 검증자만 서명을 확인할 수 있고, 필요하면 그 검증자가 제3자에게 유효함을 증명한다</td><td>개인 정보가 담긴 문서의 서명</td></tr>
+<tr><th>일회용 서명<br>(one-time)</th><td>키 쌍 하나로 한 번만 서명한다. 해시함수만으로 구성할 수 있다(Lamport)</td><td>해시 기반 서명의 구성 요소</td></tr>
+<tr><th>실패 중단 서명<br>(fail-stop)</th><td>서명이 위조됐을 때 서명자가 위조임을 증명할 수 있다</td><td>계산 능력이 큰 공격자 대비</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>은닉 서명은 <strong>서명자가</strong> 내용을 모르는 것이다. "검증자가 내용을 모른다"가 아니다. 보호되는 것은 서명을 받는 사용자의 익명성이다.</li>
+<li>이중 서명은 "두 사람이 서명"이 아니다. 고객 <strong>한 사람이</strong> 두 문서의 해시를 묶어 한 번 서명한다. 여러 사람이 서명하는 것은 다중 서명(Multisignature)이다.</li>
+<li>부인방지 서명(Undeniable Signature)은 일반 서명의 부인방지 성질과 다른 개념이다. "서명자의 도움이 있어야 검증 가능"이 핵심이다.</li>
+<li>그룹 서명은 관리자가 서명자를 추적할 수 있고, 링 서명(Ring Signature)은 추적할 수 없다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 5 -->
+<h2 id="s5">5. 전자서명에 대한 공격과 공개키 진위 문제</h2>
+
+<h3>공격의 분류</h3>
+<table>
+<thead><tr><th>기준</th><th>유형</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th rowspan="3">공격자가 가진 정보</th><td>키 단독 공격(Key-only Attack)</td><td>공개키만 안다. 가장 약한 공격</td></tr>
+<tr><td>알려진 메시지 공격(Known-message Attack)</td><td>정상적인 (메시지, 서명) 쌍 몇 개를 안다</td></tr>
+<tr><td>선택 메시지 공격(Chosen-message Attack)</td><td>공격자가 고른 메시지에 대해 서명자의 서명을 받아 볼 수 있다. 이전 결과를 보고 다음 메시지를 고르면 적응적 선택 메시지 공격이며 가장 강한 공격이다</td></tr>
+<tr><th rowspan="4">위조의 수준</th><td>완전 파괴(Total Break)</td><td>개인키를 알아낸다</td></tr>
+<tr><td>일반적 위조(Universal Forgery)</td><td>개인키는 모르지만 임의의 메시지에 서명할 수 있다</td></tr>
+<tr><td>선택적 위조(Selective Forgery)</td><td>공격자가 미리 정한 특정 메시지의 서명을 만든다</td></tr>
+<tr><td>존재적 위조(existential forgery)</td><td>의미가 없더라도 유효한 (메시지, 서명) 쌍을 하나라도 만든다. 가장 약한 위조</td></tr>
+</tbody>
+</table>
+<p>안전한 서명 방식의 목표는 "가장 강한 공격(적응적 선택 메시지 공격) 아래에서도 가장 약한 위조(존재적 위조)조차 불가능"한 것이다. 그림 6-8의 RSA 곱셈 위조는 알려진 메시지 공격으로 존재적 위조에 성공한 예다. 같은 성질을 선택 메시지 공격에 쓰면, 원하는 메시지 M을 M1·M2로 나누어 각각 서명을 받은 뒤 곱해 M의 서명을 얻는다.</p>
+
+<div class="deep"><strong>심화 — 서명의 안전성 정의</strong>
+<p>오늘날 이론에서 서명 방식이 "안전하다"는 말은 <strong>적응적 선택 메시지 공격 아래 존재적 위조 불가</strong>(Existential Unforgeability under Adaptive Chosen-Message Attack, EUF-CMA)를 뜻한다. 공격자에게 공개키와 서명 오라클(Signing Oracle, 원하는 메시지를 넣으면 서명을 돌려주는 창구)을 주고, 공격자가 이전 답을 보아 가며 마음대로 질의하게 한다. 끝에 공격자가 <strong>오라클에 묻지 않은 새 메시지</strong>와 그 유효한 서명을 내놓으면 공격 성공이다. 메시지가 의미 있을 필요도 없다. 모든 효율적 공격자의 성공 확률이 무시할 만큼 작으면 EUF-CMA 안전이다. 교과서 RSA는 그림 6-8처럼 두 서명을 곱하기만 해도 새 메시지의 서명이 나오므로 이 정의를 만족하지 못한다. RSA-PSS는 해시함수를 이상적인 무작위 함수로 보는 랜덤 오라클 모델(Random Oracle Model)에서, 위조에 성공하는 공격자가 있으면 그것으로 RSA 문제(e제곱근 구하기)를 풀 수 있음이 증명돼 있다. 정의가 가장 강한 공격과 가장 약한 위조를 짝지은 이유는, 그렇게 해 두면 실제로 어떤 공격·위조가 일어나든 다 이 정의에 포함되기 때문이다.</p>
+</div>
+
+<h3>해시 충돌을 이용한 공격</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="f18t" xmlns="http://www.w3.org/2000/svg"><title id="f18t">해시 충돌을 이용한 서명 위조</title><defs><marker id="ah18" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ahb18" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="15" y="30" width="200" height="50" rx="6" class="bx-plain"/><text x="115.0" y="51.8" class="t-c t-s">정상 계약서 M</text><text x="115.0" y="66.8" class="t-c t-s">(대금 100만 원)</text>
+<rect x="15" y="104" width="200" height="50" rx="6" class="bx-cipher"/><text x="115.0" y="125.8" class="t-c t-s">위조 계약서 M'</text><text x="115.0" y="140.8" class="t-c t-s">(대금 1억 원)</text>
+<path d="M215 55 L260 80" class="ln-bad" marker-end="url(#ahb18)"/>
+<path d="M215 129 L260 104" class="ln-bad" marker-end="url(#ahb18)"/>
+<rect x="260" y="64" width="150" height="56" rx="6" class="bx-cipher"/><text x="335.0" y="88.8" class="t-c t-s">H(M) = H(M')</text><text x="335.0" y="103.8" class="t-c t-s">충돌 쌍을 미리 준비</text>
+<path d="M410 80 L455 58" class="ln-bad" marker-end="url(#ahb18)"/>
+<rect x="455" y="30" width="250" height="50" rx="6" class="bx-proc"/><text x="580.0" y="51.8" class="t-c t-s">① 피해자에게 M을 보여 주고</text><text x="580.0" y="66.8" class="t-c t-s">서명 σ를 받는다</text>
+<path d="M580 80 L580 104" class="ln-bad" marker-end="url(#ahb18)"/>
+<rect x="455" y="104" width="250" height="50" rx="6" class="bx-cipher"/><text x="580.0" y="125.8" class="t-c t-s">② M' + σ를 제시한다</text><text x="580.0" y="140.8" class="t-c t-s">→ 해시가 같으므로 검증 통과</text>
+<rect x="15" y="184" width="690" height="60" rx="6" class="bx"/><text x="360.0" y="203.3" class="t-c t-s">해시 출력이 n비트면 충돌 쌍은 약 2^(n/2)번의 시도로 찾을 수 있다(생일 역설).</text><text x="360.0" y="218.3" class="t-c t-s">공격자는 두 문서에 띄어쓰기·동의어 같은 사소한 변형을 여러 개 만들어 해시가 같은 쌍을 찾는다.</text><text x="360.0" y="233.3" class="t-c t-s">MD5, SHA-1을 서명에 쓰지 않고 SHA-256 이상을 쓰는 이유다.</text>
+</svg>
+<figcaption><b>그림 6-18</b> 해시 충돌(생일 공격)을 이용한 위조. 서명은 해시값에 대한 것이므로 해시값이 같은 다른 문서에도 그대로 유효하다.</figcaption>
+</figure>
+
+<h3>중간자 공격(Man-in-the-Middle Attack)과 공개키의 진위</h3>
+
+<div class="motive"><strong>왜 인증서가 필요한가</strong>
+전자서명의 안전성은 "검증에 쓰는 공개키가 진짜 그 사람의 것"이라는 전제 위에 있다. 공개키는 숨길 필요가 없지만 <strong>바꿔치기당해서는 안 된다</strong>. 공격자가 자기 공개키를 앨리스의 것이라고 속여 전달하면, 공격자가 만든 서명이 "앨리스의 서명"으로 검증된다. 수학적으로는 아무 문제 없는 서명이 사람을 속이게 된다. 해결책은 믿을 수 있는 제3자가 "이 공개키는 이 사람의 것"이라고 서명해 주는 것이다. 이 보증서가 인증서이고, 이를 발급·관리하는 체계가 PKI다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 356" role="img" aria-labelledby="f19t" xmlns="http://www.w3.org/2000/svg"><title id="f19t">공개키 바꿔치기 중간자 공격</title><defs><marker id="ah19" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ahb19" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<path d="M110 44 L110 350" class="ln-dash"/>
+<path d="M360 44 L360 350" class="ln-dash"/>
+<path d="M610 44 L610 350" class="ln-dash"/>
+<rect x="35.0" y="8" width="150" height="36" rx="6" class="bx-plain"/><text x="110.0" y="31.0" class="t-c t-b">앨리스</text>
+<rect x="285.0" y="8" width="150" height="36" rx="6" class="bx-cipher"/><text x="360.0" y="31.0" class="t-c t-b">공격자(맬로리)</text>
+<rect x="535.0" y="8" width="150" height="36" rx="6" class="bx-plain"/><text x="610.0" y="31.0" class="t-c t-b">밥</text>
+<text x="235.0" y="75" class="t-c t-s">① 앨리스의 공개키 PK_A 전송</text>
+<path d="M110 82 L360 82" class="ln" marker-end="url(#ah19)"/>
+<rect x="215.0" y="104" width="290" height="30" rx="6" class="bx-cipher"/><text x="360.0" y="123.3" class="t-c t-s">PK_A를 가로채고 자기 공개키 PK_M으로 교체</text>
+<text x="485.0" y="167" class="t-c t-s">② "앨리스의 공개키" = PK_M</text>
+<path d="M360 174 L610 174" class="ln-bad" marker-end="url(#ahb19)"/>
+<rect x="215.0" y="196" width="290" height="30" rx="6" class="bx-cipher"/><text x="360.0" y="215.3" class="t-c t-s">위조 문서 M'에 자기 개인키 SK_M으로 서명</text>
+<text x="485.0" y="259" class="t-c t-s">③ M' + 서명(SK_M)</text>
+<path d="M360 266 L610 266" class="ln-bad" marker-end="url(#ahb19)"/>
+<rect x="510.0" y="288" width="200" height="42" rx="6" class="bx-cipher"/><text x="610.0" y="305.8" class="t-c t-s">PK_M으로 검증 → 유효</text><text x="610.0" y="320.8" class="t-c t-s">"앨리스가 보냈다"고 믿는다</text>
+</svg>
+<figcaption><b>그림 6-19</b> 공개키 바꿔치기(중간자 공격[Man-in-the-Middle Attack, MITM]). 서명 알고리즘은 깨지지 않았지만 공개키의 주인을 확인할 수 없어 속는다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 268" role="img" aria-labelledby="f20t" xmlns="http://www.w3.org/2000/svg"><title id="f20t">인증서의 개념</title><defs><marker id="ah20" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="15" y="36" width="160" height="50" rx="6" class="bx-plain"/><text x="95.0" y="57.8" class="t-c t-s">밥의 신원 정보</text><text x="95.0" y="72.8" class="t-c t-s">(이름, 소속 등)</text>
+<rect x="15" y="106" width="160" height="50" rx="6" class="bx-plain"/><text x="95.0" y="136.0" class="t-c">밥의 공개키</text>
+<path d="M175 61 L235 86" class="ln" marker-end="url(#ah20)"/>
+<path d="M175 131 L235 106" class="ln" marker-end="url(#ah20)"/>
+<rect x="235" y="56" width="180" height="80" rx="6" class="bx-proc"/><text x="325.0" y="85.3" class="t-c t-s">인증기관(CA)</text><text x="325.0" y="100.3" class="t-c t-s">신원을 확인한 뒤</text><text x="325.0" y="115.3" class="t-c t-s">CA 개인키로 서명</text>
+<path d="M415 96 L470 96" class="ln" marker-end="url(#ah20)"/>
+<rect x="470" y="20" width="235" height="156" rx="6" class="bx"/>
+<text x="587" y="42" class="t-c t-b">인증서</text>
+<rect x="485" y="54" width="205" height="30" rx="6" class="bx-plain"/><text x="587.5" y="73.3" class="t-c t-s">주체: 밥</text>
+<rect x="485" y="92" width="205" height="30" rx="6" class="bx-plain"/><text x="587.5" y="111.3" class="t-c t-s">밥의 공개키</text>
+<rect x="485" y="130" width="205" height="34" rx="6" class="bx-note"/><text x="587.5" y="151.3" class="t-c t-s">발행자: CA + CA의 전자서명</text>
+<rect x="15" y="200" width="690" height="52" rx="6" class="bx"/><text x="360.0" y="222.8" class="t-c t-s">검증자는 CA의 공개키로 인증서의 서명을 검증한다. 성공하면 "이 공개키는 밥의 것"임을 믿는다.</text><text x="360.0" y="237.8" class="t-c t-s">공개키를 사람마다 따로 확인하는 대신 CA의 공개키 하나만 안전하게 갖고 있으면 된다.</text>
+</svg>
+<figcaption><b>그림 6-20</b> 인증서는 신원과 공개키를 묶어 CA(Certification Authority, 인증기관)가 서명한 문서다. 공개키의 진위 문제를 "CA의 공개키 하나를 믿는 문제"로 줄여 준다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>공격</th><th>원리</th><th>대책</th></tr></thead>
+<tbody>
+<tr><th>중간자 공격<br>(공개키 바꿔치기)</th><td>공격자의 공개키를 서명자의 것으로 믿게 만든다</td><td>인증서로 공개키의 주인 확인(PKI)</td></tr>
+<tr><th>해시 충돌 이용</th><td>같은 해시값을 갖는 두 문서 중 하나에 서명을 받아 다른 문서에 붙인다</td><td>충돌 저항성이 있는 해시(SHA-2 이상), 충분한 출력 길이</td></tr>
+<tr><th>RSA 곱셈 성질 이용<br>(선택 메시지)</th><td>여러 서명을 곱해 새 메시지의 서명을 만든다</td><td>해시 후 서명, 패딩(PSS 등)</td></tr>
+<tr><th>난수 k 재사용·예측</th><td>ElGamal 계열에서 k가 같거나 예측되면 개인키가 계산된다</td><td>안전한 난수 발생기, 서명마다 새 k</td></tr>
+<tr><th>재전송 공격</th><td>정상 서명된 메시지를 그대로 다시 보낸다(서명은 유효하다)</td><td>타임스탬프(Timestamp), 일련번호, 논스(Nonce, 일회용 값)를 메시지에 포함</td></tr>
+<tr><th>개인키 탈취</th><td>저장된 개인키를 훔친다</td><td>개인키 암호화 저장, 스마트카드·HSM(Hardware Security Module) 사용, 유출 시 인증서 폐지</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>공개키는 <strong>기밀성</strong>이 아니라 <strong>무결성·진위(인증)</strong>가 지켜져야 한다. "공개키는 공개되므로 보호할 필요가 없다"는 틀린 말이다.</li>
+<li>전자서명만으로는 재전송 공격(Replay Attack)을 막지 못한다. 서명은 "누가 만들었나"를 증명할 뿐 "지금 새로 보낸 것인가"는 증명하지 않는다.</li>
+<li>존재적 위조가 가장 약한 위조, 완전 파괴가 가장 강한 위조다. 공격은 키 단독이 가장 약하고 적응적 선택 메시지가 가장 강하다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 6 -->
+<h2 id="s6">6. PKI의 구성 요소와 인증서 발급</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+인증서 한 장은 "CA가 서명한 문서"일 뿐이다. 실제로 쓰려면 신원을 누가 어떻게 확인할지, 인증서를 어디에 두고 찾을지, 개인키가 유출되면 어떻게 무효로 만들지, 그 CA는 또 누가 보증할지를 정해야 한다. 이 정책·절차·조직·소프트웨어 전체를 묶은 것이 공개키 기반 구조(PKI, Public Key Infrastructure)다. PKI는 공개키 암호와 전자서명을 불특정 다수 사이에서 쓸 수 있게 하는 <strong>신뢰의 배포 체계</strong>다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 318" role="img" aria-labelledby="f21t" xmlns="http://www.w3.org/2000/svg"><title id="f21t">PKI 구성 요소와 관계</title><defs><marker id="ah21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ahd21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="280" y="12" width="160" height="34" rx="6" class="bx-note"/><text x="360.0" y="33.3" class="t-c t-s">정책기관 PAA · PCA</text>
+<path d="M360 46 L360 90" class="ln" marker-end="url(#ah21)"/>
+<text x="368" y="72" class="t-s">정책 수립·승인</text>
+<rect x="280" y="90" width="160" height="50" rx="6" class="bx-proc"/><text x="360.0" y="120.0" class="t-c t-b">인증기관 CA</text>
+<rect x="40" y="90" width="160" height="50" rx="6" class="bx-proc"/><text x="120.0" y="120.0" class="t-c t-b">등록기관 RA</text>
+<rect x="520" y="90" width="180" height="50" rx="6" class="bx"/><text x="610.0" y="111.8" class="t-c t-s">저장소(디렉터리)</text><text x="610.0" y="126.8" class="t-c t-s">인증서·CRL 게시</text>
+<rect x="40" y="220" width="160" height="50" rx="6" class="bx-plain"/><text x="120.0" y="241.8" class="t-c t-s">사용자(가입자)</text><text x="120.0" y="256.8" class="t-c t-s">인증서 소유자</text>
+<rect x="280" y="220" width="160" height="50" rx="6" class="bx-proc"/><text x="360.0" y="241.8" class="t-c t-s">검증기관 VA</text><text x="360.0" y="256.8" class="t-c t-s">인증서 상태 응답</text>
+<rect x="520" y="220" width="180" height="50" rx="6" class="bx-plain"/><text x="610.0" y="241.8" class="t-c t-s">신뢰 당사자(검증자)</text><text x="610.0" y="256.8" class="t-c t-s">인증서 이용자</text>
+<path d="M120 220 L120 140" class="ln" marker-end="url(#ah21)"/>
+<text x="112" y="184" class="t-e t-s">① 신원 확인·신청</text>
+<path d="M200 105 L280 105" class="ln" marker-end="url(#ah21)"/>
+<text x="240" y="98" class="t-c t-s">② 요청</text>
+<path d="M280 128 L232 128 L232 236 L202 236" class="ln" marker-end="url(#ah21)"/>
+<text x="240" y="184" class="t-s">③ 발급·전달</text>
+<path d="M440 115 L520 115" class="ln" marker-end="url(#ah21)"/>
+<text x="480" y="108" class="t-c t-s">④ 게시</text>
+<path d="M360 140 L360 220" class="ln-dash" marker-end="url(#ahd21)"/>
+<text x="368" y="184" class="t-s">폐지 정보</text>
+<path d="M610 220 L610 140" class="ln" marker-end="url(#ah21)"/>
+<text x="618" y="184" class="t-s">⑤ 조회</text>
+<path d="M520 245 L440 245" class="ln" marker-end="url(#ah21)"/>
+<text x="480" y="238" class="t-c t-s">⑥ 질의</text>
+<path d="M120 270 L120 298 L610 298 L610 270" class="ln" marker-end="url(#ah21)"/>
+<text x="360" y="291" class="t-c t-s">서명한 문서 + 인증서</text>
+</svg>
+<figcaption><b>그림 6-21</b> PKI의 구성 요소와 정보의 흐름. RA(Registration Authority, 등록기관)와 VA(Validation Authority, 검증기관)는 CA의 업무 일부를 나눠 맡는다. 발급된 인증서는 CA가 사용자에게 직접 전달한다(그림 6-22와 같은 흐름). RA 창구를 거쳐 전달하는 구성도 있다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>구성 요소</th><th>역할</th></tr></thead>
+<tbody>
+<tr><th>정책승인기관<br>PAA</th><td>PAA(Policy Approving Authority). PKI 전체의 정책과 절차를 수립하고 승인한다. 하위 기관의 정책 준수를 감독한다. 계층 구조의 최상위(루트)에 해당한다.</td></tr>
+<tr><th>정책인증기관<br>PCA</th><td>PCA(Policy Certification Authority). PAA가 승인한 정책을 특정 도메인(조직)에 맞게 세부화하고, 그 도메인의 CA를 인증한다.</td></tr>
+<tr><th>인증기관<br>CA</th><td><strong>인증서를 발급·갱신·폐지</strong>한다. 인증서와 CRL에 자신의 개인키로 서명한다. 다른 CA와 상호 인증(Cross-certification, 교차 인증)을 맺기도 한다. PKI의 핵심이며 CA의 개인키가 PKI 전체의 신뢰 근원이다.</td></tr>
+<tr><th>등록기관<br>RA</th><td>사용자의 <strong>신원을 확인</strong>하고 발급 요청을 CA에 전달한다. CA와 사용자 사이의 창구다. <strong>인증서를 발급(서명)하지는 않는다</strong>. RA가 없으면 CA가 이 일을 직접 한다.</td></tr>
+<tr><th>검증기관<br>VA</th><td>VA(Validation Authority). 인증서가 유효한지(폐지되지 않았는지) 신뢰 당사자(Relying Party)의 질의에 답한다. OCSP 응답자가 대표적이다. CA가 겸하거나 위임한다.</td></tr>
+<tr><th>저장소<br>(디렉터리)</th><td>인증서, CRL, 상호 인증서 쌍을 보관하고 누구나 조회할 수 있게 한다. 전통적으로 X.500 디렉터리 구조를 따르고 접근 프로토콜로 <strong>LDAP(Lightweight Directory Access Protocol)</strong>을 쓴다. 인터넷 PKI에서는 HTTP(HyperText Transfer Protocol)로도 배포한다(인증서에 적는 CRL·OCSP 주소에 LDAP URI와 HTTP URI를 모두 쓸 수 있다).</td></tr>
+<tr><th>사용자<br>(end entity)</th><td>인증서를 발급받아 서명·복호화에 쓰는 가입자(소유자)와, 남의 인증서를 믿고 검증·암호화에 쓰는 신뢰 당사자(relying party)가 있다. 사람뿐 아니라 서버·장비도 포함된다.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>인증서 발급 절차</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 460" role="img" aria-labelledby="f22t" xmlns="http://www.w3.org/2000/svg"><title id="f22t">인증서 발급 절차</title><defs><marker id="ah22" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<path d="M100 44 L100 454" class="ln-dash"/>
+<path d="M300 44 L300 454" class="ln-dash"/>
+<path d="M500 44 L500 454" class="ln-dash"/>
+<path d="M650 44 L650 454" class="ln-dash"/>
+<rect x="40.0" y="8" width="120" height="36" rx="6" class="bx-plain"/><text x="100.0" y="31.0" class="t-c t-b">사용자</text>
+<rect x="240.0" y="8" width="120" height="36" rx="6" class="bx-proc"/><text x="300.0" y="31.0" class="t-c t-b">등록기관 RA</text>
+<rect x="440.0" y="8" width="120" height="36" rx="6" class="bx-proc"/><text x="500.0" y="31.0" class="t-c t-b">인증기관 CA</text>
+<rect x="590.0" y="8" width="120" height="36" rx="6" class="bx"/><text x="650.0" y="31.0" class="t-c t-b">저장소</text>
+<rect x="15.0" y="58" width="170" height="42" rx="6" class="bx-key"/><text x="100.0" y="75.8" class="t-c t-s">① 키 쌍 생성</text><text x="100.0" y="90.8" class="t-c t-s">(개인키는 본인만 보관)</text>
+<text x="200.0" y="133" class="t-c t-s">② 신청: 신원 증빙 + 공개키</text>
+<path d="M100 140 L300 140" class="ln" marker-end="url(#ah22)"/>
+<rect x="225.0" y="162" width="150" height="30" rx="6" class="bx-proc"/><text x="300.0" y="181.3" class="t-c t-s">③ 신원 확인·심사</text>
+<text x="400.0" y="225" class="t-c t-s">④ 발급 요청 전달</text>
+<path d="M300 232 L500 232" class="ln" marker-end="url(#ah22)"/>
+<rect x="430.0" y="254" width="140" height="42" rx="6" class="bx-proc"/><text x="500.0" y="271.8" class="t-c t-s">⑤ 정책 확인 후</text><text x="500.0" y="286.8" class="t-c t-s">CA 개인키로 서명</text>
+<text x="575.0" y="329" class="t-c t-s">⑥ 인증서 게시</text>
+<path d="M500 336 L650 336" class="ln" marker-end="url(#ah22)"/>
+<text x="200" y="375" class="t-c t-s">⑦ 인증서 전달</text>
+<path d="M500 382 L100 382" class="ln" marker-end="url(#ah22)"/>
+<rect x="20.0" y="404" width="160" height="30" rx="6" class="bx-plain"/><text x="100.0" y="423.3" class="t-c t-s">⑧ 내용 확인 후 사용</text>
+</svg>
+<figcaption><b>그림 6-22</b> 인증서 발급 절차(일반 모델). 개인키는 사용자 쪽에서 만들어 밖으로 내보내지 않는다. CA에는 공개키만 간다.</figcaption>
+</figure>
+
+<ul>
+<li><strong>키 쌍 생성</strong>: 서명용 키는 사용자 쪽에서 만드는 것이 원칙이다. CA가 서명용 개인키를 알면 부인방지가 성립하지 않는다.</li>
+<li><strong>발급 요청(CSR, Certificate Signing Request)</strong>: 사용자는 자신의 이름과 공개키를 담은 요청서를 <strong>자기 개인키로 서명</strong>해 낸다(PKCS #10). 이 서명으로 "해당 개인키를 실제로 갖고 있다"는 소유 증명(POP, Proof of Possession)이 된다.</li>
+<li><strong>국내 관행</strong>: 은행 창구 등 RA에서 대면으로 신원을 확인하면 참조번호와 인가코드를 받는다. 사용자는 이 두 값으로 CA에 접속해 본인임을 증명하고 인증서를 내려받는다.</li>
+<li><strong>수명 주기</strong>: 발급 → 사용 → 갱신(유효기간 만료 전) 또는 재발급 → 폐지 또는 만료. 폐지는 9절에서 다룬다.</li>
+</ul>
+
+<p>실기에서는 OpenSSL로 CSR을 만드는 명령이 자주 쓰인다.</p>
+<pre><code>$ openssl req -new -newkey rsa:2048 -nodes -keyout server.key -out server.csr
+$ openssl req -in server.csr -noout -text
+Certificate Request:
+    Data:
+        Version: 1 (0x0)
+        Subject: C = KR, O = Example Corp, CN = www.example.com
+        Subject Public Key Info:
+            Public Key Algorithm: rsaEncryption
+                Public-Key: (2048 bit)
+    Signature Algorithm: sha256WithRSAEncryption</code></pre>
+<table>
+<thead><tr><th>부분</th><th>해석</th></tr></thead>
+<tbody>
+<tr><td><code>req -new</code></td><td>새 인증서 서명 요청(CSR)을 만든다.</td></tr>
+<tr><td><code>-newkey rsa:2048</code></td><td>RSA 2048비트 키 쌍을 새로 만든다.</td></tr>
+<tr><td><code>-nodes</code></td><td>개인키 파일을 암호화하지 않고 저장한다(옵션 이름은 흔히 no DES[Data Encryption Standard], 곧 "DES로 암호화하지 않는다"로 풀이한다. 'nodes'가 아니다). 서버 자동 기동용이며, 파일 권한 관리가 필요하다. OpenSSL 3.0부터는 같은 뜻의 <code>-noenc</code>가 정식이고 <code>-nodes</code>는 폐기 예정(deprecated)이다. 둘 다 동작한다.</td></tr>
+<tr><td><code>-keyout</code> / <code>-out</code></td><td>개인키는 server.key에, CSR은 server.csr에 저장한다. CA에는 <strong>CSR만</strong> 보낸다.</td></tr>
+<tr><td><code>Subject</code></td><td>인증서의 주체가 될 식별 이름(DN, Distinguished Name). 디렉터리에서 대상을 하나로 가리키는 이름으로, C(Country, 국가)·O(Organization, 조직)·OU(Organizational Unit, 부서)·CN(Common Name, 일반 이름) 같은 속성을 이어 쓴다. 서버 인증서는 CN에 서버의 도메인 이름을 넣는다.</td></tr>
+<tr><td><code>Signature Algorithm</code></td><td>CSR은 신청자의 개인키로 서명되어 있다(소유 증명). CA의 서명이 아니다.</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>인증서를 <strong>발급(서명)하는 곳은 CA</strong>, 신원을 <strong>확인·등록하는 곳은 RA</strong>다. "RA가 인증서를 발급한다" "RA가 CRL을 발행한다"는 틀린 보기다.</li>
+<li>인증서와 CRL을 보관·공개하는 곳은 저장소(디렉터리)이고 시험에서 묻는 접근 프로토콜은 LDAP이다. 실제 인터넷에서는 HTTP 배포도 흔하다.</li>
+<li>CSR에는 <strong>공개키</strong>가 들어간다. 개인키는 어디에도 보내지 않는다.</li>
+<li>서명용 키와 암호화용 키를 따로 둘 때, 암호화용 개인키는 복구를 위해 백업·위탁할 수 있지만 <strong>서명용 개인키는 백업·위탁하지 않는다</strong>(부인방지).</li>
+</ul>
+</div>
+
+<!-- ====================================================== 7 -->
+<h2 id="s7">7. PKI 신뢰 모델</h2>
+
+<p>신뢰 모델은 "여러 CA가 있을 때 누구를 출발점으로 믿고, 어떤 경로로 상대의 인증서까지 도달하는가"를 정한 구조다. 검증의 출발점이 되는 CA를 신뢰 앵커(Trust Anchor)라 한다.</p>
+
+<h3>계층형 구조</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+CA가 하나뿐이면 구조는 단순하지만, 전 세계 또는 한 나라의 모든 사용자를 한 기관이 직접 확인하고 발급할 수는 없다. 그래서 최상위 CA는 하위 CA만 인증하고, 하위 CA가 사용자를 인증하도록 나무 모양으로 나눴다. 모든 사용자가 <strong>루트 CA 하나의 공개키</strong>만 믿으면 누구의 인증서든 검증할 수 있다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 282" role="img" aria-labelledby="f23t" xmlns="http://www.w3.org/2000/svg"><title id="f23t">계층형 신뢰 모델</title><defs><marker id="ah23" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="300" y="12" width="120" height="36" rx="6" class="bx-key"/><text x="360.0" y="35.0" class="t-c t-b">루트 CA</text>
+<text x="430" y="34" class="t-s">자체 서명 · 모두의 신뢰 앵커</text>
+<rect x="150" y="88" width="110" height="34" rx="6" class="bx-proc"/><text x="205.0" y="110.0" class="t-c">CA1</text>
+<rect x="460" y="88" width="110" height="34" rx="6" class="bx-proc"/><text x="515.0" y="110.0" class="t-c">CA2</text>
+<path d="M340 48 L215 88" class="ln" marker-end="url(#ah23)"/>
+<path d="M380 48 L505 88" class="ln" marker-end="url(#ah23)"/>
+<rect x="80" y="160" width="100" height="32" rx="6" class="bx-plain"/><text x="130.0" y="181.0" class="t-c">앨리스</text>
+<rect x="230" y="160" width="100" height="32" rx="6" class="bx-plain"/><text x="280.0" y="181.0" class="t-c">밥</text>
+<rect x="390" y="160" width="100" height="32" rx="6" class="bx-plain"/><text x="440.0" y="181.0" class="t-c">캐럴</text>
+<rect x="540" y="160" width="100" height="32" rx="6" class="bx-plain"/><text x="590.0" y="181.0" class="t-c">데이브</text>
+<path d="M190 122 L135 160" class="ln" marker-end="url(#ah23)"/>
+<path d="M220 122 L275 160" class="ln" marker-end="url(#ah23)"/>
+<path d="M500 122 L445 160" class="ln" marker-end="url(#ah23)"/>
+<path d="M530 122 L585 160" class="ln" marker-end="url(#ah23)"/>
+<text x="360" y="218" class="t-c t-s">앨리스가 데이브의 인증서를 검증하는 경로: 루트 CA → CA2 → 데이브</text>
+<rect x="15" y="234" width="690" height="34" rx="6" class="bx-cipher"/><text x="360.0" y="255.3" class="t-c t-s">루트 CA의 개인키가 노출되면 그 아래 전체의 신뢰가 무너진다(단일 장애점)</text>
+</svg>
+<figcaption><b>그림 6-23</b> 계층형 구조. 화살표는 인증서 발급 방향이다. 인증 경로는 루트에서 아래로 한 줄로 정해진다.</figcaption>
+</figure>
+
+<h3>네트워크형 구조</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+서로 다른 기업, 서로 다른 나라의 PKI는 공통의 상위 루트를 두기 어렵다. 누가 최상위가 될지 합의할 수 없기 때문이다. 네트워크형(mesh)은 독립된 CA들이 대등한 관계에서 서로에게 인증서를 발급해 주는 <strong>상호 인증(Cross-certification, 교차 인증)</strong>으로 연결한다. 여기서 말하는 상호 인증은 CA끼리 서로의 공개키에 서명해 주는 일이며, 통신 상대를 서로 확인하는 상호 인증(Mutual Authentication)과는 다른 개념이다. 루트 하나에 모든 위험이 몰리지 않는 대신 경로를 찾는 일이 어려워진다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 296" role="img" aria-labelledby="f24t" xmlns="http://www.w3.org/2000/svg"><title id="f24t">네트워크형 신뢰 모델</title><defs><marker id="ah24" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="110" y="40" width="110" height="36" rx="6" class="bx-proc"/><text x="165.0" y="63.0" class="t-c">CA1</text>
+<rect x="500" y="40" width="110" height="36" rx="6" class="bx-proc"/><text x="555.0" y="63.0" class="t-c">CA2</text>
+<rect x="305" y="150" width="110" height="36" rx="6" class="bx-proc"/><text x="360.0" y="173.0" class="t-c">CA3</text>
+<path d="M220 52 L500 52" class="ln" marker-end="url(#ah24)"/>
+<path d="M500 64 L220 64" class="ln" marker-end="url(#ah24)"/>
+<text x="360" y="44" class="t-c t-s">상호 인증</text>
+<path d="M190 76 L310 150" class="ln" marker-end="url(#ah24)"/>
+<path d="M330 150 L210 76" class="ln" marker-end="url(#ah24)"/>
+<path d="M530 76 L410 150" class="ln" marker-end="url(#ah24)"/>
+<path d="M390 150 L510 76" class="ln" marker-end="url(#ah24)"/>
+<rect x="20" y="120" width="90" height="30" rx="6" class="bx-plain"/><text x="65.0" y="140.0" class="t-c">앨리스</text>
+<path d="M140 76 L75 120" class="ln" marker-end="url(#ah24)"/>
+<rect x="610" y="120" width="90" height="30" rx="6" class="bx-plain"/><text x="655.0" y="140.0" class="t-c">데이브</text>
+<path d="M580 76 L650 120" class="ln" marker-end="url(#ah24)"/>
+<rect x="315" y="226" width="90" height="30" rx="6" class="bx-plain"/><text x="360.0" y="246.0" class="t-c">캐럴</text>
+<path d="M360 186 L360 226" class="ln" marker-end="url(#ah24)"/>
+<text x="360" y="282" class="t-c t-s">앨리스(신뢰 앵커 CA1)가 데이브를 검증: CA1 → CA2 → 데이브, 또는 CA1 → CA3 → CA2 → 데이브</text>
+</svg>
+<figcaption><b>그림 6-24</b> 네트워크형 구조. CA끼리 양방향으로 인증서를 발급한다(상호 인증서 쌍). 사용자는 자기 CA를 신뢰 앵커로 삼는다.</figcaption>
+</figure>
+
+<h3>혼합형 구조와 브리지 CA(Bridge CA)</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+현실에서는 조직 내부는 계층형으로 운영하고, 조직과 조직 사이는 상호 인증으로 잇는 <strong>혼합형</strong>이 된다. 그런데 n개 조직이 모두 서로 직접 상호 인증을 맺으면 n(n−1)/2쌍의 관계를 관리해야 한다. 브리지 CA(Bridge CA)는 가운데에서 각 조직의 루트 CA와 한 번씩만 상호 인증을 맺어 n쌍으로 줄인다. 브리지 CA는 사용자에게 인증서를 발급하지 않고 누구의 신뢰 앵커도 아니다. 신뢰 도메인을 잇는 다리 역할만 한다. 그래서 브리지 CA가 손상되어도 각 조직 내부의 계층 신뢰는 그대로이고, 피해는 조직과 조직 사이의 경로에 그친다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="f25t" xmlns="http://www.w3.org/2000/svg"><title id="f25t">브리지 CA 모델</title><defs><marker id="ah25" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="295" y="20" width="130" height="40" rx="6" class="bx-key"/><text x="360.0" y="45.0" class="t-c t-b">브리지 CA</text>
+<rect x="40" y="110" width="150" height="36" rx="6" class="bx-proc"/><text x="115.0" y="133.0" class="t-c">A기관 루트 CA</text>
+<path d="M115 146 L115 176" class="ln" marker-end="url(#ah25)"/>
+<rect x="50" y="176" width="130" height="30" rx="6" class="bx-plain"/><text x="115.0" y="195.3" class="t-c t-s">하위 CA · 사용자</text>
+<rect x="285" y="110" width="150" height="36" rx="6" class="bx-proc"/><text x="360.0" y="133.0" class="t-c">B기관 루트 CA</text>
+<path d="M360 146 L360 176" class="ln" marker-end="url(#ah25)"/>
+<rect x="295" y="176" width="130" height="30" rx="6" class="bx-plain"/><text x="360.0" y="195.3" class="t-c t-s">하위 CA · 사용자</text>
+<rect x="530" y="110" width="150" height="36" rx="6" class="bx-proc"/><text x="605.0" y="133.0" class="t-c">C기관 루트 CA</text>
+<path d="M605 146 L605 176" class="ln" marker-end="url(#ah25)"/>
+<rect x="540" y="176" width="130" height="30" rx="6" class="bx-plain"/><text x="605.0" y="195.3" class="t-c t-s">하위 CA · 사용자</text>
+<path d="M318 60 L130 110" class="ln" marker-end="url(#ah25)"/>
+<path d="M100 110 L295 52" class="ln" marker-end="url(#ah25)"/>
+<path d="M352 60 L352 110" class="ln" marker-end="url(#ah25)"/>
+<path d="M368 110 L368 60" class="ln" marker-end="url(#ah25)"/>
+<path d="M402 60 L590 110" class="ln" marker-end="url(#ah25)"/>
+<path d="M620 110 L425 52" class="ln" marker-end="url(#ah25)"/>
+<text x="360" y="232" class="t-c t-s">기관이 n개일 때: 직접 상호 인증은 n(n−1)/2쌍, 브리지 CA를 쓰면 n쌍</text>
+<text x="360" y="250" class="t-c t-s">A기관 사용자가 C기관 사용자를 검증: A 루트 → 브리지 CA → C 루트 → … → 상대</text>
+</svg>
+<figcaption><b>그림 6-25</b> 브리지 CA. 각 기관 내부는 계층형으로 두고, 루트끼리는 브리지 CA를 거쳐 연결한다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>모델</th><th>구조</th><th>장점</th><th>단점</th></tr></thead>
+<tbody>
+<tr><th>계층형<br>(hierarchical)</th><td>루트 CA 아래로 나무 모양. 상위가 하위를 인증하는 단방향</td><td>인증 경로가 하나로 정해져 탐색·검증이 쉽다.<br>정책을 일관되게 적용하기 쉽다.<br>국가 단위 PKI에 적합</td><td>루트 CA에 위험이 집중된다. 단일 장애점(SPOF, Single Point of Failure)이 된다.<br>독립된 조직 사이에는 공통 루트를 두기 어렵다.</td></tr>
+<tr><th>네트워크형<br>(mesh)</th><td>대등한 CA들이 양방향 상호 인증</td><td>CA 하나가 손상돼도 영향이 그 주변에 한정된다.<br>기존 CA를 그대로 두고 연결할 수 있어 유연하다.</td><td>인증 경로가 여러 개여서 탐색이 복잡하고 경로가 길어질 수 있다.<br>정책이 서로 달라 조정이 어렵다. CA가 늘면 상호 인증 수가 급증한다.</td></tr>
+<tr><th>혼합형<br>(hybrid)</th><td>도메인 내부는 계층형, 도메인 사이는 상호 인증</td><td>두 모델의 장점을 취한다. 조직별 독립성을 유지한다.</td><td>도메인이 많아지면 상호 인증 관리 부담이 커진다.</td></tr>
+<tr><th>브리지 CA</th><td>중앙의 브리지 CA가 각 도메인의 루트와 상호 인증</td><td>상호 인증 관계가 n쌍으로 줄어든다. 새 도메인 추가가 쉽다.</td><td>브리지 CA의 정책 대응(Policy Mappings)이 복잡하다. 브리지 CA가 손상되면 도메인 간 연결이 끊긴다.</td></tr>
+<tr><th>웹 모델<br>(신뢰 목록)</th><td>브라우저·운영체제에 여러 루트 CA 인증서를 미리 넣어 둔다</td><td>사용자가 아무 설정 없이 쓸 수 있다.</td><td>목록의 루트 중 하나만 손상돼도 위험하다. 사용자가 목록을 직접 판단하기 어렵다.</td></tr>
+<tr><th>사용자 중심<br>(PGP 신뢰망)</th><td>CA 없이 사용자끼리 서로의 공개키에 서명</td><td>중앙 기관이 필요 없다.</td><td>규모가 커지면 신뢰 판단이 어렵고 폐지 처리가 약하다.</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>계층형은 <strong>단방향</strong>(상위 → 하위) 인증, 네트워크형은 <strong>양방향</strong>(상호) 인증이다.</li>
+<li>"인증 경로 탐색이 쉽다"는 계층형, "유연하지만 경로 탐색이 복잡하다"는 네트워크형의 설명이다. 맞바꾼 보기가 나온다.</li>
+<li>루트 CA의 인증서는 <strong>자체 서명(self-signed)</strong>이다. 발행자(Issuer)와 주체가 같다. 서명 검증만으로는 믿을 근거가 되지 않으므로 안전한 경로로 미리 설치돼 있어야 한다.</li>
+<li>PGP(Pretty Good Privacy)는 CA 기반 PKI가 아니라 사용자끼리 보증하는 신뢰의 웹(Web of Trust, 신뢰망)을 쓴다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 8 -->
+<h2 id="s8">8. X.509 인증서</h2>
+
+<div class="motive"><strong>왜 등장했나</strong>
+인증서를 발급하는 CA와 검증하는 프로그램이 서로 다른 회사 제품이어도 통하려면 인증서의 형식이 하나로 정해져 있어야 한다. ITU-T의 X.509 권고는 본래 X.500 디렉터리에 접근하는 사용자를 인증하기 위해 만든 인증서 형식이다. 1988년의 v1은 기본 필드만 있었고, 1993년 v2에서 고유 식별자가 추가됐다. 그러나 "이 키는 서명에만 써야 한다" "이 인증서의 주인은 CA가 아니다" 같은 정보를 담을 자리가 없었다. 1996년 <strong>v3에서 확장(extensions) 영역</strong>이 생기면서 지금의 형태가 됐다. 인터넷에서 쓰는 세부 규칙(프로파일)은 RFC 5280이 정한다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 410" role="img" aria-labelledby="f26t" xmlns="http://www.w3.org/2000/svg"><title id="f26t">X.509 v3 인증서의 필드 배치</title><defs><marker id="ah26" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="150" y="16" width="190" height="26" rx="6" class="bx-plain"/><text x="245.0" y="34.0" class="t-c">버전</text>
+<text x="352" y="34" class="t-s">Version — v3이면 저장되는 값은 2</text>
+<rect x="150" y="46" width="190" height="26" rx="6" class="bx-plain"/><text x="245.0" y="64.0" class="t-c">일련번호</text>
+<text x="352" y="64" class="t-s">Serial Number — 발행 CA 안에서 유일한 번호</text>
+<rect x="150" y="76" width="190" height="26" rx="6" class="bx-plain"/><text x="245.0" y="94.0" class="t-c">서명 알고리즘</text>
+<text x="352" y="94" class="t-s">Signature — CA가 서명에 쓴 알고리즘 식별자</text>
+<rect x="150" y="106" width="190" height="26" rx="6" class="bx-plain"/><text x="245.0" y="124.0" class="t-c">발행자</text>
+<text x="352" y="124" class="t-s">Issuer — 발급한 CA의 이름(DN)</text>
+<rect x="150" y="136" width="190" height="26" rx="6" class="bx-plain"/><text x="245.0" y="154.0" class="t-c">유효기간</text>
+<text x="352" y="154" class="t-s">Validity — 시작(notBefore)과 종료(notAfter)</text>
+<rect x="150" y="166" width="190" height="26" rx="6" class="bx-plain"/><text x="245.0" y="184.0" class="t-c">주체</text>
+<text x="352" y="184" class="t-s">Subject — 인증서 소유자의 이름(DN)</text>
+<rect x="150" y="196" width="190" height="26" rx="6" class="bx-key"/><text x="245.0" y="214.0" class="t-c t-b">주체 공개키 정보</text>
+<text x="352" y="214" class="t-s">Subject Public Key Info — 알고리즘 + 공개키</text>
+<rect x="150" y="226" width="190" height="26" rx="6" class="bx"/><text x="245.0" y="244.0" class="t-c">발행자 고유 식별자</text>
+<text x="352" y="244" class="t-s">Issuer Unique ID — 거의 쓰지 않는다</text>
+<rect x="150" y="256" width="190" height="26" rx="6" class="bx"/><text x="245.0" y="274.0" class="t-c">주체 고유 식별자</text>
+<text x="352" y="274" class="t-s">Subject Unique ID — 거의 쓰지 않는다</text>
+<rect x="150" y="286" width="190" height="26" rx="6" class="bx-proc"/><text x="245.0" y="304.0" class="t-c t-b">확장</text>
+<text x="352" y="304" class="t-s">Extensions — 키 용도, 기본 제약, 대체 이름 등</text>
+<rect x="150" y="326" width="190" height="26" rx="6" class="bx-note"/><text x="245.0" y="344.0" class="t-c">서명 알고리즘</text>
+<text x="352" y="344" class="t-s">signatureAlgorithm — 위의 서명 알고리즘과 같은 값</text>
+<rect x="150" y="356" width="190" height="26" rx="6" class="bx-note"/><text x="245.0" y="374.0" class="t-c t-b">CA의 서명값</text>
+<text x="352" y="374" class="t-s">signatureValue — 서명 대상의 해시를 CA 개인키로 서명</text>
+<path d="M140 16 L132 16 L132 222 L140 222" class="ln"/>
+<text x="124" y="124" class="t-e t-s">v1</text>
+<path d="M140 226 L132 226 L132 282 L140 282" class="ln"/>
+<text x="124" y="258" class="t-e t-s">v2 추가</text>
+<path d="M140 286 L132 286 L132 312 L140 312" class="ln"/>
+<text x="124" y="303" class="t-e t-s">v3 추가</text>
+<path d="M70 16 L62 16 L62 312 L70 312" class="ln"/>
+<text x="8" y="160" class="t-s">서명 대상</text>
+<text x="8" y="176" class="t-s">(TBS)</text>
+<text x="360" y="400" class="t-c t-s">인증서에는 공개키만 있다. 개인키는 들어 있지 않다.</text>
+</svg>
+<figcaption><b>그림 6-26</b> X.509 v3 인증서의 필드 배치. 위의 열 개 필드가 서명 대상(To Be Signed, TBS)이며 구조 이름은 tbsCertificate다. CA는 이 부분 전체를 해시해 서명한다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>필드</th><th>내용</th><th>시험 포인트</th></tr></thead>
+<tbody>
+<tr><th>버전</th><td>인증서 형식의 버전</td><td>v1 = 0, v2 = 1, <strong>v3 = 2</strong>로 저장된다. OpenSSL 출력은 <code>Version: 3 (0x2)</code></td></tr>
+<tr><th>일련번호</th><td>CA가 인증서마다 붙이는 정수</td><td>"발행자 + 일련번호"로 인증서가 유일하게 식별된다. CRL과 OCSP가 이 번호로 인증서를 가리킨다</td></tr>
+<tr><th>서명 알고리즘</th><td>CA가 이 인증서에 서명할 때 쓴 알고리즘(예: sha256WithRSAEncryption)</td><td>주체의 공개키 알고리즘과 다를 수 있다</td></tr>
+<tr><th>발행자</th><td>인증서를 발급한 CA의 식별 이름(DN)</td><td>상위 인증서의 주체와 같아야 체인이 이어진다</td></tr>
+<tr><th>유효기간</th><td>시작 일시와 종료 일시</td><td>기간 밖이면 서명이 맞아도 무효</td></tr>
+<tr><th>주체</th><td>인증서 소유자의 DN(C 국가, O 조직, OU 부서, CN 일반 이름 등)</td><td>루트 CA 인증서는 발행자 = 주체</td></tr>
+<tr><th>주체 공개키 정보</th><td>공개키 알고리즘과 공개키 값</td><td><strong>개인키는 없다</strong></td></tr>
+<tr><th>발행자·주체 고유 식별자</th><td>같은 이름이 재사용될 때 구분하기 위한 값</td><td>v2에서 추가. 인터넷 프로파일을 따르는 CA는 넣어서는 안 된다. 받는 쪽은 해석만 할 수 있으면 된다</td></tr>
+<tr><th>확장</th><td>(식별자, critical 여부, 값)의 목록</td><td>v3에서 추가</td></tr>
+<tr><th>서명</th><td>위 전체를 해시해 CA 개인키로 서명한 값</td><td><strong>발행 CA의 공개키</strong>로 검증한다. 주체의 공개키가 아니다</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>주요 확장 필드</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 228" role="img" aria-labelledby="f27t" xmlns="http://www.w3.org/2000/svg"><title id="f27t">확장 필드의 구조와 critical 처리</title><defs><marker id="ah27" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="15" y="26" width="150" height="40" rx="6" class="bx-plain"/><text x="90.0" y="50.3" class="t-c t-s">확장 식별자(OID)</text>
+<rect x="175" y="26" width="150" height="40" rx="6" class="bx-key"/><text x="250.0" y="50.3" class="t-c t-s">critical 표시</text>
+<rect x="335" y="26" width="150" height="40" rx="6" class="bx-plain"/><text x="410.0" y="50.3" class="t-c t-s">확장 값</text>
+<text x="500" y="50" class="t-s">← 확장 1개의 구성</text>
+<path d="M250 66 L190 106" class="ln" marker-end="url(#ah27)"/>
+<rect x="50" y="106" width="280" height="50" rx="6" class="bx"/><text x="190.0" y="127.8" class="t-c t-s">검증 프로그램이 이 확장을</text><text x="190.0" y="142.8" class="t-c t-s">이해(처리)할 수 있는가?</text>
+<path d="M330 131 L400 113" class="ln" marker-end="url(#ah27)"/>
+<path d="M330 131 L400 153" class="ln" marker-end="url(#ah27)"/>
+<path d="M330 131 L400 193" class="ln" marker-end="url(#ah27)"/>
+<rect x="400" y="98" width="305" height="30" rx="6" class="bx-proc"/><text x="552.5" y="117.3" class="t-c t-s">예 → 값에 따라 처리</text>
+<rect x="400" y="138" width="305" height="30" rx="6" class="bx-cipher"/><text x="552.5" y="157.3" class="t-c t-s">아니오 + critical = TRUE → 인증서 거부</text>
+<rect x="400" y="178" width="305" height="30" rx="6" class="bx"/><text x="552.5" y="197.3" class="t-c t-s">아니오 + critical = FALSE → 무시하고 계속</text>
+</svg>
+<figcaption><b>그림 6-27</b> 확장 한 개의 구조와 처리 규칙. critical로 표시된 확장을 이해하지 못하면 인증서를 거부해야 한다.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>확장</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th>키 용도<br>(Key Usage)</th><td>이 공개키를 어디에 쓸 수 있는지 비트로 표시한다: digitalSignature(전자서명), nonRepudiation(부인방지, 최신 X.509에서는 contentCommitment로 이름이 바뀌었다), keyEncipherment(키 암호화), dataEncipherment(데이터 암호화), keyAgreement(키 합의), <strong>keyCertSign</strong>(인증서 서명, CA용), <strong>cRLSign</strong>(CRL 서명), encipherOnly(키 합의 때 암호화에만), decipherOnly(키 합의 때 복호화에만)의 9개</td></tr>
+<tr><th>확장 키 용도<br>(Extended Key Usage)</th><td>응용 수준의 용도: 서버 인증(serverAuth), 클라이언트 인증(clientAuth), 코드 서명(codeSigning), 전자우편 보호(emailProtection), 타임스탬프(timeStamping), OCSP 서명(OCSPSigning)</td></tr>
+<tr><th>기본 제약<br>(Basic Constraints)</th><td><strong>주체가 CA인지 여부</strong>(cA = TRUE/FALSE)와, CA라면 그 아래에 둘 수 있는 CA 단계 수(pathLenConstraint). 일반 사용자 인증서로 다른 인증서를 발급하지 못하게 막는다</td></tr>
+<tr><th>주체 대체 이름<br>(Subject Alternative Name)</th><td>DN 외의 이름: DNS(Domain Name System) 이름, IP 주소(Internet Protocol Address), 전자우편 주소, URI. 서버 인증서의 호스트 이름 확인은 이 확장을 기준으로 한다. 한 인증서에 여러 도메인을 넣을 수 있다</td></tr>
+<tr><th>CRL 배포 지점<br>(CRL Distribution Points)</th><td>이 인증서의 폐지 여부가 실릴 <strong>CRL을 받을 위치(URL)</strong></td></tr>
+<tr><th>기관 정보 접근<br>(Authority Information Access)</th><td><strong>OCSP 응답자의 주소</strong>와 발행 CA 인증서를 받을 위치</td></tr>
+<tr><th>기관 키 식별자<br>(Authority Key Identifier)</th><td>이 인증서에 서명한 CA 키의 식별자. CA가 키를 여러 개 가질 때 상위 인증서를 찾는 데 쓴다. <strong>하위 인증서의 AKI(Authority Key Identifier) 값 = 상위(발행자) 인증서의 SKI 값</strong>인 짝을 찾아 체인을 잇는다</td></tr>
+<tr><th>주체 키 식별자<br>(Subject Key Identifier)</th><td>이 인증서에 담긴 공개키의 식별자. SKI(Subject Key Identifier)라 줄여 부르며, 이 인증서가 CA 인증서라면 그 아래 인증서들의 AKI가 이 값을 가리킨다</td></tr>
+<tr><th>인증서 정책<br>(Certificate Policies)</th><td>어떤 정책(신원 확인 수준, 용도)에 따라 발급됐는지 나타내는 정책 식별자</td></tr>
+<tr><th>이름 제약<br>(Name Constraints)</th><td>CA 인증서에만 쓴다. 그 CA 아래에서 발급할 수 있는 이름의 범위를 제한한다</td></tr>
+<tr><th>정책 대응<br>(Policy Mappings)</th><td>상호 인증에서 두 도메인의 정책이 서로 대응함을 표시한다</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>실제 인증서 읽기</h3>
+<pre><code>$ openssl x509 -in server.crt -noout -text
+Certificate:
+    Data:
+        Version: 3 (0x2)
+        Serial Number:
+            4a:1f:9c:02:7b:e3:55:10
+        Signature Algorithm: sha256WithRSAEncryption
+        Issuer: C = KR, O = Example Trust, CN = Example CA G2
+        Validity
+            Not Before: Mar  2 00:00:00 2026 GMT
+            Not After : Mar  2 23:59:59 2027 GMT
+        Subject: C = KR, O = Example Corp, CN = www.example.com
+        Subject Public Key Info:
+            Public Key Algorithm: rsaEncryption
+                Public-Key: (2048 bit)
+                Exponent: 65537 (0x10001)
+        X509v3 extensions:
+            X509v3 Basic Constraints: critical
+                CA:FALSE
+            X509v3 Key Usage: critical
+                Digital Signature, Key Encipherment
+            X509v3 Extended Key Usage:
+                TLS Web Server Authentication
+            X509v3 Subject Alternative Name:
+                DNS:www.example.com, DNS:example.com
+            X509v3 CRL Distribution Points:
+                Full Name:
+                  URI:http://crl.example.com/ca-g2.crl
+            Authority Information Access:
+                OCSP - URI:http://ocsp.example.com
+                CA Issuers - URI:http://cert.example.com/ca-g2.crt
+    Signature Algorithm: sha256WithRSAEncryption
+    Signature Value:
+        7c:3a:e1:... (생략)</code></pre>
+<table>
+<thead><tr><th>줄</th><th>해석</th></tr></thead>
+<tbody>
+<tr><td><code>Version: 3 (0x2)</code></td><td>X.509 v3. 괄호 안의 실제 저장 값은 2다.</td></tr>
+<tr><td><code>Signature Algorithm</code></td><td>CA가 SHA-256으로 해시하고 RSA로 서명했다. 같은 값이 끝부분에 한 번 더 나온다.</td></tr>
+<tr><td><code>Issuer</code> / <code>Subject</code></td><td>Example CA G2가 www.example.com에 발급했다. 둘이 다르므로 자체 서명 인증서(Self-signed Certificate)가 아니다.</td></tr>
+<tr><td><code>Validity</code></td><td>이 기간 밖에서는 무효다. 유효기간을 현재 시각과 대조하는 쪽은 검증하는 쪽(클라이언트)이므로, 클라이언트의 시계가 틀리면 정상 인증서도 검증에 실패한다.</td></tr>
+<tr><td><code>Basic Constraints: critical CA:FALSE</code></td><td>최종 개체(End Entity, 서버) 인증서다. 이 키로 다른 인증서를 발급할 수 없다.</td></tr>
+<tr><td><code>Key Usage</code></td><td>전자서명과 키 암호화에만 쓸 수 있다. keyCertSign이 없다.</td></tr>
+<tr><td><code>Subject Alternative Name</code></td><td>두 도메인 이름에 유효하다. 브라우저는 접속한 주소가 이 목록에 있는지 확인한다.</td></tr>
+<tr><td><code>CRL Distribution Points</code></td><td>폐지 목록을 받을 주소</td></tr>
+<tr><td><code>Authority Information Access</code></td><td>OCSP로 상태를 물어볼 주소와 상위 CA 인증서를 받을 주소</td></tr>
+<tr><td><code>Signature Value</code></td><td>Data 부분 전체에 대한 CA의 서명. Example CA G2의 공개키로 검증한다.</td></tr>
+</tbody>
+</table>
+
+<h3>인증서 서명의 검증</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="f28t" xmlns="http://www.w3.org/2000/svg"><title id="f28t">인증서 한 장의 서명 검증</title><defs><marker id="ah28" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="15" y="26" width="200" height="156" rx="6" class="bx"/>
+<text x="115" y="46" class="t-c t-b">검증할 인증서</text>
+<rect x="27" y="56" width="176" height="70" rx="6" class="bx-plain"/><text x="115.0" y="87.8" class="t-c t-s">서명 대상(TBS)</text><text x="115.0" y="102.8" class="t-c t-s">버전 ~ 확장</text>
+<rect x="27" y="134" width="176" height="38" rx="6" class="bx-note"/><text x="115.0" y="157.3" class="t-c t-s">CA의 서명값</text>
+<path d="M203 91 L260 91" class="ln" marker-end="url(#ah28)"/>
+<rect x="260" y="71" width="80" height="40" rx="6" class="bx-proc"/><text x="300.0" y="96.0" class="t-c">해시 H</text>
+<path d="M340 91 L380 91" class="ln" marker-end="url(#ah28)"/>
+<rect x="380" y="71" width="110" height="40" rx="6" class="bx"/><text x="435.0" y="96.0" class="t-c">해시값 h'</text>
+<path d="M203 153 L250 153" class="ln" marker-end="url(#ah28)"/>
+<rect x="250" y="133" width="190" height="40" rx="6" class="bx-proc"/><text x="345.0" y="158.0" class="t-c">발행자 공개키로 복원</text>
+<path d="M440 153 L470 153" class="ln" marker-end="url(#ah28)"/>
+<rect x="470" y="133" width="100" height="40" rx="6" class="bx"/><text x="520.0" y="158.0" class="t-c">해시값 h</text>
+<rect x="250" y="196" width="190" height="28" rx="6" class="bx-key"/><text x="345.0" y="214.3" class="t-c t-s">발행자(CA) 인증서의 공개키</text>
+<path d="M345 196 L345 173" class="ln" marker-end="url(#ah28)"/>
+<path d="M490 91 L610 108" class="ln" marker-end="url(#ah28)"/>
+<path d="M570 153 L610 130" class="ln" marker-end="url(#ah28)"/>
+<rect x="610" y="94" width="95" height="50" rx="6" class="bx-proc"/><text x="657.5" y="115.8" class="t-c t-s">h' = h ?</text><text x="657.5" y="130.8" class="t-c t-s">→ 서명 유효</text>
+<text x="360" y="250" class="t-c t-s">발급 때는 반대로, CA가 서명 대상의 해시값을 CA 개인키로 서명해 서명값 칸에 넣는다.</text>
+</svg>
+<figcaption><b>그림 6-28</b> 인증서 한 장의 서명 검증(RSA 서명 기준). 서명에 쓰인 것은 발행자의 개인키이므로 발행자 인증서에 든 공개키가 필요하다. CA가 ECDSA로 서명했다면 h를 복원하지 않고, h′와 CA 공개키, 서명값을 검증식에 넣어 성립 여부를 본다.</figcaption>
+</figure>
+
+<h3>인증서 체인 검증</h3>
+<p>발행자의 공개키도 인증서에 들어 있으므로, 그 인증서는 다시 상위 CA의 공개키로 검증해야 한다. 이렇게 거슬러 올라가 <strong>미리 믿고 있는 루트 CA(신뢰 앵커)</strong>에 닿으면 끝난다. 이 인증서의 줄을 인증서 체인(인증 경로)이라 한다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="f29t" xmlns="http://www.w3.org/2000/svg"><title id="f29t">인증서 체인 검증</title><defs><marker id="ah29" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="15" y="20" width="200" height="156" rx="6" class="bx"/>
+<text x="115" y="40" class="t-c t-b">서버 인증서</text>
+<rect x="25" y="52" width="180" height="24" rx="6" class="bx-plain"/><text x="115.0" y="68.3" class="t-c t-s">주체: www.example.com</text>
+<rect x="25" y="82" width="180" height="24" rx="6" class="bx-plain"/><text x="115.0" y="98.3" class="t-c t-s">발행자: Example CA G2</text>
+<rect x="25" y="112" width="180" height="24" rx="6" class="bx-key"/><text x="115.0" y="128.3" class="t-c t-s">공개키: 서버 키</text>
+<rect x="25" y="142" width="180" height="24" rx="6" class="bx-note"/><text x="115.0" y="158.3" class="t-c t-s">서명: 중간 CA 개인키로</text>
+<rect x="260" y="20" width="200" height="156" rx="6" class="bx"/>
+<text x="360" y="40" class="t-c t-b">중간 CA 인증서</text>
+<rect x="270" y="52" width="180" height="24" rx="6" class="bx-plain"/><text x="360.0" y="68.3" class="t-c t-s">주체: Example CA G2</text>
+<rect x="270" y="82" width="180" height="24" rx="6" class="bx-plain"/><text x="360.0" y="98.3" class="t-c t-s">발행자: Example Root</text>
+<rect x="270" y="112" width="180" height="24" rx="6" class="bx-key"/><text x="360.0" y="128.3" class="t-c t-s">공개키: 중간 CA 키</text>
+<rect x="270" y="142" width="180" height="24" rx="6" class="bx-note"/><text x="360.0" y="158.3" class="t-c t-s">서명: 루트 개인키로</text>
+<rect x="505" y="20" width="200" height="156" rx="6" class="bx"/>
+<text x="605" y="40" class="t-c t-b">루트 CA 인증서</text>
+<rect x="515" y="52" width="180" height="24" rx="6" class="bx-plain"/><text x="605.0" y="68.3" class="t-c t-s">주체: Example Root</text>
+<rect x="515" y="82" width="180" height="24" rx="6" class="bx-plain"/><text x="605.0" y="98.3" class="t-c t-s">발행자: Example Root</text>
+<rect x="515" y="112" width="180" height="24" rx="6" class="bx-key"/><text x="605.0" y="128.3" class="t-c t-s">공개키: 루트 키</text>
+<rect x="515" y="142" width="180" height="24" rx="6" class="bx-note"/><text x="605.0" y="158.3" class="t-c t-s">서명: 자기 개인키로</text>
+<path d="M270 124 L205 154" class="ln" marker-end="url(#ah29)"/>
+<path d="M515 124 L450 154" class="ln" marker-end="url(#ah29)"/>
+<path d="M695 124 L711 124 L711 154" class="ln"/>
+<path d="M711 154 L696 154" class="ln" marker-end="url(#ah29)"/>
+<path d="M205 94 L270 64" class="ln-dash"/>
+<path d="M450 94 L515 64" class="ln-dash"/>
+<text x="605" y="192" class="t-c t-s">자체 서명 · 신뢰 저장소에 미리 설치</text>
+<text x="15" y="216" class="t-s">인증서마다 확인: ① 상위 공개키로 서명 검증  ② 유효기간  ③ 폐지 여부(CRL·OCSP)  ④ 발행자–주체 이름 연결</text>
+<text x="15" y="236" class="t-s">⑤ 상위 인증서가 CA인가(기본 제약 CA:TRUE, 경로 길이, 키 용도 keyCertSign)  ⑥ 끝이 신뢰 앵커인가</text>
+<text x="15" y="254" class="t-s">⑦ 최종 인증서의 용도와 이름(접속한 도메인이 주체 대체 이름에 있는가)</text>
+</svg>
+<figcaption><b>그림 6-29</b> 인증서 체인 검증. 실선은 "이 공개키로 저 서명을 검증한다", 점선은 발행자 이름과 상위 주체 이름의 연결이다.</figcaption>
+</figure>
+
+<pre><code>$ openssl verify -CAfile root.crt -untrusted ca-g2.crt server.crt
+server.crt: OK</code></pre>
+<ul>
+<li><code>-CAfile</code>: 신뢰하는 루트 CA 인증서(신뢰 앵커). <code>-untrusted</code>: 체인을 잇는 데 쓸 중간 CA 인증서. 중간 인증서는 그 자체로 신뢰하는 것이 아니라 루트로 검증한 뒤에 쓴다.</li>
+<li>웹 서버는 자기 인증서와 함께 중간 CA 인증서를 보내야 한다. 루트 인증서는 클라이언트가 이미 갖고 있으므로 보낼 필요가 없다. 중간 인증서를 빠뜨리면 일부 클라이언트에서 "신뢰할 수 없는 인증서" 오류가 난다.</li>
+<li>루트 CA의 개인키는 오프라인으로 보관하고, 일상적인 발급은 중간 CA가 한다. 중간 CA가 손상되면 그 인증서만 폐지하면 된다.</li>
+</ul>
+
+<div class="deep"><strong>심화 — 경로 구성(Path Building)과 경로 검증(Path Validation)은 별개다</strong>
+<p>실제 검증은 두 단계로 나뉜다. <strong>경로 구성</strong>(path building)은 받은 인증서들과 로컬 저장소, AIA의 상위 인증서 주소를 뒤져 말단 인증서에서 신뢰 앵커까지 이어지는 후보 경로를 찾는 일이다. 상호 인증이 얽힌 PKI에서는 후보가 여러 개일 수 있어 이 단계가 꽤 복잡하다. <strong>경로 검증</strong>(path validation)은 찾은 경로 하나가 유효한지 판정하는, X.509 프로파일 표준에 정해진 알고리즘이다. 입력은 경로, 신뢰 앵커, 검증 시각, 허용할 인증서 정책 집합 등이다. 신뢰 앵커에서 출발해 인증서를 한 장씩 내려가며 "작업 공개키"(직전 인증서의 공개키)로 서명을 확인하고, "작업 발행자 이름"과 지금 인증서의 발행자 이름이 맞는지, 검증 시각이 유효기간 안인지, 폐지되지 않았는지 본다. 그와 함께 남은 경로 길이(max_path_length, 기본 제약의 pathLenConstraint로 줄어든다), 이름 제약, 정책 트리 같은 상태 변수를 갱신한다. 중간 인증서는 기본 제약 cA = TRUE와 keyCertSign이 있어야 하고, 처리하지 못하는 critical 확장이 있으면 실패다. 끝까지 통과하면 말단 인증서의 공개키를 믿고 쓴다. 단순히 "서명이 연달아 맞는지"만 보는 것이 아니라는 점이 핵심이다.</p>
+</div>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>인증서의 서명은 <strong>발행 CA의 개인키</strong>로 만들고 <strong>발행 CA의 공개키</strong>로 검증한다. "주체의 개인키로 서명" "주체의 공개키로 검증"은 틀린 보기다.</li>
+<li>X.509 인증서(X.509 Certificate)에 <strong>개인키는 포함되지 않는다</strong>. 포함 항목이 아닌 것을 고르는 문제의 단골 오답이다.</li>
+<li>확장 필드는 <strong>v3</strong>에서, 고유 식별자는 v2에서 추가됐다.</li>
+<li>기본 제약(Basic Constraints)은 "CA인가"를, 키 용도(Key Usage)는 "키를 어디에 쓰는가"를 나타낸다. 둘을 바꿔 놓은 보기에 주의한다.</li>
+<li>CRL 배포 지점(CDP, CRL Distribution Points)은 CRL의 위치, 기관 정보 접근(AIA, Authority Information Access)은 OCSP의 위치를 알려 준다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 9 -->
+<h2 id="s9">9. 인증서 폐지와 상태 확인</h2>
+
+<div class="motive"><strong>왜 필요한가</strong>
+인증서에는 유효기간이 있지만, 기간이 남았는데도 더는 믿어서는 안 되는 경우가 생긴다. 개인키가 유출됐거나, 직원이 퇴사했거나, CA가 잘못 발급한 경우다. 이미 배포된 인증서는 회수할 수 없으므로 CA가 "이 인증서는 무효"라고 따로 알려야 하고, 검증자는 인증서를 믿기 전에 그 사실을 확인해야 한다. 유효기간 확인만으로는 충분하지 않다.
+</div>
+
+<table>
+<thead><tr><th>폐지 사유</th><th>내용</th></tr></thead>
+<tbody>
+<tr><td>키 손상(keyCompromise)</td><td>가입자의 개인키가 유출·분실·도난됐거나 그럴 우려가 있다</td></tr>
+<tr><td>CA 손상(cACompromise)</td><td>발급한 CA의 개인키가 손상됐다</td></tr>
+<tr><td>소속 변경(affiliationChanged)</td><td>이름, 소속 등 인증서에 적힌 정보가 바뀌었다(퇴사, 부서 이동)</td></tr>
+<tr><td>대체(superseded)</td><td>새 인증서로 교체됐다</td></tr>
+<tr><td>운영 중단(cessationOfOperation)</td><td>인증서를 더는 사용하지 않는다(서비스 종료, 해지)</td></tr>
+<tr><td>인증서 보류(certificateHold)</td><td>일시 정지. 유일하게 되돌릴 수 있는 사유다</td></tr>
+<tr><td>그 밖의 코드</td><td>사유 미지정(unspecified), 권한 철회(privilegeWithdrawn), 속성 기관 손상(aACompromise), 목록에서 제거(removeFromCRL, 보류를 풀 때 델타 CRL[Delta CRL]에서만 쓴다)</td></tr>
+</tbody>
+</table>
+<p>표의 사유는 CRL에 적는 표준 사유 코드다. 부정 발급(허위 신원), 가입자 사망·해산, 가입자의 폐지 요청 같은 업무상 사유는 이 코드 가운데 하나로 표시된다.</p>
+<p><strong>유효기간 만료는 폐지 사유가 아니다.</strong> 만료된 인증서는 저절로 무효가 되므로 CRL에 올릴 필요가 없다. 폐지돼 CRL에 실려 있던 인증서는 만료된 뒤 정기 CRL에 한 번 더 실린 다음 목록에서 빠질 수 있다.</p>
+
+<h3>CRL(인증서 폐지 목록, Certificate Revocation List)</h3>
+
+<figure class="fig">
+<svg viewBox="0 0 720 264" role="img" aria-labelledby="f30t" xmlns="http://www.w3.org/2000/svg"><title id="f30t">CRL의 구조와 주기 발행의 한계</title><defs><marker id="ah30" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ahb30" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="157" y="22" class="t-c t-b">CRL의 구조</text>
+<rect x="15" y="34" width="285" height="24" rx="6" class="bx-plain"/><text x="157.5" y="50.3" class="t-c t-s">버전 (v2)</text>
+<rect x="15" y="61" width="285" height="24" rx="6" class="bx-plain"/><text x="157.5" y="77.3" class="t-c t-s">서명 알고리즘</text>
+<rect x="15" y="88" width="285" height="24" rx="6" class="bx-plain"/><text x="157.5" y="104.3" class="t-c t-s">발행자 (CA 이름)</text>
+<rect x="15" y="115" width="285" height="24" rx="6" class="bx-plain"/><text x="157.5" y="131.3" class="t-c t-s">이번 발행 일시 thisUpdate</text>
+<rect x="15" y="142" width="285" height="24" rx="6" class="bx-plain"/><text x="157.5" y="158.3" class="t-c t-s">다음 발행 예정 nextUpdate</text>
+<rect x="15" y="169" width="285" height="24" rx="6" class="bx-cipher"/><text x="157.5" y="185.3" class="t-c t-s">폐지 목록: 일련번호 + 폐지 일시 (+사유)</text>
+<rect x="15" y="196" width="285" height="24" rx="6" class="bx-proc"/><text x="157.5" y="212.3" class="t-c t-s">CRL 확장: CRL 번호 등</text>
+<rect x="15" y="223" width="285" height="24" rx="6" class="bx-note"/><text x="157.5" y="239.3" class="t-c t-s">CA의 서명</text>
+<path d="M315 10 L315 254" class="ln-dash"/>
+<text x="520" y="22" class="t-c t-b">주기 발행의 한계</text>
+<path d="M335 120 L705 120" class="ln"/>
+<rect x="335" y="58" width="80" height="30" rx="6" class="bx"/><text x="375.0" y="77.3" class="t-c t-s">CRL #1</text>
+<path d="M375 88 L375 120" class="ln" marker-end="url(#ah30)"/>
+<rect x="625" y="58" width="80" height="30" rx="6" class="bx"/><text x="665.0" y="77.3" class="t-c t-s">CRL #2</text>
+<path d="M665 88 L665 120" class="ln" marker-end="url(#ah30)"/>
+<text x="450" y="62" class="t-c t-bad">폐지 신고</text>
+<path d="M450 68 L450 120" class="ln-bad" marker-end="url(#ahb30)"/>
+<rect x="452" y="128" width="212" height="26" rx="6" class="bx-cipher"/><text x="558.0" y="145.3" class="t-c t-s">CRL #1에는 없다 → 유효로 보인다</text>
+<text x="520" y="178" class="t-c t-s">다음 CRL이 나올 때까지 폐지 사실이 전달되지 않는다</text>
+<text x="520" y="198" class="t-c t-s">폐지가 쌓일수록 목록이 커져 내려받는 부담도 커진다</text>
+<rect x="335" y="214" width="370" height="32" rx="6" class="bx-proc"/><text x="520.0" y="234.3" class="t-c t-s">보완: 델타 CRL · 분할 CRL(배포 지점) · OCSP</text>
+</svg>
+<figcaption><b>그림 6-30</b> CRL은 폐지된 인증서의 일련번호 목록에 CA가 서명한 것이다. 정해진 주기로만 발행되므로 그 사이에 폐지된 인증서는 한동안 유효해 보인다.</figcaption>
+</figure>
+
+<ul>
+<li>CRL(Certificate Revocation List)은 CA가 주기적으로 발행해 저장소에 게시한다. 검증자는 인증서의 <strong>CRL 배포 지점</strong> 확장에 적힌 주소에서 내려받는다.</li>
+<li>목록에는 폐지된 인증서의 <strong>일련번호</strong>와 폐지 일시(선택적으로 사유)만 들어간다. 인증서 자체가 들어가는 것이 아니다.</li>
+<li>CA가 서명하므로 위조할 수 없다. 서명 덕분에 신뢰할 수 없는 저장소나 캐시에서 받아도 된다.</li>
+<li>CA 인증서의 폐지 목록은 따로 ARL(Authority Revocation List, 인증기관 폐지 목록)이라 부른다.</li>
+</ul>
+
+<pre><code>$ openssl crl -in ca-g2.crl -noout -text
+Certificate Revocation List (CRL):
+        Version 2 (0x1)
+        Signature Algorithm: sha256WithRSAEncryption
+        Issuer: C = KR, O = Example Trust, CN = Example CA G2
+        Last Update: Dec  1 00:00:00 2026 GMT
+        Next Update: Dec  8 00:00:00 2026 GMT
+        CRL extensions:
+            X509v3 CRL Number:
+                1042
+Revoked Certificates:
+    Serial Number: 3B7710E2C4A90F01
+        Revocation Date: Nov 28 09:13:20 2026 GMT
+        CRL entry extensions:
+            X509v3 CRL Reason Code:
+                Key Compromise</code></pre>
+<table>
+<thead><tr><th>줄</th><th>해석</th></tr></thead>
+<tbody>
+<tr><td><code>Version 2 (0x1)</code></td><td>CRL v2. 확장을 쓸 수 있는 형식이다.</td></tr>
+<tr><td><code>Issuer</code></td><td>이 CRL을 발행한 CA. 검증할 인증서의 발행자와 같아야 한다.</td></tr>
+<tr><td><code>Last Update</code> / <code>Next Update</code></td><td>발행 주기가 7일이다. 12월 1일 이후에 폐지된 인증서는 12월 8일 목록에야 실린다.</td></tr>
+<tr><td><code>CRL Number</code></td><td>CRL의 일련번호. 발행할 때마다 증가한다.</td></tr>
+<tr><td><code>Serial Number</code></td><td>폐지된 인증서의 일련번호. 이 목록에는 11월 28일에 폐지된 인증서 하나가 실려 있다.</td></tr>
+<tr><td><code>Reason Code: Key Compromise</code></td><td>폐지 사유는 개인키 손상이다.</td></tr>
+</tbody>
+</table>
+
+<h3>델타 CRL</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+CRL을 자주 발행하면 폐지 정보는 빨리 퍼지지만, 수만 건이 담긴 목록 전체를 매번 다시 내려받아야 한다. 델타 CRL(Delta CRL)은 전체 목록(기준 CRL)은 드물게 내고, 그 사이에는 <strong>기준 CRL 이후에 바뀐 부분만</strong> 담은 작은 목록을 자주 낸다. 여전히 "발행 주기" 자체는 남는다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 228" role="img" aria-labelledby="f31t" xmlns="http://www.w3.org/2000/svg"><title id="f31t">기준 CRL과 델타 CRL</title><defs><marker id="ah31" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<path d="M20 120 L700 120" class="ln"/>
+<rect x="30" y="40" width="130" height="50" rx="6" class="bx-plain"/><text x="95.0" y="61.8" class="t-c t-s">기준 CRL #10</text><text x="95.0" y="76.8" class="t-c t-s">폐지 1,000건 전체</text>
+<path d="M95 90 L95 120" class="ln" marker-end="url(#ah31)"/>
+<rect x="180" y="54" width="100" height="36" rx="6" class="bx-proc"/><text x="230.0" y="76.3" class="t-c t-s">델타 #11: 3건</text>
+<path d="M230 90 L230 120" class="ln" marker-end="url(#ah31)"/>
+<rect x="295" y="54" width="100" height="36" rx="6" class="bx-proc"/><text x="345.0" y="76.3" class="t-c t-s">델타 #12: 5건</text>
+<path d="M345 90 L345 120" class="ln" marker-end="url(#ah31)"/>
+<rect x="410" y="54" width="100" height="36" rx="6" class="bx-proc"/><text x="460.0" y="76.3" class="t-c t-s">델타 #13: 9건</text>
+<path d="M460 90 L460 120" class="ln" marker-end="url(#ah31)"/>
+<rect x="560" y="40" width="130" height="50" rx="6" class="bx-plain"/><text x="625.0" y="61.8" class="t-c t-s">기준 CRL #14</text><text x="625.0" y="76.8" class="t-c t-s">폐지 1,009건 전체</text>
+<path d="M625 90 L625 120" class="ln" marker-end="url(#ah31)"/>
+<text x="345" y="40" class="t-c t-s">기준 #10 이후의 변경분(누적)</text>
+<rect x="120" y="146" width="480" height="36" rx="6" class="bx-note"/><text x="360.0" y="168.3" class="t-c t-s">검증자가 보는 최신 상태 = 기준 CRL #10 + 가장 최근 델타 CRL 하나</text>
+<text x="360" y="212" class="t-c t-s">델타 CRL에는 '델타 CRL 지시자' 확장이 있어 어느 기준 CRL에 대한 변경분인지 나타낸다</text>
+</svg>
+<figcaption><b>그림 6-31</b> 델타 CRL은 기준 CRL 이후의 변경분을 누적해 담는다. 검증자는 기준 CRL에 가장 최근의 델타 CRL 하나를 더해 본다.</figcaption>
+</figure>
+
+<p>델타 CRL을 어디서 받는지는 인증서(또는 기준 CRL)의 <strong>최신 CRL(Freshest CRL) 확장</strong>에 적는다. 전체 CRL의 위치를 적는 CRL 배포 지점 확장과 짝을 이룬다. 받은 델타 CRL 쪽에서는 델타 CRL 지시자(Delta CRL Indicator) 확장이 기준 CRL 번호를 가리킨다.</p>
+
+<h3>OCSP(Online Certificate Status Protocol, 온라인 인증서 상태 프로토콜)</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+CRL은 아무리 쪼개도 "목록을 통째로 받아 그 안에서 찾는" 방식이다. 인증서 한 장의 상태만 궁금한데 전체 목록을 받아야 하고, 발행 주기만큼 정보가 늦다. 온라인 뱅킹이나 대금 결제처럼 지금 이 순간의 상태가 필요한 곳에는 맞지 않는다. OCSP(Online Certificate Status Protocol, RFC 6960)는 검증자가 <strong>인증서 한 장의 일련번호를 보내 묻고</strong>, 서버가 그 인증서의 현재 상태를 서명해 답하는 질의·응답 프로토콜이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 368" role="img" aria-labelledby="f32t" xmlns="http://www.w3.org/2000/svg"><title id="f32t">OCSP 질의와 응답</title><defs><marker id="ah32" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ahd32" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<path d="M130 44 L130 362" class="ln-dash"/>
+<path d="M420 44 L420 362" class="ln-dash"/>
+<path d="M630 44 L630 362" class="ln-dash"/>
+<rect x="45.0" y="8" width="170" height="36" rx="6" class="bx-plain"/><text x="130.0" y="31.0" class="t-c t-b">검증자(클라이언트)</text>
+<rect x="335.0" y="8" width="170" height="36" rx="6" class="bx-proc"/><text x="420.0" y="31.0" class="t-c t-b">OCSP 응답자</text>
+<rect x="545.0" y="8" width="170" height="36" rx="6" class="bx"/><text x="630.0" y="31.0" class="t-c t-b">CA(폐지 정보)</text>
+<rect x="35.0" y="58" width="190" height="42" rx="6" class="bx"/><text x="130.0" y="75.8" class="t-c t-s">인증서의 AIA 확장에서</text><text x="130.0" y="90.8" class="t-c t-s">OCSP 서버 주소를 읽는다</text>
+<text x="275.0" y="133" class="t-c t-s">① 요청: 발행자 해시 + 일련번호 (+논스)</text>
+<path d="M130 140 L420 140" class="ln" marker-end="url(#ah32)"/>
+<text x="525.0" y="179" class="t-c t-s">② 폐지 정보 조회</text>
+<path d="M420 186 L630 186" class="ln-dash" marker-end="url(#ahd32)"/>
+<rect x="335.0" y="208" width="170" height="42" rx="6" class="bx-proc"/><text x="420.0" y="225.8" class="t-c t-s">③ 상태 판정 후</text><text x="420.0" y="240.8" class="t-c t-s">응답자 개인키로 서명</text>
+<text x="275.0" y="283" class="t-c t-s">④ 응답: good / revoked / unknown + 서명</text>
+<path d="M420 290 L130 290" class="ln" marker-end="url(#ah32)"/>
+<rect x="20.0" y="312" width="220" height="30" rx="6" class="bx-proc"/><text x="130.0" y="331.3" class="t-c t-s">⑤ 응답 서명·논스·유효 시각 확인</text>
+</svg>
+<figcaption><b>그림 6-32</b> OCSP의 질의·응답. 요청은 인증서 전체가 아니라 발행자를 가리키는 해시값과 일련번호로 대상 인증서를 지정한다.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>항목</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th>요청</th><td>발행자 이름의 해시, 발행자 공개키의 해시, 대상 인증서의 일련번호. 재전송 공격을 막는 논스를 넣을 수 있다.</td></tr>
+<tr><th>응답 상태</th><td><strong>good</strong>(폐지되지 않음), <strong>revoked</strong>(폐지됨, 폐지 시각과 사유 포함), <strong>unknown</strong>(응답자가 그 인증서를 모름)</td></tr>
+<tr><th>응답의 서명</th><td>상태 정보를 담은 정상 응답은 반드시 서명된다. 요청 형식 오류·내부 오류·"나중에 다시" 같은 오류 응답에는 서명이 없다. 서명자는 ① 그 인증서를 발급한 CA ② CA가 OCSP 서명 용도(OCSPSigning)를 넣어 직접 인증서를 발급해 위임한 응답자 ③ 검증자가 따로 신뢰하도록 설정한 응답자 중 하나다.</td></tr>
+<tr><th>전송</th><td>보통 HTTP 위에서 주고받는다. 응답자의 주소는 인증서의 기관 정보 접근(AIA) 확장에 있다.</td></tr>
+<tr><th>장점</th><td>실시간에 가까운 상태 확인. 한 건만 주고받으므로 통신량이 작다.</td></tr>
+<tr><th>한계</th><td>검증할 때마다 온라인 접속이 필요하다. 응답자에 부하가 몰리고, 응답자가 "누가 어느 사이트의 인증서를 조회하는지" 알게 된다. 응답자에 닿지 못하면 검증을 통과시킬지 막을지 정해야 한다. <strong>good은 "폐지되지 않았다"는 뜻일 뿐</strong> 유효기간이나 서명까지 확인해 준 것은 아니다.</td></tr>
+</tbody>
+</table>
+
+<pre><code>$ openssl ocsp -issuer ca-g2.crt -cert server.crt -url http://ocsp.example.com
+Response verify OK
+server.crt: revoked
+        This Update: Dec  7 01:00:00 2026 GMT
+        Next Update: Dec  7 13:00:00 2026 GMT
+        Reason: keyCompromise
+        Revocation Time: Dec  6 14:20:00 2026 GMT</code></pre>
+<ul>
+<li><code>-issuer</code>는 발행 CA의 인증서, <code>-cert</code>는 상태를 물을 인증서, <code>-url</code>은 OCSP 응답자의 주소다.</li>
+<li><code>Response verify OK</code>는 응답의 서명이 검증됐다는 뜻이고, 인증서의 상태는 그 아래 줄(<code>revoked</code>)이다. 두 줄을 혼동하지 않는다.</li>
+<li>앞의 서버 인증서(일련번호 4a:1f:…:10)는 12월 6일에 폐지됐다. 그래서 12월 1일 CRL에는 없고 12월 8일 CRL에야 실리지만, OCSP는 지금(12월 7일) 폐지 사실을 알려 준다.</li>
+</ul>
+
+<h4>OCSP 스테이플링(OCSP Stapling)</h4>
+
+<figure class="fig">
+<svg viewBox="0 0 720 356" role="img" aria-labelledby="f33t" xmlns="http://www.w3.org/2000/svg"><title id="f33t">OCSP 스테이플링</title><defs><marker id="ah33" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<path d="M110 44 L110 350" class="ln-dash"/>
+<path d="M360 44 L360 350" class="ln-dash"/>
+<path d="M610 44 L610 350" class="ln-dash"/>
+<rect x="35.0" y="8" width="150" height="36" rx="6" class="bx-plain"/><text x="110.0" y="31.0" class="t-c t-b">브라우저</text>
+<rect x="285.0" y="8" width="150" height="36" rx="6" class="bx-proc"/><text x="360.0" y="31.0" class="t-c t-b">웹 서버</text>
+<rect x="535.0" y="8" width="150" height="36" rx="6" class="bx-proc"/><text x="610.0" y="31.0" class="t-c t-b">OCSP 응답자</text>
+<text x="485.0" y="75" class="t-c t-s">① 자기 인증서의 상태를 미리 질의</text>
+<path d="M360 82 L610 82" class="ln" marker-end="url(#ah33)"/>
+<text x="485.0" y="121" class="t-c t-s">② 서명된 OCSP 응답</text>
+<path d="M610 128 L360 128" class="ln" marker-end="url(#ah33)"/>
+<rect x="275.0" y="150" width="170" height="30" rx="6" class="bx"/><text x="360.0" y="169.3" class="t-c t-s">응답을 보관(주기적 갱신)</text>
+<text x="235.0" y="213" class="t-c t-s">③ ClientHello (상태 요청 확장)</text>
+<path d="M110 220 L360 220" class="ln" marker-end="url(#ah33)"/>
+<text x="235.0" y="259" class="t-c t-s">④ 인증서 + OCSP 응답을 함께 전달</text>
+<path d="M360 266 L110 266" class="ln" marker-end="url(#ah33)"/>
+<rect x="10.0" y="288" width="200" height="42" rx="6" class="bx-proc"/><text x="110.0" y="305.8" class="t-c t-s">⑤ 응답의 서명·시각 검증</text><text x="110.0" y="320.8" class="t-c t-s">(OCSP 서버에 접속하지 않음)</text>
+</svg>
+<figcaption><b>그림 6-33</b> OCSP 스테이플링(OCSP Stapling). 서버가 응답자의 서명이 붙은 OCSP 응답을 받아 두었다가 TLS 핸드셰이크 때 인증서에 붙여(staple) 준다.</figcaption>
+</figure>
+
+<p>응답에는 응답자의 서명이 있으므로 웹 서버가 내용을 고칠 수 없다. 브라우저는 OCSP 서버에 따로 접속하지 않아도 되므로 접속 지연, 응답자 부하, 조회 기록 노출 문제가 함께 줄어든다.</p>
+
+<h3>SCVP(Server-based Certificate Validation Protocol, 서버 기반 인증서 검증 프로토콜)</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+OCSP는 "이 인증서가 폐지됐는가" 한 가지만 답한다. 체인을 구성하고, 각 인증서의 서명·유효기간·확장·정책을 검사하는 일은 여전히 클라이언트 몫이다. 성능이 낮은 단말이나 검증 정책을 중앙에서 통일하고 싶은 조직에는 부담이다. SCVP(Server-based Certificate Validation Protocol, RFC 5055)는 <strong>인증 경로의 구성과 검증 전체를 서버에 맡긴다</strong>.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 264" role="img" aria-labelledby="f34t" xmlns="http://www.w3.org/2000/svg"><title id="f34t">SCVP의 흐름</title><defs><marker id="ah34" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ahd34" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<path d="M120 44 L120 258" class="ln-dash"/>
+<path d="M380 44 L380 258" class="ln-dash"/>
+<path d="M620 44 L620 258" class="ln-dash"/>
+<rect x="35.0" y="8" width="170" height="36" rx="6" class="bx-plain"/><text x="120.0" y="31.0" class="t-c t-b">클라이언트</text>
+<rect x="295.0" y="8" width="170" height="36" rx="6" class="bx-proc"/><text x="380.0" y="31.0" class="t-c t-b">SCVP 서버</text>
+<rect x="535.0" y="8" width="170" height="36" rx="6" class="bx"/><text x="620.0" y="31.0" class="t-c t-b">저장소 · CRL · OCSP</text>
+<text x="250.0" y="75" class="t-c t-s">① 인증서 + 검증 정책(신뢰 앵커 등)</text>
+<path d="M120 82 L380 82" class="ln" marker-end="url(#ah34)"/>
+<text x="500.0" y="121" class="t-c t-s">② 상위 인증서·폐지 정보 수집</text>
+<path d="M380 128 L620 128" class="ln-dash" marker-end="url(#ahd34)"/>
+<rect x="295.0" y="150" width="170" height="42" rx="6" class="bx-proc"/><text x="380.0" y="167.8" class="t-c t-s">③ 인증 경로 구성(DPD)</text><text x="380.0" y="182.8" class="t-c t-s">인증 경로 검증(DPV)</text>
+<text x="250.0" y="225" class="t-c t-s">④ 검증 결과(+ 경로), 서버 서명</text>
+<path d="M380 232 L120 232" class="ln" marker-end="url(#ah34)"/>
+</svg>
+<figcaption><b>그림 6-34</b> SCVP. 클라이언트는 경로 구성(DPD, Delegated Path Discovery)만 맡기거나 검증(DPV, Delegated Path Validation)까지 맡길 수 있다.</figcaption>
+</figure>
+
+<h3>폐지 확인 방식 비교</h3>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>구분</th><th>CRL</th><th>델타 CRL</th><th>OCSP</th><th>SCVP</th></tr></thead>
+<tbody>
+<tr><th>방식</th><td>폐지 목록 전체를 주기적으로 발행·배포</td><td>기준 CRL 이후 변경분만 발행</td><td>인증서 한 장의 상태를 질의·응답</td><td>경로 구성·검증 전체를 서버에 위임</td></tr>
+<tr><th>실시간성</th><td>낮다(발행 주기만큼 지연)</td><td>CRL보다 낫다(주기는 남음)</td><td>높다(실시간에 가깝다)</td><td>높다</td></tr>
+<tr><th>검증자가 받는 것</th><td>일련번호 목록 전체</td><td>작은 목록 + 기준 CRL</td><td>good / revoked / unknown</td><td>인증서의 유효 여부(검증 결과)</td></tr>
+<tr><th>통신·처리 부담</th><td>목록이 커질수록 크다</td><td>작다</td><td>한 건당 작다. 매번 접속 필요</td><td>클라이언트 부담 최소</td></tr>
+<tr><th>오프라인 검증</th><td>가능(받아 둔 목록 사용)</td><td>가능</td><td>불가(스테이플링은 예외)</td><td>불가</td></tr>
+<tr><th>확인 범위</th><td>폐지 여부</td><td>폐지 여부</td><td>폐지 여부</td><td>폐지 여부 + 경로·서명·정책</td></tr>
+<tr><th>위치 정보</th><td>CRL 배포 지점 확장</td><td>최신 CRL(Freshest CRL) 확장</td><td>기관 정보 접근(AIA) 확장</td><td>클라이언트 설정</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="deep"><strong>심화 — 폐지 확인의 알려진 한계</strong>
+<p>폐지 확인은 검증자가 최신 상태 정보를 받을 수 있다는 전제 위에 있다. OCSP 응답자에 닿지 못할 때 검증을 실패시키면(hard-fail) 응답자 장애가 곧 서비스 장애가 되므로, 많은 클라이언트는 그냥 통과시킨다(soft-fail). 그러면 중간자 위치의 공격자는 폐지된 인증서를 내밀면서 OCSP 질의만 막으면 된다. 폐지 사실이 전달될 길이 끊기면 폐지는 무력해진다. 대안으로 인증서에 "이 인증서는 반드시 스테이플링된 OCSP 응답과 함께 와야 한다"는 표시(TLS Feature 확장, 흔히 Must-Staple)를 넣어 응답이 없으면 거부하게 하는 방법, 유효기간을 아주 짧게 잡아 폐지 대신 만료에 기대는 방법이 쓰인다. 공개 웹 인증서 분야에서는 OCSP 제공을 선택 사항으로 돌리고 CRL 게시를 중심으로 되돌아가는 흐름도 나타났다(업계 정책은 변경될 수 있다). 시험에서 "실시간 확인 = OCSP"라는 답은 그대로다.</p>
+</div>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>CRL에 실리는 것은 폐지된 인증서의 <strong>일련번호</strong>다. 유효한 인증서나 만료된 인증서의 목록이 아니다.</li>
+<li>"실시간" "질의·응답" "한 건 조회"는 OCSP, "주기적 발행" "목록 전체"는 CRL이다.</li>
+<li>OCSP의 응답 상태는 good, revoked, unknown 세 가지다. valid/invalid나 expired는 없다.</li>
+<li>OCSP는 폐지 여부만 알려 준다. 인증 경로 검증까지 대신해 주는 것은 SCVP다.</li>
+<li>CRL을 발행하고 서명하는 주체는 CA다. RA나 저장소가 아니다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 10 -->
+<h2 id="s10">10. 인증서 관리 프로토콜과 표준</h2>
+
+<div class="motive"><strong>왜 필요한가</strong>
+인증서의 형식(X.509)이 통일돼도, 발급을 요청하는 메시지, 개인키를 파일로 저장하는 형식, 서명한 데이터를 포장하는 형식이 제품마다 다르면 서로 통하지 않는다. RSA사가 1990년대 초부터 공개키 기술의 실제 구현에 필요한 형식을 번호를 붙여 정리한 것이 PKCS(Public-Key Cryptography Standards)이고, 발급·갱신·폐지 요청의 절차를 정한 것이 CMP(Certificate Management Protocol) 같은 인증서 관리 프로토콜이다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 226" role="img" aria-labelledby="f35t" xmlns="http://www.w3.org/2000/svg"><title id="f35t">인증서 수명 주기와 PKCS</title><defs><marker id="ah35" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ahd35" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="15" y="26" width="126" height="40" rx="6" class="bx-proc"/><text x="78.0" y="51.0" class="t-c">키 생성·보관</text>
+<path d="M141 46 L156 46" class="ln" marker-end="url(#ah35)"/>
+<rect x="156" y="26" width="126" height="40" rx="6" class="bx-proc"/><text x="219.0" y="51.0" class="t-c">발급 요청</text>
+<path d="M282 46 L297 46" class="ln" marker-end="url(#ah35)"/>
+<rect x="297" y="26" width="126" height="40" rx="6" class="bx-proc"/><text x="360.0" y="51.0" class="t-c">인증서 전달</text>
+<path d="M423 46 L438 46" class="ln" marker-end="url(#ah35)"/>
+<rect x="438" y="26" width="126" height="40" rx="6" class="bx-proc"/><text x="501.0" y="51.0" class="t-c">서명·암호화</text>
+<path d="M564 46 L579 46" class="ln" marker-end="url(#ah35)"/>
+<rect x="579" y="26" width="126" height="40" rx="6" class="bx-proc"/><text x="642.0" y="51.0" class="t-c">백업·이동</text>
+<path d="M78 66 L78 86" class="ln-dash" marker-end="url(#ahd35)"/>
+<rect x="15" y="86" width="126" height="72" rx="6" class="bx-key"/><text x="78.0" y="103.8" class="t-c t-s">#1 RSA 키·서명</text><text x="78.0" y="118.8" class="t-c t-s">#8 개인키 구문</text><text x="78.0" y="133.8" class="t-c t-s">#5 패스워드 기반</text><text x="78.0" y="148.8" class="t-c t-s">#11 토큰 API</text>
+<path d="M219 66 L219 86" class="ln-dash" marker-end="url(#ahd35)"/>
+<rect x="156" y="86" width="126" height="72" rx="6" class="bx-key"/><text x="219.0" y="118.8" class="t-c t-s">#10 인증서 요청</text><text x="219.0" y="133.8" class="t-c t-s">(CSR)</text>
+<path d="M360 66 L360 86" class="ln-dash" marker-end="url(#ahd35)"/>
+<rect x="297" y="86" width="126" height="72" rx="6" class="bx-key"/><text x="360.0" y="118.8" class="t-c t-s">#7 인증서 묶음</text><text x="360.0" y="133.8" class="t-c t-s">(.p7b)</text>
+<path d="M501 66 L501 86" class="ln-dash" marker-end="url(#ahd35)"/>
+<rect x="438" y="86" width="126" height="72" rx="6" class="bx-key"/><text x="501.0" y="118.8" class="t-c t-s">#1 서명·암호 패딩</text><text x="501.0" y="133.8" class="t-c t-s">#7 서명·봉투 형식</text>
+<path d="M642 66 L642 86" class="ln-dash" marker-end="url(#ahd35)"/>
+<rect x="579" y="86" width="126" height="72" rx="6" class="bx-key"/><text x="642.0" y="118.8" class="t-c t-s">#12 개인키+인증서</text><text x="642.0" y="133.8" class="t-c t-s">(.pfx / .p12)</text>
+<rect x="15" y="176" width="690" height="36" rx="6" class="bx"/><text x="360.0" y="198.3" class="t-c t-s">요청·관리 프로토콜: CMP · CRMF   /   조회: LDAP   /   상태 확인: OCSP · SCVP</text>
+</svg>
+<figcaption><b>그림 6-35</b> 인증서를 쓰는 과정의 각 단계에서 만나는 PKCS 번호.</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th class="c">번호</th><th>이름</th><th>용도</th></tr></thead>
+<tbody>
+<tr><th class="c">#1</th><td>RSA 암호 표준</td><td>RSA 공개키·개인키의 형식, 암호화와 서명의 방식과 패딩(v1.5, OAEP, PSS)</td></tr>
+<tr><th class="c">#3</th><td>Diffie-Hellman 키 합의 표준</td><td>Diffie-Hellman 키 교환(DH, Diffie-Hellman Key Exchange)의 구현 방법</td></tr>
+<tr><th class="c">#5</th><td>패스워드 기반 암호(Password-Based Encryption) 표준</td><td>패스워드에서 키를 유도해 데이터를 암호화하는 방법. 키 유도에는 패스워드 기반 KDF(PBKDF, Password-Based Key Derivation Function)를 쓴다. 개인키 파일을 패스워드로 보호할 때 쓴다</td></tr>
+<tr><th class="c">#7</th><td>암호 메시지 구문 표준</td><td><strong>서명된 데이터, 봉투에 넣은(암호화된) 데이터</strong>의 형식. S/MIME(Secure/Multipurpose Internet Mail Extensions)의 기반이며 인증서 체인 묶음(.p7b)에도 쓴다. CMS(Cryptographic Message Syntax)로 발전했다</td></tr>
+<tr><th class="c">#8</th><td>개인키 정보 구문 표준</td><td>개인키를 저장하는 형식(패스워드로 암호화한 형태 포함)</td></tr>
+<tr><th class="c">#9</th><td>선택 속성 유형</td><td>#7, #10 등에서 쓰는 속성의 정의</td></tr>
+<tr><th class="c">#10</th><td>인증서 요청 구문 표준</td><td><strong>인증서 서명 요청(CSR)</strong>의 형식. 주체 이름 + 공개키 + 신청자의 서명</td></tr>
+<tr><th class="c">#11</th><td>암호 토큰 인터페이스(Cryptoki)</td><td>스마트카드, 보안 토큰, HSM 같은 장치를 프로그램이 호출하는 API</td></tr>
+<tr><th class="c">#12</th><td>개인 정보 교환 구문 표준</td><td><strong>개인키와 인증서(체인)를 한 파일에 묶어</strong> 패스워드로 보호해 옮기는 형식(.pfx, .p12)</td></tr>
+<tr><th class="c">#15</th><td>암호 토큰 정보 형식</td><td>토큰 안에 키와 인증서를 저장하는 구조</td></tr>
+</tbody>
+</table>
+</div>
+<p>#2와 #4는 #1에 통합됐고, #6(확장 인증서 구문)은 X.509 v3가 나오면서 쓰이지 않는다.</p>
+
+<h3>인증서 관리 프로토콜</h3>
+<table>
+<thead><tr><th>프로토콜·표준</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th>CMP</th><td>Certificate Management Protocol(RFC 4210, 현행 RFC 9810). 사용자(또는 RA)와 CA 사이에서 초기 등록, <strong>인증서 발급·갱신·폐지 요청</strong>, 키 갱신, 키 복구(Key Recovery), 상호 인증을 수행하는 메시지 프로토콜</td></tr>
+<tr><th>CRMF</th><td>Certificate Request Message Format(RFC 4211). CMP에서 쓰는 인증서 요청 메시지의 형식. 개인키 소유 증명(POP)을 담는다</td></tr>
+<tr><th>CMC</th><td>Certificate Management over CMS. CMS(PKCS #7의 후속) 위에서 동작하는 인증서 관리 프로토콜. PKCS #10 요청을 그대로 실을 수 있다</td></tr>
+<tr><th>OCSP · SCVP</th><td>인증서 상태 확인(OCSP)과 경로 검증 위임(SCVP, Delegated Path Validation). 9절의 두 표준</td></tr>
+<tr><th>LDAP</th><td>Lightweight Directory Access Protocol. 저장소(디렉터리)에서 인증서와 CRL을 <strong>조회</strong>하는 프로토콜</td></tr>
+<tr><th>X.509 · 인터넷 프로파일</th><td>인증서와 CRL의 형식, 인터넷용 프로파일(8절의 표준)</td></tr>
+</tbody>
+</table>
+
+<h3>LDAP</h3>
+
+<div class="motive"><strong>왜 등장했나</strong>
+X.509는 원래 X.500 디렉터리의 일부로 만들어졌고, 디렉터리에 접근하는 정식 프로토콜은 DAP(Directory Access Protocol)였다. DAP는 OSI 7계층(Open Systems Interconnection Reference Model) 전체를 요구해 PC에서 쓰기에 무거웠다. LDAP은 DAP의 기능을 줄여 <strong>TCP(Transmission Control Protocol)/IP 위에서 직접</strong> 동작하게 만든 경량 프로토콜이다. PKI에서는 인증서와 CRL을 올려 두고 찾는 저장소의 접근 수단으로 쓰인다.
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="f36t" xmlns="http://www.w3.org/2000/svg"><title id="f36t">디렉터리 정보 트리와 인증서 속성</title><defs><marker id="ah36" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ahd36" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="300" y="12" width="120" height="30" rx="6" class="bx"/><text x="360.0" y="32.0" class="t-c">c=KR</text>
+<path d="M360 42 L360 66" class="ln" marker-end="url(#ah36)"/>
+<rect x="280" y="66" width="160" height="30" rx="6" class="bx"/><text x="360.0" y="86.0" class="t-c">o=Example Trust</text>
+<path d="M330 96 L190 130" class="ln" marker-end="url(#ah36)"/>
+<path d="M390 96 L530 130" class="ln" marker-end="url(#ah36)"/>
+<rect x="80" y="130" width="220" height="30" rx="6" class="bx-proc"/><text x="190.0" y="149.3" class="t-c t-s">cn=Example CA G2 (CA 항목)</text>
+<rect x="420" y="130" width="220" height="30" rx="6" class="bx-plain"/><text x="530.0" y="149.3" class="t-c t-s">cn=홍길동 (사용자 항목)</text>
+<path d="M190 160 L190 184" class="ln-dash" marker-end="url(#ahd36)"/>
+<path d="M530 160 L530 184" class="ln-dash" marker-end="url(#ahd36)"/>
+<rect x="60" y="184" width="260" height="46" rx="6" class="bx-note"/><text x="190.0" y="203.8" class="t-c t-s">cACertificate;binary</text><text x="190.0" y="218.8" class="t-c t-s">certificateRevocationList;binary</text>
+<rect x="400" y="184" width="260" height="30" rx="6" class="bx-note"/><text x="530.0" y="203.3" class="t-c t-s">userCertificate;binary</text>
+<text x="360" y="256" class="t-c t-s">DN 예: cn=홍길동,o=Example Trust,c=KR — 인증서의 주체·발행자 이름과 같은 체계다</text>
+</svg>
+<figcaption><b>그림 6-36</b> 디렉터리 정보 트리(DIT, Directory Information Tree)의 예. 인증서와 CRL은 항목의 속성으로 저장된다.</figcaption>
+</figure>
+
+<ul>
+<li>정보를 나무 구조(DIT)로 저장하고, 각 항목은 식별 이름(DN)으로 찾는다.</li>
+<li>기본 포트는 <strong>TCP 389</strong>, TLS로 보호하는 LDAPS는 <strong>TCP 636</strong>이다.</li>
+<li>읽기·검색에 최적화돼 있다. 인증서와 CRL에는 CA의 서명이 있으므로 저장소 자체가 완전히 신뢰받지 않아도 위조된 것은 걸러진다.</li>
+</ul>
+
+<h3>인증서와 키 파일의 형식</h3>
+<table>
+<thead><tr><th>형식·확장자</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th>DER (.der, .cer)</th><td>ASN.1 구조를 이진으로 부호화한 것. X.509 인증서의 원래 형태. ASN.1(Abstract Syntax Notation One)은 인증서 같은 자료 구조의 필드와 형식을 기계와 무관하게 적는 표기법이고, DER(Distinguished Encoding Rules)은 그 구조를 바이트열로 바꾸는 규칙 가운데 하나다</td></tr>
+<tr><th>PEM (.pem, .crt, .key)</th><td>PEM(Privacy Enhanced Mail) 형식. DER을 Base64로 바꾸고 <code>-----BEGIN CERTIFICATE-----</code> 같은 머리글·꼬리글을 붙인 텍스트</td></tr>
+<tr><th>PKCS #7 (.p7b)</th><td>인증서와 체인 묶음. <strong>개인키는 들어가지 않는다</strong></td></tr>
+<tr><th>PKCS #12 (.pfx, .p12)</th><td>개인키 + 인증서 + 체인. 패스워드로 보호한다. 인증서를 다른 기기로 옮길 때 쓴다</td></tr>
+<tr><th>PKCS #10 (.csr)</th><td>인증서 서명 요청</td></tr>
+</tbody>
+</table>
+<p>확장자는 관례일 뿐 인코딩을 정하지 않는다. .cer·.crt 파일은 DER일 수도 PEM일 수도 있다. 내용이 <code>-----BEGIN</code>으로 시작하면 PEM, 이진이면 DER이다.</p>
+
+<div class="tip"><strong>암기 요령</strong>
+<ul>
+<li>PKCS 번호: <strong>#1 RSA, #5 패스워드, #7 서명·봉투 메시지, #10 요청(CSR), #12 개인키+인증서 묶음</strong>. "일(1)RSA, 오(5)패스워드, 칠(7)메시지, 십(10)요청, 십이(12)이동"으로 외운다.</li>
+<li>개인키가 들어 있는 파일은 #8(키만)과 #12(키+인증서)다. #7과 #10에는 개인키가 없다.</li>
+<li>CMP는 인증서를 "관리(발급·갱신·폐지)"하는 프로토콜, LDAP은 "조회"하는 프로토콜, OCSP는 "상태 확인" 프로토콜이다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 11 -->
+<h2 id="s11">11. 전자서명법의 변화</h2>
+
+<div class="motive"><strong>왜 바뀌었나</strong>
+1999년 제정된 전자서명법은 정부가 지정한 공인인증기관이 발급한 <strong>공인인증서</strong>에 기초한 전자서명(공인전자서명)에만 법령상의 서명·기명날인과 같은 우월한 효력을 주었다. 이 제도는 전자금융과 전자정부의 빠른 확산에 기여했지만, 특정 인증 수단이 시장을 독점하면서 부가 프로그램 설치 강요, 새로운 인증 기술의 진입 차단, 이용자 불편이라는 문제가 쌓였다. 2020년 전부개정으로 공인인증서 제도를 폐지하고 다양한 전자서명 수단이 경쟁하도록 바꿨다.
+</div>
+
+<p>법령 기준일: 2026-12-08. 이날 현재 시행 중인 전자서명법은 2020년 전부개정 이후 2021년 10월 19일 일부개정된 법(2022년 10월 20일 시행)이다. 아래 내용은 2020년 전부개정으로 바뀐 골격이며 그 뒤 일부개정으로 달라지지 않았다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="f37t" xmlns="http://www.w3.org/2000/svg"><title id="f37t">전자서명법 개정 전과 후</title><defs><marker id="ah37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="24" class="t-c t-b">개정 전</text>
+<text x="540" y="24" class="t-c t-b">개정 후</text>
+<rect x="15" y="38" width="330" height="36" rx="6" class="bx"/><text x="180.0" y="60.3" class="t-c t-s">정부가 공인인증기관을 지정</text>
+<rect x="15" y="86" width="330" height="36" rx="6" class="bx"/><text x="180.0" y="108.3" class="t-c t-s">공인인증서에 기초한 공인전자서명</text>
+<rect x="15" y="134" width="330" height="48" rx="6" class="bx-cipher"/><text x="180.0" y="154.8" class="t-c t-s">공인전자서명에만 우월한 법적 효력</text><text x="180.0" y="169.8" class="t-c t-s">(법령상 서명·기명날인으로 인정)</text>
+<rect x="15" y="194" width="330" height="36" rx="6" class="bx"/><text x="180.0" y="216.3" class="t-c t-s">그 밖의 전자서명은 당사자 약정 범위의 효력</text>
+<path d="M347 110 L373 110" class="ln" marker-end="url(#ah37)"/>
+<rect x="375" y="38" width="330" height="36" rx="6" class="bx-proc"/><text x="540.0" y="60.3" class="t-c t-s">공인인증기관 지정 제도 폐지</text>
+<rect x="375" y="86" width="330" height="36" rx="6" class="bx-proc"/><text x="540.0" y="108.3" class="t-c t-s">공인·사설 구분 폐지 → 전자서명의 동등한 지위</text>
+<rect x="375" y="134" width="330" height="48" rx="6" class="bx-proc"/><text x="540.0" y="154.8" class="t-c t-s">운영기준 준수 사실 인정 제도</text><text x="540.0" y="169.8" class="t-c t-s">평가기관의 평가 → 인정기관의 인정</text>
+<rect x="375" y="194" width="330" height="36" rx="6" class="bx"/><text x="540.0" y="216.3" class="t-c t-s">옛 공인인증서는 '공동인증서'로 계속 사용</text>
+</svg>
+<figcaption><b>그림 6-37</b> 전자서명법 전부개정(2020년 6월 9일 공포, 2020년 12월 10일 시행)의 핵심 변화.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>구분</th><th>개정 전</th><th>개정 후(2020년 12월 10일 시행)</th></tr></thead>
+<tbody>
+<tr><th>인증서의 지위</th><td>공인인증서와 사설 인증서를 구분. 공인인증서가 우월한 지위</td><td><strong>공인인증서·공인전자서명 개념 삭제</strong>. 구분 없이 동등하게 경쟁</td></tr>
+<tr><th>사업자</th><td>정부가 지정한 공인인증기관</td><td>전자서명인증사업자. 지정 없이 사업 가능</td></tr>
+<tr><th>신뢰성 확보 수단</th><td>정부의 지정과 감독</td><td><strong>전자서명인증업무 운영기준 준수 사실의 인정</strong> 제도. 평가기관이 운영기준 준수 여부를 평가하고, 인정기관(Accreditation Body, 한국인터넷진흥원)이 인정한다. 인정은 임의 제도다</td></tr>
+<tr><th>전자서명의 효력</th><td>공인전자서명에 서명·기명날인과 같은 효력 부여</td><td>전자서명은 전자적 형태라는 이유만으로 효력이 부인되지 않는다. 법령의 규정이나 당사자 간 약정에 따라 선택한 전자서명은 서명·서명날인·기명날인으로서의 효력을 가진다(제3조)</td></tr>
+<tr><th>기존 인증서</th><td>공인인증서</td><td>폐지되지 않고 '공동인증서'라는 이름으로 계속 발급·이용. 여러 민간 인증서와 나란히 쓰인다</td></tr>
+</tbody>
+</table>
+
+<ul>
+<li>법에서 <strong>전자서명</strong>은 서명자의 신원과, 서명자가 해당 전자문서에 서명했다는 사실을 나타내는 데 이용하려고 전자문서에 첨부되거나 논리적으로 결합된 전자적 형태의 정보를 말한다. 특정 기술(공개키 방식)에 한정하지 않는 정의다.</li>
+<li><strong>전자서명생성정보</strong>는 전자서명을 생성하는 데 쓰는 전자적 정보로, 공개키 방식에서는 개인키에 해당한다.</li>
+<li>바뀐 것은 <strong>제도와 법적 지위</strong>다. 인증서의 기술적 구조(X.509, 공개키 서명)가 바뀐 것은 아니다.</li>
+</ul>
+
+<div class="trap"><strong>시험 함정</strong>
+<ul>
+<li>"공인인증서가 없어져 더는 쓸 수 없다"는 틀렸다. 폐지된 것은 공인인증서의 <strong>우월한 법적 지위</strong>이고, 인증서 자체는 공동인증서로 계속 쓰인다.</li>
+<li>개정법에서 전자서명인증사업자가 받는 것은 정부의 "지정"이 아니라 운영기준 준수 사실의 "인정"이다. 평가는 평가기관, 인정은 인정기관으로 역할이 나뉜다.</li>
+<li>법 조문은 개정이 잦다. 시험 직전에 국가법령정보센터에서 현행 조문을 확인한다.</li>
+</ul>
+</div>
+
+<!-- ====================================================== 12 -->
+<h2 id="s12">12. 한눈에 정리</h2>
+
+<div class="key"><strong>전자서명</strong>
+<ul>
+<li>개인키로 서명하고 공개키로 검증한다. 암호화(공개키로 잠그고 개인키로 연다)와 키 방향이 반대다.</li>
+<li>제공: 무결성, 인증, 부인방지. 제공하지 않음: 기밀성. MAC은 부인방지를 주지 못한다.</li>
+<li>다섯 요건: 위조 불가, 서명자 인증, 부인방지, 변경 불가, 재사용 불가.</li>
+<li>실제로는 메시지의 해시값에 서명한다(부가형). 메시지 자체에 서명해 서명에서 메시지를 되살리는 것이 복원형이다. RSA 검증은 서명에서 해시값을 되살려 비교하고, DSA·ECDSA 검증은 검증식이 성립하는지 본다.</li>
+</ul>
+</div>
+
+<div class="key"><strong>서명 알고리즘</strong>
+<ul>
+<li>소인수분해: RSA(암호화·서명 겸용, 검증이 빠름), Rabin.</li>
+<li>이산대수: ElGamal → Schnorr → DSA(DSS, 서명 전용. 현행 DSS에서는 기존 서명 검증용으로만 남음), 국산 KCDSA.</li>
+<li>타원곡선 이산대수: ECDSA, EC-KCDSA, EdDSA(Ed25519, k를 결정적으로 생성). 짧은 키로 같은 안전성.</li>
+<li>ElGamal 계열은 서명마다 새 난수 k가 필요하다. k를 재사용하면 개인키가 노출된다.</li>
+<li>특수 서명: 은닉(전자화폐·전자투표, 서명자가 내용을 모름), 이중(SET, 주문과 지불 정보 분리·연결), 부인방지(서명자 협력 필요), 위임, 그룹, 다중.</li>
+</ul>
+</div>
+
+<div class="key"><strong>PKI와 인증서</strong>
+<ul>
+<li>공개키의 주인을 확인하지 못하면 중간자 공격에 속는다. 인증서 = 신원 + 공개키 + CA의 서명.</li>
+<li>CA는 발급·폐지, RA는 신원 확인·등록, VA는 상태 검증, 저장소는 인증서·CRL 게시(LDAP, 인터넷에서는 HTTP도).</li>
+<li>신뢰 모델: 계층형(루트 CA, 단방향, 경로 단순, 단일 장애점), 네트워크형(상호 인증, 유연, 경로 복잡), 혼합형·브리지 CA.</li>
+<li>X.509 v3 필드: 버전, 일련번호, 서명 알고리즘, 발행자, 유효기간, 주체, 주체 공개키 정보, (고유 식별자), 확장, CA 서명. 개인키는 없다.</li>
+<li>확장: 키 용도, 기본 제약(CA 여부), 주체 대체 이름(SAN, Subject Alternative Name), CRL 배포 지점, 기관 정보 접근(OCSP 주소).</li>
+<li>체인 검증: 서명 → 유효기간 → 폐지 여부 → 이름 연결 → CA 제약을 인증서마다 확인하며 신뢰 앵커까지 올라간다.</li>
+</ul>
+</div>
+
+<div class="key"><strong>폐지 확인과 표준</strong>
+<ul>
+<li>CRL: 폐지된 인증서의 일련번호 목록, 주기 발행, 실시간성 부족. 델타 CRL: 변경분만.</li>
+<li>OCSP: 한 장의 상태를 실시간 질의·응답(good / revoked / unknown). SCVP: 경로 구성·검증까지 서버에 위임.</li>
+<li>PKCS: #1 RSA, #5 패스워드 기반 암호, #7 서명·봉투 메시지, #8 개인키, #10 CSR, #11 토큰 API, #12 개인키+인증서 묶음.</li>
+<li>CMP(현행 개정판): 인증서 발급·갱신·폐지 요청 프로토콜. LDAP: 디렉터리 조회(TCP 389).</li>
+<li>전자서명법: 2020년 12월 10일 시행된 전부개정으로 공인인증서 제도 폐지, 운영기준 준수 사실 인정 제도(평가기관·인정기관) 도입.</li>
+</ul>
+</div>
+
+</body>
+</html>

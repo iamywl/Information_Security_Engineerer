@@ -1,0 +1,106 @@
+상태: 완료
+담당 파일: book/GLOSSARY.tsv (3개 초안 기계 병합, 메인 세션)
+
+병합 용어 1129개, 형식 불량 행 0.
+
+## 같은 한글, 다른 원어 (3)
+- 직무 분리: Separation of Duties | Separation of Duty
+- 변조 방지: Tamper Resistance | Tamperproof
+- 전방향 안전성: Perfect Forward Secrecy | Forward Secrecy
+
+## 같은 원어, 다른 한글 표제어 (20) — 번역어 통일 후보
+- access control list: 접근 제어 목록 / 접근통제 목록
+- access control matrix: 접근 제어 행렬 / 접근통제 행렬
+- bell-lapadula model: 벨-라파둘라 모델 / 벨-라파듈라 모델
+- buffer overflow: 버퍼 오버플로 / 버퍼 오버플로우
+- capability list: 권한 목록 / 자격 목록
+- complete mediation: 완전한 중재 / 완전한 조정
+- content-dependent access control: 내용 의존 접근통제 / 내용 기반 접근통제
+- digital signature: 디지털 서명 / 전자서명
+- encapsulation: 캡슐화 / 캡슐화(객체지향)
+- identification: 식별 / 식별자
+- key distribution center: 키 배포 센터 / 키 분배 센터
+- non-repudiation: 부인 방지 / 부인방지
+- one-way hash function: 일방향 해시함수 / 일방향 해시 함수
+- password hashing competition: 패스워드 해싱 공모 / 패스워드 해싱 경진대회
+- race condition: 경쟁 조건 / 경쟁조건
+- role: 역할 / 롤
+- square-and-multiply: 제곱-곱 방식 / 제곱-곱셈 알고리즘
+- stateful inspection: 상태 기반 검사 / 상태 검사
+- time-memory trade-off: 시간-메모리 절충 공격 / 시간-메모리 트레이드오프
+- web of trust: 신뢰망 / 신뢰의 웹
+
+## 개념편 본문(SVG 제외)에 한글·이칭·원어 모두 없는 표제어 (73) — 삭제 후보
+- 교정 통제 (Corrective Control) s01
+- 복구 통제 (Recovery Control) s01
+- 분산 서비스 거부 공격 (Distributed Denial of Service) s01
+- 타원곡선 전자서명 알고리즘 (Elliptic Curve Digital Signature Algorithm) s01
+- 네트워크 접근 서버 (Network Access Server) s02
+- 디피-헬먼 키 교환 (Diffie-Hellman Key Exchange) s02
+- 레일 펜스 암호 (Rail Fence Cipher) s02
+- 스테이션 간 프로토콜 (Station-to-Station Protocol) s02
+- 열 전치 암호 (Columnar Transposition Cipher) s02
+- 데이터 암호화 키 (Content Encryption Key) s04
+- 라빈 암호 (Rabin Cryptosystem) s04
+- 엘가말 암호 (ElGamal Cryptosystem) s04
+- 인증된 디피-헬먼 (Authenticated Diffie-Hellman) s04
+- 임시 키 (Ephemeral Key) s04
+- 머클-담고르 구조 (Merkle-Damgård Construction) s05
+- 계층형 신뢰 모델 (Hierarchical Trust Model) s06
+- 네트워크형 신뢰 모델 (Mesh Trust Model) s06
+- 메시지 복원형 서명 (Signature with Message Recovery) s06
+- 부가형 서명 (Signature with Appendix) s06
+- 슈노어 서명 (Schnorr Signature) s06
+- 뉴먼-슈로더 프로토콜 (Needham-Schroeder Protocol) s07
+- 데닝-사코 공격 (Denning-Sacco Attack) s07
+- 암호학적 안전 의사난수 생성기 (Cryptographically Secure PRNG) s07
+- 임계값 비밀 분산 ((k, n) Threshold Secret Sharing) s07
+- 지시 통제 (Directive Control) s08
+- 다중 생체 인증 (Multimodal Biometrics) s09
+- 시간 기반 일회용 패스워드 (Time-based One-Time Password) s09
+- 테이크-그랜트 모델 (Take-Grant Model) s10
+- 확장 가능 접근통제 마크업 언어 (eXtensible Access Control Markup Language) s10
+- 메모리 하드 함수 (Memory-Hard Function) s11
+- 최단 작업 우선 (Shortest Job First) s12
+- 갑옷형 바이러스 (Armored Virus) s13
+- 다중 분할 바이러스 (Multipartite Virus) s13
+- 다형성 바이러스 (Polymorphic Virus) s13
+- 은폐형 바이러스 (Stealth Virus) s13
+- 그룹 정책 개체 (Group Policy Object) s14
+- 상대 식별자 (Relative Identifier) s14
+- 파일 암호화 키 (File Encryption Key) s14
+- 구조적 예외 처리 (Structured Exception Handling) s16
+- 반환 지향 프로그래밍 (Return-Oriented Programming) s16
+- 쓰기 또는 실행 (Write XOR Execute) s16
+- 원자적 연산 (Atomic Operation) s16
+- 패킷 스니퍼 (Packet Sniffer) s17
+- 3-way 핸드셰이크 (Three-Way Handshake) s18
+- 가산 증가 승법 감소 (Additive Increase Multiplicative Decrease) s18
+- 동등 계층 통신 (Peer-to-Peer Communication) s18
+- 동적 호스트 구성 프로토콜 (Dynamic Host Configuration Protocol) s18
+- 상태 비저장 주소 자동 설정 (Stateless Address Autoconfiguration) s18
+- 순환 중복 검사 (Cyclic Redundancy Check) s18
+- 시작 프레임 구분자 (Start Frame Delimiter) s18
+- 역방향 주소 결정 프로토콜 (Reverse Address Resolution Protocol) s18
+- 이웃 탐색 프로토콜 (Neighbor Discovery Protocol) s18
+- 자율 시스템 (Autonomous System) s18
+- 잘 알려진 포트 (Well-Known Port) s18
+- 최대 전송 단위 (Maximum Transmission Unit) s18
+- 프로토콜 데이터 단위 (Protocol Data Unit) s18
+- DNS 증폭 공격 (DNS Amplification Attack) s19
+- 반개방 연결 (Half-open Connection) s19
+- 배너 그래빙 (Banner Grabbing) s19
+- 네트워크 기반 IDS (Network-based IDS) s20
+- 수동 배치 (Passive Deployment) s20
+- 암묵적 거부 (Implicit Deny) s20
+- 호스트 기반 IDS (Host-based IDS) s20
+- 보안 매개변수 색인 (Security Parameter Index) s21
+- 보안 연관 데이터베이스 (Security Association Database) s21
+- 쌍별 마스터 키 (Pairwise Master Key) s21
+- 핸드셰이크 프로토콜 (Handshake Protocol) s21
+- 도메인 네임 시스템 (Domain Name System) s22
+- 블라인드 SQL 인젝션 (Blind SQL Injection) s23
+- 오류 기반 SQL 인젝션 (Error-based SQL Injection) s23
+- 널 포인터 역참조 (Null Pointer Dereference) s24
+- 접근 제어 서버 (Access Control Server) s25
+- 합의 알고리즘 (Consensus Algorithm) s25

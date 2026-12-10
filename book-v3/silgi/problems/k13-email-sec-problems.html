@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이메일 보안 — 문제편 | 정보보안기사 실기편</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+
+<p class="book-head">실기편 · PART 3 애플리케이션 · K13</p>
+<h1>이메일 보안 — 문제편</h1>
+<p class="lead">메일 시스템 구조, SMTP(Simple Mail Transfer Protocol) 대화와 응답 코드, 메일 헤더 분석, sendmail 보안 설정, 메일 로그 분석과 큐 정리, RBL(Real-time Blackhole List) 평판 조회, SPF(Sender Policy Framework)·DKIM(DomainKeys Identified Mail)·DMARC(Domain-based Message Authentication, Reporting and Conformance)의 DNS(Domain Name System) 레코드 작성과 해석, 사칭 메일 사고 분석을 다루는 35문제다. 01~22번은 단답형, 23~30번은 서술형, 31~35번은 실무형(설정·헤더·로그·DNS 레코드·보고서를 주고 판단과 조치를 묻는다)이다. 개념은 <a href="../concepts/k13-email-sec.html">K13 개념(실습)편</a>에 있다. 점검 기준은 주요정보통신기반시설(CII, Critical Information Infrastructure)의 취약점(Vulnerability) 점검에 쓰는 KISA(Korea Internet &amp; Security Agency, 한국인터넷진흥원)의 「2026 주요정보통신기반시설 기술적 취약점 분석·평가 방법 상세가이드」(이하 "2026 상세가이드"), DMARC는 현행 RFC 9989를 따른다. 도메인·IP·시각은 예시 값이다.</p>
+
+<div class="tip"><strong>푸는 요령</strong>
+<ul>
+<li>명령과 설정은 한 줄 전체를 쓴다. <code>makemap hash</code>의 <code>&lt;</code> 방향, <code>O PrivacyOptions=</code>의 철자와 쉼표처럼 형식이 틀리면 감점된다.</li>
+<li>헤더·로그 판단은 "어느 줄의 어떤 값 → 그래서 무엇"으로 근거를 붙인다.</li>
+<li>레코드 문제는 위치(DNS 이름)와 값(TXT 문자열)을 함께 쓴다.</li>
+<li>배점은 실제 시험처럼 단답형 3점, 서술형 12점, 실무형 16점이며 문항 머리에 적었다. 채점 기준의 부분 점수 배분은 이 책이 제시하는 예시다.</li>
+</ul>
+</div>
+
+<nav class="toc">
+<strong>이 문제편의 순서</strong>
+<ol>
+<li><a href="#p1">단답형 (01~22)</a></li>
+<li><a href="#p2">서술형 (23~30)</a></li>
+<li><a href="#p3">실무형 (31~35)</a></li>
+<li><a href="#p4">빠른 정답표</a></li>
+</ol>
+</nav>
+
+<h2 id="p1">단답형 (01~22)</h2>
+
+<section class="q" id="q01">
+  <div class="q-head"><span class="q-no">01</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">MX 레코드</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">다음은 example.org의 MX 조회 결과다. 보내는 메일 서버가 가장 먼저 연결을 시도하는 서버의 이름을 쓰시오. 모든 서버가 정상이라고 가정한다.</p>
+  <div class="q-box"><pre><code>example.org.   3600  IN  MX  20 mx-a.example.org.
+example.org.   3600  IN  MX  10 mx-b.example.org.
+example.org.   3600  IN  MX  30 mx-c.example.org.</code></pre></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> <code>mx-b.example.org</code></p>
+    <ul>
+      <li>인정 답안: mx-b, mx-b.example.org.(끝의 점 포함).</li>
+      <li>채점 기준: 서버 이름이 맞으면 3점(부분 점수 없음). 숫자 10만 쓰면 오답.</li>
+      <li>해설: MX 레코드(MX, Mail Exchanger Record)의 앞 숫자는 우선순위(preference)이며 <strong>작을수록 먼저</strong> 시도한다. 순서는 mx-b(10) → mx-a(20) → mx-c(30)이다.</li>
+    </ul>
+    <p>관련 개념: 우선순위가 다른 MX를 여럿 두는 이유는 주 서버 장애 시 대체 서버가 메일을 받아 두게 하려는 것이다. 대체 MX 서버의 MTA(Mail Transfer Agent)도 주 MX와 같은 수준의 스팸 필터와 릴레이 제한을 갖춰야 한다. 그렇지 않으면 공격자가 일부러 대체 MX로 보내 필터를 우회한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q02">
+  <div class="q-head"><span class="q-no">02</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">포트</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">사용자의 메일 프로그램이 메일을 서버에 제출할 때 쓰는 포트 두 가지를 쓰시오. (1) 평문으로 연결한 뒤 같은 연결을 암호화로 전환하고 사용자 인증을 하는 포트, (2) 접속하자마자 암호화된 연결로 제출하는 포트.</p>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) 587, (2) 465</p>
+    <ul>
+      <li>채점 기준: 각 1.5점. 25번은 서버 간 중계 포트이므로 (1)의 답으로 인정하지 않는다.</li>
+      <li>해설: 587은 STARTTLS로 TLS(Transport Layer Security)에 전환한 뒤 SMTP 인증(SMTP AUTH)을 하는 제출(Submission) 포트다. 465는 암묵적 TLS(Implicit TLS) 제출 포트로, 한때 폐지된 번호처럼 소개되었으나 지금은 RFC 8314에 따라 제출용으로 다시 지정되어 권장된다.</li>
+    </ul>
+    <p>관련 개념: 사용자 제출과 서버 간 중계를 다른 포트로 나눈 이유는 규칙이 다르기 때문이다. 제출은 반드시 사용자를 인증하고, 중계는 상대를 인증하지 않는 대신 릴레이 제한과 발신 도메인 인증으로 거른다.</p>
+  </details>
+</section>
+
+<section class="q" id="q03">
+  <div class="q-head"><span class="q-no">03</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">SMTP 응답</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">점검자가 메일 서버의 25번 포트에 접속해 다음 응답을 얻었다. 이 서버의 sendmail.cf에서 PrivacyOptions에 설정되어 있다고 판단할 수 있는 값 두 가지를 쓰시오.</p>
+  <div class="q-box"><pre><code>VRFY root
+252 2.5.2 Cannot VRFY user; try RCPT to attempt delivery (or try finger)
+EXPN staff
+502 5.7.0 Sorry, we do not allow this operation</code></pre></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> <code>novrfy</code>, <code>noexpn</code></p>
+    <ul>
+      <li>인정 답안: <code>goaway</code>(novrfy와 noexpn을 포함하는 단축값)도 인정한다.</li>
+      <li>채점 기준: 각 1.5점. "VRFY 거부"처럼 기능만 쓰고 옵션 이름이 없으면 0.75점.</li>
+      <li>해설: novrfy가 켜진 sendmail은 VRFY에 계정 존재 여부를 알려 주지 않고 252를 준다. 252는 오류가 아니라 "확인할 수 없으나 수신은 시도한다"는 뜻이다. noexpn이 켜지면 EXPN에 502를 준다. 2026 상세가이드 U-48(expn, vrfy 명령어 제한)의 양호 상태다.</li>
+    </ul>
+    <p>관련 개념: VRFY와 EXPN은 사용자 이름과 메일링 리스트 구성원을 외부에 알려 주므로 계정 수집과 사회공학(Social Engineering)의 재료가 된다. 다만 VRFY를 막아도 RCPT TO 응답 차이로 계정을 수집할 수 있어 수신자 검증 실패 횟수 제한도 함께 둔다.</p>
+  </details>
+</section>
+
+<section class="q" id="q04">
+  <div class="q-head"><span class="q-no">04</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">SMTP 인증</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">평문 SMTP 구간에서 다음 대화를 캡처했다. 클라이언트가 보낸 사용자 이름과 비밀번호를 쓰시오.</p>
+  <div class="q-box"><pre><code>AUTH LOGIN
+334 VXNlcm5hbWU6
+amhsZWU=
+334 UGFzc3dvcmQ6
+U3ByaW5nQDI0
+235 2.0.0 OK Authenticated</code></pre></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> 사용자 이름 <code>jhlee</code>, 비밀번호 <code>Spring@24</code></p>
+    <ul>
+      <li>채점 기준: 각 1.5점. base64 디코딩이라는 풀이 근거를 쓰면 가산 없이 확인용.</li>
+      <li>해설: 서버의 334 뒤 문자열은 "Username:"(<code>VXNlcm5hbWU6</code>)과 "Password:"(<code>UGFzc3dvcmQ6</code>)의 base64다. 클라이언트의 답 <code>amhsZWU=</code>는 jhlee, <code>U3ByaW5nQDI0</code>는 Spring@24로 디코딩된다. 235는 인증 성공이다.</li>
+    </ul>
+    <p>관련 개념: base64는 임의의 바이트를 글자로 옮기는 인코딩(Encoding)이지 암호화(Encryption)가 아니다. 키 없이 누구나 되돌린다. 그래서 AUTH PLAIN·LOGIN은 반드시 TLS 안에서만 허용해야 하며, Postfix의 <code>smtpd_tls_auth_only = yes</code>가 이 원칙을 설정으로 강제한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q05">
+  <div class="q-head"><span class="q-no">05</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">sendmail 설정</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">sendmail 서버에서 ① 일반 사용자가 메일 큐를 강제로 처리하지 못하게 하고, ② 계정 확인 명령과 메일링 리스트 확장 명령을 거부하도록 /etc/mail/sendmail.cf에 넣을 한 줄을 쓰시오.</p>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> <code>O PrivacyOptions=authwarnings,novrfy,noexpn,restrictqrun</code></p>
+    <ul>
+      <li>인정 답안: <code>O PrivacyOptions=restrictqrun,goaway</code>. 값의 순서는 상관없다. sendmail.mc의 <code>define(`confPRIVACY_FLAGS', `…,novrfy,noexpn,restrictqrun')dnl</code>도 인정한다.</li>
+      <li>채점 기준: restrictqrun 1.25점, novrfy·noexpn(또는 goaway) 1.25점, <code>O PrivacyOptions=</code> 형식 0.5점. <code>goaway</code>만 쓰면 ①이 빠져 1.25점 감점.</li>
+      <li>해설: ①은 2026 상세가이드 U-46(일반 사용자의 메일 서비스 실행 방지), ②는 U-48(expn, vrfy 명령어 제한)의 조치다. 고친 뒤 sendmail을 재시작한다.</li>
+    </ul>
+    <p>관련 개념: goaway는 SMTP 정보 질의 제한을 묶은 단축값이며 큐 처리 제한(restrictqrun)은 들어 있지 않다. sendmail은 오래 setuid root로 설치되어 일반 사용자의 <code>sendmail -q</code> 실행이 root 권한 동작으로 이어졌기 때문에, 큐 처리 권한을 따로 제한하는 옵션이 생겼다.</p>
+  </details>
+</section>
+
+<section class="q" id="q06">
+  <div class="q-head"><span class="q-no">06</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">sendmail 설정</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">/etc/mail/access 파일에 릴레이 허용·거부 규칙을 추가했다. 이 변경을 sendmail이 읽는 데이터베이스 파일에 반영하는 명령을 한 줄로 쓰시오.</p>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> <code>makemap hash /etc/mail/access.db &lt; /etc/mail/access</code></p>
+    <ul>
+      <li>인정 답안: <code>makemap hash /etc/mail/access &lt; /etc/mail/access</code>(makemap이 .db를 붙이는 구현). 배포판의 <code>make -C /etc/mail</code>은 부분 점수.</li>
+      <li>채점 기준: makemap 1점, hash 1점, 입력 방향(<code>&lt;</code> access 텍스트 파일) 1점.</li>
+      <li>해설: sendmail은 텍스트 파일이 아니라 해시 데이터베이스(access.db)를 조회한다. 이 명령을 빠뜨리면 규칙이 반영되지 않는다. aliases는 <code>newaliases</code>, sendmail.mc는 <code>m4</code>로 반영한다.</li>
+    </ul>
+    <p>관련 개념: 설정을 텍스트로 쓰고 데이터베이스로 변환하는 구조는 조회 속도 때문이다. 수만 줄의 규칙도 해시 조회 한 번으로 찾는다. 대신 "고쳤는데 반영 안 됨"이라는 운영 실수가 생기므로 점검 시 .db 파일의 수정 시각이 텍스트 파일보다 늦은지도 본다.</p>
+  </details>
+</section>
+
+<section class="q" id="q07">
+  <div class="q-head"><span class="q-no">07</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">sendmail 설정</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">/etc/mail/sendmail.mc에서 오픈 릴레이를 만드는 줄을 지웠다. 이 변경으로 /etc/mail/sendmail.cf를 다시 만드는 명령을 쓰고, 지운 줄에 들어 있던 FEATURE 이름을 쓰시오.</p>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> 명령 <code>m4 /etc/mail/sendmail.mc &gt; /etc/mail/sendmail.cf</code>, FEATURE 이름 <code>promiscuous_relay</code></p>
+    <ul>
+      <li>채점 기준: 명령 1.5점(m4와 출력 방향), FEATURE 이름 1.5점. 재시작(<code>systemctl restart sendmail</code>)을 덧붙이면 완전 답안.</li>
+      <li>해설: promiscuous_relay는 릴레이 검사 규칙을 꺼서 아무에게나 중계를 허용한다. 2026 상세가이드 U-47(스팸 메일 릴레이 제한)의 조치 절차가 바로 이 줄 제거 → m4로 .cf 재생성 → access 설정 → makemap → 재시작이다.</li>
+    </ul>
+    <p>관련 개념: sendmail.cf는 사람이 읽기 어려운 규칙 언어로 되어 있어 매크로(mc)에서 m4 전처리기(Preprocessor)로 생성한다. cf를 직접 고치면 다음 m4 실행 때 덮어쓰이므로 영구 조치는 mc에서 한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q08">
+  <div class="q-head"><span class="q-no">08</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">배너</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">sendmail 서버에 접속하면 <code>220 mx.example.com ESMTP Sendmail 8.15.2/8.15.2; Tue, 4 Mar 2025 10:00:01 +0900</code>이 출력된다. 호스트 이름만 보이게 하려고 sendmail.cf에서 고칠 옵션 이름과 값을 쓰시오.</p>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> <code>O SmtpGreetingMessage=$j</code></p>
+    <ul>
+      <li>인정 답안: sendmail.mc의 <code>define(`confSMTP_LOGIN_MSG', `$j')dnl</code>. <code>$j</code> 뒤에 경고 문구를 덧붙인 답도 버전 매크로(<code>$v</code>, <code>$Z</code>)가 없으면 인정.</li>
+      <li>채점 기준: 옵션 이름 1.5점, 값에서 <code>$v</code>를 뺀 것 1.5점.</li>
+      <li>해설: 기본값 <code>$j Sendmail $v/$Z; $b</code>에서 <code>$v</code>가 sendmail 버전, <code>$Z</code>가 설정 버전이다. 조치 후 배너는 <code>220 mx.example.com ESMTP</code>가 된다. ESMTP(Extended SMTP)는 sendmail이 첫 낱말 뒤에 자동으로 붙인다.</li>
+    </ul>
+    <p>관련 개념: 배너 그래빙(Banner Grabbing)은 접속 응답으로 소프트웨어와 버전을 알아내 알려진 취약점을 고르는 정보 수집이다. 버전을 숨기는 것은 패치를 대신하지 못하지만 자동화된 대량 공격의 표적 선정을 늦춘다.</p>
+  </details>
+</section>
+
+<section class="q" id="q09">
+  <div class="q-head"><span class="q-no">09</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">헤더 분석</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">다음 헤더의 Received 줄은 모두 신뢰할 수 있는 서버가 썼다고 가정한다. (1) 이 메일을 처음 제출한 단말의 IP 주소, (2) 메일이 지나간 서버를 지나간 순서, (3) 맨 아래 줄의 <code>ESMTPSA</code>가 알려 주는 제출 방식을 쓰시오.</p>
+  <div class="q-box"><pre><code>Received: from gw.corp.example (gw.corp.example [192.0.2.40])
+        by mail.partner.example with ESMTPS id A11; Thu, 6 Mar 2025 15:20:09 +0900
+Received: from relay.corp.example (relay.corp.example [10.20.0.5])
+        by gw.corp.example with ESMTP id B22; Thu, 6 Mar 2025 06:20:06 +0000
+Received: from [10.20.31.77] (pc77.corp.example [10.20.31.77])
+        by relay.corp.example with ESMTPSA id C33; Thu, 6 Mar 2025 15:20:04 +0900</code></pre></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) <code>10.20.31.77</code>, (2) relay.corp.example → gw.corp.example → mail.partner.example, (3) 확장 SMTP(EHLO) 세션에서 TLS 암호화(S)와 SMTP 인증(A)을 모두 거쳐 제출했다.</p>
+    <ul>
+      <li>채점 기준: 각 1점, 총 3점. (2)를 역순으로 쓰면 0점, (3)의 S를 "서명"으로 쓰면 0점.</li>
+      <li>해설: Received는 받는 서버가 맨 위에 덧붙이므로 맨 아래 줄이 가장 먼저 쓰였다. 맨 아래 줄의 대괄호 IP 10.20.31.77이 제출 단말이다. <code>with</code> 뒤 표시에서 <code>ESMTP</code>는 EHLO로 시작한 확장 세션, 뒤에 붙은 S는 TLS 적용(Secure), A는 AUTH 인증(Authenticated)이므로 <code>ESMTPSA</code>는 그 단말이 TLS 위에서 인증해 제출했다는 뜻이다. 가운데 줄처럼 S·A가 없는 <code>ESMTP</code>는 서버 간 평문 중계다. 가운데 줄의 <code>+0000</code>은 UTC이므로 KST로 15:20:06이다. 시각이 04 → 06 → 09초로 위로 갈수록 늘어 순서가 맞다.</li>
+    </ul>
+    <p>관련 개념: 실무에서는 "모두 신뢰"라는 가정이 없다. 자기 조직 서버가 쓴 가장 아래 줄(신뢰 경계)의 IP를 실제 발신지로 보고, 그보다 아래 줄은 상대가 지어낼 수 있는 기록으로 다룬다. 프로토콜 표시는 사고 조사에서 "인증된 사용자가 보낸 메일인가"를 가르는 근거가 된다. 탈취 계정으로 보낸 스팸은 ESMTPA·ESMTPSA로 남고, 로그의 인증 사용자 이름과 이어진다.</p>
+  </details>
+</section>
+
+<section class="q" id="q10">
+  <div class="q-head"><span class="q-no">10</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">헤더와 로그</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">다음은 사내 수신 서버 mx1.example.org(Postfix)가 쓴 Received 줄이다. (1) mx1의 /var/log/maillog에서 이 메일 한 통의 접수·배달 기록을 모두 찾는 명령을 한 줄로 쓰고, (2) 그 결과의 smtpd 줄에서 헤더가 서버에서 바뀌지 않았음을 교차 확인할 때 보는 필드 이름과 거기 있어야 할 값을 쓰고, (3) 같은 발신원이 이 서버로 보낸 다른 메일을 찾을 때 다시 검색할 문자열을 쓰시오.</p>
+  <div class="q-box"><pre><code>Received: from mta3.promo-deal.example (unknown [203.0.113.88])
+        by mx1.example.org (Postfix) with ESMTP id 9B3E7D2201
+        for &lt;choi@example.org&gt;; Thu, 13 Mar 2025 11:42:05 +0900 (KST)</code></pre></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) <code>grep 9B3E7D2201 /var/log/maillog</code>, (2) 필드 <code>client=</code>, 값 <code>unknown[203.0.113.88]</code>, (3) <code>client=unknown[203.0.113.88]</code></p>
+    <ul>
+      <li>인정 답안: (3)은 접속 IP 203.0.113.88만 써도 인정한다. grep 패턴으로 쓰면서 대괄호를 <code>\[ \]</code>로 이스케이프하거나 <code>grep -F</code>로 고정 문자열 검색을 한 형태도 인정한다.</li>
+      <li>채점 기준: 각 1점, 총 3점. (1)과 (3)에서 HELO 이름(mta3.promo-deal.example)으로 검색하면 그 부분은 0점. (2)는 필드 이름과 값이 모두 맞아야 1점.</li>
+      <li>해설: <code>with ESMTP id</code> 뒤의 9B3E7D2201은 이 줄을 쓴 서버 mx1이 붙인 큐 ID다. 큐 ID로 maillog를 검색하면 smtpd(접속), cleanup(Message-ID), qmgr(봉투 발신자·수신자 수), 배달(<code>status=</code>), <code>removed</code> 줄이 메일 한 통 단위로 이어진다. smtpd 줄의 <code>client=unknown[203.0.113.88]</code>이 헤더 경계 줄의 IP와 같으면 헤더가 서버에서 바뀌지 않았다는 교차 확인이 된다. 역방향 이름이 없어 헤더와 로그 모두 unknown으로 찍힌다. 큐 ID는 메일 한 통에만 붙으므로, 같은 발신원이 몇 명에게 보냈는지는 <code>client=</code> 값으로 다시 검색해 나온 큐 ID들을 모아야 안다.</li>
+    </ul>
+    <p>관련 개념: from 바로 뒤의 mta3.promo-deal.example은 상대가 HELO/EHLO로 자칭한 이름이라 검색 열쇠로 믿을 수 없다. 서버가 직접 붙인 큐 ID와 직접 본 접속 IP만 헤더와 로그를 잇는 열쇠가 된다. 같은 이유로 Authentication-Results: 헤더도 첫 칸의 기록 서버 이름이 자기 조직 서버인 줄만 근거로 쓴다. 발신자가 이 헤더를 미리 써 넣어 보낼 수 있으므로, 수신 경계 서버는 들어오는 메일에 자기 이름으로 된 이 헤더가 이미 있으면 지우고 새로 써야 한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q11">
+  <div class="q-head"><span class="q-no">11</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">인증 실패 로그</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">sendmail 8.15.2 서버의 /var/log/maillog에 다음 형식의 줄이 수백 개 있다. 관리자가 계정별로 세려고 <code>grep 'AUTH failure' /var/log/maillog | grep -o 'user=[^,]*' | sort | uniq -c</code>를 실행했더니 아무것도 나오지 않았다. (1) 아무것도 나오지 않은 이유를 쓰고, (2) 이 서버에서 인증 실패를 접속 IP별로 세어 많은 순으로 보여 주는 명령을 한 줄로 쓰고, (3) 같은 버전의 다른 서버에는 이런 줄이 하나도 없을 때 먼저 확인할 sendmail.cf 옵션 이름과, 그 버전에서 실패 줄이 남는 그 옵션의 최솟값을 쓰시오.</p>
+  <div class="q-box"><pre><code>Mar 14 01:12:40 mail sendmail[7712]: 52E1C4A1007712: AUTH failure (LOGIN): authentication failure (-13) SASL(-13): authentication failure: checkpass failed, relay=[192.0.2.61]</code></pre></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) 8.15.2 이하의 sendmail은 인증 실패 줄에 계정 이름(<code>user=</code> 필드)을 남기지 않는다(8.16.1부터 남는다). (2) <code>grep 'AUTH failure' /var/log/maillog | grep -o 'relay=\[[0-9.]*\]' | sort | uniq -c | sort -rn</code>, (3) <code>LogLevel</code>, 10</p>
+    <ul>
+      <li>인정 답안: (2)에서 IP를 <code>grep -oE '\[[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+\]'</code>처럼 점 네 묶음 패턴으로 뽑은 형태도 인정한다. (3)은 <code>O LogLevel=10</code>처럼 설정 줄로 써도 인정한다.</li>
+      <li>채점 기준: 각 1점, 총 3점. (2)는 IP 추출·<code>sort | uniq -c</code> 집계·<code>sort -rn</code> 정렬이 모두 있어야 1점이고 마지막 정렬만 빠지면 0.5점. 접두어 없이 <code>'\[[0-9.]*\]'</code>로 뽑아 <code>sendmail[7712]</code>의 프로세스 번호까지 섞이는 패턴이면 0점. (3)은 이름과 값이 모두 맞아야 1점.</li>
+      <li>해설: (1) 같은 실패라도 8.16.1 이상은 <code>checkpass failed, user=kim, relay=[…]</code>처럼 계정 이름을 남기지만, 8.15.2 이하는 <code>relay=[IP]</code>만 남긴다. 그래서 <code>user=</code> 패턴은 한 줄도 맞지 않는다. (2) sendmail은 접속 IP를 <code>relay=[IP]</code>로 적으므로 접두어 <code>relay=</code>를 붙이면 프로세스 번호의 대괄호와 섞이지 않는다. (3) 인증 실패 줄은 로그 수준(LogLevel)이 충분히 높아야 남는다. 8.15 이하는 10 이상, 8.16 이후는 9 이상이 필요하고 기본값은 9다. 따라서 8.15.2를 기본값으로 운영하면 실패 줄이 남지 않는다.</li>
+    </ul>
+    <p>관련 개념: 계정 이름이 없는 옛 로그에서는 IP별로 세어 공격원을 찾고, 어느 계정이 노려졌는지는 앞 단계에서 받아들여진 수신자 수(<code>nrcpts=</code>)와 이후의 인증 성공 줄(<code>AUTH=server … authid=</code>)로 짐작한다. 로그가 없으면 공격이 없었던 것이 아니라 기록하지 않았을 수 있다는 점이 사고 조사의 출발점이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q12">
+  <div class="q-head"><span class="q-no">12</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">메일 큐</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">Postfix 서버에서 탈취된 계정 jung으로 대량 발송이 일어나 계정을 잠근 뒤 다음과 같이 큐를 확인했다. (1) 7C21D0A4F3 뒤의 <code>*</code> 표시가 뜻하는 상태를 쓰고, (2) 증거로 남길 8E40B1C2D7을 배달하지도 지우지도 않도록 묶어 두는 명령, (3) 3A9F55E10C 하나를 큐에서 지우는 명령을 각각 한 줄로 쓰시오.</p>
+  <div class="q-box"><pre><code># postqueue -p
+-Queue ID-  --Size-- ----Arrival Time---- -Sender/Recipient-------
+7C21D0A4F3*     2210 Fri Mar 14 02:41:07  jung@example.org
+                                         u1@mail.example.net
+
+8E40B1C2D7      2210 Fri Mar 14 02:41:09  jung@example.org
+(connect to mx.example.net[198.51.100.9]:25: Connection timed out)
+                                         u2@example.net
+
+3A9F55E10C      2210 Fri Mar 14 02:41:12  jung@example.org
+(connect to mx.example.net[198.51.100.9]:25: Connection timed out)
+                                         u3@example.net
+
+-- 7 Kbytes in 3 Requests.</code></pre></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) active 큐에 있어 지금 배달을 시도하는 중, (2) <code>postsuper -h 8E40B1C2D7</code>, (3) <code>postsuper -d 3A9F55E10C</code></p>
+    <ul>
+      <li>채점 기준: 각 1점, 총 3점. (1)을 보류로 쓰면 0점(보류 표시는 <code>!</code>). (2)·(3)은 옵션과 큐 ID가 모두 맞아야 1점. (2)에 큐 파일을 복사해 둔다고 쓴 답은 명령이 없으므로 0.5점.</li>
+      <li>해설: 메일 큐(Mail Queue)는 MTA가 아직 배달하지 못한 메일을 쌓아 두는 디렉터리다. Postfix 큐는 /var/spool/postfix 아래 incoming·active·deferred·hold로 나뉘고, <code>postqueue -p</code>에서 큐 ID 뒤의 <code>*</code>는 active(배달 시도 중), <code>!</code>는 hold(보류)다. <code>postsuper -h</code>로 보류한 항목은 배달 시도 없이 hold 큐에 남아 있어 원본을 증거로 보존할 수 있다. 8E40B1C2D7과 3A9F55E10C는 상대 서버에 연결하지 못해 지연(deferred) 큐로 간 항목이다. 지운 큐는 되살릴 수 없으므로 보류를 먼저, 삭제를 나중에 한다.</li>
+    </ul>
+    <p>관련 개념: 탈취 계정의 대량 발송은 받는 쪽의 거부·지연으로 큐를 급격히 불린다. 같은 발신자의 항목이 수천 개면 큐 ID를 골라 <code>postsuper -d -</code>로 일괄 삭제한다(파이프는 <a href="../concepts/k13-email-sec.html#s6">개념편 6절</a>). sendmail은 <code>mailq</code>(<code>sendmail -bp</code>)로 보고, 전용 삭제 명령이 없어 데몬이 처리 중이 아닐 때 /var/spool/mqueue의 qf(제어: 봉투·수신자·헤더)·df(본문) 파일을 함께 지운다. 큐 파일에는 다른 사용자의 메일이 들어 있어 U-46이 일반 사용자의 큐 처리를 restrictqrun으로 막는다.</p>
+  </details>
+</section>
+
+<section class="q" id="q13">
+  <div class="q-head"><span class="q-no">13</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">평판 조회</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">수신 메일 서버가 접속 IP <code>192.0.2.147</code>을 RBL 영역 <code>dnsbl.example.net</code>으로 검사한다. (1) 서버가 질의하는 DNS 이름과 레코드 타입을 쓰고, (2) 그 질의의 답이 <code>127.0.0.2</code>일 때와 NXDOMAIN일 때 각각 무엇을 뜻하는지 쓰시오.</p>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) <code>147.2.0.192.dnsbl.example.net</code>의 A 레코드, (2) 127.0.0.2 = 목록에 등재된 IP(스팸 발송원으로 알려짐), NXDOMAIN = 등재되지 않은 IP</p>
+    <ul>
+      <li>채점 기준: (1) 이름 1.5점(옥텟 역순 1점, 영역 이름 붙임 0.5점), 타입 A 0.5점. (2) 두 결과의 뜻 각 0.5점. 총 3점. 옥텟을 거꾸로 하지 않은 <code>192.0.2.147.dnsbl.example.net</code>은 이름 0점.</li>
+      <li>해설: RBL(DNSBL이라고도 한다)은 IP의 네 옥텟을 거꾸로 적어 목록 도메인 앞에 붙인 이름을 A 레코드로 질의한다. 역방향 DNS(<code>in-addr.arpa</code>)와 같은 방식으로, 상위 옥텟이 오른쪽에 오게 해 DNS 트리의 위임 구조와 맞춘다. 등재된 IP에는 127.0.0.x 형태의 주소가 답으로 오고, 끝자리 값으로 등재 사유를 나누는 목록도 있다. 같은 이름의 TXT를 조회하면 등재 사유 문구를 얻는다.</li>
+    </ul>
+    <p>관련 개념: RBL은 발신 도메인의 허가(SPF)나 서명(DKIM)이 아니라 접속 IP의 평판을 본다. 공유 IP나 새 IP에서 오탐이 나므로 단독 거부보다 다른 판정과 함께 쓰고, 자사 서버가 등재되면 원인(오픈 릴레이[Open Relay], 탈취 계정)을 없앤 뒤 목록 운영자에게 해제를 요청한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q14">
+  <div class="q-head"><span class="q-no">14</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">DNS 레코드</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">회사가 옛 브랜드 도메인 oldbrand.example을 보유만 하고, 이 도메인으로는 메일을 보내지도 받지도 않는다. 이 도메인이 발신자 사칭에 쓰이지 않게 하려고 한다. (1) oldbrand.example에 게시할 SPF TXT 값, (2) 이 도메인이 메일을 받지 않는다는 사실을 밝히는 MX 레코드의 우선순위와 대상, (3) <code>_dmarc.oldbrand.example</code>에 게시할 DMARC 레코드 전체를 쓰시오.</p>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) <code>"v=spf1 -all"</code>, (2) 우선순위 0, 대상 <code>.</code>(점 하나) — <code>oldbrand.example. IN MX 0 .</code>, (3) <code>"v=DMARC1; p=reject"</code></p>
+    <ul>
+      <li>인정 답안: (3)에 rua 보고 주소를 덧붙인 답(<code>"v=DMARC1; p=reject; rua=mailto:…"</code>)도 인정한다.</li>
+      <li>채점 기준: 각 1점, 총 3점. (1)을 <code>~all</code>·<code>?all</code>로 쓰면 0점. (2)에서 대상을 실제 호스트 이름으로 쓰면 0점. (3)에서 v 태그가 맨 앞이 아니거나 p가 none·quarantine이면 0점.</li>
+      <li>해설: (1) 메커니즘 없이 <code>-all</code>만 있으면 허가한 IP가 하나도 없고 모든 IP가 fail이다. (2) 점 하나를 가리키는 우선순위 0의 MX를 Null MX라고 한다. 보내는 쪽은 이 도메인으로 메일을 배달하려 하지 않고 재시도 없이 바로 반송한다. (3) From:에 이 도메인을 쓴 메일 중 정렬 통과가 없는 것은 모두 거부해 달라는 요청이다. 보내는 메일이 없으니 정상 메일이 거부될 걱정도 없다.</li>
+    </ul>
+    <p>관련 개념: 메일을 보내지 않는 도메인일수록 사칭에 잘 쓰인다. 정책 레코드가 없으면 받는 쪽은 그 도메인을 쓴 메일을 판단할 근거가 없기 때문이다. 메일을 보내는 도메인의 SPF는 자사 서버의 <code>ip4</code>, 대행 업체의 <code>include</code>, 마지막 <code>-all</code> 순으로 쓰고, 대량 발송은 하위 도메인으로 나눠 본 도메인의 평판을 지킨다. 반송 메일(NDR, Non-Delivery Report)처럼 봉투 MAIL FROM이 비는 경우에는 HELO 이름이 검사 대상이므로 메일 서버 이름에도 <code>"v=spf1 a -all"</code> 같은 레코드를 둔다.</p>
+  </details>
+</section>
+
+<section class="q" id="q15">
+  <div class="q-head"><span class="q-no">15</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">SPF</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">example.com의 레코드가 다음과 같고, example.com의 MX 서버 IP는 192.0.2.25 하나뿐이다. 봉투 발신 도메인이 example.com인 메일이 (1) 203.0.113.25, (2) 203.0.113.70에서 접속했을 때 각각의 검사 결과를 쓰시오.</p>
+  <div class="q-box"><pre><code>example.com.  IN TXT  "v=spf1 ip4:203.0.113.0/26 mx ?all"</code></pre></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) pass, (2) neutral</p>
+    <ul>
+      <li>채점 기준: 각 1.5점. 근거(대역 계산)가 틀리고 결과만 맞으면 0.75점.</li>
+      <li>해설: /26은 64개 주소이므로 203.0.113.0~203.0.113.63이다. (1) .25는 이 대역에 들어 <code>ip4</code>가 일치하고, 한정자가 생략되어 +이므로 pass. (2) .70은 대역 밖이고 MX IP(192.0.2.25)도 아니다. 마지막 <code>?all</code>이 일치해 neutral이다.</li>
+    </ul>
+    <p>관련 개념: SPF는 왼쪽부터 평가해 처음 일치한 메커니즘의 한정자를 결과로 삼는다. <code>?all</code>은 "목록 밖은 판단하지 않음"이라 사칭 차단 효과가 없다. 운영 정책이 정해지면 <code>~all</code>을 거쳐 <code>-all</code>로 올린다.</p>
+  </details>
+</section>
+
+<section class="q" id="q16">
+  <div class="q-head"><span class="q-no">16</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">SPF</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">example.com과 발송 대행 업체의 레코드가 다음과 같다. 봉투 발신 도메인이 example.com인 메일에 대해 (1) 198.51.100.200에서 접속했을 때와 (2) 203.0.113.30에서 접속했을 때의 SPF 결과를 쓰고, (3) example.com 레코드를 <code>"v=spf1 ip4:203.0.113.16/28 redirect=_spf.mailer.example"</code>로 바꾼 뒤 (1)과 같은 IP에서 접속했을 때의 결과를 쓰시오.</p>
+  <div class="q-box"><pre><code>example.com.          IN TXT  "v=spf1 ip4:203.0.113.16/28 include:_spf.mailer.example ~all"
+_spf.mailer.example.  IN TXT  "v=spf1 ip4:198.51.100.0/25 -all"</code></pre></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) softfail, (2) pass, (3) fail</p>
+    <ul>
+      <li>채점 기준: 각 1점, 총 3점. (1)을 fail로 쓰면 0점.</li>
+      <li>해설: (1) 198.51.100.200은 /28(203.0.113.16~31)에도, 안쪽 레코드의 /25(198.51.100.0~127)에도 들지 않는다. include는 안쪽 레코드를 따로 평가해 그 결과가 pass일 때만 일치하는 조건이다. 안쪽 결과는 안쪽의 <code>-all</code> 때문에 fail이지만, 이것은 "include 불일치"일 뿐 바깥 결과가 아니다. 바깥은 다음 항목 <code>~all</code>로 넘어가 softfail이다. (2) 203.0.113.30은 /28 안이라 첫 항목에서 pass. (3) redirect는 바깥 평가를 끝내고 대상 레코드의 결과를 그대로 최종 결과로 삼으므로, 안쪽의 <code>-all</code>이 그대로 fail이 된다.</li>
+    </ul>
+    <p>관련 개념: include는 "포함(복사)"이 아니라 "안쪽 평가가 pass인가"를 묻는 조건이라 여러 대행 업체를 나열할 때 쓰고, redirect는 정책 전체를 다른 레코드에 맡길 때 쓴다(<code>all</code>이 있는 레코드에서는 redirect가 무시된다). 어느 항목에도 일치하지 않고 redirect도 없으면 결과는 neutral이다. 한정자는 <code>+</code> pass(생략 시 기본), <code>-</code> fail, <code>~</code> softfail, <code>?</code> neutral이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q17">
+  <div class="q-head"><span class="q-no">17</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">SPF</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">example.com의 레코드와 include 대상 레코드가 다음과 같다. include 대상 레코드 안의 include들은 ip4만 담고 있다. 어느 항목에도 해당하지 않는 IP에서 온 메일을 평가할 때 결과를 쓰고, 그렇게 되는 이유를 조회 횟수로 설명하시오.</p>
+  <div class="q-box"><pre><code>example.com.       TXT "v=spf1 a mx include:a.example include:b.example ip4:198.51.100.0/24 -all"
+a.example.         TXT "v=spf1 include:a1.example include:a2.example include:a3.example include:a4.example -all"
+b.example.         TXT "v=spf1 include:b1.example include:b2.example include:b3.example -all"</code></pre></div>
+  <div class="write-lines"></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> permerror. a(1) + mx(1) + include:a.example(1) + 그 안의 include 4 + include:b.example(1) + 그 안의 include 3 = 11회로, 조회 한도 10회를 넘는다.</p>
+    <ul>
+      <li>채점 기준: 결과 1.25점, 조회 횟수 계산 1.25점(11회 또는 "10회 초과"), ip4·all은 세지 않는다는 언급 0.5점.</li>
+      <li>해설: DNS 조회를 일으키는 항목(include, a, mx, ptr, exists, redirect)은 평가 전체에서 10개로 제한되며, include 안쪽의 항목도 합산한다. 이 레코드는 ip4에 닿기 전에 11번째 조회가 필요해 permerror가 된다. a나 mx에 해당하는 IP라면 거기서 평가가 끝나므로 pass를 받는다.</li>
+    </ul>
+    <p>관련 개념: 조회 한도는 SPF 평가가 DNS 증폭이나 수신 서버 자원 소모의 도구가 되지 않게 하려는 장치다. 해결은 쓰지 않는 include 제거, 고정 IP의 ip4 직접 기재(평탄화), 발송 용도별 하위 도메인 분리다.</p>
+  </details>
+</section>
+
+<section class="q" id="q18">
+  <div class="q-head"><span class="q-no">18</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">DKIM</span><span class="tag">난이도 하</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">받은 메일의 서명 헤더가 다음과 같다. 받는 서버가 서명 검증용 공개키를 얻으려고 조회하는 DNS 이름과 레코드 타입을 쓰시오.</p>
+  <div class="q-box"><pre><code>DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=shop.example; s=mk2026;
+        h=from:to:subject:date; bh=…; b=…</code></pre></div>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> <code>mk2026._domainkey.shop.example</code>의 TXT 레코드</p>
+    <ul>
+      <li>채점 기준: 이름 2.25점(<code>s=</code> 값 + <code>._domainkey.</code> + <code>d=</code> 값), 타입 TXT 0.75점.</li>
+      <li>해설: <code>s=</code>는 선택자(Selector), <code>d=</code>는 서명 도메인이다. 공개키(Public Key) 레코드는 <code>v=DKIM1; k=rsa; p=…</code> 형태다.</li>
+    </ul>
+    <p>관련 개념: 선택자가 있어 한 도메인이 여러 키를 동시에 운영할 수 있다. 발송 시스템마다 다른 키를 쓰거나, 키를 교체하는 동안 신·구 키를 함께 게시하는 것이 선택자의 목적이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q19">
+  <div class="q-head"><span class="q-no">19</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">DKIM</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">DKIM 서명 헤더에서 (1) c 태그가 아예 없을 때와 (2) <code>c=relaxed</code>처럼 하나만 적혔을 때 각각 헤더/본문에 적용되는 정규화 방식을 쓰시오.</p>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) simple/simple, (2) relaxed/simple(헤더 relaxed, 본문 simple)</p>
+    <ul>
+      <li>채점 기준: 각 1.5점. (2)를 relaxed/relaxed로 쓰면 오답.</li>
+      <li>해설: c 태그의 기본값은 simple/simple이다. 이름을 하나만 쓰면 그것은 헤더에 적용되고 본문은 simple이다.</li>
+    </ul>
+    <p>관련 개념: 정규화(Canonicalization)는 중간 서버가 공백이나 대소문자를 바꾸는 무해한 변형 때문에 서명이 깨지지 않도록 서명 전후의 형태를 맞추는 규칙이다. simple은 거의 바꾸지 않아 엄격하고, relaxed는 공백 차이를 흡수해 실무에서 많이 쓴다.</p>
+  </details>
+</section>
+
+<section class="q" id="q20">
+  <div class="q-head"><span class="q-no">20</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">DNS 레코드</span><span class="tag">난이도 하</span></div>
+  <p class="q-body">example.com의 도메인 인증 정책 레코드를 게시할 DNS 이름과, 그 TXT 문자열의 맨 앞에 반드시 와야 하는 태그와 값을 쓰시오.</p>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> <code>_dmarc.example.com</code>, <code>v=DMARC1</code></p>
+    <ul>
+      <li>채점 기준: 각 1.5점.</li>
+      <li>해설: DMARC 레코드는 작성자 도메인 앞에 <code>_dmarc</code> 라벨을 붙인 이름의 TXT다. v 태그가 맨 앞이 아니거나 값이 DMARC1이 아니면 레코드 전체가 무시된다.</li>
+    </ul>
+    <p>관련 개념: 위치가 고정되어 있어 받는 쪽은 From: 도메인만 알면 정책을 찾을 수 있다. 작성자 도메인에 레코드가 없으면 상위로 라벨을 떼며 찾는 DNS 트리 탐색(DNS Tree Walk)을 한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q21">
+  <div class="q-head"><span class="q-no">21</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">DMARC</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">현행 DMARC 표준에서 (1) 존재하지 않는 하위 도메인(DNS 조회 결과가 NXDOMAIN인 이름)에 적용할 정책을 지정하는 태그와, (2) 정책을 한 단계 낮춰 적용해 달라는 시험 모드를 지정하는 태그와 값을 쓰시오.</p>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) <code>np</code>, (2) <code>t=y</code></p>
+    <ul>
+      <li>채점 기준: 각 1.5점. (1)을 sp로 쓰면 오답(sp는 존재하는 하위 도메인).</li>
+      <li>해설: np가 없으면 sp, sp도 없으면 p가 적용된다. t=y이면 reject는 quarantine으로, quarantine은 none으로 낮춰 적용된다. 옛 표준(RFC 7489)의 pct 태그가 삭제되면서 그 역할 중 pct=0에 해당하던 쓰임을 t=y가 넘겨받았다.</li>
+    </ul>
+    <p>관련 개념: 공격자는 실제로 없는 하위 도메인(예: <code>billing-notice.example.com</code>)을 지어내 From:에 쓴다. 이런 이름에는 SPF·DKIM 레코드가 있을 수 없으므로 np=reject로 일괄 거부를 요청하는 것이 안전하다.</p>
+  </details>
+</section>
+
+<section class="q" id="q22">
+  <div class="q-head"><span class="q-no">22</span><span class="tag silgi">실기</span><span class="tag">단답형</span><span class="tag">(3점)</span><span class="tag">DMARC</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">DMARC 레코드에서 (1) 하루 단위 통계 보고서를 받을 주소, (2) 실패한 메일 건별 보고서를 받을 주소를 지정하는 태그를 쓰고, (3) 옛 표준에 있었으나 현행 표준에서 삭제된 "정책 적용 비율" 태그 이름을 쓰시오.</p>
+  <div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) <code>rua</code>, (2) <code>ruf</code>, (3) <code>pct</code></p>
+    <ul>
+      <li>채점 기준: 각 1점, 총 3점. (1)과 (2)를 바꿔 쓰면 둘 다 오답.</li>
+      <li>해설: rua는 집계 보고서(Aggregate Report), ruf는 실패 보고서(Failure Report)다. 현행 RFC 9989는 pct와 함께 rf(실패 보고 형식)·ri(보고 간격)도 삭제했다. 모르는 태그는 무시되므로 옛 태그가 남은 레코드도 깨지지는 않는다.</li>
+    </ul>
+    <p>관련 개념: pct는 실패 메일의 일부 비율에만 정책을 적용해 단계적으로 강화하려는 태그였으나, 0과 100 외의 값은 구현마다 정확히 적용되지 않았다. 그래서 두 값의 의미만 시험 모드 t(y/n)로 남겼다.</p>
+  </details>
+</section>
+
+<h2 id="p2">서술형 (23~30)</h2>
+
+<section class="q" id="q23">
+  <div class="q-head"><span class="q-no">23</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">(12점)</span><span class="tag">봉투와 헤더</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">SMTP의 MAIL FROM 주소와 메일 헤더의 From: 주소의 차이를 설명하고, 발신 서버 IP를 검사하는 기술과 도메인 정렬을 검사하는 기술이 각각 어느 주소를 기준으로 삼는지 쓰시오.</p>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> MAIL FROM은 SMTP 명령으로 전달되는 봉투(Envelope) 발신자로, 배달 실패 시 반송이 가는 주소이며 받는 사람 화면에는 보이지 않는다(마지막 서버가 Return-Path:로 기록). From:은 DATA 안의 헤더로, 받는 사람 화면에 발신자로 표시된다. SMTP는 둘이 달라도 막지 않는다. SPF는 봉투 MAIL FROM의 도메인(비어 있으면 HELO 이름)을 기준으로 접속 IP를 검사하고, DMARC는 From: 헤더의 도메인을 기준으로 SPF·DKIM 통과 도메인과의 정렬을 검사한다.</p>
+    <ul>
+      <li>채점 기준: 봉투/헤더 구분과 각 용도 4.5점, "SMTP는 일치를 강제하지 않음" 2.5점, SPF 기준 2.5점, DMARC 기준 2.5점. 총 12점.</li>
+      <li>해설: 발송 대행 업체나 메일링 리스트는 봉투 주소를 자기 도메인으로 바꾸므로 두 주소가 다른 것 자체는 정상일 수 있다. 사칭 판단은 인증 결과와 도메인 관계를 함께 본다.</li>
+    </ul>
+    <p>관련 개념: SPF만으로는 사용자 화면의 From: 위조를 막지 못한다. 공격자가 자기 도메인을 봉투에 쓰고 From:만 사칭하면 SPF는 공격자 도메인 기준으로 pass다. DMARC가 이 간극을 From: 도메인과의 정렬 요구로 메운다.</p>
+  </details>
+</section>
+
+<section class="q" id="q24">
+  <div class="q-head"><span class="q-no">24</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">(12점)</span><span class="tag">전송 암호화</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">서버 간 메일 전송에서 STARTTLS를 지원하는데도 중간자가 메일을 평문으로 엿볼 수 있는 공격의 원리를 설명하고, 이를 막는 방법 두 가지를 각각의 신뢰 근거와 함께 쓰시오.</p>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> 원리: STARTTLS는 평문으로 EHLO를 주고받은 뒤 서버가 광고한 STARTTLS를 보고 TLS로 전환한다. 이 앞 구간이 평문이므로 중간자가 EHLO 응답에서 <code>250-STARTTLS</code> 줄을 지우면(STARTTLS 스트리핑, STARTTLS Stripping) 기회적 암호화(Opportunistic Encryption)만 하는 보내는 쪽은 TLS를 지원하지 않는 서버로 판단하고 평문으로 보낸다. 대책: ① MTA-STS(SMTP MTA Strict Transport Security) — 받는 도메인이 <code>_mta-sts</code> TXT, 그리고 HTTP(HyperText Transfer Protocol)를 TLS로 보호한 HTTPS(HTTP over TLS)로 받는 정책 파일(mode: enforce)로 "TLS 필수, 허용 MX 목록"을 선언한다. 신뢰 근거는 웹 PKI 인증서다. ② DANE(DNS-Based Authentication of Named Entities) — MX 서버 인증서 정보를 TLSA 레코드로 게시하고 DNSSEC으로 서명한다. 신뢰 근거는 DNSSEC(DNS Security Extensions)이다. 두 방식 모두 보내는 쪽이 TLS 실패 시 발송을 중단한다.</p>
+    <ul>
+      <li>채점 기준: 평문 구간에서의 광고 삭제 원리 5점, MTA-STS와 근거 3.5점, DANE과 근거 3.5점. 총 12점. TLS-RPT(SMTP TLS Reporting)로 실패를 보고받는다는 언급은 가산 없이 인정.</li>
+      <li>해설: 이 공격은 일종의 다운그레이드 공격(Downgrade Attack)이다. STARTTLS 자체를 강하게 해도 막을 수 없고, 평문 대화 밖의 경로로 "TLS 필수"라는 사실을 미리 알려야 막힌다.</li>
+    </ul>
+    <p>관련 개념: MTA-STS는 정책을 처음 받기 전의 첫 연결이 약점이라 max_age로 오래 캐시한다. DANE(DNS-Based Authentication of Named Entities)은 레코드가 없다는 답도 DNSSEC으로 증명되어 첫 연결부터 보호되지만, 도메인 전체에 DNSSEC 운영이 필요하다.</p>
+  </details>
+</section>
+
+<section class="q" id="q25">
+  <div class="q-head"><span class="q-no">25</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">(12점)</span><span class="tag">릴레이</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">메일 서버가 오픈 릴레이 상태일 때의 위험을 두 가지 이상 쓰고, sendmail 8.9 이상 서버에서 릴레이를 제한하는 조치 절차를 설정 파일과 명령을 포함해 순서대로 쓰시오.</p>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> 위험: ① 외부인이 이 서버를 스팸 발송에 이용해 서버가 RBL 같은 블랙리스트(Blacklist)에 올라 정상 메일까지 거부된다. ② 대량 발송으로 회선·디스크·CPU가 소모되어 서비스 거부 상태가 된다. ③ 발신 흔적이 이 서버로 남아 사칭·피싱의 출처로 오인된다. 절차: ① <code>/etc/mail/sendmail.mc</code>에서 <code>FEATURE(`promiscuous_relay')dnl</code> 줄 제거 ② <code>m4 /etc/mail/sendmail.mc &gt; /etc/mail/sendmail.cf</code>로 재생성 ③ <code>/etc/mail/access</code>에 허용 대상만 RELAY 지정(예: <code>localhost RELAY</code>, <code>127.0.0.1 RELAY</code>, <code>192.168.10 RELAY</code>), 차단 대상은 REJECT ④ <code>makemap hash /etc/mail/access.db &lt; /etc/mail/access</code> ⑤ <code>systemctl restart sendmail</code> ⑥ 외부 IP에서 외부 수신자로 RCPT TO를 보내 <code>550 5.7.1 … Relaying denied</code> 확인.</p>
+    <ul>
+      <li>채점 기준: 위험 2개 4.5점, promiscuous_relay 제거와 m4 2.5점, access RELAY와 makemap 2.5점, 재시작과 확인 2.5점. 총 12점.</li>
+      <li>해설: 2026 상세가이드 U-47의 조치다. 지문의 "8.9 이상"은 기본 동작이 릴레이 거부인 버전이라는 조건이다(<a href="../concepts/k13-email-sec.html#s6">개념편 6절</a>). 그래서 취약 상태는 대개 누군가 promiscuous_relay나 넓은 RELAY 대역을 넣은 결과이고, 조치도 그 두 곳을 고치는 것이다. 8.9보다 오래된 sendmail은 sendmail.cf에 릴레이 거부 규칙을 직접 넣어야 한다.</li>
+    </ul>
+    <p>관련 개념: 릴레이 판정의 원칙은 "내부 IP 또는 인증 사용자가 보내는 메일, 또는 자사 도메인으로 오는 메일만 받는다"다. 외부에서 외부로 가는 메일을 받을 이유는 없다. 사용자가 밖에서 보낼 때는 IP가 아니라 SMTP 인증으로 허용한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q26">
+  <div class="q-head"><span class="q-no">26</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">(12점)</span><span class="tag">DMARC</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">SPF와 DKIM이 각각 통과하더라도 사용자 화면의 발신자 사칭을 막지 못하는 이유를 쓰고, DMARC가 이를 어떻게 보완하는지 "정렬"의 의미와 판정 규칙을 포함해 설명하시오.</p>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> SPF는 봉투 MAIL FROM 도메인이 접속 IP를 허가했는지만 보고, DKIM은 d= 도메인의 서명이 유효한지만 본다. 둘 다 사용자 화면의 From: 도메인과 같은지 요구하지 않으므로, 공격자가 자기 도메인으로 SPF·DKIM을 통과시키고 From:만 은행 주소로 쓰면 둘 다 pass다. DMARC는 From: 도메인(작성자 도메인)을 기준으로 삼아, SPF 통과 도메인이나 DKIM 통과 서명의 d=가 작성자 도메인과 정렬 관계(Identifier Alignment)에 있을 때만 통과로 인정한다. 정렬은 strict(s)면 완전 일치, relaxed(r, 기본)면 같은 조직 도메인(Organizational Domain)이면 성립한다. SPF와 DKIM 중 하나만 "통과 + 정렬"이면 pass, 하나도 없으면 fail이고, fail이면 도메인 소유자가 게시한 p(none·quarantine·reject) 정책을 참고해 처리하고 rua·ruf로 보고한다.</p>
+    <ul>
+      <li>채점 기준: SPF·DKIM의 기준 도메인 설명 5점, 정렬의 정의와 s/r 3.5점, "하나만 통과+정렬이면 pass" 2.5점, 정책과 보고 1점. 총 12점.</li>
+      <li>해설: 둘 다 pass여도 정렬이 없으면 DMARC는 fail이다. 반대로 전달로 SPF가 깨져도 DKIM이 정렬 통과하면 pass다.</li>
+    </ul>
+    <p>관련 개념: 현행 표준은 조직 도메인을 외부 공개 접미사 목록(PSL, Public Suffix List) 대신 DNS 트리 탐색으로 정한다. 또 p는 받는 쪽에 대한 "처리 희망"이며 최종 처리는 받는 쪽 로컬 정책이 정한다. DMARC가 쓰는 SPF 결과는 MAIL FROM 신원의 결과뿐이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q27">
+  <div class="q-head"><span class="q-no">27</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">(12점)</span><span class="tag">전달 문제</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">사용자가 회사 메일을 개인 메일 주소로 자동 전달하도록 설정했더니, 거래처에서 온 정상 메일이 개인 메일함에서 "발신 서버 미허가"로 표시되었다. 원인을 설명하고, 같은 메일이 DMARC는 통과할 수 있는 조건을 쓰시오.</p>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> 원인: 자동 전달 시 개인 메일 서버에 접속하는 것은 거래처 서버가 아니라 회사 메일 서버(전달 서버)다. 봉투 MAIL FROM이 거래처 도메인 그대로면, 개인 메일 서버는 거래처 SPF 레코드에 없는 회사 서버 IP를 보고 SPF fail(또는 softfail)로 판정한다. 통과 조건: 거래처가 d=거래처 도메인으로 DKIM 서명을 했고, 전달 과정에서 서명한 헤더와 본문이 바뀌지 않았다면 DKIM이 pass이고 From: 도메인과 정렬되므로 DMARC는 pass다.</p>
+    <ul>
+      <li>채점 기준: 접속 IP가 전달 서버로 바뀐다는 원인 5점, DKIM 서명 유지와 정렬 5점, "본문·서명 헤더 불변" 조건 2점. 총 12점.</li>
+      <li>해설: 메일링 리스트가 제목에 [태그]를 붙이거나 본문에 꼬리말을 달면 DKIM도 깨져 DMARC가 실패한다.</li>
+    </ul>
+    <p>관련 개념: 전달 서버가 봉투 주소를 자기 도메인으로 바꿔 쓰는 SRS(Sender Rewriting Scheme)는 SPF를 살리지만 정렬은 만들지 못한다. 중간 서버가 받았을 때의 인증 결과에 서명해 넘기는 ARC(Authenticated Received Chain)는 받는 쪽이 그 중간 서버를 신뢰할 때 도움이 된다.</p>
+  </details>
+</section>
+
+<section class="q" id="q28">
+  <div class="q-head"><span class="q-no">28</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">(12점)</span><span class="tag">DKIM 키 관리</span><span class="tag">난이도 중</span></div>
+  <p class="q-body">선택자 s2025로 운영하던 DKIM 키를 새 키로 교체하려 한다. 메일 검증 실패 없이 교체하는 절차를 순서대로 쓰고, 옛 키 개인키 파일이 유출되었을 때 달라지는 점을 쓰시오.</p>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> 절차: ① 새 키 쌍(Key Pair) 생성(예: <code>opendkim-genkey -b 2048 -d example.com -s s2026</code>) ② <code>s2026._domainkey.example.com</code> TXT로 새 공개키 게시 ③ 레코드의 TTL(Time To Live)만큼 기다려 새 레코드가 퍼지게 함 ④ 서명 설정을 s2026으로 전환 ⑤ 옛 서명 메일이 배달·검증될 시간(수일)을 기다림 ⑥ s2025 레코드의 <code>p=</code>를 비워 폐기하고 옛 개인키(Private Key) 삭제. 유출 시: 공격자가 옛 키로 이 도메인의 유효한 서명을 만들 수 있으므로 기다리지 않고 즉시 새 키로 전환하고 s2025의 p=를 비워 폐기한다. 배달 중인 정상 메일 일부의 검증 실패는 감수한다.</p>
+    <ul>
+      <li>채점 기준: 새 키 선게시 → 전환 → 옛 키 폐기 순서 7점, 대기 이유(TTL, 배달 중 메일) 2.5점, 유출 시 즉시 폐기 2.5점. 총 12점.</li>
+      <li>해설: 순서를 바꿔 서명을 먼저 전환하면 새 공개키가 아직 없는 수신 서버에서 검증이 실패한다.</li>
+    </ul>
+    <p>관련 개념: 선택자는 키 교체를 위해 존재한다. 공개키 레코드의 p=가 비어 있으면 표준상 키가 폐기된 것으로, 그 선택자의 서명은 모두 검증 실패로 처리된다. 개인키 파일은 서명 프로세스만 읽도록 권한 600으로 둔다.</p>
+  </details>
+</section>
+
+<section class="q" id="q29">
+  <div class="q-head"><span class="q-no">29</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">(12점)</span><span class="tag">SMTP 응답</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">다음은 사내 수신 메일 서버가 서로 다른 외부 MTA의 접속에 준 응답이다. (1) 각 응답을 받은 보내는 MTA가 그 메일을 이후 어떻게 처리하는지 쓰고, (2) ①처럼 응답하는 스팸 대응 기법의 원리와 부작용을 쓰고, (3) 관리자가 "④도 상대를 오래 붙잡아 두는 편이 낫다"며 ④를 <code>450</code>으로 바꾸려 할 때의 문제점을 쓰시오.</p>
+  <div class="q-box"><pre><code>① RCPT TO:&lt;hr@example.com&gt;
+   450 4.2.0 &lt;hr@example.com&gt;: Recipient address rejected: Greylisted, try again later
+② RCPT TO:&lt;hr.team@example.com&gt;
+   550 5.1.1 &lt;hr.team@example.com&gt;: Recipient address rejected: User unknown
+③ (접속 직후)
+   421 4.7.0 mx.example.com Error: too many connections from 203.0.113.9
+④ RCPT TO:&lt;sales@example.com&gt;
+   554 5.7.1 Service unavailable; Client host [192.0.2.147] blocked using dnsbl.example.net</code></pre></div>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) ① 4xx 일시 실패이므로 메일을 큐에 남겨 두고 몇 분 뒤 다시 시도한다. ② 5xx 영구 실패이므로 그 수신자에게는 다시 보내지 않고, 봉투 MAIL FROM 주소로 반송 메일을 보낸다. ③ 4xx이므로 연결을 닫고 메일을 큐에 남겨 나중에 다시 접속한다. ④ 5xx이므로 재시도하지 않고 반송한다. 4xx가 큐 보관 기간(보통 5일) 내내 계속되면 그때 반송한다. (2) 원리: 그레이리스팅(Greylisting)이다. 처음 보는 (접속 IP, 봉투 발신자, 수신자) 조합에 일부러 4xx를 주고 그 조합을 기억해 두었다가, 일정 시간 뒤 같은 조합이 재시도하면 받는다. 정상 MTA는 큐에서 재시도하지만 대량 발송 도구 상당수는 재시도하지 않아 걸러진다. 부작용: 처음 오는 정상 메일의 배달이 재시도 간격만큼 늦어지고, 재시도마다 다른 IP에서 보내는 대형 메일 서비스는 같은 조합으로 인식되지 않아 더 늦어질 수 있다. (3) 450은 "나중에 다시 오라"는 뜻이라 RBL에 등재된 발송원이 같은 메일을 며칠 동안 계속 다시 보내 접속과 DNS 조회 부하만 늘어난다. 정상 발신자가 오탐으로 등재된 경우라도 즉시 반송을 받지 못해 며칠 뒤에야 실패를 알게 된다. 확정할 거부는 5xx로 준다.</p>
+    <ul>
+      <li>채점 기준: (1) 응답 4개 각 1.5점(재시도/반송 구분과 근거가 첫째 자리 4·5임을 쓰면 1.5점, 행동만 맞으면 1점). (2) 원리 3점(세 값 기억·재시도 시 수락·스팸 도구의 미재시도), 부작용 1점. (3) 2점(반복 재시도로 부하 증가 1점, 실패 통지 지연 또는 "확정 거부는 5xx" 1점). 총 12점.</li>
+      <li>해설: 응답 코드의 첫째 자리가 보내는 쪽의 행동을 정한다. 2는 성공, 3은 추가 입력 요구, 4는 일시 실패(재시도), 5는 영구 실패(반송)다. 확장 상태 코드(Enhanced Status Code) 5.1.1의 주제 1은 주소, 5.7.1과 4.7.0의 주제 7은 보안·정책이다.</li>
+    </ul>
+    <p>관련 개념: 반송 메일은 봉투 MAIL FROM으로 가므로, 봉투 주소를 위조한 스팸을 받은 뒤(DATA까지 받은 뒤) 거부하면 엉뚱한 제3자에게 반송이 쏟아지는 백스캐터(Backscatter)가 생긴다. 그래서 거부는 가능한 한 RCPT TO 단계에서 SMTP 응답으로 하고, 메일을 받은 뒤 따로 반송 메일을 만들지 않는다.</p>
+  </details>
+</section>
+
+<section class="q" id="q30">
+  <div class="q-head"><span class="q-no">30</span><span class="tag silgi">실기</span><span class="tag">서술형</span><span class="tag">(12점)</span><span class="tag">사칭 메일 분석</span><span class="tag">난이도 중</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">다음은 example.net 회계팀 직원이 받은 메일의 헤더 발췌다. 직원은 이 메일에 답장해 변경된 계좌 번호를 받아 송금했고, 다음 날 사고로 접수되었다. example.net은 자사 도메인에 SPF <code>-all</code>, DKIM, DMARC <code>p=reject</code>를 적용하고 있고, mx.example.net은 자사 수신 서버다. (1) 쓰인 사칭 수법 세 가지를 각각의 헤더 근거와 함께 쓰고, (2) dmarc=pass인데도 사칭 메일인 이유와 자사 DMARC 정책이 이 메일을 막지 못한 이유를 쓰고, (3) 사고 직후 대응 조치 두 가지와 재발 방지 대책 세 가지를 쓰시오.</p>
+  <div class="q-box"><pre><code>Authentication-Results: mx.example.net;
+        spf=pass smtp.mailfrom=exarnple.net;
+        dkim=pass header.d=exarnple.net header.s=sel1;
+        dmarc=pass header.from=exarnple.net
+Received: from out.exarnple.net (out.exarnple.net [203.0.113.150])
+        by mx.example.net (Postfix) with ESMTPS id 5D2F8B0047
+        for &lt;acct@example.net&gt;; Fri, 14 Mar 2025 10:31:02 +0900 (KST)
+From: "박전무" &lt;park.cfo@exarnple.net&gt;
+Reply-To: &lt;park.cfo.mobile@freemail.example&gt;
+To: acct@example.net
+Subject: 거래처 대금 계좌 변경 건 — 오늘 중 반영 바랍니다
+Date: Fri, 14 Mar 2025 10:30:58 +0900</code></pre></div>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) ① 유사 도메인: From: 도메인 exarnple.net은 자사 example.net의 m을 r과 n 두 글자로 바꾼 이름으로, 화면에서 거의 같아 보인다. ② 표시 이름 사칭: From:의 표시 이름에 자사 임원 이름 "박전무"를 넣었다. 표시 이름은 아무 제약 없이 쓸 수 있다. ③ Reply-To 외부 주소: Reply-To가 From:과 다른 무료 메일 주소(park.cfo.mobile@freemail.example)라 직원의 답장이 공격자 개인 메일함으로 갔다. (2) 인증 결과는 모두 exarnple.net 기준이다(<code>smtp.mailfrom=</code>, <code>header.d=</code>, <code>header.from=</code>가 exarnple.net). 공격자가 자기 유사 도메인에 SPF·DKIM·DMARC를 정상 설정했으므로 pass는 "그 도메인에서 온 것이 맞다"는 뜻일 뿐 믿을 만한 상대라는 뜻이 아니다. From: 도메인이 example.net이 아니므로 example.net의 DMARC 정책은 이 메일에 적용되지 않는다. 세 기술은 도메인 이름의 위조를 막을 뿐, 비슷한 이름을 새로 등록해 쓰는 것은 막지 못한다. (3) 대응: 은행에 송금 정지(지급 정지) 요청, 원본 메일(.eml)과 수신 서버 maillog(큐 ID 5D2F8B0047, 접속 IP 203.0.113.150) 보존, 유사 도메인·접속 IP·Reply-To 주소 차단과 같은 발신원 메일 전수 검색·삭제. 재발 방지: 외부 메일에 "외부 발신" 표시, 표시 이름에 자사 임원 이름이 들어 있는 외부 메일 경고, 유사 도메인 탐지와 선점 등록, 송금·계좌 변경 요청은 등록된 전화번호로 재확인(콜백)하는 절차, 고액 송금 이중 승인.</p>
+    <ul>
+      <li>채점 기준: (1) 수법 3개 각 1.5점(헤더 근거가 없으면 각 0.75점). (2) 인증이 유사 도메인 기준 pass라는 설명 1.5점, 자사 DMARC 정책의 적용 대상이 아니라는 설명 1.5점. (3) 대응 2개 각 0.75점, 재발 방지 3개 각 1점. 총 12점.</li>
+      <li>해설: 이 공격은 BEC(Business Email Compromise, 비즈니스 이메일 침해)다. 경영진·거래처를 사칭하거나 실제 계정을 탈취해 송금·정보 제공을 요구하는 표적형 사회공학 공격으로, 스피어 피싱(Spear Phishing)의 한 형태다. 악성 첨부나 링크 없이 문장만으로 속이므로 백신이나 첨부 검사로는 잡히지 않는다. 분석할 때는 whois로 유사 도메인의 등록일을 확인한다. 사고 직전에 새로 등록된 도메인에서 온 첫 메일은 강한 위험 신호다.</li>
+    </ul>
+    <p>관련 개념: 사칭 메일 분석 답안은 ① 신뢰 경계 Received의 접속 IP와 큐 ID, ② 인증 결과와 그 기준 도메인, ③ From·Reply-To·Return-Path의 도메인 대조, ④ 자사 도메인 자체를 위조했는지 여부, ⑤ 대응과 재발 방지 순으로 쓴다. 실제 계정을 탈취당해 보낸 BEC는 인증도 도메인도 진짜이므로, 임원 계정의 다중 요소 인증(MFA, Multi-Factor Authentication)과 평소와 다른 위치·시각의 로그인 감시가 따로 필요하다. 표시 이름 안에 주소처럼 보이는 문자열을 넣는 수법은 <a href="#q32">32번</a>에서 다룬다.</p>
+  </details>
+</section>
+
+<h2 id="p3">실무형 (31~35)</h2>
+
+<section class="q" id="q31">
+  <div class="q-head"><span class="q-no">31</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">(16점)</span><span class="tag">sendmail 점검</span><span class="tag">난이도 상</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">다음은 외부 메일을 받는 sendmail 서버의 점검 결과다. 사내 패치 기준표의 최신 버전은 이 서버 버전보다 높다. 2026 상세가이드의 메일 서비스 항목 네 가지(메일 서비스 버전 점검, 일반 사용자의 메일 서비스 실행 방지, 스팸 메일 릴레이 제한, expn·vrfy 명령어 제한)에 대해 각각 양호/취약을 판정하고 근거와 조치를 쓰시오. 그 밖의 문제점이 있으면 함께 쓰시오.</p>
+  <div class="q-box"><pre><code># sendmail -d0 -bt &lt; /dev/null | head -1
+Version 8.14.4
+# grep -v '^dnl' /etc/mail/sendmail.mc | grep -E 'LOGIN_MSG|PRIVACY|promiscuous'
+define(`confSMTP_LOGIN_MSG', `$j Sendmail $v/$Z; $b')dnl
+define(`confPRIVACY_FLAGS', `authwarnings,goaway')dnl
+FEATURE(`promiscuous_relay')dnl</code></pre></div>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span></p>
+    <div class="tbl-wrap">
+    <table>
+    <thead><tr><th>항목</th><th class="c">판정</th><th>근거</th><th>조치</th></tr></thead>
+    <tbody>
+    <tr><td>메일 서비스 버전 점검(U-45)</td><td class="c">취약</td><td>8.14.4가 기준 최신 버전보다 낮다</td><td>패치 관리 정책에 따라 최신 버전으로 업데이트. 쓰지 않으면 서비스 중지·비활성화</td></tr>
+    <tr><td>일반 사용자의 메일 서비스 실행 방지(U-46)</td><td class="c">취약</td><td>PRIVACY_FLAGS에 restrictqrun이 없다. goaway에는 restrictqrun이 포함되지 않는다</td><td><code>authwarnings,goaway,restrictqrun</code>으로 수정</td></tr>
+    <tr><td>스팸 메일 릴레이 제한(U-47)</td><td class="c">취약</td><td><code>FEATURE(`promiscuous_relay')</code>가 주석이 아닌 상태로 있다</td><td>줄 삭제 → m4로 .cf 재생성 → access에 허용 대상만 RELAY → makemap</td></tr>
+    <tr><td>expn, vrfy 명령어 제한(U-48)</td><td class="c">양호</td><td>goaway가 novrfy·noexpn을 포함한다</td><td>유지</td></tr>
+    </tbody>
+    </table>
+    </div>
+    <p>그 밖: 배너에 <code>$v/$Z</code>가 있어 버전이 노출된다. <code>confSMTP_LOGIN_MSG</code>를 <code>$j</code>로 바꾼다. 모든 수정 뒤 <code>m4 /etc/mail/sendmail.mc &gt; /etc/mail/sendmail.cf</code>, <code>systemctl restart sendmail</code>을 실행하고 telnet으로 배너·VRFY·릴레이를 재확인한다.</p>
+    <ul>
+      <li>채점 기준: 네 항목 판정 각 2점(U-48 양호를 맞혀야 2점), 근거·조치 각 항목 1점, 배너 노출 지적 2점, 반영 명령 2점. 총 16점.</li>
+      <li>해설: 이 문제의 함정은 goaway다. goaway 하나로 U-48은 양호가 되지만 U-46은 여전히 취약이다.</li>
+    </ul>
+    <p>관련 개념: 점검 항목은 서로 겹치지 않게 나뉘어 있으나 한 설정 줄이 여러 항목에 걸린다. PrivacyOptions 한 줄이 U-46과 U-48을, 배너 한 줄이 버전 노출과 로그온 경고 메시지(U-62)를 함께 좌우한다.</p>
+  </details>
+</section>
+
+<section class="q" id="q32">
+  <div class="q-head"><span class="q-no">32</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">(16점)</span><span class="tag">헤더 분석</span><span class="tag">난이도 상</span><span class="tag hot">빈출</span></div>
+  <p class="q-body">example.com 재무팀 직원이 "대표이사 메일"을 받고 송금하기 직전에 신고했다. example.com은 자사 도메인에 SPF <code>-all</code>, DKIM, DMARC <code>p=reject</code>를 모두 적용했고, 수신 서버 mx-in.example.com과 사내 중계 서버 gw.example.com은 example.com이 운영한다. 직원의 메일 프로그램은 표시 이름만 보여 주도록 설정되어 있다. (1) 사내 서버에 직접 접속한 IP와 그 근거, (2) 꾸며 넣은 것으로 보이는 헤더 줄과 근거 두 가지, (3) 인증 결과가 모두 pass인데도 사칭인 이유와 자사 DMARC 정책이 막지 못한 이유, (4) 기술 대책과 절차 대책을 각각 두 가지 이상 쓰시오.</p>
+  <div class="q-box"><pre><code>Authentication-Results: mx-in.example.com;
+        spf=pass smtp.mailfrom=freemail.example;
+        dkim=pass header.d=freemail.example header.s=fm1;
+        dmarc=pass header.from=freemail.example
+Received: from smtp.freemail.example (smtp.freemail.example [198.51.100.140])
+        by mx-in.example.com (Postfix) with ESMTPS id 2C7D4E0019
+        for &lt;finance@example.com&gt;; Tue, 11 Mar 2025 16:05:31 +0900 (KST)
+Received: from [10.0.0.5] (unknown [203.0.113.77])
+        by smtp.freemail.example with ESMTPSA id 81fa; Tue, 11 Mar 2025 07:05:28 +0000
+Received: from mail.example.com (mail.example.com [192.0.2.25])
+        by gw.example.com with ESMTP id 77QK; Tue, 11 Mar 2025 16:20:02 +0900
+From: "김대표 &lt;ceo@example.com&gt;" &lt;ceo.kim.office@freemail.example&gt;
+To: finance@example.com
+Subject: 긴급 — 오늘 중 해외 거래처 대금 송금
+Date: Tue, 11 Mar 2025 16:05:20 +0900</code></pre></div>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) 198.51.100.140 — 사내 서버 mx-in.example.com이 쓴 가장 아래 Received 줄(신뢰 경계)에서 직접 본 접속 IP다. 이 서버는 무료 메일 서비스 smtp.freemail.example이다(그 서버의 기록상 제출 단말은 203.0.113.77에서 인증 제출). (2) 맨 아래 <code>Received: from mail.example.com … by gw.example.com</code> 줄. 근거 ① 신뢰 경계보다 아래에 있어 외부(발신자 쪽)가 쓴 영역인데, 사내 서버 gw.example.com이 쓴 것처럼 되어 있다. 사내 서버를 실제로 거쳤다면 그 기록은 경계 위에 있어야 한다. ② 시각 16:20:02가 위 줄들(07:05:28 UTC = 16:05:28 KST, 16:05:31)보다 15분 늦어 시간 순서가 거꾸로다. (확인 방법: gw.example.com의 maillog에 큐 ID 77QK가 없다.) (3) 실제 작성자 주소는 맨 끝 꺾쇠 안의 <code>ceo.kim.office@freemail.example</code>이고, <code>"김대표 &lt;ceo@example.com&gt;"</code>은 따옴표 안의 표시 이름일 뿐이다. SPF·DKIM·DMARC는 모두 freemail.example 기준(<code>header.from=freemail.example</code>)으로 pass이며, 이는 "그 무료 메일 도메인에서 온 것이 맞다"는 뜻이다. example.com이라는 도메인 이름 자체를 From:에 쓰지 않았으므로 자사 DMARC p=reject의 적용 대상이 아니다. (4) 기술: 외부 메일에 "외부 발신" 표시, 표시 이름에 자사 임원 이름이나 자사 주소가 들어 있는 외부 메일 경고·격리 규칙, 메일 프로그램이 실제 주소를 함께 보여 주도록 설정, 유사 도메인 탐지. 절차: 송금·계좌 변경 요청은 메일 밖 채널(등록된 전화번호)로 재확인, 고액 송금 이중 승인, 재무 담당자 BEC 교육. 사고 대응으로 원본 메일(.eml)과 로그 보존, 같은 발신 주소의 메일 전수 검색.</p>
+    <ul>
+      <li>채점 기준: (1) IP 2점 + 근거(사내 서버가 쓴 가장 아래 줄) 1점. (2) 줄 지목 2점 + 근거 2개 각 1.5점. (3) 실제 주소와 표시 이름 구분 2점, 인증이 freemail.example 기준이라 자사 DMARC 대상이 아님 2점. (4) 기술 2개 2점, 절차 2개 2점. 총 16점.</li>
+      <li>해설: 이 공격은 도메인을 위조하지 않고, 남의 도메인(무료 메일)을 정상적으로 쓰면서 표시 이름에 진짜 주소처럼 보이는 문자열을 넣었다. 표시 이름만 보여 주는 메일 프로그램에서는 "김대표 &lt;ceo@example.com&gt;"로 보인다. 맨 아래 가짜 Received는 "사내 서버를 거쳤다"는 인상을 주려는 장식이며, 발신자는 DATA 안에 아무 헤더나 넣을 수 있다.</li>
+    </ul>
+    <p>관련 개념: SPF·DKIM·DMARC는 "이 도메인 이름을 남이 쓰는 것"을 막는다. 공격자가 자기 이름이나 무료 메일 도메인, 유사 도메인, 탈취한 정상 계정을 쓰면 인증은 통과한다. 현행 DMARC 표준도 표시 이름 공격을 범위 밖으로 둔다. BEC는 악성 첨부나 링크 없이 문장만으로 속이는 경우가 많아 백신이나 샌드박스(Sandbox)로 잡히지 않으므로, 대책의 중심은 업무 절차와 탐지다.</p>
+  </details>
+</section>
+
+<section class="q" id="q33">
+  <div class="q-head"><span class="q-no">33</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">(16점)</span><span class="tag">로그 분석</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">다음은 Postfix 메일 서버의 /var/log/maillog 발췌다(… 줄은 같은 형식의 반복). (1) 공격 단계를 시간 순으로 재구성하고, (2) 피해 계정과 피해 행위를 근거와 함께 쓰고, (3) 인증 실패를 IP별로 세는 명령을 한 줄로 쓰고, (4) 조치를 쓰시오.</p>
+  <div class="q-box"><pre><code>Mar 12 03:02:11 mx postfix/smtpd[3301]: NOQUEUE: reject: RCPT from unknown[203.0.113.200]: 550 5.1.1 &lt;admin@example.com&gt;: Recipient address rejected: User unknown in local recipient table; from=&lt;x@test.example&gt; to=&lt;admin@example.com&gt; proto=ESMTP helo=&lt;test&gt;
+   … (03:02~03:15 같은 형식 520줄, 수신자만 바뀜)
+Mar 12 03:20:45 mx postfix/smtpd[3410]: NOQUEUE: reject: RCPT from unknown[203.0.113.200]: 554 5.7.1 &lt;a@victim.example&gt;: Relay access denied; from=&lt;x@test.example&gt; to=&lt;a@victim.example&gt; proto=ESMTP helo=&lt;test&gt;
+Mar 12 03:31:02 mx postfix/smtpd[3502]: warning: unknown[203.0.113.200]: SASL LOGIN authentication failed: authentication failure
+   … (03:31~03:55 같은 형식 960줄)
+Mar 12 03:55:19 mx postfix/smtpd[3888]: 6D1E2A0091: client=unknown[203.0.113.200], sasl_method=LOGIN, sasl_username=park
+Mar 12 03:55:20 mx postfix/qmgr[1201]: 6D1E2A0091: from=&lt;park@example.com&gt;, size=2210, nrcpt=48 (queue active)
+   … (03:55~04:30 같은 형식으로 큐 ID만 다른 줄 1,900개)</code></pre></div>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> (1) ① 03:02~03:15 계정 수집: 같은 IP가 흔한 이름으로 RCPT TO를 보내 <code>User unknown</code> 거부를 520번 받으며 실제 계정을 골라냈다(디렉터리 수집 공격[DHA, Directory Harvest Attack]). ② 03:20 릴레이 탐색: 외부→외부 수신자로 시도해 <code>Relay access denied</code>로 거부되었다. ③ 03:31~03:55 SMTP 인증 무차별 대입: <code>SASL LOGIN authentication failed</code> 960번. ④ 03:55 인증 성공 후 대량 발송. (2) 피해 계정 park — <code>sasl_username=park</code>로 같은 IP의 인증이 성공했고, 이어 <code>from=&lt;park@example.com&gt;</code>, 수신자 48명 메일을 1,900여 건 큐에 넣었다. 탈취 계정을 이용한 스팸 발송이다. (3) <code>grep 'SASL LOGIN authentication failed' /var/log/maillog | grep -oE '\[[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+\]' | sort | uniq -c | sort -rn</code> (인정 답안: <code>grep -o 'unknown\[[0-9.]*\]'</code>로 뽑는 형태. 이 발췌에서는 결과가 같지만 역방향 이름이 있는 접속은 세지 못한다) (4) 203.0.113.200 차단(방화벽[Firewall]·<code>smtpd_client_restrictions</code>), park 비밀번호 즉시 변경과 세션 차단, 큐에 남은 park 발송분 삭제(<code>postsuper -d</code>), 블랙리스트 등재 여부 확인과 해제 요청, 인증 실패 횟수 제한(fail2ban 등)·계정별 발송량 상한, 제출 포트의 TLS 강제.</p>
+    <ul>
+      <li>채점 기준: (1) 단계 4개 각 1점, (2) 계정과 근거 4점, (3) 명령 4점 — 인증 실패 줄 골라내기 1점, IP만 뽑기 1점, <code>sort | uniq -c</code> 집계 1.5점, <code>sort -rn</code> 횟수순 정렬 0.5점. IP 추출 패턴이 <code>\[[0-9.]*\]</code>처럼 접두어 없이 대괄호 안 숫자를 모두 잡아 <code>smtpd[3502]</code>의 PID까지 섞이는 형태면 "IP만 뽑기" 1점을 주지 않는다(3점). 인정 답안의 <code>unknown\[…\]</code> 형태는 4점. (4) 조치 3개 이상 4점. 총 16점.</li>
+      <li>(3)의 패턴: 접속 정보는 <code>host.example[IP]</code> 또는 <code>unknown[IP]</code>로 찍히므로 대괄호 안의 IP만 뽑아야 "IP별"이 된다. <code>\[[0-9.]*\]</code>처럼 점이 없어도 맞는 패턴을 쓰면 <code>smtpd[3502]</code>의 프로세스 번호까지 잡혀 집계가 섞인다. 점 네 묶음을 요구하는 패턴이 안전하다(<a href="../concepts/k13-email-sec.html#s6">개념편 6절</a> "답안 쓰는 법").</li>
+      <li>해설: 릴레이 거부는 공격이 막혔다는 증거다. 피해는 인증 성공 이후의 발송이며, 인증된 사용자이므로 릴레이 제한으로는 막히지 않는다. 역방향 이름이 없는 IP는 <code>unknown[IP]</code>로 찍힌다. 릴레이 거부의 <code>554 5.7.1</code>은 <code>reject_unauth_destination</code>을 쓸 때의 응답이다. Postfix 2.10 이상의 기본값(<code>defer_unauth_destination</code>)을 그대로 쓰는 서버라면 같은 시도에 <code>454 4.7.1 … Relay access denied</code>가 찍힌다. 어느 쪽이든 중계는 막혔다.</li>
+    </ul>
+    <p>관련 개념: 계정 수집 → 인증 대입 → 탈취 계정 악용은 메일 서버 침해의 전형적 순서다. VRFY를 막아도 RCPT 응답 차이로 계정이 수집되므로, 수신자 검증 실패가 많은 접속을 늦추거나 끊는 설정과 인증 실패 잠금이 함께 필요하다. 남은 발송분은 <code>postqueue -p</code>로 확인한 뒤 발신자가 park인 큐 ID만 골라 <code>postsuper -d -</code>로 지우고(일괄 삭제 파이프는 <a href="../concepts/k13-email-sec.html#s6">개념편 6절</a>), 증거로 남길 것은 먼저 <code>postsuper -h</code>로 보류해 둔다.</p>
+  </details>
+</section>
+
+<section class="q" id="q34">
+  <div class="q-head"><span class="q-no">34</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">(16점)</span><span class="tag">DNS 레코드</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">example.com의 메일 인증 레코드를 점검했다. 메일은 자사 서버 203.0.113.25와 발송 대행 업체(_spf.mailer.example)로만 보내고, 서명은 선택자 s2025로 하고 있다. s2025 공개키를 누가 언제 왜 지웠는지는 기록이 없다. 문제점을 모두 찾아 각각의 영향을 쓰고, 고쳐 쓴 레코드를 제시하시오.</p>
+  <div class="q-box"><pre><code>$ dig +short TXT example.com
+"v=spf1 +all"
+"v=spf1 ip4:203.0.113.25 include:_spf.mailer.example -all"
+$ dig +short TXT _dmarc.example.com
+"v=DMARC1; pct=50; rua=mailto:dmarc@example.com"
+$ dig +short TXT s2025._domainkey.example.com
+"v=DKIM1; k=rsa; p="</code></pre></div>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> 문제점: ① SPF 레코드가 두 개다 → permerror로 SPF가 무력화된다. ② 그중 하나가 <code>+all</code> → 모든 IP를 허가한다. ③ DMARC에 p 태그가 없다 → rua가 유효하므로 p=none으로 처리되어 사칭 메일을 막지 않는다. ④ <code>pct</code>는 현행 표준에서 삭제된 태그라 무시된다(옛 표준에서도 50%에만 적용). ⑤ s2025 공개키의 <code>p=</code>가 비어 있다 → 키 폐기 상태인데 서명을 계속하므로 모든 메일의 DKIM 검증이 실패한다. 결과적으로 SPF·DKIM 모두 정렬 통과를 못 해, DMARC를 강화하면 정상 메일까지 실패한다.</p>
+    <p>고쳐 쓴 레코드(예):</p>
+<pre><code>example.com.                  TXT "v=spf1 ip4:203.0.113.25 include:_spf.mailer.example -all"
+s2026._domainkey.example.com. TXT "v=DKIM1; k=rsa; p=MIIBIjAN…(새 공개키)"
+_dmarc.example.com.           TXT "v=DMARC1; p=quarantine; t=y; rua=mailto:dmarc@example.com"</code></pre>
+    <ul>
+      <li>채점 기준: 문제점 5개 각 2점, SPF 한 줄로 합침 2점, DKIM 복구 2점, DMARC에 p 명시 2점. 총 16점. DMARC는 p=none으로 시작하는 단계적 답도 인정한다. DKIM 복구는 "새 키 쌍을 만들어 새 선택자(s2026)로 게시하고 서명 전환"을 모범으로 하되, "폐기 경위를 확인해 단순 실수이고 개인키 유출 의심이 없으면 s2025에 원래 공개키를 다시 게시"도 경위 확인을 함께 썼으면 2점, 경위 확인 없이 재게시만 쓰면 1점.</li>
+      <li>해설: 폐기 경위를 모르므로 개인키 유출로 일부러 폐기했을 가능성을 배제할 수 없다. 그래서 새 키 쌍을 만들어 s2026으로 게시하고 서명을 s2026으로 바꾸는 쪽이 안전하다. s2025 레코드는 폐기 상태로 두어도 된다. 대행 업체 메일은 DMARC 정렬을 위해 d=example.com 서명을 하도록 요청한다.</li>
+    </ul>
+    <p>관련 개념: 세 레코드는 맞물려 있다. SPF·DKIM 중 하나라도 정렬 통과해야 DMARC가 통과하므로, DMARC 정책을 올리기 전에 SPF와 DKIM이 정상인지 보고서로 확인한다. 정책 단계 상승은 t=y 시험 모드를 거쳐 하는 것이 현행 표준의 권장 흐름이다.</p>
+  </details>
+</section>
+
+<section class="q" id="q35">
+  <div class="q-head"><span class="q-no">35</span><span class="tag silgi">실기</span><span class="tag">실무형</span><span class="tag">(16점)</span><span class="tag">DMARC 보고서</span><span class="tag">난이도 상</span></div>
+  <p class="q-body">example.com은 DMARC를 p=none으로 운영 중이며 p=reject로 올리려 한다. 받은 집계 보고서의 레코드 세 개가 다음과 같다. 각 레코드를 해석하고, 정책을 올리기 전에 해야 할 일을 쓰시오. 203.0.113.25는 자사 서버, 198.51.100.30은 계약한 마케팅 대행 업체 서버다.</p>
+  <div class="q-box"><pre><code>&lt;record&gt;&lt;row&gt;&lt;source_ip&gt;203.0.113.25&lt;/source_ip&gt;&lt;count&gt;1200&lt;/count&gt;
+  &lt;policy_evaluated&gt;&lt;disposition&gt;none&lt;/disposition&gt;&lt;dkim&gt;pass&lt;/dkim&gt;&lt;spf&gt;pass&lt;/spf&gt;&lt;/policy_evaluated&gt;&lt;/row&gt;
+  &lt;identifiers&gt;&lt;envelope_from&gt;example.com&lt;/envelope_from&gt;&lt;header_from&gt;example.com&lt;/header_from&gt;&lt;/identifiers&gt;&lt;/record&gt;
+
+&lt;record&gt;&lt;row&gt;&lt;source_ip&gt;198.51.100.30&lt;/source_ip&gt;&lt;count&gt;8400&lt;/count&gt;
+  &lt;policy_evaluated&gt;&lt;disposition&gt;none&lt;/disposition&gt;&lt;dkim&gt;fail&lt;/dkim&gt;&lt;spf&gt;fail&lt;/spf&gt;&lt;/policy_evaluated&gt;&lt;/row&gt;
+  &lt;identifiers&gt;&lt;envelope_from&gt;bounce.mailer.example&lt;/envelope_from&gt;&lt;header_from&gt;example.com&lt;/header_from&gt;&lt;/identifiers&gt;
+  &lt;auth_results&gt;&lt;dkim&gt;&lt;domain&gt;mailer.example&lt;/domain&gt;&lt;result&gt;pass&lt;/result&gt;&lt;selector&gt;m1&lt;/selector&gt;&lt;/dkim&gt;
+    &lt;spf&gt;&lt;domain&gt;bounce.mailer.example&lt;/domain&gt;&lt;result&gt;pass&lt;/result&gt;&lt;/spf&gt;&lt;/auth_results&gt;&lt;/record&gt;
+
+&lt;record&gt;&lt;row&gt;&lt;source_ip&gt;192.0.2.200&lt;/source_ip&gt;&lt;count&gt;37&lt;/count&gt;
+  &lt;policy_evaluated&gt;&lt;disposition&gt;none&lt;/disposition&gt;&lt;dkim&gt;fail&lt;/dkim&gt;&lt;spf&gt;fail&lt;/spf&gt;&lt;/policy_evaluated&gt;&lt;/row&gt;
+  &lt;identifiers&gt;&lt;envelope_from&gt;example.com&lt;/envelope_from&gt;&lt;header_from&gt;example.com&lt;/header_from&gt;&lt;/identifiers&gt;
+  &lt;auth_results&gt;&lt;spf&gt;&lt;domain&gt;example.com&lt;/domain&gt;&lt;result&gt;fail&lt;/result&gt;&lt;/spf&gt;&lt;/auth_results&gt;&lt;/record&gt;</code></pre></div>
+  <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
+  <details class="ans"><summary>모범답안과 해설</summary>
+    <p><span class="ans-key">모범답안</span> ① 203.0.113.25(1,200통): DKIM·SPF 모두 정렬 통과. 정상 발송원이다. ② 198.51.100.30(8,400통): 대행 업체의 정상 메일인데 SPF는 bounce.mailer.example, DKIM은 d=mailer.example로 통과해 From: example.com과 정렬되지 않아 DMARC fail이다. 지금은 p=none이라 배달되지만 p=reject로 올리면 8,400통이 거부된다. ③ 192.0.2.200(37통): 봉투와 From: 모두 example.com인데 SPF fail, DKIM 서명 없음. 허가하지 않은 서버에서 자사 도메인을 사칭한 메일이다. 할 일: 대행 업체에 d=example.com(또는 하위 도메인)으로 DKIM 서명하도록 요청하고 공개키를 자사 DNS에 게시하게 하거나, 봉투 도메인을 bounce.example.com 같은 자사 하위 도메인으로 바꾸고 그 SPF에 대행 업체를 넣는다. 192.0.2.200은 정체를 확인해 사칭이면 그대로 두고(정책 상승 후 차단됨), 혹시 자사 미등록 서버라면 SPF·DKIM에 추가한다. 이후 p=quarantine; t=y → p=quarantine → p=reject; t=y → p=reject 순으로 올린다.</p>
+    <ul>
+      <li>채점 기준: 레코드 해석 3개 각 3점(②는 "정상이지만 정렬 실패"를 써야 3점), 대행 업체 정렬 방법 3점, 사칭 IP 처리 2점, 단계적 상승 2점. 총 16점.</li>
+      <li>해설: <code>policy_evaluated</code>의 dkim·spf는 정렬까지 따진 DMARC 관점 결과이고, <code>auth_results</code>는 각 기술 자체의 결과다. ②처럼 둘이 다른 것이 정렬 실패의 표지다.</li>
+    </ul>
+    <p>관련 개념: 집계 보고서는 수신 측이 하루 단위로 IP·결과별 통계를 보내는 XML로, 현행 형식에는 testing·np·discovery_method 같은 항목이 추가되었다. 보고서로 모든 정상 발송원을 정렬시킨 뒤 정책을 올리는 것이 정상 메일 손실을 막는 유일한 방법이다.</p>
+  </details>
+</section>
+
+<h2 id="p4">빠른 정답표</h2>
+
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th class="c">번호</th><th class="c">유형</th><th>핵심 답</th></tr></thead>
+  <tbody>
+    <tr><td class="c">01</td><td class="c">단답</td><td>mx-b.example.org (우선순위 10)</td></tr>
+    <tr><td class="c">02</td><td class="c">단답</td><td>587, 465</td></tr>
+    <tr><td class="c">03</td><td class="c">단답</td><td>novrfy, noexpn (또는 goaway)</td></tr>
+    <tr><td class="c">04</td><td class="c">단답</td><td>jhlee / Spring@24</td></tr>
+    <tr><td class="c">05</td><td class="c">단답</td><td>O PrivacyOptions=authwarnings,novrfy,noexpn,restrictqrun</td></tr>
+    <tr><td class="c">06</td><td class="c">단답</td><td>makemap hash /etc/mail/access.db &lt; /etc/mail/access</td></tr>
+    <tr><td class="c">07</td><td class="c">단답</td><td>m4 /etc/mail/sendmail.mc &gt; /etc/mail/sendmail.cf, promiscuous_relay</td></tr>
+    <tr><td class="c">08</td><td class="c">단답</td><td>O SmtpGreetingMessage=$j</td></tr>
+    <tr><td class="c">09</td><td class="c">단답</td><td>10.20.31.77, relay → gw → mail.partner, TLS+인증 제출</td></tr>
+    <tr><td class="c">10</td><td class="c">단답</td><td>grep 9B3E7D2201 /var/log/maillog / client=unknown[203.0.113.88] / client= 값으로 재검색</td></tr>
+    <tr><td class="c">11</td><td class="c">단답</td><td>8.15.2 이하는 user= 없음 / grep -o 'relay=\[[0-9.]*\]' | sort | uniq -c | sort -rn / LogLevel, 10</td></tr>
+    <tr><td class="c">12</td><td class="c">단답</td><td>active(배달 시도 중) / postsuper -h 8E40B1C2D7 / postsuper -d 3A9F55E10C</td></tr>
+    <tr><td class="c">13</td><td class="c">단답</td><td>147.2.0.192.dnsbl.example.net A / 127.0.0.2 등재, NXDOMAIN 미등재</td></tr>
+    <tr><td class="c">14</td><td class="c">단답</td><td>"v=spf1 -all" / MX 0 . (Null MX) / "v=DMARC1; p=reject"</td></tr>
+    <tr><td class="c">15</td><td class="c">단답</td><td>(1) pass (2) neutral</td></tr>
+    <tr><td class="c">16</td><td class="c">단답</td><td>softfail / pass / fail</td></tr>
+    <tr><td class="c">17</td><td class="c">단답</td><td>permerror (조회 11회 &gt; 10)</td></tr>
+    <tr><td class="c">18</td><td class="c">단답</td><td>mk2026._domainkey.shop.example TXT</td></tr>
+    <tr><td class="c">19</td><td class="c">단답</td><td>simple/simple, relaxed/simple</td></tr>
+    <tr><td class="c">20</td><td class="c">단답</td><td>_dmarc.example.com, v=DMARC1</td></tr>
+    <tr><td class="c">21</td><td class="c">단답</td><td>np, t=y</td></tr>
+    <tr><td class="c">22</td><td class="c">단답</td><td>rua, ruf, pct</td></tr>
+    <tr><td class="c">23</td><td class="c">서술</td><td>봉투(반송·비표시) vs From:(표시) / SPF = MAIL FROM, DMARC = From:</td></tr>
+    <tr><td class="c">24</td><td class="c">서술</td><td>평문 구간에서 STARTTLS 광고 삭제 / MTA-STS(웹 PKI), DANE(DNSSEC)</td></tr>
+    <tr><td class="c">25</td><td class="c">서술</td><td>블랙리스트·자원 소모·출처 오인 / promiscuous_relay 제거 → m4 → access RELAY → makemap → 재시작 → 550 확인</td></tr>
+    <tr><td class="c">26</td><td class="c">서술</td><td>SPF·DKIM은 From:과 무관 / 정렬(s 완전 일치, r 같은 조직 도메인), 하나만 통과+정렬이면 pass</td></tr>
+    <tr><td class="c">27</td><td class="c">서술</td><td>접속 IP가 전달 서버로 바뀌어 SPF 실패 / DKIM 서명 유지 + 정렬이면 DMARC pass</td></tr>
+    <tr><td class="c">28</td><td class="c">서술</td><td>새 선택자 게시 → TTL 대기 → 서명 전환 → 대기 → 옛 키 p= 비움 / 유출 시 즉시 폐기</td></tr>
+    <tr><td class="c">29</td><td class="c">서술</td><td>4xx 재시도, 5xx 반송 / 그레이리스팅(세 값 기억·재시도 수락, 지연) / 450은 반복 재시도·실패 통지 지연</td></tr>
+    <tr><td class="c">30</td><td class="c">서술</td><td>유사 도메인·표시 이름·Reply-To 외부 주소 / 유사 도메인 기준 pass, 자사 DMARC 적용 대상 아님 / 지급 정지·증거 보존, 외부 표시·유사 도메인 탐지·콜백</td></tr>
+    <tr><td class="c">31</td><td class="c">실무</td><td>U-45 취약, U-46 취약(goaway에 restrictqrun 없음), U-47 취약, U-48 양호 / 배너 버전 노출</td></tr>
+    <tr><td class="c">32</td><td class="c">실무</td><td>198.51.100.140 / 맨 아래 gw.example.com 줄(경계 아래, 시간 역전) / 표시 이름 속 주소, freemail.example 기준 pass라 자사 DMARC 대상 아님 / 외부 표시·이름 경고, 콜백·이중 승인</td></tr>
+    <tr><td class="c">33</td><td class="c">실무</td><td>계정 수집 → 릴레이 시도 → SASL(Simple Authentication and Security Layer) 대입 → park 탈취 후 대량 발송 / grep | grep -o | sort | uniq -c / 차단·비번 변경·큐 삭제·실패 제한</td></tr>
+    <tr><td class="c">34</td><td class="c">실무</td><td>SPF 2개(permerror)·+all, DMARC p 없음(none 취급)·pct 삭제, DKIM p= 빈 값(폐기) / 고친 레코드 3줄</td></tr>
+    <tr><td class="c">35</td><td class="c">실무</td><td>정상 / 대행 업체 정렬 실패 / 사칭 → 대행 업체 d=example.com 서명 또는 자사 봉투 도메인 → t=y 거쳐 단계 상승</td></tr>
+  </tbody>
+</table>
+</div>
+
+</body>
+</html>

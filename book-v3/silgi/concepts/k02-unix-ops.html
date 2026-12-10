@@ -174,6 +174,30 @@ sysbak /bin/bash</code></pre>
 <li>셸이 nologin·false가 아닌 계정 목록에서 sync·shutdown·halt는 배포판이 원래 두는 특수 계정이다(로그인하면 해당 명령만 실행된다). 판단할 대상은 사람이 쓰지 않는 서비스 계정에 <code>/bin/bash</code>가 붙어 있는 경우다.</li>
 </ul>
 
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="k02g1t" xmlns="http://www.w3.org/2000/svg"><title id="k02g1t">getent가 NSS 순서대로 계정 정보를 찾는 흐름</title>
+<defs><marker id="k02b1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="40" width="170" height="40" rx="5" class="bx-plain"/><text x="105" y="65" class="t-c t-m">getent passwd kim</text>
+<path d="M190 60 L228 60" class="ln" marker-end="url(#k02b1)"/>
+<rect x="230" y="28" width="200" height="64" rx="5" class="bx-proc"/><text x="330" y="52" class="t-c">/etc/nsswitch.conf</text><text x="330" y="76" class="t-c t-m">passwd: files sss</text>
+<path d="M430 48 L458 37" class="ln" marker-end="url(#k02b1)"/>
+<path d="M430 74 L458 87" class="ln" marker-end="url(#k02b1)"/>
+<rect x="460" y="16" width="240" height="40" rx="5" class="bx"/><text x="580" y="41" class="t-c">① files: /etc/passwd 파일</text>
+<rect x="460" y="68" width="240" height="40" rx="5" class="bx"/><text x="580" y="93" class="t-c">② sss: SSSD → LDAP·AD</text>
+<text x="580" y="126" class="t-c t-s">①에서 찾으면 멈추고, 없으면 ②로 넘어간다</text>
+<text x="20" y="150" class="t-b">같은 질문, 다른 답: 계정 park이 LDAP에만 있을 때</text>
+<rect x="20" y="162" width="330" height="76" rx="5" class="bx-note"/>
+<text x="34" y="184" class="t-m t-sk">$ grep '^park:' /etc/passwd</text>
+<text x="34" y="204" class="t-m t-sk">(출력 없음)</text>
+<text x="34" y="226" class="t-sb">파일만 읽는다 → "계정이 없다"고 오판</text>
+<rect x="370" y="162" width="330" height="76" rx="5" class="bx-plain"/>
+<text x="384" y="184" class="t-m t-sk">$ getent passwd park</text>
+<text x="384" y="204" class="t-m t-sk">park:*:5001:5001::/home/park:/bin/bash</text>
+<text x="384" y="226" class="t-sk">NSS 순서대로 찾는다 → LDAP 계정이 보인다</text>
+</svg>
+<figcaption><b>그림 K02-3</b> getent·id는 /etc/nsswitch.conf가 정한 순서로 계정 정보원을 차례로 조회한다. 파일만 읽는 grep·awk는 LDAP 같은 외부 디렉터리 계정을 보지 못한다. nsswitch.conf의 정보원과 순서는 배포판·설정마다 다르며 그림의 값은 예시다.</figcaption>
+</figure>
+
 <div class="tbl-wrap"><table>
 <thead><tr><th>찾을 것</th><th>명령</th><th>취약으로 보는 결과</th><th>조치</th></tr></thead>
 <tbody>
@@ -223,7 +247,7 @@ sysbak /bin/bash</code></pre>
 <text x="640" y="234" class="t-c t-sk">대화형 셸만</text><text x="640" y="256" class="t-c t-sb">셸 없는 사용은 통과</text>
 <text x="360" y="306" class="t-c t-s">퇴사자·침해 계정을 확실히 막으려면 방법 A + B (필요하면 C와 authorized_keys 제거까지) 함께 한다</text>
 </svg>
-<figcaption><b>그림 K02-3</b> 계정 잠금(Account Lockout) 방법 세 가지. 패스워드 잠금(방법 A)은 해시 앞에 <code>!</code>를 붙여(RHEL의 <code>passwd -l</code>은 <code>!!</code>) 해시를 깨뜨릴 뿐 SSH(Secure Shell) 공개키(Public Key) 인증을 막지 않는다. 계정 만료(방법 B)가 계정 자체를 막는다. 원문자 ②⑦⑧은 2절 표와 그림 K02-2의 필드 번호다.</figcaption>
+<figcaption><b>그림 K02-4</b> 계정 잠금(Account Lockout) 방법 세 가지. 패스워드 잠금(방법 A)은 해시 앞에 <code>!</code>를 붙여(RHEL의 <code>passwd -l</code>은 <code>!!</code>) 해시를 깨뜨릴 뿐 SSH(Secure Shell) 공개키(Public Key) 인증을 막지 않는다. 계정 만료(방법 B)가 계정 자체를 막는다. 원문자 ②⑦⑧은 2절 표와 그림 K02-2의 필드 번호다.</figcaption>
 </figure>
 
 <pre><code># passwd -l kim
@@ -313,7 +337,7 @@ Number of days of warning before password expires       : 7</code></pre>
 <text x="34" y="204" class="t-sk">03-01부터: 패스워드로 로그인할 수 없다(관리자가 재설정해야 한다). 계정 만료일 ⑧은 이와 별개로 계정 자체를 막는다.</text>
 <text x="34" y="226" class="t-sk">계산은 모두 "③ 마지막 변경일 기준 일수"다. 2026-11-01 + 90 = 2027-01-30, + 30 = 2027-03-01.</text>
 </svg>
-<figcaption><b>그림 K02-4</b> shadow ③~⑦ 필드로 그린 패스워드 수명. 최대 사용 기간이 지나도 바로 잠기지 않고, 비활성 유예 동안은 로그인 시 변경을 강제한다(가로 눈금은 날수에 비례하지 않게 단순화).</figcaption>
+<figcaption><b>그림 K02-5</b> shadow ③~⑦ 필드로 그린 패스워드 수명. 최대 사용 기간이 지나도 바로 잠기지 않고, 비활성 유예 동안은 로그인 시 변경을 강제한다(가로 눈금은 날수에 비례하지 않게 단순화).</figcaption>
 </figure>
 
 <ul>
@@ -380,7 +404,7 @@ PASS_WARN_AGE   7</code></pre>
 <text x="22" y="300" class="t-m t-s">sudo[2290]:     kim : TTY=pts/1 ; PWD=/home/kim ; USER=root ;</text>
 <text x="22" y="318" class="t-m t-s">                      COMMAND=/usr/bin/cat /etc/shadow</text>
 </svg>
-<figcaption><b>그림 K02-5</b> su와 sudo의 흐름. su는 공유된 root 패스워드를 쓰고 세션 시작만 기록한다. sudo는 각자의 패스워드를 쓰고 명령마다 기록한다(아래 상자의 둘째 로그는 한 줄을 둘로 나눠 그렸다).</figcaption>
+<figcaption><b>그림 K02-6</b> su와 sudo의 흐름. su는 공유된 root 패스워드를 쓰고 세션 시작만 기록한다. sudo는 각자의 패스워드를 쓰고 명령마다 기록한다(아래 상자의 둘째 로그는 한 줄을 둘로 나눠 그렸다).</figcaption>
 </figure>
 
 <h3>/etc/sudoers 읽기</h3>
@@ -411,7 +435,7 @@ root    ALL=(ALL)       ALL
 <text x="20" y="196" class="t-sb">위험: vi 안에서 :!sh 를 치면 root 셸이 열린다 → 편집 권한이 곧 root 권한</text>
 <text x="20" y="218" class="t-s">대안: sudoedit /etc/httpd/conf/httpd.conf (편집기는 사용자 권한으로 돌고 저장만 root가 한다)</text>
 </svg>
-<figcaption><b>그림 K02-6</b> sudoers 한 줄은 "누가, 어디서, 누구로서, 무엇을"의 네 칸이다. 명령 칸에 셸 탈출(Shell Escape)이 가능한 프로그램(vi, less, find, awk 등)을 넣으면 제한이 무의미해진다.</figcaption>
+<figcaption><b>그림 K02-7</b> sudoers 한 줄은 "누가, 어디서, 누구로서, 무엇을"의 네 칸이다. 명령 칸에 셸 탈출(Shell Escape)이 가능한 프로그램(vi, less, find, awk 등)을 넣으면 제한이 무의미해진다.</figcaption>
 </figure>
 
 <ul>
@@ -450,6 +474,33 @@ Dec  7 09:05:44 web01 su[3012]: pam_unix(su-l:session): session opened for user 
 Dec  7 09:06:02 web01 su[3020]: pam_unix(su-l:auth): authentication failure; logname=kim uid=1001 euid=0 tty=pts/2 ruser=kim rhost=  user=root
 Dec  7 09:06:04 web01 su[3020]: FAILED SU (to root) kim on pts/2
 Dec  7 09:07:15 web01 sudo[3041]:      lee : user NOT in sudoers ; TTY=pts/3 ; PWD=/home/lee ; USER=root ; COMMAND=/usr/bin/cat /etc/shadow</code></pre>
+
+<figure class="fig">
+<svg viewBox="0 0 720 360" role="img" aria-labelledby="k02g2t" xmlns="http://www.w3.org/2000/svg"><title id="k02g2t">sudo·su 인증 로그 한 줄의 필드 배치와 결과 판정</title>
+<rect x="20" y="30" width="150" height="34" rx="4" class="bx"/><text x="95" y="52" class="t-c t-m">Dec  7 03:18:10</text>
+<rect x="180" y="30" width="80" height="34" rx="4" class="bx"/><text x="220" y="52" class="t-c t-m">web01</text>
+<rect x="270" y="30" width="120" height="34" rx="4" class="bx"/><text x="330" y="52" class="t-c t-m">sudo[2290]:</text>
+<rect x="400" y="30" width="80" height="34" rx="4" class="bx-key"/><text x="440" y="52" class="t-c t-m">kim :</text>
+<rect x="490" y="30" width="120" height="34" rx="4" class="bx"/><text x="550" y="52" class="t-c t-m">TTY=pts/1 ;</text>
+<text x="95" y="82" class="t-c t-s">시각(연도 없음)</text><text x="220" y="82" class="t-c t-s">호스트</text><text x="330" y="82" class="t-c t-s">프로그램[PID]</text><text x="440" y="82" class="t-c t-sk">실행한 사용자</text><text x="550" y="82" class="t-c t-s">단말</text>
+<rect x="20" y="100" width="170" height="34" rx="4" class="bx"/><text x="105" y="122" class="t-c t-m">PWD=/home/kim ;</text>
+<rect x="200" y="100" width="130" height="34" rx="4" class="bx-key"/><text x="265" y="122" class="t-c t-m">USER=root ;</text>
+<rect x="340" y="100" width="200" height="34" rx="4" class="bx-cipher"/><text x="440" y="122" class="t-c t-m">COMMAND=/bin/bash</text>
+<text x="105" y="152" class="t-c t-s">작업 디렉터리</text><text x="265" y="152" class="t-c t-sk">대상 계정(누구로서)</text><text x="440" y="152" class="t-c t-sk">실행한 명령(절대경로)</text>
+<text x="560" y="122" class="t-sk">← sudo 줄</text>
+<rect x="20" y="172" width="90" height="34" rx="4" class="bx"/><text x="65" y="194" class="t-c t-m t-sk">su[3012]:</text>
+<rect x="120" y="172" width="235" height="34" rx="4" class="bx"/><text x="237" y="194" class="t-c t-m t-sk">pam_unix(…): session opened</text>
+<rect x="365" y="172" width="168" height="34" rx="4" class="bx-key"/><text x="449" y="194" class="t-c t-m t-sk">for user root(uid=0)</text>
+<rect x="543" y="172" width="157" height="34" rx="4" class="bx-key"/><text x="621" y="194" class="t-c t-m t-sk">by admin(uid=1000)</text>
+<text x="65" y="224" class="t-c t-s">프로그램[PID]</text><text x="237" y="224" class="t-c t-s">세션 열림 = su 성공(su 줄)</text><text x="449" y="224" class="t-c t-sk">대상 계정</text><text x="621" y="224" class="t-c t-sk">원래 사용자(누가)</text>
+<text x="20" y="254" class="t-b">줄 끝 문구로 결과를 가른다</text>
+<rect x="20" y="264" width="160" height="80" rx="5" class="bx-proc"/><text x="100" y="286" class="t-c t-m t-sk">COMMAND=명령</text><text x="100" y="306" class="t-c t-sk">허용된 명령 실행</text><text x="100" y="326" class="t-c t-s">명령마다 1줄</text>
+<rect x="193" y="264" width="160" height="80" rx="5" class="bx-cipher"/><text x="273" y="286" class="t-c t-m t-sk">COMMAND=/bin/bash</text><text x="273" y="306" class="t-c t-sk">root 셸 획득</text><text x="273" y="326" class="t-c t-s">이후 명령은 감사 로그로</text>
+<rect x="366" y="264" width="160" height="80" rx="5" class="bx-cipher"/><text x="446" y="286" class="t-c t-m t-sk">user NOT in sudoers</text><text x="446" y="306" class="t-c t-sk">권한 없는 사용자</text><text x="446" y="326" class="t-c t-s">거부 · 상승 시도</text>
+<rect x="539" y="264" width="161" height="80" rx="5" class="bx-note"/><text x="619" y="286" class="t-c t-m t-sk">FAILED SU (to root)</text><text x="619" y="306" class="t-c t-sk">su 인증 실패</text><text x="619" y="326" class="t-c t-s">누가: logname · ruser</text>
+</svg>
+<figcaption><b>그림 K02-8</b> 인증 로그의 sudo 줄과 su 줄을 칸으로 나눈 모습. sudo 줄은 "실행한 사용자 : … USER=대상 ; COMMAND=명령", su 줄은 "for user 대상 by 원래 사용자" 순서다. 판정은 줄 끝 문구(COMMAND의 값, NOT in sudoers, FAILED SU)로 한다.</figcaption>
+</figure>
 
 <ul>
 <li>1행: 03:18 kim이 <code>sudo bash</code>로 <strong>root 셸</strong>을 열었다. <code>sudo -i</code>여도 COMMAND는 셸 경로로 남는다. 다만 RHEL 계열은 <code>sudo -i</code>에 별도 PAM 서비스 sudo-i(설정 파일 /etc/pam.d/sudo-i)를 쓰므로 2행이 <code>pam_unix(sudo-i:session)</code>으로 찍히는데, 판단에는 영향이 없다. COMMAND가 셸이면 그 뒤 명령은 sudo 로그에 남지 않는다. 이 지점부터는 감사 로그(Audit Log, 14절)나 셸 히스토리로 추적한다.</li>
@@ -520,7 +571,7 @@ drwxrwxrwx.  3 lee    lee     98 Nov 30 17:02 lee</code></pre>
 <text x="22" y="294" class="t-sb">→ mtime은 옛날인데 ctime이 사고 시각이면: 시각 위조(타임스톰핑)나 권한 변경을 의심한다</text>
 <text x="22" y="316" class="t-s">ls -l = mtime · ls -lu = atime · ls -lc = ctime</text>
 </svg>
-<figcaption><b>그림 K02-7</b> <code>stat</code> 출력(일부 줄 간격 정리). 세 시각은 침해 분석의 기본 단서다. 03:20 내용이 바뀌었다(mtime·ctime). Birth(생성 시각)까지 같은 까닭과 그 전의 열람 기록이 어디에 남는지는 14절 끝의 "5절과 14절의 inode가 다른 이유"에서 다룬다.</figcaption>
+<figcaption><b>그림 K02-9</b> <code>stat</code> 출력(일부 줄 간격 정리). 세 시각은 침해 분석의 기본 단서다. 03:20 내용이 바뀌었다(mtime·ctime). Birth(생성 시각)까지 같은 까닭과 그 전의 열람 기록이 어디에 남는지는 14절 끝의 "5절과 14절의 inode가 다른 이유"에서 다룬다.</figcaption>
 </figure>
 
 <h3>권한 판정은 "처음 맞는 한 칸"만 본다</h3>
@@ -545,7 +596,7 @@ drwxrwxrwx.  3 lee    lee     98 Nov 30 17:02 lee</code></pre>
 <path d="M120 210 L120 226" class="ln"/><path d="M360 210 L360 226" class="ln"/><path d="M600 210 L600 226" class="ln"/>
 <text x="360" y="290" class="t-c t-s">kim은 dev 그룹이지만 소유자 칸에서 판정이 끝난다. 다만 소유자이므로 chmod u+w로 스스로 권한을 바꿀 수는 있다</text>
 </svg>
-<figcaption><b>그림 K02-8</b> 권한 판정 예. 소유자 kim이 그룹 구성원 lee보다 권한이 적은 경우다. 칸은 위에서 아래로 하나만 고른다.</figcaption>
+<figcaption><b>그림 K02-10</b> 권한 판정 예. 소유자 kim이 그룹 구성원 lee보다 권한이 적은 경우다. 칸은 위에서 아래로 하나만 고른다.</figcaption>
 </figure>
 
 <pre><code># chmod 640 /etc/sudoers.d/backup         ← 8진수
@@ -598,7 +649,7 @@ drwxrwxrwx.  3 lee    lee     98 Nov 30 17:02 lee</code></pre>
 <text x="360" y="314" class="t-c t-s">SetUID 또는 SetGID 전부: -perm /6000 = \( -perm -4000 -o -perm -2000 \)</text>
 <text x="360" y="332" class="t-c t-s">옛 문법 -perm +6000은 현재 GNU find에서 지원하지 않는다</text>
 </svg>
-<figcaption><b>그림 K02-9</b> <code>find</code>의 <code>-perm</code> 세 형식. 앞에 <code>-</code>가 붙으면 "모두 포함", <code>/</code>가 붙으면 "하나라도 포함", 아무것도 없으면 "정확히 같음"이다.</figcaption>
+<figcaption><b>그림 K02-11</b> <code>find</code>의 <code>-perm</code> 세 형식. 앞에 <code>-</code>가 붙으면 "모두 포함", <code>/</code>가 붙으면 "하나라도 포함", 아무것도 없으면 "정확히 같음"이다.</figcaption>
 </figure>
 
 <pre><code># find / -xdev -type f -perm /6000 -exec ls -l {} \; 2&gt;/dev/null
@@ -637,7 +688,7 @@ drwxrwxrwx.  3 lee    lee     98 Nov 30 17:02 lee</code></pre>
 <text x="34" y="248" class="t-sk">8진수 첫 자리: 4 = SetUID, 2 = SetGID, 1 = 스티키. 합으로 쓴다(6755 = SetUID + SetGID).</text>
 <text x="34" y="272" class="t-sk">제거: chmod u-s 파일 · chmod g-s 파일 · chmod -s 파일(둘 다) · 스티키 부여: chmod +t /공용디렉터리</text>
 </svg>
-<figcaption><b>그림 K02-10</b> 왼쪽: SetUID 프로그램 실행 시 RUID(Real UID, 실제 UID)는 그대로이고 EUID(Effective UID, 유효 UID)만 소유자 UID로 바뀐다. 오른쪽: 실행 비트 자리에 겹쳐 쓰는 s·S·t·T.</figcaption>
+<figcaption><b>그림 K02-12</b> 왼쪽: SetUID 프로그램 실행 시 RUID(Real UID, 실제 UID)는 그대로이고 EUID(Effective UID, 유효 UID)만 소유자 UID로 바뀐다. 오른쪽: 실행 비트 자리에 겹쳐 쓰는 s·S·t·T.</figcaption>
 </figure>
 
 <pre><code># find / -xdev -type f -perm /6000 2&gt;/dev/null | sort &gt; /root/suid_20261207.txt
@@ -714,7 +765,7 @@ drwxrwxrwt.  9 root root 4096 Dec  7 03:21 /var/tmp</code></pre>
 <text x="34" y="294" class="t-sk">4자리 umask의 맨 앞 0은 특수 권한 자리다. 0033과 033은 같다. 뺄셈(666−033=633)은 틀린 답이다</text>
 <text x="34" y="312" class="t-s">파일 결과가 같아도(027·026 모두 640) 디렉터리 결과는 다를 수 있다. 문제에서 둘 다 물으면 둘 다 계산한다</text>
 </svg>
-<figcaption><b>그림 K02-11</b> umask 계산 세 문제를 자리별로 푼 결과. 026과 027은 새 파일 권한이 같지만 디렉터리의 기타 x 비트가 다르다.</figcaption>
+<figcaption><b>그림 K02-13</b> umask 계산 세 문제를 자리별로 푼 결과. 026과 027은 새 파일 권한이 같지만 디렉터리의 기타 x 비트가 다르다.</figcaption>
 </figure>
 
 <h3>역산 문제와 확인 명령</h3>
@@ -741,6 +792,38 @@ $ mkdir -m 700 secret   ← umask와 무관하게 권한 지정
 <li>기본 umask는 /etc/login.defs의 <code>UMASK</code>나 /etc/profile·/etc/bashrc에서 정해진다. 어느 파일이 실제로 적용되는지는 배포판·판마다 다르다(아래 심화). 점검에서는 두 곳을 모두 본다.</li>
 <li>점검 조치: login.defs의 <code>UMASK</code>와 /etc/profile의 umask를 022 이상(예: 027)으로 맞춘다.</li>
 </ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 290" role="img" aria-labelledby="k02g3t" xmlns="http://www.w3.org/2000/svg"><title id="k02g3t">umask 역산: 원하는 권한에서 끌 비트를 구하기</title>
+<text x="255" y="26" class="t-c t-b">소유자(u)</text>
+<text x="375" y="26" class="t-c t-b">그룹(g)</text>
+<text x="495" y="26" class="t-c t-b">기타(o)</text>
+<text x="630" y="26" class="t-c t-b">합쳐 읽기</text>
+<text x="20" y="62">원하는 디렉터리 권한</text>
+<rect x="205" y="40" width="100" height="34" rx="4" class="bx-plain"/><text x="255" y="62" class="t-c t-m">rwx (7)</text>
+<rect x="325" y="40" width="100" height="34" rx="4" class="bx-plain"/><text x="375" y="62" class="t-c t-m">r-x (5)</text>
+<rect x="445" y="40" width="100" height="34" rx="4" class="bx-plain"/><text x="495" y="62" class="t-c t-m">--- (0)</text>
+<rect x="565" y="40" width="140" height="34" rx="4" class="bx-plain"/><text x="635" y="62" class="t-c t-m">750</text>
+<text x="20" y="114">777에서 끌 비트 = umask</text>
+<rect x="205" y="92" width="100" height="34" rx="4" class="bx-key"/><text x="255" y="114" class="t-c t-m">--- (0)</text>
+<rect x="325" y="92" width="100" height="34" rx="4" class="bx-key"/><text x="375" y="114" class="t-c t-m">-w- (2)</text>
+<rect x="445" y="92" width="100" height="34" rx="4" class="bx-key"/><text x="495" y="114" class="t-c t-m">rwx (7)</text>
+<rect x="565" y="92" width="140" height="34" rx="4" class="bx-key"/><text x="635" y="114" class="t-c t-m">umask 027</text>
+<text x="20" y="166" class="t-sk">umask -S 표시(남는 권한)</text>
+<rect x="205" y="144" width="100" height="34" rx="4" class="bx"/><text x="255" y="166" class="t-c t-m">u=rwx</text>
+<rect x="325" y="144" width="100" height="34" rx="4" class="bx"/><text x="375" y="166" class="t-c t-m">g=rx</text>
+<rect x="445" y="144" width="100" height="34" rx="4" class="bx"/><text x="495" y="166" class="t-c t-m">o=</text>
+<rect x="565" y="144" width="140" height="34" rx="4" class="bx"/><text x="635" y="166" class="t-c t-m">u=rwx,g=rx,o=</text>
+<text x="20" y="218">새 파일: 666에서 끔</text>
+<rect x="205" y="196" width="100" height="34" rx="4" class="bx-proc"/><text x="255" y="218" class="t-c t-m">rw- (6)</text>
+<rect x="325" y="196" width="100" height="34" rx="4" class="bx-proc"/><text x="375" y="218" class="t-c t-m">r-- (4)</text>
+<rect x="445" y="196" width="100" height="34" rx="4" class="bx-proc"/><text x="495" y="218" class="t-c t-m">--- (0)</text>
+<rect x="565" y="196" width="140" height="34" rx="4" class="bx-proc"/><text x="635" y="218" class="t-c t-m">640</text>
+<text x="20" y="252" class="t-sk">① 777에서 원하는 권한에 없는 비트가 umask다(자리별로 7−7=0, 7−5=2, 7−0=7). ② -S는 그 반대, 곧 남는 권한을 기호로 보인다.</text>
+<text x="20" y="274" class="t-sk">③ 파일은 666에서 같은 비트를 끈다: 6에서 0, 2, 7을 끄면 6, 4, 0. 확인: mkdir → drwxr-x---, touch → -rw-r-----</text>
+</svg>
+<figcaption><b>그림 K02-14</b> "새 디렉터리를 750으로" 역산. 디렉터리 요청값 777에서 원하는 권한에 없는 비트를 모으면 umask 027이 된다. 같은 umask로 새 파일은 640이 된다. umask -S의 기호는 끄는 비트가 아니라 남는 권한이므로 첫 줄(750)과 같은 내용이다.</figcaption>
+</figure>
 
 <div class="tip"><strong>답안 쓰는 법</strong>
 <ul>
@@ -796,7 +879,7 @@ apache      4411    4410  0 14:31 ?        00:00:00  |       \_ bash -i</code></
 <text x="34" y="248" class="t-sk">판단 근거: ① 웹 서버 작업 프로세스(apache)가 셸을 자식으로 가질 이유가 없다 ② bash -i = 대화형 셸인데 TTY가 ?</text>
 <text x="34" y="270" class="t-sk">③ /dev/tcp/IP/포트로 표준 입출력을 외부 소켓에 붙였다 = 리버스 셸(Reverse Shell)</text>
 </svg>
-<figcaption><b>그림 K02-12</b> <code>ps -ef --forest</code>로 본 프로세스 트리. 웹 서버 작업 프로세스 아래에 셸이 생겼고, 그 셸의 입출력이 외부 IP로 연결되어 있다.</figcaption>
+<figcaption><b>그림 K02-15</b> <code>ps -ef --forest</code>로 본 프로세스 트리. 웹 서버 작업 프로세스 아래에 셸이 생겼고, 그 셸의 입출력이 외부 IP로 연결되어 있다.</figcaption>
 </figure>
 
 <ul>
@@ -825,6 +908,29 @@ $ ps -o pid,ppid,user,vsz,cmd -p 2,5120
 </ul>
 
 <p>STAT 첫 글자: <code>R</code> 실행 중·대기, <code>S</code> 잠듦(깨울 수 있음), <code>D</code> 입출력 대기(깨울 수 없음), <code>T</code> 정지, <code>Z</code> 좀비. 덧붙는 글자: <code>s</code> 세션 리더, <code>l</code> 다중 스레드, <code>+</code> 포그라운드, <code>&lt;</code>·<code>N</code> 높은·낮은 우선순위. <code>Ssl</code>은 "잠듦 + 세션 리더 + 다중 스레드"다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 290" role="img" aria-labelledby="k02g4t" xmlns="http://www.w3.org/2000/svg"><title id="k02g4t">진짜 커널 스레드와 커널 스레드로 위장한 프로세스 비교</title>
+<rect x="170" y="14" width="250" height="36" rx="5" class="bx-plain"/><text x="295" y="37" class="t-c t-b">진짜 커널 스레드</text>
+<rect x="440" y="14" width="260" height="36" rx="5" class="bx-cipher"/><text x="570" y="37" class="t-c t-b">위장한 사용자 프로세스(5120)</text>
+<text x="20" y="84" class="t-b">명령 이름(ps)</text>
+<rect x="170" y="62" width="250" height="34" rx="4" class="bx"/><text x="295" y="84" class="t-c t-m">[kworker/0:1]</text>
+<rect x="440" y="62" width="260" height="34" rx="4" class="bx"/><text x="570" y="84" class="t-c t-m">[kworker/0:2]</text>
+<text x="20" y="128" class="t-b">부모 PID</text>
+<rect x="170" y="106" width="250" height="34" rx="4" class="bx"/><text x="295" y="128" class="t-c">2 (kthreadd)</text>
+<rect x="440" y="106" width="260" height="34" rx="4" class="bx-cipher"/><text x="570" y="128" class="t-c">1 (systemd)</text>
+<text x="20" y="172" class="t-b">VSZ / RSS</text>
+<rect x="170" y="150" width="250" height="34" rx="4" class="bx"/><text x="295" y="172" class="t-c t-m">0 / 0</text>
+<rect x="440" y="150" width="260" height="34" rx="4" class="bx-cipher"/><text x="570" y="172" class="t-c">412300 / 43120</text>
+<text x="20" y="216" class="t-m t-b">/proc/PID/exe</text>
+<rect x="170" y="194" width="250" height="34" rx="4" class="bx"/><text x="295" y="216" class="t-c">링크를 읽을 수 없음</text>
+<rect x="440" y="194" width="260" height="34" rx="4" class="bx-cipher"/><text x="570" y="216" class="t-c t-m">/dev/shm/.k (deleted)</text>
+<text x="570" y="252" class="t-c t-sk">이름은 흉내 내도 부모·메모리·실행 파일은 못 숨긴다</text>
+<text x="295" y="252" class="t-c t-sk">이름은 대괄호 표기가 같다</text>
+<text x="360" y="278" class="t-c t-s">판정 순서: 대괄호 이름 → PPID가 2인가 → VSZ가 0인가 → exe 링크가 있는가(있으면 사용자 프로그램)</text>
+</svg>
+<figcaption><b>그림 K02-16</b> 대괄호 이름만 같은 두 프로세스. 진짜 커널 스레드는 kthreadd(PID 2)의 자식이고 사용자 메모리와 실행 파일이 없다. 5120은 부모가 1이고 메모리를 쓰며 exe 링크가 지워진 파일을 가리킨다(8절의 /proc 출력).</figcaption>
+</figure>
 
 <h3>/proc과 lsof: 지워진 실행 파일을 잡는다</h3>
 
@@ -873,7 +979,7 @@ Uid:    0       0       0       0
 <text x="34" y="222" class="t-sk">inode는 "이름(링크)이 0이고 여는 프로세스도 0"이 될 때 비로소 해제된다. ②에서 ls로는 안 보이지만</text>
 <text x="34" y="240" class="t-sk">/proc/5120/exe, lsof +L1(링크 수 1 미만인 열린 파일)로 찾아 복사할 수 있다. 프로세스를 죽이면 사라진다.</text>
 </svg>
-<figcaption><b>그림 K02-13</b> 실행 파일을 지워도 프로세스는 계속 돈다. 디렉터리 항목(이름)만 사라지고 inode와 데이터는 프로세스가 끝날 때까지 남는다.</figcaption>
+<figcaption><b>그림 K02-17</b> 실행 파일을 지워도 프로세스는 계속 돈다. 디렉터리 항목(이름)만 사라지고 inode와 데이터는 프로세스가 끝날 때까지 남는다.</figcaption>
 </figure>
 
 <div class="tip"><strong>답안 쓰는 법</strong>
@@ -911,6 +1017,32 @@ Uid:    0       0       0       0
 </table></div>
 
 
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="k02g5t" xmlns="http://www.w3.org/2000/svg"><title id="k02g5t">시그널 종류에 따라 달라지는 처리 경로</title>
+<defs><marker id="k02b5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="15" y="122" width="130" height="44" rx="5" class="bx-plain"/><text x="80" y="141" class="t-c t-m">kill -시그널</text><text x="80" y="159" class="t-c t-m t-sk">PID</text>
+<path d="M145 144 L173 144" class="ln" marker-end="url(#k02b5)"/>
+<rect x="175" y="102" width="90" height="84" rx="5" class="bx-proc"/><text x="220" y="138" class="t-c t-b">커널</text><text x="220" y="158" class="t-c t-s">시그널 전달</text>
+<path d="M265 130 L290 64" class="ln" marker-end="url(#k02b5)"/>
+<path d="M265 144 L290 144" class="ln" marker-end="url(#k02b5)"/>
+<path d="M265 158 L290 226" class="ln" marker-end="url(#k02b5)"/>
+<text x="295" y="30" class="t-b">SIGTERM(15) · SIGHUP(1) · SIGINT(2)</text>
+<rect x="295" y="40" width="190" height="48" rx="5" class="bx-proc"/><text x="390" y="60" class="t-c">처리기 실행(등록된 경우)</text><text x="390" y="78" class="t-c t-s">없으면 기본 동작 = 종료</text>
+<path d="M485 64 L513 64" class="ln" marker-end="url(#k02b5)"/>
+<rect x="515" y="40" width="190" height="48" rx="5" class="bx-plain"/><text x="610" y="60" class="t-c">정리한 뒤 종료</text><text x="610" y="78" class="t-c t-s">(무시하게 바꿀 수도 있다)</text>
+<text x="295" y="112" class="t-b">SIGKILL(9)</text>
+<rect x="295" y="120" width="190" height="48" rx="5" class="bx-cipher"/><text x="390" y="140" class="t-c">커널이 바로 끝낸다</text><text x="390" y="158" class="t-c t-s">가로채기·무시 불가</text>
+<path d="M485 144 L513 144" class="ln" marker-end="url(#k02b5)"/>
+<rect x="515" y="120" width="190" height="48" rx="5" class="bx-cipher"/><text x="610" y="140" class="t-c">정리 없이 종료</text><text x="610" y="158" class="t-c t-s">잠금 파일 등이 남을 수 있다</text>
+<text x="295" y="194" class="t-b">SIGSTOP(19)</text>
+<rect x="295" y="202" width="190" height="48" rx="5" class="bx-key"/><text x="390" y="222" class="t-c">커널이 바로 멈춘다</text><text x="390" y="240" class="t-c t-s">가로채기·무시 불가</text>
+<path d="M485 226 L513 226" class="ln" marker-end="url(#k02b5)"/>
+<rect x="515" y="202" width="190" height="48" rx="5" class="bx-key"/><text x="610" y="222" class="t-c">상태 T(얼림) · 증거 수집</text><text x="610" y="240" class="t-c t-s">SIGCONT(18)로 재개</text>
+<text x="360" y="284" class="t-c t-s">좀비(Z)는 이미 끝난 프로세스라 어떤 시그널도 효과가 없다(아래 심화) · kill의 기본값은 15</text>
+</svg>
+<figcaption><b>그림 K02-18</b> 시그널 번호에 따라 처리 주체가 다르다. 가로챌 수 있는 시그널(15·1·2)은 프로세스의 처리기가 받고, SIGKILL과 SIGSTOP은 처리기를 거치지 않고 커널이 직접 끝내거나 멈춘다. 그래서 침해 대응은 STOP으로 얼린 뒤 증거를 모으고 마지막에 KILL한다.</figcaption>
+</figure>
+
 <pre><code># kill -l 9 15                 ← 번호를 이름으로
 KILL
 TERM
@@ -926,6 +1058,35 @@ TERM
 <div class="deep"><strong>심화 — 좀비와 고아</strong>
 <p>프로세스가 끝나면 커널은 메모리와 파일을 거두지만 종료 코드를 담은 프로세스 표 항목은 부모가 wait() 계열 호출로 받아 갈 때까지 남긴다. 그 사이의 상태가 좀비(Z)다. 시그널은 살아 있는 프로세스에 전달되는 것이므로 좀비에게 SIGKILL을 보내도 아무 일도 없다. 해결은 부모가 거두게 하거나(SIGCHLD 처리), 부모를 끝내는 것이다. 부모가 먼저 끝나면 자식은 고아(orphan)가 되고 PID 1(또는 서브리퍼로 지정된 프로세스)에게 입양되며, PID 1은 입양한 자식의 종료를 거둔다. 그래서 데몬화한 악성 프로세스는 PPID가 1로 보이는 경우가 많다(5120처럼). 다만 정상 데몬도 대부분 PPID 1이므로 PPID 1만으로는 판단하지 않는다.</p>
 </div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="k02g6t" xmlns="http://www.w3.org/2000/svg"><title id="k02g6t">좀비 프로세스와 고아 프로세스가 생기고 정리되는 과정</title>
+<defs><marker id="k02b6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="22" class="t-c t-b">좀비: 자식이 먼저 끝남</text>
+<text x="540" y="22" class="t-c t-b">고아: 부모가 먼저 끝남</text>
+<path d="M360 10 L360 290" class="ln-dash"/>
+<text x="10" y="60" class="t-s">①</text><text x="10" y="150" class="t-s">②</text><text x="10" y="240" class="t-s">③</text>
+<rect x="30" y="40" width="120" height="40" rx="5" class="bx-plain"/><text x="90" y="65" class="t-c">부모 4400</text>
+<path d="M150 60 L198 60" class="ln" marker-end="url(#k02b6)"/>
+<rect x="200" y="40" width="140" height="40" rx="5" class="bx-plain"/><text x="270" y="65" class="t-c">자식 4466 (S)</text>
+<rect x="30" y="122" width="120" height="44" rx="5" class="bx-plain"/><text x="90" y="141" class="t-c">부모 4400</text><text x="90" y="158" class="t-c t-s">아직 wait() 안 함</text>
+<path d="M150 144 L198 144" class="ln-dash" marker-end="url(#k02b6)"/>
+<rect x="200" y="122" width="140" height="44" rx="5" class="bx-note"/><text x="270" y="141" class="t-c">4466 Z &lt;defunct&gt;</text><text x="270" y="158" class="t-c t-s">종료 코드만 남은 항목</text>
+<rect x="30" y="212" width="120" height="44" rx="5" class="bx-plain"/><text x="90" y="231" class="t-c">부모 4400</text><text x="90" y="248" class="t-c t-s">wait()로 회수</text>
+<rect x="200" y="212" width="140" height="44" rx="5" class="bx"/><text x="270" y="231" class="t-c t-s">(항목 삭제)</text><text x="270" y="248" class="t-c t-s">ps에서 사라짐</text>
+<text x="185" y="284" class="t-c t-s">kill -9 4466은 소용없다 · 부모가 거두거나 부모를 끝낸다</text>
+<rect x="390" y="40" width="120" height="40" rx="5" class="bx-plain"/><text x="450" y="65" class="t-c">부모 3300</text>
+<path d="M510 60 L558 60" class="ln" marker-end="url(#k02b6)"/>
+<rect x="560" y="40" width="140" height="40" rx="5" class="bx-plain"/><text x="630" y="65" class="t-c">자식 3301</text>
+<rect x="390" y="122" width="120" height="44" rx="5" class="bx"/><text x="450" y="141" class="t-c t-s">부모 3300 종료</text><text x="450" y="158" class="t-c t-s">(자식은 살아 있음)</text>
+<rect x="560" y="122" width="140" height="44" rx="5" class="bx-key"/><text x="630" y="141" class="t-c">3301 고아</text><text x="630" y="158" class="t-c t-s">새 부모로 입양</text>
+<rect x="390" y="212" width="120" height="44" rx="5" class="bx-proc"/><text x="450" y="231" class="t-c">PID 1</text><text x="450" y="248" class="t-c t-s">(또는 서브리퍼)</text>
+<path d="M510 234 L558 234" class="ln" marker-end="url(#k02b6)"/>
+<rect x="560" y="212" width="140" height="44" rx="5" class="bx-plain"/><text x="630" y="231" class="t-c">3301 (PPID 1)</text><text x="630" y="248" class="t-c t-s">끝나면 PID 1이 거둠</text>
+<text x="545" y="284" class="t-c t-s">데몬화한 프로세스의 PPID가 1로 보이는 이유</text>
+</svg>
+<figcaption><b>그림 K02-19</b> 좀비와 고아의 전후 상태(PID는 예시). 좀비는 자식이 끝났는데 부모가 종료 코드를 거두지 않아 표 항목만 남은 것이고, 고아는 부모가 먼저 끝나 PID 1(또는 서브리퍼)에게 입양된 살아 있는 프로세스다.</figcaption>
+</figure>
 
 <div class="tip"><strong>답안 쓰는 법</strong>
 <ul>
@@ -982,7 +1143,7 @@ TERM
 <rect x="180" y="214" width="250" height="60" rx="4" class="bx-key"/><text x="305" y="240" class="t-c t-sk">mask만 한 상태</text><text x="305" y="260" class="t-c t-sb">지금은 계속 돈다 → mask --now</text>
 <rect x="440" y="214" width="260" height="60" rx="4" class="bx-proc"/><text x="570" y="240" class="t-c t-sk">어떤 경로로도 시작 불가</text><text x="570" y="260" class="t-c t-s">해제: systemctl unmask</text>
 </svg>
-<figcaption><b>그림 K02-14</b> systemctl의 두 축. stop·start는 "지금", disable·enable은 "부팅 때"를 바꾼다. mask는 유닛을 /dev/null로 가려 수동 시작과 의존 시작까지 막는다. 노란 칸은 한쪽만 바꿔 놓아 "끈 줄 알았는데 남아 있는" 상태다.</figcaption>
+<figcaption><b>그림 K02-20</b> systemctl의 두 축. stop·start는 "지금", disable·enable은 "부팅 때"를 바꾼다. mask는 유닛을 /dev/null로 가려 수동 시작과 의존 시작까지 막는다. 노란 칸은 한쪽만 바꿔 놓아 "끈 줄 알았는데 남아 있는" 상태다.</figcaption>
 </figure>
 
 <pre><code># systemctl list-units --type=service --state=running --no-pager | head -5
@@ -1039,7 +1200,7 @@ file /tmp/.x/upd is not owned by any package</code></pre>
 <path d="M445 100 L445 130" class="ln-dash" marker-end="url(#k02a17)"/>
 <text x="360" y="220" class="t-c t-s">정상 서비스: 포트 → 데몬 → /usr/sbin/… → 배포판 패키지 · 의심: 어느 단계에서든 사슬이 끊긴다</text>
 </svg>
-<figcaption><b>그림 K02-15</b> 열린 포트에서 패키지까지 거슬러 올라가는 순서. 정상 서비스는 배포판 패키지로 끝나고, 백도어는 중간에서 사슬이 끊긴다.</figcaption>
+<figcaption><b>그림 K02-21</b> 열린 포트에서 패키지까지 거슬러 올라가는 순서. 정상 서비스는 배포판 패키지로 끝나고, 백도어는 중간에서 사슬이 끊긴다.</figcaption>
 </figure>
 
 <ul>
@@ -1096,7 +1257,7 @@ file /tmp/.x/upd is not owned by any package</code></pre>
 <text x="34" y="288" class="t-sk">* 전체 · a-b 범위 · a,b 목록 · */n 또는 a-b/n 간격. 사용자 crontab(crontab -e)에는 계정 칸이 없고,</text>
 <text x="34" y="308" class="t-sk">/etc/crontab과 /etc/cron.d/* 에는 여섯째 칸에 실행 계정이 있다. 그 칸을 명령으로 읽으면 해석이 틀린다.</text>
 </svg>
-<figcaption><b>그림 K02-16</b> crontab 필드 해석. 일(3째)과 요일(5째)이 둘 다 지정되면 "둘 중 하나라도 맞으면" 실행된다(맨 아래 줄).</figcaption>
+<figcaption><b>그림 K02-22</b> crontab 필드 해석. 일(3째)과 요일(5째)이 둘 다 지정되면 "둘 중 하나라도 맞으면" 실행된다(맨 아래 줄).</figcaption>
 </figure>
 
 <pre><code># ls -l /etc/cron.d/ /var/spool/cron/
@@ -1151,7 +1312,7 @@ Dec  7 03:30:01 web01 CROND[5133]: (root) CMD (/tmp/.x/upd &gt;/dev/null 2&gt;&a
 <text x="414" y="240" class="t-sk">+ 위 작업이 부르는 스크립트의 권한</text>
 <text x="414" y="262" class="t-sk">(누구나 쓸 수 있으면 root 권한 탈취)</text>
 </svg>
-<figcaption><b>그림 K02-17</b> 왼쪽: crontab 사용 허가 판정(at.allow·at.deny도 같은 방식). 오른쪽: 예약 작업과 자동 실행이 숨는 위치. 점검은 오른쪽 목록을 모두 훑는다.</figcaption>
+<figcaption><b>그림 K02-23</b> 왼쪽: crontab 사용 허가 판정(at.allow·at.deny도 같은 방식). 오른쪽: 예약 작업과 자동 실행이 숨는 위치. 점검은 오른쪽 목록을 모두 훑는다.</figcaption>
 </figure>
 
 <pre><code># atq
@@ -1209,6 +1370,38 @@ ls: cannot access '/etc/cron.allow': No such file or directory
 </tbody>
 </table></div>
 
+<figure class="fig">
+<svg viewBox="0 0 720 340" role="img" aria-labelledby="k02g7t" xmlns="http://www.w3.org/2000/svg"><title id="k02g7t">로그인 한 번이 기록되는 파일과 읽는 명령</title>
+<defs><marker id="k02b7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k02b7r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="k02b7d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="15" y="128" width="130" height="50" rx="5" class="bx-plain"/><text x="80" y="149" class="t-c">SSH 로그인</text><text x="80" y="168" class="t-c t-m t-sk">203.0.113.45</text>
+<path d="M145 153 L173 153" class="ln" marker-end="url(#k02b7)"/>
+<rect x="175" y="118" width="120" height="70" rx="5" class="bx-proc"/><text x="235" y="146" class="t-c">sshd + PAM</text><text x="235" y="166" class="t-c t-s">인증 판정</text>
+<path d="M295 132 L363 37" class="ln" marker-end="url(#k02b7)"/>
+<rect x="365" y="20" width="165" height="34" rx="4" class="bx-plain"/><text x="447" y="42" class="t-c t-m t-sk">/var/run/utmp</text>
+<text x="540" y="42" class="t-sk">who, w: 지금 접속한 세션</text>
+<path d="M295 132 L363 79" class="ln" marker-end="url(#k02b7)"/>
+<rect x="365" y="62" width="165" height="34" rx="4" class="bx-plain"/><text x="447" y="84" class="t-c t-m t-sk">/var/log/wtmp</text>
+<text x="540" y="84" class="t-sk">last: 로그인·로그아웃 이력</text>
+<path d="M295 132 L363 121" class="ln" marker-end="url(#k02b7)"/>
+<rect x="365" y="104" width="165" height="34" rx="4" class="bx-plain"/><text x="447" y="126" class="t-c t-m t-sk">/var/log/lastlog</text>
+<text x="540" y="126" class="t-sk">lastlog: 계정별 마지막 1건</text>
+<path d="M295 170 L363 177" class="ln-bad" marker-end="url(#k02b7r)"/>
+<rect x="365" y="160" width="165" height="34" rx="4" class="bx-cipher"/><text x="447" y="182" class="t-c t-m t-sk">/var/log/btmp</text>
+<text x="540" y="182" class="t-sk">lastb: 실패 이력(root만)</text>
+<path d="M295 170 L363 219" class="ln-bad" marker-end="url(#k02b7r)"/>
+<rect x="365" y="202" width="165" height="34" rx="4" class="bx-cipher"/><text x="447" y="224" class="t-c t-m t-sk">/var/run/faillock/</text>
+<text x="540" y="224" class="t-sk">faillock: 계정별 실패 횟수</text>
+<path d="M295 182 L363 275" class="ln-dash" marker-end="url(#k02b7d)"/>
+<rect x="365" y="258" width="165" height="34" rx="4" class="bx-note"/><text x="447" y="280" class="t-c t-m t-sk">/var/log/secure</text>
+<text x="540" y="280" class="t-sk">grep: Accepted · Failed 문구</text>
+<text x="300" y="24" class="t-sk">성공</text>
+<text x="300" y="222" class="t-sb">실패</text>
+<text x="447" y="310" class="t-c t-s">성공·실패 모두</text>
+<text x="360" y="330" class="t-c t-s">utmp·wtmp·btmp·lastlog는 바이너리(전용 명령으로 읽는다) · secure(Debian 계열 auth.log)는 텍스트</text>
+</svg>
+<figcaption><b>그림 K02-24</b> SSH 로그인 한 번이 남기는 기록. 성공하면 utmp·wtmp·lastlog에, 실패하면 btmp에 쌓이고(faillock 디렉터리는 pam_faillock을 설정한 경우), 인증 로그(secure·auth.log)에는 성공과 실패가 모두 텍스트로 남는다. 로그아웃하면 utmp의 세션은 빠지고 wtmp에 로그아웃 기록이 더해진다.</figcaption>
+</figure>
+
 <pre><code># grep 'sshd.*203.0.113.45' /var/log/secure | head -3
 Dec  7 03:15:41 web01 sshd[2201]: Invalid user admin from 203.0.113.45 port 51122
 Dec  7 03:15:43 web01 sshd[2201]: Failed password for invalid user admin from 203.0.113.45 port 51122 ssh2
@@ -1249,7 +1442,7 @@ Dec 7 08:40:12 admin 192.168.10.25</code></pre>
 <text x="384" y="234" class="t-sk">다음 확인: last kim · sudo 로그 · 그 뒤 명령</text>
 <text x="384" y="256" class="t-sk">조치: IP 차단, kim 잠금·만료, 키 인증 전환</text>
 </svg>
-<figcaption><b>그림 K02-18</b> 인증 실패 로그에서 출발지별 횟수를 세는 파이프라인. 위쪽 두 줄은 필드 위치가 보이도록 끝에서부터 맞춰 벌려 적었다. <code>uniq -c</code>는 붙어 있는 중복만 세므로 앞에 <code>sort</code>가 반드시 있어야 한다.</figcaption>
+<figcaption><b>그림 K02-25</b> 인증 실패 로그에서 출발지별 횟수를 세는 파이프라인. 위쪽 두 줄은 필드 위치가 보이도록 끝에서부터 맞춰 벌려 적었다. <code>uniq -c</code>는 붙어 있는 중복만 세므로 앞에 <code>sort</code>가 반드시 있어야 한다.</figcaption>
 </figure>
 
 <pre><code># last -i kim | head -3
@@ -1313,7 +1506,7 @@ When                Type  Source                                           Valid
 <text x="22" y="236" class="t-s">persistent: 영구 · volatile: 메모리(/run)만</text>
 <text x="22" y="252" class="t-s">none: 저장하지 않음</text>
 </svg>
-<figcaption><b>그림 K02-19</b> journald와 rsyslog의 관계. 저널이 휘발성(/run)이면 재부팅 뒤 저널 조회로는 과거를 볼 수 없으므로 영구 저장 여부를 먼저 확인한다.</figcaption>
+<figcaption><b>그림 K02-26</b> journald와 rsyslog의 관계. 저널이 휘발성(/run)이면 재부팅 뒤 저널 조회로는 과거를 볼 수 없으므로 영구 저장 여부를 먼저 확인한다.</figcaption>
 </figure>
 
 <pre><code># journalctl -u sshd --since "2026-12-07 03:15" --until "2026-12-07 03:18" --no-pager | tail -2
@@ -1395,6 +1588,30 @@ Archived and active journals take up 184.0M in the file system.</code></pre>
 <li><code>-e 2</code>: 규칙을 잠근다(immutable). 이후에는 재부팅 전까지 root도 규칙을 바꾸거나 감사를 끌 수 없다. 침입자가 감사를 끄는 것을 막는다. augenrules는 rules.d의 파일을 이름순으로 합치고 <code>-e 2</code> 뒤의 규칙은 적재되지 않으므로, 맨 마지막에 읽히는 파일(예: 99-finalize.rules)의 끝에 둔다.</li>
 </ul>
 
+<figure class="fig">
+<svg viewBox="0 0 720 340" role="img" aria-labelledby="k02g8t" xmlns="http://www.w3.org/2000/svg"><title id="k02g8t">리눅스 감사 시스템의 규칙 적재와 이벤트 기록 경로</title>
+<defs><marker id="k02b8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k02b8d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<path d="M10 122 L710 122" class="ln-thin"/><path d="M10 234 L710 234" class="ln-thin"/>
+<text x="710" y="114" class="t-e t-s">사용자 공간</text><text x="710" y="140" class="t-e t-s">커널</text><text x="710" y="250" class="t-e t-s">사용자 공간</text>
+<rect x="20" y="24" width="170" height="52" rx="5" class="bx-note"/><text x="105" y="47" class="t-c t-m">rules.d/*.rules</text><text x="105" y="66" class="t-c t-s">영구 규칙 파일</text>
+<rect x="210" y="24" width="150" height="52" rx="5" class="bx-plain"/><text x="285" y="47" class="t-c t-m">auditctl -w …</text><text x="285" y="66" class="t-c t-s">즉시 적용 · 메모리만</text>
+<rect x="400" y="24" width="300" height="52" rx="5" class="bx-plain"/><text x="550" y="47" class="t-c t-m">cat /etc/shadow</text><text x="550" y="66" class="t-c t-s">kim이 sudo로 연 root 셸에서 실행</text>
+<path d="M105 76 L105 150" class="ln" marker-end="url(#k02b8)"/><text x="112" y="104" class="t-m t-sk">augenrules --load</text>
+<path d="M285 76 L285 150" class="ln" marker-end="url(#k02b8)"/>
+<path d="M550 76 L550 150" class="ln" marker-end="url(#k02b8)"/><text x="557" y="104" class="t-sk">시스템 호출</text>
+<rect x="20" y="152" width="340" height="56" rx="5" class="bx-key"/><text x="190" y="175" class="t-c">커널 감사 규칙 목록</text><text x="190" y="196" class="t-c t-s">auditctl -l로 확인 · -e 2면 재부팅까지 잠김</text>
+<path d="M360 180 L398 180" class="ln-dash" marker-end="url(#k02b8d)"/><text x="379" y="172" class="t-c t-s">비교</text>
+<rect x="400" y="152" width="300" height="56" rx="5" class="bx-proc"/><text x="550" y="175" class="t-c">openat(/etc/shadow) 처리</text><text x="550" y="196" class="t-c t-s">규칙과 맞으면 감사 이벤트를 만든다</text>
+<path d="M470 208 L470 256" class="ln" marker-end="url(#k02b8)"/>
+<rect x="400" y="258" width="140" height="44" rx="5" class="bx-proc"/><text x="470" y="285" class="t-c t-b">auditd</text>
+<path d="M540 280 L568 280" class="ln" marker-end="url(#k02b8)"/>
+<rect x="570" y="258" width="130" height="44" rx="5" class="bx-note"/><text x="635" y="277" class="t-c t-m">audit.log</text><text x="635" y="294" class="t-c t-s">/var/log/audit/</text>
+<path d="M635 302 L635 322 L190 322 L190 304" class="ln" marker-end="url(#k02b8)"/>
+<rect x="20" y="258" width="340" height="44" rx="5" class="bx-plain"/><text x="190" y="285" class="t-c t-m">ausearch -k 키 -i · aureport</text>
+</svg>
+<figcaption><b>그림 K02-27</b> 감사 규칙은 커널에 적재되고(영구 규칙은 augenrules로, 임시 규칙은 auditctl로), 커널이 시스템 호출을 처리하면서 규칙과 맞는 이벤트를 만든다. 사용자 공간의 auditd가 그것을 audit.log에 쓰고 ausearch·aureport가 읽는다. 셸 안에서 실행한 명령도 커널을 거치므로 잡힌다.</figcaption>
+</figure>
+
 <h3>감사 레코드 읽기</h3>
 
 <pre><code># grep 'key="shadow_access"' /var/log/audit/audit.log | tail -1
@@ -1431,7 +1648,7 @@ type=PATH msg=audit(12/07/2026 03:18:52.118:4512) : item=0 name=/etc/shadow inod
 <text x="360" y="283" class="t-c t-b">sudo -i로 root가 되어도 auid는 1001 그대로</text>
 <text x="360" y="301" class="t-c t-s">→ 공유 root 셸 안의 행위도 원래 로그인한 사람에게 귀속된다</text>
 </svg>
-<figcaption><b>그림 K02-20</b> 감사 레코드의 핵심 필드. auid(감사 UID, 로그인 UID)는 로그인할 때 정해지고 su·sudo로 바뀌지 않는다. 그래서 "root가 했다"가 아니라 "kim이 root 권한으로 했다"고 판단할 수 있다.</figcaption>
+<figcaption><b>그림 K02-28</b> 감사 레코드의 핵심 필드. auid(감사 UID, 로그인 UID)는 로그인할 때 정해지고 su·sudo로 바뀌지 않는다. 그래서 "root가 했다"가 아니라 "kim이 root 권한으로 했다"고 판단할 수 있다.</figcaption>
 </figure>
 
 <pre><code># ausearch -k identity -i --start 12/07/2026 03:00:00 | grep -o 'proctitle=.*\|auid=[a-z]* uid=[a-z]*' | tail -2
@@ -1464,9 +1681,58 @@ type=EXECVE msg=audit(12/07/2026 03:20:31.402:4530) : argc=7 a0=useradd a1=-o a2
 <li>판단 순서: SYSCALL의 <code>syscall=59</code>(또는 <code>-i</code>로 본 <code>syscall=execve</code>)로 "프로그램 실행" 이벤트임을 알고, EXECVE의 a0~로 무엇을 어떤 인자로 실행했는지, auid로 누가 했는지 읽는다.</li>
 </ul>
 
+<figure class="fig">
+<svg viewBox="0 0 720 290" role="img" aria-labelledby="k02g9t" xmlns="http://www.w3.org/2000/svg"><title id="k02g9t">execve 감사 이벤트 하나를 이루는 레코드들</title>
+<rect x="20" y="30" width="110" height="212" rx="6" class="bx-note"/>
+<text x="75" y="104" class="t-c t-m t-sk">msg=audit(</text><text x="75" y="122" class="t-c t-m t-sk">…:4530)</text>
+<text x="75" y="156" class="t-c t-s">같은 번호</text><text x="75" y="174" class="t-c t-s">= 한 이벤트</text>
+<text x="210" y="22" class="t-c t-s">레코드 종류(type=)</text><text x="420" y="22" class="t-c t-s">핵심 필드</text><text x="640" y="22" class="t-c t-s">답하는 질문</text>
+<path d="M130 47 L148 47" class="ln-thin"/><path d="M130 91 L148 91" class="ln-thin"/><path d="M130 135 L148 135" class="ln-thin"/><path d="M130 179 L148 179" class="ln-thin"/><path d="M130 223 L148 223" class="ln-thin"/>
+<rect x="150" y="30" width="120" height="34" rx="4" class="bx-key"/><text x="210" y="52" class="t-c t-m">SYSCALL</text>
+<rect x="280" y="30" width="290" height="34" rx="4" class="bx"/><text x="425" y="52" class="t-c t-m t-sk">syscall=59 auid=kim uid=root</text>
+<text x="580" y="52" class="t-sk">무엇을 · 누가</text>
+<rect x="150" y="74" width="120" height="34" rx="4" class="bx-key"/><text x="210" y="96" class="t-c t-m">EXECVE</text>
+<rect x="280" y="74" width="290" height="34" rx="4" class="bx"/><text x="425" y="96" class="t-c t-m t-sk">argc=7 a0=useradd a1=-o … a6=sysbak</text>
+<text x="580" y="96" class="t-sk">어떤 인자로</text>
+<rect x="150" y="118" width="120" height="34" rx="4" class="bx"/><text x="210" y="140" class="t-c t-m">CWD</text>
+<rect x="280" y="118" width="290" height="34" rx="4" class="bx"/><text x="425" y="140" class="t-c t-m t-sk">cwd=(실행 당시 디렉터리)</text>
+<text x="580" y="140" class="t-sk">어디서</text>
+<rect x="150" y="162" width="120" height="34" rx="4" class="bx"/><text x="210" y="184" class="t-c t-m">PATH</text>
+<rect x="280" y="162" width="290" height="34" rx="4" class="bx"/><text x="425" y="184" class="t-c t-m t-sk">item=0 name=(실행 파일 경로)</text>
+<text x="580" y="184" class="t-sk">어떤 파일을</text>
+<rect x="150" y="206" width="120" height="34" rx="4" class="bx"/><text x="210" y="228" class="t-c t-m">PROCTITLE</text>
+<rect x="280" y="206" width="290" height="34" rx="4" class="bx"/><text x="425" y="228" class="t-c t-m t-sk">proctitle=(명령줄, 원본은 16진수)</text>
+<text x="580" y="228" class="t-sk">명령줄 전체(길면 잘림)</text>
+<text x="20" y="264" class="t-sk">판정: SYSCALL에서 syscall=59(execve)와 auid를 보고, EXECVE에서 인자를 읽는다.</text><text x="20" y="282" class="t-sk">ausearch는 같은 번호의 레코드를 한 묶음으로 보여 준다.</text>
+</svg>
+<figcaption><b>그림 K02-29</b> execve 이벤트 하나(일련번호 4530)를 이루는 레코드들. 레코드는 줄마다 따로 찍히지만 msg=audit(시각:일련번호)가 같으면 한 이벤트다. 그림의 auid·uid는 -i로 이름을 풀어 쓴 값이고, 괄호 안은 내용 설명이다(레코드 구성은 이벤트 종류에 따라 다르다).</figcaption>
+</figure>
+
 <div class="trap"><strong>5절과 14절의 inode가 다른 이유</strong>
-<p>그림 K02-7의 <code>stat /etc/shadow</code>는 inode 3407934인데, 위 03:18:52의 PATH 레코드는 inode=3407921이다. 03:20에 useradd가 /etc/shadow를 고칠 때 제자리에서 고치지 않고 새 파일을 써서 이름을 바꿔치기(rename)했기 때문이다. 그래서 새 inode가 생겼고 stat의 Birth(생성 시각)도 03:20:31이 되었다. 03:18의 열람으로 바뀐 atime은 옛 inode에 있었으므로 지금 stat에는 남지 않고, 그 열람은 감사 로그로만 확인된다. 지금 stat의 Access(08:40)는 그 뒤 로그인 처리 중 계정 정보를 읽은 시각이다. 시각 단서를 stat 하나로만 판단하지 않는 이유다.</p>
+<p>그림 K02-9의 <code>stat /etc/shadow</code>는 inode 3407934인데, 위 03:18:52의 PATH 레코드는 inode=3407921이다. 03:20에 useradd가 /etc/shadow를 고칠 때 제자리에서 고치지 않고 새 파일을 써서 이름을 바꿔치기(rename)했기 때문이다. 그래서 새 inode가 생겼고 stat의 Birth(생성 시각)도 03:20:31이 되었다. 03:18의 열람으로 바뀐 atime은 옛 inode에 있었으므로 지금 stat에는 남지 않고, 그 열람은 감사 로그로만 확인된다. 지금 stat의 Access(08:40)는 그 뒤 로그인 처리 중 계정 정보를 읽은 시각이다. 시각 단서를 stat 하나로만 판단하지 않는 이유다.</p>
 </div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 290" role="img" aria-labelledby="k02g10t" xmlns="http://www.w3.org/2000/svg"><title id="k02g10t">useradd가 /etc/shadow를 새 inode로 바꿔치기하기 전후</title>
+<defs><marker id="k02b10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="120" y="22" class="t-c t-b">① 03:18:52 열람</text><text x="360" y="22" class="t-c t-b">② 03:20:31 useradd</text><text x="600" y="22" class="t-c t-b">③ 지금 stat</text>
+<path d="M240 10 L240 270" class="ln-dash"/><path d="M480 10 L480 270" class="ln-dash"/>
+<rect x="50" y="36" width="140" height="36" rx="5" class="bx-plain"/><text x="120" y="59" class="t-c t-m">/etc/shadow</text>
+<path d="M120 72 L120 108" class="ln" marker-end="url(#k02b10)"/>
+<rect x="30" y="110" width="180" height="56" rx="5" class="bx-key"/><text x="120" y="133" class="t-c t-m">inode 3407921</text><text x="120" y="153" class="t-c t-s">atime 03:18:52로 갱신</text>
+<rect x="30" y="186" width="180" height="56" rx="5" class="bx-note"/><text x="120" y="208" class="t-c t-sk">감사 로그 PATH 레코드</text><text x="120" y="228" class="t-c t-m t-sk">inode=3407921</text>
+<rect x="290" y="36" width="140" height="36" rx="5" class="bx-plain"/><text x="360" y="59" class="t-c t-m">/etc/shadow</text>
+<path d="M360 72 L360 108" class="ln" marker-end="url(#k02b10)"/>
+<rect x="270" y="110" width="180" height="56" rx="5" class="bx-proc"/><text x="360" y="133" class="t-c t-m">inode 3407934</text><text x="360" y="153" class="t-c t-s">새 파일에 쓰고 이름 교체</text>
+<rect x="270" y="186" width="180" height="56" rx="5" class="bx"/><text x="360" y="208" class="t-c t-m t-sk">inode 3407921</text><text x="360" y="228" class="t-c t-sb">이름을 잃고 해제됨</text>
+<rect x="530" y="36" width="140" height="36" rx="5" class="bx-plain"/><text x="600" y="59" class="t-c t-m">/etc/shadow</text>
+<path d="M600 72 L600 108" class="ln" marker-end="url(#k02b10)"/>
+<rect x="500" y="110" width="200" height="132" rx="5" class="bx-proc"/><text x="600" y="133" class="t-c t-m">inode 3407934</text>
+<text x="515" y="160" class="t-m t-sk">Access 08:40:12</text><text x="515" y="182" class="t-m t-sk">Modify 03:20:31</text><text x="515" y="204" class="t-m t-sk">Change 03:20:31</text><text x="515" y="226" class="t-m t-sk">Birth  03:20:31</text>
+<text x="360" y="282" class="t-c t-s">03:18의 열람 시각은 옛 inode와 함께 사라졌다 → stat만으로는 못 찾고 감사 로그로만 확인된다</text>
+</svg>
+<figcaption><b>그림 K02-30</b> /etc/shadow의 inode가 바뀐 경위(14절 끝 상자). useradd는 파일을 제자리에서 고치지 않고 새 파일을 써서 이름을 바꿔치기하므로, 이름은 같아도 inode가 다르다. 그림 K02-9의 stat 값(③)과 감사 로그의 inode(①)가 다른 이유다.</figcaption>
+</figure>
 
 <div class="tbl-wrap"><table>
 <thead><tr><th>ausearch 옵션</th><th>검색 기준</th><th>예</th></tr></thead>
@@ -1523,7 +1789,7 @@ type=EXECVE msg=audit(12/07/2026 03:20:31.402:4530) : argc=7 a0=useradd a1=-o a2
 <rect x="509" y="146" width="130" height="64" rx="5" class="bx-cipher"/><text x="574" y="164" class="t-c t-m t-s">03:25~</text><text x="574" y="182" class="t-c t-sk">.k 실행, 31337</text><text x="574" y="200" class="t-c t-s">cron 로그 · ss · ps</text>
 <text x="360" y="240" class="t-c t-s">시간은 왼쪽 → 오른쪽 · 위아래는 겹치지 않게 번갈아 놓았을 뿐 · 셋째 줄 = 근거가 된 명령·로그</text>
 </svg>
-<figcaption><b>그림 K02-21</b> web01 사건의 타임라인(눈금은 시간에 비례하지 않는다). 상자마다 근거가 된 명령과 로그를 적었다. 하나의 행위를 두 종류 이상의 기록으로 확인하면 판단이 단단해진다. atq로 찾은 at 작업(8일 04:30 실행 예정)은 등록 시각을 따로 확인해야 하므로 그림에 넣지 않고 아래 표 9행에 두었다.</figcaption>
+<figcaption><b>그림 K02-31</b> web01 사건의 타임라인(눈금은 시간에 비례하지 않는다). 상자마다 근거가 된 명령과 로그를 적었다. 하나의 행위를 두 종류 이상의 기록으로 확인하면 판단이 단단해진다. atq로 찾은 at 작업(8일 04:30 실행 예정)은 등록 시각을 따로 확인해야 하므로 그림에 넣지 않고 아래 표 9행에 두었다.</figcaption>
 </figure>
 
 <div class="tbl-wrap"><table>
@@ -1549,6 +1815,45 @@ type=EXECVE msg=audit(12/07/2026 03:20:31.402:4530) : argc=7 a0=useradd a1=-o a2
 <li><strong>원인 조치</strong>: 패스워드 인증 대신 공개키 인증, 계정 잠금 임계값(pam_faillock), 접속 허용 IP 제한, 약한 패스워드 정책 개선.</li>
 <li><strong>검증과 감시</strong>: SetUID 목록·cron·서비스 목록을 기준선과 다시 비교, 감사 규칙 유지와 <code>-e 2</code> 잠금, 로그를 원격 로그 서버로 전송. 루트킷 의심이 남으면 재설치를 검토한다.</li>
 </ol>
+
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="k02g11t" xmlns="http://www.w3.org/2000/svg"><title id="k02g11t">web01 침해 대응 순서와 순서를 어겼을 때의 결과</title>
+<defs><marker id="k02b11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="20" width="128" height="130" rx="6" class="bx-key"/><text x="74" y="44" class="t-c t-b">① 증거 보존</text>
+<text x="74" y="70" class="t-c t-sk">메모리·프로세스</text>
+<text x="74" y="90" class="t-c t-sk">·연결 → 로그</text>
+<text x="74" y="110" class="t-c t-sk">→ 디스크 순</text>
+<text x="74" y="130" class="t-c t-sk">해시 기록</text>
+<path d="M138 85 L151 85" class="ln" marker-end="url(#k02b11)"/>
+<rect x="152" y="20" width="128" height="130" rx="6" class="bx-cipher"/><text x="216" y="44" class="t-c t-b">② 차단</text>
+<text x="216" y="70" class="t-c t-m t-sk">203.0.113.45</text>
+<text x="216" y="90" class="t-c t-sk">차단</text>
+<text x="216" y="110" class="t-c t-sk">필요하면</text>
+<text x="216" y="130" class="t-c t-sk">망에서 격리</text>
+<path d="M280 85 L293 85" class="ln" marker-end="url(#k02b11)"/>
+<rect x="294" y="20" width="128" height="130" rx="6" class="bx-proc"/><text x="358" y="44" class="t-c t-b">③ 제거</text>
+<text x="358" y="70" class="t-c t-sk">cron·at 먼저</text>
+<text x="358" y="90" class="t-c t-sk">→ .k 종료</text>
+<text x="358" y="110" class="t-c t-sk">→ 백도어·sysbak</text>
+<text x="358" y="130" class="t-c t-sk">→ kim 계정 조치</text>
+<path d="M422 85 L435 85" class="ln" marker-end="url(#k02b11)"/>
+<rect x="436" y="20" width="128" height="130" rx="6" class="bx-proc"/><text x="500" y="44" class="t-c t-b">④ 원인 조치</text>
+<text x="500" y="70" class="t-c t-sk">공개키 인증</text>
+<text x="500" y="90" class="t-c t-sk">pam_faillock</text>
+<text x="500" y="110" class="t-c t-sk">접속 IP 제한</text>
+<text x="500" y="130" class="t-c t-sk">패스워드 정책</text>
+<path d="M564 85 L577 85" class="ln" marker-end="url(#k02b11)"/>
+<rect x="578" y="20" width="128" height="130" rx="6" class="bx-plain"/><text x="642" y="44" class="t-c t-b">⑤ 검증·감시</text>
+<text x="642" y="70" class="t-c t-sk">기준선 재비교</text>
+<text x="642" y="90" class="t-c t-sk">감사 규칙 -e 2</text>
+<text x="642" y="110" class="t-c t-sk">원격 로그 서버</text>
+<text x="642" y="130" class="t-c t-sk">(재설치 검토)</text>
+<text x="10" y="180" class="t-b">순서를 어기면</text>
+<rect x="10" y="190" width="345" height="66" rx="5" class="bx-cipher"/><text x="22" y="212" class="t-sk">kill부터 하면: /proc/5120/exe로만 남은 지워진</text><text x="22" y="232" class="t-sk">실행 파일 .k와 메모리 속 증거가 함께 사라진다</text><text x="22" y="250" class="t-s">→ ①을 먼저</text>
+<rect x="365" y="190" width="345" height="66" rx="5" class="bx-cipher"/><text x="377" y="212" class="t-sk">cron을 남긴 채 지우면: /etc/cron.d/sysupd가</text><text x="377" y="232" class="t-sk">5분마다 /tmp/.x/upd를 root로 다시 실행한다</text><text x="377" y="250" class="t-s">→ ③에서 재실행 경로를 먼저</text>
+</svg>
+<figcaption><b>그림 K02-32</b> 대응 순서를 흐름으로 본 것. 휘발성이 큰 증거부터 보존하고, 차단한 뒤, 재실행 경로부터 제거해야 같은 침입이 되살아나지 않는다. 아래 두 상자는 순서를 어겼을 때 잃는 것이다.</figcaption>
+</figure>
 
 <div class="tip"><strong>답안 쓰는 법 — 침해 분석 서술</strong>
 문제는 보통 출력 여러 개를 주고 "공격 과정을 시간순으로 쓰고 각 단계의 근거를 대라"고 한다. 한 단계를 한 줄로: "<u>03:17:40</u> 공격자가 무차별 대입으로 알아낸 패스워드로 kim 계정에 SSH 로그인했다(근거: /var/log/secure의 Accepted password for kim from 203.0.113.45, 직전 같은 IP의 Failed password 412건)." 시각 + 행위 + 근거 로그를 빠뜨리지 않는다.

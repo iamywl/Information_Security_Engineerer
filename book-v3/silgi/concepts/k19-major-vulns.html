@@ -307,6 +307,26 @@ BASH_FUNC_hello%%=() {  echo "hi from function"
 <figcaption><b>그림 K19-6</b> 응답 코드로 성공 여부를 가늠하는 법(단순화). 응답 코드는 CGI 실행 결과일 뿐이고, 명령이 백그라운드로 돌았다면 어느 코드든 실행되었을 수 있다. 확정은 서버의 프로세스·파일·연결 흔적으로 한다.</figcaption>
 </figure>
 
+<p>아래 명령의 <code>$1</code>·<code>$9</code>가 로그 한 줄의 어느 칸인지는 그림 K19-7의 필드 배치로 읽는다. awk는 공백으로 칸을 나누므로 시각과 요청 줄, User-Agent가 여러 칸으로 쪼개진다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="k19nAt" xmlns="http://www.w3.org/2000/svg"><title id="k19nAt">combined 형식 접근 로그 한 줄의 필드 배치</title>
+<text x="20" y="22" class="t-b">combined 형식 한 줄을 칸으로 나누면(위 로그 2행)</text>
+<rect x="20" y="34" width="120" height="70" rx="4" class="bx"/><text x="80" y="56" class="t-c t-m t-sk">203.0.113.66</text><text x="80" y="76" class="t-c t-sk">클라이언트 IP</text><text x="80" y="94" class="t-c t-s">%h · $1</text>
+<rect x="145" y="34" width="70" height="70" rx="4" class="bx"/><text x="180" y="56" class="t-c t-m t-sk">- -</text><text x="180" y="76" class="t-c t-sk">보통 -</text><text x="180" y="94" class="t-c t-s">%l %u</text>
+<rect x="220" y="34" width="215" height="70" rx="4" class="bx"/><text x="327" y="56" class="t-c t-sk">[25/Sep/2014:03:13:02 +0900]</text><text x="327" y="76" class="t-c t-sk">요청 받은 시각</text><text x="327" y="94" class="t-c t-s">%t · $4 $5</text>
+<rect x="440" y="34" width="260" height="70" rx="4" class="bx"/><text x="570" y="56" class="t-c t-sk">"GET /cgi-bin/status.cgi HTTP/1.1"</text><text x="570" y="76" class="t-c t-sk">요청 줄(대상 경로)</text><text x="570" y="94" class="t-c t-s">"%r" · $6 $7 $8</text>
+<rect x="20" y="114" width="100" height="70" rx="4" class="bx-key"/><text x="70" y="136" class="t-c t-m t-sk">200</text><text x="70" y="156" class="t-c t-sk">응답 코드</text><text x="70" y="174" class="t-c t-s">%&gt;s · $9</text>
+<rect x="125" y="114" width="100" height="70" rx="4" class="bx-key"/><text x="175" y="136" class="t-c t-m t-sk">48</text><text x="175" y="156" class="t-c t-sk">응답 크기(B)</text><text x="175" y="174" class="t-c t-s">%b · $10</text>
+<rect x="230" y="114" width="110" height="70" rx="4" class="bx"/><text x="285" y="136" class="t-c t-m t-sk">"-"</text><text x="285" y="156" class="t-c t-sk">Referer</text><text x="285" y="174" class="t-c t-s">$11</text>
+<rect x="345" y="114" width="355" height="70" rx="4" class="bx-cipher"/><text x="522" y="136" class="t-c t-m t-sk">"() { :;}; echo; /usr/bin/id; exit"</text><text x="522" y="156" class="t-c t-sk">User-Agent(공격 문자열이 든 자리)</text><text x="522" y="174" class="t-c t-s">$12 이후(공백마다 칸이 나뉨)</text>
+<rect x="20" y="198" width="680" height="50" rx="6" class="bx-note"/>
+<text x="360" y="219" class="t-c t-sk">이 형식에 남는 요청 헤더는 Referer와 User-Agent 둘뿐이다</text>
+<text x="360" y="238" class="t-c t-s">Cookie·임의 헤더에 넣은 문자열은 IDS 경보·WAF 감사 로그·패킷 캡처로 찾는다</text>
+</svg>
+<figcaption><b>그림 K19-7</b> combined 형식 접근 로그의 필드 배치. 각 칸의 맨 아래 줄은 그 칸을 만드는 LogFormat 지정자(<code>%h</code> 등)와 awk의 칸 번호다. 판정에는 경로(<code>$7</code>)·응답 코드(<code>$9</code>)·크기(<code>$10</code>)를 함께 쓴다.</figcaption>
+</figure>
+
 <pre><code># grep -E '\(\) ?\{' /var/log/httpd/access_log | awk '{print $1}' | sort | uniq -c | sort -rn | head
     212 192.0.2.77
      14 198.51.100.23
@@ -327,6 +347,30 @@ BASH_FUNC_hello%%=() {  echo "hi from function"
 <li>한계: 응답이 아니라 시도를 잡는다. 성공 여부는 위의 로그 판정으로 따로 본다. URI나 본문에 넣은 경우(CGI는 질의 문자열도 환경 변수 <code>QUERY_STRING</code>으로 넘긴다)까지 잡으려면 규칙을 추가한다. 규칙 문법은 <a href="k16-security-devices.html">CHAPTER 16</a>.</li>
 </ul>
 
+<figure class="fig">
+<svg viewBox="0 0 720 296" role="img" aria-labelledby="k19nBt" xmlns="http://www.w3.org/2000/svg"><title id="k19nBt">Snort 규칙이 검사하는 HTTP 요청 영역</title><defs><marker id="k19nBa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="20" y="22" class="t-b">요청(클라이언트 → 서버, flow:to_server)</text>
+<text x="470" y="22" class="t-b">content:"() {"; http_header;</text>
+<rect x="20" y="34" width="400" height="38" rx="4" class="bx"/><text x="30" y="58" class="t-m t-sk">GET /cgi-bin/status.cgi?… HTTP/1.1</text>
+<path d="M420 53 L448 53" class="ln" marker-end="url(#k19nBa)"/>
+<rect x="450" y="34" width="250" height="38" rx="4" class="bx-plain"/><text x="575" y="51" class="t-c t-sk">URI 영역 → 검사 안 함</text><text x="575" y="66" class="t-c t-s">질의 문자열은 별도 규칙으로</text>
+<rect x="20" y="80" width="400" height="38" rx="4" class="bx-cipher"/><text x="30" y="104" class="t-m t-sk">User-Agent: () { :;}; /usr/bin/id</text>
+<path d="M420 99 L448 99" class="ln" marker-end="url(#k19nBa)"/>
+<rect x="450" y="80" width="250" height="38" rx="4" class="bx-proc"/><text x="575" y="104" class="t-c t-sk">헤더 영역 → 일치, 경보</text>
+<rect x="20" y="126" width="400" height="38" rx="4" class="bx-cipher"/><text x="30" y="150" class="t-m t-sk">Cookie: s=() { :;}; …</text>
+<path d="M420 145 L448 145" class="ln" marker-end="url(#k19nBa)"/>
+<rect x="450" y="126" width="250" height="38" rx="4" class="bx-proc"/><text x="575" y="143" class="t-c t-sk">헤더 영역 → 일치, 경보</text><text x="575" y="158" class="t-c t-s">접근 로그에는 남지 않는 자리</text>
+<rect x="20" y="172" width="400" height="38" rx="4" class="bx"/><text x="30" y="196" class="t-m t-sk">Accept: text/html</text>
+<path d="M420 191 L448 191" class="ln" marker-end="url(#k19nBa)"/>
+<rect x="450" y="172" width="250" height="38" rx="4" class="bx"/><text x="575" y="196" class="t-c t-sk">헤더 영역 → 불일치(정상)</text>
+<text x="20" y="234" class="t-b">응답(서버 → 클라이언트)</text>
+<rect x="20" y="244" width="400" height="38" rx="4" class="bx"/><text x="30" y="268" class="t-m t-sk">HTTP/1.1 200 OK … uid=48(apache) …</text>
+<path d="M420 263 L448 263" class="ln" marker-end="url(#k19nBa)"/>
+<rect x="450" y="244" width="250" height="38" rx="4" class="bx-plain"/><text x="575" y="261" class="t-c t-sk">to_server가 아니라 검사 안 함</text><text x="575" y="276" class="t-c t-s">성공 여부는 로그·서버에서 따로</text>
+</svg>
+<figcaption><b>그림 K19-8</b> 위 Snort 규칙이 보는 곳. <code>flow:to_server</code>로 방향을, <code>http_header</code>로 요청 안의 영역을 좁힌다. 같은 문자열이라도 URI 영역이나 응답에 있으면 이 규칙은 반응하지 않는다.</figcaption>
+</figure>
+
 <div class="tip"><strong>답안 쓰는 법 — Shellshock 로그 문제</strong>
 <ul>
 <li>공격명: "Shellshock(Bash 환경 변수 함수 정의 처리 취약점, CVE-2014-6271)".</li>
@@ -346,6 +390,27 @@ BASH_FUNC_hello%%=() {  echo "hi from function"
 <h2 id="s4">4. Shellshock 점검과 대응</h2>
 
 <p><strong>정의.</strong> Shellshock 점검은 ① 설치된 bash가 수정판인지, ② 원격 입력이 bash에 닿는 경로(CGI 등)가 있는지, ③ 이미 침해되었는지를 차례로 확인하는 일이다. 대응은 그 역순으로 고리를 끊는다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" aria-labelledby="k19nCt" xmlns="http://www.w3.org/2000/svg"><title id="k19nCt">Shellshock 점검의 세 질문</title><defs><marker id="k19nCa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="214" height="44" rx="6" class="bx-note"/><text x="127" y="40" class="t-c t-b">① bash가 수정판인가</text><text x="127" y="57" class="t-c t-s">패키지·시험 명령</text>
+<rect x="253" y="20" width="214" height="44" rx="6" class="bx-note"/><text x="360" y="40" class="t-c t-b">② 입력이 bash에 닿나</text><text x="360" y="57" class="t-c t-s">원격 입력 경로</text>
+<rect x="486" y="20" width="214" height="44" rx="6" class="bx-note"/><text x="593" y="40" class="t-c t-b">③ 이미 뚫렸나</text><text x="593" y="57" class="t-c t-s">침해 흔적</text>
+<rect x="20" y="76" width="214" height="76" rx="4" class="bx"/><text x="30" y="98" class="t-m t-sk">rpm -q --changelog bash</text><text x="30" y="118" class="t-m t-sk">  | grep CVE-2014-…</text><text x="30" y="140" class="t-m t-sk">env x='() { :;}; …' bash</text>
+<rect x="253" y="76" width="214" height="76" rx="4" class="bx"/><text x="263" y="98" class="t-m t-sk">ls -l /bin/sh</text><text x="263" y="118" class="t-m t-sk">grep -rlE '^#!' cgi-bin/</text><text x="263" y="140" class="t-m t-sk">grep ScriptAlias httpd.conf</text>
+<rect x="486" y="76" width="214" height="76" rx="4" class="bx"/><text x="496" y="98" class="t-m t-sk">ps -u apache -o …</text><text x="496" y="118" class="t-m t-sk">netstat -tnp</text><text x="496" y="140" class="t-m t-sk">ls -la /tmp</text>
+<path d="M127 152 L127 170" class="ln" marker-end="url(#k19nCa)"/><path d="M360 152 L360 170" class="ln" marker-end="url(#k19nCa)"/><path d="M593 152 L593 170" class="ln" marker-end="url(#k19nCa)"/>
+<rect x="20" y="172" width="214" height="62" rx="4" class="bx-cipher"/><text x="127" y="194" class="t-c t-sk">changelog에 CVE 수정 없음</text><text x="127" y="214" class="t-c t-b">→ 취약</text>
+<rect x="253" y="172" width="214" height="62" rx="4" class="bx-cipher"/><text x="360" y="192" class="t-c t-sk">/bin/sh → bash, 셸 CGI 2개</text><text x="360" y="208" class="t-c t-sk">ScriptAlias 켜짐</text><text x="360" y="226" class="t-c t-b">→ 원격 노출</text>
+<rect x="486" y="172" width="214" height="62" rx="4" class="bx-cipher"/><text x="593" y="192" class="t-c t-sk">apache 소유 /tmp/.x 실행 중</text><text x="593" y="208" class="t-c t-sk">외부 8080과 연결</text><text x="593" y="226" class="t-c t-b">→ 침해</text>
+<path d="M127 234 L127 252" class="ln" marker-end="url(#k19nCa)"/><path d="M360 234 L360 252" class="ln" marker-end="url(#k19nCa)"/><path d="M593 234 L593 252" class="ln" marker-end="url(#k19nCa)"/>
+<rect x="20" y="254" width="214" height="44" rx="6" class="bx-proc"/><text x="127" y="281" class="t-c t-sk">bash 패키지 업데이트</text>
+<rect x="253" y="254" width="214" height="44" rx="6" class="bx-proc"/><text x="360" y="273" class="t-c t-sk">쓰지 않는 CGI 끄기</text><text x="360" y="290" class="t-c t-sk">WAF·IPS로 시간 벌기</text>
+<rect x="486" y="254" width="214" height="44" rx="6" class="bx-proc"/><text x="593" y="273" class="t-c t-sk">격리 → 증거 보존</text><text x="593" y="290" class="t-c t-sk">→ 제거·지속 장치 점검</text>
+<text x="360" y="320" class="t-c t-s">위: 질문, 둘째 줄: 이 절의 명령, 셋째 줄: 이 절 예시의 결과, 아래: 그 고리를 끊는 조치</text>
+</svg>
+<figcaption><b>그림 K19-9</b> Shellshock 점검의 세 질문과 이 절 예시의 결과. 세 질문은 서로 독립이다. ①이 양호해도 ③은 따로 확인해야 한다. 업데이트 전에 이미 실행된 공격의 흔적은 남아 있기 때문이다.</figcaption>
+</figure>
 
 <pre><code># bash --version | head -1
 GNU bash, version 4.2.45(1)-release (x86_64-redhat-linux-gnu)
@@ -391,6 +456,31 @@ this is a test</code></pre>
 <li>WAF 규칙은 패치까지의 시간을 버는 <strong>임시 조치</strong>다. 문자열 변형이나 HTTP 외 경로(DHCP 등)는 막지 못한다.</li>
 </ul>
 
+<figure class="fig">
+<svg viewBox="0 0 720 324" role="img" aria-labelledby="k19nDt" xmlns="http://www.w3.org/2000/svg"><title id="k19nDt">WAF 규칙의 검사 대상 범위 비교</title>
+<rect x="20" y="16" width="250" height="40" rx="6" class="bx-note"/><text x="145" y="41" class="t-c t-b">문자열을 넣은 곳</text>
+<rect x="280" y="16" width="205" height="40" rx="6" class="bx-note"/><text x="382" y="33" class="t-c t-b">규칙 ①</text><text x="382" y="49" class="t-c t-m t-s">REQUEST_HEADERS|ARGS</text>
+<rect x="495" y="16" width="205" height="40" rx="6" class="bx-note"/><text x="597" y="33" class="t-c t-b">규칙 ②</text><text x="597" y="49" class="t-c t-m t-s">REQUEST_HEADERS:User-Agent</text>
+<rect x="20" y="64" width="250" height="36" rx="4" class="bx"/><text x="30" y="87" class="t-m t-sk">User-Agent: () { :;}; …</text>
+<rect x="280" y="64" width="205" height="36" rx="4" class="bx-proc"/><text x="382" y="87" class="t-c t-sk">403 거부</text>
+<rect x="495" y="64" width="205" height="36" rx="4" class="bx-proc"/><text x="597" y="87" class="t-c t-sk">403 거부</text>
+<rect x="20" y="106" width="250" height="36" rx="4" class="bx"/><text x="30" y="129" class="t-m t-sk">Referer: () { :;}; …</text>
+<rect x="280" y="106" width="205" height="36" rx="4" class="bx-proc"/><text x="382" y="129" class="t-c t-sk">403 거부</text>
+<rect x="495" y="106" width="205" height="36" rx="4" class="bx-cipher"/><text x="597" y="129" class="t-c t-sk">통과 → CGI 실행</text>
+<rect x="20" y="148" width="250" height="36" rx="4" class="bx"/><text x="30" y="171" class="t-m t-sk">Cookie: s=() { :;}; …</text>
+<rect x="280" y="148" width="205" height="36" rx="4" class="bx-proc"/><text x="382" y="171" class="t-c t-sk">403 거부(값에 포함)</text>
+<rect x="495" y="148" width="205" height="36" rx="4" class="bx-cipher"/><text x="597" y="171" class="t-c t-sk">통과 → CGI 실행</text>
+<rect x="20" y="190" width="250" height="36" rx="4" class="bx"/><text x="30" y="213" class="t-m t-sk">POST 본문 a=() { :;}; …</text>
+<rect x="280" y="190" width="205" height="36" rx="4" class="bx-proc"/><text x="382" y="213" class="t-c t-sk">403 거부(phase:2)</text>
+<rect x="495" y="190" width="205" height="36" rx="4" class="bx-cipher"/><text x="597" y="213" class="t-c t-sk">통과</text>
+<rect x="20" y="232" width="250" height="36" rx="4" class="bx"/><text x="30" y="255" class="t-sk">DHCP 옵션·SSH 강제 명령</text>
+<rect x="280" y="232" width="420" height="36" rx="4" class="bx-cipher"/><text x="490" y="255" class="t-c t-sk">WAF를 지나지 않음 → 두 규칙 모두 못 막음(업데이트가 답)</text>
+<text x="360" y="292" class="t-c t-s">@contains는 값 안 어디에 있든 일치한다. 그래서 "s=() {"처럼 앞에 다른 글자가 붙어도 걸린다</text>
+<text x="360" y="312" class="t-c t-s">반대로 공백을 바꾸는 등 문자열 자체를 변형하면 두 규칙 모두 놓칠 수 있다</text>
+</svg>
+<figcaption><b>그림 K19-10</b> WAF 규칙의 검사 대상을 넓게 잡을 때와 좁게 잡을 때. 규칙 ②처럼 User-Agent 하나만 보면 다른 헤더에 넣은 시도가 그대로 CGI에 닿는다. 어느 쪽이든 웹을 거치지 않는 경로는 막지 못한다.</figcaption>
+</figure>
+
 <h3>침해 여부 확인</h3>
 
 <pre><code># ps -u apache -o pid,ppid,etime,cmd
@@ -408,6 +498,31 @@ tcp        0      0 192.0.2.10:44718        198.51.100.23:8080      ESTABLISHED 
 <li><code>/tmp/.x</code>: 점으로 시작해 <code>ls</code> 기본 출력에서 숨는 실행 파일, 소유자 apache, 생성 시각 05:41은 3행 로그(05:40:19) 직후다. 3행은 404였으므로, 같은 출발지가 다른 경로로 성공한 요청이 있는지 다시 찾아야 한다.</li>
 <li>조치: 네트워크 격리 → 증거 보존(메모리·디스크) → 프로세스 종료·파일 제거 → 웹 계정의 crontab·시작 스크립트 점검. 침해 대응 절차는 <a href="k18-incident-scenarios.html">CHAPTER 18</a>을 본다.</li>
 </ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" aria-labelledby="k19nEt" xmlns="http://www.w3.org/2000/svg"><title id="k19nEt">공격 요청 처리 중과 처리 뒤의 프로세스 트리</title><defs><marker id="k19nEa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="185" y="22" class="t-c t-b">공격 요청을 처리하는 동안</text>
+<text x="535" y="22" class="t-c t-b">CGI가 끝난 뒤(ps 출력 시점)</text>
+<path d="M360 34 L360 300" class="ln-dash"/>
+<rect x="20" y="36" width="220" height="40" rx="5" class="bx"/><text x="130" y="54" class="t-c t-m t-sk">httpd  2188</text><text x="130" y="69" class="t-c t-s">root, 주 프로세스</text>
+<rect x="50" y="96" width="220" height="40" rx="5" class="bx"/><text x="160" y="114" class="t-c t-m t-sk">httpd  2211</text><text x="160" y="129" class="t-c t-s">apache, 요청 처리</text>
+<rect x="80" y="156" width="250" height="40" rx="5" class="bx-cipher"/><text x="205" y="174" class="t-c t-m t-sk">bash  status.cgi</text><text x="205" y="189" class="t-c t-s">apache, 헤더 값의 명령 실행</text>
+<rect x="110" y="216" width="220" height="40" rx="5" class="bx-cipher"/><text x="220" y="234" class="t-c t-m t-sk">/tmp/.x</text><text x="220" y="249" class="t-c t-s">apache, 배경으로 띄움</text>
+<path d="M40 76 L40 116 L48 116" class="ln-thin"/><path d="M70 136 L70 176 L78 176" class="ln-thin"/><path d="M100 196 L100 236 L108 236" class="ln-thin"/>
+<rect x="380" y="36" width="160" height="40" rx="5" class="bx"/><text x="460" y="54" class="t-c t-m t-sk">httpd  2188</text><text x="460" y="69" class="t-c t-s">root</text>
+<rect x="410" y="96" width="200" height="40" rx="5" class="bx"/><text x="510" y="114" class="t-c t-m t-sk">httpd  2211 · 2212</text><text x="510" y="129" class="t-c t-s">apache, 정상 자식</text>
+<path d="M400 76 L400 116 L408 116" class="ln-thin"/>
+<rect x="380" y="156" width="160" height="40" rx="5" class="bx"/><text x="460" y="174" class="t-c t-m t-sk">PID 1</text><text x="460" y="189" class="t-c t-s">init·systemd</text>
+<rect x="410" y="216" width="200" height="40" rx="5" class="bx-cipher"/><text x="510" y="234" class="t-c t-m t-sk">/tmp/.x  6630</text><text x="510" y="249" class="t-c t-s">PPID 1, ELAPSED 08:02:41</text>
+<path d="M400 196 L400 236 L408 236" class="ln-thin"/>
+<rect x="430" y="276" width="270" height="34" rx="5" class="bx-cipher"/><text x="565" y="298" class="t-c t-m t-sk">→ 198.51.100.23:8080 ESTAB</text>
+<path d="M510 256 L510 274" class="ln-bad" marker-end="url(#k19nEa)"/>
+<text x="185" y="284" class="t-c t-sk">bash가 끝나면 그 자식은 부모를 잃는다</text>
+<text x="185" y="302" class="t-c t-s">(고아 프로세스는 PID 1이 넘겨받는다)</text>
+<text x="360" y="324" class="t-c t-s">판정 근거: 웹 계정 소유인데 httpd 자식이 아님 + PPID 1 + 외부 연결 + 숨김 파일</text>
+</svg>
+<figcaption><b>그림 K19-11</b> 공격 전후의 프로세스 트리(단순화. CGI를 띄우는 방식은 Apache 모듈 설정에 따라 다르다). 요청이 끝나 httpd 쪽은 원래 모습으로 돌아가지만, 배경으로 띄운 프로그램은 부모가 PID 1로 바뀐 채 남는다. 위 <code>ps</code> 출력의 셋째 줄이 오른쪽 아래 상자다.</figcaption>
+</figure>
 
 <figure class="fig">
 <svg viewBox="0 0 720 230" role="img" aria-labelledby="k19f7t" xmlns="http://www.w3.org/2000/svg"><title id="k19f7t">Shellshock 대응의 세 층</title><defs><marker id="k19f7a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -433,7 +548,7 @@ tcp        0      0 192.0.2.10:44718        198.51.100.23:8080      ESTABLISHED 
 <path d="M465 105 L488 105" class="ln" marker-end="url(#k19f7a)"/>
 <text x="360" y="212" class="t-c t-s">세 층을 모두 써야 만점이다. "패치"만 쓰면 사후 조치가 빠진다</text>
 </svg>
-<figcaption><b>그림 K19-7</b> Shellshock 대응의 세 층. 업데이트는 앞으로의 공격을 막을 뿐, 이미 뜬 프로세스나 심어진 파일은 지우지 않는다.</figcaption>
+<figcaption><b>그림 K19-12</b> Shellshock 대응의 세 층. 업데이트는 앞으로의 공격을 막을 뿐, 이미 뜬 프로세스나 심어진 파일은 지우지 않는다.</figcaption>
 </figure>
 
 <div class="tip"><strong>답안 쓰는 법 — 점검 결과 판정</strong>
@@ -474,7 +589,7 @@ tcp        0      0 192.0.2.10:44718        198.51.100.23:8080      ESTABLISHED 
 <text x="360" y="212" class="t-c t-sk">올바른 구현의 검사: 1 + 2 + payload_length + 16 ≤ Length 가 아니면 조용히 버린다</text>
 <text x="360" y="229" class="t-c t-s">취약 구현은 이 비교 없이 payload_length만큼 복사했다</text>
 </svg>
-<figcaption><b>그림 K19-8</b> 하트비트 레코드의 필드 배치. 노란 칸 두 개(레코드의 실제 길이와 메시지가 주장한 길이)를 비교하지 않은 것이 결함의 전부다.</figcaption>
+<figcaption><b>그림 K19-13</b> 하트비트 레코드의 필드 배치. 노란 칸 두 개(레코드의 실제 길이와 메시지가 주장한 길이)를 비교하지 않은 것이 결함의 전부다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -502,7 +617,7 @@ tcp        0      0 192.0.2.10:44718        198.51.100.23:8080      ESTABLISHED 
 <text x="405" y="276" class="t-c t-sb">payload 자리부터 16,384바이트를 그대로 복사해 응답에 실음</text>
 <text x="360" y="312" class="t-c t-s">응답 = 1 + 2 + 16,384 + 16 = 16,403바이트 → 레코드 최대 크기(16,384)를 넘어 두 레코드로 나뉘어 나간다</text>
 </svg>
-<figcaption><b>그림 K19-9</b> 정상 요청과 악성 요청(값은 계산용 예시, 메모리 배치는 단순화). 무엇이 새는지는 그 순간 버퍼 주변에 무엇이 있었는지에 달렸다. 그래서 공격자는 요청을 수없이 반복한다.</figcaption>
+<figcaption><b>그림 K19-14</b> 정상 요청과 악성 요청(값은 계산용 예시, 메모리 배치는 단순화). 무엇이 새는지는 그 순간 버퍼 주변에 무엇이 있었는지에 달렸다. 그래서 공격자는 요청을 수없이 반복한다.</figcaption>
 </figure>
 
 <div class="tbl-wrap">
@@ -565,7 +680,7 @@ tcp        0      0 192.0.2.10:44718        198.51.100.23:8080      ESTABLISHED 
 <path d="M140 190 L578 190" class="ln-bad" marker-end="url(#k19f10b)"/><text x="360" y="182" class="t-c t-sb">요청 반복(다른 메모리 영역)</text>
 <text x="360" y="228" class="t-c t-s">탐지 기준: 타입 24 레코드에서 요청 길이 ≪ 응답 길이, 짧은 간격의 반복</text>
 </svg>
-<figcaption><b>그림 K19-10</b> Heartbleed의 트래픽 모양. 요청과 응답의 크기 비가 1,000배를 넘는다. 웹 서버 접근 로그에는 아무것도 남지 않는다.</figcaption>
+<figcaption><b>그림 K19-15</b> Heartbleed의 트래픽 모양. 요청과 응답의 크기 비가 1,000배를 넘는다. 웹 서버 접근 로그에는 아무것도 남지 않는다.</figcaption>
 </figure>
 
 <pre><code>alert tcp $HOME_NET 443 -> $EXTERNAL_NET any (msg:"TLS heartbeat response over 128 bytes - possible Heartbleed"; flow:to_client,established; content:"|18 03|"; depth:2; byte_test:2,>,128,1,relative; classtype:attempted-recon; sid:1001902; rev:1;)</code></pre>
@@ -574,6 +689,39 @@ tcp        0      0 192.0.2.10:44718        198.51.100.23:8080      ESTABLISHED 
 <li><code>byte_test</code>의 인자 순서는 <code>읽을 바이트 수, 연산자, 비교값, 오프셋, relative</code>다(<a href="k16-security-devices.html">CHAPTER 16</a>). 여기서는 2바이트를 읽어(<code>2</code>), 128보다 큰지(<code>&gt;,128</code>) 본다. 읽기 시작점은 앞 content가 끝난 곳(<code>relative</code>)에서 1바이트 뒤(<code>1</code>)다. <code>18 03</code> 다음 1바이트는 부 버전(<code>03</code> 등)이므로, 그것을 건너뛴 2바이트가 곧 레코드 길이다. 정상 하트비트 응답은 수십 바이트 수준이다.</li>
 <li>단순화한 규칙이다. 레코드가 TCP 세그먼트 맨 앞에 올 때만 맞는다. 운영 규칙은 요청 쪽(payload_length와 레코드 길이 비교)과 함께 쓴다.</li>
 </ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 316" role="img" aria-labelledby="k19nFt" xmlns="http://www.w3.org/2000/svg"><title id="k19nFt">Heartbleed 요청·응답 바이트와 byte_test 위치</title>
+<text x="20" y="22" class="t-b">요청 8바이트(위 덤프 1행)</text>
+<rect x="20" y="32" width="50" height="34" rx="3" class="bx-note"/><text x="45" y="54" class="t-c t-m t-sk">18</text>
+<rect x="70" y="32" width="100" height="34" rx="3" class="bx-note"/><text x="120" y="54" class="t-c t-m t-sk">03 02</text>
+<rect x="170" y="32" width="100" height="34" rx="3" class="bx-key"/><text x="220" y="54" class="t-c t-m t-sk">00 03</text>
+<rect x="270" y="32" width="50" height="34" rx="3" class="bx-plain"/><text x="295" y="54" class="t-c t-m t-sk">01</text>
+<rect x="320" y="32" width="100" height="34" rx="3" class="bx-cipher"/><text x="370" y="54" class="t-c t-m t-sk">40 00</text>
+<text x="45" y="84" class="t-c t-s">타입 24</text><text x="120" y="84" class="t-c t-s">TLS 1.1</text><text x="220" y="84" class="t-c t-s">레코드 길이 3</text><text x="295" y="84" class="t-c t-s">요청</text><text x="370" y="84" class="t-c t-s">주장 16,384</text>
+<path d="M270 92 L420 92" class="ln-thin"/><text x="345" y="106" class="t-c t-s">실제 본문은 이 3바이트뿐</text>
+<rect x="440" y="32" width="260" height="74" rx="6" class="bx-cipher"/>
+<text x="570" y="54" class="t-c t-sk">검사식: 1 + 2 + 16,384 + 16</text>
+<text x="570" y="74" class="t-c t-sk">= 16,403 &gt; 3 이므로</text>
+<text x="570" y="94" class="t-c t-b">버려야 했던 요청</text>
+<text x="20" y="140" class="t-b">응답 첫 부분(위 덤프 응답 1행)과 Snort 규칙이 읽는 자리</text>
+<rect x="20" y="152" width="50" height="34" rx="3" class="bx-note"/><text x="45" y="174" class="t-c t-m t-sk">18</text>
+<rect x="70" y="152" width="50" height="34" rx="3" class="bx-note"/><text x="95" y="174" class="t-c t-m t-sk">03</text>
+<rect x="120" y="152" width="50" height="34" rx="3" class="bx"/><text x="145" y="174" class="t-c t-m t-sk">02</text>
+<rect x="170" y="152" width="100" height="34" rx="3" class="bx-key"/><text x="220" y="174" class="t-c t-m t-sk">40 00</text>
+<rect x="270" y="152" width="50" height="34" rx="3" class="bx-plain"/><text x="295" y="174" class="t-c t-m t-sk">02</text>
+<rect x="320" y="152" width="100" height="34" rx="3" class="bx-plain"/><text x="370" y="174" class="t-c t-m t-sk">40 00</text>
+<rect x="420" y="152" width="280" height="34" rx="3" class="bx-cipher"/><text x="560" y="174" class="t-c t-m t-sk">… 47 45 54 20 2f 6d 79 …</text>
+<text x="45" y="204" class="t-c t-s">타입</text><text x="120" y="204" class="t-c t-s">버전 03 02</text><text x="220" y="204" class="t-c t-s">레코드 길이 16,384</text><text x="295" y="204" class="t-c t-s">응답</text><text x="370" y="204" class="t-c t-s">payload_length</text><text x="560" y="204" class="t-c t-s">서버 메모리("GET /my…")</text>
+<path d="M20 216 L120 216" class="ln" /><text x="70" y="232" class="t-c t-s">content |18 03|</text><text x="70" y="246" class="t-c t-s">depth:2</text>
+<path d="M120 216 L170 216" class="ln-dash"/><text x="145" y="232" class="t-c t-s">오프셋 1</text><text x="145" y="246" class="t-c t-s">건너뜀</text>
+<path d="M170 216 L270 216" class="ln-bad"/><text x="220" y="232" class="t-c t-sb">2바이트 읽기</text><text x="220" y="246" class="t-c t-sb">16,384 &gt; 128</text>
+<rect x="20" y="262" width="680" height="42" rx="6" class="bx-proc"/>
+<text x="360" y="280" class="t-c t-m t-sk">byte_test:2,&gt;,128,1,relative</text>
+<text x="360" y="297" class="t-c t-s">relative 기준점은 앞 content가 끝난 곳(셋째 바이트 앞). 1바이트 건너 2바이트를 숫자로 읽어 비교한다</text>
+</svg>
+<figcaption><b>그림 K19-16</b> 덤프의 바이트를 필드에 맞춘 것. 요청은 레코드 길이(3)와 주장 길이(16,384)가 어긋나고, 응답은 그 주장 길이만큼 서버 메모리를 담아 나간다. 아래 막대는 위 Snort 규칙이 응답의 어느 바이트를 읽어 비교하는지를 보인다.</figcaption>
+</figure>
 
 <h3>서버 점검</h3>
 
@@ -607,6 +755,32 @@ master    1650   root  DEL   REG  253,0   2228302 /usr/lib64/libssl.so.1.0.1e</c
 <li><code>lsof … | grep DEL</code>: 디스크에서 지워진(업데이트로 교체된) 옛 라이브러리를 아직 메모리에 물고 있는 프로세스다. httpd와 master(Postfix 메일 서버의 주 프로세스. COMMAND 열에는 서비스 이름이 아닌 프로세스 이름이 찍힌다)가 <strong>패치 전 코드로 계속 돌고 있다</strong>. 라이브러리를 업데이트해도 재시작하지 않으면 취약하다.</li>
 </ul>
 
+<figure class="fig">
+<svg viewBox="0 0 720 272" role="img" aria-labelledby="k19nF2t" xmlns="http://www.w3.org/2000/svg"><title id="k19nF2t">라이브러리 업데이트와 재시작 전후의 상태</title><defs><marker id="k19nF2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="120" y="22" class="t-c t-b">① 업데이트 전</text>
+<text x="360" y="22" class="t-c t-b">② 업데이트 후, 재시작 전</text>
+<text x="600" y="22" class="t-c t-b">③ 재시작 후</text>
+<text x="20" y="50" class="t-s">디스크</text>
+<rect x="30" y="58" width="180" height="40" rx="5" class="bx-cipher"/><text x="120" y="76" class="t-c t-m t-sk">libssl.so.1.0.1e</text><text x="120" y="91" class="t-c t-s">취약판</text>
+<rect x="270" y="58" width="180" height="40" rx="5" class="bx-proc"/><text x="360" y="76" class="t-c t-m t-sk">libssl.so.1.0.1e</text><text x="360" y="91" class="t-c t-s">같은 이름, 새 파일(수정판)</text>
+<rect x="510" y="58" width="180" height="40" rx="5" class="bx-proc"/><text x="600" y="76" class="t-c t-m t-sk">libssl.so.1.0.1e</text><text x="600" y="91" class="t-c t-s">수정판</text>
+<text x="20" y="128" class="t-s">메모리</text>
+<rect x="30" y="160" width="180" height="40" rx="5" class="bx-cipher"/><text x="120" y="178" class="t-c t-m t-sk">httpd 1432</text><text x="120" y="193" class="t-c t-s">취약판을 매핑</text>
+<path d="M120 158 L120 100" class="ln" marker-end="url(#k19nF2a)"/>
+<rect x="270" y="112" width="180" height="34" rx="5" class="bx"/><text x="360" y="128" class="t-c t-sk">지워진 옛 파일</text><text x="360" y="141" class="t-c t-s">lsof 표시: DEL</text>
+<rect x="270" y="160" width="180" height="40" rx="5" class="bx-cipher"/><text x="360" y="178" class="t-c t-m t-sk">httpd 1432 · master 1650</text><text x="360" y="193" class="t-c t-s">여전히 옛 코드로 실행</text>
+<path d="M360 158 L360 148" class="ln" marker-end="url(#k19nF2a)"/>
+<rect x="510" y="160" width="180" height="40" rx="5" class="bx-proc"/><text x="600" y="178" class="t-c t-m t-sk">httpd (새 PID)</text><text x="600" y="193" class="t-c t-s">수정판을 매핑</text>
+<path d="M600 158 L600 100" class="ln" marker-end="url(#k19nF2a)"/>
+<path d="M240 130 L240 240" class="ln-dash"/><path d="M480 130 L480 240" class="ln-dash"/>
+<text x="120" y="226" class="t-c t-b">취약</text>
+<text x="360" y="226" class="t-c t-bad">여전히 취약</text>
+<text x="600" y="226" class="t-c t-b">양호</text>
+<text x="360" y="258" class="t-c t-s">패키지 관리자는 디스크의 파일만 바꾼다. 이미 뜬 프로세스는 재시작해야 새 파일을 읽는다</text>
+</svg>
+<figcaption><b>그림 K19-17</b> 업데이트와 재시작 사이의 틈. <code>lsof</code>의 <code>DEL</code>은 ②의 상태, 곧 디스크에서는 지워졌지만 프로세스가 아직 매핑하고 있는 옛 라이브러리를 가리킨다.</figcaption>
+</figure>
+
 <h3>대응 순서</h3>
 
 <figure class="fig">
@@ -621,7 +795,7 @@ master    1650   root  DEL   REG  253,0   2228302 /usr/lib64/libssl.so.1.0.1e</c
 <text x="360" y="166" class="t-c t-b">순서가 바뀌면</text>
 <text x="360" y="190" class="t-c t-sk">③을 ①②보다 먼저 하면 새 키도 아직 취약한 프로세스 메모리에 올라가 다시 샌다</text>
 </svg>
-<figcaption><b>그림 K19-11</b> Heartbleed 대응 순서. 패치와 재시작으로 누출을 멈춘 뒤에 키를 바꿔야 새 키가 안전하다. 옛 키는 이미 샜다고 가정하므로 재사용하지 않는다.</figcaption>
+<figcaption><b>그림 K19-18</b> Heartbleed 대응 순서. 패치와 재시작으로 누출을 멈춘 뒤에 키를 바꿔야 새 키가 안전하다. 옛 키는 이미 샜다고 가정하므로 재사용하지 않는다.</figcaption>
 </figure>
 
 <pre><code># openssl req -new -newkey rsa:2048 -nodes \
@@ -674,9 +848,9 @@ master    1650   root  DEL   REG  253,0   2228302 /usr/lib64/libssl.so.1.0.1e</c
 <path d="M630 236 L98 236" class="ln-bad" marker-end="url(#k19f12b)"/><text x="360" y="230" class="t-c t-sb">ServerHello SSL 3.0 (서버가 SSL 3.0을 켜 둠)</text>
 <rect x="150" y="256" width="420" height="52" rx="6" class="bx-cipher"/>
 <text x="360" y="278" class="t-c t-b">SSL 3.0 + CBC로 연결 성립</text>
-<text x="360" y="298" class="t-c t-s">→ 패딩 오라클로 쿠키 복원(그림 K19-13)</text>
+<text x="360" y="298" class="t-c t-s">→ 패딩 오라클로 쿠키 복원(그림 K19-20)</text>
 </svg>
-<figcaption><b>그림 K19-12</b> 브라우저의 버전 재시도(fallback)를 이용한 다운그레이드. 공격자는 암호를 건드리지 않고 연결만 끊는다. 서버에서 SSL 3.0을 끄면 마지막 단계가 실패한다.</figcaption>
+<figcaption><b>그림 K19-19</b> 브라우저의 버전 재시도(fallback)를 이용한 다운그레이드. 공격자는 암호를 건드리지 않고 연결만 끊는다. 서버에서 SSL 3.0을 끄면 마지막 단계가 실패한다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -698,7 +872,7 @@ master    1650   root  DEL   REG  253,0   2228302 /usr/lib64/libssl.so.1.0.1e</c
 <text x="360" y="248" class="t-c t-sk">서버: 마지막 블록 복호 = D(Cᵢ) ⊕ Cₙ₋₁, 그 마지막 바이트가 15일 때만 수락(확률 약 1/256)</text>
 <text x="360" y="272" class="t-c t-sk">수락되면 Pᵢ의 마지막 바이트 = 15 ⊕ Cₙ₋₁[15] ⊕ Cᵢ₋₁[15] → 쿠키 한 바이트 확정</text>
 </svg>
-<figcaption><b>그림 K19-13</b> POODLE의 블록 바꿔치기(단순화). SSL 3.0은 패딩 바이트 내용을 검사하지 않고 MAC은 패딩을 덮지 않으므로, 마지막 바이트만 맞으면 레코드가 수락된다. 수락·거절(연결 끊김) 자체가 한 바이트의 정보를 준다.</figcaption>
+<figcaption><b>그림 K19-20</b> POODLE의 블록 바꿔치기(단순화). SSL 3.0은 패딩 바이트 내용을 검사하지 않고 MAC은 패딩을 덮지 않으므로, 마지막 바이트만 맞으면 레코드가 수락된다. 수락·거절(연결 끊김) 자체가 한 바이트의 정보를 준다.</figcaption>
 </figure>
 
 <div class="deep"><strong>심화 — POODLE의 식과 비용</strong>
@@ -723,7 +897,7 @@ master    1650   root  DEL   REG  253,0   2228302 /usr/lib64/libssl.so.1.0.1e</c
 <path d="M630 206 L98 206" class="ln-bad" marker-end="url(#k19f14b)"/><text x="360" y="200" class="t-c t-sb">Alert: inappropriate_fallback(86), 연결 중단</text>
 <text x="360" y="234" class="t-c t-s">재시도가 막히므로 SSL 3.0까지 내려가지 못한다</text>
 </svg>
-<figcaption><b>그림 K19-14</b> TLS_FALLBACK_SCSV(Signaling Cipher Suite Value). 실제 암호 스위트가 아니라 "이것은 재시도다"라는 신호를 스위트 목록에 끼워 보낸다. 서버는 자기가 지원하는 최고 버전보다 낮은 재시도면 거부한다.</figcaption>
+<figcaption><b>그림 K19-21</b> TLS_FALLBACK_SCSV(Signaling Cipher Suite Value). 실제 암호 스위트가 아니라 "이것은 재시도다"라는 신호를 스위트 목록에 끼워 보낸다. 서버는 자기가 지원하는 최고 버전보다 낮은 재시도면 거부한다.</figcaption>
 </figure>
 
 <pre><code>$ openssl s_client -connect www.example.com:443 -tls1_1 -fallback_scsv &lt;/dev/null
@@ -750,7 +924,7 @@ master    1650   root  DEL   REG  253,0   2228302 /usr/lib64/libssl.so.1.0.1e</c
 <rect x="20" y="198" width="140" height="44" rx="4" class="bx-proc"/><text x="90" y="225" class="t-c t-s">IV(무작위)</text>
 <rect x="160" y="198" width="540" height="44" rx="4" class="bx"/><text x="430" y="225" class="t-c t-s">암호문 블록들 … → 다음 IV를 예측할 수 없으므로 위 계산 불가</text>
 </svg>
-<figcaption><b>그림 K19-15</b> BEAST가 쓴 약점. 선택 평문(Chosen Plaintext)을 넣을 수 있는 공격자에게 예측 가능한 IV는 "추측이 맞았는지 확인하는 장치"가 된다. 쿠키를 한 바이트씩 블록 경계에 맞춰 추측한다(단순화).</figcaption>
+<figcaption><b>그림 K19-22</b> BEAST가 쓴 약점. 선택 평문(Chosen Plaintext)을 넣을 수 있는 공격자에게 예측 가능한 IV는 "추측이 맞았는지 확인하는 장치"가 된다. 쿠키를 한 바이트씩 블록 경계에 맞춰 추측한다(단순화).</figcaption>
 </figure>
 
 <p>그림의 식을 한 줄씩 풀면 다음과 같다. CBC 암호화는 Cⱼ = E(Pⱼ ⊕ Cⱼ₋₁)이다. 공격자는 앞서 녹화한 레코드에서 쿠키가 든 블록 Cᵢ와 그 앞 블록 Cᵢ₋₁을 알고 있다. 요청 경로 길이를 조절해 이 블록의 평문 Pᵢ가 "이미 아는 15바이트 + 모르는 쿠키 1바이트"가 되게 맞춰 두었다. G는 공격자의 추측(16바이트 블록, 마지막 바이트만 바꿔 가며 시도)이다. TLS 1.0에서는 다음 레코드의 IV가 방금 보낸 레코드의 마지막 암호문 블록 C₈이므로, 공격자는 그 값을 이미 알고 있다. 공격자가 피해자 브라우저로 하여금 다음 레코드의 첫 평문 블록을 G ⊕ Cᵢ₋₁ ⊕ C₈로 보내게 하면, 암호화 과정에서 IV C₈이 한 번 더 XOR되어 지워진다.</p>
@@ -771,6 +945,31 @@ master    1650   root  DEL   REG  253,0   2228302 /usr/lib64/libssl.so.1.0.1e</c
 </div>
 
 <p>Lucky 13이라는 이름은 TLS가 MAC을 계산할 때 앞에 붙이는 13바이트[순서 번호(Sequence Number) 8 + 레코드 헤더 5]에서 왔다. MAC에 쓰는 해시[SHA-1(Secure Hash Algorithm 1) 등]는 64바이트 블록 단위로 압축 함수를 돌린다. 서버가 패딩 길이를 얼마로 읽느냐에 따라 MAC을 계산할 데이터 길이가 달라지고, 13 + 데이터 길이가 블록 경계를 넘느냐에 따라 압축 함수가 한 번 더 돌거나 덜 돈다. 이 한 번의 차이가 응답 시간에 드러난다. 답안에는 "패딩 길이에 따라 MAC 계산 시간이 달라지는 타이밍 부채널" 한 줄이면 된다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="k19nGt" xmlns="http://www.w3.org/2000/svg"><title id="k19nGt">패딩 길이에 따라 달라지는 MAC 계산량</title>
+<text x="20" y="22" class="t-b">복호한 레코드 80바이트 = 데이터 + MAC 20바이트 + 패딩(마지막 바이트가 길이)</text>
+<text x="20" y="62" class="t-sk">경우 ㉮</text><text x="20" y="78" class="t-s">길이 0으로 읽음</text>
+<rect x="110" y="44" width="295" height="40" rx="3" class="bx-plain"/><text x="257" y="69" class="t-c t-sk">데이터 59B</text>
+<rect x="405" y="44" width="100" height="40" rx="3" class="bx-key"/><text x="455" y="69" class="t-c t-sk">MAC 20B</text>
+<rect x="505" y="44" width="5" height="40" class="bx-cipher"/>
+<text x="525" y="60" class="t-sk">패딩 1B</text><text x="525" y="78" class="t-sb">13 + 59 = 72B</text>
+<text x="20" y="122" class="t-sk">경우 ㉯</text><text x="20" y="138" class="t-s">길이 19로 읽음</text>
+<rect x="110" y="104" width="200" height="40" rx="3" class="bx-plain"/><text x="210" y="129" class="t-c t-sk">데이터 40B</text>
+<rect x="310" y="104" width="100" height="40" rx="3" class="bx-key"/><text x="360" y="129" class="t-c t-sk">MAC 20B</text>
+<rect x="410" y="104" width="100" height="40" rx="3" class="bx-cipher"/><text x="460" y="129" class="t-c t-sk">패딩 20B</text>
+<text x="525" y="120" class="t-sk">MAC 입력</text><text x="525" y="138" class="t-sb">13 + 40 = 53B</text>
+<text x="20" y="176" class="t-b">SHA-1: 64바이트 블록마다 압축 1회, 끝에 최소 9바이트(0x80 + 길이 8B)를 붙임</text>
+<rect x="110" y="188" width="275" height="34" rx="3" class="bx-proc"/><text x="247" y="210" class="t-c t-sk">MAC 입력 ≤ 55B → 1블록</text>
+<rect x="385" y="188" width="45" height="34" rx="3" class="bx"/><text x="407" y="210" class="t-c t-s">9B</text>
+<text x="450" y="210" class="t-sk">㉯ 53B: 압축 1회</text>
+<rect x="110" y="230" width="320" height="34" rx="3" class="bx-proc"/><text x="270" y="252" class="t-c t-sk">MAC 입력 56~119B → 2블록</text>
+<rect x="430" y="230" width="45" height="34" rx="3" class="bx-cipher"/><text x="452" y="252" class="t-c t-s">+1</text>
+<text x="490" y="252" class="t-sb">㉮ 72B: 압축 2회</text>
+<text x="360" y="288" class="t-c t-s">압축 한 번만큼의 시간 차가 "서버가 패딩 길이를 몇으로 읽었나"를 알려 준다(13B = 순서 번호 8 + 레코드 헤더 5)</text>
+</svg>
+<figcaption><b>그림 K19-23</b> Lucky 13의 시간 차가 생기는 자리. 값은 계산용 예시이고, HMAC(Keyed-Hash Message Authentication Code)의 키 블록·바깥 해시처럼 늘 같은 계산은 빼고 셌다. 같은 80바이트 레코드라도 마지막 바이트를 몇으로 읽느냐에 따라 MAC을 계산할 길이가 바뀌고, 55바이트 경계를 넘으면 압축 함수가 한 번 더 돈다.</figcaption>
+</figure>
 
 <div class="tip"><strong>답안 쓰는 법 — POODLE 대응</strong>
 <ul>
@@ -810,7 +1009,7 @@ master    1650   root  DEL   REG  253,0   2228302 /usr/lib64/libssl.so.1.0.1e</c
 <text x="360" y="234" class="t-c t-sk">추측이 맞으면 일치 구간이 한 글자 길어져 결과가 짧아진다 → 암호문 길이만 보고 한 글자 확정</text>
 <text x="360" y="254" class="t-c t-s">(암호화는 길이를 숨기지 않는다)</text>
 </svg>
-<figcaption><b>그림 K19-16</b> 압축 오라클(Compression Oracle)의 원리(길이 값은 예시, 실제로는 허프만 부호 때문에 비트 단위로 달라지며 공격은 보정 기법을 쓴다). 공격자는 암호를 풀지 않고 암호문 길이만 본다.</figcaption>
+<figcaption><b>그림 K19-24</b> 압축 오라클(Compression Oracle)의 원리(길이 값은 예시, 실제로는 허프만 부호 때문에 비트 단위로 달라지며 공격은 보정 기법을 쓴다). 공격자는 암호를 풀지 않고 암호문 길이만 본다.</figcaption>
 </figure>
 
 <div class="tbl-wrap">
@@ -845,7 +1044,7 @@ master    1650   root  DEL   REG  253,0   2228302 /usr/lib64/libssl.so.1.0.1e</c
 <text x="360" y="320" class="t-c t-sb">Finished 메시지까지 위조 → 대화 바꿔치기가 들키지 않음</text>
 <text x="360" y="342" class="t-c t-s">서버가 임시 수출용 키를 재시작 전까지 재사용해, 미리 인수분해해 둘 수 있었다</text>
 </svg>
-<figcaption><b>그림 K19-17</b> FREAK 흐름(단순화). 서버의 결함은 수출용 스위트를 켜 둔 것, 클라이언트의 결함은 자기가 고르지 않은 수출용 키를 받아들인 것이다. 마스터 비밀을 알면 Finished 검증도 통과시킬 수 있어 핸드셰이크 무결성 검사가 지켜 주지 못한다.</figcaption>
+<figcaption><b>그림 K19-25</b> FREAK 흐름(단순화). 서버의 결함은 수출용 스위트를 켜 둔 것, 클라이언트의 결함은 자기가 고르지 않은 수출용 키를 받아들인 것이다. 마스터 비밀을 알면 Finished 검증도 통과시킬 수 있어 핸드셰이크 무결성 검사가 지켜 주지 못한다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -866,7 +1065,7 @@ master    1650   root  DEL   REG  253,0   2228302 /usr/lib64/libssl.so.1.0.1e</c
 <rect x="190" y="212" width="250" height="30" rx="6" class="bx-proc"/><text x="315" y="232" class="t-c t-sk">EXPORT 스위트 제거</text>
 <rect x="450" y="212" width="250" height="30" rx="6" class="bx-proc"/><text x="575" y="232" class="t-c t-sk">EXPORT 제거, DH 2048비트↑, ECDHE</text>
 </svg>
-<figcaption><b>그림 K19-18</b> FREAK와 Logjam. Logjam에서 클라이언트는 수출용 DH 파라미터와 일반 DH 파라미터를 구별할 수 없다. 서버 서명이 파라미터는 덮지만 선택된 스위트는 덮지 않기 때문이다. 그래서 규격 결함으로 분류한다.</figcaption>
+<figcaption><b>그림 K19-26</b> FREAK와 Logjam. Logjam에서 클라이언트는 수출용 DH 파라미터와 일반 DH 파라미터를 구별할 수 없다. 서버 서명이 파라미터는 덮지만 선택된 스위트는 덮지 않기 때문이다. 그래서 규격 결함으로 분류한다.</figcaption>
 </figure>
 
 <pre><code># openssl dhparam -out /etc/pki/tls/dhparams.pem 2048
@@ -897,7 +1096,7 @@ Server Temp Key: DH, 2048 bits</code></pre>
 <text x="370" y="252" class="t-c t-s">B의 응답이 RSA 복호 오라클 역할</text>
 <text x="360" y="290" class="t-c t-s">결과: A와의 RSA 키 전송 TLS 세션의 pre-master secret 복원 → 세션 해독</text>
 </svg>
-<figcaption><b>그림 K19-19</b> DROWN(Decrypting RSA with Obsolete and Weakened eNcryption, 단순화). A가 SSLv2를 꺼도, 같은 키를 쓰는 B가 SSLv2를 켜 두면 A의 세션이 위험하다. 블라이헨바허 공격(Bleichenbacher's Attack, 서버가 복호한 값의 패딩 형식이 맞는지 알려 주는 반응을 이용해 RSA 암호문을 조금씩 푸는 공격)의 변형이다. 붉은 점선은 공격자가 사용자의 세션을 녹화하는 것을 뜻한다. ECDHE로 맺은 세션은 이 방법으로 풀리지 않는다.</figcaption>
+<figcaption><b>그림 K19-27</b> DROWN(Decrypting RSA with Obsolete and Weakened eNcryption, 단순화). A가 SSLv2를 꺼도, 같은 키를 쓰는 B가 SSLv2를 켜 두면 A의 세션이 위험하다. 블라이헨바허 공격(Bleichenbacher's Attack, 서버가 복호한 값의 패딩 형식이 맞는지 알려 주는 반응을 이용해 RSA 암호문을 조금씩 푸는 공격)의 변형이다. 붉은 점선은 공격자가 사용자의 세션을 녹화하는 것을 뜻한다. ECDHE로 맺은 세션은 이 방법으로 풀리지 않는다.</figcaption>
 </figure>
 
 <pre><code>$ nmap -p 443,465 --script sslv2,sslv2-drown 192.0.2.30
@@ -924,6 +1123,34 @@ PORT    STATE SERVICE
 <h3>Sweet32와 그 밖의 사례</h3>
 
 <p>Sweet32(CVE-2016-2183)는 블록이 64비트인 3DES(Triple DES; DES[Data Encryption Standard]를 세 번 적용)·Blowfish를 쓰는 긴 연결에서 생일 공격(Birthday Attack)으로 같은 암호문 블록이 두 번 나오기를 기다리는 공격이다. 블록이 n비트이면 약 2<sup>n/2</sup>블록 뒤에 충돌이 예상되므로, 64비트 블록은 2<sup>32</sup>블록 × 8바이트 = 2<sup>35</sup>바이트 = 32GiB만 보내면 충돌이 생긴다. CBC에서 Cᵢ = Cⱼ이면 Pᵢ ⊕ Pⱼ = Cᵢ₋₁ ⊕ Cⱼ₋₁이 드러나므로, 한쪽 평문을 알면 다른 쪽이 나온다. HTTP 연결 유지(Keep-alive)로 한 연결에 대량 요청을 실을 수 있어 현실적인 공격이 되었다. 128비트 블록인 AES(Advanced Encryption Standard)는 같은 계산에서 2<sup>64</sup>블록이라 해당되지 않는다.</p>
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="k19nHt" xmlns="http://www.w3.org/2000/svg"><title id="k19nHt">Sweet32: 64비트 블록의 충돌과 드러나는 평문 관계</title><defs><marker id="k19nHa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="20" y="22" class="t-b">한 연결(같은 키)에서 3DES-CBC 암호문 블록이 계속 쌓인다</text>
+<rect x="20" y="36" width="70" height="36" rx="3" class="bx"/><text x="55" y="59" class="t-c t-m t-sk">C₁</text>
+<rect x="90" y="36" width="70" height="36" rx="3" class="bx"/><text x="125" y="59" class="t-c t-m t-sk">…</text>
+<rect x="160" y="36" width="70" height="36" rx="3" class="bx"/><text x="195" y="59" class="t-c t-m t-sk">Cᵢ₋₁</text>
+<rect x="230" y="36" width="70" height="36" rx="3" class="bx-cipher"/><text x="265" y="59" class="t-c t-m t-sk">Cᵢ</text>
+<rect x="300" y="36" width="170" height="36" rx="3" class="bx"/><text x="385" y="59" class="t-c t-s">… 약 2³² 블록(32GiB) …</text>
+<rect x="470" y="36" width="70" height="36" rx="3" class="bx"/><text x="505" y="59" class="t-c t-m t-sk">Cⱼ₋₁</text>
+<rect x="540" y="36" width="70" height="36" rx="3" class="bx-cipher"/><text x="575" y="59" class="t-c t-m t-sk">Cⱼ</text>
+<rect x="610" y="36" width="90" height="36" rx="3" class="bx"/><text x="655" y="59" class="t-c t-m t-sk">…</text>
+<path d="M265 74 Q420 112 575 74" class="ln-bad" marker-end="url(#k19nHa)"/><text x="420" y="116" class="t-c t-sb">Cᵢ = Cⱼ (생일 충돌)</text>
+<rect x="20" y="130" width="680" height="76" rx="6" class="bx-note"/>
+<text x="360" y="152" class="t-c t-sk">Cᵢ = E(Pᵢ ⊕ Cᵢ₋₁),  Cⱼ = E(Pⱼ ⊕ Cⱼ₋₁),  키가 같으므로 E의 입력도 같다</text>
+<text x="360" y="174" class="t-c t-sk">Pᵢ ⊕ Cᵢ₋₁ = Pⱼ ⊕ Cⱼ₋₁   →   Pᵢ ⊕ Pⱼ = Cᵢ₋₁ ⊕ Cⱼ₋₁ (오른쪽은 회선에서 보임)</text>
+<text x="360" y="196" class="t-c t-s">한쪽이 이미 아는 평문(반복되는 요청 헤더)이면 다른 쪽(쿠키 조각)이 나온다</text>
+<rect x="20" y="220" width="335" height="64" rx="6" class="bx-cipher"/>
+<text x="187" y="242" class="t-c t-b">64비트 블록(3DES·Blowfish)</text>
+<text x="187" y="262" class="t-c t-sk">2³² 블록 × 8B = 2³⁵B = 32GiB</text>
+<text x="187" y="278" class="t-c t-s">긴 연결 하나로 도달 가능</text>
+<rect x="365" y="220" width="335" height="64" rx="6" class="bx-proc"/>
+<text x="532" y="242" class="t-c t-b">128비트 블록(AES)</text>
+<text x="532" y="262" class="t-c t-sk">2⁶⁴ 블록 × 16B = 2⁶⁸B(약 256EiB)</text>
+<text x="532" y="278" class="t-c t-s">현실적으로 도달 불가</text>
+</svg>
+<figcaption><b>그림 K19-28</b> Sweet32의 원리. 충돌은 키를 몰라도 회선에서 바로 보이고, 충돌 한 번이 평문 두 블록의 XOR을 알려 준다. 기다려야 하는 양은 블록 길이의 절반 지수(2<sup>n/2</sup>)로 정해지므로 원인은 키 길이가 아니라 블록 길이다.</figcaption>
+</figure>
+
 
 <div class="tbl-wrap">
 <table>
@@ -1020,7 +1247,7 @@ PORT    STATE SERVICE
 <rect x="460" y="268" width="240" height="34" rx="5" class="bx-proc"/><text x="580" y="290" class="t-c t-sk">하향 방지 동작(양호)</text>
 <text x="360" y="328" class="t-c t-s">nmap 스크립트는 --script 이름1,이름2로 한 번에 돌린다. 메일·VPN 포트도 함께 본다</text>
 </svg>
-<figcaption><b>그림 K19-20</b> 점검 명령과 사례의 대응. 스크립트 이름은 nmap에 들어 있는 NSE(Nmap Scripting Engine) 스크립트다.</figcaption>
+<figcaption><b>그림 K19-29</b> 점검 명령과 사례의 대응. 스크립트 이름은 nmap에 들어 있는 NSE(Nmap Scripting Engine) 스크립트다.</figcaption>
 </figure>
 
 <h3>설정 고치기: 전과 후</h3>
@@ -1042,6 +1269,36 @@ Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains
 <li><code>SSLCompression on</code> → <code>off</code>: CRIME 차단.</li>
 <li>Heartbleed는 이 설정으로 막히지 않는다. 라이브러리 패치가 따로 필요하다.</li>
 </ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 340" role="img" aria-labelledby="k19nIt" xmlns="http://www.w3.org/2000/svg"><title id="k19nIt">Apache TLS 설정 전후와 막히는 사례</title><defs><marker id="k19nIa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="14" width="200" height="30" rx="6" class="bx-note"/><text x="120" y="34" class="t-c t-b">점검 전</text>
+<rect x="245" y="14" width="255" height="30" rx="6" class="bx-note"/><text x="372" y="34" class="t-c t-b">조치 후</text>
+<rect x="520" y="14" width="180" height="30" rx="6" class="bx-note"/><text x="610" y="34" class="t-c t-b">막히는 사례</text>
+<rect x="20" y="52" width="200" height="44" rx="4" class="bx-cipher"/><text x="30" y="70" class="t-m t-sk">SSLProtocol</text><text x="30" y="88" class="t-m t-sk">  all -SSLv2</text>
+<path d="M220 74 L243 74" class="ln" marker-end="url(#k19nIa)"/>
+<rect x="245" y="52" width="255" height="44" rx="4" class="bx-proc"/><text x="255" y="70" class="t-m t-sk">SSLProtocol</text><text x="255" y="88" class="t-m t-sk">  -all +TLSv1.2 +TLSv1.3</text>
+<rect x="520" y="52" width="180" height="44" rx="4" class="bx"/><text x="610" y="70" class="t-c t-sk">POODLE · BEAST</text><text x="610" y="88" class="t-c t-s">SSL 3.0·TLS 1.0/1.1 제거</text>
+<rect x="20" y="104" width="200" height="44" rx="4" class="bx-cipher"/><text x="30" y="122" class="t-m t-sk">SSLCipherSuite</text><text x="30" y="140" class="t-m t-sk">  ALL:!aNULL:!eNULL</text>
+<path d="M220 126 L243 126" class="ln" marker-end="url(#k19nIa)"/>
+<rect x="245" y="104" width="255" height="44" rx="4" class="bx-proc"/><text x="255" y="122" class="t-m t-sk">SSLCipherSuite</text><text x="255" y="140" class="t-m t-sk">  ECDHE-…-AES…-GCM-… 만</text>
+<rect x="520" y="104" width="180" height="44" rx="4" class="bx"/><text x="610" y="122" class="t-c t-sk">FREAK·Logjam·Sweet32·RC4</text><text x="610" y="140" class="t-c t-s">RSA 키 전송도 빠짐</text>
+<rect x="20" y="156" width="200" height="44" rx="4" class="bx"/><text x="120" y="183" class="t-c t-s">(지정 없음)</text>
+<path d="M220 178 L243 178" class="ln" marker-end="url(#k19nIa)"/>
+<rect x="245" y="156" width="255" height="44" rx="4" class="bx-proc"/><text x="255" y="183" class="t-m t-sk">SSLHonorCipherOrder on</text>
+<rect x="520" y="156" width="180" height="44" rx="4" class="bx"/><text x="610" y="174" class="t-c t-sk">서버 순서로 선택</text><text x="610" y="192" class="t-c t-s">클라이언트 선호 무시</text>
+<rect x="20" y="208" width="200" height="44" rx="4" class="bx-cipher"/><text x="30" y="235" class="t-m t-sk">SSLCompression on</text>
+<path d="M220 230 L243 230" class="ln" marker-end="url(#k19nIa)"/>
+<rect x="245" y="208" width="255" height="44" rx="4" class="bx-proc"/><text x="255" y="235" class="t-m t-sk">SSLCompression off</text>
+<rect x="520" y="208" width="180" height="44" rx="4" class="bx"/><text x="610" y="235" class="t-c t-sk">CRIME</text>
+<rect x="20" y="260" width="200" height="44" rx="4" class="bx"/><text x="120" y="287" class="t-c t-s">(없음)</text>
+<path d="M220 282 L243 282" class="ln" marker-end="url(#k19nIa)"/>
+<rect x="245" y="260" width="255" height="44" rx="4" class="bx-proc"/><text x="255" y="278" class="t-m t-sk">Header always set</text><text x="255" y="296" class="t-m t-sk">  Strict-Transport-Security …</text>
+<rect x="520" y="260" width="180" height="44" rx="4" class="bx"/><text x="610" y="287" class="t-c t-sk">SSL 스트리핑</text>
+<text x="360" y="328" class="t-c t-sb">Heartbleed는 어느 줄로도 막히지 않는다 → OpenSSL 수정판 + 재시작</text>
+</svg>
+<figcaption><b>그림 K19-30</b> 설정 줄마다 무엇이 바뀌고 어느 사례가 막히는지. 프로토콜 줄은 버전 결함을, 스위트 줄은 알고리즘 결함을, 압축 줄은 CRIME을 맡는다. 라이브러리 결함은 설정 범위 밖이다.</figcaption>
+</figure>
 
 <pre><code># nginx 같은 조치
 ssl_protocols TLSv1.2 TLSv1.3;
@@ -1092,7 +1349,7 @@ monlist는 운영자가 "최근 이 서버에 시간을 물어본 호스트가 �
 <rect x="20" y="210" width="680" height="38" rx="6" class="bx-proc"/>
 <text x="360" y="234" class="t-c t-sk">정상 시간 동기화는 모드 3(클라이언트)·4(서버), 48바이트 헤더. 모드 7은 관리용이다</text>
 </svg>
-<figcaption><b>그림 K19-21</b> 모드 7 monlist 요청의 앞 4바이트. 0x17 = 0001 0111에서 아래 3비트 111이 모드 7이다. IDS 규칙은 이 값과 요청 코드 0x2a를 근거로 삼는다.</figcaption>
+<figcaption><b>그림 K19-31</b> 모드 7 monlist 요청의 앞 4바이트. 0x17 = 0001 0111에서 아래 3비트 111이 모드 7이다. IDS 규칙은 이 값과 요청 코드 0x2a를 근거로 삼는다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -1113,7 +1370,7 @@ monlist는 운영자가 "최근 이 서버에 시간을 물어본 호스트가 �
 <rect x="20" y="256" width="680" height="34" rx="6" class="bx-note"/>
 <text x="360" y="278" class="t-c t-sk">피해자가 보는 것: 출발지 포트 123, 서로 다른 수많은 NTP 서버, 같은 목적지 포트, 큰 크기의 UDP</text>
 </svg>
-<figcaption><b>그림 K19-22</b> NTP monlist 반사 증폭의 흐름. 요청 한 개에 응답 패킷이 여러 개 돌아오므로 바이트 증폭(BAF)과 함께 패킷 증폭(PAF, Packet Amplification Factor)도 크다.</figcaption>
+<figcaption><b>그림 K19-32</b> NTP monlist 반사 증폭의 흐름. 요청 한 개에 응답 패킷이 여러 개 돌아오므로 바이트 증폭(BAF)과 함께 패킷 증폭(PAF, Packet Amplification Factor)도 크다.</figcaption>
 </figure>
 
 <h3>피해자 쪽 증거</h3>
@@ -1132,6 +1389,34 @@ monlist는 운영자가 "최근 이 서버에 시간을 물어본 호스트가 �
 <li>UDP 길이 <strong>440</strong>: 정상 시간 응답은 48바이트다. 몇백 바이트짜리가 연달아 오는 것은 목록형 관리 응답이다. 같은 서버(192.0.2.10)에서 몇 개가 연달아 오고 마지막이 짧은(152) 것은 목록을 나눠 보낸 모양이다. monlist 응답은 모드 7 헤더 8바이트 뒤에 72바이트짜리 항목이 붙는 구조라 440 = 8 + 72 × 6(항목 6개), 152 = 8 + 72 × 2(항목 2개)다. 길이에서 8을 뺀 값이 72의 배수인지로 monlist 응답임을 확인할 수 있다.</li>
 <li>목적지 포트가 모두 <strong>47123</strong>으로 같다. 공격 도구가 위조 요청의 출발지 포트를 하나로 고정했기 때문이다. 정상 응답이라면 피해자 쪽 포트가 연결마다 달랐을 것이다.</li>
 </ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="k19nJt" xmlns="http://www.w3.org/2000/svg"><title id="k19nJt">tcpdump 한 줄의 필드와 monlist 응답 길이의 구성</title>
+<text x="20" y="22" class="t-b">tcpdump -q 한 줄(위 출력 1행)</text>
+<rect x="20" y="32" width="130" height="58" rx="4" class="bx"/><text x="85" y="52" class="t-c t-m t-sk">13:20:01.000112</text><text x="85" y="72" class="t-c t-s">시각</text>
+<rect x="155" y="32" width="160" height="58" rx="4" class="bx-plain"/><text x="235" y="52" class="t-c t-m t-sk">192.0.2.10.123</text><text x="235" y="70" class="t-c t-s">출발지 IP.포트</text><text x="235" y="84" class="t-c t-s">반사 서버, 123 = NTP</text>
+<text x="330" y="66" class="t-c t-m">&gt;</text>
+<rect x="345" y="32" width="185" height="58" rx="4" class="bx-key"/><text x="437" y="52" class="t-c t-m t-sk">203.0.113.50.47123</text><text x="437" y="70" class="t-c t-s">목적지 IP.포트</text><text x="437" y="84" class="t-c t-s">피해자, 포트가 늘 같음</text>
+<rect x="535" y="32" width="165" height="58" rx="4" class="bx-cipher"/><text x="617" y="52" class="t-c t-m t-sk">UDP, length 440</text><text x="617" y="70" class="t-c t-s">UDP 페이로드 길이</text><text x="617" y="84" class="t-c t-s">정상 시간 응답은 48</text>
+<text x="20" y="124" class="t-b">길이 440과 152를 풀면</text>
+<rect x="20" y="136" width="70" height="38" rx="3" class="bx-note"/><text x="55" y="160" class="t-c t-s">헤더 8</text>
+<rect x="90" y="136" width="80" height="38" rx="3" class="bx-plain"/><text x="130" y="160" class="t-c t-s">항목 72</text>
+<rect x="170" y="136" width="80" height="38" rx="3" class="bx-plain"/><text x="210" y="160" class="t-c t-s">항목 72</text>
+<rect x="250" y="136" width="80" height="38" rx="3" class="bx-plain"/><text x="290" y="160" class="t-c t-s">항목 72</text>
+<rect x="330" y="136" width="80" height="38" rx="3" class="bx-plain"/><text x="370" y="160" class="t-c t-s">항목 72</text>
+<rect x="410" y="136" width="80" height="38" rx="3" class="bx-plain"/><text x="450" y="160" class="t-c t-s">항목 72</text>
+<rect x="490" y="136" width="80" height="38" rx="3" class="bx-plain"/><text x="530" y="160" class="t-c t-s">항목 72</text>
+<text x="585" y="160" class="t-sk">= 8 + 72 × 6 = 440</text>
+<rect x="20" y="184" width="70" height="38" rx="3" class="bx-note"/><text x="55" y="208" class="t-c t-s">헤더 8</text>
+<rect x="90" y="184" width="80" height="38" rx="3" class="bx-plain"/><text x="130" y="208" class="t-c t-s">항목 72</text>
+<rect x="170" y="184" width="80" height="38" rx="3" class="bx-plain"/><text x="210" y="208" class="t-c t-s">항목 72</text>
+<text x="265" y="208" class="t-sk">= 8 + 72 × 2 = 152 (목록의 마지막 조각)</text>
+<rect x="20" y="236" width="680" height="50" rx="6" class="bx-proc"/>
+<text x="360" y="257" class="t-c t-sk">판별식: (길이 − 8)이 72의 배수이면 monlist 응답 꼴</text>
+<text x="360" y="276" class="t-c t-s">같은 출발지에서 440이 여러 개 이어지고 짧은 것으로 끝나면 목록을 나눠 보낸 것이다</text>
+</svg>
+<figcaption><b>그림 K19-33</b> 피해자 쪽 tcpdump 한 줄의 필드와 monlist 응답 길이의 구성(크기는 위 출력의 예시). 판정은 출발지 포트(123), 고정된 목적지 포트, 72바이트 단위로 맞아떨어지는 길이의 세 가지로 한다.</figcaption>
+</figure>
 
 <h3>반사 서버(우리 ntpd)가 악용되고 있는지</h3>
 
@@ -1167,6 +1452,27 @@ $ ntpdc -n -c monlist 192.0.2.10
 <li>조치 후: 같은 질의에 응답이 없다(timed out). <code>noquery</code>로 외부 관리 질의를 거부하므로 <strong>양호</strong>다. nmap의 ntp-monlist 스크립트도 같은 질의를 보내므로, 조치 후에 nmap으로 다시 보면 목록 항목이 나오지 않는다. 판정 기준은 도구가 아니라 "외부 monlist 질의에 목록이 오는가"다.</li>
 </ul>
 
+<figure class="fig">
+<svg viewBox="0 0 720 290" role="img" aria-labelledby="k19nKt" xmlns="http://www.w3.org/2000/svg"><title id="k19nKt">외부 monlist 점검의 조치 전후</title><defs><marker id="k19nKa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k19nKb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="20" y="22" class="t-b">조치 전</text>
+<rect x="20" y="32" width="130" height="96" rx="6" class="bx"/><text x="85" y="76" class="t-c t-b">외부 점검자</text><text x="85" y="96" class="t-c t-s">nmap ntp-monlist</text>
+<rect x="570" y="32" width="130" height="96" rx="6" class="bx-cipher"/><text x="635" y="70" class="t-c t-b">ntpd</text><text x="635" y="90" class="t-c t-m t-s">192.0.2.10</text><text x="635" y="108" class="t-c t-s">restrict 기본값</text>
+<path d="M150 52 L568 52" class="ln" marker-end="url(#k19nKa)"/><text x="360" y="46" class="t-c t-sk">모드 7 monlist 요청(작은 패킷 1개)</text>
+<path d="M570 80 L152 80" class="ln-bad" marker-end="url(#k19nKb)"/><path d="M570 96 L152 96" class="ln-bad" marker-end="url(#k19nKb)"/><path d="M570 112 L152 112" class="ln-bad" marker-end="url(#k19nKb)"/>
+<text x="360" y="74" class="t-c t-sb">Public Clients (597) 목록이 여러 패킷으로</text>
+<text x="360" y="126" class="t-c t-s">= 위조 요청이 오면 같은 양이 피해자에게 간다(취약)</text>
+<path d="M20 146 L700 146" class="ln-dash"/>
+<text x="20" y="170" class="t-b">조치 후(noquery 적용, ntpd 재시작)</text>
+<rect x="20" y="180" width="130" height="96" rx="6" class="bx"/><text x="85" y="224" class="t-c t-b">외부 점검자</text><text x="85" y="244" class="t-c t-s">ntpdc -c monlist</text>
+<rect x="570" y="180" width="130" height="96" rx="6" class="bx-proc"/><text x="635" y="218" class="t-c t-b">ntpd</text><text x="635" y="238" class="t-c t-m t-s">192.0.2.10</text><text x="635" y="256" class="t-c t-s">noquery</text>
+<path d="M150 200 L568 200" class="ln" marker-end="url(#k19nKa)"/><text x="360" y="194" class="t-c t-sk">모드 7 monlist 요청</text>
+<text x="360" y="222" class="t-c t-sk">응답 없음 → "timed out, nothing received"(양호)</text>
+<path d="M150 246 L568 246" class="ln" marker-end="url(#k19nKa)"/><text x="360" y="240" class="t-c t-sk">모드 3 시간 요청</text>
+<path d="M568 262 L152 262" class="ln" marker-end="url(#k19nKa)"/><text x="360" y="278" class="t-c t-s">모드 4 시간 응답 48B는 그대로 나간다</text>
+</svg>
+<figcaption><b>그림 K19-34</b> 같은 서버를 밖에서 점검한 조치 전후. 판정 기준은 도구가 아니라 "외부의 관리 질의에 목록이 돌아오는가"다. 시간 동기화는 조치 뒤에도 그대로 된다.</figcaption>
+</figure>
+
 <h3>ntpd 설정과 차단</h3>
 
 <pre><code># /etc/ntp.conf
@@ -1184,6 +1490,35 @@ disable monitor</code></pre>
 <li><code>disable monitor</code>: monlist가 쓰는 최근 클라이언트 목록 수집 자체를 끄라는 설정이다. 답안에는 <code>noquery</code>와 <code>disable monitor</code>를 <strong>둘 다</strong> 쓴다. 다만 실제로 외부 monlist를 막는 것은 <code>noquery</code>다. restrict 줄에 <code>limited</code>가 하나라도 있으면 ntpd는 빈도 제한에 그 목록이 필요해 수집을 계속 켜 두므로, 위 설정처럼 함께 쓰면 <code>disable monitor</code>는 사실상 무시된다. <code>limited</code>가 없는 설정에서는 수집이 실제로 꺼진다. 어느 쪽이든 <code>disable monitor</code>만 믿지 않는다.</li>
 <li>근본 조치: monlist가 제거된 ntpd 4.2.7p26 이후 판으로 올린다. 시간 동기화만 필요하면 monlist 기능이 없는 chrony로 바꾸는 것도 방법이다.</li>
 </ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="k19nLt" xmlns="http://www.w3.org/2000/svg"><title id="k19nLt">restrict 옵션별로 막히는 NTP 패킷</title>
+<rect x="20" y="16" width="220" height="40" rx="6" class="bx-note"/><text x="130" y="41" class="t-c t-b">들어오는 패킷</text>
+<rect x="250" y="16" width="105" height="40" rx="6" class="bx-note"/><text x="302" y="41" class="t-c t-m t-b">nomodify</text>
+<rect x="365" y="16" width="105" height="40" rx="6" class="bx-note"/><text x="417" y="41" class="t-c t-m t-b">noquery</text>
+<rect x="480" y="16" width="105" height="40" rx="6" class="bx-note"/><text x="532" y="41" class="t-c t-m t-b">ignore</text>
+<rect x="595" y="16" width="105" height="40" rx="6" class="bx-note"/><text x="647" y="33" class="t-c t-b">로컬</text><text x="647" y="49" class="t-c t-m t-s">127.0.0.1</text>
+<rect x="20" y="64" width="220" height="44" rx="4" class="bx"/><text x="130" y="83" class="t-c t-sk">모드 3 시간 요청</text><text x="130" y="99" class="t-c t-s">시간 동기화</text>
+<rect x="250" y="64" width="105" height="44" rx="4" class="bx-proc"/><text x="302" y="91" class="t-c t-sk">허용</text>
+<rect x="365" y="64" width="105" height="44" rx="4" class="bx-proc"/><text x="417" y="91" class="t-c t-sk">허용</text>
+<rect x="480" y="64" width="105" height="44" rx="4" class="bx-cipher"/><text x="532" y="91" class="t-c t-sk">거부</text>
+<rect x="595" y="64" width="105" height="44" rx="4" class="bx-proc"/><text x="647" y="91" class="t-c t-sk">허용</text>
+<rect x="20" y="116" width="220" height="44" rx="4" class="bx"/><text x="130" y="135" class="t-c t-sk">모드 6·7 조회</text><text x="130" y="151" class="t-c t-s">ntpq·ntpdc, monlist 포함</text>
+<rect x="250" y="116" width="105" height="44" rx="4" class="bx-cipher"/><text x="302" y="143" class="t-c t-sk">허용</text>
+<rect x="365" y="116" width="105" height="44" rx="4" class="bx-proc"/><text x="417" y="143" class="t-c t-sk">거부</text>
+<rect x="480" y="116" width="105" height="44" rx="4" class="bx-proc"/><text x="532" y="143" class="t-c t-sk">거부</text>
+<rect x="595" y="116" width="105" height="44" rx="4" class="bx-proc"/><text x="647" y="135" class="t-c t-sk">허용</text><text x="647" y="151" class="t-c t-s">로컬 점검</text>
+<rect x="20" y="168" width="220" height="44" rx="4" class="bx"/><text x="130" y="187" class="t-c t-sk">모드 6·7 설정 변경</text><text x="130" y="203" class="t-c t-s">원격으로 상태 바꾸기</text>
+<rect x="250" y="168" width="105" height="44" rx="4" class="bx-proc"/><text x="302" y="195" class="t-c t-sk">거부</text>
+<rect x="365" y="168" width="105" height="44" rx="4" class="bx-proc"/><text x="417" y="195" class="t-c t-sk">거부</text>
+<rect x="480" y="168" width="105" height="44" rx="4" class="bx-proc"/><text x="532" y="195" class="t-c t-sk">거부</text>
+<rect x="595" y="168" width="105" height="44" rx="4" class="bx"/><text x="647" y="195" class="t-c t-sk">허용</text>
+<rect x="20" y="226" width="680" height="62" rx="6" class="bx-note"/>
+<text x="360" y="248" class="t-c t-sk">restrict default … nomodify … noquery …  =  위 두 열을 합친 효과: 시간은 주고 관리는 막는다</text>
+<text x="360" y="270" class="t-c t-s">녹색 칸은 바라는 결과, 붉은 칸은 바라지 않는 결과(nomodify만으로는 monlist가 열린 채, ignore는 시간 동기화까지 끊김)</text>
+</svg>
+<figcaption><b>그림 K19-35</b> restrict 옵션이 막는 패킷. monlist를 닫는 것은 <code>noquery</code>이고, <code>nomodify</code>는 조회를 막지 않으며, <code>ignore</code>는 시간 동기화까지 끊는다. 더 구체적인 주소의 restrict 줄(로컬)이 기본 규칙보다 우선한다.</figcaption>
+</figure>
 
 <pre><code># Snort: 외부에서 들어오는 monlist 요청 탐지
 alert udp $EXTERNAL_NET any -> $HOME_NET 123 (msg:"NTP mode 7 monlist request"; content:"|17|"; depth:1; content:"|2a|"; distance:2; within:1; classtype:attempted-dos; sid:1001904; rev:1;)
@@ -1240,7 +1575,7 @@ SSDP는 같은 LAN(Local Area Network) 안의 기기를 찾으려고 만든 프�
 <text x="530" y="130" class="t-c t-sb">ST: ssdp:all이면</text><text x="530" y="148" class="t-c t-sb">서비스마다 200 OK</text>
 <text x="545" y="270" class="t-c t-s">응답 하나는 수백 바이트, 기기당 여러 개</text>
 </svg>
-<figcaption><b>그림 K19-23</b> SSDP의 설계된 쓰임과 악용. "모든 장치·서비스"를 찾는 검색(<code>ST: ssdp:all</code>)에는 기기가 가진 서비스 수만큼 응답이 나간다.</figcaption>
+<figcaption><b>그림 K19-36</b> SSDP의 설계된 쓰임과 악용. "모든 장치·서비스"를 찾는 검색(<code>ST: ssdp:all</code>)에는 기기가 가진 서비스 수만큼 응답이 나간다.</figcaption>
 </figure>
 
 <pre><code>M-SEARCH * HTTP/1.1
@@ -1283,6 +1618,37 @@ UNCONN 0      0            0.0.0.0:1900       0.0.0.0:*    users:(("miniupnpd",p
 <li>조치: UPnP가 필요 없으면 끈다. 필요하면 LAN 인터페이스에만 묶고, WAN 쪽 입력 UDP 1900을 막는다. 기기 펌웨어를 올린다. ISP는 가입자 방향 UDP 1900을 막는 정책을 쓰기도 한다.</li>
 </ul>
 
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="k19nMt" xmlns="http://www.w3.org/2000/svg"><title id="k19nMt">공유기 SSDP 응답 프로그램의 바인딩 조치 전후</title><defs><marker id="k19nMa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k19nMb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="185" y="22" class="t-c t-b">조치 전: 0.0.0.0:1900</text>
+<text x="535" y="22" class="t-c t-b">조치 후: LAN에만 + WAN 차단</text>
+<path d="M360 32 L360 288" class="ln-dash"/>
+<rect x="20" y="36" width="140" height="44" rx="5" class="bx-cipher"/><text x="90" y="54" class="t-c t-sk">인터넷</text><text x="90" y="70" class="t-c t-s">위조 M-SEARCH</text>
+<rect x="110" y="120" width="140" height="100" rx="6" class="bx"/><text x="180" y="140" class="t-c t-b">공유기</text>
+<rect x="120" y="150" width="56" height="26" rx="3" class="bx-cipher"/><text x="148" y="168" class="t-c t-s">WAN</text>
+<rect x="184" y="150" width="56" height="26" rx="3" class="bx-plain"/><text x="212" y="168" class="t-c t-s">LAN</text>
+<text x="180" y="200" class="t-c t-m t-s">miniupnpd</text>
+<rect x="210" y="246" width="140" height="36" rx="5" class="bx-plain"/><text x="280" y="269" class="t-c t-sk">LAN 기기</text>
+<path d="M90 80 L140 148" class="ln-bad" marker-end="url(#k19nMb)"/>
+<path d="M160 150 L215 82" class="ln-bad" marker-end="url(#k19nMb)"/>
+<rect x="200" y="36" width="140" height="44" rx="5" class="bx-key"/><text x="270" y="54" class="t-c t-sk">피해자</text><text x="270" y="70" class="t-c t-s">200 OK 응답 폭주</text>
+<path d="M240 246 L220 178" class="ln" marker-end="url(#k19nMa)"/><path d="M228 178 L250 244" class="ln" marker-end="url(#k19nMa)"/>
+<text x="70" y="252" class="t-c t-sb">WAN에서도</text><text x="70" y="268" class="t-c t-sb">답한다(취약)</text>
+<rect x="380" y="36" width="140" height="44" rx="5" class="bx-cipher"/><text x="450" y="54" class="t-c t-sk">인터넷</text><text x="450" y="70" class="t-c t-s">위조 M-SEARCH</text>
+<rect x="470" y="120" width="140" height="100" rx="6" class="bx"/><text x="540" y="140" class="t-c t-b">공유기</text>
+<rect x="480" y="150" width="56" height="26" rx="3" class="bx-proc"/><text x="508" y="168" class="t-c t-s">WAN</text>
+<rect x="544" y="150" width="56" height="26" rx="3" class="bx-plain"/><text x="572" y="168" class="t-c t-s">LAN</text>
+<text x="540" y="200" class="t-c t-m t-s">miniupnpd</text>
+<rect x="570" y="246" width="140" height="36" rx="5" class="bx-plain"/><text x="640" y="269" class="t-c t-sk">LAN 기기</text>
+<path d="M450 80 L484 126" class="ln-bad-dash" marker-end="url(#k19nMb)"/>
+<text x="415" y="110" class="t-c t-sb">✕ 버림</text><text x="415" y="126" class="t-c t-s">(WAN 입력)</text>
+<path d="M600 246 L580 178" class="ln" marker-end="url(#k19nMa)"/><path d="M588 178 L610 244" class="ln" marker-end="url(#k19nMa)"/>
+<rect x="525" y="36" width="185" height="44" rx="5" class="bx-proc"/><text x="617" y="54" class="t-c t-s">iptables -i eth0</text><text x="617" y="70" class="t-c t-s">-p udp --dport 1900 -j DROP</text>
+<text x="430" y="252" class="t-c t-sk">LAN 검색에는</text><text x="430" y="268" class="t-c t-sk">계속 답한다</text>
+</svg>
+<figcaption><b>그림 K19-37</b> 반사 서버 쪽 조치 전후. <code>ss -ulnp</code>의 <code>0.0.0.0:1900</code>은 왼쪽 상태다. UPnP가 필요 없으면 끄는 것이 가장 확실하고, 필요하면 LAN 인터페이스에만 묶고 WAN 쪽(예에서 eth0) 입력 UDP 1900을 막는다.</figcaption>
+</figure>
+
 <h3>Memcached</h3>
 
 <figure class="fig">
@@ -1298,7 +1664,7 @@ UNCONN 0      0            0.0.0.0:1900       0.0.0.0:*    users:(("miniupnpd",p
 <rect x="20" y="186" width="680" height="40" rx="6" class="bx-proc"/>
 <text x="360" y="211" class="t-c t-sk">조치: UDP 끄기(-U 0), 내부 주소에만 묶기(-l 127.0.0.1), 방화벽으로 11211 외부 차단</text>
 </svg>
-<figcaption><b>그림 K19-24</b> Memcached 증폭의 두 단계. 응답 크기를 공격자가 미리 키워 둘 수 있다는 점이 다른 벡터와 다르다. 수십 바이트 요청에 수백 KB~MB 응답이 나간다.</figcaption>
+<figcaption><b>그림 K19-38</b> Memcached 증폭의 두 단계. 응답 크기를 공격자가 미리 키워 둘 수 있다는 점이 다른 벡터와 다르다. 수십 바이트 요청에 수백 KB~MB 응답이 나간다.</figcaption>
 </figure>
 
 <pre><code># ss -ulnp | grep 11211
@@ -1336,7 +1702,7 @@ OPTIONS=""</code></pre>
 <rect x="520" y="186" width="180" height="50" rx="6" class="bx"/><text x="610" y="216" class="t-c t-b">10,000~51,000</text>
 <text x="360" y="258" class="t-c t-s">파란 칸 = 요청. 실제 수치는 서버 설정과 질의에 따라 달라진다</text>
 </svg>
-<figcaption><b>그림 K19-25</b> 벡터별 응답 모양과 대역폭 증폭 계수. NTP는 패킷 수(PAF)도 크고, Memcached는 바이트(BAF)가 압도적이다. Memcached 응답은 IP 단편이 아니라 약 1,400바이트짜리 UDP 데이터그램(Datagram) 수백 개로 나뉘어 오고, 모두 출발지 포트가 11211이다. 수치는 필기 SECTION 19의 그림과 같은 US-CERT 경보(TA14-017A)의 값이다.</figcaption>
+<figcaption><b>그림 K19-39</b> 벡터별 응답 모양과 대역폭 증폭 계수. NTP는 패킷 수(PAF)도 크고, Memcached는 바이트(BAF)가 압도적이다. Memcached 응답은 IP 단편이 아니라 약 1,400바이트짜리 UDP 데이터그램(Datagram) 수백 개로 나뉘어 오고, 모두 출발지 포트가 11211이다. 수치는 필기 SECTION 19의 그림과 같은 US-CERT 경보(TA14-017A)의 값이다.</figcaption>
 </figure>
 
 <div class="tip"><strong>답안 쓰는 법 — 포트로 벡터 가리기</strong>
@@ -1375,7 +1741,7 @@ OPTIONS=""</code></pre>
 <text x="630" y="144" class="t-c t-b">탐지·요청</text><text x="630" y="170" class="t-c t-sk">플로·IDS 탐지</text><text x="630" y="192" class="t-c t-sk">상위에 차단 요청</text><text x="630" y="214" class="t-c t-sk">서비스 분산</text><text x="630" y="244" class="t-c t-s">자체 방화벽은 한계</text>
 <text x="360" y="288" class="t-c t-s">피해자 방화벽은 회선이 이미 찬 뒤에 동작하므로 회선 포화를 막지 못한다</text>
 </svg>
-<figcaption><b>그림 K19-26</b> 증폭 DDoS 대응의 네 자리. 피해자 혼자 할 수 있는 것은 탐지와 상위 요청뿐이다. 근본 대책은 출발지 위조 차단과 반사 서버 제거로, 피해자가 아닌 다른 망 운영자들의 몫이다. 스크러빙 센터(Scrubbing Center)는 공격 트래픽을 넘겨받아 걸러 내고 정상 트래픽만 돌려보내는 세척 시설, RTBH(Remotely Triggered Black Hole)는 공격 대상 주소로 가는 트래픽을 상위 망에서 통째로 버리게 하는 것이다. 출발지 검증 방법은 아래 ACL 해설에서 푼다.</figcaption>
+<figcaption><b>그림 K19-40</b> 증폭 DDoS 대응의 네 자리. 피해자 혼자 할 수 있는 것은 탐지와 상위 요청뿐이다. 근본 대책은 출발지 위조 차단과 반사 서버 제거로, 피해자가 아닌 다른 망 운영자들의 몫이다. 스크러빙 센터(Scrubbing Center)는 공격 트래픽을 넘겨받아 걸러 내고 정상 트래픽만 돌려보내는 세척 시설, RTBH(Remotely Triggered Black Hole)는 공격 대상 주소로 가는 트래픽을 상위 망에서 통째로 버리게 하는 것이다. 출발지 검증 방법은 아래 ACL 해설에서 푼다.</figcaption>
 </figure>
 
 <pre><code>! 상위 라우터: 공격 중 피해자(203.0.113.50) 보호용 임시 ACL
@@ -1399,6 +1765,34 @@ interface GigabitEthernet0/2
 <li><code>ip verify unicast source reachable-via rx</code>: 엄격(strict) 모드 uRPF(Unicast Reverse Path Forwarding). 들어온 패킷의 출발지로 가는 경로가 그 인터페이스가 아니면 버린다. 가입자가 남의 주소로 위조한 패킷이 나가지 못한다. 이것이 BCP 38(RFC 2827)이 권고하는 출발지 검증이다. ACL 문법 전반은 <a href="k09-router-security.html">CHAPTER 09</a>를 본다.</li>
 </ul>
 
+<figure class="fig">
+<svg viewBox="0 0 720 360" role="img" aria-labelledby="k19nNt" xmlns="http://www.w3.org/2000/svg"><title id="k19nNt">상위 라우터의 보호 ACL과 uRPF가 적용되는 자리</title><defs><marker id="k19nNa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k19nNb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="150" height="56" rx="6" class="bx-cipher"/><text x="95" y="44" class="t-c t-b">인터넷 쪽</text><text x="95" y="62" class="t-c t-s">반사 응답 유입</text>
+<rect x="285" y="20" width="150" height="56" rx="6" class="bx"/><text x="360" y="44" class="t-c t-b">상위 라우터</text><text x="360" y="62" class="t-c t-s">ISP</text>
+<rect x="550" y="20" width="150" height="56" rx="6" class="bx-key"/><text x="625" y="44" class="t-c t-b">가입자 망</text><text x="625" y="62" class="t-c t-m t-s">203.0.113.50 등</text>
+<path d="M170 48 L283 48" class="ln-bad" marker-end="url(#k19nNb)"/>
+<path d="M435 40 L548 40" class="ln" marker-end="url(#k19nNa)"/>
+<path d="M548 60 L437 60" class="ln-bad" marker-end="url(#k19nNb)"/>
+<rect x="190" y="84" width="140" height="34" rx="4" class="bx-proc"/><text x="260" y="99" class="t-c t-m t-s">Gi0/1 in</text><text x="260" y="112" class="t-c t-s">보호 ACL</text>
+<rect x="390" y="84" width="140" height="34" rx="4" class="bx-proc"/><text x="460" y="99" class="t-c t-m t-s">Gi0/2 uRPF</text><text x="460" y="112" class="t-c t-s">가입자 출발지 검증</text>
+<text x="20" y="146" class="t-b">Gi0/1의 ACL은 위에서부터 처음 맞는 줄 하나만 적용한다</text>
+<rect x="20" y="156" width="300" height="30" rx="3" class="bx"/><text x="30" y="176" class="t-m t-s">permit udp host 192.0.2.123 eq ntp …</text>
+<rect x="20" y="186" width="300" height="30" rx="3" class="bx"/><text x="30" y="206" class="t-m t-s">deny udp any eq ntp host 203.0.113.50</text>
+<rect x="20" y="216" width="300" height="30" rx="3" class="bx"/><text x="30" y="236" class="t-m t-s">deny udp any eq 1900 host …</text>
+<rect x="20" y="246" width="300" height="30" rx="3" class="bx"/><text x="30" y="266" class="t-m t-s">deny udp any eq 11211 host …</text>
+<rect x="20" y="276" width="300" height="30" rx="3" class="bx"/><text x="30" y="296" class="t-m t-s">permit ip any any</text>
+<rect x="340" y="156" width="250" height="30" rx="3" class="bx-plain"/><text x="350" y="176" class="t-s">192.0.2.123:123 → 피해자(쓰는 NTP)</text>
+<rect x="340" y="186" width="250" height="30" rx="3" class="bx-cipher"/><text x="350" y="206" class="t-s">198.51.100.44:123 → 피해자</text>
+<rect x="340" y="216" width="250" height="30" rx="3" class="bx-cipher"/><text x="350" y="236" class="t-s">198.51.100.120:1900 → 피해자</text>
+<rect x="340" y="246" width="250" height="30" rx="3" class="bx-cipher"/><text x="350" y="266" class="t-s">출발지 포트 11211 → 피해자</text>
+<rect x="340" y="276" width="250" height="30" rx="3" class="bx-plain"/><text x="350" y="296" class="t-s">TCP 443 웹 요청 → 피해자</text>
+<text x="645" y="176" class="t-c t-sk">허용(1행)</text><text x="645" y="206" class="t-c t-sb">버림(2행)</text><text x="645" y="236" class="t-c t-sb">버림(3행)</text><text x="645" y="266" class="t-c t-sb">버림(4행)</text><text x="645" y="296" class="t-c t-sk">허용(5행)</text>
+<text x="360" y="330" class="t-c t-s">1행과 2행의 순서가 바뀌면 피해자가 쓰는 NTP 서버의 응답도 2행에서 버려진다</text>
+<text x="360" y="350" class="t-c t-s">Gi0/2의 uRPF는 가입자 쪽에서 들어오는, 가입자 대역 밖 출발지(위조)를 버린다</text>
+</svg>
+<figcaption><b>그림 K19-41</b> 위 설정이 걸리는 두 자리와 ACL이 패킷을 고르는 순서(예시 패킷). 보호 ACL은 피해자 앞에서 반사 응답을 출발지 포트로 거르고, uRPF는 위조 패킷이 가입자 망에서 나가지 못하게 한다. 마지막 <code>permit ip any any</code>가 없으면 보이지 않는 "모두 거부"에 나머지 트래픽도 걸린다.</figcaption>
+</figure>
+
 <h3>계산 문제</h3>
 
 <div class="tbl-wrap">
@@ -1413,6 +1807,35 @@ interface GigabitEthernet0/2
 </table>
 </div>
 <p>바이트 배수는 요청과 응답을 <strong>같은 기준</strong>(보통 UDP 페이로드)으로 재서 나눈다. 440은 UDP 페이로드 길이이므로 요청도 UDP 페이로드(192)로 잰다. 요청만 이더넷(Ethernet) 프레임 전체로 재면 192 + UDP 8 + IP 20 + 이더넷 헤더 14 = 234바이트가 되어 배수가 작게 나온다.</p>
+<figure class="fig">
+<svg viewBox="0 0 720 286" role="img" aria-labelledby="k19nOt" xmlns="http://www.w3.org/2000/svg"><title id="k19nOt">바이트 배수와 패킷 배수의 계산</title><defs><marker id="k19nOa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="20" y="22" class="t-b">표 넷째 줄의 예(요청 1개, 응답 100개)</text>
+<rect x="20" y="36" width="130" height="60" rx="5" class="bx-plain"/><text x="85" y="60" class="t-c t-sk">요청 1개</text><text x="85" y="80" class="t-c t-m t-sk">192B</text>
+<path d="M150 66 L196 66" class="ln-bad" marker-end="url(#k19nOa)"/>
+<rect x="198" y="36" width="40" height="60" rx="3" class="bx-cipher"/><text x="218" y="70" class="t-c t-s">440</text>
+<rect x="242" y="36" width="40" height="60" rx="3" class="bx-cipher"/><text x="262" y="70" class="t-c t-s">440</text>
+<rect x="286" y="36" width="40" height="60" rx="3" class="bx-cipher"/><text x="306" y="70" class="t-c t-s">440</text>
+<text x="370" y="70" class="t-c t-sk">… × 100</text>
+<rect x="420" y="36" width="280" height="60" rx="5" class="bx-cipher"/><text x="560" y="60" class="t-c t-sk">응답 합계</text><text x="560" y="80" class="t-c t-m t-sk">440 × 100 = 44,000B</text>
+<rect x="20" y="112" width="335" height="66" rx="6" class="bx-proc"/>
+<text x="187" y="134" class="t-c t-b">바이트 배수</text>
+<text x="187" y="156" class="t-c t-m t-sk">44,000 ÷ 192 ≈ 229</text>
+<text x="187" y="172" class="t-c t-s">둘 다 UDP 페이로드로 잼</text>
+<rect x="365" y="112" width="335" height="66" rx="6" class="bx-proc"/>
+<text x="532" y="134" class="t-c t-b">패킷 배수</text>
+<text x="532" y="156" class="t-c t-m t-sk">100 ÷ 1 = 100</text>
+<text x="532" y="172" class="t-c t-s">크기와 무관하게 개수만</text>
+<text x="20" y="206" class="t-b">기준을 섞으면(요청만 이더넷 프레임으로 잼)</text>
+<rect x="20" y="216" width="120" height="34" rx="3" class="bx-plain"/><text x="80" y="238" class="t-c t-s">페이로드 192</text>
+<rect x="140" y="216" width="40" height="34" rx="3" class="bx"/><text x="160" y="238" class="t-c t-s">UDP 8</text>
+<rect x="180" y="216" width="40" height="34" rx="3" class="bx"/><text x="200" y="238" class="t-c t-s">IP 20</text>
+<rect x="220" y="216" width="66" height="34" rx="3" class="bx"/><text x="253" y="238" class="t-c t-s">이더넷 14</text>
+<text x="300" y="238" class="t-sk">= 234B   →   44,000 ÷ 234 ≈ 188 (작게 나옴)</text>
+<text x="360" y="274" class="t-c t-s">피해자 도착량 = 봇 송신량 × 배수. 배수는 반드시 같은 기준끼리 나눈다</text>
+</svg>
+<figcaption><b>그림 K19-42</b> 계산 문제 넷째 줄을 그림으로 푼 것(값은 표의 예시). 바이트 배수는 응답 바이트 합 ÷ 요청 바이트, 패킷 배수는 응답 개수 ÷ 요청 개수다. 요청과 응답을 다른 기준으로 재면 배수가 틀어진다.</figcaption>
+</figure>
+
 
 <div class="tip"><strong>답안 쓰는 법 — 증폭 DDoS 대응 서술형</strong>
 <ul>

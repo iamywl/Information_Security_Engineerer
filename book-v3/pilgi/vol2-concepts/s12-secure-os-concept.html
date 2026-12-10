@@ -540,9 +540,42 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <li>안전성 검사: Work ← Available로 두고 모든 프로세스를 "미완료"로 표시한다.</li>
 <li>미완료이면서 Need<sub>i</sub> ≤ Work인 프로세스 i를 찾는다. 없으면 4로 간다.</li>
 <li>i가 끝까지 실행한 뒤 반납한다고 보고 Work ← Work + Allocation<sub>i</sub>, i를 "완료"로 바꾼 뒤 2로 돌아간다.</li>
-<li>모두 "완료"면 안전 상태이고, 완료된 순서가 안전 순서다. 하나라도 남으면 불안전 상태다.</li>
+<li>모두 "완료"면 안전 상태(Safe State)이고, 완료된 순서가 안전 순서(Safe Sequence)다. 하나라도 남으면 불안전 상태(Unsafe State)다.</li>
 </ol>
 <p>요청을 받으면 먼저 요청량이 Need<sub>i</sub>와 Available 이하인지 확인하고, 들어줬다고 가정한 상태에서 위 검사를 돌려 안전할 때만 실제로 할당한다. 2단계에서 매번 n개를 훑고 벡터 비교에 m번 연산하므로 한 번의 검사에 대략 m·n² 연산이 든다.</p>
+
+<p>그림 12-15는 자원 두 종류, 프로세스 세 개로 이 계산을 따라간 예다.</p>
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" aria-labelledby="fv3bt" xmlns="http://www.w3.org/2000/svg"><title id="fv3bt">자원 두 종류의 은행원 알고리즘 계산 예</title>
+<text x="185" y="20" class="t-c t-b">현재 상태(자원 A 7개, B 5개)</text>
+<rect x="20" y="32" width="330" height="26" class="bx"/>
+<text x="50" y="50" class="t-c t-sk">프로세스</text><text x="125" y="50" class="t-c t-sk">최대</text><text x="215" y="50" class="t-c t-sk">할당</text><text x="305" y="50" class="t-c t-sk">남은 요구</text>
+<rect x="20" y="58" width="330" height="26" class="bx-plain"/><text x="50" y="76" class="t-c">P0</text><text x="125" y="76" class="t-c t-m">(5,3)</text><text x="215" y="76" class="t-c t-m">(1,1)</text><text x="305" y="76" class="t-c t-m">(4,2)</text>
+<rect x="20" y="84" width="330" height="26" class="bx-plain"/><text x="50" y="102" class="t-c">P1</text><text x="125" y="102" class="t-c t-m">(3,2)</text><text x="215" y="102" class="t-c t-m">(2,0)</text><text x="305" y="102" class="t-c t-m">(1,2)</text>
+<rect x="20" y="110" width="330" height="26" class="bx-plain"/><text x="50" y="128" class="t-c">P2</text><text x="125" y="128" class="t-c t-m">(5,3)</text><text x="215" y="128" class="t-c t-m">(2,2)</text><text x="305" y="128" class="t-c t-m">(3,1)</text>
+<text x="20" y="158" class="t-sk">가용 = 전체 (7,5) − 할당 합 (5,3) = (2,2)</text>
+<text x="20" y="186" class="t-sk">① Work (2,2): P0 (4,2) 불가, P1 (1,2) 가능</text>
+<text x="40" y="204" class="t-sk">→ P1 반납 → Work (4,2)</text>
+<text x="20" y="228" class="t-sk">② P0 (4,2) ≤ (4,2) 가능 → Work (5,3)</text>
+<text x="20" y="252" class="t-sk">③ P2 (3,1) ≤ (5,3) 가능 → Work (7,5)</text>
+<rect x="20" y="268" width="330" height="34" rx="6" class="bx-proc"/><text x="185" y="290" class="t-c t-b">안전 순서 &lt;P1, P0, P2&gt; 존재 → 안전</text>
+<path d="M368 10 L368 320" class="ln-thin"/>
+<text x="540" y="20" class="t-c t-b">P2가 (1,1)을 더 요청하면?</text>
+<text x="384" y="50" class="t-sk">① 요청 (1,1) ≤ 남은 요구 (3,1), ≤ 가용 (2,2)</text>
+<text x="404" y="68" class="t-sk">→ 들어줬다고 가정하고 검사한다</text>
+<text x="384" y="96" class="t-sk">② 가정 상태: 가용 (1,1), P2 할당 (3,3),</text>
+<text x="404" y="114" class="t-sk">P2 남은 요구 (2,0)</text>
+<text x="384" y="142" class="t-sk">③ Work (1,1)과 비교</text>
+<text x="404" y="162" class="t-sk">P0 (4,2): A·B 모두 부족 → 불가</text>
+<text x="404" y="182" class="t-sk">P1 (1,2): A는 되지만 B 부족 → 불가</text>
+<text x="404" y="202" class="t-sk">P2 (2,0): A 부족 → 불가</text>
+<rect x="384" y="218" width="316" height="34" rx="6" class="bx-cipher"/><text x="542" y="240" class="t-c t-b">끝낼 프로세스 없음 → 불안전 → 대기</text>
+<text x="384" y="278" class="t-s">벡터 비교 X ≤ Y는 모든 자원 종류에서 성립해야</text>
+<text x="384" y="296" class="t-s">통과한다. 한 종류라도 모자라면 그 프로세스는</text>
+<text x="384" y="314" class="t-s">이번 차례에 끝낼 수 없다.</text>
+</svg>
+<figcaption><b>그림 12-15</b> 자원 두 종류(A, B)의 은행원 알고리즘. 값은 (A, B) 순서의 벡터다. 왼쪽의 안전 순서는 하나만 있는 것이 아니며(예: &lt;P1, P2, P0&gt;도 된다), 하나라도 찾으면 안전 상태다. 오른쪽 요청은 요청량 검사는 통과하지만 들어준 뒤의 상태가 불안전하므로 P2를 기다리게 한다.</figcaption>
+</figure>
 <p>인스턴스가 여럿인 자원의 <strong>탐지 알고리즘</strong>은 같은 틀에서 Need 대신 지금 실제로 기다리는 양인 요청(Request) 행렬을 쓴다. 할당받은 것이 없는 프로세스는 처음부터 완료로 두고, 끝까지 완료되지 못한 프로세스들이 교착 상태에 빠진 것으로 판정한다. 회피는 "앞으로 최대 얼마를 요구할지"를 미리 알아야 하지만 탐지는 현재 요청만 보면 된다는 점이 다르다. 자원마다 인스턴스가 하나뿐이면 이 계산이 대기 그래프의 사이클 찾기로 줄어든다.</p>
 </div>
 
@@ -556,6 +589,40 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <tr><th>무시</th><td>—</td><td>드물게 일어난다고 보고 따로 처리하지 않는다(범용 운영체제 다수).</td><td>발생 시 수동 조치</td></tr>
 </tbody>
 </table>
+
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="fv3at" xmlns="http://www.w3.org/2000/svg"><title id="fv3at">안전 상태, 불안전 상태, 교착 상태와 네 처리 방식의 개입 지점</title><defs><marker id="v3a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="v3ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="30" width="380" height="226" rx="6" class="bx"/><text x="30" y="48" class="t-s">모든 상태</text>
+<rect x="36" y="60" width="150" height="150" rx="8" class="bx-proc"/>
+<text x="111" y="104" class="t-c t-b">안전 상태</text>
+<text x="111" y="132" class="t-c t-sk">모든 프로세스를</text>
+<text x="111" y="150" class="t-c t-sk">끝낼 순서가 있다</text>
+<rect x="214" y="60" width="176" height="150" rx="8" class="bx-key"/>
+<text x="302" y="82" class="t-c t-b">불안전 상태</text>
+<text x="302" y="100" class="t-c t-s">교착 상태로 갈 수 있다</text>
+<rect x="246" y="114" width="128" height="80" rx="6" class="bx-cipher"/>
+<text x="258" y="132" class="t-sb">①</text>
+<text x="310" y="156" class="t-c t-b">교착 상태</text>
+<text x="310" y="178" class="t-c t-sk">이미 멈췄다</text>
+<path d="M200 56 L200 212" class="ln-bad"/>
+<text x="200" y="52" class="t-c t-sb">② 회피의 벽</text>
+<path d="M150 186 L230 186" class="ln-bad-dash" marker-end="url(#v3ab)"/>
+<text x="222" y="178" class="t-c t-sb">거절</text>
+<path d="M300 194 Q 230 250 120 212" class="ln" marker-end="url(#v3a)"/>
+<text x="214" y="246" class="t-c t-sk">③ 탐지 → ④ 복구</text>
+<text x="565" y="40" class="t-c t-b">네 처리 방식이 개입하는 곳</text>
+<text x="428" y="72" class="t-sk">① 예방(사전): 네 조건 가운데 하나를 없애</text>
+<text x="448" y="90" class="t-sk">교착 상태라는 영역 자체를 만들지 않는다.</text>
+<text x="428" y="118" class="t-sk">② 회피(사전): 들어준 뒤 불안전해지는</text>
+<text x="448" y="136" class="t-sk">요청은 거절한다(은행원 알고리즘).</text>
+<text x="428" y="164" class="t-sk">③ 탐지(사후): 교착 상태에 들어간 것을</text>
+<text x="448" y="182" class="t-sk">주기적으로 찾아낸다.</text>
+<text x="428" y="210" class="t-sk">④ 복구(사후): 프로세스 종료나 자원 선점으로</text>
+<text x="448" y="228" class="t-sk">교착 상태에서 빠져나온다.</text>
+<text x="428" y="256" class="t-s">교착 ⊂ 불안전이지만, 불안전이 곧 교착은 아니다.</text>
+</svg>
+<figcaption><b>그림 12-16</b> 상태 공간으로 본 교착 상태 처리(개념도, 단순화). 교착 상태는 불안전 상태의 일부이고, 안전 상태에서는 교착 상태가 생기지 않는다. 예방은 교착 상태가 생길 조건을, 회피는 불안전 상태로 들어가는 할당을 막고, 탐지·복구는 들어간 뒤에 빠져나온다.</figcaption>
+</figure>
 
 <div class="tip"><strong>암기 요령</strong>
 <ul>
@@ -604,7 +671,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <text x="360" y="248" class="t-c t-sb">B가 A의 프레임 5에 닿을 길이 없다: B의 테이블에 프레임 5가 없다</text>
 <text x="660" y="160" class="t-bad">✕</text>
 </svg>
-<figcaption><b>그림 12-15</b> 같은 가상 주소 0x1000이 프로세스에 따라 다른 물리 프레임으로 이어진다. 페이지 테이블을 바꾸는 명령은 특권 명령이므로 프로세스가 스스로 남의 프레임을 끼워 넣을 수도 없다.</figcaption>
+<figcaption><b>그림 12-17</b> 같은 가상 주소 0x1000이 프로세스에 따라 다른 물리 프레임으로 이어진다. 페이지 테이블을 바꾸는 명령은 특권 명령이므로 프로세스가 스스로 남의 프레임을 끼워 넣을 수도 없다.</figcaption>
 </figure>
 
 <h3>주소 변환 계산</h3>
@@ -627,7 +694,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <rect x="140" y="218" width="260" height="40" class="bx-key"/><text x="270" y="236" class="t-c t-m">1010 0111 1100</text><text x="270" y="252" class="t-c t-s">오프셋 0xA7C</text>
 <text x="420" y="244" class="t-b">= 물리 주소 0x9A7C</text>
 </svg>
-<figcaption><b>그림 12-16</b> 16진수 한 자리는 4비트이므로 4KB 페이지에서는 아래 세 자리(0xA7C)를 그대로 두고 윗자리(3)만 프레임 번호(9)로 바꿔 끼운다. 9 × 0x1000 + 0xA7C = 0x9A7C.</figcaption>
+<figcaption><b>그림 12-18</b> 16진수 한 자리는 4비트이므로 4KB 페이지에서는 아래 세 자리(0xA7C)를 그대로 두고 윗자리(3)만 프레임 번호(9)로 바꿔 끼운다. 9 × 0x1000 + 0xA7C = 0x9A7C.</figcaption>
 </figure>
 
 <p class="eq">물리 주소 = 프레임 번호 × 페이지 크기 + 오프셋 (페이지 크기 2<sup>n</sup>바이트 → 하위 n비트가 오프셋)</p>
@@ -655,7 +722,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <path d="M700 222 L712 222 L712 40 L494 40" class="ln-dash" marker-end="url(#a17d)"/>
 <text x="530" y="110" class="t-s">권한 위반이면</text><text x="530" y="126" class="t-s">다시 실행하지 않고</text><text x="530" y="142" class="t-sb">프로세스에 오류 신호</text>
 </svg>
-<figcaption><b>그림 12-17</b> TLB(Translation Lookaside Buffer)는 최근 변환 결과를 담는 캐시다. 페이지 부재는 오류가 아니라 요구 페이징(Demand Paging)의 정상 동작이다. 페이지 테이블 항목에는 프레임 번호와 함께 읽기·쓰기·실행·사용자 접근 가능 여부 같은 보호 비트가 들어 있어, 변환 때마다 권한도 함께 검사된다. 쓰기 금지 페이지에 쓰는 것 같은 권한 위반은 페이지를 올려 해결할 일이 아니므로 프로세스에 오류 신호를 보낸다(단순화).</figcaption>
+<figcaption><b>그림 12-19</b> TLB(Translation Lookaside Buffer)는 최근 변환 결과를 담는 캐시다. 페이지 부재는 오류가 아니라 요구 페이징(Demand Paging)의 정상 동작이다. 페이지 테이블 항목에는 프레임 번호와 함께 읽기·쓰기·실행·사용자 접근 가능 여부 같은 보호 비트가 들어 있어, 변환 때마다 권한도 함께 검사된다. 쓰기 금지 페이지에 쓰는 것 같은 권한 위반은 페이지를 올려 해결할 일이 아니므로 프로세스에 오류 신호를 보낸다(단순화).</figcaption>
 </figure>
 
 <h3>페이징과 세그먼테이션: 단편화</h3>
@@ -685,7 +752,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <text x="540" y="152" class="t-c t-bad">연속된 6KB가 없어 올리지 못한다</text>
 <text x="540" y="178" class="t-c t-s">해결: 압축(compaction), 통합(coalescing), 페이징 결합</text>
 </svg>
-<figcaption><b>그림 12-18</b> 내부 단편화(internal fragmentation)는 할당한 단위 <strong>안</strong>에서, 외부 단편화(external fragmentation)는 할당 단위들 <strong>사이</strong>에서 생기는 낭비다.</figcaption>
+<figcaption><b>그림 12-20</b> 내부 단편화(internal fragmentation)는 할당한 단위 <strong>안</strong>에서, 외부 단편화(external fragmentation)는 할당 단위들 <strong>사이</strong>에서 생기는 낭비다.</figcaption>
 </figure>
 
 <table>
@@ -727,7 +794,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <path d="M270 128 L380 128 L466 138" class="ln-thin" marker-end="url(#a19)"/>
 <text x="330" y="292" class="t-c t-s">buf 변수 자체(포인터 8바이트)는 스택, buf가 가리키는 64바이트는 힙</text>
 </svg>
-<figcaption><b>그림 12-19</b> 일반적인 x86 리눅스 프로세스의 배치. 초깃값 있는 전역 변수 total은 데이터, 초깃값 없는 hits는 BSS(Block Started by Symbol), 지역 변수 count는 스택, malloc(64)의 공간은 힙이다.</figcaption>
+<figcaption><b>그림 12-21</b> 일반적인 x86 리눅스 프로세스의 배치. 초깃값 있는 전역 변수 total은 데이터, 초깃값 없는 hits는 BSS(Block Started by Symbol), 지역 변수 count는 스택, malloc(64)의 공간은 힙이다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -748,7 +815,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <text x="540" y="200" class="t-c t-bad">복귀할 때 공격자 코드로 점프</text>
 <text x="540" y="222" class="t-c t-s">대응(카나리, DEP, ASLR)은 SECTION 16</text>
 </svg>
-<figcaption><b>그림 12-20</b> 스택은 높은 주소에서 낮은 주소로 자라지만 버퍼 안의 쓰기는 낮은 주소에서 높은 주소로 진행한다. 그래서 넘친 데이터가 위쪽의 반환 주소(Return Address, 복귀 주소)를 덮는다(64비트 배치 기준으로 단순화).</figcaption>
+<figcaption><b>그림 12-22</b> 스택은 높은 주소에서 낮은 주소로 자라지만 버퍼 안의 쓰기는 낮은 주소에서 높은 주소로 진행한다. 그래서 넘친 데이터가 위쪽의 반환 주소(Return Address, 복귀 주소)를 덮는다(64비트 배치 기준으로 단순화).</figcaption>
 </figure>
 
 <h4>실무: /proc/PID/maps로 배치 확인</h4>
@@ -762,7 +829,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <ul>
 <li>각 줄은 <code>시작-끝 주소, 권한, 파일 내 오프셋, 장치, inode, 경로</code>다(일부 줄 생략).</li>
 <li><code>/usr/bin/cat</code>의 <code>r-xp</code> 구간이 <strong>텍스트</strong>다. 읽기·실행만 되고 쓰기(<code>w</code>)가 없다. <code>rw-p</code> 구간이 데이터·BSS다.</li>
-<li><code>[heap]</code>은 실행 파일 바로 위 낮은 쪽 주소에, <code>[stack]</code>은 맨 위 높은 주소(<code>7ffc…</code>)에 있다. 그림 12-19의 배치 그대로다.</li>
+<li><code>[heap]</code>은 실행 파일 바로 위 낮은 쪽 주소에, <code>[stack]</code>은 맨 위 높은 주소(<code>7ffc…</code>)에 있다. 그림 12-21의 배치 그대로다.</li>
 <li><code>rw-p</code>인 힙과 스택에는 <code>x</code>가 없다. 데이터 영역에서 코드를 실행하지 못하게 하는 보호(DEP[Data Execution Prevention], NX 비트로 구현)다. 공유 라이브러리가 스택과 힙 사이에 적재되는 것도 보인다. 주소 값은 실행할 때마다 달라진다(ASLR, Address Space Layout Randomization).</li>
 </ul>
 
@@ -814,7 +881,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <text x="540" y="252" class="t-c t-b">피해가 웹 서버 영역에 갇힘</text>
 <text x="360" y="284" class="t-c t-s">보안 운영체제는 침입 자체를 막는다기보다, 침입한 뒤의 권한 남용을 커널에서 제한한다.</text>
 </svg>
-<figcaption><b>그림 12-21</b> 같은 침투, 다른 결과. 일반 운영체제의 root는 모든 통제를 건너뛰지만, 보안 운영체제에서는 정책이 허용하지 않는 행위를 root라도 할 수 없다. 오른쪽의 "도메인"은 프로세스에 붙은 보안 레이블(Security Label)이다. 아래 실무 예의 SELinux(Security-Enhanced Linux)에서는 <code>httpd_t</code> 같은 유형이 도메인이며, 정책은 uid가 아니라 이 도메인을 보고 허용 여부를 정한다.</figcaption>
+<figcaption><b>그림 12-23</b> 같은 침투, 다른 결과. 일반 운영체제의 root는 모든 통제를 건너뛰지만, 보안 운영체제에서는 정책이 허용하지 않는 행위를 root라도 할 수 없다. 오른쪽의 "도메인"은 프로세스에 붙은 보안 레이블(Security Label)이다. 아래 실무 예의 SELinux(Security-Enhanced Linux)에서는 <code>httpd_t</code> 같은 유형이 도메인이며, 정책은 uid가 아니라 이 도메인을 보고 허용 여부를 정한다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -833,7 +900,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <path d="M430 92 L430 118" class="ln-bad" marker-end="url(#a22b)"/>
 <text x="440" y="110" class="t-sb">마지막 관문</text>
 </svg>
-<figcaption><b>그림 12-22</b> 보안 운영체제는 네트워크 장비를 대신하는 제품이 아니라, 경계를 통과한 공격에 대한 서버의 <strong>최종 방어선</strong>이다. 응용 계층 보안 제품은 그 아래 계층이 뚫리면 꺼질 수 있지만, 커널의 통제는 응용 프로그램이 우회할 수 없다.</figcaption>
+<figcaption><b>그림 12-24</b> 보안 운영체제는 네트워크 장비를 대신하는 제품이 아니라, 경계를 통과한 공격에 대한 서버의 <strong>최종 방어선</strong>이다. 응용 계층 보안 제품은 그 아래 계층이 뚫리면 꺼질 수 있지만, 커널의 통제는 응용 프로그램이 우회할 수 없다.</figcaption>
 </figure>
 
 <table>
@@ -849,7 +916,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 
 <h3>평가 기준과의 관계</h3>
 <p>보안 운영체제의 기능은 미국 국방부의 신뢰 컴퓨터 시스템 평가 기준(TCSEC[Trusted Computer System Evaluation Criteria], 일명 오렌지북)이 등급별로 요구한 기능과 겹친다. 아래 표는 이 장에서 다루는 기능이 TCSEC에서 처음 요구되는 등급이다. 평가 제도 자체(TCSEC, ITSEC[Information Technology Security Evaluation Criteria], CC[Common Criteria])는 SECTION 29에서 다룬다. TCSEC은 지금은 쓰지 않는 역사적 기준이며, 현재 국내외에서 보안 운영체제 제품은 공통평가기준(CC) 기반으로 평가·인증받는다. 그래도 아래 등급별 요구는 보안 운영체제 기능의 계보를 보여 주어 시험에 계속 나온다.</p>
-<p>표의 B2~A1 행은 뒤에서 설명할 용어를 먼저 쓴다. 신뢰 경로는 7절, TCB(보안 정책 집행을 책임지는 보호 메커니즘 전체)와 참조 모니터의 세 요건은 8절에서 그림과 함께 다룬다. 여기서는 등급 이름과 새로 요구되는 기능의 짝만 먼저 본다.</p>
+<p>표의 B2~A1 행은 뒤에서 설명할 용어를 먼저 쓴다. 신뢰 경로는 7절, TCB(보안 정책 집행을 책임지는 보호 메커니즘 전체)와 참조 모니터의 세 요건은 8절에서 그림과 함께 다룬다. 여기서는 등급 이름과 새로 요구되는 기능의 짝만 먼저 본다. 등급이 쌓이는 모양은 표 아래 그림 12-25에 그렸다.</p>
 <table>
 <thead><tr><th class="c">TCSEC 등급</th><th>이 장과 관련해 새로 요구되는 기능</th></tr></thead>
 <tbody>
@@ -861,6 +928,25 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <tr><td class="c">A1</td><td>B3와 기능은 같고, 설계를 정형 기법(Formal Methods)으로 검증. 정형 기법은 보안 정책과 설계를 수학적 명세로 적고, 설계가 정책을 만족함을 논리적으로 증명하는 방법이다.</td></tr>
 </tbody>
 </table>
+
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" aria-labelledby="fv3ct" xmlns="http://www.w3.org/2000/svg"><title id="fv3ct">TCSEC 등급과 새로 요구되는 기능</title>
+<text x="280" y="22" class="t-c t-b">아래에서 위로 갈수록 요구가 쌓인다(위 등급 = 아래 등급 요구 + 새 요구)</text>
+<rect x="20" y="270" width="520" height="30" rx="4" class="bx"/><text x="30" y="290" class="t-b">D</text><text x="70" y="290" class="t-sk">최소 보호: 상위 등급의 요구를 만족하지 못함</text>
+<rect x="42" y="234" width="498" height="30" rx="4" class="bx-plain"/><text x="52" y="254" class="t-b">C1</text><text x="92" y="254" class="t-sk">임의적 접근통제, 식별·인증</text>
+<rect x="64" y="198" width="476" height="30" rx="4" class="bx-plain"/><text x="74" y="218" class="t-b">C2</text><text x="114" y="218" class="t-sk">객체 재사용 방지, 감사, 개별 사용자 책임추적</text>
+<rect x="86" y="162" width="454" height="30" rx="4" class="bx-proc"/><text x="96" y="182" class="t-b">B1</text><text x="136" y="182" class="t-sk">보안 레이블, 강제적 접근통제</text>
+<rect x="108" y="126" width="432" height="30" rx="4" class="bx-proc"/><text x="118" y="146" class="t-b">B2</text><text x="158" y="146" class="t-sk">신뢰 경로, 은닉 저장 채널 분석, 구조화된 TCB</text>
+<rect x="130" y="90" width="410" height="30" rx="4" class="bx-proc"/><text x="140" y="110" class="t-b">B3</text><text x="180" y="110" class="t-sk">참조 모니터 요건을 만족하는 보안 영역</text>
+<rect x="152" y="54" width="388" height="30" rx="4" class="bx-key"/><text x="162" y="74" class="t-b">A1</text><text x="202" y="74" class="t-sk">B3와 같은 기능 + 정형 기법으로 설계 검증</text>
+<path d="M552 56 L558 56 L558 82 L552 82" class="ln-thin"/><text x="568" y="74" class="t-sk">A 검증된 보호</text>
+<path d="M552 92 L558 92 L558 190 L552 190" class="ln-thin"/><text x="568" y="146" class="t-sk">B 강제적 보호</text>
+<path d="M552 200 L558 200 L558 262 L552 262" class="ln-thin"/><text x="568" y="236" class="t-sk">C 임의적 보호</text>
+<path d="M552 272 L558 272 L558 298 L552 298" class="ln-thin"/><text x="568" y="290" class="t-sk">D 최소 보호</text>
+<text x="20" y="322" class="t-s">자주 묻는 짝: C2 객체 재사용 방지·감사, B1 보안 레이블·MAC, B2 신뢰 경로, B3 참조 모니터, A1 정형 검증</text>
+</svg>
+<figcaption><b>그림 12-25</b> TCSEC의 네 등급군(D 최소 보호[Minimal Protection], C 임의적 보호[Discretionary Protection], B 강제적 보호[Mandatory Protection], A 검증된 보호[Verified Protection])과 일곱 등급. 각 막대에는 그 등급에서 <strong>새로</strong> 요구되는 기능만 적었고, 위 등급은 아래 등급의 요구를 모두 포함한다. 막대가 오른쪽으로 짧아지는 것은 위로 갈수록 등급이 높다는 표시일 뿐 다른 뜻은 없다.</figcaption>
+</figure>
 
 <h4>실무: 보안 커널이 root를 막은 기록</h4>
 <p>리눅스의 SELinux(Security-Enhanced Linux)는 커널에 들어간 강제적 접근통제 모듈로, 보안 운영체제의 개념을 범용 운영체제에 들여온 대표 사례다(레이블 구조는 SECTION 10). 웹 서버 프로세스가 root로 돌고 있어도 <code>/etc/shadow</code>를 읽으려 하면 다음과 같은 거부 기록이 남는다.</p>
@@ -874,6 +960,40 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <li><code>permissive=0</code>: 강제(enforcing) 모드에서 실제로 차단했다는 뜻이다. 1이면 기록만 하고 허용한 것이다.</li>
 <li>이 한 줄에 <strong>접근통제(판정)</strong>와 <strong>감사(기록)</strong>가 함께 들어 있다. 7절과 8절에서 볼 참조 모니터의 동작 그대로다.</li>
 </ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="fv3lt" xmlns="http://www.w3.org/2000/svg"><title id="fv3lt">root 웹 서버 프로세스의 shadow 읽기를 SELinux가 거부하는 흐름</title><defs><marker id="v3l" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="v3lb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="40" width="170" height="80" rx="6" class="bx-plain"/>
+<text x="105" y="66" class="t-c t-b">httpd 프로세스</text>
+<text x="105" y="88" class="t-c t-sk">uid 0 (root)</text>
+<text x="105" y="106" class="t-c t-sk">도메인 httpd_t</text>
+<rect x="20" y="150" width="170" height="70" rx="6" class="bx-key"/>
+<text x="105" y="178" class="t-c t-m">/etc/shadow</text>
+<text x="105" y="202" class="t-c t-sk">유형 shadow_t</text>
+<path d="M190 80 L248 80" class="ln" marker-end="url(#v3l)"/><text x="219" y="72" class="t-c t-sk">읽기 요청</text>
+<rect x="250" y="20" width="290" height="216" rx="8" class="bx"/><text x="262" y="38" class="t-s">커널</text>
+<rect x="266" y="46" width="258" height="46" rx="4" class="bx-proc"/>
+<text x="395" y="66" class="t-c t-sk t-b">① 일반 권한 검사(DAC)</text>
+<text x="395" y="84" class="t-c t-sk">root이므로 통과</text>
+<path d="M395 92 L395 104" class="ln" marker-end="url(#v3l)"/>
+<rect x="266" y="106" width="258" height="64" rx="4" class="bx-cipher"/>
+<text x="395" y="124" class="t-c t-sk t-b">② SELinux 정책 검사</text>
+<text x="395" y="144" class="t-c t-m t-sk">allow httpd_t shadow_t:file read</text>
+<text x="395" y="162" class="t-c t-sb">이 규칙이 없다 → 거부</text>
+<path d="M395 170 L395 182" class="ln" marker-end="url(#v3l)"/>
+<rect x="266" y="184" width="258" height="40" rx="4" class="bx-key"/>
+<text x="395" y="209" class="t-c t-sk t-b">③ 판정 결과를 감사 기록에 남김</text>
+<path d="M524 138 L578 92" class="ln-bad" marker-end="url(#v3lb)"/>
+<rect x="580" y="40" width="120" height="80" rx="6" class="bx-cipher"/>
+<text x="640" y="72" class="t-c t-b t-m">EACCES</text>
+<text x="640" y="96" class="t-c t-sk">읽기 실패</text>
+<path d="M524 204 L578 194" class="ln" marker-end="url(#v3l)"/>
+<rect x="580" y="160" width="120" height="64" rx="6" class="bx-key"/>
+<text x="640" y="186" class="t-c t-sk">감사 로그</text>
+<text x="640" y="208" class="t-c t-m t-sk">avc: denied</text>
+</svg>
+<figcaption><b>그림 12-26</b> 위 AVC 기록이 만들어지는 과정(단순화). 판정에 쓰이는 것은 uid가 아니라 주체의 도메인(httpd_t)과 객체의 유형(shadow_t), 객체 종류(file), 요청한 권한(read)이다. 정책은 허용 규칙만 적고 적히지 않은 것은 거부하는 방식이라, 규칙이 없다는 것만으로 거부된다.</figcaption>
+</figure>
 
 <div class="trap"><strong>시험 함정</strong>
 <ul>
@@ -919,7 +1039,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <path d="M505 215 L545 215" class="ln"/><text x="525" y="208" class="t-c t-s">E</text>
 <text x="537" y="262" class="t-c t-s">B가 읽어도 내용을 알 수 없다</text>
 </svg>
-<figcaption><b>그림 12-23</b> 네 가지 분리. 별도 장비(①), 다른 시간대(②), 운영체제의 영역 통제(③), 알아볼 수 없는 형태(④)가 각각의 핵심어다.</figcaption>
+<figcaption><b>그림 12-27</b> 네 가지 분리. 별도 장비(①), 다른 시간대(②), 운영체제의 영역 통제(③), 알아볼 수 없는 형태(④)가 각각의 핵심어다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -935,7 +1055,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <text x="30" y="182" class="t-sk">제공하는 보안 수준: 높음 → 낮음 (앞의 세 가지)</text>
 <text x="540" y="160" class="t-sk">암호적 분리는 암호 기술과</text><text x="540" y="178" class="t-sk">키 관리까지 필요</text>
 </svg>
-<figcaption><b>그림 12-24</b> 네 가지 분리는 이 순서로 구현이 복잡해지고, 앞의 세 가지는 이 순서로 공유가 늘어나는 대신 보안 수준은 낮아진다고 본다. 암호적 분리를 이 보안 수준 비교에서 빼는 까닭은, 다른 셋이 "접근할 길 자체를 막는" 방식인 데 비해 암호적 분리는 데이터에 닿더라도 읽지 못하게 하는 방식이어서, 강도가 알고리즘과 키 관리에 달려 한 줄 순서에 넣을 수 없기 때문이다. 시험에서 보안 수준 순서를 물으면 물리적 → 시간적 → 논리적만 따진다. 문제에서 어느 기준의 순서를 묻는지 먼저 확인한다.</figcaption>
+<figcaption><b>그림 12-28</b> 네 가지 분리는 이 순서로 구현이 복잡해지고, 앞의 세 가지는 이 순서로 공유가 늘어나는 대신 보안 수준은 낮아진다고 본다. 암호적 분리를 이 보안 수준 비교에서 빼는 까닭은, 다른 셋이 "접근할 길 자체를 막는" 방식인 데 비해 암호적 분리는 데이터에 닿더라도 읽지 못하게 하는 방식이어서, 강도가 알고리즘과 키 관리에 달려 한 줄 순서에 넣을 수 없기 때문이다. 시험에서 보안 수준 순서를 물으면 물리적 → 시간적 → 논리적만 따진다. 문제에서 어느 기준의 순서를 묻는지 먼저 확인한다.</figcaption>
 </figure>
 
 <table>
@@ -977,7 +1097,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <text x="525" y="270" class="t-c t-s">기준 · 한계 값을 바꾸는 명령은 특권 명령이다.</text>
 <text x="525" y="288" class="t-c t-s">문맥 교환 때 커널이 다음 프로세스의 값으로 바꿔 넣는다.</text>
 </svg>
-<figcaption><b>그림 12-25</b> 메모리 보호 장치의 발전. 펜스는 운영체제와 사용자 사이 한 경계만 지키고, 기준·한계 레지스터는 프로세스마다 영역을 따로 지킨다(교재에 따라 한계를 크기 대신 끝 주소로 두기도 하며 원리는 같다).</figcaption>
+<figcaption><b>그림 12-29</b> 메모리 보호 장치의 발전. 펜스는 운영체제와 사용자 사이 한 경계만 지키고, 기준·한계 레지스터는 프로세스마다 영역을 따로 지킨다(교재에 따라 한계를 크기 대신 끝 주소로 두기도 하며 원리는 같다).</figcaption>
 </figure>
 
 <table>
@@ -999,6 +1119,30 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <li>U/S(User/Supervisor): 0이면 커널 전용 페이지라 사용자 모드에서 접근하면 예외가 난다. 사용자 프로그램이 커널 메모리를 읽지 못하는 1차 근거다.</li>
 <li>NX(No-eXecute, 인텔 표기 XD): 1이면 그 페이지의 내용을 명령으로 실행할 수 없다. 스택·힙 실행 방지(DEP)가 이 비트로 구현된다.</li>
 </ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="fv3dt" xmlns="http://www.w3.org/2000/svg"><title id="fv3dt">x86-64 페이지 테이블 항목의 비트 배치와 예</title>
+<text x="360" y="18" class="t-c t-b">페이지 테이블 항목 하나(64비트, 4KB 페이지)</text>
+<text x="45" y="38" class="t-c t-s">63</text><text x="105" y="38" class="t-c t-s">62~52</text><text x="290" y="38" class="t-c t-s">51~12</text><text x="505" y="38" class="t-c t-s">11~3</text><text x="595" y="38" class="t-c t-s">2</text><text x="645" y="38" class="t-c t-s">1</text><text x="685" y="38" class="t-c t-s">0</text>
+<rect x="20" y="44" width="50" height="36" class="bx-cipher"/><text x="45" y="67" class="t-c t-b">NX</text>
+<rect x="70" y="44" width="70" height="36" class="bx"/><text x="105" y="67" class="t-c t-sk">기타</text>
+<rect x="140" y="44" width="300" height="36" class="bx-plain"/><text x="290" y="67" class="t-c">물리 프레임 번호</text>
+<rect x="440" y="44" width="130" height="36" class="bx"/><text x="505" y="67" class="t-c t-sk">접근·변경 표시 등</text>
+<rect x="570" y="44" width="50" height="36" class="bx-key"/><text x="595" y="67" class="t-c t-b">U/S</text>
+<rect x="620" y="44" width="50" height="36" class="bx-key"/><text x="645" y="67" class="t-c t-b">R/W</text>
+<rect x="670" y="44" width="30" height="36" class="bx-key"/><text x="685" y="67" class="t-c t-b">P</text>
+<rect x="20" y="104" width="680" height="26" class="bx"/>
+<text x="110" y="122" class="t-c t-sk">페이지</text><text x="230" y="122" class="t-c t-sk">P</text><text x="280" y="122" class="t-c t-sk">R/W</text><text x="330" y="122" class="t-c t-sk">U/S</text><text x="380" y="122" class="t-c t-sk">NX</text><text x="555" y="122" class="t-c t-sk">사용자 모드 프로그램이 하면</text>
+<rect x="20" y="130" width="680" height="28" class="bx-plain"/><text x="110" y="149" class="t-c t-sk">코드(텍스트)</text><text x="230" y="149" class="t-c t-m">1</text><text x="280" y="149" class="t-c t-m">0</text><text x="330" y="149" class="t-c t-m">1</text><text x="380" y="149" class="t-c t-m">0</text><text x="555" y="149" class="t-c t-sk">읽기·실행 가능, 쓰기는 예외</text>
+<rect x="20" y="158" width="680" height="28" class="bx-plain"/><text x="110" y="177" class="t-c t-sk">스택·힙</text><text x="230" y="177" class="t-c t-m">1</text><text x="280" y="177" class="t-c t-m">1</text><text x="330" y="177" class="t-c t-m">1</text><text x="380" y="177" class="t-c t-m">1</text><text x="555" y="177" class="t-c t-sk">읽기·쓰기 가능, 실행은 예외(DEP)</text>
+<rect x="20" y="186" width="680" height="28" class="bx-cipher"/><text x="110" y="205" class="t-c t-sk">커널 데이터</text><text x="230" y="205" class="t-c t-m">1</text><text x="280" y="205" class="t-c t-m">1</text><text x="330" y="205" class="t-c t-m">0</text><text x="380" y="205" class="t-c t-m">1</text><text x="555" y="205" class="t-c t-sk">어떤 접근도 예외</text>
+<rect x="20" y="214" width="680" height="28" class="bx-key"/><text x="110" y="233" class="t-c t-sk">디스크로 내보낸 페이지</text><text x="230" y="233" class="t-c t-m">0</text><text x="280" y="233" class="t-c t-sk">—</text><text x="330" y="233" class="t-c t-sk">—</text><text x="380" y="233" class="t-c t-sk">—</text><text x="555" y="233" class="t-c t-sk">페이지 부재 → 커널이 다시 올린다</text>
+<path d="M440 104 L440 242" class="ln-thin"/>
+<text x="20" y="266" class="t-s">MMU는 주소를 변환할 때마다 이 비트를 함께 본다. 권한 위반은 페이지 부재 예외로 커널에 넘어가고,</text>
+<text x="20" y="284" class="t-s">커널은 디스크에서 다시 올리면 되는 부재(P = 0)와 권한 위반을 구분해 처리한다.</text>
+</svg>
+<figcaption><b>그림 12-30</b> x86-64 페이지 테이블 항목의 비트 배치와 페이지별 예(단순화). 실제로는 상위 단계 테이블 항목의 R/W·U/S·NX도 함께 따져 가장 제한적인 쪽이 적용되고, NX는 CPU에서 켜 두어야 동작한다. 비트 11~3에는 접근(A)·변경(D) 표시와 캐시 관련 비트 등이 있다.</figcaption>
+</figure>
 <p>U/S 비트는 사용자 모드가 커널 페이지에 닿는 것만 막고, 그 반대는 막지 않는다. 그래서 공격자가 커널의 함수 포인터를 사용자 영역의 코드로 돌려 커널 모드에서 실행시키는 공격이 가능했다. SMEP(Supervisor Mode Execution Prevention)은 커널 모드에서 사용자 페이지의 코드를 실행하지 못하게 하고, SMAP(Supervisor Mode Access Prevention)은 커널이 명시적으로 허용한 구간 밖에서 사용자 페이지의 데이터에 접근하지 못하게 한다. 커널도 필요한 범위 밖으로는 손대지 못하게 하는 최소 권한의 하드웨어 구현이다.</p>
 </div>
 
@@ -1028,7 +1172,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <text x="310" y="224" class="t-sk">• 범용 운영체제: 링 0(커널 모드) + 링 3(사용자 모드)</text>
 <text x="310" y="250" class="t-sk">• 이중 모드 = 링이 두 개뿐인 보호 링</text>
 </svg>
-<figcaption><b>그림 12-26</b> 보호 링. 통제를 받는 쪽은 바깥에서 안으로 들어가는 접근이며, 들어가는 길은 미리 정해진 관문뿐이다.</figcaption>
+<figcaption><b>그림 12-31</b> 보호 링. 통제를 받는 쪽은 바깥에서 안으로 들어가는 접근이며, 들어가는 길은 미리 정해진 관문뿐이다.</figcaption>
 </figure>
 
 <table>
@@ -1080,7 +1224,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <path d="M505 96 L440 138" class="ln-dash" marker-end="url(#a27d)"/>
 <text x="360" y="222" class="t-c t-s">누구인지 확정(식별 · 인증) → 무엇을 할 수 있는지 판정(접근통제) → 무엇을 했는지 기록(감사)</text>
 </svg>
-<figcaption><b>그림 12-27</b> 여섯 기능은 따로 노는 것이 아니라 접근 한 번의 흐름에 맞물려 있다. 앞 단계가 무너지면 뒤 단계도 의미를 잃는다.</figcaption>
+<figcaption><b>그림 12-32</b> 여섯 기능은 따로 노는 것이 아니라 접근 한 번의 흐름에 맞물려 있다. 앞 단계가 무너지면 뒤 단계도 의미를 잃는다.</figcaption>
 </figure>
 
 <div class="tbl-wrap"><table>
@@ -1120,7 +1264,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <path d="M330 92 L200 124" class="ln-bad" marker-end="url(#a28b)"/>
 <path d="M390 92 L520 124" class="ln" marker-end="url(#a28)"/>
 </svg>
-<figcaption><b>그림 12-28</b> 객체 재사용 방지. 같은 일이 디스크 블록, 버퍼, 레지스터, 스왑 영역에서도 일어난다. 핵심은 <strong>다른 주체에게 재할당하기 전에</strong> 지운다는 것이다.</figcaption>
+<figcaption><b>그림 12-33</b> 객체 재사용 방지. 같은 일이 디스크 블록, 버퍼, 레지스터, 스왑 영역에서도 일어난다. 핵심은 <strong>다른 주체에게 재할당하기 전에</strong> 지운다는 것이다.</figcaption>
 </figure>
 
 <ul>
@@ -1152,11 +1296,45 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <text x="380" y="232" class="t-c t-sk">우회 경로도 같은 문제: 파일 시스템은 검사하는데 원시 디스크 장치(/dev/sda)는</text>
 <text x="380" y="250" class="t-c t-sk">검사하지 않는다면, 장치를 직접 읽어 모든 파일을 볼 수 있다</text>
 </svg>
-<figcaption><b>그림 12-29</b> 완전한 중재. 위는 첫 검사 결과를 재사용하다 회수된 권한이 계속 통하는 경우, 아래는 매번 현재 권한으로 다시 검사하는 경우다.</figcaption>
+<figcaption><b>그림 12-34</b> 완전한 중재. 위는 첫 검사 결과를 재사용하다 회수된 권한이 계속 통하는 경우, 아래는 매번 현재 권한으로 다시 검사하는 경우다.</figcaption>
 </figure>
 
 <p>현실의 운영체제도 이 원칙을 완벽히 지키지는 못한다. 전통적인 유닉스 권한 검사는 파일을 <code>open</code>할 때 한 번 하고, 이미 열린 파일 디스크립터로 하는 <code>read</code>와 <code>write</code>에는 다시 권한 비트를 보지 않는다. 그래서 파일을 연 뒤에 <code>chmod</code>로 권한을 빼도 열린 디스크립터로는 계속 읽힌다. 보안 운영체제는 이런 틈을 줄이는 방향으로 설계하며, 원시 장치 파일처럼 검사를 우회할 수 있는 경로는 관리 권한으로만 열리게 막는다.</p>
-<p>검사와 사용 사이에 시간 간격이 있으면 또 다른 틈이 생긴다. 검사한 시점과 실제로 쓰는 시점 사이에 대상이 바뀌면(예: 검사를 통과한 파일 경로를 다른 파일을 가리키는 심볼릭 링크[Symbolic Link]로 바꿔치기) 검사는 의미를 잃는다. 이것이 TOCTOU(Time-Of-Check to Time-Of-Use, 검사 시점과 사용 시점의 차이)에서 생기는 레이스 컨디션(Race Condition, 경쟁 조건)이며, 공격 기법으로는 SECTION 16에서 다룬다. 완전한 중재가 "매번" 검사하라고 할 때의 매번은 "사용하는 바로 그 대상을, 사용하는 그 시점에"라는 뜻이다.</p>
+<p>검사와 사용 사이에 시간 간격이 있으면 또 다른 틈이 생긴다. 검사한 시점과 실제로 쓰는 시점 사이에 대상이 바뀌면(예: 검사를 통과한 파일 경로를 다른 파일을 가리키는 심볼릭 링크[Symbolic Link]로 바꿔치기) 검사는 의미를 잃는다. 이것이 TOCTOU(Time-Of-Check to Time-Of-Use, 검사 시점과 사용 시점의 차이)에서 생기는 레이스 컨디션(Race Condition, 경쟁 조건)이며(그림 12-35), 공격 기법으로는 SECTION 16에서 다룬다. 완전한 중재가 "매번" 검사하라고 할 때의 매번은 "사용하는 바로 그 대상을, 사용하는 그 시점에"라는 뜻이다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="fv3et" xmlns="http://www.w3.org/2000/svg"><title id="fv3et">access와 open 사이의 틈을 노리는 TOCTOU 공격</title><defs><marker id="v3e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="v3eb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="36" width="140" height="90" rx="6" class="bx-plain"/>
+<text x="90" y="64" class="t-c t-b">setuid 프로그램</text>
+<text x="90" y="88" class="t-c t-sk">실제 사용자: 공격자</text>
+<text x="90" y="108" class="t-c t-sk">유효 사용자: root</text>
+<rect x="20" y="136" width="140" height="60" rx="6" class="bx-cipher"/>
+<text x="90" y="171" class="t-c t-b">공격자</text>
+<path d="M160 81 L710 81" class="ln-thin"/><path d="M160 166 L710 166" class="ln-thin"/>
+<rect x="172" y="46" width="170" height="70" rx="4" class="bx-proc"/>
+<text x="257" y="68" class="t-c t-m t-sk">① access("/tmp/f")</text>
+<text x="257" y="88" class="t-c t-sk">실제 사용자로 검사</text>
+<text x="257" y="106" class="t-c t-sk">→ 자기 파일이라 허용</text>
+<rect x="172" y="142" width="170" height="48" rx="4" class="bx"/>
+<text x="257" y="162" class="t-c t-sk">/tmp/f는 공격자가</text>
+<text x="257" y="180" class="t-c t-sk">만든 보통 파일</text>
+<rect x="356" y="142" width="170" height="48" rx="4" class="bx-cipher"/>
+<text x="441" y="162" class="t-c t-sk">② /tmp/f를 지우고</text>
+<text x="441" y="180" class="t-c t-sk">shadow 링크로 바꿈</text>
+<rect x="540" y="46" width="170" height="70" rx="4" class="bx-cipher"/>
+<text x="625" y="68" class="t-c t-m t-sk">③ open("/tmp/f")</text>
+<text x="625" y="88" class="t-c t-sk">유효 사용자 root로 검사</text>
+<text x="625" y="106" class="t-c t-sb">→ /etc/shadow가 열림</text>
+<path d="M342 81 L538 81" class="ln-bad-dash" marker-end="url(#v3eb)"/>
+<text x="440" y="72" class="t-c t-sb">검사와 사용 사이의 틈</text>
+<path d="M172 214 L706 214" class="ln" marker-end="url(#v3e)"/><text x="700" y="232" class="t-e t-s">시간</text>
+<text x="257" y="232" class="t-c t-s">검사 시점(TOC)</text><text x="625" y="232" class="t-c t-s">사용 시점(TOU)</text>
+<rect x="20" y="244" width="680" height="48" rx="6" class="bx-proc"/>
+<text x="34" y="264" class="t-sk">대책: 먼저 open으로 대상을 고정하고 fstat(fd)로 검사한다, O_NOFOLLOW로 링크를 따라가지 않는다,</text>
+<text x="34" y="283" class="t-sk">또는 유효 사용자를 실제 사용자로 낮춘 뒤 바로 open해 커널의 검사에 맡긴다.</text>
+</svg>
+<figcaption><b>그림 12-35</b> TOCTOU 레이스 컨디션. 두 시스템 호출은 각각 올바르게 검사되었지만 둘 다 경로 이름으로 대상을 찾기 때문에, 그 사이에 이름이 가리키는 객체가 바뀌면 검사한 대상과 쓰는 대상이 달라진다. 공격자는 이 틈을 맞추려고 바꿔치기를 여러 번 되풀이한다.</figcaption>
+</figure>
 
 <div class="deep"><strong>심화 — TOCTOU와 완전한 중재의 한계</strong>
 <p>먼저 용어 둘. setuid 프로그램은 실행하는 동안 실행한 사람이 아니라 파일 소유자(보통 root)의 권한으로 도는 프로그램이다(SECTION 15). 이때 프로세스에는 실행한 사람을 나타내는 <strong>실제 사용자 ID</strong>(real UID)와 권한 검사에 쓰는 <strong>유효 사용자 ID</strong>(effective UID, 여기서는 root)가 따로 있다. <code>access</code>는 실제 사용자 ID로, <code>open</code>은 유효 사용자 ID로 검사한다.</p>
@@ -1199,7 +1377,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <rect x="380" y="180" width="130" height="44" rx="6" class="bx-cipher"/><text x="445" y="199" class="t-c t-sk">떠 있던 가짜 화면</text><text x="445" y="216" class="t-c t-sb">가려지거나 무력화</text>
 <text x="540" y="260" class="t-c t-b">비밀번호는 TCB에만 전달된다</text>
 </svg>
-<figcaption><b>그림 12-30</b> 신뢰 경로. 윈도우는 로그온 전에 Ctrl+Alt+Del을 누르게 하는 설정을 제공하고, 리눅스 콘솔에는 같은 목적의 SAK(Secure Attention Key, Alt+SysRq+K)가 있다.</figcaption>
+<figcaption><b>그림 12-36</b> 신뢰 경로. 윈도우는 로그온 전에 Ctrl+Alt+Del을 누르게 하는 설정을 제공하고, 리눅스 콘솔에는 같은 목적의 SAK(Secure Attention Key, Alt+SysRq+K)가 있다.</figcaption>
 </figure>
 
 <h3>감사와 감사 기록 축소</h3>
@@ -1225,7 +1403,7 @@ nonvoluntary_ctxt_switches:	37</code></pre>
 <text x="540" y="148" class="t-s">(ausearch, aureport,</text>
 <text x="540" y="166" class="t-s">SIEM의 이벤트 정규화)</text>
 </svg>
-<figcaption><b>그림 12-31</b> 감사의 흐름. 기록은 커널이 만들고, 기록 저장소는 보호하며, 사람이 읽기 전에 축소한다.</figcaption>
+<figcaption><b>그림 12-37</b> 감사의 흐름. 기록은 커널이 만들고, 기록 저장소는 보호하며, 사람이 읽기 전에 축소한다.</figcaption>
 </figure>
 
 <h4>실무: 리눅스 auditd로 감사 규칙 걸기</h4>
@@ -1274,7 +1452,7 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <path d="M85 70 L85 30 L635 30 L635 68" class="ln-bad-dash" marker-end="url(#a32b)"/><text x="360" y="24" class="t-c t-sb">참조 모니터를 거치지 않는 직접 경로는 없어야 한다</text>
 <text x="360" y="272" class="t-c t-s">(단순화) 실제 구현에서는 규칙 데이터베이스와 감사 저장소도 TCB 안에서 보호된다.</text>
 </svg>
-<figcaption><b>그림 12-32</b> 참조 모니터의 중재 구조. 주체의 요청이 오면 보안 커널 데이터베이스(SKDB, Security Kernel Database)에서 규칙을 찾아 판정하고, 결과를 감사 기록에 남긴다. 붉은 점선 같은 길이 있으면 완전성이 깨진다.</figcaption>
+<figcaption><b>그림 12-38</b> 참조 모니터의 중재 구조. 주체의 요청이 오면 보안 커널 데이터베이스(SKDB, Security Kernel Database)에서 규칙을 찾아 판정하고, 결과를 감사 기록에 남긴다. 붉은 점선 같은 길이 있으면 완전성이 깨진다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -1299,7 +1477,7 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <text x="485" y="218" class="t-sk">참조 모니터(개념)</text>
 <text x="485" y="236" class="t-sk">⊂ 보안 커널(구현) ⊂ TCB(전체)</text>
 </svg>
-<figcaption><b>그림 12-33</b> 개념 → 구현 → 전체로 범위가 넓어진다. "신뢰한다(trusted)"는 "안전하다"는 뜻이 아니라 "여기가 잘못되면 보안이 깨진다"는 뜻이다. 흔히 "참조 모니터 ⊂ 보안 커널 ⊂ TCB"로 줄여 적는데, 앞의 ⊂는 "그 안에 구현된다", 뒤의 ⊂는 "그 일부다"라는 뜻이다. 추상 개념이 구현물의 부분집합인 것은 아니다.</figcaption>
+<figcaption><b>그림 12-39</b> 개념 → 구현 → 전체로 범위가 넓어진다. "신뢰한다(trusted)"는 "안전하다"는 뜻이 아니라 "여기가 잘못되면 보안이 깨진다"는 뜻이다. 흔히 "참조 모니터 ⊂ 보안 커널 ⊂ TCB"로 줄여 적는데, 앞의 ⊂는 "그 안에 구현된다", 뒤의 ⊂는 "그 일부다"라는 뜻이다. 추상 개념이 구현물의 부분집합인 것은 아니다.</figcaption>
 </figure>
 
 <div class="tbl-wrap"><table>
@@ -1345,7 +1523,7 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <text x="597" y="234" class="t-c t-sk">확인할 수 없다</text>
 <text x="597" y="256" class="t-c t-s">대응: TCB 최소화</text>
 </svg>
-<figcaption><b>그림 12-34</b> 세 조건과 각각이 깨지는 모습. 격리성(Isolation)은 "매수할 수 없다", 완전성은 "피해 갈 길이 없다", 검증 가능성(Verifiability)은 "제대로 일하는지 확인할 수 있다"로 바꿔 읽는다.</figcaption>
+<figcaption><b>그림 12-40</b> 세 조건과 각각이 깨지는 모습. 격리성(Isolation)은 "매수할 수 없다", 완전성은 "피해 갈 길이 없다", 검증 가능성(Verifiability)은 "제대로 일하는지 확인할 수 있다"로 바꿔 읽는다.</figcaption>
 </figure>
 
 <table>
@@ -1392,7 +1570,7 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <rect x="470" y="110" width="140" height="50" rx="6" class="bx-key"/><text x="540" y="132" class="t-c t-sk">TCB</text><text x="540" y="150" class="t-c t-s">보안 커널 핵심만</text>
 <text x="540" y="206" class="t-c t-b">바깥 요소는 TCB를 거쳐야 한다</text>
 </svg>
-<figcaption><b>그림 12-35</b> TCB 최소화. TCB에 결함이 하나라도 있으면 시스템 전체의 보안이 깨지므로, 보안 정책 집행에 꼭 필요한 요소만 넣는다.</figcaption>
+<figcaption><b>그림 12-41</b> TCB 최소화. TCB에 결함이 하나라도 있으면 시스템 전체의 보안이 깨지므로, 보안 정책 집행에 꼭 필요한 요소만 넣는다.</figcaption>
 </figure>
 
 <div class="tip"><strong>암기 요령</strong>
@@ -1431,7 +1609,7 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <rect x="445" y="120" width="235" height="60" rx="6" class="bx-note"/><text x="562" y="142" class="t-c t-sk">PCR (휘발성)</text><text x="562" y="162" class="t-c t-s">부팅 측정값, 재시작 때 초기화</text>
 <rect x="200" y="194" width="480" height="44" rx="6" class="bx-cipher"/><text x="440" y="214" class="t-c t-sk">EK · SRK의 개인키는 칩 밖으로 나오지 않는다</text><text x="440" y="231" class="t-c t-s">키를 쓰는 연산은 칩 안에서 하고 결과만 내보낸다</text>
 </svg>
-<figcaption><b>그림 12-36</b> TPM의 구성(단순화). 키 생성·보관, 난수 생성, 해시, 서명 같은 암호 연산을 칩 안에서 수행한다. 운영체제가 침해되어도 키 값 자체는 노출되지 않는다. TPM 2.0은 EK 같은 키를 통째로 저장하는 대신, 같은 키를 언제든 다시 만들어 낼 수 있는 비밀값인 시드(Seed)를 저장해 두고 필요할 때 키를 파생한다. EK·SRK·AIK 세 키는 바로 아래 그림 12-37에서 설명한다.</figcaption>
+<figcaption><b>그림 12-42</b> TPM의 구성(단순화). 키 생성·보관, 난수 생성, 해시, 서명 같은 암호 연산을 칩 안에서 수행한다. 운영체제가 침해되어도 키 값 자체는 노출되지 않는다. TPM 2.0은 EK 같은 키를 통째로 저장하는 대신, 같은 키를 언제든 다시 만들어 낼 수 있는 비밀값인 시드(Seed)를 저장해 두고 필요할 때 키를 파생한다. EK·SRK·AIK 세 키는 바로 아래 그림 12-43에서 설명한다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -1449,7 +1627,7 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <text x="595" y="214" class="t-c t-s">EK 대신 AIK로 서명해</text><text x="595" y="230" class="t-c t-s">기기 추적을 줄인다</text>
 <text x="360" y="266" class="t-c t-s">TPM 2.0에서는 AIK를 흔히 AK(Attestation Key)라 부르고, 키를 시드에서 계층별로 파생한다(단순화).</text>
 </svg>
-<figcaption><b>그림 12-37</b> TPM의 세 가지 핵심 키. EK는 "이 TPM이 진짜 TPM이다", SRK는 "이 TPM에서만 풀린다", AIK는 "이 TPM이 보고한 상태다"를 뒷받침한다.</figcaption>
+<figcaption><b>그림 12-43</b> TPM의 세 가지 핵심 키. EK는 "이 TPM이 진짜 TPM이다", SRK는 "이 TPM에서만 풀린다", AIK는 "이 TPM이 보고한 상태다"를 뒷받침한다.</figcaption>
 </figure>
 
 <table>
@@ -1464,6 +1642,40 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 </tbody>
 </table>
 <p>봉인과 바인딩은 둘 다 "이 TPM에서만 풀린다"는 점이 같고, 봉인에는 "플랫폼이 이 상태(PCR 값)일 때만"이라는 조건이 하나 더 붙는다. 그래서 부팅이 변조되면 풀리지 말아야 하는 디스크 암호화 키는 봉인하고, 기기에 묶어 두기만 하면 되는 데이터는 바인딩한다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="fv3ft" xmlns="http://www.w3.org/2000/svg"><title id="fv3ft">바인딩과 봉인의 비교</title><defs><marker id="v3f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="185" y="22" class="t-c t-b">바인딩</text>
+<rect x="20" y="38" width="80" height="44" rx="4" class="bx-plain"/><text x="60" y="65" class="t-c">데이터</text>
+<path d="M100 60 L128 60" class="ln" marker-end="url(#v3f)"/>
+<rect x="130" y="38" width="120" height="44" rx="4" class="bx-proc"/><text x="190" y="65" class="t-c t-sk">TPM 키로 암호화</text>
+<path d="M250 60 L278 60" class="ln" marker-end="url(#v3f)"/>
+<rect x="280" y="38" width="70" height="44" rx="4" class="bx-cipher"/><text x="315" y="65" class="t-c">블롭</text>
+<text x="185" y="104" class="t-c t-sk">해제 조건: 그 TPM</text>
+<path d="M368 10 L368 112" class="ln-thin"/>
+<text x="540" y="22" class="t-c t-b">봉인</text>
+<rect x="384" y="38" width="96" height="44" rx="4" class="bx-plain"/><text x="432" y="56" class="t-c t-sk">데이터</text><text x="432" y="74" class="t-c t-sk">+ PCR 조건</text>
+<path d="M480 60 L502 60" class="ln" marker-end="url(#v3f)"/>
+<rect x="504" y="38" width="120" height="44" rx="4" class="bx-proc"/><text x="564" y="65" class="t-c t-sk">TPM 키로 암호화</text>
+<path d="M624 60 L638 60" class="ln" marker-end="url(#v3f)"/>
+<rect x="640" y="38" width="60" height="44" rx="4" class="bx-cipher"/><text x="670" y="65" class="t-c">블롭</text>
+<text x="540" y="104" class="t-c t-sk">해제 조건: 그 TPM + 현재 PCR = 조건 값</text>
+<rect x="20" y="122" width="680" height="28" class="bx"/>
+<text x="185" y="141" class="t-c t-sk t-b">상황</text><text x="447" y="141" class="t-c t-sk t-b">바인딩</text><text x="617" y="141" class="t-c t-sk t-b">봉인</text>
+<rect x="20" y="150" width="340" height="34" class="bx"/><text x="34" y="172" class="t-sk">블롭을 다른 PC로 옮김(다른 TPM)</text>
+<rect x="360" y="150" width="175" height="34" class="bx-proc"/><text x="447" y="172" class="t-c t-sk">풀리지 않음</text>
+<rect x="535" y="150" width="165" height="34" class="bx-proc"/><text x="617" y="172" class="t-c t-sk">풀리지 않음</text>
+<rect x="20" y="184" width="340" height="34" class="bx"/><text x="34" y="206" class="t-sk">같은 PC, 부트로더 변조(PCR 4가 바뀜)</text>
+<rect x="360" y="184" width="175" height="34" class="bx-cipher"/><text x="447" y="206" class="t-c t-sb">풀림</text>
+<rect x="535" y="184" width="165" height="34" class="bx-proc"/><text x="617" y="206" class="t-c t-sk">풀리지 않음</text>
+<rect x="20" y="218" width="340" height="34" class="bx"/><text x="34" y="240" class="t-sk">같은 PC, 정상 부팅</text>
+<rect x="360" y="218" width="175" height="34" class="bx-plain"/><text x="447" y="240" class="t-c t-sk">풀림</text>
+<rect x="535" y="218" width="165" height="34" class="bx-plain"/><text x="617" y="240" class="t-c t-sk">풀림</text>
+<text x="20" y="276" class="t-s">부팅이 변조되면 풀리지 말아야 하는 디스크 암호화 키는 봉인한다(BitLocker의 TPM 보호기).</text>
+<text x="20" y="294" class="t-s">초록은 막아야 할 때 막힌 칸, 붉은 칸은 변조된 상태에서도 풀리는 칸이다.</text>
+</svg>
+<figcaption><b>그림 12-44</b> 바인딩과 봉인(단순화). 둘 다 그 TPM 밖에서는 풀리지 않고, 봉인에만 "플랫폼 상태(PCR 값)가 봉인할 때와 같을 것"이라는 조건이 더 붙는다. 그래서 부팅 변조에 반응하는 것은 봉인뿐이다.</figcaption>
+</figure>
 
 <h3>PCR과 확장 연산</h3>
 
@@ -1492,7 +1704,7 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <path d="M250 234 L250 246" class="ln" marker-end="url(#a38)"/><path d="M430 234 L430 246" class="ln" marker-end="url(#a38)"/><path d="M615 234 L615 246" class="ln" marker-end="url(#a38)"/>
 <text x="615" y="294" class="t-c t-sb">커널이 같아도 최종 값이 다르다</text>
 </svg>
-<figcaption><b>그림 12-38</b> 확장(extend) 연산의 실제 계산. 구성 요소 이미지 대신 이름 문자열 "firmware-v1.0", "bootloader-v2.3"(변조 시 "bootloader-EVIL"), "kernel-6.8"의 SHA-256을 측정값으로 썼고, 값은 앞뒤만 적었다. 단순화를 위해 한 PCR에 모두 쌓았지만 실제로는 단계별로 정해진 PCR 번호에 기록한다.</figcaption>
+<figcaption><b>그림 12-45</b> 확장(extend) 연산의 실제 계산. 구성 요소 이미지 대신 이름 문자열 "firmware-v1.0", "bootloader-v2.3"(변조 시 "bootloader-EVIL"), "kernel-6.8"의 SHA-256을 측정값으로 썼고, 값은 앞뒤만 적었다. 단순화를 위해 한 PCR에 모두 쌓았지만 실제로는 단계별로 정해진 PCR 번호에 기록한다.</figcaption>
 </figure>
 
 <ul>
@@ -1525,7 +1737,7 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <text x="360" y="244" class="t-c t-s">변조된 코드가 자기 자신을 측정하게 두면 거짓 값을 기록할 수 있으므로 순서가 중요하다</text>
 <text x="360" y="262" class="t-c t-s">실선 = 제어의 이동, 점선 = 측정값의 기록</text>
 </svg>
-<figcaption><b>그림 12-39</b> 신뢰 사슬(Chain of Trust). "믿는 것이 다음 것을 확인한 뒤 넘겨준다"를 반복한다. 첫 고리인 CRTM(Core Root of Trust for Measurement)은 측정해 줄 앞 단계가 없으므로 무조건 신뢰하며, 이것과 TPM을 신뢰의 기반이라 한다(단순화).</figcaption>
+<figcaption><b>그림 12-46</b> 신뢰 사슬(Chain of Trust). "믿는 것이 다음 것을 확인한 뒤 넘겨준다"를 반복한다. 첫 고리인 CRTM(Core Root of Trust for Measurement)은 측정해 줄 앞 단계가 없으므로 무조건 신뢰하며, 이것과 TPM을 신뢰의 기반이라 한다(단순화).</figcaption>
 </figure>
 
 <h3>봉인과 원격 증명</h3>
@@ -1558,7 +1770,7 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <text x="590" y="250" class="t-c t-s">암호문만 손에 남는다</text>
 <text x="360" y="290" class="t-c t-s">②는 부트로더가 바뀌어 PCR 4(부트 매니저)의 측정값이 달라진 경우다.</text>
 </svg>
-<figcaption><b>그림 12-40</b> 봉인(sealing)은 "이 TPM에서, 이 PCR 상태일 때만" 풀리게 데이터를 암호화하는 기능이다. 조건으로 건 PCR 0·4·7은 각각 펌웨어, 부트 매니저, 보안 부팅 정책의 측정값이다. 판단은 로컬에서 TPM이 하며 네트워크 연결이 필요 없다.</figcaption>
+<figcaption><b>그림 12-47</b> 봉인(sealing)은 "이 TPM에서, 이 PCR 상태일 때만" 풀리게 데이터를 암호화하는 기능이다. 조건으로 건 PCR 0·4·7은 각각 펌웨어, 부트 매니저, 보안 부팅 정책의 측정값이다. 판단은 로컬에서 TPM이 하며 네트워크 연결이 필요 없다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -1583,7 +1795,7 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <text x="500" y="296" class="t-s">⑧ 기준값(정상 목록)과 비교</text>
 <text x="500" y="320" class="t-s t-b">⑨ 검증자가 접속 허용 · 격리 결정</text>
 </svg>
-<figcaption><b>그림 12-41</b> 원격 증명(Remote Attestation). 플랫폼의 상태를 외부 검증자가 판단한다. 논스(Nonce)는 예전에 받은 정상 Quote를 다시 보내는 재전송 공격(Replay Attack)을 막고, AIK 서명은 그 값이 진짜 TPM에서 나왔음을 보증한다.</figcaption>
+<figcaption><b>그림 12-48</b> 원격 증명(Remote Attestation). 플랫폼의 상태를 외부 검증자가 판단한다. 논스(Nonce)는 예전에 받은 정상 Quote를 다시 보내는 재전송 공격(Replay Attack)을 막고, AIK 서명은 그 값이 진짜 TPM에서 나왔음을 보증한다.</figcaption>
 </figure>
 
 <table>
@@ -1660,7 +1872,7 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <path d="M460 358 L498 358" class="ln" marker-end="url(#a42)"/>
 <text x="360" y="410" class="t-c t-s">화살표 = "이 키의 서명이 있어야 오른쪽을 바꿀 수 있다". 부트 코드의 실행 여부는 db · dbx만으로 판정한다.</text>
 </svg>
-<figcaption><b>그림 12-42</b> 보안 부팅의 판정(위)과 목록을 보호하는 키 계층(아래, PK → KEK → db · dbx). 전자서명(Digital Signature) 검증이 수단이고 TPM은 필요 없다. 리눅스 배포판은 흔히 마이크로소프트 UEFI CA(Certification Authority)로 서명된 <code>shim</code>을 먼저 띄우고, shim이 다음 단계(GRUB, 커널)를 검증한다.</figcaption>
+<figcaption><b>그림 12-49</b> 보안 부팅의 판정(위)과 목록을 보호하는 키 계층(아래, PK → KEK → db · dbx). 전자서명(Digital Signature) 검증이 수단이고 TPM은 필요 없다. 리눅스 배포판은 흔히 마이크로소프트 UEFI CA(Certification Authority)로 서명된 <code>shim</code>을 먼저 띄우고, shim이 다음 단계(GRUB, 커널)를 검증한다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -1686,7 +1898,7 @@ type=PATH msg=audit(1733200100.512:912): item=0 name="/etc/shadow" ... </code></
 <text x="540" y="176" class="t-c t-sk">그 자체로 실행을 막지는 않음</text>
 <text x="360" y="220" class="t-c t-b">둘은 서로를 대신하지 않고 함께 쓴다 (보안 부팅의 상태는 PCR 7에 측정된다)</text>
 </svg>
-<figcaption><b>그림 12-43</b> 보안 부팅과 측정 부팅. 앞의 것은 문을 잠그고, 뒤의 것은 출입 기록을 남긴다.</figcaption>
+<figcaption><b>그림 12-50</b> 보안 부팅과 측정 부팅. 앞의 것은 문을 잠그고, 뒤의 것은 출입 기록을 남긴다.</figcaption>
 </figure>
 
 <pre><code>$ mokutil --sb-state
@@ -1727,7 +1939,7 @@ True</code></pre>
 <text x="460" y="252" class="t-c t-sk">섹터 암호화는 운영체제 드라이버가 FVEK로 하고,</text>
 <text x="460" y="272" class="t-c t-sk">TPM은 그 위의 키(VMK)를 지킨다.</text>
 </svg>
-<figcaption><b>그림 12-44</b> BitLocker의 키 계층. 볼륨 ← FVEK(Full Volume Encryption Key) ← VMK(Volume Master Key) ← 키 보호기. 키 보호기마다 VMK를 따로 감싼 사본을 보관하므로, 보호기 가운데 하나만 통과하면 VMK가 풀린다(점선은 평소에 쓰지 않는 복구용). 키 보호기를 바꾸거나 추가할 때 볼륨 전체를 다시 암호화할 필요가 없는 것이 이 계층 구조의 이점이다.</figcaption>
+<figcaption><b>그림 12-51</b> BitLocker의 키 계층. 볼륨 ← FVEK(Full Volume Encryption Key) ← VMK(Volume Master Key) ← 키 보호기. 키 보호기마다 VMK를 따로 감싼 사본을 보관하므로, 보호기 가운데 하나만 통과하면 VMK가 풀린다(점선은 평소에 쓰지 않는 복구용). 키 보호기를 바꾸거나 추가할 때 볼륨 전체를 다시 암호화할 필요가 없는 것이 이 계층 구조의 이점이다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -1745,7 +1957,7 @@ True</code></pre>
 <rect x="250" y="164" width="220" height="56" rx="6" class="bx-cipher"/><text x="360" y="182" class="t-c t-sk">키가 자동으로 풀린다</text><text x="360" y="198" class="t-c t-s">이후 로그온 우회, 메모리 · 버스</text><text x="360" y="212" class="t-c t-s">공격의 여지가 남음</text>
 <rect x="480" y="164" width="220" height="56" rx="6" class="bx-proc"/><text x="590" y="186" class="t-c t-sk">PIN 없이는 풀리지 않음</text><text x="590" y="204" class="t-c t-s">사용자 지식 요소 추가</text>
 </svg>
-<figcaption><b>그림 12-45</b> TPM 전용 방식은 디스크 단독 도난과 부팅 변조에는 강하지만, 기기를 통째로 훔쳐 정상 부팅시키는 경우에는 키가 자동으로 풀린다. 그래서 TPM + PIN이 더 안전하다.</figcaption>
+<figcaption><b>그림 12-52</b> TPM 전용 방식은 디스크 단독 도난과 부팅 변조에는 강하지만, 기기를 통째로 훔쳐 정상 부팅시키는 경우에는 키가 자동으로 풀린다. 그래서 TPM + PIN이 더 안전하다.</figcaption>
 </figure>
 
 <h4>실무: 펌웨어 업데이트와 리눅스의 TPM 봉인</h4>
@@ -1792,7 +2004,7 @@ $ sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 /dev/nvme0n1p3</code
 <text x="540" y="212" class="t-c t-sk">VirtualBox, VMware Workstation</text>
 <text x="540" y="232" class="t-c t-s">설치 쉬움, 개인 PC · 개발 · 테스트</text>
 </svg>
-<figcaption><b>그림 12-46</b> 하이퍼바이저가 놓이는 자리. Type 2는 호스트 OS 전체가 그 아래에 깔리므로 믿어야 하는 코드(TCB)가 더 많고, 호스트 OS가 침해되면 그 위의 하이퍼바이저와 모든 게스트가 위험해진다.</figcaption>
+<figcaption><b>그림 12-53</b> 하이퍼바이저가 놓이는 자리. Type 2는 호스트 OS 전체가 그 아래에 깔리므로 믿어야 하는 코드(TCB)가 더 많고, 호스트 OS가 침해되면 그 위의 하이퍼바이저와 모든 게스트가 위험해진다.</figcaption>
 </figure>
 
 <table>
@@ -1834,7 +2046,7 @@ $ sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 /dev/nvme0n1p3</code
 <text x="540" y="232" class="t-c t-bad">같은 물리 서버의 모든 VM이 위험</text>
 <text x="540" y="254" class="t-c t-s">실제 사례: VENOM(CVE-2015-3456), QEMU 가상 플로피 컨트롤러 결함</text>
 </svg>
-<figcaption><b>그림 12-47</b> 가상 머신 탈출(VM Escape). 게스트 안의 코드가 하이퍼바이저나 가상 장치의 취약점을 이용해 가상 머신의 경계를 벗어나 하이퍼바이저·호스트·다른 가상 머신에 접근한다.</figcaption>
+<figcaption><b>그림 12-54</b> 가상 머신 탈출(VM Escape). 게스트 안의 코드가 하이퍼바이저나 가상 장치의 취약점을 이용해 가상 머신의 경계를 벗어나 하이퍼바이저·호스트·다른 가상 머신에 접근한다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -1862,7 +2074,7 @@ $ sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 /dev/nvme0n1p3</code
 <text x="537" y="226" class="t-c t-s">VM 이미지 · 스냅샷 파일에 디스크 내용이 통째로</text>
 <text x="537" y="244" class="t-c t-s">들어 있어 유출되면 데이터가 그대로 노출된다</text>
 </svg>
-<figcaption><b>그림 12-48</b> 가상 머신 탈출 말고도 가상화 환경에는 관리(스프롤), 전송(마이그레이션), 가용성(자원 고갈), 가시성(VM 사이 트래픽), 저장(이미지·스냅샷)의 위협이 있다.</figcaption>
+<figcaption><b>그림 12-55</b> 가상 머신 탈출 말고도 가상화 환경에는 관리(스프롤), 전송(마이그레이션), 가용성(자원 고갈), 가시성(VM 사이 트래픽), 저장(이미지·스냅샷)의 위협이 있다.</figcaption>
 </figure>
 
 <div class="tbl-wrap"><table>
@@ -1900,7 +2112,7 @@ $ sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 /dev/nvme0n1p3</code
 <text x="540" y="206" class="t-c t-sk">커널 취약점 하나가 모든 컨테이너에 영향</text>
 <text x="540" y="226" class="t-c t-s">가볍고 빠르지만 격리가 약하다</text>
 </svg>
-<figcaption><b>그림 12-49</b> 가상 머신은 하이퍼바이저가, 컨테이너는 공유하는 호스트 커널이 격리를 책임진다. 컨테이너에서 커널 취약점을 이용해 호스트로 빠져나가는 것을 컨테이너 탈출(Container Escape)이라 한다. 네임스페이스(Namespace)는 프로세스가 보는 PID·파일 시스템(마운트)·네트워크의 범위를 컨테이너마다 나누는 리눅스 커널 기능이고, cgroups(Control Groups)는 프로세스 묶음이 쓰는 CPU·메모리 같은 자원의 양을 제한하는 기능이다. 둘 다 호스트 커널 안의 기능이라 커널이 뚫리면 함께 무너진다.</figcaption>
+<figcaption><b>그림 12-56</b> 가상 머신은 하이퍼바이저가, 컨테이너는 공유하는 호스트 커널이 격리를 책임진다. 컨테이너에서 커널 취약점을 이용해 호스트로 빠져나가는 것을 컨테이너 탈출(Container Escape)이라 한다. 네임스페이스(Namespace)는 프로세스가 보는 PID·파일 시스템(마운트)·네트워크의 범위를 컨테이너마다 나누는 리눅스 커널 기능이고, cgroups(Control Groups)는 프로세스 묶음이 쓰는 CPU·메모리 같은 자원의 양을 제한하는 기능이다. 둘 다 호스트 커널 안의 기능이라 커널이 뚫리면 함께 무너진다.</figcaption>
 </figure>
 
 <h4>실무: 가상화 환경 확인</h4>

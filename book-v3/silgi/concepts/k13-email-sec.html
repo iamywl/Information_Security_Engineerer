@@ -709,6 +709,46 @@ Mar  5 14:03:22 mx-in postfix/qmgr[1201]: 4F2A1B0C11: removed</code></pre>
 <li><code>from=</code>은 봉투 발신자, <code>nrcpt=1</code>은 수신자 수, <code>status=sent</code>는 메일함 서버에 넘겨졌다는 뜻이다. 같은 <code>client=</code> IP로 다시 검색하면 이 공격자가 몇 명에게 보냈는지 알 수 있다.</li>
 </ul>
 
+<figure class="fig">
+<svg viewBox="0 0 720 338" role="img" aria-labelledby="k13n1t" xmlns="http://www.w3.org/2000/svg"><title id="k13n1t">헤더의 큐 ID로 수신 서버 로그를 잇는 방법</title><defs><marker id="k13n1a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k13n1b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="k13n1d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="680" height="70" rx="6" class="bx-note"/>
+<text x="32" y="40" class="t-m t-s">Received: from relay7.bulk.example (unknown [198.51.100.77])</text>
+<text x="32" y="58" class="t-m t-s">        by mx-in.example.net (Postfix) with ESMTP id <tspan class="t-sb">4F2A1B0C11</tspan></text>
+<text x="32" y="76" class="t-m t-s">Message-ID: &lt;17411510.0011@relay7.bulk.example&gt;</text>
+<path d="M360 90 L360 120" class="ln" marker-end="url(#k13n1a)"/>
+<text x="372" y="109" class="t-s">grep 4F2A1B0C11 /var/log/maillog → 큐 ID가 같은 줄만</text>
+<text x="85" y="138" class="t-c t-s">프로세스</text>
+<text x="185" y="138" class="t-s">큐 ID 뒤의 필드</text>
+<text x="470" y="138" class="t-s">헤더와 맞춰 보는 점</text>
+<rect x="20" y="148" width="130" height="30" rx="6" class="bx-plain"/>
+<text x="85" y="167.5" class="t-c t-m t-s">postfix/smtpd</text>
+<text x="160" y="167.5" class="t-m t-sb">▸</text>
+<text x="185" y="167.5" class="t-m t-s">client=unknown[198.51.100.77]</text>
+<text x="470" y="167.5" class="t-sk">접속 IP = 헤더 경계 줄의 IP</text>
+<rect x="20" y="184" width="130" height="30" rx="6" class="bx-plain"/>
+<text x="85" y="203.5" class="t-c t-m t-s">postfix/cleanup</text>
+<text x="160" y="203.5" class="t-m t-sb">▸</text>
+<text x="185" y="203.5" class="t-m t-s">message-id=&lt;17411510.0011@…&gt;</text>
+<text x="470" y="203.5" class="t-sk">Message-ID 헤더와 같은 값</text>
+<rect x="20" y="220" width="130" height="30" rx="6" class="bx-plain"/>
+<text x="85" y="239.5" class="t-c t-m t-s">postfix/qmgr</text>
+<text x="160" y="239.5" class="t-m t-sb">▸</text>
+<text x="185" y="239.5" class="t-m t-s">from=&lt;notice@bank-secure.example&gt;</text>
+<text x="470" y="239.5" class="t-sk">봉투 발신자 = Return-Path</text>
+<rect x="20" y="256" width="130" height="30" rx="6" class="bx-proc"/>
+<text x="85" y="275.5" class="t-c t-m t-s">postfix/lmtp</text>
+<text x="160" y="275.5" class="t-m t-sb">▸</text>
+<text x="185" y="275.5" class="t-m t-s">to=&lt;lee@example.net&gt; status=sent</text>
+<text x="470" y="275.5" class="t-sk">메일함 서버로 배달 끝</text>
+<rect x="20" y="292" width="130" height="30" rx="6" class="bx"/>
+<text x="85" y="311.5" class="t-c t-m t-s">postfix/qmgr</text>
+<text x="160" y="311.5" class="t-m t-sb">▸</text>
+<text x="185" y="311.5" class="t-m t-s">removed</text>
+<text x="470" y="311.5" class="t-sk">큐에서 지움(처리 끝)</text>
+</svg>
+<figcaption><b>그림 K13-10</b> 헤더에서 로그로 잇기. 수신 서버가 Received 줄에 적은 큐 ID(Queue ID)가 연결(smtpd)·정리(cleanup)·큐 관리(qmgr)·배달(lmtp) 프로세스의 로그 줄을 하나로 묶는 열쇠다. 각 줄의 값을 헤더와 맞춰 보면 헤더가 서버를 지난 뒤 바뀌지 않았는지 교차 확인할 수 있다.</figcaption>
+</figure>
+
 <div class="deep"><strong>심화 — Authentication-Results는 누가 믿을 수 있나</strong>
 <p><code>Authentication-Results:</code>는 첫 칸에 그 결과를 기록한 서버 이름(authserv-id)을 적는다. 받는 쪽이 믿을 것은 <strong>자기 조직의 서버 이름이 적힌 줄뿐</strong>이다. 공격자는 메일을 보낼 때 <code>Authentication-Results: mx-in.example.net; dmarc=pass</code>를 미리 써 넣어 둘 수 있다. 그래서 수신 경계 서버는 들어오는 메일에 자기 이름으로 된 이 헤더가 이미 있으면 지우고 새로 써야 한다. 같은 이유로 <code>Received-SPF:</code>, <code>X-Spam-Status:</code>처럼 판정 결과를 담는 헤더는 모두 "누가 언제 썼는가"를 확인한 뒤에만 근거로 쓴다.</p>
 </div>
@@ -769,7 +809,7 @@ Mar  5 14:03:22 mx-in postfix/qmgr[1201]: 4F2A1B0C11: removed</code></pre>
 <path d="M450 125 L538 125" class="ln-dash" marker-end="url(#k13f10d)"/>
 <path d="M450 205 L538 205" class="ln-dash" marker-end="url(#k13f10d)"/>
 </svg>
-<figcaption><b>그림 K13-10</b> sendmail 설정의 반영 경로. 텍스트 파일만 고치고 변환 명령(m4, makemap, newaliases)을 빠뜨리면 데몬은 옛 설정으로 계속 돈다. 일부 배포판은 /etc/mail의 Makefile로 이 변환을 한 번에 하는 <code>make -C /etc/mail</code>을 제공하지만, 시험 답안에는 개별 명령을 쓴다.</figcaption>
+<figcaption><b>그림 K13-11</b> sendmail 설정의 반영 경로. 텍스트 파일만 고치고 변환 명령(m4, makemap, newaliases)을 빠뜨리면 데몬은 옛 설정으로 계속 돈다. 일부 배포판은 /etc/mail의 Makefile로 이 변환을 한 번에 하는 <code>make -C /etc/mail</code>을 제공하지만, 시험 답안에는 개별 명령을 쓴다.</figcaption>
 </figure>
 
 <h3>sendmail.mc 줄별 해석</h3>
@@ -807,6 +847,58 @@ MAILER(smtp)dnl
 </tbody>
 </table>
 </div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 416" role="img" aria-labelledby="k13n2t" xmlns="http://www.w3.org/2000/svg"><title id="k13n2t">sendmail 보안 옵션이 적용되는 SMTP 단계</title><defs><marker id="k13n2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k13n2b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="k13n2d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="85" y="34" class="t-c t-b">SMTP 단계</text>
+<text x="160" y="34" class="t-b">sendmail.cf 옵션</text>
+<text x="490" y="34" class="t-b">막는 것</text>
+<rect x="20" y="46" width="130" height="40" rx="6" class="bx-proc"/>
+<text x="85" y="71" class="t-c t-b t-sk">TCP 접속(25번)</text>
+<text x="160" y="63" class="t-m t-s">DaemonPortOptions(Addr=127.0.0.1)</text>
+<text x="160" y="79" class="t-m t-s">ConnectionRateThrottle · MaxDaemonChildren</text>
+<text x="490" y="63" class="t-sk">외부 접속 차단(로컬 전용)</text>
+<text x="490" y="79" class="t-sk">연결 폭주 완화</text>
+<path d="M85 86 L85 96" class="ln" marker-end="url(#k13n2a)"/>
+<path d="M150 92 L700 92" class="ln-thin"/>
+<rect x="20" y="98" width="130" height="40" rx="6" class="bx-proc"/>
+<text x="85" y="123" class="t-c t-b t-sk">220 배너</text>
+<text x="160" y="123" class="t-m t-s">SmtpGreetingMessage=$j</text>
+<text x="490" y="123" class="t-sk">배너에서 버전($v) 숨김</text>
+<path d="M85 138 L85 148" class="ln" marker-end="url(#k13n2a)"/>
+<path d="M150 144 L700 144" class="ln-thin"/>
+<rect x="20" y="150" width="130" height="40" rx="6" class="bx-proc"/>
+<text x="85" y="175" class="t-c t-b t-sk">VRFY · EXPN</text>
+<text x="160" y="175" class="t-m t-s">PrivacyOptions=novrfy,noexpn</text>
+<text x="490" y="175" class="t-sk">계정·별칭 노출 차단</text>
+<path d="M85 190 L85 200" class="ln" marker-end="url(#k13n2a)"/>
+<path d="M150 196 L700 196" class="ln-thin"/>
+<rect x="20" y="202" width="130" height="40" rx="6" class="bx-proc"/>
+<text x="85" y="227" class="t-c t-b t-sk">RCPT TO</text>
+<text x="160" y="219" class="t-m t-s">access.db (promiscuous_relay 없음)</text>
+<text x="160" y="235" class="t-m t-s">MaxRecipientsPerMessage=50</text>
+<text x="490" y="219" class="t-sk">릴레이 허용 여부 판정</text>
+<text x="490" y="235" class="t-sk">수신자 수 상한</text>
+<path d="M85 242 L85 252" class="ln" marker-end="url(#k13n2a)"/>
+<path d="M150 248 L700 248" class="ln-thin"/>
+<rect x="20" y="254" width="130" height="40" rx="6" class="bx-proc"/>
+<text x="85" y="279" class="t-c t-b t-sk">MAIL FROM · DATA</text>
+<text x="160" y="279" class="t-m t-s">MaxMessageSize=10485760</text>
+<text x="490" y="279" class="t-sk">10MB 넘는 메일 거부</text>
+<path d="M85 294 L85 304" class="ln" marker-end="url(#k13n2a)"/>
+<path d="M150 300 L700 300" class="ln-thin"/>
+<rect x="20" y="306" width="130" height="40" rx="6" class="bx-plain"/>
+<text x="85" y="331" class="t-c t-b t-sk">로컬 배달(|명령)</text>
+<text x="160" y="331" class="t-m t-s">FEATURE(smrsh)</text>
+<text x="490" y="331" class="t-sk">실행 가능 프로그램 제한</text>
+<path d="M150 352 L700 352" class="ln-thin"/>
+<rect x="20" y="358" width="130" height="40" rx="6" class="bx-key"/>
+<text x="85" y="383" class="t-c t-b t-sk">큐 처리(-q)</text>
+<text x="160" y="383" class="t-m t-s">PrivacyOptions=restrictqrun</text>
+<text x="490" y="383" class="t-sk">일반 사용자 큐 처리 금지</text>
+</svg>
+<figcaption><b>그림 K13-12</b> sendmail.mc의 보안 설정이 걸리는 자리. 위에서 다섯 단계는 외부 SMTP 세션이 진행되는 순서이고, 아래 두 단계(로컬 배달, 큐 처리)는 세션과 따로 서버 안에서 일어난다. 점검 결과가 "취약"일 때 어느 단계가 뚫려 있는지 이 표에서 짚을 수 있다. 단순화: MaxMessageSize는 EHLO의 SIZE 확장으로 MAIL FROM 단계에서 먼저 걸리고, 크기를 밝히지 않으면 DATA를 받는 중에 걸린다.</figcaption>
+</figure>
 
 <table>
 <thead><tr><th>PrivacyOptions 값</th><th>효과</th></tr></thead>
@@ -879,7 +971,7 @@ FEATURE(`promiscuous_relay')dnl</code></pre>
 <text x="535" y="192.2" class="t-c t-m t-s">    allow this operation</text>
 <text x="360" y="262" class="t-c t-m t-s">SmtpGreetingMessage=$j   PrivacyOptions=…,novrfy,noexpn,restrictqrun</text>
 </svg>
-<figcaption><b>그림 K13-11</b> 같은 서버에 조치 전후로 telnet 접속한 결과. sendmail은 배너의 첫 낱말(호스트 이름) 뒤에 ESMTP를 자동으로 붙이므로 $j만 남겨도 "ESMTP"는 보인다. VRFY 허용 시 계정에 전체 이름(GECOS)이 등록되어 있으면 <code>250 2.1.5 전체이름 &lt;주소&gt;</code>처럼 이름까지 나온다(root는 보통 <code>250 2.1.5 root &lt;root@…&gt;</code>). 노출 범위가 계정 존재 여부보다 넓다.</figcaption>
+<figcaption><b>그림 K13-13</b> 같은 서버에 조치 전후로 telnet 접속한 결과. sendmail은 배너의 첫 낱말(호스트 이름) 뒤에 ESMTP를 자동으로 붙이므로 $j만 남겨도 "ESMTP"는 보인다. VRFY 허용 시 계정에 전체 이름(GECOS)이 등록되어 있으면 <code>250 2.1.5 전체이름 &lt;주소&gt;</code>처럼 이름까지 나온다(root는 보통 <code>250 2.1.5 root &lt;root@…&gt;</code>). 노출 범위가 계정 존재 여부보다 넓다.</figcaption>
 </figure>
 
 <p>Postfix라면 같은 목적의 설정이 <code>main.cf</code>에 모인다. <code>postconf -n</code>은 <code>main.cf</code>에 명시한 설정만 보여 주므로(기본값과 같은 값이라도 적어 두었으면 나온다) 점검에 편하다.</p>
@@ -954,7 +1046,7 @@ smtpd_relay_restrictions = permit_mynetworks, permit_sasl_authenticated, reject_
 <text x="105" y="259.2" class="t-c t-s">Relaying denied</text>
 <text x="360" y="300" class="t-c t-s">셋 다 아니면 거부한다 = 외부에서 외부로 가는 중계 차단(오픈 릴레이 방지)</text>
 </svg>
-<figcaption><b>그림 K13-12</b> 릴레이 판정의 단순화 모형. 실제 MTA는 이 판단을 RCPT TO 단계에서 하므로, 거부 로그에는 RCPT 단계의 수신자 주소와 접속 IP가 함께 남는다.</figcaption>
+<figcaption><b>그림 K13-14</b> 릴레이 판정의 단순화 모형. 실제 MTA는 이 판단을 RCPT TO 단계에서 하므로, 거부 로그에는 RCPT 단계의 수신자 주소와 접속 IP가 함께 남는다.</figcaption>
 </figure>
 
 <h3>릴레이 시험과 access 파일</h3>
@@ -985,6 +1077,55 @@ To:example.com                  RELAY     ← 이 도메인 앞 메일은 받아
 <li><code>Connect:</code>·<code>From:</code>·<code>To:</code> 태그가 없는 줄은 모든 경우에 적용된다. 2026 상세가이드의 예시처럼 <code>127.0.0.1 RELAY</code>, <code>spam.com REJECT</code>로 써도 동작한다.</li>
 <li>Postfix에서 같은 거부가 일어나면 로그에 <code>NOQUEUE: reject: RCPT from unknown[198.51.100.66]: 554 5.7.1 &lt;b@example.net&gt;: Relay access denied</code>가 남는다. 554는 5절 설정처럼 <code>reject_unauth_destination</code>을 쓸 때의 기본 응답 코드다. Postfix 2.10 이상의 기본값(<code>defer_unauth_destination</code>)을 그대로 쓰는 서버는 <code>454 4.7.1 … Relay access denied</code>로 일시 거부한다. 4xx든 5xx든 250이 아니면 중계는 막힌 것이다.</li>
 </ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="k13n3t" xmlns="http://www.w3.org/2000/svg"><title id="k13n3t">access 파일의 IP 키 조회 순서</title><defs><marker id="k13n3a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k13n3b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="k13n3d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="20" y="30" class="t-b">① 외부 198.51.100.66 접속</text>
+<rect x="20" y="40" width="150" height="44" rx="6" class="bx-note"/>
+<text x="95" y="58" class="t-c t-s">접속 IP</text>
+<text x="95" y="75" class="t-c t-m t-s">198.51.100.66</text>
+<rect x="190" y="40" width="120" height="44" rx="6" class="bx-cipher"/>
+<text x="250" y="58" class="t-c t-m t-s">198.51.100.66</text>
+<text x="250" y="75" class="t-c t-sb">REJECT</text>
+<path d="M310 62 L318 62" class="ln-dash"/>
+<rect x="320" y="40" width="120" height="44" rx="6" class="ln-dash"/>
+<text x="380" y="58" class="t-c t-m t-s">198.51.100</text>
+<text x="380" y="75" class="t-c t-s">조회 안 함</text>
+<path d="M440 62 L448 62" class="ln-dash"/>
+<rect x="450" y="40" width="120" height="44" rx="6" class="ln-dash"/>
+<text x="510" y="58" class="t-c t-m t-s">198.51</text>
+<text x="510" y="75" class="t-c t-s">조회 안 함</text>
+<path d="M570 62 L578 62" class="ln-dash"/>
+<rect x="580" y="40" width="120" height="44" rx="6" class="ln-dash"/>
+<text x="640" y="58" class="t-c t-m t-s">198</text>
+<text x="640" y="75" class="t-c t-s">조회 안 함</text>
+<path d="M170 62 L188 62" class="ln" marker-end="url(#k13n3a)"/>
+<text x="20" y="122" class="t-b">② 내부 192.168.10.57이 외부로 보내려 함</text>
+<rect x="20" y="132" width="150" height="44" rx="6" class="bx-note"/>
+<text x="95" y="150" class="t-c t-s">접속 IP</text>
+<text x="95" y="167" class="t-c t-m t-s">192.168.10.57</text>
+<rect x="190" y="132" width="120" height="44" rx="6" class="bx"/>
+<text x="250" y="150" class="t-c t-m t-s">192.168.10.57</text>
+<text x="250" y="167" class="t-c t-s">없음</text>
+<path d="M310 154 L318 154" class="ln"/>
+<rect x="320" y="132" width="120" height="44" rx="6" class="bx-proc"/>
+<text x="380" y="150" class="t-c t-m t-s">192.168.10</text>
+<text x="380" y="167" class="t-c t-sb">RELAY</text>
+<path d="M440 154 L448 154" class="ln-dash"/>
+<rect x="450" y="132" width="120" height="44" rx="6" class="ln-dash"/>
+<text x="510" y="150" class="t-c t-m t-s">192.168</text>
+<text x="510" y="167" class="t-c t-s">조회 안 함</text>
+<path d="M570 154 L578 154" class="ln-dash"/>
+<rect x="580" y="132" width="120" height="44" rx="6" class="ln-dash"/>
+<text x="640" y="150" class="t-c t-m t-s">192</text>
+<text x="640" y="167" class="t-c t-s">조회 안 함</text>
+<path d="M170 154 L188 154" class="ln" marker-end="url(#k13n3a)"/>
+<text x="20" y="208" class="t-s">뒤 옥텟을 하나씩 떼며 찾다가 처음 맞는 키의 값에서 멈춘다. 그래서 키 192.168.10은 192.168.10.0/24 전체에 걸린다</text>
+<text x="20" y="228" class="t-s">도메인 키는 왼쪽 라벨을 떼며 찾는다: mail.spam.example → spam.example(REJECT 일치)</text>
+<text x="20" y="248" class="t-sb">access만 고치고 makemap을 빠뜨리면 데몬은 옛 access.db로 판정한다</text>
+</svg>
+<figcaption><b>그림 K13-15</b> access 조회 순서. 위 access 파일로 두 접속을 판정한 결과다. ①은 첫 키에서 REJECT가 맞아 멈추고, ②는 전체 주소에는 규칙이 없어 한 옥텟을 뗀 192.168.10에서 RELAY가 맞는다. 점선 상자는 조회하지 않은 키다. 단순화: 키마다 Connect:·From:·To: 태그가 붙은 항목과 태그 없는 항목을 함께 찾는 세부 순서는 생략했다.</figcaption>
+</figure>
 
 <h3>maillog로 공격 흐름 재구성하기</h3>
 
@@ -1047,7 +1188,7 @@ Mar  5 02:58:31 mx sendmail[4999]: AUTH=server, relay=[198.51.100.90], authid=ki
 <text x="245" y="186.2" class="t-c t-s">IP 차단(access REJECT · 방화벽), kim 비밀번호 변경</text>
 <text x="245" y="202.2" class="t-c t-s">AUTH 실패 횟수 제한, 계정별 발송량 상한</text>
 </svg>
-<figcaption><b>그림 K13-13</b> 로그에서 재구성한 공격 순서. 계정 수집 → 릴레이 탐색 → 인증 대입 → 탈취 계정으로 발송. 같은 relay= IP와 시간 순서가 단계를 잇는 근거다.</figcaption>
+<figcaption><b>그림 K13-16</b> 로그에서 재구성한 공격 순서. 계정 수집 → 릴레이 탐색 → 인증 대입 → 탈취 계정으로 발송. 같은 relay= IP와 시간 순서가 단계를 잇는 근거다.</figcaption>
 </figure>
 
 <h3>버전에 따른 인증 실패 로그 차이</h3>
@@ -1063,6 +1204,52 @@ Mar  5 02:58:31 mx sendmail[4999]: AUTH=server, relay=[198.51.100.90], authid=ki
 <li>8.15.2 이하 서버에서는 <code>grep -o 'user=[^,]*'</code>가 아무것도 세지 못한다. 이때는 IP별로 세고(위 명령), 어느 계정이 노려졌는지는 앞 단계에서 받아들여진 수신자 수(<code>nrcpts=7</code>)와 이후의 <code>AUTH=server … authid=</code>로 짐작한다.</li>
 <li>인증 실패 줄은 로그 수준(LogLevel)이 충분히 높아야 남는다. 8.15 이하는 10 이상, 8.16 이후는 9 이상이며 기본값이 9다. 옛 서버에서 실패 줄이 전혀 없다면 로그 수준부터 확인한다(<code>O LogLevel=</code>).</li>
 </ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 246" role="img" aria-labelledby="k13n4t" xmlns="http://www.w3.org/2000/svg"><title id="k13n4t">버전에 따른 sendmail 인증 실패 로그 필드 차이</title><defs><marker id="k13n4a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k13n4b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="k13n4d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="20" y="46" class="t-b">8.16.1 이상: 계정 이름이 남는다</text>
+<rect x="20" y="56" width="80" height="30" rx="6" class="bx"/>
+<text x="60.0" y="75.5" class="t-c t-m t-s">02:40:02</text>
+<rect x="105" y="56" width="40" height="30" rx="6" class="bx"/>
+<text x="125.0" y="75.5" class="t-c t-m t-s">mx</text>
+<rect x="150" y="56" width="115" height="30" rx="6" class="bx"/>
+<text x="207.5" y="75.5" class="t-c t-m t-s">sendmail[4250]</text>
+<rect x="270" y="56" width="115" height="30" rx="6" class="bx"/>
+<text x="327.5" y="75.5" class="t-c t-m t-s">5251E8C1004250</text>
+<rect x="390" y="56" width="130" height="30" rx="6" class="bx-cipher"/>
+<text x="455.0" y="75.5" class="t-c t-m t-s">AUTH failure</text>
+<rect x="525" y="56" width="75" height="30" rx="6" class="bx-key"/>
+<text x="562.5" y="75.5" class="t-c t-m t-s">user=kim</text>
+<rect x="605" y="56" width="95" height="30" rx="6" class="bx-proc"/>
+<text x="652.5" y="75.5" class="t-c t-m t-s">relay=[IP]</text>
+<text x="20" y="120" class="t-b">8.15.2 이하: 계정 이름이 없다</text>
+<rect x="20" y="130" width="80" height="30" rx="6" class="bx"/>
+<text x="60.0" y="149.5" class="t-c t-m t-s">02:40:02</text>
+<rect x="105" y="130" width="40" height="30" rx="6" class="bx"/>
+<text x="125.0" y="149.5" class="t-c t-m t-s">mx</text>
+<rect x="150" y="130" width="115" height="30" rx="6" class="bx"/>
+<text x="207.5" y="149.5" class="t-c t-m t-s">sendmail[4250]</text>
+<rect x="270" y="130" width="115" height="30" rx="6" class="bx"/>
+<text x="327.5" y="149.5" class="t-c t-m t-s">5251E8C1004250</text>
+<rect x="390" y="130" width="130" height="30" rx="6" class="bx-cipher"/>
+<text x="455.0" y="149.5" class="t-c t-m t-s">AUTH failure</text>
+<rect x="525" y="130" width="75" height="30" rx="6" class="ln-dash"/>
+<text x="562.5" y="149.5" class="t-c t-sb">없음</text>
+<rect x="605" y="130" width="95" height="30" rx="6" class="bx-proc"/>
+<text x="652.5" y="149.5" class="t-c t-m t-s">relay=[IP]</text>
+<text x="60.0" y="182" class="t-c t-s">시각</text>
+<text x="125.0" y="182" class="t-c t-s">호스트</text>
+<text x="207.5" y="182" class="t-c t-s">프로세스[PID]</text>
+<text x="327.5" y="182" class="t-c t-s">큐 ID</text>
+<text x="455.0" y="182" class="t-c t-s">사건(SASL 실패)</text>
+<text x="562.5" y="182" class="t-c t-s">계정</text>
+<text x="652.5" y="182" class="t-c t-s">접속 IP</text>
+<path d="M20 192 L700 192" class="ln-thin"/>
+<text x="20" y="212" class="t-sk">8.16.1 이상: grep -o 'user=[^,]*'로 계정별 실패 횟수를 센다</text>
+<text x="20" y="232" class="t-sk">8.15.2 이하: grep -o 'relay=\[[0-9.]*\]'로 IP별로만 센다</text>
+</svg>
+<figcaption><b>그림 K13-17</b> 인증 실패 줄의 필드 배치. 두 버전 모두 시각·호스트·프로세스 번호·큐 ID·사건·접속 IP는 같은 자리에 남고, 계정 이름(user=)만 8.16.1부터 더해진다. 그래서 어느 필드로 집계할지가 버전에 따라 달라진다. 가운데 "AUTH failure" 뒤의 SASL 오류 문구는 줄였다.</figcaption>
+</figure>
 
 <h3>메일 큐 점검과 정리</h3>
 
@@ -1099,6 +1286,50 @@ df5252A0F1005003  qf5252A0F1005003  …   ← qf = 제어 파일(봉투·수신�
 <li>지우기 전에 증거로 남길 메일은 <code>postsuper -h</code>(보류)로 묶어 두거나 큐 파일을 복사해 둔다. 지운 큐는 되살릴 수 없다.</li>
 </ul>
 
+<figure class="fig">
+<svg viewBox="0 0 720 302" role="img" aria-labelledby="k13n5t" xmlns="http://www.w3.org/2000/svg"><title id="k13n5t">sendmail과 Postfix의 메일 큐 구조와 점검 명령</title><defs><marker id="k13n5a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k13n5b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="k13n5d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="330" height="268" rx="6" class="bx-note"/>
+<text x="185" y="42" class="t-c t-b">sendmail</text>
+<rect x="40" y="56" width="290" height="42" rx="6" class="bx-plain"/>
+<text x="185" y="73" class="t-c t-m t-s">/var/spool/clientmqueue</text>
+<text x="185" y="90" class="t-c t-s">로컬 제출 큐</text>
+<path d="M185 98 L185 126" class="ln" marker-end="url(#k13n5a)"/>
+<text x="195" y="117" class="t-s">localhost:25로 넘김</text>
+<rect x="40" y="128" width="290" height="86" rx="6" class="bx-key"/>
+<text x="185" y="146" class="t-c t-m t-s">/var/spool/mqueue (MTA 큐)</text>
+<rect x="55" y="156" width="125" height="46" rx="6" class="bx"/>
+<text x="117.5" y="175" class="t-c t-m t-s">qf…1005003</text>
+<text x="117.5" y="192" class="t-c t-s">제어: 봉투·수신자·헤더</text>
+<rect x="190" y="156" width="125" height="46" rx="6" class="bx"/>
+<text x="252.5" y="175" class="t-c t-m t-s">df…1005003</text>
+<text x="252.5" y="192" class="t-c t-s">본문</text>
+<text x="35" y="236" class="t-sk">mailq(= sendmail -bp): qf를 읽어 목록 출력</text>
+<text x="35" y="256" class="t-sk">sendmail -q: 지금 재처리(restrictqrun 대상)</text>
+<text x="35" y="276" class="t-sb">전용 삭제 명령 없음 → qf·df를 함께 지운다</text>
+<rect x="370" y="20" width="330" height="268" rx="6" class="bx-note"/>
+<text x="535" y="42" class="t-c t-b">Postfix  /var/spool/postfix</text>
+<rect x="390" y="60" width="120" height="36" rx="6" class="bx-plain"/>
+<text x="450" y="83" class="t-c t-m t-s">incoming</text>
+<rect x="560" y="60" width="120" height="36" rx="6" class="bx-proc"/>
+<text x="620" y="83" class="t-c t-m t-s">active  *</text>
+<rect x="560" y="146" width="120" height="36" rx="6" class="bx-cipher"/>
+<text x="620" y="169" class="t-c t-m t-s">deferred</text>
+<rect x="390" y="146" width="120" height="36" rx="6" class="bx-key"/>
+<text x="450" y="169" class="t-c t-m t-s">hold  !</text>
+<path d="M510 78 L558 78" class="ln" marker-end="url(#k13n5a)"/>
+<path d="M600 96 L600 144" class="ln-bad" marker-end="url(#k13n5b)"/>
+<text x="594" y="125" class="t-e t-s">일시 실패</text>
+<path d="M650 146 L650 98" class="ln-dash" marker-end="url(#k13n5d)"/>
+<text x="656" y="125" class="t-s">재시도</text>
+<path d="M560 162 L512 162" class="ln-dash" marker-end="url(#k13n5d)"/>
+<text x="536" y="198" class="t-c t-m t-s">postsuper -h</text>
+<text x="385" y="226" class="t-sk">postqueue -p: 목록(* = active, ! = hold)</text>
+<text x="385" y="246" class="t-sk">postsuper -d 큐ID: 한 건 삭제</text>
+<text x="385" y="266" class="t-sk">postsuper -d ALL deferred: 지연 큐 비우기</text>
+</svg>
+<figcaption><b>그림 K13-18</b> 메일 큐의 구조. sendmail은 메일 한 통을 제어 파일(qf)과 본문 파일(df) 한 쌍으로 두므로 지울 때도 쌍으로 지운다. Postfix는 큐를 상태별 디렉터리로 나누고, 목록의 * 와 ! 표시로 active·hold 상태를 보여 준다. 탈취 계정의 대량 발송이 막히면 deferred가 불어난다. 단순화: Postfix의 maildrop 등 다른 큐 디렉터리와 hold 해제(postsuper -H)는 생략했다.</figcaption>
+</figure>
+
 <h3>RBL(DNSBL) 조회</h3>
 
 <p><strong>정의.</strong> RBL(Real-time Blackhole List, DNSBL)은 스팸을 보낸 것으로 알려진 IP의 목록을 DNS로 조회할 수 있게 공개한 것이다. 받는 서버는 접속 IP의 옥텟을 거꾸로 적어 목록 도메인 앞에 붙여 A 레코드를 질의한다. 답(보통 127.0.0.x)이 오면 등재, NXDOMAIN이면 미등재다. 원리는 <a href="../../pilgi/vol2-concepts/s22-internet-services-concept.html#s6">필기 SECTION 22의 6절</a>에 있다.</p>
@@ -1125,6 +1356,37 @@ NOQUEUE: reject: RCPT from unknown[198.51.100.90]: 554 5.7.1 Service unavailable
 <li>우리 서버가 오픈 릴레이나 탈취 계정으로 스팸을 내보내면 거꾸로 우리 IP가 등재된다. 위 사고 뒤에는 자기 서버 IP를 같은 방법으로 조회해 등재 여부를 확인하고, 원인을 없앤 뒤 목록 운영자에게 해제를 요청한다.</li>
 <li>내용 기반 필터는 이 뒤에 붙는다. SpamAssassin은 규칙마다 점수를 매겨 합계가 기준(기본 5.0)을 넘으면 <code>X-Spam-Status: Yes, score=7.3 required=5.0 …</code>, <code>X-Spam-Flag: YES</code> 헤더를 붙이고, 처리(격리·제목 표시·거부)는 MTA나 MDA 설정이 정한다.</li>
 </ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 258" role="img" aria-labelledby="k13n6t" xmlns="http://www.w3.org/2000/svg"><title id="k13n6t">RBL(DNSBL) 조회 흐름과 판정</title><defs><marker id="k13n6a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k13n6b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="k13n6d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="40" width="170" height="50" rx="6" class="bx-cipher"/>
+<text x="105" y="60" class="t-c t-s">접속 IP</text>
+<text x="105" y="78" class="t-c t-m t-s">198.51.100.90</text>
+<path d="M190 65 L238 65" class="ln" marker-end="url(#k13n6a)"/>
+<text x="214" y="34" class="t-c t-s">옥텟 뒤집기</text>
+<rect x="240" y="40" width="250" height="50" rx="6" class="bx"/>
+<text x="365" y="60" class="t-c t-m t-s">90.100.51.198.bl.example.org</text>
+<text x="365" y="78" class="t-c t-s">A 레코드 질의</text>
+<path d="M490 65 L538 65" class="ln" marker-end="url(#k13n6a)"/>
+<rect x="540" y="40" width="160" height="50" rx="6" class="bx-note"/>
+<text x="620" y="60" class="t-c t-b">DNSBL 서버</text>
+<text x="620" y="78" class="t-c t-m t-s">bl.example.org</text>
+<path d="M600 90 L470 138" class="ln-dash" marker-end="url(#k13n6d)"/>
+<path d="M650 90 L650 138" class="ln-bad" marker-end="url(#k13n6b)"/>
+<rect x="250" y="140" width="220" height="50" rx="6" class="bx-plain"/>
+<text x="360" y="160" class="t-c t-b t-sk">NXDOMAIN = 미등재</text>
+<text x="360" y="178" class="t-c t-s">다음 검사(SPF·DKIM·내용 필터)로</text>
+<rect x="490" y="140" width="210" height="50" rx="6" class="bx-cipher"/>
+<text x="595" y="160" class="t-c t-b t-sk">127.0.0.2 = 등재</text>
+<text x="595" y="178" class="t-c t-s">접속 거부</text>
+<text x="20" y="160" class="t-s">같은 이름의 TXT를 질의하면</text>
+<text x="20" y="178" class="t-s">등재 사유가 나온다</text>
+<path d="M20 206 L700 206" class="ln-thin"/>
+<text x="20" y="226" class="t-sk">점검용: 2.0.0.127.bl.example.org는 늘 127.0.0.2로 답한다(목록이 살아 있는지 확인)</text>
+<text x="20" y="246" class="t-sk">RBL은 접속 IP의 평판만 본다. 도메인 허가(SPF)·서명(DKIM)과는 다른 축이다</text>
+</svg>
+<figcaption><b>그림 K13-19</b> RBL 조회. 받는 서버는 접속 IP의 옥텟 순서를 뒤집어 목록 도메인 앞에 붙인 이름을 A 레코드로 질의한다. 답이 오면 등재, NXDOMAIN이면 미등재다. 등재로 판정되면 거부하는데, 본문 설정에서 sendmail은 접속 단계, Postfix는 RCPT 단계에서 거부한다(Postfix 로그의 554). 우리 서버 IP의 등재 여부도 같은 질의로 확인한다.</figcaption>
+</figure>
 
 <div class="tip"><strong>답안 쓰는 법</strong>
 <ul>
@@ -1202,7 +1464,7 @@ NOQUEUE: reject: RCPT from unknown[198.51.100.90]: 554 5.7.1 Service unavailable
 <text x="535" y="288.9" class="t-c t-b">IP가 192.0.2.99라면</text>
 <text x="535" y="304.2" class="t-c t-s">어느 것도 불일치 → ~all → softfail</text>
 </svg>
-<figcaption><b>그림 K13-14</b> SPF 평가는 왼쪽부터 처음 일치하는 곳에서 멈춘다. 198.51.100.7은 include 안쪽 레코드의 ip4 대역에 들어 안쪽 결과가 pass이므로 include가 일치하고, 결과는 pass다.</figcaption>
+<figcaption><b>그림 K13-20</b> SPF 평가는 왼쪽부터 처음 일치하는 곳에서 멈춘다. 198.51.100.7은 include 안쪽 레코드의 ip4 대역에 들어 안쪽 결과가 pass이므로 include가 일치하고, 결과는 pass다.</figcaption>
 </figure>
 
 <table>
@@ -1280,7 +1542,7 @@ mail.example.com.   IN TXT "v=spf1 a -all"</code></pre>
 <text x="20" y="252" class="t-s">ip4 · ip6 · all은 조회가 없어 세지 않는다</text>
 <text x="20" y="272" class="t-s">include 안의 include도 모두 합산한다</text>
 </svg>
-<figcaption><b>그림 K13-15</b> 조회를 일으키는 항목(include, a, mx, ptr, exists, redirect)은 평가 전체에서 10개까지다. 끝까지 평가해야 하는 IP라면 11번째 조회에서 permerror가 된다.</figcaption>
+<figcaption><b>그림 K13-21</b> 조회를 일으키는 항목(include, a, mx, ptr, exists, redirect)은 평가 전체에서 10개까지다. 끝까지 평가해야 하는 IP라면 11번째 조회에서 permerror가 된다.</figcaption>
 </figure>
 
 <p>한도는 "평가하는 동안" 센다. 앞쪽에서 일치하면 거기서 평가가 끝나므로, 위 레코드도 mx나 a에 해당하는 서버에서 보낸 메일은 pass를 받는다. 그러나 대행 업체(spf.ads.example)에서 보낸 메일과 위조 메일은 11번째 조회에 닿아 permerror가 된다. 해결은 ① 쓰지 않는 include 제거, ② 고정 IP는 <code>ip4</code>로 직접 쓰기(평탄화), ③ 발송 용도별 하위 도메인으로 나누기다. 별도로, 조회했는데 답이 없는(NXDOMAIN 또는 빈 응답) 경우는 두 번까지만 허용하도록 권고되어 있다.</p>
@@ -1301,6 +1563,55 @@ mail.example.com.   IN TXT "v=spf1 a -all"</code></pre>
 </tbody>
 </table>
 </div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 280" role="img" aria-labelledby="k13n7t" xmlns="http://www.w3.org/2000/svg"><title id="k13n7t">SPF 결과값이 정해지는 경로</title><defs><marker id="k13n7a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k13n7b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="k13n7d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="230" y="20" width="260" height="40" rx="6" class="bx-key"/>
+<text x="360" y="45" class="t-c t-b t-sk">MAIL FROM 도메인의 TXT 조회</text>
+<path d="M300 60 L95 98" class="ln" marker-end="url(#k13n7a)"/>
+<path d="M330 60 L260 98" class="ln" marker-end="url(#k13n7a)"/>
+<path d="M390 60 L425 98" class="ln" marker-end="url(#k13n7a)"/>
+<path d="M440 60 L607 98" class="ln" marker-end="url(#k13n7a)"/>
+<rect x="20" y="100" width="150" height="46" rx="6" class="bx-note"/>
+<text x="95" y="119" class="t-c t-m t-b t-sk">temperror</text>
+<text x="95" y="137" class="t-c t-s">DNS 일시 오류</text>
+<rect x="185" y="100" width="150" height="46" rx="6" class="bx-note"/>
+<text x="260" y="119" class="t-c t-m t-b t-sk">none</text>
+<text x="260" y="137" class="t-c t-s">v=spf1 레코드 없음</text>
+<rect x="350" y="100" width="150" height="46" rx="6" class="bx-cipher"/>
+<text x="425" y="119" class="t-c t-m t-b t-sk">permerror</text>
+<text x="425" y="137" class="t-c t-s">2개·문법 오류</text>
+<rect x="515" y="100" width="185" height="46" rx="6" class="bx-proc"/>
+<text x="607" y="119" class="t-c t-b t-sk">평가</text>
+<text x="607" y="137" class="t-c t-s">왼쪽부터, 첫 일치에서 멈춤</text>
+<path d="M515 123 L502 123" class="ln-bad-dash" marker-end="url(#k13n7b)"/>
+<text x="508" y="164" class="t-c t-sb">조회 11번째</text>
+<path d="M607 146 L607 170" class="ln"/>
+<path d="M84 170 L636 170" class="ln"/>
+<path d="M84 170 L84 188" class="ln" marker-end="url(#k13n7a)"/>
+<rect x="20" y="190" width="128" height="50" rx="6" class="bx-proc"/>
+<text x="84" y="210" class="t-c t-m t-s">+ → pass</text>
+<text x="84" y="228" class="t-c t-sk">수신(검사 계속)</text>
+<path d="M222 170 L222 188" class="ln" marker-end="url(#k13n7a)"/>
+<rect x="158" y="190" width="128" height="50" rx="6" class="bx-cipher"/>
+<text x="222" y="210" class="t-c t-m t-s">- → fail</text>
+<text x="222" y="228" class="t-c t-sk">거부·격리</text>
+<path d="M360 170 L360 188" class="ln" marker-end="url(#k13n7a)"/>
+<rect x="296" y="190" width="128" height="50" rx="6" class="bx-key"/>
+<text x="360" y="210" class="t-c t-m t-s">~ → softfail</text>
+<text x="360" y="228" class="t-c t-sk">수신 + 의심 표시</text>
+<path d="M498 170 L498 188" class="ln" marker-end="url(#k13n7a)"/>
+<rect x="434" y="190" width="128" height="50" rx="6" class="bx-note"/>
+<text x="498" y="210" class="t-c t-m t-s">? → neutral</text>
+<text x="498" y="228" class="t-c t-sk">SPF 없는 것처럼</text>
+<path d="M636 170 L636 188" class="ln" marker-end="url(#k13n7a)"/>
+<rect x="572" y="190" width="128" height="50" rx="6" class="bx-note"/>
+<text x="636" y="210" class="t-c t-m t-s">불일치 → neutral</text>
+<text x="636" y="228" class="t-c t-sk">끝까지 일치 없음</text>
+<text x="20" y="266" class="t-s">일치한 항목 앞의 한정자가 결과를 정한다. 결과 이름은 Received-SPF: 헤더의 첫 낱말로 남는다</text>
+</svg>
+<figcaption><b>그림 K13-22</b> SPF 결과값이 나오는 자리. 레코드를 얻는 단계에서 temperror·none·permerror가 갈리고, 평가 단계에서는 처음 일치한 항목의 한정자가 결과를 정한다. 평가 도중 DNS 조회가 10회를 넘어도 permerror다(붉은 점선). temperror를 받은 수신 서버는 4xx로 수신을 미룰 수 있다. 처리 열은 흔한 운영 예이며 최종 처리는 수신 서버 정책이 정한다.</figcaption>
+</figure>
 
 <pre><code>Received-SPF: softfail (mx.example.net: domain of transitioning kim@example.com
         does not designate 192.0.2.99 as permitted sender)
@@ -1409,7 +1720,7 @@ $ dig +short TXT example.com
 <text x="595" y="268.9" class="t-c t-b">dkim=pass</text>
 <text x="595" y="284.2" class="t-c t-s">header.d=example.com</text>
 </svg>
-<figcaption><b>그림 K13-16</b> DKIM. 서명은 메일과 함께 이동하고, 공개키는 DNS에서 따로 가져온다. 본문 해시(bh)가 먼저 맞아야 하고, 그다음 서명(b)을 검증한다.</figcaption>
+<figcaption><b>그림 K13-23</b> DKIM. 서명은 메일과 함께 이동하고, 공개키는 DNS에서 따로 가져온다. 본문 해시(bh)가 먼저 맞아야 하고, 그다음 서명(b)을 검증한다.</figcaption>
 </figure>
 
 <h3>정규화와 본문 해시를 직접 계산하기</h3>
@@ -1438,7 +1749,7 @@ $ dig +short TXT example.com
 <rect x="370" y="200" width="330" height="44" rx="6" class="bx-key"/>
 <text x="535" y="226.2" class="t-c t-s">bh = wKcZ7B67pb/+qADuieVeF/3eKSRd…</text>
 </svg>
-<figcaption><b>그림 K13-17</b> 같은 본문도 정규화 방식에 따라 해시가 다르다. relaxed 결과는 "Hello World↵Bye↵"를 그대로 해시한 값과 같으므로, 중간 서버가 공백을 바꿔도 서명이 유지된다.</figcaption>
+<figcaption><b>그림 K13-24</b> 같은 본문도 정규화 방식에 따라 해시가 다르다. relaxed 결과는 "Hello World↵Bye↵"를 그대로 해시한 값과 같으므로, 중간 서버가 공백을 바꿔도 서명이 유지된다.</figcaption>
 </figure>
 
 <pre><code>$ printf 'Hello World\r\nBye\r\n' | openssl dgst -sha256 -binary | base64
@@ -1514,7 +1825,7 @@ $ openssl rsa -in s2025.private -pubout -outform der | openssl base64 -A</code><
 <text x="530" y="154.2" class="t-c t-s">④를 너무 일찍 하면 배달 중이던</text>
 <text x="530" y="170.2" class="t-c t-s">s2025 서명 메일의 검증이 실패한다</text>
 </svg>
-<figcaption><b>그림 K13-18</b> 선택자를 바꿔 가며 키를 교체한다. 새 키를 먼저 게시하고, 서명을 전환한 뒤, 옛 서명 메일이 다 배달될 만큼 기다렸다가 옛 키를 폐기한다.</figcaption>
+<figcaption><b>그림 K13-25</b> 선택자를 바꿔 가며 키를 교체한다. 새 키를 먼저 게시하고, 서명을 전환한 뒤, 옛 서명 메일이 다 배달될 만큼 기다렸다가 옛 키를 폐기한다.</figcaption>
 </figure>
 
 <div class="deep"><strong>심화 — l= 태그와 헤더 추가 공격</strong>
@@ -1585,7 +1896,7 @@ $ openssl rsa -in s2025.private -pubout -outform der | openssl base64 -A</code><
 <text x="110" y="287.2" class="t-c t-s">ruf 실패 건별 보고</text>
 <text x="110" y="303.2" class="t-c t-s">p=none이어도 보고는 온다</text>
 </svg>
-<figcaption><b>그림 K13-19</b> DMARC 판정. SPF와 DKIM 중 하나만 "통과 + 정렬"이면 pass다. 레코드를 찾지 못하면 DMARC는 적용되지 않는다. "같은 조직 도메인"의 조직 도메인은 example.com처럼 등록 단위가 되는 도메인이며, 이를 찾는 방법은 아래 그림 K13-20에서 본다.</figcaption>
+<figcaption><b>그림 K13-26</b> DMARC 판정. SPF와 DKIM 중 하나만 "통과 + 정렬"이면 pass다. 레코드를 찾지 못하면 DMARC는 적용되지 않는다. "같은 조직 도메인"의 조직 도메인은 example.com처럼 등록 단위가 되는 도메인이며, 이를 찾는 방법은 아래 그림 K13-28에서 본다.</figcaption>
 </figure>
 
 <h3>현행 태그</h3>
@@ -1608,6 +1919,43 @@ $ openssl rsa -in s2025.private -pubout -outform der | openssl base64 -A</code><
 </table>
 </div>
 <p>* p가 없거나 값이 틀린 레코드라도 rua에 유효한 주소가 있으면 p=none인 것처럼 처리한다. rua도 없으면 DMARC 처리를 하지 않는다. 옛 표준에 있던 <code>pct</code>(정책 적용 비율), <code>rf</code>(실패 보고 형식), <code>ri</code>(집계 보고 간격)는 현행 표준에서 삭제되었다. 모르는 태그는 무시되므로 이 태그가 남은 레코드도 깨지지는 않는다.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="k13n8t" xmlns="http://www.w3.org/2000/svg"><title id="k13n8t">DMARC 레코드 태그와 적용 대상 도메인</title><defs><marker id="k13n8a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k13n8b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="k13n8d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="20" y="26" class="t-m t-s">_dmarc.example.com.  IN TXT</text>
+<rect x="20" y="36" width="90" height="32" rx="6" class="bx"/>
+<text x="65.0" y="56.5" class="t-c t-m t-s">v=DMARC1;</text>
+<text x="65.0" y="86" class="t-c t-s">필수 · 맨 앞</text>
+<rect x="116" y="36" width="116" height="32" rx="6" class="bx-key"/>
+<text x="174.0" y="56.5" class="t-c t-m t-s">p=quarantine;</text>
+<text x="174.0" y="86" class="t-c t-s">조직 도메인</text>
+<rect x="238" y="36" width="124" height="32" rx="6" class="bx-key"/>
+<text x="300.0" y="56.5" class="t-c t-m t-s">sp=quarantine;</text>
+<text x="300.0" y="86" class="t-c t-s">있는 하위</text>
+<rect x="368" y="36" width="92" height="32" rx="6" class="bx-key"/>
+<text x="414.0" y="56.5" class="t-c t-m t-s">np=reject;</text>
+<text x="414.0" y="86" class="t-c t-s">없는 하위</text>
+<rect x="466" y="36" width="234" height="32" rx="6" class="bx-note"/>
+<text x="583.0" y="56.5" class="t-c t-m t-s">rua=mailto:dmarc-agg@…</text>
+<text x="583.0" y="86" class="t-c t-s">집계 보고 주소</text>
+<path d="M174 94 L120 148" class="ln" marker-end="url(#k13n8a)"/>
+<path d="M300 94 L360 148" class="ln" marker-end="url(#k13n8a)"/>
+<path d="M414 94 L590 148" class="ln-bad" marker-end="url(#k13n8b)"/>
+<rect x="20" y="150" width="200" height="50" rx="6" class="bx-plain"/>
+<text x="120" y="170" class="t-c t-m t-s">From: a@example.com</text>
+<text x="120" y="188" class="t-c t-s">조직 도메인 자신 → p</text>
+<rect x="260" y="150" width="200" height="50" rx="6" class="bx-plain"/>
+<text x="360" y="170" class="t-c t-m t-s">From: a@mail.example.com</text>
+<text x="360" y="188" class="t-c t-s">이름이 있음 → sp</text>
+<rect x="500" y="150" width="200" height="50" rx="6" class="bx-cipher"/>
+<text x="600" y="170" class="t-c t-m t-s">From: a@nosuch.example.com</text>
+<text x="600" y="188" class="t-c t-s">NXDOMAIN → np</text>
+<path d="M20 216 L700 216" class="ln-thin"/>
+<text x="20" y="236" class="t-sk">빠진 태그는 기본값: adkim·aspf = r, t = n, fo = 0, sp는 p를 따르고 np는 sp(없으면 p)를 따른다</text>
+<text x="20" y="256" class="t-sk">rua가 없으면 집계 보고서가 오지 않는다. 옛 태그 pct·rf·ri는 모르는 태그로 무시된다</text>
+</svg>
+<figcaption><b>그림 K13-27</b> DMARC 레코드 한 줄의 배치. 정책 태그 셋(p·sp·np)은 From: 도메인이 조직 도메인 자신인지, 존재하는 하위 도메인인지, 존재하지 않는 하위 도메인인지에 따라 하나만 골라 적용된다. 위 레코드에서는 지어낸 하위 도메인(nosuch)을 쓴 사칭만 reject로 처리되고 나머지 실패는 quarantine이다.</figcaption>
+</figure>
 
 <h3>정렬 판정 실습</h3>
 
@@ -1654,7 +2002,7 @@ $ openssl rsa -in s2025.private -pubout -outform der | openssl base64 -A</code><
 <text x="20" y="236" class="t-s">라벨이 많으면 왼쪽 라벨을 건너뛰어 최대 8번만 질의한다</text>
 <text x="20" y="256" class="t-s">옛 표준은 공개 접미사 목록(PSL)으로 경계를 정했다</text>
 </svg>
-<figcaption><b>그림 K13-20</b> DNS 트리 탐색(DNS Tree Walk). 외부 목록 대신 DNS 질의만으로 정책 레코드와 조직 도메인을 찾는다. psd=n이 있는 레코드를 만나면 그 도메인을 조직 도메인으로 확정하고 멈춘다. 라벨이 아주 많은 이름은 전체 이름으로 한 번 질의한 뒤 왼쪽(하위) 라벨 여러 개를 한꺼번에 떼고 오른쪽(상위) 쪽 이름으로 건너뛰어 이어 가므로, 잘리는 것은 왼쪽 라벨이고 남는 것은 example.com 쪽이다.</figcaption>
+<figcaption><b>그림 K13-28</b> DNS 트리 탐색(DNS Tree Walk). 외부 목록 대신 DNS 질의만으로 정책 레코드와 조직 도메인을 찾는다. psd=n이 있는 레코드를 만나면 그 도메인을 조직 도메인으로 확정하고 멈춘다. 라벨이 아주 많은 이름은 전체 이름으로 한 번 질의한 뒤 왼쪽(하위) 라벨 여러 개를 한꺼번에 떼고 오른쪽(상위) 쪽 이름으로 건너뛰어 이어 가므로, 잘리는 것은 왼쪽 라벨이고 남는 것은 example.com 쪽이다.</figcaption>
 </figure>
 
 <h3>레코드 작성 실습</h3>
@@ -1707,7 +2055,7 @@ example.com._report._dmarc.dmarc-vendor.example.  IN TXT "v=DMARC1"</code></pre>
 <text x="358" y="171.2" class="t-c t-s">모든 단계에서 rua 보고서를 읽고, 정렬에 실패하는 정상 발송원(대행 업체, 전달 서버)을 먼저 고친다</text>
 <text x="20" y="210" class="t-sb">옛 표준의 pct=10 같은 비율 적용은 삭제되었다. t=y가 예전 pct=0, t=n이 pct=100에 해당한다</text>
 </svg>
-<figcaption><b>그림 K13-21</b> DMARC 도입 단계. 보고서로 자사 발송원을 모두 정렬시킨 뒤 정책을 올린다. 단계를 건너뛰면 정상 메일이 격리·거부된다.</figcaption>
+<figcaption><b>그림 K13-29</b> DMARC 도입 단계. 보고서로 자사 발송원을 모두 정렬시킨 뒤 정책을 올린다. 단계를 건너뛰면 정상 메일이 격리·거부된다.</figcaption>
 </figure>
 
 <h3>집계 보고서 읽기</h3>
@@ -1746,6 +2094,37 @@ example.com._report._dmarc.dmarc-vendor.example.  IN TXT "v=DMARC1"</code></pre>
 <li><code>auth_results</code> 안에 <code>&lt;dkim&gt;</code> 요소가 아예 없으면 그 메일에는 DKIM 서명이 없었다는 뜻이다. 이때도 <code>policy_evaluated</code>의 dkim은 fail로 적힌다.</li>
 <li><code>disposition</code> 값 pass는 "정책이 걸려 있으나 DMARC를 통과해 아무 조치도 하지 않음"을 뜻한다.</li>
 </ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 308" role="img" aria-labelledby="k13n9t" xmlns="http://www.w3.org/2000/svg"><title id="k13n9t">DMARC 집계 보고서 XML의 요소 배치</title><defs><marker id="k13n9a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k13n9b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="k13n9d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="680" height="232" rx="6" class="bx-note"/>
+<text x="32" y="40" class="t-m t-b t-sk">&lt;feedback&gt;</text>
+<rect x="35" y="52" width="210" height="62" rx="6" class="bx"/>
+<text x="140" y="72" class="t-c t-m t-s">&lt;report_metadata&gt;</text>
+<text x="140" y="90" class="t-c t-s">org_name · date_range</text>
+<text x="140" y="107" class="t-c t-s">누가, 어느 하루를</text>
+<rect x="35" y="124" width="210" height="80" rx="6" class="bx-key"/>
+<text x="140" y="144" class="t-c t-m t-s">&lt;policy_published&gt;</text>
+<text x="140" y="162" class="t-c t-s">domain · p · sp · np</text>
+<text x="140" y="179" class="t-c t-s">testing · discovery_method</text>
+<text x="140" y="196" class="t-c t-s">보고 당시 게시된 정책</text>
+<rect x="260" y="52" width="428" height="192" rx="6" class="bx-plain"/>
+<text x="272" y="70" class="t-m t-s">&lt;record&gt; 발송원·결과 조합마다 하나</text>
+<rect x="275" y="80" width="400" height="60" rx="6" class="bx-proc"/>
+<text x="287" y="98" class="t-m t-s">&lt;row&gt; source_ip · count</text>
+<text x="287" y="115" class="t-m t-s">  policy_evaluated: disposition · dkim · spf</text>
+<text x="287" y="132" class="t-sb">dkim·spf = 정렬까지 따진 DMARC 관점</text>
+<rect x="275" y="148" width="400" height="38" rx="6" class="bx"/>
+<text x="287" y="163" class="t-m t-s">&lt;identifiers&gt; header_from · envelope_from</text>
+<text x="287" y="179" class="t-s">header_from이 보호 대상 도메인</text>
+<rect x="275" y="194" width="400" height="42" rx="6" class="bx"/>
+<text x="287" y="211" class="t-m t-s">&lt;auth_results&gt; spf·dkim의 domain · result</text>
+<text x="287" y="228" class="t-s">인증 자체의 결과(정렬과 무관). dkim 요소가 없으면 서명 없음</text>
+<text x="20" y="274" class="t-sk">읽는 순서: ① header_from이 우리 도메인인가 → ② source_ip가 자사·대행 서버인가</text>
+<text x="20" y="294" class="t-sk">→ ③ policy_evaluated가 fail이면 사칭인지, 정렬이 안 된 정상 발송원인지 auth_results로 가린다</text>
+</svg>
+<figcaption><b>그림 K13-30</b> 집계 보고서의 구조. 보고 기간·정책은 파일 앞에 한 번, 발송원별 결과는 record로 반복된다. 같은 record 안에서 policy_evaluated(정렬 포함)와 auth_results(인증 자체)가 서로 다를 수 있다는 점이 위 둘째 record의 spf fail/pass를 설명한다. 생략한 필수 요소(version, report_id 등)는 그리지 않았다.</figcaption>
+</figure>
 
 <div class="deep"><strong>심화 — 정책은 "명령"이 아니라 "희망"이다</strong>
 <p>현행 표준은 p 값을 도메인 소유자의 평가 정책(Domain Owner Assessment Policy), 곧 처리 <strong>희망</strong>으로 부른다. 최종 처리는 받는 쪽의 로컬 정책이 정하고, 받는 쪽은 신뢰하는 전달 서버를 거친 메일이라면 p=reject여도 받아 줄 수 있다. 또 DMARC 판정에 필요한 DNS 질의가 실패하면 pass도 fail도 아니므로 정책을 적용하지 않는다. 시험에서 "p=reject이면 수신 서버는 반드시 거부해야 한다"는 단정은 엄밀하지 않다. "실패 메일을 거부해 달라고 요청한다"가 정확하다.</p>
@@ -1830,7 +2209,7 @@ Date: Mon, 10 Mar 2025 09:12:40 +0900</code></pre>
 <text x="535" y="225.2" class="t-c t-s">자사 도메인은 DMARC p=reject</text>
 <text x="535" y="241.2" class="t-c t-s">접속 IP 차단, 헤더·로그 증거 보존</text>
 </svg>
-<figcaption><b>그림 K13-22</b> BEC 사고의 흐름. 메일 인증은 모두 통과했으므로 기술적 차단보다 유사 도메인 탐지와 업무 절차(콜백 확인)가 핵심 대책이다.</figcaption>
+<figcaption><b>그림 K13-31</b> BEC 사고의 흐름. 메일 인증은 모두 통과했으므로 기술적 차단보다 유사 도메인 탐지와 업무 절차(콜백 확인)가 핵심 대책이다.</figcaption>
 </figure>
 
 <p>사고 분석 보고서(서술형 답안)는 다음 골격으로 쓴다.</p>

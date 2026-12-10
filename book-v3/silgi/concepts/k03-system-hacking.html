@@ -162,6 +162,24 @@ src/check.c:16:    sprintf(line, "user=%s", argv[1]);   /* 결과 길이 제한 
 <li><code>scanf</code>는 <code>"%s"</code>처럼 폭 지정이 없을 때만 위험하다. 후보를 찾은 뒤 서식 문자열을 확인한다.</li>
 </ul>
 
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" xmlns="http://www.w3.org/2000/svg"><title>취약 함수 grep 정규식이 잡는 호출과 놓치는 호출</title>
+<text x="360" y="22" class="t-c t-s t-m">grep -rnE '\b(gets|strcpy|strcat|sprintf|vsprintf|scanf)\s*\(' src/</text>
+<text x="180" y="52" class="t-c t-b">걸림 → 검토 후보</text>
+<text x="540" y="52" class="t-c t-b">걸리지 않음</text>
+<rect x="20" y="64" width="320" height="38" rx="6" class="bx-cipher"/><text x="36" y="88" class="t-s t-m">strcpy(pw, input);</text><text x="328" y="88" class="t-e t-s">크기 인자 없음</text>
+<rect x="20" y="110" width="320" height="38" rx="6" class="bx-cipher"/><text x="36" y="134" class="t-s t-m">sprintf(line, …);</text><text x="328" y="134" class="t-e t-s">결과 길이 제한 없음</text>
+<rect x="20" y="156" width="320" height="38" rx="6" class="bx-cipher"/><text x="36" y="180" class="t-s t-m">scanf("%s", buf);</text><text x="328" y="180" class="t-e t-s">폭 지정 없으면 위험</text>
+<rect x="20" y="202" width="320" height="38" rx="6" class="bx-key"/><text x="180" y="226" class="t-c t-s">다음 단계: 버퍼 크기·입력 경로 확인</text>
+<rect x="380" y="64" width="320" height="38" rx="6" class="bx-plain"/><text x="396" y="88" class="t-s t-m">my_strcpy(d, s);</text><text x="688" y="88" class="t-e t-s">\b: 앞이 단어 문자</text>
+<rect x="380" y="110" width="320" height="38" rx="6" class="bx-plain"/><text x="396" y="134" class="t-s t-m">strcpy_s(d, n, s);</text><text x="688" y="134" class="t-e t-s">이름 뒤가 ( 아님</text>
+<rect x="380" y="156" width="320" height="38" rx="6" class="bx-plain"/><text x="396" y="180" class="t-s t-m">fgets(b, n, fp);</text><text x="688" y="180" class="t-e t-s">목록에 없는 이름</text>
+<rect x="380" y="202" width="320" height="38" rx="6" class="bx-note"/><text x="396" y="226" class="t-s t-m">strncpy(d, s, n);</text><text x="688" y="226" class="t-e t-s">목록 밖: 길이 인자 따로 검토</text>
+<text x="360" y="270" class="t-c t-s">grep 결과는 "후보"다. 걸린 줄도 크기를 확인해야 하고, 걸리지 않은 memcpy·strncpy도 길이 계산이 틀리면 넘친다</text>
+</svg>
+<figcaption><b>그림 K03-4</b> grep 정규식의 판정. <code>\b</code>(단어 경계)와 <code>\s*\(</code>(이름 바로 뒤 여는 괄호) 때문에 다른 이름 속의 함수명은 걸리지 않는다. 걸린 것은 확정이 아니라 검토 대상이다.</figcaption>
+</figure>
+
 <table>
 <thead><tr><th>취약 함수</th><th>왜 넘치나</th><th>대체(조치)</th><th>대체 시 주의</th></tr></thead>
 <tbody>
@@ -190,6 +208,30 @@ src/check.c:16:    sprintf(line, "user=%s", argv[1]);   /* 결과 길이 제한 
 <li><strong>8행</strong>: 크기를 받는 함수로 바꾸고 서식은 상수 <code>"%s"</code>로 고정한다.</li>
 <li><strong>16행</strong>: 잘려도 넘치지는 않는다. 잘림이 문제가 되는 곳이면 반환값을 <code>sizeof(line)</code>과 비교해 처리한다.</li>
 </ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 280" role="img" xmlns="http://www.w3.org/2000/svg"><title>고친 check_pw의 길이 검사 경계값</title>
+<text x="360" y="22" class="t-c t-b">pw[16], sizeof(pw) = 16일 때 입력 길이별 결과</text>
+<rect x="20" y="36" width="120" height="36" rx="4" class="bx"/><text x="80" y="59" class="t-c t-s">strlen(input)</text>
+<rect x="145" y="36" width="140" height="36" rx="4" class="bx"/><text x="215" y="59" class="t-c t-s">쓰일 바이트(널 포함)</text>
+<rect x="290" y="36" width="170" height="36" rx="4" class="bx"/><text x="375" y="59" class="t-c t-s t-m">&gt;= sizeof(pw) 거부</text>
+<rect x="465" y="36" width="235" height="36" rx="4" class="bx"/><text x="582" y="59" class="t-c t-s t-m">&gt; sizeof(pw) 거부(잘못)</text>
+<rect x="20" y="78" width="120" height="50" rx="4" class="bx-plain"/><text x="80" y="108" class="t-c t-m">15</text>
+<rect x="145" y="78" width="140" height="50" rx="4" class="bx-plain"/><text x="215" y="108" class="t-c t-m">16</text>
+<rect x="290" y="78" width="170" height="50" rx="4" class="bx-proc"/><text x="375" y="108" class="t-c t-s">통과, 딱 맞음</text>
+<rect x="465" y="78" width="235" height="50" rx="4" class="bx-proc"/><text x="582" y="108" class="t-c t-s">통과, 딱 맞음</text>
+<rect x="20" y="134" width="120" height="50" rx="4" class="bx-plain"/><text x="80" y="164" class="t-c t-m">16</text>
+<rect x="145" y="134" width="140" height="50" rx="4" class="bx-plain"/><text x="215" y="164" class="t-c t-m">17</text>
+<rect x="290" y="134" width="170" height="50" rx="4" class="bx-proc"/><text x="375" y="164" class="t-c t-s">거부</text>
+<rect x="465" y="134" width="235" height="50" rx="4" class="bx-cipher"/><text x="582" y="154" class="t-c t-s">통과 → strcpy면 1바이트 넘침</text><text x="582" y="174" class="t-c t-s">snprintf면 15자로 잘려 비교</text>
+<rect x="20" y="190" width="120" height="50" rx="4" class="bx-plain"/><text x="80" y="220" class="t-c t-m">17</text>
+<rect x="145" y="190" width="140" height="50" rx="4" class="bx-plain"/><text x="215" y="220" class="t-c t-m">18</text>
+<rect x="290" y="190" width="170" height="50" rx="4" class="bx-proc"/><text x="375" y="220" class="t-c t-s">거부</text>
+<rect x="465" y="190" width="235" height="50" rx="4" class="bx-proc"/><text x="582" y="220" class="t-c t-s">거부</text>
+<text x="360" y="268" class="t-c t-s">갈림길은 strlen = 16 한 줄이다. 길이가 버퍼 크기와 "같을 때"도 거부해야 널 문자 자리 1바이트가 남는다</text>
+</svg>
+<figcaption><b>그림 K03-5</b> 고친 코드 6행의 경계값. 조건을 <code>&gt;</code>로 쓰면 16바이트 입력이 통과해, 뒤가 <code>strcpy</code>일 때 종료 널 1바이트가 넘치는 오프 바이 원이 된다.</figcaption>
+</figure>
 
 <div class="deep"><strong>심화 — 선언한 크기와 실제 오프셋이 다른 이유</strong>
 <p>C 표준은 지역 변수의 스택 배치를 정하지 않는다. 컴파일러는 정렬(스택 포인터[Stack Pointer]를 16바이트 경계에 맞추는 규약 등) 때문에 빈 공간을 넣고, SSP(Stack Smashing Protector) 같은 스택 보호 옵션을 켜면 배열을 다른 지역 변수보다 높은 주소, 곧 카나리 바로 아래로 옮긴다. 이렇게 하면 배열이 넘쳐도 <code>authed</code> 같은 스칼라 변수는 덮이지 않고 카나리가 먼저 깨진다. 그래서 그림 K03-3의 "authed가 먼저 바뀜"은 보호 옵션 없이 빌드한 경우의 한 가능성이고, 실제 거리는 반드시 실행 파일(디스어셈블)에서 확인해야 한다. 다음 소절이 그 방법이다.</p>
@@ -239,7 +281,7 @@ End of assembler dump.</code></pre>
 <text x="360" y="202" class="t-c t-s">RET를 완전히 덮는 입력 길이 = 76 + 4 = 80</text>
 <text x="360" y="246" class="t-c t-s">선언이 char buf[64]여도 실제 거리는 72 + 4. 차이 8바이트는 정렬 등으로 생긴 공간</text>
 </svg>
-<figcaption><b>그림 K03-4</b> 메모리는 버퍼 → SFP → RET 순서로 한 줄로 이어진다(칸 폭은 비율이 아니다). 버퍼 시작이 ebp−0x48이면 RET까지 76바이트(32비트). 64비트는 SFP가 8바이트라 rbp−N에서 N + 8이다.</figcaption>
+<figcaption><b>그림 K03-6</b> 메모리는 버퍼 → SFP → RET 순서로 한 줄로 이어진다(칸 폭은 비율이 아니다). 버퍼 시작이 ebp−0x48이면 RET까지 76바이트(32비트). 64비트는 SFP가 8바이트라 rbp−N에서 N + 8이다.</figcaption>
 </figure>
 
 <p class="eq">RET 오프셋 = (버퍼 시작이 EBP에서 떨어진 거리) + SFP 크기(32비트 4, 64비트 8)</p>
@@ -282,6 +324,33 @@ End of assembler dump.</code></pre>
 </tbody>
 </table>
 
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" xmlns="http://www.w3.org/2000/svg"><title>dmesg segfault 줄의 필드 배치와 error 값 풀이</title>
+<rect x="10" y="20" width="112" height="36" rx="4" class="bx"/><text x="66" y="43" class="t-c t-s t-m">[8812.204117]</text>
+<rect x="128" y="20" width="112" height="36" rx="4" class="bx-plain"/><text x="184" y="43" class="t-c t-s t-m">vuln[3112]:</text>
+<rect x="246" y="20" width="112" height="36" rx="4" class="bx-cipher"/><text x="302" y="43" class="t-c t-s t-m">at 41414141</text>
+<rect x="364" y="20" width="112" height="36" rx="4" class="bx-cipher"/><text x="420" y="43" class="t-c t-s t-m">ip 41414141</text>
+<rect x="482" y="20" width="112" height="36" rx="4" class="bx-plain"/><text x="538" y="43" class="t-c t-s t-m">sp ffffd0e0</text>
+<rect x="600" y="20" width="110" height="36" rx="4" class="bx-key"/><text x="655" y="43" class="t-c t-s t-m">error 14</text>
+<text x="66" y="78" class="t-c t-s">부팅 후 경과 초</text><text x="66" y="96" class="t-c t-s">시각은 dmesg -T</text>
+<text x="184" y="78" class="t-c t-s">이름[PID]</text><text x="184" y="96" class="t-c t-s">반복 여부 확인</text>
+<text x="302" y="78" class="t-c t-s">접근 실패 주소</text><text x="302" y="96" class="t-c t-s">0x41 = 'A'</text>
+<text x="420" y="78" class="t-c t-s">명령 포인터</text><text x="420" y="96" class="t-c t-s">at과 같음 → 점프</text>
+<text x="538" y="78" class="t-c t-s">스택 포인터</text><text x="538" y="96" class="t-c t-s">RET 자리 = sp − 4</text>
+<text x="655" y="78" class="t-c t-s">오류 코드(16진)</text><text x="655" y="96" class="t-c t-s">아래 비트 풀이</text>
+<text x="360" y="136" class="t-c t-b">error 14 → 0x14 → 2진 1 0 1 0 0</text>
+<rect x="100" y="150" width="100" height="58" rx="6" class="bx-cipher"/><text x="150" y="172" class="t-c t-b">비트 4 = 1</text><text x="150" y="194" class="t-c t-s">명령 인출</text>
+<rect x="204" y="150" width="100" height="58" rx="6" class="bx"/><text x="254" y="172" class="t-c t-b">비트 3 = 0</text><text x="254" y="194" class="t-c t-s">예약 비트 위반</text>
+<rect x="308" y="150" width="100" height="58" rx="6" class="bx-cipher"/><text x="358" y="172" class="t-c t-b">비트 2 = 1</text><text x="358" y="194" class="t-c t-s">사용자 모드</text>
+<rect x="412" y="150" width="100" height="58" rx="6" class="bx"/><text x="462" y="172" class="t-c t-b">비트 1 = 0</text><text x="462" y="194" class="t-c t-s">쓰기 접근</text>
+<rect x="516" y="150" width="104" height="58" rx="6" class="bx"/><text x="568" y="172" class="t-c t-b">비트 0 = 0</text><text x="568" y="194" class="t-c t-s">0 = 페이지 없음</text>
+<text x="360" y="240" class="t-c t-s">= 사용자 모드에서, 매핑되지 않은 주소로부터 명령을 가져오다 실패</text>
+<text x="360" y="266" class="t-c t-s">같은 방식으로 error 4 = 사용자 모드 읽기 실패, error 6 = 사용자 모드 쓰기 실패</text>
+<text x="360" y="290" class="t-c t-s">판단 핵심: at 값과 ip 값이 같으면 실행 흐름이 이미 입력 값으로 넘어간 것</text>
+</svg>
+<figcaption><b>그림 K03-7</b> segfault 한 줄의 필드 배치. 위 표의 여섯 필드를 줄 위의 위치로 옮긴 것이다. 아래 칸은 오류 코드의 비트 풀이(아래 심화 "dmesg의 error 값").</figcaption>
+</figure>
+
 <p>시험 지문의 <code>ip</code>·<code>sp</code>는 8자리로도, 0을 채운 16자리(<code>ip 0000000041414141 sp 00000000ffffd0e0</code>)로도 나온다. 값은 같고 읽는 법도 같다.</p>
 
 <div class="deep"><strong>심화 — 자릿수와 스택 주소대가 다른 이유</strong>
@@ -314,7 +383,7 @@ End of assembler dump.</code></pre>
 <text x="350" y="273" class="t-c t-s">leave: EBP ← 0x41414141,  ret: EIP ← 0x41414141, ESP = 0xffffd0e0</text>
 <text x="350" y="295" class="t-c t-s">→ dmesg의 ip 41414141, sp ffffd0e0과 일치</text>
 </svg>
-<figcaption><b>그림 K03-5</b> 크래시 전후. 왼쪽 값(SFP·RET·인자)은 설명용 예시다. 80바이트가 버퍼 72 → SFP 4 → RET 4를 덮고, 문자열 끝의 널 한 바이트가 인자 칸의 가장 낮은 주소 바이트를 0x00으로 만든다. x86은 리틀 엔디언이라 가장 낮은 주소 바이트가 값의 끝자리이므로 0xffffd2f5가 0xffffd200이 된다(아래 "리틀 엔디언으로 덤프 읽기" 참고).</figcaption>
+<figcaption><b>그림 K03-8</b> 크래시 전후. 왼쪽 값(SFP·RET·인자)은 설명용 예시다. 80바이트가 버퍼 72 → SFP 4 → RET 4를 덮고, 문자열 끝의 널 한 바이트가 인자 칸의 가장 낮은 주소 바이트를 0x00으로 만든다. x86은 리틀 엔디언이라 가장 낮은 주소 바이트가 값의 끝자리이므로 0xffffd2f5가 0xffffd200이 된다(아래 "리틀 엔디언으로 덤프 읽기" 참고).</figcaption>
 </figure>
 
 <h3>코어 덤프를 gdb로 열기</h3>
@@ -349,6 +418,27 @@ eip            0x41414141          0x41414141
 <li><strong>15~18행</strong>: <code>x/12wx</code>는 4바이트 워드(w) 12개를 16진수(x)로 보인다. ESP 아래 0x30바이트가 전부 0x41이다. 버퍼가 'A'로 가득 찼다.</li>
 <li><strong>19~20행</strong>: RET 바로 위 칸의 최하위 바이트가 00이다. 문자열 종료 널이 한 칸 더 넘어갔다는 흔적이다.</li>
 </ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 360" role="img" xmlns="http://www.w3.org/2000/svg"><title>코어 덤프가 남는 조건과 여는 방법</title><defs><marker id="k3b1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="200" y="12" width="240" height="38" rx="8" class="bx-cipher"/><text x="320" y="36" class="t-c t-b">vuln이 SIGSEGV로 종료</text>
+<rect x="160" y="74" width="280" height="40" rx="8" class="bx-plain"/><text x="300" y="99" class="t-c t-s">ulimit -c 값이 0인가?</text>
+<rect x="160" y="138" width="280" height="50" rx="8" class="bx-plain"/><text x="300" y="159" class="t-c t-s">SetUID 프로그램인데</text><text x="300" y="178" class="t-c t-s">fs.suid_dumpable = 0인가?</text>
+<rect x="160" y="212" width="280" height="40" rx="8" class="bx-plain"/><text x="300" y="237" class="t-c t-s">core_pattern이 | 로 시작하는가?</text>
+<rect x="470" y="74" width="240" height="44" rx="6" class="bx-note"/><text x="590" y="92" class="t-c t-s">코어 없음(dmesg 줄만 남음)</text><text x="590" y="110" class="t-c t-s">→ 분석용으로 ulimit -c 잠시 풂</text>
+<rect x="470" y="140" width="240" height="44" rx="6" class="bx-note"/><text x="590" y="158" class="t-c t-s">코어 없음</text><text x="590" y="176" class="t-c t-s">→ root로 재현, 또는 값 2(root만 읽기)</text>
+<path d="M320 50 L320 74" class="ln" marker-end="url(#k3b1)"/>
+<path d="M300 114 L300 138" class="ln" marker-end="url(#k3b1)"/><text x="310" y="131" class="t-s">아니오</text>
+<path d="M300 188 L300 212" class="ln" marker-end="url(#k3b1)"/><text x="310" y="205" class="t-s">아니오</text>
+<path d="M440 94 L470 94" class="ln" marker-end="url(#k3b1)"/><text x="455" y="88" class="t-c t-s">예</text>
+<path d="M440 162 L470 162" class="ln" marker-end="url(#k3b1)"/><text x="455" y="156" class="t-c t-s">예</text>
+<rect x="20" y="284" width="320" height="56" rx="8" class="bx-proc"/><text x="180" y="306" class="t-c t-s">아니오: 파일 이름(예: core)</text><text x="180" y="328" class="t-c t-s t-m">gdb -q ./vuln core</text>
+<rect x="380" y="284" width="320" height="56" rx="8" class="bx-proc"/><text x="540" y="306" class="t-c t-s">예: systemd-coredump 등이 보관</text><text x="540" y="328" class="t-c t-s t-m">coredumpctl gdb PID</text>
+<path d="M250 252 L190 284" class="ln" marker-end="url(#k3b1)"/>
+<path d="M350 252 L520 284" class="ln" marker-end="url(#k3b1)"/>
+</svg>
+<figcaption><b>그림 K03-9</b> 코어 덤프가 남기까지의 갈림길. 일반 사용자가 실행한 SetUID 프로그램은 기본값에서 코어를 남기지 않으므로, dmesg 줄만 있고 코어가 없는 것은 이상한 일이 아니다. 분석이 끝나면 풀어 둔 값을 되돌린다.</figcaption>
+</figure>
 
 <div class="deep"><strong>심화 — dmesg의 error 값</strong>
 <p>x86의 페이지 폴트는 CPU가 오류 코드를 함께 넘기고, 리눅스는 이를 16진수로 찍는다. 비트 0은 "페이지는 있으나 권한 위반"(0이면 페이지가 없음), 비트 1은 쓰기 접근, 비트 2는 사용자 모드, 비트 4는 명령 인출이다. 그래서 <code>error 14</code>(0x14 = 비트 2 + 비트 4)는 사용자 모드에서 매핑되지 않은 주소로부터 명령을 가져오다 실패한 것, <code>error 4</code>는 사용자 모드 읽기 실패, <code>error 6</code>은 사용자 모드 쓰기 실패다. 같은 "segfault"라도 error 값으로 "점프하다 죽었는가, 읽거나 쓰다 죽었는가"를 가를 수 있다. 명령 인출 비트는 CPU와 커널이 실행 방지(NX)를 지원할 때 채워진다.</p>
@@ -388,7 +478,7 @@ eip            0x64636261          0x64636261
 <text x="360" y="208" class="t-c t-s">4바이트 정수로 읽으면 가장 높은 주소의 바이트가 가장 높은 자리(왼쪽)에 온다</text>
 <text x="360" y="232" class="t-c t-s">EIP 0x64636261 → 입력 문자열 "abcd"   |   EIP 0x41424344 → 입력 "DCBA"</text>
 </svg>
-<figcaption><b>그림 K03-6</b> 리틀 엔디언. 덤프의 워드 값을 입력 문자열로 되돌릴 때는 바이트를 뒤집는다.</figcaption>
+<figcaption><b>그림 K03-10</b> 리틀 엔디언. 덤프의 워드 값을 입력 문자열로 되돌릴 때는 바이트를 뒤집는다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -405,7 +495,7 @@ eip            0x64636261          0x64636261
 <rect x="250" y="204" width="460" height="40" rx="6" class="bx-note"/><text x="480" y="229" class="t-c t-s">힙 관리 정보 변조(힙 오버플로·UAF·이중 해제)</text>
 <text x="360" y="268" class="t-c t-s">"stack smashing detected"로 끝났다면 카나리가 변조를 잡은 것(4절)</text>
 </svg>
-<figcaption><b>그림 K03-7</b> 크래시 정보로 덮인 범위를 판정하는 표. 32비트 기준.</figcaption>
+<figcaption><b>그림 K03-11</b> 크래시 정보로 덮인 범위를 판정하는 표. 32비트 기준.</figcaption>
 </figure>
 
 <p>마지막 행은 스택이 아니라 힙(Heap)의 오류다. 힙 버퍼 오버플로(Heap Buffer Overflow)나 해제 후 사용(UAF, Use-After-Free)으로 할당기의 관리 정보(청크 헤더)가 깨지면, glibc가 <code>malloc()</code>·<code>free()</code> 안에서 그 불일치를 발견하고 <code>free(): invalid pointer</code>, <code>double free or corruption (out)</code>, <code>malloc(): corrupted top size</code> 같은 메시지를 표준 오류에 찍은 뒤 SIGABRT로 프로세스를 멈춘다. 이때 dmesg에는 segfault 줄이 없고, 코어의 #0 프레임은 <code>abort</code>·<code>raise</code> 쪽이다. 메시지는 glibc 판에 따라 조금 다르다. 공격 원리는 <a href="../../pilgi/vol2-concepts/s16-system-attacks-concept.html#s3">필기 SECTION 16의 3절</a>에 있다.</p>
@@ -449,7 +539,7 @@ eip            0x64636261          0x64636261
 <path d="M90 86 L90 130" class="ln-dash"/><path d="M270 86 L270 130" class="ln-dash"/><path d="M450 86 L450 130" class="ln-dash"/><path d="M630 86 L630 130" class="ln-dash"/>
 <text x="360" y="240" class="t-c t-s">하나만으로는 완전하지 않다. 여러 고리를 함께 끊는 것이 심층 방어</text>
 </svg>
-<figcaption><b>그림 K03-8</b> 공격 사슬과 보호 기법. 점검 결과에서 빠진 칸이 곧 조치 대상이다.</figcaption>
+<figcaption><b>그림 K03-12</b> 공격 사슬과 보호 기법. 점검 결과에서 빠진 칸이 곧 조치 대상이다.</figcaption>
 </figure>
 
 <p><strong>NX만으로 부족한 이유</strong>: NX는 ④ "데이터 영역에 넣은 코드의 실행"만 끊는다. 반환 주소를 libc의 기존 함수(예: <code>system</code>)로 돌리는 RTL(Return-to-libc)이나, <code>ret</code>으로 끝나는 기존 명령 조각을 이어 붙이는 ROP(Return-Oriented Programming)는 원래 실행 권한이 있는 코드만 쓰므로 NX에 걸리지 않는다. 두 공격 모두 ③ "점프할 주소를 앎"이 전제이므로, 라이브러리·코드 주소를 흔드는 ASLR과 PIE를 함께 켜야 이 우회가 어려워진다. 그래서 점검 결과가 "NX enabled, No PIE, ASLR 0"이면 "NX가 있어 안전"이 아니라 "주소가 고정돼 코드 재사용 공격이 가능"으로 판정한다. 원리는 <a href="../../pilgi/vol2-concepts/s16-system-attacks-concept.html#s7">필기 SECTION 16의 7절</a>에 있다.</p>
@@ -475,6 +565,40 @@ kernel.randomize_va_space = 2
 <li><strong>5~6행</strong>: 영구 적용. 설정 파일에 적고 <code>sysctl --system</code>(또는 <code>/etc/sysctl.conf</code>에 적었다면 <code>sysctl -p</code>)으로 다시 읽는다.</li>
 </ul>
 
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" xmlns="http://www.w3.org/2000/svg"><title>randomize_va_space 값별 무작위화 범위와 설정이 적용되는 위치</title><defs><marker id="k3b2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="135" height="32" rx="4" class="bx"/><text x="87" y="41" class="t-c t-s">값</text>
+<rect x="160" y="20" width="130" height="32" rx="4" class="bx"/><text x="225" y="41" class="t-c t-s">스택</text>
+<rect x="295" y="20" width="130" height="32" rx="4" class="bx"/><text x="360" y="41" class="t-c t-s">공유 라이브러리</text>
+<rect x="430" y="20" width="130" height="32" rx="4" class="bx"/><text x="495" y="41" class="t-c t-s">vDSO</text>
+<rect x="565" y="20" width="135" height="32" rx="4" class="bx"/><text x="632" y="41" class="t-c t-s">힙(brk)</text>
+<rect x="20" y="58" width="135" height="32" rx="4" class="bx-plain"/><text x="87" y="79" class="t-c t-s">0 (꺼짐, 취약)</text>
+<rect x="160" y="58" width="130" height="32" rx="4" class="bx-cipher"/><text x="225" y="79" class="t-c t-s">고정</text>
+<rect x="295" y="58" width="130" height="32" rx="4" class="bx-cipher"/><text x="360" y="79" class="t-c t-s">고정</text>
+<rect x="430" y="58" width="130" height="32" rx="4" class="bx-cipher"/><text x="495" y="79" class="t-c t-s">고정</text>
+<rect x="565" y="58" width="135" height="32" rx="4" class="bx-cipher"/><text x="632" y="79" class="t-c t-s">고정</text>
+<rect x="20" y="94" width="135" height="32" rx="4" class="bx-plain"/><text x="87" y="115" class="t-c t-s">1</text>
+<rect x="160" y="94" width="130" height="32" rx="4" class="bx-proc"/><text x="225" y="115" class="t-c t-s">무작위</text>
+<rect x="295" y="94" width="130" height="32" rx="4" class="bx-proc"/><text x="360" y="115" class="t-c t-s">무작위</text>
+<rect x="430" y="94" width="130" height="32" rx="4" class="bx-proc"/><text x="495" y="115" class="t-c t-s">무작위</text>
+<rect x="565" y="94" width="135" height="32" rx="4" class="bx-cipher"/><text x="632" y="115" class="t-c t-s">고정</text>
+<rect x="20" y="130" width="135" height="32" rx="4" class="bx-plain"/><text x="87" y="151" class="t-c t-s">2 (기본·권장)</text>
+<rect x="160" y="130" width="130" height="32" rx="4" class="bx-proc"/><text x="225" y="151" class="t-c t-s">무작위</text>
+<rect x="295" y="130" width="130" height="32" rx="4" class="bx-proc"/><text x="360" y="151" class="t-c t-s">무작위</text>
+<rect x="430" y="130" width="130" height="32" rx="4" class="bx-proc"/><text x="495" y="151" class="t-c t-s">무작위</text>
+<rect x="565" y="130" width="135" height="32" rx="4" class="bx-proc"/><text x="632" y="151" class="t-c t-s">무작위</text>
+<text x="360" y="184" class="t-c t-s">PIE가 아닌 실행 파일의 코드 영역은 어느 값에서도 고정이다(1과 2의 차이는 힙)</text>
+<rect x="20" y="206" width="290" height="44" rx="6" class="bx-key"/><text x="165" y="226" class="t-c t-s">sysctl -w kernel.randomize_va_space=2</text><text x="165" y="243" class="t-c t-s">즉시 적용, 재부팅하면 사라짐</text>
+<rect x="20" y="266" width="290" height="44" rx="6" class="bx-key"/><text x="165" y="286" class="t-c t-s">/etc/sysctl.d/90-aslr.conf에 기록</text><text x="165" y="303" class="t-c t-s">부팅 때·sysctl --system이 읽음(영구)</text>
+<rect x="350" y="232" width="200" height="54" rx="8" class="bx-plain"/><text x="450" y="254" class="t-c t-s">실행 중 커널 값</text><text x="450" y="274" class="t-c t-s t-m">/proc/sys/kernel/…</text>
+<rect x="580" y="232" width="125" height="54" rx="8" class="bx-proc"/><text x="642" y="254" class="t-c t-s">이후 실행되는</text><text x="642" y="274" class="t-c t-s">프로세스 배치</text>
+<path d="M310 228 L350 248" class="ln" marker-end="url(#k3b2)"/>
+<path d="M310 288 L350 272" class="ln" marker-end="url(#k3b2)"/>
+<path d="M550 259 L580 259" class="ln" marker-end="url(#k3b2)"/>
+</svg>
+<figcaption><b>그림 K03-13</b> 위: 값별로 무작위화되는 영역. 아래: 두 가지 설정 방법이 닿는 곳. 배치는 프로그램을 실행할 때 정해지므로, 이미 떠 있는 프로세스는 다시 시작해야 새 값의 효과를 받는다.</figcaption>
+</figure>
+
 <h3>실행 파일 쪽: readelf로 하나씩 확인</h3>
 
 <pre><code>$ readelf -h ./app | grep Type
@@ -488,6 +612,28 @@ $ readelf -d ./app | grep -E 'FLAGS'
 $ readelf -sW ./app | grep -E '__stack_chk_fail|_chk@'
      5: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND __stack_chk_fail@GLIBC_2.4 (3)
      7: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND __strcpy_chk@GLIBC_2.3.4 (4)</code></pre>
+
+<figure class="fig">
+<svg viewBox="0 0 720 320" role="img" xmlns="http://www.w3.org/2000/svg"><title>readelf 점검 항목이 기록된 ELF 파일 안의 위치</title><defs><marker id="k3b3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="135" y="22" class="t-c t-b">ELF 파일 안의 자리</text><text x="350" y="22" class="t-c t-b">명령</text><text x="580" y="22" class="t-c t-b">보는 값 → 판정</text>
+<rect x="20" y="36" width="230" height="50" rx="4" class="bx-plain"/><text x="135" y="58" class="t-c">ELF 헤더</text><text x="135" y="77" class="t-c t-s">파일 형식(Type)</text>
+<rect x="20" y="96" width="230" height="50" rx="4" class="bx-plain"/><text x="135" y="118" class="t-c">프로그램 헤더 표</text><text x="135" y="137" class="t-c t-s">적재할 세그먼트와 권한</text>
+<rect x="20" y="156" width="230" height="50" rx="4" class="bx-plain"/><text x="135" y="178" class="t-c">.dynamic(동적 섹션)</text><text x="135" y="197" class="t-c t-s">동적 링커에 주는 지시</text>
+<rect x="20" y="216" width="230" height="50" rx="4" class="bx-plain"/><text x="135" y="238" class="t-c">.dynsym(동적 심볼 표)</text><text x="135" y="257" class="t-c t-s">가져다 쓰는 함수 이름</text>
+<rect x="280" y="46" width="140" height="30" rx="4" class="bx"/><text x="350" y="66" class="t-c t-s t-m">readelf -h</text>
+<rect x="280" y="106" width="140" height="30" rx="4" class="bx"/><text x="350" y="126" class="t-c t-s t-m">readelf -lW</text>
+<rect x="280" y="166" width="140" height="30" rx="4" class="bx"/><text x="350" y="186" class="t-c t-s t-m">readelf -d</text>
+<rect x="280" y="226" width="140" height="30" rx="4" class="bx"/><text x="350" y="246" class="t-c t-s t-m">readelf -sW</text>
+<path d="M250 61 L280 61" class="ln-dash"/><path d="M250 121 L280 121" class="ln-dash"/><path d="M250 181 L280 181" class="ln-dash"/><path d="M250 241 L280 241" class="ln-dash"/>
+<path d="M420 61 L450 61" class="ln" marker-end="url(#k3b3)"/><path d="M420 121 L450 121" class="ln" marker-end="url(#k3b3)"/><path d="M420 181 L450 181" class="ln" marker-end="url(#k3b3)"/><path d="M420 241 L450 241" class="ln" marker-end="url(#k3b3)"/>
+<rect x="450" y="36" width="260" height="50" rx="6" class="bx-note"/><text x="580" y="57" class="t-c t-s">DYN → PIE</text><text x="580" y="76" class="t-c t-s">EXEC → 코드 주소 고정</text>
+<rect x="450" y="96" width="260" height="50" rx="6" class="bx-note"/><text x="580" y="117" class="t-c t-s">GNU_STACK RW → NX, RWE → 실행 가능</text><text x="580" y="136" class="t-c t-s">GNU_RELRO 있음 → 최소 Partial</text>
+<rect x="450" y="156" width="260" height="50" rx="6" class="bx-note"/><text x="580" y="177" class="t-c t-s">BIND_NOW·NOW 있음</text><text x="580" y="196" class="t-c t-s">+ GNU_RELRO → Full RELRO</text>
+<rect x="450" y="216" width="260" height="50" rx="6" class="bx-note"/><text x="580" y="237" class="t-c t-s">__stack_chk_fail → 카나리</text><text x="580" y="256" class="t-c t-s">__*_chk → FORTIFY_SOURCE</text>
+<text x="360" y="296" class="t-c t-s">빌드할 때 이 표시들이 파일에 기록되고, 실행할 때 커널·동적 링커가 그 표시대로 메모리 권한을 정한다</text>
+</svg>
+<figcaption><b>그림 K03-14</b> readelf의 네 옵션이 각각 ELF 파일의 어느 부분을 읽는가. 아래 표의 줄 번호와 같은 순서다. 카나리와 FORTIFY_SOURCE는 별도 표시가 없어 "그 함수를 가져다 쓰는가"로 간접 판정한다.</figcaption>
+</figure>
 
 <table>
 <thead><tr><th>줄</th><th>보는 것</th><th>양호</th><th>취약(조치)</th></tr></thead>
@@ -518,7 +664,7 @@ $ readelf -sW ./app | grep -E '__stack_chk_fail|_chk@'
 <path d="M590 144 L610 200" class="ln" marker-end="url(#k3a7)"/><text x="612" y="176" class="t-s">있음</text>
 <text x="360" y="285" class="t-c t-s">-z relro만 → Partial, -z relro -z now → Full</text>
 </svg>
-<figcaption><b>그림 K03-9</b> RELRO 판정. GOT 덮어쓰기까지 막는 것은 Full RELRO뿐이다.</figcaption>
+<figcaption><b>그림 K03-15</b> RELRO 판정. GOT 덮어쓰기까지 막는 것은 Full RELRO뿐이다.</figcaption>
 </figure>
 
 <h3>한 번에 보기: checksec</h3>
@@ -538,6 +684,33 @@ Full RELRO      Canary found      NX enabled    PIE enabled     No RPATH   No RU
 <li><strong>RPATH·RUNPATH</strong>: 실행 파일에 박힌 라이브러리 검색 경로다. 다른 사용자가 쓸 수 있는 디렉터리가 들어 있으면 가짜 라이브러리를 먼저 읽게 할 수 있으므로 "No"가 양호하다.</li>
 </ul>
 
+<figure class="fig">
+<svg viewBox="0 0 720 270" role="img" xmlns="http://www.w3.org/2000/svg"><title>checksec 출력 두 줄을 항목별로 비교</title>
+<rect x="20" y="16" width="150" height="34" rx="4" class="bx"/><text x="95" y="38" class="t-c t-s">열</text>
+<rect x="175" y="16" width="170" height="34" rx="4" class="bx"/><text x="260" y="38" class="t-c t-s t-m">./legacy</text>
+<rect x="350" y="16" width="170" height="34" rx="4" class="bx"/><text x="435" y="38" class="t-c t-s t-m">./app</text>
+<rect x="525" y="16" width="175" height="34" rx="4" class="bx"/><text x="612" y="38" class="t-c t-s">readelf 근거</text>
+<rect x="20" y="56" width="150" height="36" rx="4" class="bx-plain"/><text x="95" y="79" class="t-c t-s">RELRO</text>
+<rect x="175" y="56" width="170" height="36" rx="4" class="bx-cipher"/><text x="260" y="79" class="t-c t-s">No RELRO</text>
+<rect x="350" y="56" width="170" height="36" rx="4" class="bx-proc"/><text x="435" y="79" class="t-c t-s">Full RELRO</text>
+<rect x="525" y="56" width="175" height="36" rx="4" class="bx-note"/><text x="612" y="79" class="t-c t-s">GNU_RELRO + BIND_NOW</text>
+<rect x="20" y="98" width="150" height="36" rx="4" class="bx-plain"/><text x="95" y="121" class="t-c t-s">STACK CANARY</text>
+<rect x="175" y="98" width="170" height="36" rx="4" class="bx-cipher"/><text x="260" y="121" class="t-c t-s">No canary found</text>
+<rect x="350" y="98" width="170" height="36" rx="4" class="bx-proc"/><text x="435" y="121" class="t-c t-s">Canary found</text>
+<rect x="525" y="98" width="175" height="36" rx="4" class="bx-note"/><text x="612" y="121" class="t-c t-s">__stack_chk_fail 참조</text>
+<rect x="20" y="140" width="150" height="36" rx="4" class="bx-plain"/><text x="95" y="163" class="t-c t-s">NX</text>
+<rect x="175" y="140" width="170" height="36" rx="4" class="bx-cipher"/><text x="260" y="163" class="t-c t-s">NX disabled</text>
+<rect x="350" y="140" width="170" height="36" rx="4" class="bx-proc"/><text x="435" y="163" class="t-c t-s">NX enabled</text>
+<rect x="525" y="140" width="175" height="36" rx="4" class="bx-note"/><text x="612" y="163" class="t-c t-s">GNU_STACK RW</text>
+<rect x="20" y="182" width="150" height="36" rx="4" class="bx-plain"/><text x="95" y="205" class="t-c t-s">PIE</text>
+<rect x="175" y="182" width="170" height="36" rx="4" class="bx-cipher"/><text x="260" y="205" class="t-c t-s">No PIE</text>
+<rect x="350" y="182" width="170" height="36" rx="4" class="bx-proc"/><text x="435" y="205" class="t-c t-s">PIE enabled</text>
+<rect x="525" y="182" width="175" height="36" rx="4" class="bx-note"/><text x="612" y="205" class="t-c t-s">ELF Type DYN</text>
+<text x="360" y="246" class="t-c t-s">legacy = 네 칸 모두 빠짐 → 재빌드 대상. app도 "공격이 어려워짐"일 뿐 코드의 오버플로는 고쳐야 한다</text>
+</svg>
+<figcaption><b>그림 K03-16</b> checksec 두 줄을 항목별로 세운 것. 오른쪽 칸은 checksec이 요약한 근거를 readelf로 직접 확인할 때 보는 값이다.</figcaption>
+</figure>
+
 <h3>실행 중인 프로세스: 메모리 맵</h3>
 
 <pre><code>$ grep -E '\[stack\]|\[heap\]' /proc/2741/maps
@@ -548,6 +721,27 @@ Full RELRO      Canary found      NX enabled    PIE enabled     No RPATH   No RU
 <li>권한 열의 네 글자는 읽기(r)·쓰기(w)·실행(x)·공유(s)/사설(p)이다. 스택·힙이 <code>rw-p</code>면 실행 불가(양호), <code>rwxp</code>면 실행 가능(취약)이다.</li>
 <li>같은 프로그램을 다시 실행했을 때 시작 주소가 바뀌면 ASLR이 동작하는 것이다.</li>
 </ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" xmlns="http://www.w3.org/2000/svg"><title>/proc/PID/maps 한 줄의 필드와 판정</title><defs><marker id="k3b4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="210" height="36" rx="4" class="bx-plain"/><text x="125" y="43" class="t-c t-s t-m">7ffe3b9d0000-7ffe3b9f1000</text>
+<rect x="236" y="20" width="60" height="36" rx="4" class="bx-key"/><text x="266" y="43" class="t-c t-s t-m">rw-p</text>
+<rect x="302" y="20" width="84" height="36" rx="4" class="bx"/><text x="344" y="43" class="t-c t-s t-m">00000000</text>
+<rect x="392" y="20" width="60" height="36" rx="4" class="bx"/><text x="422" y="43" class="t-c t-s t-m">00:00</text>
+<rect x="458" y="20" width="44" height="36" rx="4" class="bx"/><text x="480" y="43" class="t-c t-s t-m">0</text>
+<rect x="508" y="20" width="90" height="36" rx="4" class="bx-plain"/><text x="553" y="43" class="t-c t-s t-m">[stack]</text>
+<text x="125" y="76" class="t-c t-s">시작-끝 주소</text><text x="266" y="76" class="t-c t-s">권한</text><text x="344" y="76" class="t-c t-s">파일 오프셋</text><text x="422" y="76" class="t-c t-s">장치</text><text x="480" y="76" class="t-c t-s">inode</text><text x="553" y="76" class="t-c t-s">이름</text>
+<text x="266" y="94" class="t-c t-s">r w x p</text>
+<rect x="20" y="114" width="335" height="50" rx="6" class="bx-proc"/><text x="187" y="135" class="t-c t-s">rw-p: 읽기 O, 쓰기 O, 실행 X, 사설</text><text x="187" y="154" class="t-c t-s">스택·힙 실행 불가 → 양호(NX 동작)</text>
+<rect x="365" y="114" width="335" height="50" rx="6" class="bx-cipher"/><text x="532" y="135" class="t-c t-s">rwxp: 실행 O</text><text x="532" y="154" class="t-c t-s">스택에 넣은 데이터가 실행될 수 있음 → 취약</text>
+<text x="360" y="194" class="t-c t-b">같은 프로그램을 두 번 실행해 [stack] 시작 주소 비교</text>
+<rect x="20" y="208" width="400" height="32" rx="4" class="bx-plain"/><text x="36" y="229" class="t-s t-m">1회: 7ffe3b9d0000-7ffe3b9f1000 [stack]</text>
+<rect x="20" y="246" width="400" height="32" rx="4" class="bx-plain"/><text x="36" y="267" class="t-s t-m">2회: 7ffc91a2c000-7ffc91a4d000 [stack]</text>
+<rect x="470" y="222" width="230" height="44" rx="6" class="bx-proc"/><text x="585" y="249" class="t-c t-s">시작 주소가 바뀜 → ASLR 동작</text>
+<path d="M420 243 L470 243" class="ln" marker-end="url(#k3b4)"/>
+</svg>
+<figcaption><b>그림 K03-17</b> <code>/proc/PID/maps</code> 한 줄의 필드. 판정은 둘째 칸(권한)의 x와, 다시 실행했을 때 첫째 칸(주소)이 바뀌는지로 한다. 둘째 실행의 주소는 설명용 예시다.</figcaption>
+</figure>
 
 <h3>조치: 재빌드 옵션</h3>
 
@@ -567,6 +761,30 @@ Full RELRO      Canary found      NX enabled    PIE enabled     No RPATH   No RU
 <tr><td><code>-Wformat-security</code></td><td>서식 문자열 자리에 변수만 쓴 호출 경고(5절)</td><td>—</td></tr>
 </tbody>
 </table>
+
+<figure class="fig">
+<svg viewBox="0 0 720 340" role="img" xmlns="http://www.w3.org/2000/svg"><title>재빌드 옵션이 적용되는 단계와 남기는 표시</title><defs><marker id="k3b5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="14" width="220" height="36" rx="8" class="bx"/><text x="130" y="37" class="t-c t-b">① 컴파일</text>
+<rect x="250" y="14" width="220" height="36" rx="8" class="bx"/><text x="360" y="37" class="t-c t-b">② 링크</text>
+<rect x="480" y="14" width="220" height="36" rx="8" class="bx"/><text x="590" y="37" class="t-c t-b">③ 실행 시작</text>
+<path d="M240 32 L250 32" class="ln" marker-end="url(#k3b5)"/><path d="M470 32 L480 32" class="ln" marker-end="url(#k3b5)"/>
+<rect x="20" y="62" width="220" height="50" rx="6" class="bx-plain"/><text x="130" y="83" class="t-c t-s t-m">-fstack-protector-strong</text><text x="130" y="102" class="t-c t-s">카나리 검사 코드 삽입</text>
+<rect x="20" y="118" width="220" height="50" rx="6" class="bx-plain"/><text x="130" y="139" class="t-c t-s t-m">-D_FORTIFY_SOURCE=2 -O2</text><text x="130" y="158" class="t-c t-s">__*_chk 호출로 치환</text>
+<rect x="20" y="174" width="220" height="50" rx="6" class="bx-plain"/><text x="130" y="195" class="t-c t-s t-m">-fPIE</text><text x="130" y="214" class="t-c t-s">위치 독립 코드 생성</text>
+<rect x="20" y="230" width="220" height="50" rx="6" class="bx-plain"/><text x="130" y="251" class="t-c t-s t-m">-Wformat-security</text><text x="130" y="270" class="t-c t-s">경고만(코드는 그대로)</text>
+<rect x="250" y="62" width="220" height="50" rx="6" class="bx-plain"/><text x="360" y="83" class="t-c t-s t-m">-pie</text><text x="360" y="102" class="t-c t-s">ELF Type DYN</text>
+<rect x="250" y="118" width="220" height="50" rx="6" class="bx-plain"/><text x="360" y="139" class="t-c t-s t-m">-z relro</text><text x="360" y="158" class="t-c t-s">GNU_RELRO 세그먼트</text>
+<rect x="250" y="174" width="220" height="50" rx="6" class="bx-plain"/><text x="360" y="195" class="t-c t-s t-m">-z now</text><text x="360" y="214" class="t-c t-s">동적 섹션 BIND_NOW·NOW</text>
+<rect x="250" y="230" width="220" height="50" rx="6" class="bx-plain"/><text x="360" y="251" class="t-c t-s t-m">-z noexecstack</text><text x="360" y="270" class="t-c t-s">GNU_STACK RW</text>
+<rect x="480" y="62" width="220" height="50" rx="6" class="bx-proc"/><text x="590" y="83" class="t-c t-s">커널: PIE 적재 주소</text><text x="590" y="102" class="t-c t-s">무작위화(ASLR 값에 따름)</text>
+<rect x="480" y="118" width="220" height="50" rx="6" class="bx-proc"/><text x="590" y="139" class="t-c t-s">동적 링커: 주소를 다 채운 뒤</text><text x="590" y="158" class="t-c t-s">GOT 구역 읽기 전용</text>
+<rect x="480" y="174" width="220" height="50" rx="6" class="bx-proc"/><text x="590" y="195" class="t-c t-s">커널: GNU_STACK대로</text><text x="590" y="214" class="t-c t-s">스택 실행 권한 결정</text>
+<rect x="480" y="230" width="220" height="50" rx="6" class="bx-proc"/><text x="590" y="251" class="t-c t-s">시작할 때 카나리 기준값</text><text x="590" y="270" class="t-c t-s">무작위 생성(스레드 영역에 보관)</text>
+<text x="360" y="310" class="t-c t-s">①②의 옵션은 파일에 코드와 표시를 남기고, 실제 보호는 ③에서 그 표시를 읽어 걸린다</text>
+<text x="360" y="330" class="t-c t-s">그래서 옵션을 바꾸면 재빌드가, 커널 값을 바꾸면 프로세스 재시작이 필요하다</text>
+</svg>
+<figcaption><b>그림 K03-18</b> 재빌드 명령의 옵션이 어느 단계에서 무엇을 남기는가. 가운데 열의 표시가 readelf로 확인하는 값이다. 같은 줄의 세 칸이 짝을 이루는 것은 아니다.</figcaption>
+</figure>
 
 <div class="tip"><strong>답안 쓰는 법</strong>
 <ul>
@@ -628,7 +846,7 @@ Full RELRO      Canary found      NX enabled    PIE enabled     No RPATH   No RU
 <text x="540" y="232" class="t-c t-s">넘긴 인자는 0개인데 3자리를 읽는다</text>
 <text x="360" y="275" class="t-c t-s">32비트 cdecl은 인자가 스택에 있으므로 "자리" = 스택 칸. x86-64는 앞 다섯 자리가 레지스터</text>
 </svg>
-<figcaption><b>그림 K03-10</b> 함수는 지정자 수만큼 인자 자리를 읽는다. 입력이 서식이 되면 지정자 수를 공격자가 정한다.</figcaption>
+<figcaption><b>그림 K03-19</b> 함수는 지정자 수만큼 인자 자리를 읽는다. 입력이 서식이 되면 지정자 수를 공격자가 정한다.</figcaption>
 </figure>
 
 <h3>컴파일러 경고로 찾기</h3>
@@ -642,6 +860,26 @@ logfail.c:5:5: warning: format not a string literal and no format arguments [-Wf
 <li>"format not a string literal and no format arguments"는 서식 자리에 문자열 상수가 아닌 값이 오고 뒤에 인자가 하나도 없다는 뜻이다. 4·5행을 정확히 가리킨다.</li>
 <li><code>-Werror=format-security</code>로 경고를 오류로 바꾸면 빌드 단계에서 막힌다.</li>
 </ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 260" role="img" xmlns="http://www.w3.org/2000/svg"><title>gcc 경고 줄의 필드와 -Werror에 따른 빌드 결과</title><defs><marker id="k3b6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k3b7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="20" width="80" height="36" rx="4" class="bx-plain"/><text x="50" y="43" class="t-c t-s t-m">logfail.c</text>
+<rect x="94" y="20" width="30" height="36" rx="4" class="bx-key"/><text x="109" y="43" class="t-c t-s t-m">4</text>
+<rect x="128" y="20" width="30" height="36" rx="4" class="bx"/><text x="143" y="43" class="t-c t-s t-m">5</text>
+<rect x="162" y="20" width="66" height="36" rx="4" class="bx-note"/><text x="195" y="43" class="t-c t-s t-m">warning</text>
+<rect x="232" y="20" width="318" height="36" rx="4" class="bx-plain"/><text x="391" y="43" class="t-c t-s">format not a string literal and no format arguments</text>
+<rect x="554" y="20" width="156" height="36" rx="4" class="bx-key"/><text x="632" y="43" class="t-c t-s t-m">[-Wformat-security]</text>
+<text x="50" y="76" class="t-c t-s">파일</text><text x="109" y="76" class="t-c t-s">줄</text><text x="143" y="76" class="t-c t-s">열</text><text x="195" y="76" class="t-c t-s">등급</text><text x="391" y="76" class="t-c t-s">서식 자리에 상수가 아닌 값, 뒤에 인자 없음</text><text x="632" y="76" class="t-c t-s">이 경고를 켠 옵션</text>
+<text x="109" y="94" class="t-c t-s">→ 4행 syslog(LOG_WARNING, msg)</text>
+<rect x="20" y="124" width="250" height="40" rx="6" class="bx"/><text x="145" y="149" class="t-c t-s t-m">gcc -Wformat-security</text>
+<rect x="320" y="124" width="380" height="40" rx="6" class="bx-note"/><text x="510" y="149" class="t-c t-s">warning, 오브젝트 생성 → 빌드는 계속(놓치기 쉬움)</text>
+<rect x="20" y="180" width="250" height="40" rx="6" class="bx"/><text x="145" y="205" class="t-c t-s t-m">gcc -Werror=format-security</text>
+<rect x="320" y="180" width="380" height="40" rx="6" class="bx-proc"/><text x="510" y="205" class="t-c t-s">error, 빌드 중단 → 취약 코드가 배포되지 못함</text>
+<path d="M270 144 L320 144" class="ln" marker-end="url(#k3b6)"/><path d="M270 200 L320 200" class="ln" marker-end="url(#k3b6)"/>
+<text x="360" y="248" class="t-c t-s">경고가 가리키는 줄의 서식 자리를 상수 "%s"로 바꾸면 경고가 사라진다</text>
+</svg>
+<figcaption><b>그림 K03-20</b> gcc 경고 한 줄의 필드와, 같은 검사를 경고로 둘 때와 오류로 바꿀 때의 차이. 줄·열 번호가 고칠 위치다.</figcaption>
+</figure>
 
 <h3>로그에서 흔적 읽기</h3>
 
@@ -672,7 +910,7 @@ Dec  8 10:12:22 srv01 kernel: authd[1422]: segfault at 80 ip b7e5c1d3 sp bffff1c
 <text x="360" y="190" class="t-c t-s">정찰(유출 확인) → 크래시: 같은 PID·같은 입력 칸에서 짧은 간격으로 이어진다</text>
 <text x="360" y="214" class="t-c t-s">%n이 섞인 입력이 보이면 메모리 변조 시도로 본다(가장 위험)</text>
 </svg>
-<figcaption><b>그림 K03-11</b> 로그로 재구성한 포맷 스트링 시도. 입력 원문이 남지 않아도 출력 모양으로 쓴 지정자를 추정할 수 있다.</figcaption>
+<figcaption><b>그림 K03-21</b> 로그로 재구성한 포맷 스트링 시도. 입력 원문이 남지 않아도 출력 모양으로 쓴 지정자를 추정할 수 있다.</figcaption>
 </figure>
 
 <h3>입력 원문이 남는 로그에서 찾기</h3>
@@ -686,6 +924,31 @@ Dec  8 10:12:22 srv01 kernel: authd[1422]: segfault at 80 ip b7e5c1d3 sp bffff1c
 <li>정규식은 <code>%</code> 뒤에 폭·자릿수·<code>$</code>(위치 지정) 같은 수식어, 길이 수식어(<code>hh</code>·<code>h</code>·<code>l</code>·<code>ll</code>)가 오고 변환 문자가 이어지는 패턴을 찾는다. 그래서 <code>%5$hhn</code>, <code>%lx</code>, <code>%08x</code>도 걸린다. 사람 이름이나 정상 입력에 <code>%</code>가 연속으로 나오는 일은 드물다.</li>
 <li>웹 요청이면 <code>%</code>가 URL 인코딩(URL Encoding)되어 <code>%25</code>로 남는다. 접근 로그(Access Log)에서는 <code>%25x</code>, <code>%25n</code>을 찾는다. 웹 로그 분석은 <a href="k12-web-server-sec.html">K12</a>에서 다룬다.</li>
 </ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" xmlns="http://www.w3.org/2000/svg"><title>서식 지정자 탐지 정규식의 부분과 일치 예</title>
+<rect x="120" y="20" width="60" height="38" rx="4" class="bx-cipher"/><text x="150" y="44" class="t-c t-s t-m">%</text>
+<rect x="190" y="20" width="200" height="38" rx="4" class="bx-plain"/><text x="290" y="44" class="t-c t-s t-m">[0-9$.#-]*</text>
+<rect x="400" y="20" width="150" height="38" rx="4" class="bx-plain"/><text x="475" y="44" class="t-c t-s t-m">(hh|h|ll|l)?</text>
+<rect x="560" y="20" width="140" height="38" rx="4" class="bx-cipher"/><text x="630" y="44" class="t-c t-s t-m">[xXpsnd]</text>
+<text x="150" y="78" class="t-c t-s">지정자 시작</text>
+<text x="290" y="78" class="t-c t-s">폭·자릿수·$·플래그</text><text x="290" y="96" class="t-c t-s">0개 이상</text>
+<text x="475" y="78" class="t-c t-s">길이 수식어</text><text x="475" y="96" class="t-c t-s">있어도 없어도</text>
+<text x="630" y="78" class="t-c t-s">변환 문자</text><text x="630" y="96" class="t-c t-s">하나</text>
+<text x="60" y="44" class="t-c t-s">정규식</text>
+<rect x="10" y="114" width="100" height="32" rx="4" class="bx"/><text x="60" y="135" class="t-c t-s t-m">%5$hhn</text>
+<text x="150" y="135" class="t-c t-s t-m">%</text><text x="290" y="135" class="t-c t-s t-m">5$</text><text x="475" y="135" class="t-c t-s t-m">hh</text><text x="630" y="135" class="t-c t-s t-m">n  ← 쓰기</text>
+<rect x="10" y="154" width="100" height="32" rx="4" class="bx"/><text x="60" y="175" class="t-c t-s t-m">%08x</text>
+<text x="150" y="175" class="t-c t-s t-m">%</text><text x="290" y="175" class="t-c t-s t-m">08</text><text x="475" y="175" class="t-c t-s">(없음)</text><text x="630" y="175" class="t-c t-s t-m">x</text>
+<rect x="10" y="194" width="100" height="32" rx="4" class="bx"/><text x="60" y="215" class="t-c t-s t-m">%lx</text>
+<text x="150" y="215" class="t-c t-s t-m">%</text><text x="290" y="215" class="t-c t-s">(없음)</text><text x="475" y="215" class="t-c t-s t-m">l</text><text x="630" y="215" class="t-c t-s t-m">x</text>
+<rect x="10" y="234" width="100" height="32" rx="4" class="bx"/><text x="60" y="255" class="t-c t-s t-m">%p</text>
+<text x="150" y="255" class="t-c t-s t-m">%</text><text x="290" y="255" class="t-c t-s">(없음)</text><text x="475" y="255" class="t-c t-s">(없음)</text><text x="630" y="255" class="t-c t-s t-m">p</text>
+<path d="M120 108 L700 108" class="ln-thin"/>
+<text x="360" y="290" class="t-c t-s">웹 접근 로그에서는 %가 %25로 인코딩되어 남는다: %25x, %25n을 찾는다</text>
+</svg>
+<figcaption><b>그림 K03-22</b> 입력 로그 검색 정규식의 네 부분과, 실제 지정자가 각 부분에 어떻게 대응하는가. 가운데 두 부분은 비어도 되므로 <code>%p</code>처럼 짧은 지정자도 걸린다.</figcaption>
+</figure>
 
 <table>
 <thead><tr><th>지정자</th><th>흔적(출력·증상)</th><th>판정</th></tr></thead>
@@ -737,6 +1000,27 @@ Dec  8 10:12:22 srv01 kernel: authd[1422]: segfault at 80 ip b7e5c1d3 sp bffff1c
 <li>성립 조건(판정 근거) 네 가지: ① 높은 권한(SetUID root)으로 파일을 다룬다, ② 누구나 쓸 수 있는 공용 디렉터리(<code>/tmp</code>)를 쓴다, ③ 파일 이름을 예측할 수 있다(고정 이름, PID 붙인 이름), ④ 검사와 사용이 분리된 비원자적 처리다. ②와 ③은 "공용 디렉터리의 예측 가능한 이름" 하나로 묶어 세 가지로 쓰기도 한다. 어느 하나만 깨도 이 공격은 성립하지 않으므로, 대응은 조건마다 짝지어 쓴다(아래 "고친 코드"와 추가 조치).</li>
 </ul>
 
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" xmlns="http://www.w3.org/2000/svg"><title>access와 open이 검사에 쓰는 사용자 ID와 TOCTOU 성립 조건</title><defs><marker id="k3b8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k3b9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="230" height="110" rx="8" class="bx-plain"/><text x="135" y="44" class="t-c t-b">rptgen 프로세스</text><text x="135" y="64" class="t-c t-s">SetUID root, eve가 실행</text>
+<rect x="36" y="74" width="198" height="22" rx="4" class="bx"/><text x="135" y="90" class="t-c t-s">RUID = eve(예: 1000)</text>
+<rect x="36" y="100" width="198" height="22" rx="4" class="bx-key"/><text x="135" y="116" class="t-c t-s">EUID = 0 (root)</text>
+<rect x="320" y="22" width="380" height="46" rx="6" class="bx-proc"/><text x="510" y="41" class="t-c t-s t-m">3행 access("/tmp/rpt.out", W_OK)</text><text x="510" y="60" class="t-c t-s">RUID로 검사: eve가 쓸 수 있는가</text>
+<rect x="320" y="82" width="380" height="46" rx="6" class="bx-cipher"/><text x="510" y="101" class="t-c t-s t-m">4행 open("/tmp/rpt.out", O_TRUNC …)</text><text x="510" y="120" class="t-c t-s">EUID로 검사 + 이름을 다시 해석: root로 연다</text>
+<path d="M234 85 L320 50" class="ln" marker-end="url(#k3b8)"/>
+<path d="M234 111 L320 105" class="ln-bad" marker-end="url(#k3b9)"/>
+<text x="360" y="160" class="t-c t-b">성립 조건 넷(모두 맞아야 성립)</text>
+<rect x="20" y="172" width="165" height="50" rx="6" class="bx-cipher"/><text x="102" y="193" class="t-c t-s">① 높은 권한</text><text x="102" y="212" class="t-c t-s">SetUID root</text>
+<rect x="195" y="172" width="165" height="50" rx="6" class="bx-cipher"/><text x="277" y="193" class="t-c t-s">② 공용 디렉터리</text><text x="277" y="212" class="t-c t-s t-m">/tmp</text>
+<rect x="370" y="172" width="165" height="50" rx="6" class="bx-cipher"/><text x="452" y="193" class="t-c t-s">③ 예측 가능한 이름</text><text x="452" y="212" class="t-c t-s t-m">rpt.out</text>
+<rect x="545" y="172" width="155" height="50" rx="6" class="bx-cipher"/><text x="622" y="193" class="t-c t-s">④ 검사·사용 분리</text><text x="622" y="212" class="t-c t-s">access → open</text>
+<text x="102" y="246" class="t-c t-s">SetUID 제거</text><text x="277" y="246" class="t-c t-s">전용 디렉터리(700)</text><text x="452" y="246" class="t-c t-s">mkstemp</text><text x="622" y="246" class="t-c t-s">O_EXCL·권한 낮춘 open</text>
+<path d="M102 222 L102 232" class="ln-thin"/><path d="M277 222 L277 232" class="ln-thin"/><path d="M452 222 L452 232" class="ln-thin"/><path d="M622 222 L622 232" class="ln-thin"/>
+<text x="360" y="280" class="t-c t-s">아랫줄은 각 조건을 끊는 대응이다. 하나만 끊어도 이 공격은 성립하지 않는다</text>
+</svg>
+<figcaption><b>그림 K03-23</b> 한 프로세스가 두 사용자 ID를 갖기 때문에 생기는 틈. 검사(access)는 실행한 사람의 권한으로, 사용(open)은 root 권한으로 한다. 아래 네 조건은 본문 목록과 같다.</figcaption>
+</figure>
+
 <h3>시스템 호출 추적으로 보기</h3>
 
 <p>관리자가 의심 프로세스에 root로 strace를 붙여 얻은 기록과, 직후의 파일 상태다.</p>
@@ -773,7 +1057,7 @@ lrwxrwxrwx 1 eve eve 11 Dec  8 10:02 /tmp/rpt.out -&gt; /etc/passwd
 <path d="M610 65 L650 65" class="ln" /><text x="660" y="60" class="t-s">write</text>
 <text x="360" y="255" class="t-c t-s">검사는 eve 파일에, 사용은 root 파일에 — 같은 이름, 다른 대상</text>
 </svg>
-<figcaption><b>그림 K03-12</b> strace 시각으로 그린 TOCTOU. 경쟁 창이 짧아도 반복 시도로 맞출 수 있으므로 "짧으면 안전"은 성립하지 않는다.</figcaption>
+<figcaption><b>그림 K03-24</b> strace 시각으로 그린 TOCTOU. 경쟁 창이 짧아도 반복 시도로 맞출 수 있으므로 "짧으면 안전"은 성립하지 않는다.</figcaption>
 </figure>
 
 <h3>공용 디렉터리의 의심 링크 찾기</h3>
@@ -804,7 +1088,7 @@ fs.protected_symlinks = 0</code></pre>
 <path d="M165 166 L165 190" class="ln-thin"/><path d="M555 166 L555 190" class="ln-thin"/>
 <text x="360" y="252" class="t-c t-s">1일 때: 스티키·누구나 쓰기 디렉터리의 링크는 링크 소유자가 따라가는 사람이거나 디렉터리 소유자일 때만 따라간다</text>
 </svg>
-<figcaption><b>그림 K03-13</b> 커널 설정의 효과. 1이면 같은 시도가 strace에 EACCES로 남는다. 프로그램 결함은 그대로이므로 코드 수정을 대신하지 못한다.</figcaption>
+<figcaption><b>그림 K03-25</b> 커널 설정의 효과. 1이면 같은 시도가 strace에 EACCES로 남는다. 프로그램 결함은 그대로이므로 코드 수정을 대신하지 못한다.</figcaption>
 </figure>
 
 <h3>고친 코드</h3>
@@ -836,7 +1120,7 @@ fs.protected_symlinks = 0</code></pre>
 <path d="M540 80 L540 110" class="ln" marker-end="url(#k3a15)"/>
 <text x="360" y="190" class="t-c t-s">핵심: 이름은 한 번만 해석하고, 검사와 생성을 커널이 원자적으로 하게 한다</text>
 </svg>
-<figcaption><b>그림 K03-14</b> TOCTOU 조치의 원리. 이름 대신 파일 디스크립터(File Descriptor)로 다루면 바꿔치기할 대상이 없다.</figcaption>
+<figcaption><b>그림 K03-26</b> TOCTOU 조치의 원리. 이름 대신 파일 디스크립터(File Descriptor)로 다루면 바꿔치기할 대상이 없다.</figcaption>
 </figure>
 
 <div class="deep"><strong>심화 — SetGID도 걸린 프로그램에서 권한을 낮추는 순서</strong>
@@ -880,7 +1164,7 @@ fs.protected_symlinks = 0</code></pre>
 <path d="M230 70 L250 125" class="ln-dash"/><path d="M490 70 L470 125" class="ln-dash"/><path d="M230 230 L250 175" class="ln-dash"/><path d="M490 230 L470 175" class="ln-dash"/>
 <text x="360" y="40" class="t-c t-s">서비스 변조(login·sshd)는</text><text x="360" y="58" class="t-c t-s">8절 무결성 점검으로</text>
 </svg>
-<figcaption><b>그림 K03-15</b> 백도어 점검의 네 갈래. 각 상자 아랫줄이 대표 명령이다. 서버 점검 항목으로서의 기준은 <a href="k04-unix-vuln-check.html">K04</a>를 본다.</figcaption>
+<figcaption><b>그림 K03-27</b> 백도어 점검의 네 갈래. 각 상자 아랫줄이 대표 명령이다. 서버 점검 항목으로서의 기준은 <a href="k04-unix-vuln-check.html">K04</a>를 본다.</figcaption>
 </figure>
 
 <h3>① SetUID 파일: 기준 목록과 비교</h3>
@@ -901,6 +1185,27 @@ fs.protected_symlinks = 0</code></pre>
 <li>조치: 증거로 해시·시각·경로를 기록하고 파일을 격리한 뒤 삭제, 생성 시각 전후의 로그로 침입 경로를 추적한다.</li>
 </ul>
 
+<figure class="fig">
+<svg viewBox="0 0 720 310" role="img" xmlns="http://www.w3.org/2000/svg"><title>find -perm 표기별 판정과 기준 목록 비교 흐름</title><defs><marker id="k3b10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="22" class="t-c t-b">대상 파일 권한 4755 (-rwsr-xr-x): SetUID 4 + 755</text>
+<rect x="20" y="36" width="170" height="38" rx="4" class="bx"/><text x="105" y="60" class="t-c t-s t-m">-perm 4000</text>
+<rect x="200" y="36" width="500" height="38" rx="4" class="bx-cipher"/><text x="450" y="60" class="t-c t-s">권한이 정확히 4000인가? 4755 ≠ 4000 → 못 찾음</text>
+<rect x="20" y="80" width="170" height="38" rx="4" class="bx"/><text x="105" y="104" class="t-c t-s t-m">-perm -4000</text>
+<rect x="200" y="80" width="500" height="38" rx="4" class="bx-proc"/><text x="450" y="104" class="t-c t-s">4000 비트를 모두 가졌나? 예 → 찾음</text>
+<rect x="20" y="124" width="170" height="38" rx="4" class="bx"/><text x="105" y="148" class="t-c t-s t-m">-perm /4000</text>
+<rect x="200" y="124" width="500" height="38" rx="4" class="bx-proc"/><text x="450" y="148" class="t-c t-s">4000 비트 가운데 하나라도 가졌나? 예 → 찾음(비트가 하나라 결과가 같다)</text>
+<rect x="20" y="192" width="170" height="36" rx="6" class="bx-plain"/><text x="105" y="215" class="t-c t-s">기준 목록(57줄)</text>
+<rect x="20" y="236" width="170" height="36" rx="6" class="bx-plain"/><text x="105" y="259" class="t-c t-s">현재 목록(58줄)</text>
+<rect x="230" y="210" width="140" height="44" rx="6" class="bx"/><text x="300" y="229" class="t-c t-s t-m">diff → 57a58</text><text x="300" y="246" class="t-c t-s">추가 1줄</text>
+<rect x="400" y="210" width="150" height="44" rx="6" class="bx-note"/><text x="475" y="229" class="t-c t-s">sha256sum 비교</text><text x="475" y="246" class="t-c t-s">/usr/bin/bash와 같음</text>
+<rect x="580" y="210" width="125" height="44" rx="6" class="bx-cipher"/><text x="642" y="229" class="t-c t-s">SetUID root</text><text x="642" y="246" class="t-c t-s">셸 복사본</text>
+<path d="M190 210 L230 225" class="ln" marker-end="url(#k3b10)"/><path d="M190 254 L230 240" class="ln" marker-end="url(#k3b10)"/>
+<path d="M370 232 L400 232" class="ln" marker-end="url(#k3b10)"/><path d="M550 232 L580 232" class="ln" marker-end="url(#k3b10)"/>
+<text x="360" y="296" class="t-c t-s">새 줄의 경로 /var/tmp/.cache/.sh — 임시·숨김 경로, 새벽 생성. 정상 패키지 위치가 아니다</text>
+</svg>
+<figcaption><b>그림 K03-28</b> 위: <code>-perm</code> 표기 세 가지가 SetUID 파일(4755)을 찾는지. 아래: 기준 목록과 비교해 새로 생긴 한 줄만 추리고 해시로 정체를 확인하는 흐름.</figcaption>
+</figure>
+
 <h3>② 계정</h3>
 
 <pre><code># awk -F: '$3 == 0 {print $1}' /etc/passwd
@@ -920,6 +1225,46 @@ sysbak:x:0:0::/root:/bin/bash
 <li><strong>6~7행</strong>: 홈이 <code>/root</code>, 셸이 <code>/bin/bash</code>, 설명(GECOS) 칸이 비었다. 관리용으로 정식 생성한 계정의 모습이 아니다.</li>
 <li><strong>8~10행</strong>: 두 파일의 수정 시각이 ①의 SetUID 파일 생성 시각(03:12) 직전이다. 같은 침입 시점의 흔적으로 묶어 타임라인을 만든다.</li>
 </ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" xmlns="http://www.w3.org/2000/svg"><title>/etc/passwd와 /etc/shadow 줄의 필드에서 백도어 계정 읽기</title>
+<text x="20" y="22" class="t-s t-m">/etc/passwd</text>
+<rect x="24" y="30" width="90" height="36" rx="4" class="bx-plain"/><text x="69" y="53" class="t-c t-m">sysbak</text>
+<text x="118" y="53" class="t-c t-m">:</text>
+<text x="69" y="88" class="t-c t-s">① 이름</text>
+<rect x="139" y="30" width="56" height="36" rx="4" class="bx"/><text x="167" y="53" class="t-c t-m">x</text>
+<text x="216" y="53" class="t-c t-m">:</text>
+<text x="167" y="88" class="t-c t-s">② 암호 자리</text>
+<text x="167" y="106" class="t-c t-s">x = shadow에</text>
+<rect x="237" y="30" width="56" height="36" rx="4" class="bx-cipher"/><text x="265" y="53" class="t-c t-m">0</text>
+<text x="314" y="53" class="t-c t-m">:</text>
+<text x="265" y="88" class="t-c t-sb">③ UID 0</text>
+<text x="265" y="106" class="t-c t-s">root와 같은 권한</text>
+<rect x="335" y="30" width="56" height="36" rx="4" class="bx"/><text x="363" y="53" class="t-c t-m">0</text>
+<text x="412" y="53" class="t-c t-m">:</text>
+<text x="363" y="88" class="t-c t-s">④ GID</text>
+<rect x="423" y="30" width="76" height="36" rx="4" class="bx-note"/><text x="461" y="53" class="t-c t-s">(빈칸)</text>
+<text x="510" y="53" class="t-c t-m">:</text>
+<text x="461" y="88" class="t-c t-s">⑤ GECOS</text>
+<text x="461" y="106" class="t-c t-s">비어 있음</text>
+<rect x="521" y="30" width="76" height="36" rx="4" class="bx-note"/><text x="559" y="53" class="t-c t-m">/root</text>
+<text x="608" y="53" class="t-c t-m">:</text>
+<text x="559" y="88" class="t-c t-s">⑥ 홈</text>
+<text x="559" y="106" class="t-c t-s">root의 홈</text>
+<rect x="614" y="30" width="86" height="36" rx="4" class="bx"/><text x="657" y="53" class="t-c t-m">/bin/bash</text>
+<text x="657" y="88" class="t-c t-s">⑦ 셸</text>
+<text x="657" y="106" class="t-c t-s">로그인 셸</text>
+<text x="20" y="150" class="t-s t-m">/etc/shadow</text>
+<rect x="24" y="158" width="90" height="36" rx="4" class="bx-plain"/><text x="69" y="181" class="t-c t-m">sysbak</text>
+<text x="118" y="181" class="t-c t-m">:</text>
+<rect x="129" y="158" width="76" height="36" rx="4" class="bx-cipher"/><text x="167" y="181" class="t-c t-s">(빈칸)</text>
+<text x="216" y="181" class="t-c t-m">:</text>
+<rect x="227" y="158" width="150" height="36" rx="4" class="bx"/><text x="302" y="181" class="t-c t-s">나머지 기간 필드…</text>
+<rect x="400" y="152" width="300" height="48" rx="6" class="bx-note"/><text x="550" y="172" class="t-c t-s">둘째 필드(암호 해시)가 비어 있음</text><text x="550" y="191" class="t-c t-s">→ 암호 없이 로그인 가능(PAM 설정에 따라)</text>
+<text x="360" y="234" class="t-c t-s">판단은 이름이 아니라 셋째 필드로 한다: awk -F: '$3 == 0' /etc/passwd</text>
+</svg>
+<figcaption><b>그림 K03-29</b> 계정 백도어를 가리키는 필드. passwd의 ③ UID 0이 핵심 근거이고, ⑤·⑥은 정식 생성 계정이 아니라는 보조 근거, shadow의 빈 둘째 필드는 인증 없이 들어올 수 있다는 근거다.</figcaption>
+</figure>
 
 <h3>③ 네트워크: 대기 포트와 역방향 연결</h3>
 
@@ -961,7 +1306,7 @@ lrwxrwxrwx 1 root root 0 Dec  8 10:31 /proc/2741/exe -&gt; /tmp/.x (deleted)</co
 <path d="M520 184 L430 184" class="ln-bad" marker-end="url(#k3a16)"/><path d="M290 184 L200 184" class="ln-bad" marker-end="url(#k3a16)"/>
 <text x="360" y="245" class="t-c t-s">ss에서 바인드 셸 = 서버 쪽 LISTEN 상태의 낯선 포트</text><text x="360" y="268" class="t-c t-s">리버스 셸 = 셸 프로세스의 ESTAB 연결(로컬은 임시 포트, 원격 포트가 고정값)</text>
 </svg>
-<figcaption><b>그림 K03-16</b> 두 원격 셸의 연결 방향과 ss에 남는 모양. 대응은 인바운드뿐 아니라 아웃바운드도 허용 목록(Allowlist)으로 통제하는 Egress 필터링(Egress Filtering)이다. 서버의 외부 접속을 프록시(Proxy)로만 허용하는 방법도 같은 목적이다. 설정은 K09·K16에서 다룬다.</figcaption>
+<figcaption><b>그림 K03-30</b> 두 원격 셸의 연결 방향과 ss에 남는 모양. 대응은 인바운드뿐 아니라 아웃바운드도 허용 목록(Allowlist)으로 통제하는 Egress 필터링(Egress Filtering)이다. 서버의 외부 접속을 프록시(Proxy)로만 허용하는 방법도 같은 목적이다. 설정은 K09·K16에서 다룬다.</figcaption>
 </figure>
 
 <h3>④ 지속성 장치</h3>
@@ -995,6 +1340,25 @@ ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI… x@kali</code></pre>
 <li><strong>13~18행</strong>: <code>--no-legend</code>는 머리줄과 끝의 "… unit files listed." 줄을 빼고 유닛만 보인다. 정상 서비스처럼 보이는 이름의 유닛이 실제로는 <code>/var/tmp</code>의 숨김 파일을 실행한다. 이름이 아니라 <code>ExecStart</code> 경로로 판단한다.</li>
 <li><strong>19~21행</strong>: root의 SSH(Secure Shell) 공개키(Public Key) 목록에 출처를 모르는 키가 있다. 이 키가 있으면 비밀번호를 바꿔도 공격자는 키로 다시 들어온다. 키 삭제와 함께 <code>PermitRootLogin</code> 설정도 점검한다.</li>
 </ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 350" role="img" xmlns="http://www.w3.org/2000/svg"><title>지속성 장치 네 곳과 침입 시각 묶음</title><defs><marker id="k3b11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="k3b12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="16" width="310" height="46" rx="6" class="bx-plain"/><text x="175" y="35" class="t-c t-s">root crontab</text><text x="175" y="54" class="t-c t-s t-m">*/5 * * * * …/.upd</text>
+<rect x="20" y="70" width="310" height="46" rx="6" class="bx-plain"/><text x="175" y="89" class="t-c t-s">/etc/cron.d/0sysupd (03:14, 패키지 소속 없음)</text><text x="175" y="108" class="t-c t-s t-m">*/10 * * * * root …/.upd</text>
+<rect x="20" y="124" width="310" height="46" rx="6" class="bx-plain"/><text x="175" y="143" class="t-c t-s">dbus-update.service (enabled)</text><text x="175" y="162" class="t-c t-s t-m">ExecStart=/var/tmp/.cache/.upd</text>
+<rect x="20" y="186" width="310" height="46" rx="6" class="bx-plain"/><text x="175" y="205" class="t-c t-s">/root/.ssh/authorized_keys</text><text x="175" y="224" class="t-c t-s t-m">ssh-ed25519 … x@kali</text>
+<rect x="470" y="70" width="230" height="56" rx="8" class="bx-cipher"/><text x="585" y="93" class="t-c t-s t-m">/var/tmp/.cache/.upd</text><text x="585" y="114" class="t-c t-s">숨김 경로의 실행 파일</text>
+<rect x="470" y="182" width="230" height="54" rx="8" class="bx-cipher"/><text x="585" y="204" class="t-c t-s">sshd 키 인증으로 재접속</text><text x="585" y="224" class="t-c t-s">암호를 바꿔도 유효</text>
+<path d="M330 39 L470 88" class="ln-bad" marker-end="url(#k3b11)"/><path d="M330 93 L470 98" class="ln-bad" marker-end="url(#k3b11)"/><path d="M330 147 L470 110" class="ln-bad" marker-end="url(#k3b11)"/><path d="M330 209 L470 209" class="ln-bad" marker-end="url(#k3b11)"/>
+<text x="585" y="60" class="t-c t-s">주기마다·부팅마다 실행</text>
+<path d="M40 290 L690 290" class="ln" marker-end="url(#k3b12)"/>
+<circle cx="100" cy="290" r="6" class="bx-cipher"/><circle cx="280" cy="290" r="6" class="bx-cipher"/><circle cx="460" cy="290" r="6" class="bx-cipher"/><circle cx="640" cy="290" r="6" class="bx-cipher"/>
+<text x="100" y="276" class="t-c t-s t-m">03:10</text><text x="280" y="276" class="t-c t-s t-m">03:12</text><text x="460" y="276" class="t-c t-s t-m">03:13</text><text x="640" y="276" class="t-c t-s t-m">03:14</text>
+<text x="100" y="314" class="t-c t-s">passwd·shadow 수정</text><text x="280" y="314" class="t-c t-s">SetUID 셸 .sh 생성</text><text x="460" y="314" class="t-c t-s">ld.so.preload 생성(8절)</text><text x="640" y="314" class="t-c t-s">cron.d/0sysupd 생성</text>
+<text x="100" y="332" class="t-c t-s">UID 0 계정</text><text x="280" y="332" class="t-c t-s">①</text><text x="460" y="332" class="t-c t-s">루트킷</text><text x="640" y="332" class="t-c t-s">④</text>
+</svg>
+<figcaption><b>그림 K03-31</b> 위: 이름은 서로 달라도 세 장치(cron 두 곳과 서비스)가 같은 숨김 파일을 실행하고, SSH 키는 별도의 재접속 통로다. 아래: 7·8절 출력의 수정 시각을 한 줄에 놓은 타임라인. 답안에서는 이렇게 시각으로 묶어 쓴다.</figcaption>
+</figure>
 
 <table>
 <thead><tr><th>유형</th><th>점검 명령</th><th>취약(백도어 의심) 판단 근거</th><th>조치</th></tr></thead>
@@ -1049,7 +1413,7 @@ ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI… x@kali</code></pre>
 <text x="600" y="236" class="t-c t-s">커널보다도 아래</text>
 <text x="360" y="288" class="t-c t-s">가운데 상자의 → 줄은 그 층을 확인하는 수단</text>
 </svg>
-<figcaption><b>그림 K03-17</b> 루트킷이 끼어드는 층과 탐지 수단. 점검 도구 자체의 설정과 결과 해석은 <a href="k17-check-tools.html">K17</a>에서 다룬다.</figcaption>
+<figcaption><b>그림 K03-32</b> 루트킷이 끼어드는 층과 탐지 수단. 점검 도구 자체의 설정과 결과 해석은 <a href="k17-check-tools.html">K17</a>에서 다룬다.</figcaption>
 </figure>
 
 <h3>① 패키지 무결성 검증</h3>
@@ -1078,7 +1442,7 @@ procps-ng-3.3.17-14.el9.x86_64</code></pre>
 <rect x="60" y="144" width="280" height="40" rx="6" class="bx-key"/><text x="200" y="169" class="t-c t-s">c 붙은 설정 파일 변경: 관리자 수정일 수 있음</text>
 <rect x="380" y="144" width="280" height="40" rx="6" class="bx-cipher"/><text x="520" y="169" class="t-c t-s">실행 파일의 5(해시) 변경: 교체 의심</text>
 </svg>
-<figcaption><b>그림 K03-18</b> <code>rpm -V</code> 출력의 칸. 데비안 계열 <code>dpkg --verify</code>도 같은 아홉 칸 형식을 쓰며 검사하지 않는 칸은 <code>?</code>로 찍는다.</figcaption>
+<figcaption><b>그림 K03-33</b> <code>rpm -V</code> 출력의 칸. 데비안 계열 <code>dpkg --verify</code>도 같은 아홉 칸 형식을 쓰며 검사하지 않는 칸은 <code>?</code>로 찍는다.</figcaption>
 </figure>
 
 <ul>
@@ -1114,6 +1478,27 @@ file /usr/local/lib/libcext.so is not owned by any package</code></pre>
 <li>이런 루트킷은 <code>cat</code>도 속일 수 있으므로, 정적 링크된 도구나 외부 매체로 부팅한 시스템에서 다시 확인한다.</li>
 </ul>
 
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" xmlns="http://www.w3.org/2000/svg"><title>/etc/ld.so.preload를 통한 라이브러리 후킹과 결과 변화</title><defs><marker id="k3b13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k3b14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="16" width="170" height="44" rx="6" class="bx-plain"/><text x="105" y="43" class="t-c t-s t-m">ls -a /var/tmp</text>
+<rect x="230" y="16" width="190" height="44" rx="6" class="bx"/><text x="325" y="35" class="t-c t-s">동적 링커(ld.so)</text><text x="325" y="52" class="t-c t-s">실행 전에 라이브러리 적재</text>
+<rect x="460" y="16" width="240" height="44" rx="6" class="bx-cipher"/><text x="580" y="35" class="t-c t-s t-m">/etc/ld.so.preload</text><text x="580" y="52" class="t-c t-s">→ libcext.so (03:13, 패키지 없음)</text>
+<path d="M190 38 L230 38" class="ln" marker-end="url(#k3b13)"/><path d="M420 38 L460 38" class="ln" marker-end="url(#k3b13)"/>
+<text x="325" y="88" class="t-c t-b">적재 순서</text>
+<rect x="200" y="98" width="250" height="34" rx="4" class="bx-cipher"/><text x="325" y="120" class="t-c t-s">1. libcext.so (선적재)</text>
+<rect x="200" y="136" width="250" height="34" rx="4" class="bx"/><text x="325" y="158" class="t-c t-s">2. libc.so.6</text>
+<text x="580" y="118" class="t-c t-s">같은 이름의 함수가 있으면</text><text x="580" y="138" class="t-c t-s">먼저 적재된 쪽으로 연결</text>
+<rect x="20" y="196" width="170" height="44" rx="6" class="bx-plain"/><text x="105" y="223" class="t-c t-s">ls가 readdir() 호출</text>
+<rect x="230" y="190" width="290" height="56" rx="6" class="bx-cipher"/><text x="375" y="212" class="t-c t-s">libcext.so의 readdir</text><text x="375" y="232" class="t-c t-s">진짜 readdir 결과에서 .cache 항목을 뺌</text>
+<rect x="560" y="196" width="140" height="44" rx="6" class="bx-plain"/><text x="630" y="223" class="t-c t-s">ls 출력</text>
+<path d="M190 218 L230 218" class="ln-bad" marker-end="url(#k3b14)"/><path d="M520 218 L560 218" class="ln-bad" marker-end="url(#k3b14)"/>
+<rect x="20" y="264" width="330" height="34" rx="4" class="bx-proc"/><text x="185" y="286" class="t-c t-s t-m">정상:  .  ..  .cache</text>
+<rect x="370" y="264" width="330" height="34" rx="4" class="bx-cipher"/><text x="535" y="286" class="t-c t-s t-m">후킹:  .  ..</text>
+<text x="360" y="320" class="t-c t-s">ls 파일 자체는 바뀌지 않아 rpm -V에 안 걸린다. 정적 링크 도구는 ld.so를 거치지 않아 .cache가 보인다</text>
+</svg>
+<figcaption><b>그림 K03-34</b> 라이브러리 선적재 후킹의 경로. 숨기는 이름 <code>.cache</code>는 설명용 예시다. 같은 원리로 프로세스·연결 목록도 거를 수 있다.</figcaption>
+</figure>
+
 <h3>③ 교차 관점 비교: 프로세스 수</h3>
 
 <pre><code># ps -e -o pid= | sort -n &gt; /root/ps.txt
@@ -1130,6 +1515,28 @@ file /usr/local/lib/libcext.so is not owned by any package</code></pre>
 <li><strong>6~7행</strong>: 7절에서 31337 포트를 열던 <code>.x</code>다. ps가 이 프로세스를 숨기고 있다.</li>
 <li>커널 모드 루트킷이면 <code>/proc</code> 나열도 걸러지므로 이 비교로는 차이가 안 나올 수 있다. 그때는 아래 ④와 외부 분석으로 간다.</li>
 </ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" xmlns="http://www.w3.org/2000/svg"><title>ps 목록과 /proc 목록의 교차 비교</title><defs><marker id="k3b15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="110" y="22" class="t-c t-b">ps -e (교체된 ps)</text>
+<text x="330" y="22" class="t-c t-b">ls /proc (커널)</text>
+<rect x="20" y="32" width="180" height="186" rx="6" class="bx"/>
+<rect x="240" y="32" width="180" height="186" rx="6" class="bx"/>
+<text x="40" y="56" class="t-s t-m">2739</text><text x="40" y="80" class="t-s t-m">2745</text><text x="40" y="104" class="t-s t-m">…</text><text x="40" y="128" class="t-s t-m">6011</text><text x="90" y="128" class="t-s">← ps 자신</text>
+<text x="260" y="56" class="t-s t-m">2739</text>
+<rect x="252" y="64" width="156" height="22" rx="3" class="bx-cipher"/><text x="260" y="80" class="t-s t-m">2741</text><text x="310" y="80" class="t-s">← ps에 없음</text>
+<text x="260" y="104" class="t-s t-m">2745</text><text x="260" y="128" class="t-s t-m">…</text>
+<text x="260" y="152" class="t-s t-m">6013~6015</text><text x="260" y="172" class="t-s">← ls·grep·sort</text>
+<text x="110" y="206" class="t-c t-s">사용자 모드 루트킷이 거름</text><text x="330" y="206" class="t-c t-s">디렉터리 직접 나열</text>
+<rect x="460" y="32" width="240" height="40" rx="6" class="bx-plain"/><text x="580" y="57" class="t-c t-s">1회 차이: 2741, 6011, 6013~6015</text>
+<rect x="460" y="80" width="240" height="40" rx="6" class="bx-plain"/><text x="580" y="105" class="t-c t-s">2회 차이: 2741, 6102, 6104~6106</text>
+<rect x="460" y="150" width="240" height="56" rx="6" class="bx-cipher"/><text x="580" y="172" class="t-c t-s">매번 남는 PID: 2741</text><text x="580" y="193" class="t-c t-s t-m">/proc/2741/comm = .x</text>
+<path d="M580 120 L580 150" class="ln" marker-end="url(#k3b15)"/>
+<text x="360" y="248" class="t-c t-s">명령 자신의 PID처럼 실행할 때마다 바뀌는 차이는 버리고, 되풀이해도 남는 차이만 숨긴 프로세스 후보로 본다</text>
+<text x="360" y="272" class="t-c t-s">커널 모드 루트킷은 /proc 나열까지 거르므로 이 비교로는 차이가 안 날 수 있다 → ④ 커널 모듈 점검</text>
+</svg>
+<figcaption><b>그림 K03-35</b> 교차 관점 비교. PID 2741 말고는 설명용 예시 값이다. 두 목록은 같은 순간에 얻을 수 없으므로 한 번의 차이로 판정하지 않는다.</figcaption>
+</figure>
 
 <h3>④ 커널 모듈</h3>
 
@@ -1148,6 +1555,26 @@ file /usr/local/lib/libcext.so is not owned by any package</code></pre>
 <li><strong>6~7행</strong>: 오염 값 12288 = 4096(out-of-tree 모듈) + 8192(서명 없는 모듈). 0이 아니면 원인을 확인한다. 이 값은 모듈을 내려도 재부팅 전까지 남는다.</li>
 </ul>
 
+<figure class="fig">
+<svg viewBox="0 0 720 320" role="img" xmlns="http://www.w3.org/2000/svg"><title>커널 taint 값 풀이와 모듈 목록 불일치</title><defs><marker id="k3b16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="180" height="40" rx="6" class="bx-key"/><text x="110" y="45" class="t-c t-s t-m">tainted = 12288</text>
+<path d="M200 40 L232 40" class="ln" marker-end="url(#k3b16)"/>
+<rect x="240" y="24" width="30" height="32" class="bx-cipher"/><text x="255" y="45" class="t-c t-s t-m">1</text><rect x="270" y="24" width="30" height="32" class="bx-cipher"/><text x="285" y="45" class="t-c t-s t-m">1</text><rect x="300" y="24" width="30" height="32" class="bx"/><text x="315" y="45" class="t-c t-s t-m">0</text><rect x="330" y="24" width="30" height="32" class="bx"/><text x="345" y="45" class="t-c t-s t-m">0</text><rect x="360" y="24" width="30" height="32" class="bx"/><text x="375" y="45" class="t-c t-s t-m">0</text><rect x="390" y="24" width="30" height="32" class="bx"/><text x="405" y="45" class="t-c t-s t-m">0</text><rect x="420" y="24" width="30" height="32" class="bx"/><text x="435" y="45" class="t-c t-s t-m">0</text><rect x="450" y="24" width="30" height="32" class="bx"/><text x="465" y="45" class="t-c t-s t-m">0</text><rect x="480" y="24" width="30" height="32" class="bx"/><text x="495" y="45" class="t-c t-s t-m">0</text><rect x="510" y="24" width="30" height="32" class="bx"/><text x="525" y="45" class="t-c t-s t-m">0</text><rect x="540" y="24" width="30" height="32" class="bx"/><text x="555" y="45" class="t-c t-s t-m">0</text><rect x="570" y="24" width="30" height="32" class="bx"/><text x="585" y="45" class="t-c t-s t-m">0</text><rect x="600" y="24" width="30" height="32" class="bx"/><text x="615" y="45" class="t-c t-s t-m">0</text><rect x="630" y="24" width="30" height="32" class="bx"/><text x="645" y="45" class="t-c t-s t-m">0</text>
+<text x="255" y="18" class="t-c t-s">13</text><text x="285" y="18" class="t-c t-s">12</text><text x="645" y="18" class="t-c t-s">0</text><text x="690" y="45" class="t-s">비트</text>
+<rect x="160" y="84" width="230" height="40" rx="6" class="bx-cipher"/><text x="275" y="109" class="t-c t-s">비트 13 = 8192: 서명 없는 모듈</text>
+<rect x="410" y="84" width="250" height="40" rx="6" class="bx-cipher"/><text x="535" y="109" class="t-c t-s">비트 12 = 4096: out-of-tree 모듈</text>
+<path d="M255 56 L255 84" class="ln-thin"/><path d="M285 56 L470 84" class="ln-thin"/>
+<rect x="20" y="150" width="250" height="32" rx="4" class="bx"/><text x="145" y="171" class="t-c t-s">어디서 보나</text>
+<rect x="275" y="150" width="150" height="32" rx="4" class="bx"/><text x="350" y="171" class="t-c t-s t-m">nfsd_helper</text>
+<rect x="20" y="186" width="250" height="30" rx="4" class="bx-plain"/><text x="145" y="206" class="t-c t-s">dmesg(적재·taint 기록)</text><rect x="275" y="186" width="150" height="30" rx="4" class="bx-key"/><text x="350" y="206" class="t-c t-s">있음</text>
+<rect x="20" y="220" width="250" height="30" rx="4" class="bx-plain"/><text x="145" y="240" class="t-c t-s">lsmod(/proc/modules)</text><rect x="275" y="220" width="150" height="30" rx="4" class="bx-cipher"/><text x="350" y="240" class="t-c t-s">없음</text>
+<rect x="20" y="254" width="250" height="30" rx="4" class="bx-plain"/><text x="145" y="274" class="t-c t-s">/sys/module</text><rect x="275" y="254" width="150" height="30" rx="4" class="bx-cipher"/><text x="350" y="274" class="t-c t-s">없음</text>
+<rect x="20" y="288" width="250" height="30" rx="4" class="bx-plain"/><text x="145" y="308" class="t-c t-s">rmmod(정상 제거) 기록</text><rect x="275" y="288" width="150" height="30" rx="4" class="bx-cipher"/><text x="350" y="308" class="t-c t-s">없음</text>
+<rect x="455" y="196" width="245" height="100" rx="8" class="bx-note"/><text x="577" y="222" class="t-c t-s">기록은 있는데 목록에 없음</text><text x="577" y="244" class="t-c t-s">→ 스스로 목록에서 빠진 모듈</text><text x="577" y="266" class="t-c t-s t-b">커널 모드 루트킷 의심</text><text x="577" y="286" class="t-c t-s">(taint만으로는 단정 못 함)</text>
+</svg>
+<figcaption><b>그림 K03-36</b> 위: 오염 값 12288을 2진수 비트로 푼 것(4096 + 8192). 아래: 같은 모듈을 네 경로에서 찾아본 결과. 근거는 taint 자체가 아니라 기록과 목록의 불일치다.</figcaption>
+</figure>
+
 <h3>⑤ 점검 도구 결과</h3>
 
 <pre><code># chkrootkit | grep INFECTED
@@ -1163,6 +1590,20 @@ Warning: Found preloaded shared library: /usr/local/lib/libcext.so</code></pre>
 <li><code>rkhunter --check</code>에서 <code>--sk</code>(키 입력 대기 생략)와 <code>--rwo</code>(경고만 출력)를 함께 쓰면 경고만 남는다. 경고 문구는 판에 따라 다르다.</li>
 <li>두 도구 모두 감염된 시스템 안에서 실행하면 속을 수 있다. 결과가 깨끗해도 ①~④와 함께 판단한다.</li>
 </ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 320" role="img" xmlns="http://www.w3.org/2000/svg"><title>루트킷 점검 도구 결과를 다른 증거와 대조</title><defs><marker id="k3b17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="320" height="44" rx="6" class="bx-plain"/><text x="180" y="38" class="t-c t-s">chkrootkit</text><text x="180" y="56" class="t-c t-s t-m">`ps' … INFECTED</text>
+<rect x="20" y="72" width="320" height="44" rx="6" class="bx-plain"/><text x="180" y="90" class="t-c t-s">chkrootkit</text><text x="180" y="108" class="t-c t-s t-m">`netstat' … INFECTED</text>
+<rect x="20" y="124" width="320" height="44" rx="6" class="bx-plain"/><text x="180" y="142" class="t-c t-s">rkhunter</text><text x="180" y="160" class="t-c t-s">/usr/bin/ps 파일 속성 변경</text>
+<rect x="20" y="176" width="320" height="44" rx="6" class="bx-plain"/><text x="180" y="194" class="t-c t-s">rkhunter</text><text x="180" y="212" class="t-c t-s">선적재 라이브러리 libcext.so</text>
+<rect x="420" y="50" width="280" height="64" rx="8" class="bx-cipher"/><text x="560" y="74" class="t-c t-s">① rpm -Va</text><text x="560" y="96" class="t-c t-s">ps·netstat 크기(S)·해시(5) 다름</text>
+<rect x="420" y="162" width="280" height="64" rx="8" class="bx-cipher"/><text x="560" y="186" class="t-c t-s">② /etc/ld.so.preload</text><text x="560" y="208" class="t-c t-s">libcext.so, 패키지 소속 없음</text>
+<path d="M340 42 L420 72" class="ln" marker-end="url(#k3b17)"/><path d="M340 94 L420 82" class="ln" marker-end="url(#k3b17)"/><path d="M340 146 L420 96" class="ln" marker-end="url(#k3b17)"/><path d="M340 198 L420 194" class="ln" marker-end="url(#k3b17)"/>
+<rect x="20" y="244" width="680" height="62" rx="8" class="bx-note"/><text x="360" y="268" class="t-c t-s">도구 결과가 "깨끗함"이어도 깨끗하다는 뜻은 아니다: 도구도 시스템의 ps·strings 같은 명령을 믿는다</text><text x="360" y="290" class="t-c t-s">→ 신뢰 기반을 밖으로: 원본 패키지, 오프라인 기준 DB, 외부 매체 부팅, 메모리 분석(아래 심화)</text>
+</svg>
+<figcaption><b>그림 K03-37</b> 점검 도구의 경고를 ①·②의 독립 증거와 짝지은 것. 서로 다른 경로의 증거 두 개 이상이 같은 결론을 가리킬 때 답안의 근거가 된다.</figcaption>
+</figure>
 
 <div class="deep"><strong>심화 — "무엇을 믿고 검사하는가"의 문제</strong>
 <p><code>rpm -V</code>는 패키지 데이터베이스를, 교차 비교는 커널이 보여 주는 <code>/proc</code>를, chkrootkit은 시스템의 <code>ps</code>·<code>strings</code> 같은 도구를 믿는다. root를 가진 침입자는 이 셋 모두를 고칠 수 있다. 그래서 검사의 신뢰 기반을 침해된 시스템 밖으로 옮기는 것이 원칙이다. ① 신뢰할 수 있는 원본 패키지 파일이나 미리 떠 둔 해시 목록과 비교하고(Tripwire나 AIDE[Advanced Intrusion Detection Environment]가 만든 기준 데이터베이스[Baseline Database]는 오프라인 매체에 둔다), ② 외부 매체로 부팅해 디스크를 읽기 전용으로 붙여 검사하고, ③ 실행 중인 메모리를 떠서 다른 시스템에서 분석한다(메모리 포렌식). 커널 모드 루트킷이 확인되면 정리보다 <strong>재설치</strong>가 권고되는 이유도 같다. 어디까지 바뀌었는지 시스템 안에서는 끝내 확신할 수 없기 때문이다.</p>
@@ -1212,7 +1653,7 @@ Warning: Found preloaded shared library: /usr/local/lib/libcext.so</code></pre>
 <rect x="185" y="252" width="270" height="24" rx="4" class="bx-note"/><text x="320" y="269" class="t-c t-s">해시 변경, 숨은 PID·모듈</text>
 <rect x="460" y="252" width="250" height="24" rx="4" class="bx-cipher"/><text x="585" y="269" class="t-c t-s">루트킷(사용자/커널 모드)</text>
 </svg>
-<figcaption><b>그림 K03-19</b> 이 장의 판정표. 왼쪽 증거에서 가운데 모양을 찾으면 오른쪽으로 답한다.</figcaption>
+<figcaption><b>그림 K03-38</b> 이 장의 판정표. 왼쪽 증거에서 가운데 모양을 찾으면 오른쪽으로 답한다.</figcaption>
 </figure>
 
 <div class="key"><strong>시스템 해킹 분석 핵심</strong>

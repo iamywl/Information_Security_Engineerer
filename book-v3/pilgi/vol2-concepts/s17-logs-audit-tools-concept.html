@@ -508,6 +508,34 @@ Dec  7 04:00:01 web01 CROND[3310]: (root) CMD (/tmp/.x/update.sh &gt;/dev/null 2
 <li>3행(cron): root 권한으로 <code>/tmp/.x/</code>라는 숨김 디렉터리의 스크립트가 04:00에 실행되었다. 이 한 줄로는 실행 주기를 알 수 없으므로 <code>crontab -l -u root</code>와 <code>/etc/cron.d</code> 등에서 예약 내용을 확인한다. 정상 관리 작업은 /tmp에 두지 않는다. 지속성(persistence) 확보용 예약 작업을 의심한다.</li>
 </ul>
 
+<figure class="fig">
+<svg viewBox="0 0 720 340" role="img" aria-labelledby="f17x1t" xmlns="http://www.w3.org/2000/svg"><title id="f17x1t">messages와 cron 로그 세 줄의 판독 흐름</title><defs><marker id="a17-x1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="130" y="24" class="t-c t-b">로그 줄 (messages · cron)</text><text x="370" y="24" class="t-c t-b">읽은 뜻</text><text x="600" y="24" class="t-c t-b">단정하기 전에 확인</text>
+<rect x="10" y="38" width="240" height="56" rx="5" class="bx"/><text x="20" y="61" class="t-m t-sk">03:22:41 kernel:</text><text x="20" y="81" class="t-m t-sk">eth0 entered promiscuous mode</text>
+<path d="M250 66 L268 66" class="ln" marker-end="url(#a17-x1)"/>
+<rect x="270" y="38" width="200" height="56" rx="5" class="bx-note"/><text x="370" y="61" class="t-c t-sk">남의 패킷까지 받는 상태</text><text x="370" y="81" class="t-c t-s">→ 스니퍼 설치 의심</text>
+<path d="M470 66 L488 66" class="ln" marker-end="url(#a17-x1)"/>
+<rect x="490" y="38" width="220" height="56" rx="5" class="bx-proc"/><text x="600" y="61" class="t-c t-m t-sk">ip -d link show eth0</text><text x="600" y="81" class="t-c t-s">promiscuity 값이 1 이상인가</text>
+<rect x="10" y="108" width="240" height="56" rx="5" class="bx"/><text x="20" y="131" class="t-m t-sk">03:23:05 kernel: rootkit_mod:</text><text x="20" y="151" class="t-m t-sk">... taints kernel</text>
+<path d="M250 136 L268 136" class="ln" marker-end="url(#a17-x1)"/>
+<rect x="270" y="108" width="200" height="56" rx="5" class="bx-note"/><text x="370" y="131" class="t-c t-sk">트리 밖 모듈 적재(taint)</text><text x="370" y="151" class="t-c t-s">정상 드라이버도 이 줄을 낸다</text>
+<path d="M470 136 L488 136" class="ln" marker-end="url(#a17-x1)"/>
+<rect x="490" y="108" width="220" height="56" rx="5" class="bx-proc"/><text x="600" y="131" class="t-c t-m t-sk">module verification failed</text><text x="600" y="151" class="t-c t-s">메시지·설치 이력·모듈 이름</text>
+<rect x="10" y="178" width="240" height="56" rx="5" class="bx"/><text x="20" y="201" class="t-m t-sk">04:00:01 CROND[3310]: (root)</text><text x="20" y="221" class="t-m t-sk">CMD (/tmp/.x/update.sh ...)</text>
+<path d="M250 206 L268 206" class="ln" marker-end="url(#a17-x1)"/>
+<rect x="270" y="178" width="200" height="56" rx="5" class="bx-note"/><text x="370" y="201" class="t-c t-sk">root가 /tmp 숨김 스크립트 실행</text><text x="370" y="221" class="t-c t-s">→ 지속성(예약 작업) 의심</text>
+<path d="M470 206 L488 206" class="ln" marker-end="url(#a17-x1)"/>
+<rect x="490" y="178" width="220" height="56" rx="5" class="bx-proc"/><text x="600" y="201" class="t-c t-m t-sk">crontab -l -u root</text><text x="600" y="221" class="t-c t-s">/etc/cron.d 등 예약 내용</text>
+<path d="M40 280 L690 280" class="ln-thin"/>
+<circle cx="80" cy="280" r="5" class="bx-cipher"/><text x="80" y="268" class="t-c t-m t-sk">03:16</text><text x="80" y="302" class="t-c t-s">root 접속 성공 (secure)</text>
+<circle cx="260" cy="280" r="5" class="bx-cipher"/><text x="260" y="268" class="t-c t-m t-sk">03:22</text><text x="260" y="302" class="t-c t-s">무차별 모드</text>
+<circle cx="440" cy="280" r="5" class="bx-cipher"/><text x="440" y="268" class="t-c t-m t-sk">03:23</text><text x="440" y="302" class="t-c t-s">모듈 적재</text>
+<circle cx="620" cy="280" r="5" class="bx-cipher"/><text x="620" y="268" class="t-c t-m t-sk">04:00</text><text x="620" y="302" class="t-c t-s">숨김 스크립트 실행</text>
+<text x="360" y="328" class="t-c t-sb">한 줄씩은 정상일 수도 있지만, 침입 직후 한 시간 안에 몰렸다는 점이 의심의 근거다</text>
+</svg>
+<figcaption><b>그림 17-11</b> 위 세 줄을 읽는 순서. 각 줄의 뜻을 읽고, 단정하기 전에 확인할 것을 정한다. 아래 시간 축(비례하지 않음)처럼 침입 시각을 기준으로 줄을 늘어놓으면 따로 보면 애매한 줄들이 하나의 흐름(스니퍼 설치 → 커널 장악 시도 → 지속성 확보)으로 읽힌다.</figcaption>
+</figure>
+
 <h3>xferlog: FTP 전송 로그</h3>
 
 <figure class="fig">
@@ -533,7 +561,7 @@ Dec  7 04:00:01 web01 CROND[3310]: (root) CMD (/tmp/.x/update.sh &gt;/dev/null 2
 <text x="24" y="236" class="t-s">⑨ 접근 모드: a = 익명(anonymous) · g = 게스트 · r = 실제 계정(real)</text>
 <text x="24" y="258" class="t-s">⑫ 인증 방식: 0 = 없음 · 1 = RFC 931(ident)　　⑬ 인증 ID: 없으면 *　　⑭ 완료 상태: c = 완료 · i = 미완료</text>
 </svg>
-<figcaption><b>그림 17-11</b> xferlog 한 줄의 14개 필드. 예는 "실제 계정 ftpuser가 192.168.10.25에서 data.tar(52,480바이트)를 바이너리로 업로드해 2초 만에 완료"로 읽는다.</figcaption>
+<figcaption><b>그림 17-12</b> xferlog 한 줄의 14개 필드. 예는 "실제 계정 ftpuser가 192.168.10.25에서 data.tar(52,480바이트)를 바이너리로 업로드해 2초 만에 완료"로 읽는다.</figcaption>
 </figure>
 
 <pre><code>Mon Dec  7 02:41:09 2026 1 192.0.2.66 1048576 /var/ftp/pub/incoming/x.exe b _ i a guest@ ftp 0 * c
@@ -599,7 +627,7 @@ Mon Dec  7 02:43:55 2026 37 192.0.2.66 104857600 /var/ftp/pub/data/customer.zip 
 <path d="M508 170 L548 199" class="ln" marker-end="url(#a17-12)"/>
 <path d="M508 195 L548 249" class="ln" marker-end="url(#a17-12)"/>
 </svg>
-<figcaption><b>그림 17-12</b> syslog 구조(단순화). 프로그램은 syslog() 함수로 /dev/log에 메시지를 넣고, 데몬이 설정 파일의 규칙에 따라 파일·콘솔·원격 서버로 나눠 보낸다.</figcaption>
+<figcaption><b>그림 17-13</b> syslog 구조(단순화). 프로그램은 syslog() 함수로 /dev/log에 메시지를 넣고, 데몬이 설정 파일의 규칙에 따라 파일·콘솔·원격 서버로 나눠 보낸다.</figcaption>
 </figure>
 
 <h3>facility와 priority</h3>
@@ -633,7 +661,7 @@ Mon Dec  7 02:43:55 2026 37 192.0.2.66 104857600 /var/ftp/pub/data/customer.zip 
 <rect x="490" y="194" width="220" height="70" rx="6" class="bx-note"/><text x="600" y="214" class="t-c t-b">거꾸로: &lt;13&gt;</text><text x="600" y="234" class="t-c">13 = 1 × 8 + 5</text><text x="600" y="254" class="t-c t-s">user.notice (logger 기본값)</text>
 <text x="360" y="310" class="t-c t-s">PRI는 네트워크로 보내는 syslog 메시지 맨 앞 &lt;숫자&gt;에 들어간다. 몫이 facility, 나머지가 priority다.</text>
 </svg>
-<figcaption><b>그림 17-13</b> 심각도 8단계, 주요 facility 번호, 그리고 PRI 값 계산. 8로 나눈 몫과 나머지로 거꾸로 풀 수 있다. 12~15번은 NTP·로그 감사·로그 경보·시계 데몬용으로 정의되어 있지만 거의 쓰이지 않고 시험에도 나오지 않아 이름을 생략했다.</figcaption>
+<figcaption><b>그림 17-14</b> 심각도 8단계, 주요 facility 번호, 그리고 PRI 값 계산. 8로 나눈 몫과 나머지로 거꾸로 풀 수 있다. 12~15번은 NTP·로그 감사·로그 경보·시계 데몬용으로 정의되어 있지만 거의 쓰이지 않고 시험에도 나오지 않아 이름을 생략했다.</figcaption>
 </figure>
 
 <ul>
@@ -665,7 +693,7 @@ Mon Dec  7 02:43:55 2026 37 192.0.2.66 104857600 /var/ftp/pub/data/customer.zip 
 <text x="480" y="302" class="t-c t-s">info 이상 제외 → debug만</text>
 <text x="630" y="302" class="t-c t-s">mail은 전부 제외</text>
 </svg>
-<figcaption><b>그림 17-14</b> 같은 facility(mail)에 연산자만 바꾼 네 선택자. 점(.)은 "이상", 등호(=)는 "그 등급만", 느낌표(!)는 "그 등급 이상 제외", none은 "그 facility 전부 제외"다.</figcaption>
+<figcaption><b>그림 17-15</b> 같은 facility(mail)에 연산자만 바꾼 네 선택자. 점(.)은 "이상", 등호(=)는 "그 등급만", 느낌표(!)는 "그 등급 이상 제외", none은 "그 facility 전부 제외"다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -691,7 +719,7 @@ Mon Dec  7 02:43:55 2026 37 192.0.2.66 104857600 /var/ftp/pub/data/customer.zip 
 <rect x="600" y="30" width="110" height="36" rx="4" class="bx-note"/><text x="655" y="53" class="t-c t-s">← action</text>
 <text x="360" y="185" class="t-c t-s">뜻: 모든 facility의 crit 등급 메시지만 고르되, 그중 mail과 news에서 온 것은 빼고 10.0.0.9의 514번 포트로 TCP 전송한다.</text>
 </svg>
-<figcaption><b>그림 17-15</b> 규칙 한 줄의 구성. 쉼표는 facility를, 세미콜론은 선택자를 잇는다. 뒤 선택자의 none은 앞 선택자(*)가 이미 고른 범위에서 그 facility를 덜어 낸다. 앞에서 고르지 않은 facility에 none을 붙이면 뺄 것이 없어 아무 효과가 없다. 선택자와 action 사이는 공백이나 탭이다.</figcaption>
+<figcaption><b>그림 17-16</b> 규칙 한 줄의 구성. 쉼표는 facility를, 세미콜론은 선택자를 잇는다. 뒤 선택자의 none은 앞 선택자(*)가 이미 고른 범위에서 그 facility를 덜어 낸다. 앞에서 고르지 않은 facility에 none을 붙이면 뺄 것이 없어 아무 효과가 없다. 선택자와 action 사이는 공백이나 탭이다.</figcaption>
 </figure>
 
 <table>
@@ -758,7 +786,7 @@ local7.*                                                /var/log/boot.log</code>
 <rect x="490" y="240" width="100" height="40" rx="4" class="bx-proc"/><text x="540" y="264" class="t-c t-b">기록</text>
 <text x="650" y="264" class="t-c t-s">—</text>
 </svg>
-<figcaption><b>그림 17-16</b> 메시지 셋을 기본 규칙에 대조한 결과. 한 메시지는 맞는 규칙 <strong>모두</strong>에 기록되며(첫 규칙에서 멈추지 않는다), none이 걸린 줄에서는 빠진다.</figcaption>
+<figcaption><b>그림 17-17</b> 메시지 셋을 기본 규칙에 대조한 결과. 한 메시지는 맞는 규칙 <strong>모두</strong>에 기록되며(첫 규칙에서 멈추지 않는다), none이 걸린 줄에서는 빠진다.</figcaption>
 </figure>
 
 <h3>action의 종류</h3>
@@ -777,6 +805,51 @@ local7.*                                                /var/log/boot.log</code>
 <tr><td><code>stop</code> (옛 표기 <code>~</code>)</td><td>여기서 버리고 다음 규칙으로 넘기지 않는다(rsyslog).</td></tr>
 </tbody>
 </table>
+
+<figure class="fig">
+<svg viewBox="0 0 720 384" role="img" aria-labelledby="f17x2t" xmlns="http://www.w3.org/2000/svg"><title id="f17x2t">syslog action 표기와 메시지 전달 위치</title><defs><marker id="a17-x2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="95" y="24" class="t-c t-b">메시지</text><text x="300" y="24" class="t-c t-b">action 표기 (예)</text><text x="570" y="24" class="t-c t-b">메시지가 가는 곳</text>
+<rect x="10" y="150" width="170" height="84" rx="6" class="bx-key"/><text x="95" y="176" class="t-c">syslog로 온</text><text x="95" y="198" class="t-c">메시지 한 건</text><text x="95" y="220" class="t-c t-s">(규칙의 선택자에 맞음)</text>
+<path d="M180 192 L218 52" class="ln-thin" marker-end="url(#a17-x2)"/>
+<rect x="220" y="38" width="160" height="28" rx="4" class="bx"/><text x="230" y="57" class="t-m t-sk">/var/log/secure</text>
+<path d="M380 52 L408 52" class="ln" marker-end="url(#a17-x2)"/>
+<rect x="410" y="38" width="300" height="28" rx="4" class="bx-plain"/><text x="560" y="57" class="t-c t-sk">로컬 파일에 덧붙임</text>
+<path d="M180 192 L218 88" class="ln-thin" marker-end="url(#a17-x2)"/>
+<rect x="220" y="74" width="160" height="28" rx="4" class="bx"/><text x="230" y="93" class="t-m t-sk">-/var/log/maillog</text>
+<path d="M380 88 L408 88" class="ln" marker-end="url(#a17-x2)"/>
+<rect x="410" y="74" width="300" height="28" rx="4" class="bx-plain"/><text x="560" y="93" class="t-c t-sk">파일에 쓰되 매번 동기화하지 않음</text>
+<path d="M180 192 L218 124" class="ln-thin" marker-end="url(#a17-x2)"/>
+<rect x="220" y="110" width="160" height="28" rx="4" class="bx"/><text x="230" y="129" class="t-m t-sk">@192.168.0.100</text>
+<path d="M380 124 L408 124" class="ln" marker-end="url(#a17-x2)"/>
+<rect x="410" y="110" width="300" height="28" rx="4" class="bx-proc"/><text x="560" y="129" class="t-c t-sk">원격 로그 서버로 UDP 514 전송</text>
+<path d="M180 192 L218 160" class="ln-thin" marker-end="url(#a17-x2)"/>
+<rect x="220" y="146" width="160" height="28" rx="4" class="bx"/><text x="230" y="165" class="t-m t-sk">@@192.168.0.100</text>
+<path d="M380 160 L408 160" class="ln" marker-end="url(#a17-x2)"/>
+<rect x="410" y="146" width="300" height="28" rx="4" class="bx-proc"/><text x="560" y="165" class="t-c t-sk">원격 로그 서버로 TCP 전송</text>
+<path d="M180 192 L218 196" class="ln-thin" marker-end="url(#a17-x2)"/>
+<rect x="220" y="182" width="160" height="28" rx="4" class="bx"/><text x="230" y="201" class="t-m t-sk">:omusrmsg:root</text>
+<path d="M380 196 L408 196" class="ln" marker-end="url(#a17-x2)"/>
+<rect x="410" y="182" width="300" height="28" rx="4" class="bx-note"/><text x="560" y="201" class="t-c t-sk">root가 로그인해 있으면 그 단말에 출력</text>
+<path d="M180 192 L218 232" class="ln-thin" marker-end="url(#a17-x2)"/>
+<rect x="220" y="218" width="160" height="28" rx="4" class="bx"/><text x="230" y="237" class="t-m t-sk">:omusrmsg:*</text>
+<path d="M380 232 L408 232" class="ln" marker-end="url(#a17-x2)"/>
+<rect x="410" y="218" width="300" height="28" rx="4" class="bx-note"/><text x="560" y="237" class="t-c t-sk">로그인한 모든 사용자 단말에 출력</text>
+<path d="M180 192 L218 268" class="ln-thin" marker-end="url(#a17-x2)"/>
+<rect x="220" y="254" width="160" height="28" rx="4" class="bx"/><text x="230" y="273" class="t-m t-sk">/dev/console</text>
+<path d="M380 268 L408 268" class="ln" marker-end="url(#a17-x2)"/>
+<rect x="410" y="254" width="300" height="28" rx="4" class="bx-note"/><text x="560" y="273" class="t-c t-sk">시스템 콘솔에 출력</text>
+<path d="M180 192 L218 304" class="ln-thin" marker-end="url(#a17-x2)"/>
+<rect x="220" y="290" width="160" height="28" rx="4" class="bx"/><text x="230" y="309" class="t-m t-sk">|/run/logpipe</text>
+<path d="M380 304 L408 304" class="ln" marker-end="url(#a17-x2)"/>
+<rect x="410" y="290" width="300" height="28" rx="4" class="bx"/><text x="560" y="309" class="t-c t-sk">이름 있는 파이프 → 다른 프로그램이 읽음</text>
+<path d="M180 192 L218 340" class="ln-thin" marker-end="url(#a17-x2)"/>
+<rect x="220" y="326" width="160" height="28" rx="4" class="bx"/><text x="230" y="345" class="t-m t-sk">stop</text>
+<path d="M380 340 L408 340" class="ln" marker-end="url(#a17-x2)"/>
+<rect x="410" y="326" width="300" height="28" rx="4" class="bx-cipher"/><text x="560" y="345" class="t-c t-sk">여기서 버림 · 뒤 규칙은 보지 않음</text>
+<text x="360" y="372" class="t-c t-s">실제 설정에서는 규칙 한 줄에 action 하나다. 메시지가 여러 규칙에 맞으면 맞는 규칙의 action이 모두 실행된다</text>
+</svg>
+<figcaption><b>그림 17-18</b> action 칸에 올 수 있는 표기와 메시지가 가는 곳(주소·경로는 예시). 파일·원격 서버·단말·파이프로 보내는 것은 기록이고, stop만 기록 없이 처리를 멈춘다. stop 뒤의 규칙에는 그 메시지가 가지 않는다.</figcaption>
+</figure>
 
 <p>rsyslog는 facility.priority 말고도 메시지 내용으로 거르는 <strong>속성 기반 필터</strong>를 지원한다. 예를 들어 <code>:programname, isequal, "sshd"  /var/log/sshd.log</code>는 sshd가 보낸 메시지만, <code>:msg, contains, "Failed password"  /var/log/ssh_fail.log</code>는 본문에 그 문자열이 든 메시지만 따로 모은다. 설정 파일은 <code>/etc/rsyslog.conf</code>와 <code>/etc/rsyslog.d/*.conf</code>이고, 바꾼 뒤에는 <code>systemctl restart rsyslog</code>로 다시 읽힌다. 전통 syslogd는 <code>/etc/syslog.conf</code>를 쓰고 HUP 신호로 다시 읽는다. HUP(SIGHUP)은 원래 "단말 연결이 끊겼다(hang up)"를 알리는 신호지만, 단말이 없는 데몬은 관례상 이 신호를 "설정이나 로그 파일을 다시 읽어라(다시 열어라)"로 쓴다. rsyslog는 HUP을 받으면 열린 출력 파일만 닫았다가 다시 열고 설정은 다시 읽지 않으므로, 설정을 바꿨으면 재시작한다. 어떤 신호를 쓰는지는 데몬마다 다르다(nginx는 로그 재오픈에 USR1을 쓴다, 7절).</p>
 
@@ -837,7 +910,7 @@ Dec  7 02:00:03 web01 backup: nightly backup failed: /dev/sdb1 not mounted</code
 <text x="635" y="195" class="t-c t-s">침입자 권한이 닿지 않음</text>
 <text x="545" y="245" class="t-c t-b">로컬이 지워져도 원격 사본이 남는다</text>
 </svg>
-<figcaption><b>그림 17-17</b> 원격 로그 서버의 효과. 로그가 생기는 순간 다른 서버에 사본이 생기므로, 침입 뒤의 삭제는 침입 전후의 기록을 없애지 못한다.</figcaption>
+<figcaption><b>그림 17-19</b> 원격 로그 서버의 효과. 로그가 생기는 순간 다른 서버에 사본이 생기므로, 침입 뒤의 삭제는 침입 전후의 기록을 없애지 못한다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -866,7 +939,7 @@ Dec  7 02:00:03 web01 backup: nightly backup failed: /dev/sdb1 not mounted</code
 <text x="360" y="248" class="t-c t-s">연결·재전송 · 순서 보장</text><text x="360" y="268" class="t-c t-s">평문(도청 가능)</text>
 <text x="600" y="248" class="t-c t-s">기밀성 · 무결성 · 서버 인증</text><text x="600" y="268" class="t-c t-s">RFC 5425</text>
 </svg>
-<figcaption><b>그림 17-18</b> syslog 전송 방식 세 가지(단순화). 신뢰성은 TCP가 더하지만 완전하지는 않다(연결이 끊기면 송신 버퍼의 메시지를 잃을 수 있어 rsyslog는 RELP를 따로 둔다). 기밀성(Confidentiality)·무결성은 TLS가 더한다.</figcaption>
+<figcaption><b>그림 17-20</b> syslog 전송 방식 세 가지(단순화). 신뢰성은 TCP가 더하지만 완전하지는 않다(연결이 끊기면 송신 버퍼의 메시지를 잃을 수 있어 rsyslog는 RELP를 따로 둔다). 기밀성(Confidentiality)·무결성은 TLS가 더한다.</figcaption>
 </figure>
 
 <h3>설정 (실기 핵심)</h3>
@@ -898,6 +971,36 @@ if $fromhost-ip != '127.0.0.1' then ?RemoteLogs
 <tr><td>서버 8</td><td><code>&amp;</code>는 "바로 앞 선택자(필터)와 같은 조건"이다. 원격 메시지를 저장한 뒤 stop으로 처리를 멈춰, 뒤따르는 기본 규칙에 걸려 서버 자신의 messages에 섞이지 않게 한다. 그래서 이 두 줄은 기본 규칙보다 앞에 둔다. 7행을 <code>*.* ?RemoteLogs</code>로 쓰면 서버 자신의 메시지까지 원격 파일로 가고 stop 때문에 messages에는 남지 않는다.</td></tr>
 </tbody>
 </table>
+
+<figure class="fig">
+<svg viewBox="0 0 720 406" role="img" aria-labelledby="f17x3t" xmlns="http://www.w3.org/2000/svg"><title id="f17x3t">원격 로그 서버 설정에서 메시지 세 건이 처리되는 경로</title><defs><marker id="a17-x3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a17-x3b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="a17-x3d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="10" y="40" width="210" height="124" rx="6" class="bx"/><text x="115" y="60" class="t-c t-b">web01 (192.168.0.21)</text>
+<rect x="22" y="72" width="186" height="30" rx="4" class="bx-plain"/><text x="115" y="92" class="t-c t-sk">sshd: Failed password …</text>
+<text x="115" y="124" class="t-c t-m t-sk">*.* @@192.168.0.100:514</text>
+<text x="115" y="150" class="t-c t-s">로컬 secure에도 그대로 남는다</text>
+<rect x="10" y="246" width="210" height="52" rx="6" class="bx-cipher"/><text x="115" y="267" class="t-c t-b">10.9.9.9</text><text x="115" y="288" class="t-c t-s">가짜 로그를 TCP로 밀어 넣기</text>
+<rect x="240" y="30" width="470" height="366" rx="8" class="bx-note"/><text x="475" y="52" class="t-c t-b">로그 서버 192.168.0.100</text>
+<rect x="260" y="64" width="240" height="36" rx="5" class="bx-proc"/><text x="380" y="87" class="t-c t-sk">imtcp · TCP 514에서 받기</text>
+<path d="M220 100 L258 84" class="ln" marker-end="url(#a17-x3)"/>
+<path d="M220 262 L258 96" class="ln-bad" marker-end="url(#a17-x3b)"/>
+<path d="M380 100 L380 118" class="ln" marker-end="url(#a17-x3)"/>
+<rect x="260" y="120" width="240" height="44" rx="5" class="bx-proc"/><text x="380" y="138" class="t-c t-m t-sk">$AllowedSender TCP,</text><text x="380" y="156" class="t-c t-sk">192.168.0.0/24만 받는다</text>
+<path d="M500 142 L528 142" class="ln-bad" marker-end="url(#a17-x3b)"/>
+<rect x="530" y="120" width="166" height="44" rx="5" class="bx-cipher"/><text x="613" y="138" class="t-c t-sk">10.9.9.9는 받지 않음</text><text x="613" y="156" class="t-c t-s">가짜 로그가 들어오지 않음</text>
+<path d="M380 164 L380 188" class="ln" marker-end="url(#a17-x3)"/><text x="388" y="182" class="t-s">web01 통과</text>
+<rect x="260" y="190" width="240" height="44" rx="5" class="bx"/><text x="380" y="208" class="t-c t-m t-sk">if $fromhost-ip</text><text x="380" y="226" class="t-c t-m t-sk">!= '127.0.0.1' then</text>
+<rect x="530" y="172" width="166" height="44" rx="5" class="bx-plain"/><text x="613" y="190" class="t-c t-sk">서버 자신의 crond 메시지</text><text x="613" y="208" class="t-c t-m t-s">fromhost-ip 127.0.0.1</text>
+<path d="M530 200 L502 202" class="ln" marker-end="url(#a17-x3)"/>
+<path d="M500 226 L613 226 L613 270" class="ln-dash" marker-end="url(#a17-x3d)"/><text x="560" y="244" class="t-c t-s">거짓</text>
+<path d="M380 234 L380 268" class="ln" marker-end="url(#a17-x3)"/><text x="388" y="256" class="t-s">참 (원격에서 온 것)</text>
+<rect x="260" y="270" width="240" height="50" rx="5" class="bx-key"/><text x="380" y="290" class="t-c t-m t-sk">?RemoteLogs</text><text x="380" y="310" class="t-c t-m t-s">/var/log/remote/web01/sshd.log</text>
+<rect x="530" y="272" width="166" height="46" rx="5" class="bx-plain"/><text x="613" y="291" class="t-c t-sk">뒤따르는 기본 규칙</text><text x="613" y="310" class="t-c t-m t-s">→ /var/log/cron</text>
+<path d="M380 320 L380 338" class="ln" marker-end="url(#a17-x3)"/>
+<rect x="260" y="340" width="240" height="40" rx="5" class="bx-proc"/><text x="380" y="358" class="t-c t-m t-sk">&amp; stop</text><text x="380" y="374" class="t-c t-s">기본 규칙으로 내려가지 않는다</text>
+<text x="613" y="350" class="t-c t-s">stop이 없으면 원격 메시지도</text><text x="613" y="368" class="t-c t-s">서버의 messages에 섞인다</text>
+</svg>
+<figcaption><b>그림 17-21</b> 위 설정으로 메시지 세 건이 지나는 길(IP와 메시지는 예시). web01이 보낸 sshd 메시지는 호스트별 파일에 저장되고 stop에서 멈춘다. 서버 자신의 메시지는 조건이 거짓이라 기본 규칙으로 내려간다. 허용 대역 밖에서 TCP로 들어온 연결은 받지 않는다.</figcaption>
+</figure>
 
 <p>전통 syslogd는 원격 수신을 기본으로 막아 두고 <code>syslogd -r</code>로 켠다. 로그 서버는 방화벽에서 514(UDP·TCP)를 허용하되 출발지를 관리 대상 서버로 제한한다.</p>
 
@@ -955,7 +1058,7 @@ if $fromhost-ip != '127.0.0.1' then ?RemoteLogs
 <rect x="10" y="228" width="700" height="30" rx="5" class="bx-key"/><text x="360" y="248" class="t-c t-m t-s">weekly · rotate 3 · compress · delaycompress</text>
 <text x="360" y="280" class="t-c t-s">번호가 클수록 오래된 파일. delaycompress 때문에 바로 직전 파일(.1)은 한 주기 늦게 압축된다. 보관 개수는 현재 파일 빼고 3개.</text>
 </svg>
-<figcaption><b>그림 17-19</b> 주 단위로 3개를 보관하는 순환. 4회째부터는 옛 .3.gz가 지워지고 나머지가 한 칸씩 밀린다. dateext를 켜면 번호 대신 <code>messages-20261207</code>처럼 날짜가 붙는다.</figcaption>
+<figcaption><b>그림 17-22</b> 주 단위로 3개를 보관하는 순환. 4회째부터는 옛 .3.gz가 지워지고 나머지가 한 칸씩 밀린다. dateext를 켜면 번호 대신 <code>messages-20261207</code>처럼 날짜가 붙는다.</figcaption>
 </figure>
 
 <h3>설정 파일 읽기 (실기 핵심)</h3>
@@ -1022,6 +1125,68 @@ include /etc/logrotate.d
 </table>
 
 <figure class="fig">
+<svg viewBox="0 0 720 410" role="img" aria-labelledby="f17x4t" xmlns="http://www.w3.org/2000/svg"><title id="f17x4t">httpd 로그 순환 하루치 실행 예</title><defs><marker id="a17-x4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="175" y="24" class="t-c t-b">처리 단계 (2026-12-07 새벽)</text><text x="540" y="24" class="t-c t-b">/var/log/httpd 안의 access 로그</text>
+<rect x="10" y="38" width="330" height="36" rx="5" class="bx"/><text x="22" y="61" class="t-sk">① cron.daily가 logrotate 실행 (하루 한 번)</text>
+<path d="M175 74 L175 82" class="ln" marker-end="url(#a17-x4)"/>
+<rect x="10" y="84" width="330" height="36" rx="5" class="bx"/><text x="22" y="107" class="t-sk">② notifempty: 빈 파일이면 건너뜀</text>
+<path d="M175 120 L175 128" class="ln" marker-end="url(#a17-x4)"/>
+<rect x="10" y="130" width="330" height="36" rx="5" class="bx"/><text x="22" y="153" class="t-sk">③ 이름 바꿈 → access_log-20261207 (dateext)</text>
+<path d="M175 166 L175 174" class="ln" marker-end="url(#a17-x4)"/>
+<rect x="10" y="176" width="330" height="36" rx="5" class="bx"/><text x="22" y="199" class="t-sk">④ create: 같은 이름의 새 빈 access_log</text>
+<path d="M175 212 L175 220" class="ln" marker-end="url(#a17-x4)"/>
+<rect x="10" y="222" width="330" height="36" rx="5" class="bx-proc"/><text x="22" y="245" class="t-sk">⑤ postrotate: httpd reload (sharedscripts → 한 번)</text>
+<path d="M175 258 L175 266" class="ln" marker-end="url(#a17-x4)"/>
+<rect x="10" y="268" width="330" height="36" rx="5" class="bx"/><text x="22" y="291" class="t-sk">⑥ delaycompress: 어제 순환한 파일만 gzip</text>
+<path d="M175 304 L175 312" class="ln" marker-end="url(#a17-x4)"/>
+<rect x="10" y="314" width="330" height="36" rx="5" class="bx"/><text x="22" y="337" class="t-sk">⑦ rotate 30: 31번째 옛 파일 삭제</text>
+<rect x="360" y="38" width="350" height="122" rx="6" class="bx"/><text x="372" y="56" class="t-b t-sk">실행 전</text>
+<text x="372" y="76" class="t-m t-sk">access_log</text><text x="700" y="76" class="t-e t-s">쓰는 중</text>
+<text x="372" y="94" class="t-m t-sk">access_log-20261206</text><text x="700" y="94" class="t-e t-s">어제 순환, 압축 미룸</text>
+<text x="372" y="112" class="t-m t-sk">access_log-20261205.gz</text>
+<text x="372" y="130" class="t-m t-sk">⋮</text>
+<text x="372" y="148" class="t-m t-sk">access_log-20261107.gz</text><text x="700" y="148" class="t-e t-s">보관 30개째</text>
+<path d="M535 162 L535 184" class="ln" marker-end="url(#a17-x4)"/>
+<rect x="360" y="186" width="350" height="140" rx="6" class="bx-plain"/><text x="372" y="204" class="t-b t-sk">실행 후</text>
+<text x="372" y="224" class="t-m t-sk">access_log</text><text x="700" y="224" class="t-e t-s">새 빈 파일 ④</text>
+<text x="372" y="242" class="t-m t-sk">access_log-20261207</text><text x="700" y="242" class="t-e t-s">방금 순환 ③</text>
+<text x="372" y="260" class="t-m t-sk">access_log-20261206.gz</text><text x="700" y="260" class="t-e t-s">이번에 압축 ⑥</text>
+<text x="372" y="278" class="t-m t-sk">⋮</text>
+<text x="372" y="296" class="t-m t-sk">access_log-20261108.gz</text><text x="700" y="296" class="t-e t-s">보관 30개째</text>
+<text x="372" y="314" class="t-m t-sb">access_log-20261107.gz</text><text x="700" y="314" class="t-e t-sb">삭제 ⑦</text><path d="M372 310 L532 310" class="ln-bad"/>
+<rect x="10" y="366" width="700" height="34" rx="5" class="bx-note"/><text x="360" y="388" class="t-c t-s">httpd 블록에 없는 create·dateext는 /etc/logrotate.conf의 전역 기본값이 적용된 것이다 (include보다 앞에 적힌 값)</text>
+</svg>
+<figcaption><b>그림 17-23</b> 위 httpd 설정이 2026-12-07 새벽에 한 번 실행된 결과(access_log만 그림, error_log도 같은 방식으로 처리된다. 단계 순서는 단순화). 옛 파일은 압축 안 된 하나(delaycompress)를 포함해 늘 30개가 남는다.</figcaption>
+</figure>
+
+<figure class="fig">
+<svg viewBox="0 0 720 294" role="img" aria-labelledby="f17x5t" xmlns="http://www.w3.org/2000/svg"><title id="f17x5t">size, minsize, maxsize 순환 조건 비교</title><defs></defs>
+<text x="135" y="40" class="t-c t-b">설정</text>
+<text x="338" y="30" class="t-c t-sk">(가) 지난 순환 3일 뒤</text><text x="338" y="48" class="t-c t-s">150MB · 주기 전</text>
+<text x="486" y="30" class="t-c t-sk">(나) 지난 순환 8일 뒤</text><text x="486" y="48" class="t-c t-s">70MB · 크기 미달</text>
+<text x="634" y="30" class="t-c t-sk">(다) 지난 순환 8일 뒤</text><text x="634" y="48" class="t-c t-s">150MB · 둘 다 충족</text>
+<rect x="10" y="62" width="250" height="42" rx="5" class="bx"/><text x="22" y="80" class="t-m t-sk">weekly</text><text x="22" y="97" class="t-s">크기는 보지 않음</text>
+<rect x="270" y="62" width="136" height="42" rx="5" class="bx"/><text x="338" y="88" class="t-c t-sk">건너뜀</text>
+<rect x="418" y="62" width="136" height="42" rx="5" class="bx-proc"/><text x="486" y="88" class="t-c t-b">순환함</text>
+<rect x="566" y="62" width="136" height="42" rx="5" class="bx-proc"/><text x="634" y="88" class="t-c t-b">순환함</text>
+<rect x="10" y="114" width="250" height="42" rx="5" class="bx"/><text x="22" y="132" class="t-m t-sk">weekly + minsize 100M</text><text x="22" y="149" class="t-s">주기 됐고 크기도 넘어야</text>
+<rect x="270" y="114" width="136" height="42" rx="5" class="bx"/><text x="338" y="140" class="t-c t-sk">건너뜀</text>
+<rect x="418" y="114" width="136" height="42" rx="5" class="bx"/><text x="486" y="140" class="t-c t-sk">건너뜀</text>
+<rect x="566" y="114" width="136" height="42" rx="5" class="bx-proc"/><text x="634" y="140" class="t-c t-b">순환함</text>
+<rect x="10" y="166" width="250" height="42" rx="5" class="bx"/><text x="22" y="184" class="t-m t-sk">weekly + maxsize 100M</text><text x="22" y="201" class="t-s">주기 됐거나 크기를 넘으면</text>
+<rect x="270" y="166" width="136" height="42" rx="5" class="bx-proc"/><text x="338" y="192" class="t-c t-b">순환함</text>
+<rect x="418" y="166" width="136" height="42" rx="5" class="bx-proc"/><text x="486" y="192" class="t-c t-b">순환함</text>
+<rect x="566" y="166" width="136" height="42" rx="5" class="bx-proc"/><text x="634" y="192" class="t-c t-b">순환함</text>
+<rect x="10" y="218" width="250" height="42" rx="5" class="bx"/><text x="22" y="236" class="t-m t-sk">size 100M</text><text x="22" y="253" class="t-s">주기 무시, 크기만</text>
+<rect x="270" y="218" width="136" height="42" rx="5" class="bx-proc"/><text x="338" y="244" class="t-c t-b">순환함</text>
+<rect x="418" y="218" width="136" height="42" rx="5" class="bx"/><text x="486" y="244" class="t-c t-sk">건너뜀</text>
+<rect x="566" y="218" width="136" height="42" rx="5" class="bx-proc"/><text x="634" y="244" class="t-c t-b">순환함</text>
+<text x="360" y="282" class="t-c t-s">logrotate는 하루 한 번 실행될 때마다 주기와 크기를 확인한다. 기준 크기는 모두 100MB로 같게 두었다</text>
+</svg>
+<figcaption><b>그림 17-24</b> 같은 세 상황에서 크기 조건 지시자별 순환 여부. minsize는 주기에 크기 조건을 <strong>더</strong> 걸고(둘 다 충족), maxsize는 크기만으로도 주기 <strong>전에</strong> 돌리며(어느 하나 충족), size는 주기 지시자를 대신해 크기만 본다.</figcaption>
+</figure>
+
+<figure class="fig">
 <svg viewBox="0 0 720 270" role="img" aria-labelledby="f20t" xmlns="http://www.w3.org/2000/svg"><title id="f20t">create 방식과 copytruncate 방식 비교</title><defs></defs>
 <text x="180" y="20" class="t-c t-b">create 방식 (기본)</text>
 <rect x="10" y="36" width="340" height="40" rx="6" class="bx"/><text x="22" y="61">① <tspan class="t-m">mv messages messages.1</tspan></text>
@@ -1036,7 +1201,7 @@ include /etc/logrotate.d
 <text x="540" y="200" class="t-c t-sb">①과 ② 사이에 쓰인 줄은 잃을 수 있다</text>
 <text x="360" y="245" class="t-c t-s">신호를 받아 파일을 다시 열 수 있는 데몬 → create, 다시 열 수 없는 프로그램 → copytruncate</text>
 </svg>
-<figcaption><b>그림 17-20</b> 순환 방식 두 가지. 열린 파일은 이름이 아니라 파일 자체(inode)를 가리키므로, 이름을 바꾸면 데몬에게 알려 줘야 한다.</figcaption>
+<figcaption><b>그림 17-25</b> 순환 방식 두 가지. 열린 파일은 이름이 아니라 파일 자체(inode)를 가리키므로, 이름을 바꾸면 데몬에게 알려 줘야 한다.</figcaption>
 </figure>
 
 <p>logrotate는 데몬이 아니다. 하루 한 번 cron(<code>/etc/cron.daily/logrotate</code>)이나 systemd 타이머가 실행하고, 각 파일을 마지막으로 언제 돌렸는지는 상태 파일(<code>/var/lib/logrotate/</code> 아래)에 적어 둔다. 설정을 바꾼 뒤에는 <code>logrotate -d /etc/logrotate.conf</code>로 실제 변경 없이 무엇을 할지 미리 보고(debug), <code>-f</code>로 주기와 상관없이 강제 순환한다.</p>
@@ -1080,7 +1245,7 @@ include /etc/logrotate.d
 <text x="24" y="296" class="t-s">· utmpdump로 풀면 0으로 채운 레코드가, 시각을 고친 경우에는 시간이 거꾸로 가는 레코드가 보인다</text>
 <text x="24" y="316" class="t-s">· 로그 파일을 무결성 점검·해시 대상으로 등록해 두면 크기 감소나 내용 변경이 보고된다</text>
 </svg>
-<figcaption><b>그림 17-21</b> 바이너리 로그 변조의 전과 후(그림 17-6에 있던 08:55 reboot 레코드는 생략했다). wtmp는 레코드를 파일 끝에 덧붙이므로 03:16 root 접속이 09:12보다 앞에 있다. 와이퍼는 그 자리를 0으로 채우거나 레코드를 빼고 뒤를 당긴다. 한 로그만 고치면 다른 로그와 앞뒤가 맞지 않게 된다. 여러 출처를 대조하는 것이 가장 강한 탐지 수단이다.</figcaption>
+<figcaption><b>그림 17-26</b> 바이너리 로그 변조의 전과 후(그림 17-6에 있던 08:55 reboot 레코드는 생략했다). wtmp는 레코드를 파일 끝에 덧붙이므로 03:16 root 접속이 09:12보다 앞에 있다. 와이퍼는 그 자리를 0으로 채우거나 레코드를 빼고 뒤를 당긴다. 한 로그만 고치면 다른 로그와 앞뒤가 맞지 않게 된다. 여러 출처를 대조하는 것이 가장 강한 탐지 수단이다.</figcaption>
 </figure>
 
 <table>
@@ -1109,7 +1274,7 @@ include /etc/logrotate.d
 <text x="360" y="198" class="t-c t-s">root라도 속성을 풀기(chattr -a) 전에는 지우거나 고칠 수 없다. 다만 root는 풀 수 있으므로 원격 로그와 함께 쓴다.</text>
 <text x="360" y="218" class="t-c t-s">이름 변경도 막히므로 logrotate와 충돌한다 → 순환 전후에 속성을 풀고 다시 거는 스크립트가 필요하다.</text>
 </svg>
-<figcaption><b>그림 17-22</b> ext 계열 파일 시스템의 append-only 속성. 로그처럼 "덧붙이기만 하는" 파일에 알맞다.</figcaption>
+<figcaption><b>그림 17-27</b> ext 계열 파일 시스템의 append-only 속성. 로그처럼 "덧붙이기만 하는" 파일에 알맞다.</figcaption>
 </figure>
 
 <h3>권한 점검 기준</h3>
@@ -1124,6 +1289,33 @@ include /etc/logrotate.d
 <tr><td>U-65</td><td>시각 동기화</td><td>NTP 등으로 시각 동기화 설정</td><td>서버마다 시각이 어긋나면 여러 로그를 한 타임라인으로 대조할 수 없다</td></tr>
 </tbody>
 </table></div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 370" role="img" aria-labelledby="f17x6t" xmlns="http://www.w3.org/2000/svg"><title id="f17x6t">로그 설정 파일과 로그 파일 권한 판정 예</title><defs></defs>
+<text x="160" y="24" class="t-c t-b">ls -l 출력 (예)</text><text x="352" y="24" class="t-c t-b">숫자</text><text x="442" y="24" class="t-c t-b">기준</text><text x="604" y="24" class="t-c t-b">판정</text>
+<rect x="10" y="36" width="310" height="34" rx="4" class="bx"/><text x="18" y="58" class="t-m t-sk">-rw-r--r--  root  root  /etc/rsyslog.conf</text>
+<text x="352" y="58" class="t-c t-m">644</text><text x="442" y="58" class="t-c t-sk">설정 640 이하</text>
+<rect x="500" y="36" width="210" height="34" rx="4" class="bx-cipher"/><text x="605" y="58" class="t-c t-sk">취약 · 기타 사용자 읽기</text>
+<rect x="10" y="80" width="310" height="34" rx="4" class="bx"/><text x="18" y="102" class="t-m t-sk">-rw-------  root  root  /var/log/messages</text>
+<text x="352" y="102" class="t-c t-m">600</text><text x="442" y="102" class="t-c t-sk">로그 644 이하</text>
+<rect x="500" y="80" width="210" height="34" rx="4" class="bx-plain"/><text x="605" y="102" class="t-c t-sk">양호</text>
+<rect x="10" y="124" width="310" height="34" rx="4" class="bx"/><text x="18" y="146" class="t-m t-sk">-rw-r--r--  root  root  /var/log/secure</text>
+<text x="352" y="146" class="t-c t-m">644</text><text x="442" y="146" class="t-c t-sk">로그 644 이하</text>
+<rect x="500" y="124" width="210" height="34" rx="4" class="bx-note"/><text x="605" y="146" class="t-c t-sk">양호 · 단, 0600 권장</text>
+<rect x="10" y="168" width="310" height="34" rx="4" class="bx"/><text x="18" y="190" class="t-m t-sk">-rw-rw-rw-  root  root  /var/log/maillog</text>
+<text x="352" y="190" class="t-c t-m">666</text><text x="442" y="190" class="t-c t-sk">로그 644 이하</text>
+<rect x="500" y="168" width="210" height="34" rx="4" class="bx-cipher"/><text x="605" y="190" class="t-c t-sk">취약 · 누구나 고쳐 씀</text>
+<rect x="10" y="212" width="310" height="34" rx="4" class="bx"/><text x="18" y="234" class="t-m t-sk">-rw-r--r--  user1 user1 /var/log/cron</text>
+<text x="352" y="234" class="t-c t-m">644</text><text x="442" y="234" class="t-c t-sk">소유자 root</text>
+<rect x="500" y="212" width="210" height="34" rx="4" class="bx-cipher"/><text x="605" y="234" class="t-c t-sk">취약 · 소유자가 root 아님</text>
+<rect x="10" y="264" width="700" height="96" rx="6" class="bx-note"/>
+<text x="24" y="286" class="t-b t-sk">읽는 법: 첫 글자(파일 종류) 다음 세 글자씩 소유자 · 그룹 · 기타 사용자, r=4 w=2 x=1</text>
+<text x="24" y="310" class="t-m t-sk">rw- r-- r-- → 644</text><text x="260" y="310" class="t-m t-sk">rw- r-- --- → 640</text>
+<text x="24" y="332" class="t-sk">"640 이하"는 640보다 넓은 권한이 없다는 뜻이다. 644는 640에 없는 기타 사용자의 r이 켜져 있어 넘는다.</text>
+<text x="24" y="352" class="t-s">secure·btmp처럼 인증 정보가 담긴 로그는 기준을 넘지 않더라도 배포판 기본값 0600을 유지한다</text>
+</svg>
+<figcaption><b>그림 17-28</b> 한 서버의 <code>ls -l</code> 결과를 위 표의 기준에 대 본 판정(파일과 계정은 예시, 링크 수·크기·날짜 칸은 생략). 권한 숫자와 소유자를 함께 본다. 권한이 기준 안이어도 소유자가 root가 아니면 그 사용자가 로그를 고칠 수 있어 취약이다.</figcaption>
+</figure>
 
 <p>가이드의 644는 "이보다 넓으면 취약"이라는 하한선이다. secure·btmp처럼 인증 정보가 담긴 로그는 배포판 기본값부터 0600으로 더 엄격하다. 항목 이름과 번호는 가이드 판마다 바뀔 수 있으므로 시험에서는 "설정 파일 640, 로그 파일 644, 시각 동기화"라는 내용으로 기억한다.</p>
 
@@ -1174,7 +1366,7 @@ include /etc/logrotate.d
 <path d="M460 350 L460 368 L715 368 L715 145 L712 145" class="ln-dash" marker-end="url(#a17-23d)"/><text x="588" y="386" class="t-c t-s">승인한 변경을 새 기준으로 갱신</text>
 <rect x="10" y="296" width="340" height="54" rx="6" class="bx-note"/><text x="24" y="318" class="t-s">사이트 키: 정책·설정 파일 보호 (여러 서버 공용 가능)</text><text x="24" y="338" class="t-s">로컬 키: 기준 DB·보고서 보호 (서버마다)</text>
 </svg>
-<figcaption><b>그림 17-23</b> Tripwire의 전체 흐름. 정책 작성 → 기준 DB 생성 → 주기적 점검 → 보고서 검토 → 정상 변경이면 DB 갱신.</figcaption>
+<figcaption><b>그림 17-29</b> Tripwire의 전체 흐름. 정책 작성 → 기준 DB 생성 → 주기적 점검 → 보고서 검토 → 정상 변경이면 DB 갱신.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -1192,7 +1384,7 @@ include /etc/logrotate.d
 <rect x="140" y="234" width="410" height="26" rx="3" class="bx-cipher"/><text x="70" y="254" class="t-c">SHA-256</text><text x="240" y="254" class="t-c t-m t-s">3a7f…c21e</text><text x="450" y="254" class="t-c t-m t-s">9d04…7b85</text><text x="635" y="254" class="t-c t-sb">다름</text>
 <rect x="10" y="272" width="700" height="30" rx="5" class="bx-cipher"/><text x="360" y="292" class="t-c">보고: Modified "/usr/bin/ls" → 루트킷의 바이너리 교체 의심, 깨끗한 매체로 확인</text>
 </svg>
-<figcaption><b>그림 17-24</b> 기준 DB와 현재 상태의 비교(값은 예시). 공격자가 mtime을 되돌려도 크기·inode·해시가 달라 변경이 드러난다. touch는 ctime(inode 변경 시각)을 되돌리지 못하므로 ctime도 변경 단서가 된다(Tripwire 속성 c).</figcaption>
+<figcaption><b>그림 17-30</b> 기준 DB와 현재 상태의 비교(값은 예시). 공격자가 mtime을 되돌려도 크기·inode·해시가 달라 변경이 드러난다. touch는 ctime(inode 변경 시각)을 되돌리지 못하므로 ctime도 변경 단서가 된다(Tripwire 속성 c).</figcaption>
 </figure>
 
 <div class="deep"><strong>심화 — 해시 비교가 믿을 만한 이유와 그 한계</strong>
@@ -1209,6 +1401,40 @@ include /etc/logrotate.d
 # twprint --print-report -r /var/lib/tripwire/report/web01-20261207-060001.twr
 # tripwire --update -r /var/lib/tripwire/report/web01-20261207-060001.twr   ← (-m u) 승인한 변경을 DB에 반영
 # tripwire --update-policy /etc/tripwire/twpol.txt                          ← (-m p) 정책 변경</code></pre>
+
+<figure class="fig">
+<svg viewBox="0 0 720 360" role="img" aria-labelledby="f17x7t" xmlns="http://www.w3.org/2000/svg"><title id="f17x7t">Tripwire의 두 키와 파일 관계</title><defs><marker id="a17-x7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="a17-x7d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="22" class="t-c t-b">사이트 키: 설정·정책 파일을 서명</text>
+<rect x="10" y="34" width="120" height="30" rx="4" class="bx-plain"/><text x="70" y="54" class="t-c t-m t-sk">twcfg.txt</text>
+<rect x="10" y="72" width="120" height="30" rx="4" class="bx-plain"/><text x="70" y="92" class="t-c t-m t-sk">twpol.txt</text>
+<rect x="10" y="112" width="120" height="34" rx="4" class="bx-key"/><text x="70" y="134" class="t-c t-m t-sk">site.key</text>
+<path d="M130 49 L168 70" class="ln" marker-end="url(#a17-x7)"/><path d="M130 87 L168 90" class="ln" marker-end="url(#a17-x7)"/><path d="M130 129 L168 110" class="ln" marker-end="url(#a17-x7)"/>
+<rect x="170" y="40" width="180" height="96" rx="6" class="bx-proc"/><text x="260" y="66" class="t-c t-b">twadmin</text><text x="260" y="90" class="t-c t-m t-s">--create-cfgfile</text><text x="260" y="110" class="t-c t-m t-s">--create-polfile</text><text x="260" y="128" class="t-c t-s">(사이트 키 암호 입력)</text>
+<path d="M350 70 L388 57" class="ln" marker-end="url(#a17-x7)"/><path d="M350 106 L388 104" class="ln" marker-end="url(#a17-x7)"/>
+<rect x="390" y="40" width="130" height="32" rx="4" class="bx"/><text x="455" y="61" class="t-c t-m t-sk">tw.cfg</text>
+<rect x="390" y="88" width="130" height="32" rx="4" class="bx"/><text x="455" y="109" class="t-c t-m t-sk">tw.pol</text>
+<rect x="540" y="40" width="170" height="80" rx="6" class="bx-note"/><text x="625" y="62" class="t-c t-s">서명된 설정·정책</text><text x="625" y="82" class="t-c t-s">여러 서버가 같은</text><text x="625" y="100" class="t-c t-s">사이트 키를 쓸 수 있다</text>
+<path d="M10 164 L710 164" class="ln-thin"/>
+<text x="360" y="186" class="t-c t-b">로컬 키: 서버마다 하나, 기준 DB와 보고서를 서명</text>
+<rect x="10" y="200" width="120" height="34" rx="4" class="bx-key"/><text x="70" y="222" class="t-c t-m t-sk">web01-local.key</text>
+<rect x="10" y="256" width="120" height="56" rx="4" class="bx-plain"/><text x="70" y="278" class="t-c t-sk">감시 대상 파일</text><text x="70" y="298" class="t-c t-s">tw.pol이 정한 범위</text>
+<rect x="170" y="200" width="180" height="34" rx="5" class="bx-proc"/><text x="260" y="222" class="t-c t-m t-sk">tripwire --init</text>
+<rect x="170" y="258" width="180" height="34" rx="5" class="bx-proc"/><text x="260" y="280" class="t-c t-m t-sk">tripwire --check</text>
+<rect x="390" y="316" width="130" height="34" rx="5" class="bx-proc"/><text x="455" y="338" class="t-c t-m t-sk">tripwire --update</text>
+<path d="M130 217 L168 217" class="ln" marker-end="url(#a17-x7)"/>
+<path d="M130 280 L168 276" class="ln-dash" marker-end="url(#a17-x7d)"/>
+<path d="M130 266 L168 230" class="ln-dash" marker-end="url(#a17-x7d)"/>
+<rect x="390" y="200" width="130" height="34" rx="4" class="bx-key"/><text x="455" y="222" class="t-c t-m t-sk">web01.twd</text>
+<rect x="390" y="258" width="130" height="34" rx="4" class="bx"/><text x="455" y="280" class="t-c t-m t-sk">….twr 보고서</text>
+<path d="M350 217 L388 217" class="ln" marker-end="url(#a17-x7)"/>
+<path d="M350 275 L388 275" class="ln" marker-end="url(#a17-x7)"/>
+<path d="M410 234 L332 256" class="ln-dash" marker-end="url(#a17-x7d)"/><text x="475" y="251" class="t-c t-s">비교 기준</text>
+<path d="M455 292 L455 314" class="ln" marker-end="url(#a17-x7)"/>
+<path d="M520 333 L548 333 L548 217 L522 217" class="ln" marker-end="url(#a17-x7)"/><text x="556" y="290" class="t-s">승인한 변경만</text><text x="556" y="306" class="t-s">DB에 반영</text>
+<rect x="600" y="196" width="110" height="74" rx="6" class="bx-note"/><text x="655" y="216" class="t-c t-s">DB를 고치려면</text><text x="655" y="234" class="t-c t-s">로컬 키 암호가</text><text x="655" y="252" class="t-c t-s">필요하다</text>
+</svg>
+<figcaption><b>그림 17-31</b> Tripwire의 두 키. 사이트 키(Site Key)는 설정 파일(tw.cfg)과 정책 파일(tw.pol)을, 로컬 키(Local Key)는 서버별 기준 DB(.twd)를 서명하고 보고서(.twr)도 선택적으로 서명한다(파일 이름은 기본값 예, 경로 생략). 점선은 읽기만 하는 입력이다. 키는 패스프레이즈(Passphrase)로 잠겨 있어, 침입자가 root를 얻어도 그 암호를 모르면 서명이 맞는 DB를 새로 만들 수 없다.</figcaption>
+</figure>
 
 <pre><code># /etc/tripwire/twpol.txt 일부
 (
@@ -1231,6 +1457,32 @@ include /etc/logrotate.d
 <li><code>!</code>: 감시에서 제외(stop point). lastlog는 로그인 때마다 내용이 바뀌므로 뺐다.</li>
 <li>미리 정의된 마스크로는 이 밖에 <code>$(Dynamic)</code>(내용은 자주 바뀌는 파일, 권한·소유자 위주), <code>$(IgnoreNone)</code>(모든 속성), <code>$(IgnoreAll)</code>(존재 여부만)가 있다. 속성 글자는 p(권한), i(inode), n(링크 수), u(UID), g(GID), s(크기), m(mtime), c(ctime), a(atime), C·M·S·H(CRC-32·MD5·SHA-1·Haval 해시) 등이다. 해시를 하나만 믿지 않도록 둘 이상을 함께 고른다. S는 SHA-1(Secure Hash Algorithm 1)이고 Tripwire에는 SHA-2 속성이 없으므로 SHA-256·SHA-512를 쓰려면 AIDE(Advanced Intrusion Detection Environment) 같은 도구를 쓴다.</li>
 </ul>
+
+<figure class="fig">
+<svg viewBox="0 0 720 304" role="img" aria-labelledby="f17x8t" xmlns="http://www.w3.org/2000/svg"><title id="f17x8t">ReadOnly와 Growing 마스크의 판정 비교</title><defs></defs>
+<text x="115" y="24" class="t-c t-b">messages 파일에 생긴 일</text><text x="262" y="24" class="t-c t-b">inode</text><text x="340" y="24" class="t-c t-b">크기</text><text x="470" y="24" class="t-c t-b">$(ReadOnly)</text><text x="630" y="24" class="t-c t-b">$(Growing)</text>
+<rect x="10" y="36" width="700" height="34" rx="4" class="bx-note"/><text x="22" y="58" class="t-sk">기준 DB에 적힌 값</text><text x="262" y="58" class="t-c t-m t-sk">1201</text><text x="340" y="58" class="t-c t-m t-sk">120,000</text><text x="560" y="58" class="t-c t-s">이 값과 비교한다</text>
+<rect x="10" y="80" width="210" height="34" rx="4" class="bx"/><text x="22" y="102" class="t-sk">① 새 줄이 덧붙음</text>
+<text x="262" y="102" class="t-c t-m t-sk">1201</text><text x="340" y="102" class="t-c t-m t-sk">120,450</text>
+<rect x="400" y="80" width="140" height="34" rx="4" class="bx-cipher"/><text x="470" y="102" class="t-c t-sk">위반 (s·m·해시)</text>
+<rect x="550" y="80" width="160" height="34" rx="4" class="bx-plain"/><text x="630" y="102" class="t-c t-s">통과</text>
+<rect x="10" y="124" width="210" height="34" rx="4" class="bx"/><text x="22" y="146" class="t-sk">② sed -i로 줄 삭제</text>
+<text x="262" y="146" class="t-c t-m t-sk">1377</text><text x="340" y="146" class="t-c t-m t-sk">119,300</text>
+<rect x="400" y="124" width="140" height="34" rx="4" class="bx-cipher"/><text x="470" y="146" class="t-c t-sk">위반</text>
+<rect x="550" y="124" width="160" height="34" rx="4" class="bx-cipher"/><text x="630" y="146" class="t-c t-s">위반 (i·l)</text>
+<rect x="10" y="168" width="210" height="34" rx="4" class="bx"/><text x="22" y="190" class="t-sk">③ create 방식 순환</text>
+<text x="262" y="190" class="t-c t-m t-sk">1388</text><text x="340" y="190" class="t-c t-m t-sk">0</text>
+<rect x="400" y="168" width="140" height="34" rx="4" class="bx-cipher"/><text x="470" y="190" class="t-c t-sk">위반</text>
+<rect x="550" y="168" width="160" height="34" rx="4" class="bx-note"/><text x="630" y="190" class="t-c t-s">위반 (i·l) · 정상인데 보고</text>
+<rect x="10" y="212" width="210" height="34" rx="4" class="bx"/><text x="22" y="234" class="t-sk">④ copytruncate 순환</text>
+<text x="262" y="234" class="t-c t-m t-sk">1201</text><text x="340" y="234" class="t-c t-m t-sk">0</text>
+<rect x="400" y="212" width="140" height="34" rx="4" class="bx-cipher"/><text x="470" y="234" class="t-c t-sk">위반</text>
+<rect x="550" y="212" width="160" height="34" rx="4" class="bx-note"/><text x="630" y="234" class="t-c t-s">위반 (l) · 정상인데 보고</text>
+<text x="360" y="272" class="t-c t-s">ReadOnly: 크기·mtime·해시가 바뀌면 위반 → 계속 자라는 로그에는 맞지 않는다</text>
+<text x="360" y="292" class="t-c t-s">Growing: inode(i)가 같고 크기가 커지기만(l) 하면 통과 → 줄 삭제는 잡지만 순환도 보고한다</text>
+</svg>
+<figcaption><b>그림 17-32</b> 같은 로그 파일을 두 마스크로 감시할 때의 판정(inode·크기는 예시). ②에서 sed -i는 새 파일을 만들어 바꿔 넣으므로 inode가 바뀐다. 제자리에서 고치는 도구라면 inode는 같아도 크기가 줄어 l로 잡힌다. ③·④처럼 정상 순환도 위반으로 나오므로 순환 직후 점검하고 확인한 뒤 기준을 갱신한다.</figcaption>
+</figure>
 
 <pre><code>Rule Name                        Severity Level    Added    Removed  Modified
 ---------                        --------------    -----    -------  --------
@@ -1272,7 +1524,7 @@ Modified:
 <text x="360" y="160" class="t-c t-s">'.' = 패키지 DB와 같음 · 글자 = 그 속성이 다름 · '?' = 검사하지 못함</text>
 <text x="360" y="184" class="t-c t-s">설정 파일(c)의 S·5·T 변경은 흔하다. 그러나 /usr/bin 실행 파일에 5가 찍히면 교체를 의심한다.</text>
 </svg>
-<figcaption><b>그림 17-25</b> <code>rpm -Va</code>(설치된 모든 패키지 검증) 출력의 한 줄. 9칸의 위치마다 검사 항목이 정해져 있다. 데비안 계열은 <code>dpkg --verify</code>나 debsums를 쓴다.</figcaption>
+<figcaption><b>그림 17-33</b> <code>rpm -Va</code>(설치된 모든 패키지 검증) 출력의 한 줄. 9칸의 위치마다 검사 항목이 정해져 있다. 데비안 계열은 <code>dpkg --verify</code>나 debsums를 쓴다.</figcaption>
 </figure>
 
 <p>마지막 칸 P는 파일 capability가 다르다는 뜻이다. capability는 root 권한을 여러 조각으로 나눈 단위이고, 실행 파일에 붙여 그 조각만 주는 데 쓴다(SECTION 15). rpm -V는 별도 설치 없이 쓸 수 있지만, 기준값이 시스템 안의 패키지 DB에 있으므로 root를 뺏긴 상태에서는 DB도 고쳐졌을 수 있다. 결정적 판단은 신뢰할 수 있는 외부 매체의 기준값으로 한다.</p>
@@ -1318,7 +1570,7 @@ Modified:
 <rect x="255" y="236" width="210" height="84" rx="6" class="bx-proc"/><text x="360" y="258" class="t-c t-b">루트킷 탐지</text><text x="360" y="280" class="t-c">chkrootkit · rkhunter</text><text x="360" y="302" class="t-c t-s">알려진 흔적·숨김 탐지</text>
 <rect x="500" y="236" width="210" height="84" rx="6" class="bx-proc"/><text x="605" y="258" class="t-c t-b">패스워드 점검</text><text x="605" y="280" class="t-c">John the Ripper · Crack</text><text x="605" y="302" class="t-c t-s">약한 패스워드 찾기</text>
 </svg>
-<figcaption><b>그림 17-26</b> 시스템 보안 도구를 하는 일로 나눈 지도. 시험은 "도구 이름 ↔ 하는 일"의 짝을 묻는다.</figcaption>
+<figcaption><b>그림 17-34</b> 시스템 보안 도구를 하는 일로 나눈 지도. 시험은 "도구 이름 ↔ 하는 일"의 짝을 묻는다.</figcaption>
 </figure>
 
 <div class="tbl-wrap"><table>
@@ -1351,7 +1603,7 @@ Modified:
 <rect x="365" y="130" width="345" height="64" rx="6" class="bx-proc"/><text x="537" y="154" class="t-c t-b">인증 점검(credentialed)</text><text x="537" y="176" class="t-c t-s">계정으로 로그인해 패키지·설정 직접 확인 · 오탐 감소</text>
 <text x="360" y="228" class="t-c t-sb">점검 도구는 공격 도구와 같은 일을 한다 — 사전 승인받은 대상과 시간에만 쓴다</text>
 </svg>
-<figcaption><b>그림 17-27</b> 네트워크 취약점 스캐너의 일반적 단계(단순화). 버전만 보고 판단하는 항목은 오탐이 생길 수 있다(백포트[Backport] 패치 등, 아래 설명).</figcaption>
+<figcaption><b>그림 17-35</b> 네트워크 취약점 스캐너의 일반적 단계(단순화). 버전만 보고 판단하는 항목은 오탐이 생길 수 있다(백포트[Backport] 패치 등, 아래 설명).</figcaption>
 </figure>
 
 <ul>
@@ -1380,7 +1632,7 @@ Modified:
 <text x="580" y="58" class="t-c t-s">같은 사실을 두 경로로 묻고</text><text x="580" y="78" class="t-c t-s">답이 다르면 누군가 속이고 있다</text>
 <text x="360" y="228" class="t-c t-s">chkrootkit·rkhunter는 이런 교차 비교와, 알려진 루트킷 파일·문자열 대조를 자동으로 한다(단순화).</text>
 </svg>
-<figcaption><b>그림 17-28</b> 교차 관점 비교(Cross-View Comparison). 같은 정보를 서로 다른 경로로 얻어 차이를 찾는다. 커널까지 속이는 루트킷이면 이 방법도 한계가 있어, 깨끗한 매체로 부팅해 점검한다.</figcaption>
+<figcaption><b>그림 17-36</b> 교차 관점 비교(Cross-View Comparison). 같은 정보를 서로 다른 경로로 얻어 차이를 찾는다. 커널까지 속이는 루트킷이면 이 방법도 한계가 있어, 깨끗한 매체로 부팅해 점검한다.</figcaption>
 </figure>
 
 <pre><code># chkrootkit              (출력 일부, 형태 예)
@@ -1446,7 +1698,7 @@ COMMAND  PID USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
 <rect x="116" y="150" width="594" height="50" rx="4" class="bx-plain"/><text x="413" y="170" class="t-c t-m t-s">"sqlmap/1.7 (https://sqlmap.org)"</text><text x="413" y="190" class="t-c t-s">User-Agent 클라이언트 프로그램</text>
 <text x="360" y="230" class="t-c t-s">%h부터 %b까지 7개 = Common Log Format(CLF). 여기에 Referer와 User-Agent를 더하면 Combined Log Format.</text>
 </svg>
-<figcaption><b>그림 17-29</b> Apache(Apache HTTP Server)의 Combined 형식(<code>LogFormat "%h %l %u %t \"%r\" %&gt;s %b \"%{Referer}i\" \"%{User-Agent}i\"" combined</code>)의 한 줄. Nginx 기본 형식도 같은 배치다. %l은 앞의 xferlog에서 본 ident 응답 자리인데, Apache는 기본으로 ident 조회를 하지 않으므로 거의 언제나 <code>-</code>다.</figcaption>
+<figcaption><b>그림 17-37</b> Apache(Apache HTTP Server)의 Combined 형식(<code>LogFormat "%h %l %u %t \"%r\" %&gt;s %b \"%{Referer}i\" \"%{User-Agent}i\"" combined</code>)의 한 줄. Nginx 기본 형식도 같은 배치다. %l은 앞의 xferlog에서 본 ident 응답 자리인데, Apache는 기본으로 ident 조회를 하지 않으므로 거의 언제나 <code>-</code>다.</figcaption>
 </figure>
 
 <table>
@@ -1477,7 +1729,7 @@ COMMAND  PID USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
 <rect x="10" y="166" width="700" height="70" rx="6" class="bx-note"/><text x="22" y="188" class="t-b">③ 자동 스캐닝</text><text x="22" y="208" class="t-s t-m">같은 초에 /phpmyadmin/, /admin/config.bak … → 404 연속</text><text x="22" y="226" class="t-sb">근거: 짧은 시간에 존재하지 않는 경로 대량 요청 · UA에 Nikto. 대부분 실패지만 정찰 단계 신호</text>
 <rect x="10" y="244" width="700" height="76" rx="6" class="bx-cipher"/><text x="22" y="266" class="t-b">④ 웹셸 업로드와 실행</text><text x="22" y="286" class="t-s t-m">POST /upload/files/shell.php → 200,  GET shell.php?cmd=id → 200</text><text x="22" y="306" class="t-sb">근거: 업로드 디렉터리 안 .php가 실행되고 cmd 인자로 명령 전달 · 가장 위험(서버 장악)</text>
 </svg>
-<figcaption><b>그림 17-30</b> 위 접근 로그 여섯 줄의 판정. URL 인코딩(URL Encoding)을 풀어 읽고(%27 = ', %20 = 공백, %3D = =), 상태 코드와 응답 크기로 성공 여부를 가늠한다.</figcaption>
+<figcaption><b>그림 17-38</b> 위 접근 로그 여섯 줄의 판정. URL 인코딩(URL Encoding)을 풀어 읽고(%27 = ', %20 = 공백, %3D = =), 상태 코드와 응답 크기로 성공 여부를 가늠한다.</figcaption>
 </figure>
 
 <p>③의 User-Agent 형식은 Nikto 2.1.x의 기본값이다. 끝의 <code>Test:</code> 뒤 번호는 점검 항목 번호라 요청마다 달라진다(여기 번호는 예시). 2.5.0 배포본은 기본 User-Agent가 일반 브라우저 문자열이라 도구 이름이 남지 않는다. 기본값은 판마다 바뀌었고, 공격자는 설정이나 옵션으로 아무 값이나 넣을 수도 있다. 그래서 User-Agent보다 짧은 시간의 대량 요청과 404 연속을 근거로 판정한다.</p>
@@ -1517,7 +1769,7 @@ COMMAND  PID USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
 <text x="360" y="256" class="t-c t-s">"Failed password for (invalid user) 계정 from IP port 번호 ssh2" → 끝에서부터 ssh2, 번호, port, IP</text>
 <text x="360" y="280" class="t-c t-s">uniq는 붙어 있는 같은 줄만 합치므로 반드시 sort를 먼저 한다.</text>
 </svg>
-<figcaption><b>그림 17-31</b> secure에서 로그인 실패가 많은 출발지 IP를 뽑는 파이프라인(5줄 예). 계정명 칸 개수가 달라도 끝에서 세면 IP 위치가 같다.</figcaption>
+<figcaption><b>그림 17-39</b> secure에서 로그인 실패가 많은 출발지 IP를 뽑는 파이프라인(5줄 예). 계정명 칸 개수가 달라도 끝에서 세면 IP 위치가 같다.</figcaption>
 </figure>
 
 <pre><code># 웹 로그: 404를 가장 많이 낸 IP 상위 5개
@@ -1555,7 +1807,7 @@ grep "Accepted" /var/log/secure | awk '{print $9, $11}'</code></pre>
 <text x="200" y="275" class="t-c t-s">03:14</text><text x="340" y="275" class="t-c t-s">03:16</text><text x="440" y="275" class="t-c t-s">03:20</text><text x="615" y="275" class="t-c t-s">06:00</text>
 <text x="360" y="296" class="t-c t-s">각 로그는 사건의 조각만 보여 준다. 같은 시계(NTP)로 줄 세우면 하나의 이야기가 된다.</text>
 </svg>
-<figcaption><b>그림 17-32</b> 상관 분석의 예(시간 축은 비례하지 않음). 침입(secure) → 로그인(wtmp) → 도구 반입(pacct) → 시스템 파일 교체(Tripwire)가 한 줄로 이어진다.</figcaption>
+<figcaption><b>그림 17-40</b> 상관 분석의 예(시간 축은 비례하지 않음). 침입(secure) → 로그인(wtmp) → 도구 반입(pacct) → 시스템 파일 교체(Tripwire)가 한 줄로 이어진다.</figcaption>
 </figure>
 
 <ol class="steps">

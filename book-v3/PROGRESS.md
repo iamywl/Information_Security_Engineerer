@@ -339,3 +339,10 @@
 - [P5 확인 필요] k17 rkhunter ALLOW_SSH_ROOT_USER 비교 방식·PKGMGR 기준값 저장 시점, chkrootkit -s/-n, AIDE X 묶음 구성 (k17-student-fix.md)
 - [해결 2026-12-09, p6-final-items.md] s31 q23 전자서명법 제2조 현행 용어(전자서명검증정보 서술 교체) — law.go.kr 직접 대조 필요 (p6-terms-pilgi-d.md)
 - [해결 2026-12-09: 변조 용이성(Fragility), ACE=보호프로파일 합성 평가] 취약성(디지털 증거 특성) vs 취약점 이칭 칸, ACE(CC 클래스) vs Access Control Entry (p6-terms-pilgi-d.md)
+
+## v3 개정판(2026-12-10~) — `book-v3/`
+사용자 요구: 원본 `book/` 동결, 별도 디렉토리에 반영본. ① 개념서·문제집 분리(PDF 4권) ② 필기 문제를 "옳은 것/옳지 않은 것" 서술형 4지 택일로, 해설 선지별 ③ 도해 보강(PKI·X.509 지적).
+- [x] book-v3 사본, build_pdf 4권 분할(c11f970)
+- [ ] v3-문제 s01~s31 (31개 진행 중)
+- [ ] v3-도해 1차 s04 s06 s10 s16 s26 s30 s31 (진행 중) → 2차 나머지 필기 24장, 실기 개념 21장
+- [ ] PDF 4권 빌드

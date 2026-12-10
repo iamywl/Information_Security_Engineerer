@@ -178,12 +178,39 @@ mysql&gt; SELECT COUNT(*) AS n, SUM(salary) AS total
 GRANT SELECT ON hr.v_dept_stat TO 'analyst'@'10.0.3.%';
 -- analyst에게는 hr.emp 권한을 주지 않는다</code></pre>
 <ul>
-<li>1행: <code>SQL SECURITY DEFINER</code>는 뷰를 실행할 때 뷰를 만든 계정의 권한으로 기본 테이블을 읽게 한다. 그래서 analyst에게 hr.emp 권한이 없어도 뷰는 동작한다(5절 그림 K14-10).</li>
+<li>1행: <code>SQL SECURITY DEFINER</code>는 뷰를 실행할 때 뷰를 만든 계정의 권한으로 기본 테이블을 읽게 한다. 그래서 analyst에게 hr.emp 권한이 없어도 뷰는 동작한다(5절 그림 K14-19).</li>
 <li>2~7행: 묶는 단위가 부서로 고정되어 있다. analyst는 <code>hire_year</code> 같은 조건을 넣을 수 없으므로 앞의 트래커를 만들 수 없다.</li>
 <li>4행: 평균을 100 단위로 반올림해 정확한 값을 감춘다. 결과 교란(Output Perturbation)의 가장 단순한 꼴이다.</li>
 <li>7행: <code>HAVING COUNT(*) &gt;= 5</code>는 작은 집단의 집계를 결과에서 빼는 셀 은닉(Cell Suppression)의 꼴이다.</li>
 <li>9~10행: 기본 테이블 권한을 함께 주면 뷰는 아무것도 막지 못한다.</li>
 </ul>
+
+<p>analyst가 낼 수 있는 질의를 두 갈래로 그려 보면 뷰가 무엇을 막는지 보인다. 기본 테이블로 가는 길은 권한 검사에서 끊기고, 뷰로 가는 길은 묶는 단위·최소 인원·반올림이 고정된 결과만 돌려준다(그림 K14-4).</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="k14fat" xmlns="http://www.w3.org/2000/svg"><title id="k14fat">고정 집계 뷰가 트래커를 막는 경로</title><defs><marker id="ahk14x1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ahk14x2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="118" width="110" height="56" rx="8" class="bx-plain"/><text x="75" y="142" class="t-c t-b">analyst</text><text x="75" y="162" class="t-c t-s t-m">10.0.3.%</text>
+<rect x="170" y="24" width="270" height="44" rx="6" class="bx-cipher"/><text x="305" y="44" class="t-c t-s">직접 질의</text><text x="305" y="60" class="t-c t-s t-m">SELECT … FROM hr.emp WHERE …</text>
+<path d="M130 130 L168 52" class="ln-bad" marker-end="url(#ahk14x2)"/>
+<rect x="480" y="24" width="220" height="44" rx="6" class="bx-cipher"/><text x="590" y="44" class="t-c t-sb">ERROR 1142 거부</text><text x="590" y="60" class="t-c t-s">hr.emp 권한 없음 → 트래커 불가</text>
+<path d="M440 46 L478 46" class="ln-bad" marker-end="url(#ahk14x2)"/>
+<rect x="170" y="96" width="270" height="150" rx="8" class="bx-proc"/>
+<text x="305" y="118" class="t-c t-b">hr.v_dept_stat (DEFINER)</text>
+<text x="184" y="146" class="t-sk">① hr.emp를 DEFINER 권한으로 읽음</text>
+<text x="184" y="172" class="t-sk">② GROUP BY dept — 묶는 단위 고정</text>
+<text x="184" y="198" class="t-sk">③ HAVING COUNT(*) &gt;= 5 — 셀 은닉</text>
+<text x="184" y="224" class="t-sk">④ ROUND(AVG, -2) — 결과 교란</text>
+<path d="M130 160 L168 160" class="ln" marker-end="url(#ahk14x1)"/>
+<path d="M440 170 L478 170" class="ln" marker-end="url(#ahk14x1)"/>
+<rect x="480" y="96" width="220" height="30" class="bx"/><text x="515" y="116" class="t-c t-s">dept</text><text x="568" y="116" class="t-c t-s">n</text><text x="645" y="116" class="t-c t-s">avg_salary</text>
+<rect x="480" y="126" width="220" height="30" class="bx-plain"/><text x="515" y="146" class="t-c">영업</text><text x="568" y="146" class="t-c t-m">6</text><text x="645" y="146" class="t-c t-m">4233300</text>
+<rect x="480" y="156" width="220" height="30" class="bx-plain"/><text x="515" y="176" class="t-c">기획</text><text x="568" y="176" class="t-c t-m">5</text><text x="645" y="176" class="t-c t-m">3880000</text>
+<rect x="480" y="186" width="220" height="30" class="bx-cipher"/><text x="515" y="206" class="t-c">개발</text><text x="568" y="206" class="t-c t-m">4</text><text x="645" y="206" class="t-c t-sb">결과에 없음(③)</text>
+<text x="590" y="236" class="t-c t-s">영업의 실제 평균 4233333 → 4233300(④)</text>
+<text x="360" y="282" class="t-c t-s">뷰 결과에 WHERE를 걸어도 부서보다 작게 쪼갤 수 없다 → 그림 K14-3의 Q1 − Q2 차감이 막힌다</text>
+</svg>
+<figcaption><b>그림 K14-4</b> 고정 집계 뷰가 막는 것(예시 값). 기본 테이블 권한이 없으니 임의 조건의 질의는 1142로 거부되고, 뷰는 부서 단위·5명 이상·100 단위 반올림으로 고정된 결과만 준다. 4명인 개발팀은 결과에서 빠지므로 그림 K14-3의 차감 계산이 성립하지 않는다.</figcaption>
+</figure>
 
 <div class="deep"><strong>심화 — 고정 집계 뷰도 완전하지 않은 이유</strong>
 <p>뷰가 하나뿐이면 앞의 트래커는 막히지만, 같은 데이터를 다른 단위로 묶은 뷰가 여럿 있으면 다시 위험해진다. 예를 들어 "부서별 평균"과 "부서·직급별 평균"을 둘 다 공개하고 어떤 부서의 한 직급만 5명 미만이라 은닉되었다면, 부서 전체 합계에서 나머지 직급 합계를 빼서 은닉된 칸을 되살릴 수 있다. 평균과 인원수가 함께 공개되면 합계는 평균 × 인원으로 계산되기 때문이다. 셀 은닉에서 민감한 칸(1차 은닉)과 함께 그것을 역산하게 해 주는 칸(2차 은닉)까지 감춰야 하는 이유가 이것이고, 반올림 같은 교란은 이런 차감 계산의 결과에도 오차를 남겨 정확한 복원을 막는다. 그래서 추론 통제는 뷰 하나의 설계가 아니라 <strong>공개하는 집계 전체</strong>를 놓고 검토해야 한다.</p></div>
@@ -203,7 +230,7 @@ GRANT SELECT ON hr.v_dept_stat TO 'analyst'@'10.0.3.%';
 <path d="M430 92 L488 92" class="ln" marker-end="url(#ahk14d)"/>
 <rect x="250" y="160" width="450" height="50" rx="8" class="bx-note"/><text x="475" y="182" class="t-c t-s">통제: 1회·1일 조회 건수 제한, 대량 조회 경보(감사),</text><text x="475" y="200" class="t-c t-s">모은 결과물에 더 높은 등급 부여, 내려받기 승인 절차</text>
 </svg>
-<figcaption><b>그림 K14-4</b> 집성. 권한은 그대로인데 모은 결과의 민감도가 올라간다. 권한 설정이 아니라 양(量)과 기록으로 통제한다.</figcaption>
+<figcaption><b>그림 K14-5</b> 집성. 권한은 그대로인데 모은 결과의 민감도가 올라간다. 권한 설정이 아니라 양(量)과 기록으로 통제한다.</figcaption>
 </figure>
 
 <div class="tip"><strong>답안 쓰는 법 — 추론·집성 서술형 골격</strong>
@@ -232,6 +259,27 @@ GRANT SELECT ON hr.v_dept_stat TO 'analyst'@'10.0.3.%';
 <tr><td>정</td><td>부산 교육</td><td>공개</td><td>보임(A가 넣은 행, 덮개 이야기[Cover Story]로도 쓰인다)</td></tr>
 </tbody>
 </table></div>
+<p>공개 등급 사용자의 INSERT 하나에 DBMS가 할 수 있는 응답은 세 가지다. 앞의 둘이 각각 기밀성과 무결성을 깨므로 셋째를 택한 것이 폴리인스턴스화다(그림 K14-6).</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 340" role="img" aria-labelledby="k14fbt" xmlns="http://www.w3.org/2000/svg"><title id="k14fbt">폴리인스턴스화: 공개 등급 INSERT에 대한 세 가지 응답</title><defs><marker id="ahk14x3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ahk14x4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="16" width="330" height="50" rx="8" class="bx-plain"/><text x="185" y="36" class="t-c t-b">공개 등급 사용자 A</text><text x="185" y="56" class="t-c t-s t-m">INSERT ('정', '부산 교육')</text>
+<rect x="370" y="16" width="330" height="50" rx="8" class="bx-key"/><text x="535" y="36" class="t-c t-b">이미 있는 행: '정' · 해외 협상 · 비밀</text><text x="535" y="56" class="t-c t-s">A에게는 보이지 않는다</text>
+<path d="M120 66 L120 96" class="ln-bad" marker-end="url(#ahk14x4)"/><path d="M360 66 L360 96" class="ln-bad" marker-end="url(#ahk14x4)"/><path d="M600 66 L600 96" class="ln" marker-end="url(#ahk14x3)"/>
+<rect x="20" y="98" width="210" height="84" rx="8" class="bx-cipher"/><text x="125" y="120" class="t-c t-b">① 거부(키 중복)</text><text x="125" y="142" class="t-c t-s">A가 "못 보는 비밀 행이 있다"를</text><text x="125" y="160" class="t-c t-s">알게 된다</text><text x="125" y="176" class="t-c t-sb">기밀성 침해(은닉 채널)</text>
+<rect x="255" y="98" width="210" height="84" rx="8" class="bx-cipher"/><text x="360" y="120" class="t-c t-b">② 덮어쓰기</text><text x="360" y="142" class="t-c t-s">비밀 행의 출장지가</text><text x="360" y="160" class="t-c t-s">'부산 교육'으로 바뀐다</text><text x="360" y="176" class="t-c t-sb">무결성 침해(비밀 데이터 훼손)</text>
+<rect x="490" y="98" width="210" height="84" rx="8" class="bx-proc"/><text x="595" y="120" class="t-c t-b">③ 폴리인스턴스화</text><text x="595" y="142" class="t-c t-s">('정', 공개) 행을 새로 추가</text><text x="595" y="160" class="t-c t-s">실제 키 = 이름 + 등급</text><text x="595" y="176" class="t-c t-s">두 침해를 모두 피함</text>
+<path d="M595 182 L595 206" class="ln" marker-end="url(#ahk14x3)"/>
+<text x="185" y="226" class="t-c t-b">공개 등급 사용자가 보는 표</text><text x="535" y="226" class="t-c t-b">비밀 등급 사용자가 보는 표</text>
+<rect x="40" y="238" width="290" height="30" class="bx-plain"/><text x="80" y="258" class="t-c">정</text><text x="180" y="258" class="t-c">부산 교육</text><text x="290" y="258" class="t-c">공개</text>
+<rect x="390" y="238" width="290" height="30" class="bx-key"/><text x="430" y="258" class="t-c">정</text><text x="530" y="258" class="t-c">해외 협상</text><text x="640" y="258" class="t-c">비밀</text>
+<rect x="390" y="268" width="290" height="30" class="bx-plain"/><text x="430" y="288" class="t-c">정</text><text x="530" y="288" class="t-c">부산 교육</text><text x="640" y="288" class="t-c">공개</text>
+<text x="185" y="290" class="t-c t-s">비밀 행은 존재 자체가 감춰진다</text>
+<text x="535" y="322" class="t-c t-sb">같은 '정'이 두 행 → 어느 쪽이 사실인가(대가)</text>
+</svg>
+<figcaption><b>그림 K14-6</b> 폴리인스턴스화의 동기와 결과. 거부(①)는 낮은 등급에 높은 등급의 존재를 흘리고, 덮어쓰기(②)는 높은 등급 데이터를 망가뜨린다. 등급별로 행을 따로 두면(③) 둘 다 피하지만 높은 등급 사용자에게는 같은 키의 행이 둘 보인다.</figcaption>
+</figure>
+
 <p><strong>대가.</strong> 같은 대상에 대한 행이 여럿 생겨 데이터가 중복되고, 비밀 등급 사용자는 두 행을 모두 보므로 "어느 쪽이 사실인가"라는 일관성 문제가 생긴다. 기밀성을 지키려고 무결성(하나의 사실은 한 행)을 일부 내준 것이다. MySQL에는 행 단위 보안 등급 기능이 없으므로 실기에서는 정의·이유·대가를 서술하는 개념형으로 나온다. 원리는 <a href="../../pilgi/vol2-concepts/s24-secure-coding-db-concept.html#s13">필기 SECTION 24의 13절</a>에 있다.</p>
 
 <!-- ====================================================== 3 -->
@@ -268,6 +316,36 @@ DB 서버는 대개 같은 서버의 관리 도구, 내부망의 애플리케이
 <li>13행: <code>'root'@'localhost'</code>의 플러그인이 <code>auth_socket</code>이다. 운영체제 사용자 이름이 root인 프로세스가 유닉스 소켓으로 접속할 때만 인증된다. 패스워드가 비어 있어도 원격에서는 쓸 수 없으므로 "패스워드 미설정"으로 판정하지 않는다.</li>
 </ul>
 
+<p>위 판정은 행마다 같은 다섯 가지를 차례로 묻는 일이다. 답안에서 빠뜨리지 않도록 순서로 정리하면 다음과 같다(그림 K14-7).</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 400" role="img" aria-labelledby="k14fdt" xmlns="http://www.w3.org/2000/svg"><title id="k14fdt">mysql.user 행 판정의 다섯 점검</title><defs><marker id="ahk14x5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="12" width="300" height="34" rx="6" class="bx-plain"/><text x="170" y="34" class="t-c t-b">mysql.user의 행 하나</text>
+<path d="M170 46 L170 62" class="ln" marker-end="url(#ahk14x5)"/>
+<rect x="20" y="64" width="300" height="40" rx="6" class="bx-note"/><text x="170" y="89" class="t-c t-sk">① user가 빈 값인가</text>
+<path d="M320 84 L378 84" class="ln" marker-end="url(#ahk14x5)"/><text x="349" y="78" class="t-c t-s">예</text>
+<rect x="380" y="64" width="320" height="40" rx="6" class="bx-cipher"/><text x="540" y="81" class="t-c t-sk">익명 계정 → 취약, DROP USER</text><text x="540" y="97" class="t-c t-s t-m">''@'localhost' (5행)</text>
+<path d="M170 104 L170 120" class="ln" marker-end="url(#ahk14x5)"/>
+<rect x="20" y="122" width="300" height="40" rx="6" class="bx-note"/><text x="170" y="147" class="t-c t-sk">② mysql.* 이고 locked = Y인가</text>
+<path d="M320 142 L378 142" class="ln" marker-end="url(#ahk14x5)"/><text x="349" y="136" class="t-c t-s">예</text>
+<rect x="380" y="122" width="320" height="40" rx="6" class="bx-proc"/><text x="540" y="139" class="t-c t-sk">내부 계정 → 유지(삭제 금지)</text><text x="540" y="155" class="t-c t-s t-m">mysql.infoschema 등 (9~11행)</text>
+<path d="M170 162 L170 178" class="ln" marker-end="url(#ahk14x5)"/>
+<rect x="20" y="180" width="300" height="40" rx="6" class="bx-note"/><text x="170" y="205" class="t-c t-sk">③ root인데 host가 localhost가 아닌가</text>
+<path d="M320 200 L378 200" class="ln" marker-end="url(#ahk14x5)"/><text x="349" y="194" class="t-c t-s">예</text>
+<rect x="380" y="180" width="320" height="40" rx="6" class="bx-cipher"/><text x="540" y="197" class="t-c t-sk">원격 관리자 → 취약, 삭제·축소</text><text x="540" y="213" class="t-c t-s t-m">'root'@'%' (12행)</text>
+<path d="M170 220 L170 236" class="ln" marker-end="url(#ahk14x5)"/>
+<rect x="20" y="238" width="300" height="40" rx="6" class="bx-note"/><text x="170" y="263" class="t-c t-sk">④ 일반 계정의 host가 % 인가</text>
+<path d="M320 258 L378 258" class="ln" marker-end="url(#ahk14x5)"/><text x="349" y="252" class="t-c t-s">예</text>
+<rect x="380" y="238" width="320" height="40" rx="6" class="bx-cipher"/><text x="540" y="255" class="t-c t-sk">출발지 무제한 → RENAME USER로 축소</text><text x="540" y="271" class="t-c t-s t-m">'app'@'%' (6행)</text>
+<path d="M170 278 L170 294" class="ln" marker-end="url(#ahk14x5)"/>
+<rect x="20" y="296" width="300" height="40" rx="6" class="bx-note"/><text x="170" y="321" class="t-c t-sk">⑤ plugin이 mysql_native_password인가</text>
+<path d="M320 316 L378 316" class="ln" marker-end="url(#ahk14x5)"/><text x="349" y="310" class="t-c t-s">예</text>
+<rect x="380" y="296" width="320" height="40" rx="6" class="bx-cipher"/><text x="540" y="313" class="t-c t-sk">SHA-1 기반 → 취약, caching_sha2로</text><text x="540" y="329" class="t-c t-s t-m">5·6·12행</text>
+<text x="360" y="366" class="t-c t-s">한 행이 여러 점검에 걸리면 모두 적는다(예: 12행은 ③과 ⑤)</text><text x="360" y="386" class="t-c t-s">7행 debian-sys-maint와 13행 auth_socket의 root는 어느 점검에도 걸리지 않는다</text>
+</svg>
+<figcaption><b>그림 K14-7</b> 계정 목록 판정 순서. 오른쪽 아래 줄은 위 조회 결과에서 걸린 행이다. 빈 패스워드 여부는 이 목록 질의에 나오지 않으므로 아래 "빈 패스워드·약한 설정 찾기"의 질의로 따로 본다.</figcaption>
+</figure>
+
 <h3>호스트 값의 형태</h3>
 <table>
 <thead><tr><th>호스트 값</th><th>뜻</th><th>판정 관점</th></tr></thead>
@@ -280,6 +358,45 @@ DB 서버는 대개 같은 서버의 관리 도구, 내부망의 애플리케이
 <tr><td><code>%</code></td><td>모든 호스트</td><td>원격 접속 무제한. 관리자 계정이면 취약</td></tr>
 </tbody>
 </table>
+
+<p>표의 값이 실제로 어느 출발지를 받아들이는지 다섯 출발지에 맞춰 보면 범위의 차이가 바로 보인다(그림 K14-8).</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 310" role="img" aria-labelledby="k14fct" xmlns="http://www.w3.org/2000/svg"><title id="k14fct">계정 host 값과 접속 출발지의 일치 여부</title>
+<text x="120" y="26" class="t-c t-b">계정의 host 값</text><text x="120" y="44" class="t-c t-s">아래로 갈수록 넓다</text><text x="460" y="22" class="t-c t-b">접속 출발지</text>
+<text x="277" y="44" class="t-c t-s">로컬 소켓</text>
+<text x="371" y="44" class="t-c t-s t-m">10.0.2.15</text>
+<text x="465" y="44" class="t-c t-s t-m">10.0.2.77</text>
+<text x="559" y="44" class="t-c t-s t-m">10.0.9.7</text>
+<text x="653" y="44" class="t-c t-s t-m">203.0.113.5</text>
+<rect x="20" y="56" width="200" height="36" rx="4" class="bx"/><text x="120" y="79" class="t-c t-m">localhost</text>
+<rect x="233" y="56" width="88" height="36" rx="4" class="bx-proc"/><text x="277" y="79" class="t-c t-b">맞음</text>
+<rect x="327" y="56" width="88" height="36" rx="4" class="bx-plain"/><text x="371" y="79" class="t-c t-s">—</text>
+<rect x="421" y="56" width="88" height="36" rx="4" class="bx-plain"/><text x="465" y="79" class="t-c t-s">—</text>
+<rect x="515" y="56" width="88" height="36" rx="4" class="bx-plain"/><text x="559" y="79" class="t-c t-s">—</text>
+<rect x="609" y="56" width="88" height="36" rx="4" class="bx-plain"/><text x="653" y="79" class="t-c t-s">—</text>
+<rect x="20" y="96" width="200" height="36" rx="4" class="bx"/><text x="120" y="119" class="t-c t-m">10.0.2.15</text>
+<rect x="233" y="96" width="88" height="36" rx="4" class="bx-plain"/><text x="277" y="119" class="t-c t-s">—</text>
+<rect x="327" y="96" width="88" height="36" rx="4" class="bx-proc"/><text x="371" y="119" class="t-c t-b">맞음</text>
+<rect x="421" y="96" width="88" height="36" rx="4" class="bx-plain"/><text x="465" y="119" class="t-c t-s">—</text>
+<rect x="515" y="96" width="88" height="36" rx="4" class="bx-plain"/><text x="559" y="119" class="t-c t-s">—</text>
+<rect x="609" y="96" width="88" height="36" rx="4" class="bx-plain"/><text x="653" y="119" class="t-c t-s">—</text>
+<rect x="20" y="136" width="200" height="36" rx="4" class="bx"/><text x="120" y="159" class="t-c t-m">10.0.2.%</text>
+<rect x="233" y="136" width="88" height="36" rx="4" class="bx-plain"/><text x="277" y="159" class="t-c t-s">—</text>
+<rect x="327" y="136" width="88" height="36" rx="4" class="bx-proc"/><text x="371" y="159" class="t-c t-b">맞음</text>
+<rect x="421" y="136" width="88" height="36" rx="4" class="bx-proc"/><text x="465" y="159" class="t-c t-b">맞음</text>
+<rect x="515" y="136" width="88" height="36" rx="4" class="bx-plain"/><text x="559" y="159" class="t-c t-s">—</text>
+<rect x="609" y="136" width="88" height="36" rx="4" class="bx-plain"/><text x="653" y="159" class="t-c t-s">—</text>
+<rect x="20" y="176" width="200" height="36" rx="4" class="bx"/><text x="120" y="199" class="t-c t-m">%</text>
+<rect x="233" y="176" width="88" height="36" rx="4" class="bx-proc"/><text x="277" y="199" class="t-c t-b">맞음</text>
+<rect x="327" y="176" width="88" height="36" rx="4" class="bx-proc"/><text x="371" y="199" class="t-c t-b">맞음</text>
+<rect x="421" y="176" width="88" height="36" rx="4" class="bx-proc"/><text x="465" y="199" class="t-c t-b">맞음</text>
+<rect x="515" y="176" width="88" height="36" rx="4" class="bx-proc"/><text x="559" y="199" class="t-c t-b">맞음</text>
+<rect x="609" y="176" width="88" height="36" rx="4" class="bx-proc"/><text x="653" y="199" class="t-c t-b">맞음</text>
+<rect x="20" y="222" width="680" height="76" rx="8" class="bx-note"/><text x="360" y="244" class="t-c t-s">10.0.2.0/255.255.255.0은 10.0.2.%와 같은 행 · 서버는 10.0.1.5(별도 주소)로 가정</text><text x="360" y="266" class="t-c t-s">관리자는 첫째 줄(원격 관리가 꼭 필요하면 관리 단말 IP 한 대), 애플리케이션 계정은 둘째 줄을 목표로 한다</text><text x="360" y="288" class="t-c t-s">넷째 줄(%)은 출발지 제한이 없다</text>
+</svg>
+<figcaption><b>그림 K14-8</b> host 값별로 맞는 출발지(예시 주소). 위에서 아래로 갈수록 받아들이는 출발지가 늘어난다. 맞음은 호스트 단계를 통과한다는 뜻일 뿐이고, 같은 출발지에 맞는 행이 여럿이면 그림 K14-9의 일치 순서로 하나가 골라진다.</figcaption>
+</figure>
 
 <h3>어느 행으로 로그인했나: 일치 순서와 익명 계정의 그림자</h3>
 <p>접속이 들어오면 서버는 user 테이블의 행을 <strong>호스트 값이 구체적인 것부터</strong>, 같은 호스트 안에서는 사용자 이름이 구체적인 것부터 정렬해 두고, 출발지 호스트와 사용자 이름이 둘 다 맞는 첫 행을 고른다. 빈 사용자 이름(익명)은 "아무 이름"으로 취급된다. 그래서 익명 계정 <code>''@'localhost'</code>가 있으면 로컬에서 접속한 kim은 <code>'kim'@'%'</code>보다 익명 행에 먼저 맞는다.</p>
@@ -298,7 +415,7 @@ DB 서버는 대개 같은 서버의 관리 도구, 내부망의 애플리케이
 <rect x="230" y="206" width="470" height="56" rx="8" class="bx-cipher"/><text x="465" y="230" class="t-c">CURRENT_USER() = ''@'localhost' (익명 행)</text><text x="465" y="250" class="t-c t-s">kim의 패스워드로는 1045 실패, 패스워드 없이는 익명 권한으로 로그인</text>
 <path d="M370 186 L370 204" class="ln-bad" marker-end="url(#ahk14e2)"/>
 </svg>
-<figcaption><b>그림 K14-5</b> 익명 계정의 그림자. 호스트가 구체적인 행이 먼저 비교되므로 <code>''@'localhost'</code>가 <code>'kim'@'%'</code>를 가린다. 익명 계정을 지워야 하는 실무적 이유 가운데 하나다. 앞 계정 목록과는 다른 서버의 예다(이 서버에서는 kim이 <code>'kim'@'%'</code>로 만들어져 있다).</figcaption>
+<figcaption><b>그림 K14-9</b> 익명 계정의 그림자. 호스트가 구체적인 행이 먼저 비교되므로 <code>''@'localhost'</code>가 <code>'kim'@'%'</code>를 가린다. 익명 계정을 지워야 하는 실무적 이유 가운데 하나다. 앞 계정 목록과는 다른 서버의 예다(이 서버에서는 kim이 <code>'kim'@'%'</code>로 만들어져 있다).</figcaption>
 </figure>
 
 <pre><code>mysql&gt; SELECT USER(), CURRENT_USER();
@@ -339,7 +456,7 @@ DB 서버는 대개 같은 서버의 관리 도구, 내부망의 애플리케이
 <text x="48" y="198" class="t-c t-s">방식</text><text x="108" y="198" class="t-c t-s">반복 5,000회</text><text x="240" y="198" class="t-c t-s">계정마다 무작위</text><text x="480" y="198" class="t-c t-s">반복 SHA-256 결과</text>
 <text x="360" y="234" class="t-c t-s">계정마다 솔트가 다르므로 같은 패스워드라도 저장 값이 다르다</text>
 </svg>
-<figcaption><b>그림 K14-6</b> 저장 형태의 필드 배치(단순화). 위의 예시 값은 패스워드 <code>root</code>의 mysql_native_password 저장 값이다. caching_sha2_password의 솔트·해시는 출력할 수 없는 바이트를 포함할 수 있어 조회 결과가 깨져 보이기도 한다.</figcaption>
+<figcaption><b>그림 K14-10</b> 저장 형태의 필드 배치(단순화). 위의 예시 값은 패스워드 <code>root</code>의 mysql_native_password 저장 값이다. caching_sha2_password의 솔트·해시는 출력할 수 없는 바이트를 포함할 수 있어 조회 결과가 깨져 보이기도 한다.</figcaption>
 </figure>
 
 <div class="deep"><strong>심화 — mysql_native_password의 저장 값은 왜 위험한가</strong>
@@ -425,7 +542,7 @@ FLUSH PRIVILEGES;</code></pre>
 <path d="M450 254 L468 254" class="ln" marker-end="url(#ahk14f)"/>
 <text x="360" y="292" class="t-c t-s">위로 갈수록 범위가 넓다. 역할 관계는 mysql.role_edges·default_roles에 따로 저장된다(8.0)</text>
 </svg>
-<figcaption><b>그림 K14-7</b> 권한의 다섯 수준과 저장 테이블. 동적 권한(Dynamic Privilege)은 8.0에서 SUPER가 하던 일을 잘게 나눠 이름을 붙인 전역 권한이며 아래 "위험 권한을 가진 계정을 한 번에 찾기"에서 다룬다. 5.6 이전에 있던 mysql.host 테이블은 없어졌다.</figcaption>
+<figcaption><b>그림 K14-11</b> 권한의 다섯 수준과 저장 테이블. 동적 권한(Dynamic Privilege)은 8.0에서 SUPER가 하던 일을 잘게 나눠 이름을 붙인 전역 권한이며 아래 "위험 권한을 가진 계정을 한 번에 찾기"에서 다룬다. 5.6 이전에 있던 mysql.host 테이블은 없어졌다.</figcaption>
 </figure>
 
 <figure class="fig">
@@ -448,7 +565,7 @@ FLUSH PRIVILEGES;</code></pre>
 <text x="20" y="216" class="t-s">그래서 DB 수준 REVOKE로 전역 권한을</text>
 <text x="20" y="236" class="t-s">일부만 빼는 일은 기본 설정에서 불가능하다.</text>
 </svg>
-<figcaption><b>그림 K14-8</b> 권한 검사의 순서(단순화). 수준별 권한의 합집합으로 판정한다. 열 수준까지 내려가 질의한 열 가운데 하나라도 권한이 없으면 거부된다. 1142는 테이블 권한 거부, 1143은 열 권한 거부(<code>SELECT command denied … for column …</code>)다.</figcaption>
+<figcaption><b>그림 K14-12</b> 권한 검사의 순서(단순화). 수준별 권한의 합집합으로 판정한다. 열 수준까지 내려가 질의한 열 가운데 하나라도 권한이 없으면 거부된다. 1142는 테이블 권한 거부, 1143은 열 권한 거부(<code>SELECT command denied … for column …</code>)다.</figcaption>
 </figure>
 
 <h3>SHOW GRANTS로 계정 하나를 읽기</h3>
@@ -465,10 +582,43 @@ FLUSH PRIVILEGES;</code></pre>
 <ul>
 <li>5행 <code>ON *.*</code>: 전역 권한이다. 애플리케이션 계정이 <strong>모든 DB</strong>(mysql 시스템 DB 포함)의 데이터를 읽고 바꿀 수 있다. 취약.</li>
 <li>5행 <code>PROCESS</code>: 다른 세션이 실행 중인 SQL 문장까지 볼 수 있다. 문장 안의 패스워드·암호 키가 노출된다. 애플리케이션에 불필요. 취약.</li>
-<li>5행 <code>FILE</code>: 서버 파일 시스템을 읽고 쓰는 권한이다(<code>LOAD_FILE()</code>, <code>SELECT … INTO OUTFILE</code>, <code>LOAD DATA INFILE</code>). SQL 인젝션과 만나면 웹셸(Web Shell) 업로드로 이어진다(6절 그림 K14-14). 취약.</li>
-<li>6행: 8.0의 동적 권한(SUPER를 잘게 나눈 이름 붙은 전역 권한, 그림 K14-7 캡션)은 정적 권한과 섞이지 않고 전역 권한 줄 다음에 따로 한 줄로 나온다. <code>SYSTEM_VARIABLES_ADMIN</code>의 위험은 아래 global_grants 조회에서 본다.</li>
+<li>5행 <code>FILE</code>: 서버 파일 시스템을 읽고 쓰는 권한이다(<code>LOAD_FILE()</code>, <code>SELECT … INTO OUTFILE</code>, <code>LOAD DATA INFILE</code>). SQL 인젝션과 만나면 웹셸(Web Shell) 업로드로 이어진다(6절 그림 K14-23). 취약.</li>
+<li>6행: 8.0의 동적 권한(SUPER를 잘게 나눈 이름 붙은 전역 권한, 그림 K14-11 캡션)은 정적 권한과 섞이지 않고 전역 권한 줄 다음에 따로 한 줄로 나온다. <code>SYSTEM_VARIABLES_ADMIN</code>의 위험은 아래 global_grants 조회에서 본다.</li>
 <li>7행 <code>ALL PRIVILEGES ON shop.*</code>: DROP·ALTER·CREATE까지 포함한다. 애플리케이션이 실제로 쓰는 DML 권한으로 줄인다. 단, ALL PRIVILEGES에 GRANT OPTION은 포함되지 않는다.</li>
 </ul>
+<p>SHOW GRANTS의 한 줄은 늘 같은 자리 배치를 가진다. ON 뒤의 범위가 수준(그림 K14-11)을 정하므로, 판정은 범위부터 읽는다(그림 K14-13).</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 284" role="img" aria-labelledby="k14fet" xmlns="http://www.w3.org/2000/svg"><title id="k14fet">SHOW GRANTS 한 줄의 자리 배치와 판정</title><defs><marker id="ahk14x6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="70" height="36" class="bx"/><text x="55" y="43" class="t-c t-m">GRANT</text>
+<rect x="90" y="20" width="210" height="36" class="bx-key"/><text x="195" y="43" class="t-c t-m">SELECT, …, FILE</text>
+<rect x="300" y="20" width="40" height="36" class="bx"/><text x="320" y="43" class="t-c t-m">ON</text>
+<rect x="340" y="20" width="70" height="36" class="bx-cipher"/><text x="375" y="43" class="t-c t-m">*.*</text>
+<rect x="410" y="20" width="40" height="36" class="bx"/><text x="430" y="43" class="t-c t-m">TO</text>
+<rect x="450" y="20" width="90" height="36" class="bx-plain"/><text x="495" y="43" class="t-c t-m">`app`@`%`</text>
+<rect x="540" y="20" width="160" height="36" class="bx-note"/><text x="620" y="43" class="t-c t-m t-s">[WITH GRANT OPTION]</text>
+<text x="195" y="74" class="t-c t-s">권한 목록</text><text x="375" y="74" class="t-c t-s">범위 → 수준</text><text x="495" y="74" class="t-c t-s">받는 계정</text><text x="620" y="74" class="t-c t-s">재위임(있을 때만)</text>
+<text x="20" y="108" class="t-b">app@% 의 세 줄을 범위로 읽기</text>
+<rect x="20" y="120" width="44" height="36" rx="4" class="bx"/><text x="42" y="143" class="t-c t-s">5행</text>
+<rect x="68" y="120" width="352" height="36" rx="4" class="bx-plain"/><text x="78" y="143" class="t-s t-m">SELECT, INSERT, …, PROCESS, FILE ON *.*</text>
+<path d="M420 138 L446 138" class="ln" marker-end="url(#ahk14x6)"/>
+<rect x="448" y="120" width="80" height="36" rx="4" class="bx-key"/><text x="488" y="143" class="t-c t-sk">전역(정적)</text>
+<rect x="534" y="120" width="166" height="36" rx="4" class="bx-cipher"/><text x="617" y="143" class="t-c t-sb">모든 DB + 파일·세션 → 취약</text>
+<rect x="20" y="164" width="44" height="36" rx="4" class="bx"/><text x="42" y="187" class="t-c t-s">6행</text>
+<rect x="68" y="164" width="352" height="36" rx="4" class="bx-plain"/><text x="78" y="187" class="t-s t-m">SYSTEM_VARIABLES_ADMIN ON *.*</text>
+<path d="M420 182 L446 182" class="ln" marker-end="url(#ahk14x6)"/>
+<rect x="448" y="164" width="80" height="36" rx="4" class="bx-key"/><text x="488" y="187" class="t-c t-sk">전역(동적)</text>
+<rect x="534" y="164" width="166" height="36" rx="4" class="bx-cipher"/><text x="617" y="187" class="t-c t-sb">전역 변수 변경 → 취약</text>
+<rect x="20" y="208" width="44" height="36" rx="4" class="bx"/><text x="42" y="231" class="t-c t-s">7행</text>
+<rect x="68" y="208" width="352" height="36" rx="4" class="bx-plain"/><text x="78" y="231" class="t-s t-m">ALL PRIVILEGES ON `shop`.*</text>
+<path d="M420 226 L446 226" class="ln" marker-end="url(#ahk14x6)"/>
+<rect x="448" y="208" width="80" height="36" rx="4" class="bx-key"/><text x="488" y="231" class="t-c t-sk">DB</text>
+<rect x="534" y="208" width="166" height="36" rx="4" class="bx-cipher"/><text x="617" y="231" class="t-c t-sb">DROP·ALTER 포함 → 과다</text>
+<text x="360" y="268" class="t-c t-s">USAGE ON *.* 한 줄만 있으면 전역 권한 없음(양호). 범위가 넓을수록 위험하다</text>
+</svg>
+<figcaption><b>그림 K14-13</b> SHOW GRANTS 출력의 자리 배치. 위는 한 줄의 구성, 아래는 앞 출력의 5~7행을 범위·수준·판정으로 옮긴 것이다. 범위 <code>*.*</code>는 전역, <code>db.*</code>는 DB, <code>db.tbl</code>은 테이블, 권한 이름 뒤 괄호의 열 목록은 열 수준이다.</figcaption>
+</figure>
+
 <pre><code>-- 조치: 전역 권한을 모두 거두고, 필요한 DB·테이블 권한만 다시 준다
 REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'app'@'%';
 GRANT SELECT, INSERT, UPDATE, DELETE ON shop.* TO 'app'@'%';
@@ -529,6 +679,26 @@ RENAME USER 'app'@'%' TO 'app'@'10.0.2.15';</code></pre>
 <li><code>PRIVILEGE_TYPE</code>에 <code>'FILE'</code>, <code>'PROCESS'</code>, <code>'SYSTEM_VARIABLES_ADMIN'</code>을 넣으면 위의 두 조회를 한 번에 대신할 수 있다.</li>
 </ul>
 
+<p>세 조회가 각각 어디를 읽는지 정리하면, 8.0에서 mysql.user만으로는 부족한 이유가 보인다(그림 K14-14).</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="k14fft" xmlns="http://www.w3.org/2000/svg"><title id="k14fft">위험 전역 권한이 저장되는 곳</title><defs><marker id="ahk14x7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="20" width="220" height="130" rx="8" class="bx-plain"/><text x="130" y="42" class="t-c t-b">mysql.user</text><text x="130" y="60" class="t-c t-s">*_priv 열 = 정적 전역 권한</text>
+<text x="36" y="86" class="t-s t-m">user</text><text x="80" y="86" class="t-s t-m">host</text><text x="132" y="86" class="t-s t-m">File</text><text x="180" y="86" class="t-s t-m">Process</text>
+<text x="36" y="108" class="t-sk t-m">app</text><text x="80" y="108" class="t-sk t-m">%</text><text x="140" y="108" class="t-sk t-m">Y</text><text x="200" y="108" class="t-sk t-m">Y</text>
+<text x="36" y="130" class="t-sk t-m">root</text><text x="80" y="130" class="t-sk t-m">%</text><text x="140" y="130" class="t-sk t-m">Y</text><text x="200" y="130" class="t-sk t-m">Y</text>
+<rect x="250" y="20" width="220" height="130" rx="8" class="bx-key"/><text x="360" y="42" class="t-c t-b">mysql.global_grants</text><text x="360" y="60" class="t-c t-s">행 = 동적 전역 권한(8.0)</text>
+<text x="266" y="86" class="t-s t-m">USER</text><text x="306" y="86" class="t-s t-m">HOST</text><text x="346" y="86" class="t-s t-m">PRIV</text>
+<text x="266" y="108" class="t-sk t-m">app</text><text x="306" y="108" class="t-sk t-m">%</text><text x="346" y="108" class="t-sk t-m">SYSTEM_VARIABLES_</text>
+<text x="346" y="126" class="t-sk t-m">ADMIN</text>
+<rect x="480" y="20" width="220" height="130" rx="8" class="bx-proc"/><text x="590" y="42" class="t-c t-b">USER_PRIVILEGES</text><text x="590" y="60" class="t-c t-s">INFORMATION_SCHEMA 뷰</text><text x="590" y="92" class="t-c t-sk">정적 + 동적 전역 권한을</text><text x="590" y="112" class="t-c t-sk">계정별 한 행씩</text><text x="590" y="132" class="t-c t-s">(GRANTEE, PRIVILEGE_TYPE)</text>
+<path d="M590 150 L590 178" class="ln" marker-end="url(#ahk14x7)"/>
+<rect x="20" y="168" width="450" height="66" rx="8" class="bx-cipher"/><text x="245" y="192" class="t-c t-sb">mysql.user만 보면</text><text x="245" y="214" class="t-c t-s">가운데 칸 app의 SYSTEM_VARIABLES_ADMIN을 놓친다</text>
+<rect x="480" y="180" width="220" height="40" rx="8" class="bx-proc"/><text x="590" y="205" class="t-c t-sk">한 번에 보기(D-04 방식)</text>
+</svg>
+<figcaption><b>그림 K14-14</b> 전역 권한이 저장되는 두 곳과 둘을 합쳐 보여 주는 뷰(위 조회 결과의 일부). 정적 권한은 mysql.user의 열, 동적 권한은 mysql.global_grants의 행이고, INFORMATION_SCHEMA.USER_PRIVILEGES는 둘을 함께 보여 준다.</figcaption>
+</figure>
+
 <h3>시스템 테이블(mysql DB)에 접근할 수 있는 계정</h3>
 <pre><code>mysql&gt; SELECT user, host, Db, Select_priv, Update_priv FROM mysql.db WHERE Db = 'mysql';
 +--------+----------+-------+-------------+-------------+
@@ -542,6 +712,23 @@ RENAME USER 'app'@'%' TO 'app'@'10.0.2.15';</code></pre>
 <li>이 질의는 DB 수준만 본다. 전역 Select_priv가 Y인 계정도 mysql DB를 읽을 수 있으므로 앞의 mysql.user 질의와 <strong>함께</strong> 봐야 한다.</li>
 <li>조치: <code>REVOKE SELECT ON mysql.* FROM 'report'@'10.0.3.%';</code></li>
 </ul>
+
+<p>mysql DB를 읽게 되는 길은 두 개이고, 어느 쪽으로 들어와도 도착지는 같다(그림 K14-15).</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 272" role="img" aria-labelledby="k14fgt" xmlns="http://www.w3.org/2000/svg"><title id="k14fgt">시스템 테이블에 이르는 두 권한 경로</title><defs><marker id="ahk14x8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ahk14x9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="80" width="130" height="56" rx="8" class="bx-plain"/><text x="85" y="104" class="t-c t-b">report</text><text x="85" y="124" class="t-c t-s t-m">10.0.3.%</text>
+<rect x="200" y="30" width="230" height="56" rx="8" class="bx-key"/><text x="315" y="52" class="t-c t-sk">경로 1: 전역 Select_priv = Y</text><text x="315" y="72" class="t-c t-s">mysql.user에서 확인</text>
+<rect x="200" y="130" width="230" height="56" rx="8" class="bx-cipher"/><text x="315" y="152" class="t-c t-sk">경로 2: mysql.db의 Db = mysql</text><text x="315" y="172" class="t-c t-s">Select_priv = Y (위 결과)</text>
+<path d="M150 100 L198 60" class="ln" marker-end="url(#ahk14x8)"/><path d="M150 116 L198 156" class="ln-bad" marker-end="url(#ahk14x9)"/>
+<rect x="480" y="80" width="220" height="56" rx="8" class="bx-cipher"/><text x="590" y="102" class="t-c t-sk">mysql.user 읽기</text><text x="590" y="122" class="t-c t-s t-m">authentication_string</text>
+<path d="M430 58 L478 98" class="ln" marker-end="url(#ahk14x8)"/><path d="M430 158 L478 118" class="ln-bad" marker-end="url(#ahk14x9)"/>
+<rect x="480" y="160" width="220" height="44" rx="8" class="bx-cipher"/><text x="590" y="187" class="t-c t-sk">저장 값 유출 → 3절 심화의 공격</text>
+<path d="M590 136 L590 158" class="ln-bad" marker-end="url(#ahk14x9)"/>
+<rect x="20" y="222" width="680" height="36" rx="8" class="bx-proc"/><text x="360" y="245" class="t-c t-sk">조치: 두 경로를 모두 닫는다 — REVOKE SELECT ON mysql.* … (경로 2), 전역 SELECT 회수(경로 1)</text>
+</svg>
+<figcaption><b>그림 K14-15</b> 시스템 테이블에 이르는 두 경로. 위 조회는 경로 2(DB 수준)만 보므로 경로 1(전역 수준)은 mysql.user 질의로 함께 확인한다. 테이블 수준(tables_priv)으로 mysql.user만 따로 받은 경우도 같은 방식으로 본다.</figcaption>
+</figure>
 
 <h3>위험 권한 정리</h3>
 <div class="tbl-wrap"><table>
@@ -603,6 +790,46 @@ mysql&gt; SHOW GRANTS FOR 'shop_app'@'10.0.2.%';
 <li>10행 <code>GRANT USAGE ON *.*</code>: 전역 권한은 없다는 뜻이다. 양호.</li>
 </ul>
 
+<p>네 줄의 GRANT가 만든 권한을 표로 펼치면, 비어 있는 칸이 곧 "주지 않은 권한"이다(그림 K14-16).</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 310" role="img" aria-labelledby="k14fht" xmlns="http://www.w3.org/2000/svg"><title id="k14fht">shop_app 계정의 권한 범위</title>
+<text x="130" y="28" class="t-c t-b">shop_app@10.0.2.%</text>
+<text x="355" y="28" class="t-c t-s t-m">SELECT</text>
+<text x="453" y="28" class="t-c t-s t-m">INSERT</text>
+<text x="551" y="28" class="t-c t-s t-m">UPDATE</text>
+<text x="649" y="28" class="t-c t-s t-m">DELETE</text>
+<rect x="20" y="40" width="280" height="36" rx="4" class="bx"/><text x="160" y="63" class="t-c t-sk">*.* — 전역(USAGE만)</text>
+<rect x="310" y="40" width="90" height="36" rx="4" class="bx-plain"/><text x="355" y="63" class="t-c t-s">—</text>
+<rect x="408" y="40" width="90" height="36" rx="4" class="bx-plain"/><text x="453" y="63" class="t-c t-s">—</text>
+<rect x="506" y="40" width="90" height="36" rx="4" class="bx-plain"/><text x="551" y="63" class="t-c t-s">—</text>
+<rect x="604" y="40" width="90" height="36" rx="4" class="bx-plain"/><text x="649" y="63" class="t-c t-s">—</text>
+<rect x="20" y="80" width="280" height="36" rx="4" class="bx"/><text x="160" y="103" class="t-c t-sk">shop.orders</text>
+<rect x="310" y="80" width="90" height="36" rx="4" class="bx-proc"/><text x="355" y="103" class="t-c t-b">허용</text>
+<rect x="408" y="80" width="90" height="36" rx="4" class="bx-proc"/><text x="453" y="103" class="t-c t-b">허용</text>
+<rect x="506" y="80" width="90" height="36" rx="4" class="bx-proc"/><text x="551" y="103" class="t-c t-b">허용</text>
+<rect x="604" y="80" width="90" height="36" rx="4" class="bx-plain"/><text x="649" y="103" class="t-c t-s">—</text>
+<rect x="20" y="120" width="280" height="36" rx="4" class="bx"/><text x="160" y="143" class="t-c t-sk">shop.products</text>
+<rect x="310" y="120" width="90" height="36" rx="4" class="bx-proc"/><text x="355" y="143" class="t-c t-b">허용</text>
+<rect x="408" y="120" width="90" height="36" rx="4" class="bx-plain"/><text x="453" y="143" class="t-c t-s">—</text>
+<rect x="506" y="120" width="90" height="36" rx="4" class="bx-plain"/><text x="551" y="143" class="t-c t-s">—</text>
+<rect x="604" y="120" width="90" height="36" rx="4" class="bx-plain"/><text x="649" y="143" class="t-c t-s">—</text>
+<rect x="20" y="160" width="280" height="36" rx="4" class="bx"/><text x="160" y="183" class="t-c t-sk">shop.members 열 id·name·email</text>
+<rect x="310" y="160" width="90" height="36" rx="4" class="bx-proc"/><text x="355" y="183" class="t-c t-b">허용</text>
+<rect x="408" y="160" width="90" height="36" rx="4" class="bx-plain"/><text x="453" y="183" class="t-c t-s">—</text>
+<rect x="506" y="160" width="90" height="36" rx="4" class="bx-plain"/><text x="551" y="183" class="t-c t-s">—</text>
+<rect x="604" y="160" width="90" height="36" rx="4" class="bx-plain"/><text x="649" y="183" class="t-c t-s">—</text>
+<rect x="20" y="200" width="280" height="36" rx="4" class="bx"/><text x="160" y="223" class="t-c t-sk">shop.members 그 밖의 열</text>
+<rect x="310" y="200" width="90" height="36" rx="4" class="bx-plain"/><text x="355" y="223" class="t-c t-s">—</text>
+<rect x="408" y="200" width="90" height="36" rx="4" class="bx-plain"/><text x="453" y="223" class="t-c t-s">—</text>
+<rect x="506" y="200" width="90" height="36" rx="4" class="bx-plain"/><text x="551" y="223" class="t-c t-s">—</text>
+<rect x="604" y="200" width="90" height="36" rx="4" class="bx-plain"/><text x="649" y="223" class="t-c t-s">—</text>
+<rect x="20" y="248" width="330" height="48" rx="8" class="bx-proc"/><text x="185" y="268" class="t-c t-s t-m">SELECT id, name FROM shop.members</text><text x="185" y="287" class="t-c t-sk">허용(권한 있는 열만)</text>
+<rect x="370" y="248" width="330" height="48" rx="8" class="bx-cipher"/><text x="535" y="268" class="t-c t-s t-m">SELECT * FROM shop.members</text><text x="535" y="287" class="t-c t-sb">거부(권한 없는 열이 섞임)</text>
+</svg>
+<figcaption><b>그림 K14-16</b> 최소 권한으로 만든 애플리케이션 계정의 권한 범위. 테이블마다 업무에 쓰는 DML만, 회원 테이블은 필요한 열만 허용했다. 아래는 같은 테이블에 대한 두 질의의 결과다.</figcaption>
+</figure>
+
 <h3>REVOKE와 재위임된 권한</h3>
 <pre><code>GRANT SELECT ON shop.orders TO 'kim'@'10.0.2.%' WITH GRANT OPTION;
 -- kim의 세션에서
@@ -614,6 +841,30 @@ REVOKE SELECT, GRANT OPTION ON shop.orders FROM 'kim'@'10.0.2.%';</code></pre>
 <li>5행: MySQL의 REVOKE에는 표준 SQL의 <code>CASCADE</code>·<code>RESTRICT</code> 절이 없다. 필기에서 배운 연쇄 회수와 달리, kim이 lee에게 넘긴 권한은 kim의 권한을 회수한 뒤에도 lee에게 남는다. 재위임 경로는 <code>mysql.tables_priv</code>의 <code>Grantor</code> 열로 확인해 lee에게서 따로 회수한다.</li>
 <li>답안 근거: 가이드의 GRANT OPTION 제한 항목(D-21)의 MySQL 점검은 <code>SELECT user, grant_priv FROM mysql.user;</code>(DBA 외 계정에 Y가 나오면 취약)이고 조치는 REVOKE다. 이 질의는 전역 수준만 보므로, 위처럼 테이블 수준에서 준 재위임은 <code>tables_priv</code>의 <code>Table_priv</code>에 Grant가 들어 있는지 따로 본다.</li>
 </ul>
+
+<p>회수 전후의 권한 상태를 나란히 놓으면, 표준 SQL의 CASCADE와 달리 MySQL에서는 재위임된 가지가 남는다는 점이 드러난다(그림 K14-17).</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 318" role="img" aria-labelledby="k14fit" xmlns="http://www.w3.org/2000/svg"><title id="k14fit">MySQL REVOKE 전후의 재위임 권한</title><defs><marker id="ahk14x10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ahk14x11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="175" y="22" class="t-c t-b">회수 전</text><text x="545" y="22" class="t-c t-b">REVOKE … FROM kim 뒤</text>
+<path d="M360 10 L360 220" class="ln-thin"/>
+<rect x="25" y="36" width="300" height="40" rx="6" class="bx-key"/><text x="175" y="61" class="t-c t-sk">관리자: GRANT … WITH GRANT OPTION</text>
+<path d="M175 76 L175 96" class="ln" marker-end="url(#ahk14x10)"/>
+<rect x="25" y="98" width="300" height="40" rx="6" class="bx-proc"/><text x="175" y="123" class="t-c t-sk">kim: SELECT + GRANT OPTION</text>
+<path d="M175 138 L175 158" class="ln" marker-end="url(#ahk14x10)"/>
+<rect x="25" y="160" width="300" height="48" rx="6" class="bx-proc"/><text x="175" y="180" class="t-c t-sk">lee: SELECT</text><text x="175" y="199" class="t-c t-s">Grantor = kim@10.0.2.%</text>
+<rect x="395" y="36" width="300" height="40" rx="6" class="bx-key"/><text x="545" y="61" class="t-c t-sk">관리자: GRANT … WITH GRANT OPTION</text>
+<path d="M545 76 L545 96" class="ln" marker-end="url(#ahk14x10)"/>
+<rect x="395" y="98" width="300" height="40" rx="6" class="bx-plain"/><text x="545" y="123" class="t-c t-sk">kim: 권한 없음</text>
+<path d="M545 138 L545 158" class="ln-dash" marker-end="url(#ahk14x11)"/>
+<rect x="395" y="160" width="300" height="48" rx="6" class="bx-cipher"/><text x="545" y="180" class="t-c t-sk">lee: SELECT 그대로 남음</text><text x="545" y="199" class="t-c t-s">MySQL은 연쇄 회수가 없다</text>
+<rect x="20" y="232" width="680" height="72" rx="8" class="bx-note"/>
+<text x="36" y="254" class="t-s t-m">SELECT User, Grantor, Table_priv FROM mysql.tables_priv WHERE Table_name = 'orders';</text>
+<text x="36" y="274" class="t-sk">→ lee | kim@10.0.2.% | Select  — kim이 넘긴 권한이 남아 있음을 확인</text>
+<text x="36" y="294" class="t-sk">→ 따로 회수: REVOKE SELECT ON shop.orders FROM 'lee'@'10.0.2.%';</text>
+</svg>
+<figcaption><b>그림 K14-17</b> REVOKE 전후의 권한 상태. kim의 권한과 재위임 능력은 사라지지만 kim이 lee에게 준 SELECT는 남는다(점선은 이미 끊긴 부여 경로). 남은 권한은 tables_priv의 Grantor 열로 찾아 따로 회수한다. 출력 줄은 열 일부만 보였다.</figcaption>
+</figure>
 
 <h3>ROLE: 권한을 직무로 묶고, 켜야 쓴다</h3>
 <pre><code>CREATE ROLE 'app_read', 'app_write';
@@ -649,7 +900,7 @@ mysql&gt; SHOW GRANTS FOR 'kim'@'10.0.2.%';
 <text x="360" y="222" class="t-c t-s">부여(GRANT 역할)와 활성화(SET ROLE)는 다른 단계다</text>
 <text x="360" y="244" class="t-c t-s">activate_all_roles_on_login = ON이면 받은 역할이 로그인 때 모두 켜진다(기본 OFF)</text>
 </svg>
-<figcaption><b>그림 K14-9</b> 역할의 부여와 활성화. 사용자–역할, 역할–권한의 두 단계로 배정하고, 세션에서 켜야 권한이 된다.</figcaption>
+<figcaption><b>그림 K14-18</b> 역할의 부여와 활성화. 사용자–역할, 역할–권한의 두 단계로 배정하고, 세션에서 켜야 권한이 된다.</figcaption>
 </figure>
 
 <h3>VIEW: 행·열 제한과 실행 권한의 주인</h3>
@@ -692,7 +943,7 @@ mysql&gt; SELECT TABLE_SCHEMA, TABLE_NAME, DEFINER, SECURITY_TYPE
 <path d="M630 80 L630 118" class="ln-bad" marker-end="url(#ahk14i2)"/>
 <rect x="380" y="190" width="320" height="40" rx="6" class="bx-cipher"/><text x="540" y="215" class="t-c t-s">사용자에게 테이블 권한이 없으면 뷰도 거부</text>
 </svg>
-<figcaption><b>그림 K14-10</b> 뷰의 실행 권한. 행·열 제한용 뷰는 DEFINER로 만들고 DEFINER 계정은 필요한 테이블만 읽는 전용 계정으로 둔다. root를 DEFINER로 두면 뷰의 결함이 root 권한의 결함이 된다.</figcaption>
+<figcaption><b>그림 K14-19</b> 뷰의 실행 권한. 행·열 제한용 뷰는 DEFINER로 만들고 DEFINER 계정은 필요한 테이블만 읽는 전용 계정으로 둔다. root를 DEFINER로 두면 뷰의 결함이 root 권한의 결함이 된다.</figcaption>
 </figure>
 
 <div class="tip"><strong>답안 쓰는 법 — 최소 권한 SQL 작성</strong>
@@ -792,7 +1043,7 @@ All done!</code></pre>
 <rect x="440" y="204" width="260" height="34" rx="6" class="bx-proc"/><text x="570" y="226" class="t-c t-s">validate_password 설치</text>
 <text x="360" y="260" class="t-c t-s">도구가 하지 않는 일: 원격 바인드 제한, 애플리케이션 계정의 권한·호스트 정리, 로그 설정</text>
 </svg>
-<figcaption><b>그림 K14-11</b> mysql_secure_installation 전후. 기본 계정 정리는 해 주지만, 운영 중에 생긴 과도한 권한과 원격 노출은 따로 점검해야 한다.</figcaption>
+<figcaption><b>그림 K14-20</b> mysql_secure_installation 전후. 기본 계정 정리는 해 주지만, 운영 중에 생긴 과도한 권한과 원격 노출은 따로 점검해야 한다.</figcaption>
 </figure>
 
 <h3>패스워드 정책: 복잡도, 사용 기간, 재사용, 실패 잠금</h3>
@@ -872,7 +1123,7 @@ CREATE USER for kim@10.0.2.%: CREATE USER `kim`@`10.0.2.%` IDENTIFIED WITH 'cach
 <text x="360" y="194" class="t-c t-s">중간에 한 번 성공하면 실패 횟수는 0으로 돌아간다</text>
 <text x="360" y="216" class="t-c t-s">관리자 해제: ALTER USER … ACCOUNT UNLOCK</text>
 </svg>
-<figcaption><b>그림 K14-12</b> 로그인 실패 잠금의 흐름. 대입 공격(Brute-force Attack)을 늦추지만, 공격자가 일부러 실패를 일으켜 정상 사용자를 잠그는 서비스 거부도 가능하므로 서비스 계정에는 호스트 제한을 먼저 건다.</figcaption>
+<figcaption><b>그림 K14-21</b> 로그인 실패 잠금의 흐름. 대입 공격(Brute-force Attack)을 늦추지만, 공격자가 일부러 실패를 일으켜 정상 사용자를 잠그는 서비스 거부도 가능하므로 서비스 계정에는 호스트 제한을 먼저 건다.</figcaption>
 </figure>
 
 <h3>원격 접속 제한: 바인드 주소와 호스트 값</h3>
@@ -924,7 +1175,7 @@ skip-name-resolve
 <text x="305" y="236" class="t-c t-sb">듣지 않는 주소</text>
 <text x="360" y="278" class="t-c t-s">하나가 설정 실수로 열려도 나머지 둘이 막는다(심층 방어). 방화벽이 빠지면 ③에서 1130 오류로 막힌다</text>
 </svg>
-<figcaption><b>그림 K14-13</b> 원격 접속 제한의 세 겹(단순화). 외부 주소에 서비스하지 않는 서버를 가정했다. 계정 host만으로 막으면 공격자가 서버의 응답(1130 오류)으로 MySQL이 열려 있음을 알 수 있다.</figcaption>
+<figcaption><b>그림 K14-22</b> 원격 접속 제한의 세 겹(단순화). 외부 주소에 서비스하지 않는 서버를 가정했다. 계정 host만으로 막으면 공격자가 서버의 응답(1130 오류)으로 MySQL이 열려 있음을 알 수 있다.</figcaption>
 </figure>
 
 <h3>DB를 거친 파일 입출력: FILE, secure_file_priv, local_infile</h3>
@@ -957,7 +1208,7 @@ skip-name-resolve
 <rect x="250" y="236" width="220" height="64" rx="8" class="bx-proc"/><text x="360" y="260" class="t-c t-b">secure_file_priv 지정</text><text x="360" y="282" class="t-c t-s">전용 디렉터리 또는 NULL</text>
 <rect x="480" y="236" width="220" height="64" rx="8" class="bx-proc"/><text x="590" y="260" class="t-c t-b">웹 루트 쓰기 불가</text><text x="590" y="282" class="t-c t-s">mysql 사용자에 권한 없음</text>
 </svg>
-<figcaption><b>그림 K14-14</b> SQL 인젝션에서 웹셸까지의 시나리오(단순화). DB와 웹 서버가 같은 호스트에 있을 때 성립한다. 근본 대책은 ②의 매개변수화 질의(<a href="k11-web-app-vuln.html">K11</a>)이고, ③의 세 조건은 그것이 뚫렸을 때 피해를 막는 DB 쪽 통제다.</figcaption>
+<figcaption><b>그림 K14-23</b> SQL 인젝션에서 웹셸까지의 시나리오(단순화). DB와 웹 서버가 같은 호스트에 있을 때 성립한다. 근본 대책은 ②의 매개변수화 질의(<a href="k11-web-app-vuln.html">K11</a>)이고, ③의 세 조건은 그것이 뚫렸을 때 피해를 막는 DB 쪽 통제다.</figcaption>
 </figure>
 
 <pre><code>-- 공격 요청에 섞여 들어오는 SQL의 꼴(값은 줄임)
@@ -1009,7 +1260,7 @@ password=Sup3r!Root</code></pre>
 <text x="386" y="214" class="t-s t-m">~/.mysql_history</text><text x="684" y="214" class="t-e t-sk">600 또는 /dev/null</text>
 <text x="360" y="258" class="t-c t-s">기준은 "다른 사용자가 쓸 수 없다, 비밀이 있으면 읽을 수도 없다". 설정 파일 640은 가이드 조치 값</text>
 </svg>
-<figcaption><b>그림 K14-15</b> MySQL 관련 파일과 권장 권한(예시). 설정 파일은 가이드의 조치 값(600 또는 640)을, 나머지는 흔히 쓰는 값을 적었다. 경로는 데비안·우분투 패키지 기준이며, 데이터 파일을 OS에서 읽을 수 있으면 DB 권한과 TDE(Transparent Data Encryption)가 아닌 부분은 모두 우회된다.</figcaption>
+<figcaption><b>그림 K14-24</b> MySQL 관련 파일과 권장 권한(예시). 설정 파일은 가이드의 조치 값(600 또는 640)을, 나머지는 흔히 쓰는 값을 적었다. 경로는 데비안·우분투 패키지 기준이며, 데이터 파일을 OS에서 읽을 수 있으면 DB 권한과 TDE(Transparent Data Encryption)가 아닌 부분은 모두 우회된다.</figcaption>
 </figure>
 
 <h3>서비스 구동 계정: root로 돌지 않는가</h3>
@@ -1023,6 +1274,29 @@ $ grep -n '^user' /etc/mysql/mysql.conf.d/mysqld.cnf
 <li>판단 근거: mysqld가 root로 돌면 앞 소절의 INTO OUTFILE·LOAD_FILE, UDF(User-Defined Function) 같은 DB를 거친 파일 쓰기·명령 실행이 모두 root 권한이 된다. 전용 계정이면 피해가 mysql 사용자의 권한 안에 갇힌다.</li>
 <li>조치: [mysqld]에 <code>user = mysql</code>을 지정하고, 데이터 디렉터리 소유자를 mysql로 맞춘 뒤 재시작한다. 재시작 뒤 <code>ps</code>로 다시 확인한다.</li>
 </ul>
+
+<p>같은 파일 쓰기 문장이 구동 계정에 따라 어떻게 끝나는지 비교하면 이 항목의 의미가 분명해진다(그림 K14-25).</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 280" role="img" aria-labelledby="k14fjt" xmlns="http://www.w3.org/2000/svg"><title id="k14fjt">mysqld 구동 계정에 따른 파일 쓰기 결과</title><defs><marker id="ahk14x12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ahk14x13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="22" class="t-c t-b">mysqld가 root로 구동(취약)</text><text x="540" y="22" class="t-c t-b">mysqld가 mysql로 구동(양호)</text>
+<path d="M360 10 L360 246" class="ln-thin"/>
+<rect x="30" y="36" width="300" height="44" rx="6" class="bx-key"/><text x="180" y="55" class="t-c t-sk">ps의 첫 열 = <tspan class="t-m">root</tspan></text><text x="180" y="72" class="t-c t-s t-m">user = root</text>
+<path d="M180 80 L180 100" class="ln" marker-end="url(#ahk14x12)"/>
+<rect x="30" y="102" width="300" height="44" rx="6" class="bx-plain"/><text x="180" y="121" class="t-c t-s">인젝션으로 들어온 문장</text><text x="180" y="138" class="t-c t-s t-m">SELECT … INTO OUTFILE '/etc/x'</text>
+<path d="M180 146 L180 166" class="ln-bad" marker-end="url(#ahk14x13)"/>
+<rect x="30" y="168" width="300" height="48" rx="6" class="bx-cipher"/><text x="180" y="188" class="t-c t-b">쓰기 성공</text><text x="180" y="206" class="t-c t-s">어느 디렉터리든 쓸 수 있다</text>
+<text x="180" y="238" class="t-c t-s">파일 소유자 root · 피해 범위 = 시스템 전체</text>
+<rect x="390" y="36" width="300" height="44" rx="6" class="bx-key"/><text x="540" y="55" class="t-c t-sk">ps의 첫 열 = <tspan class="t-m">mysql</tspan></text><text x="540" y="72" class="t-c t-s t-m">user = mysql</text>
+<path d="M540 80 L540 100" class="ln" marker-end="url(#ahk14x12)"/>
+<rect x="390" y="102" width="300" height="44" rx="6" class="bx-plain"/><text x="540" y="121" class="t-c t-s">인젝션으로 들어온 문장</text><text x="540" y="138" class="t-c t-s t-m">SELECT … INTO OUTFILE '/etc/x'</text>
+<path d="M540 146 L540 166" class="ln" marker-end="url(#ahk14x12)"/>
+<rect x="390" y="168" width="300" height="48" rx="6" class="bx-proc"/><text x="540" y="188" class="t-c t-b">쓰기 실패</text><text x="540" y="206" class="t-c t-s">Errcode: 13 - Permission denied</text>
+<text x="540" y="238" class="t-c t-s">mysql이 쓸 수 있는 곳에만 · 피해 범위 = mysql 계정</text>
+<text x="360" y="266" class="t-c t-s">secure_file_priv 제한이 없다고 가정한 비교. 실제로는 두 통제를 겹쳐 건다</text>
+</svg>
+<figcaption><b>그림 K14-25</b> 서비스 구동 계정 전후 비교. DB를 거친 파일 쓰기는 운영체제에서 mysqld 프로세스의 권한으로 실행되므로, 구동 계정이 DB 침해의 피해 상한을 정한다.</figcaption>
+</figure>
 
 <h3>패치: 버전 확인</h3>
 <pre><code>$ mysql --version
@@ -1040,6 +1314,27 @@ mysql&gt; SELECT VERSION();
 <li>기준일(2026-12) 주석: Oracle 지원 정책 표에서 8.0 계열의 확장 지원(Extended Support)은 2026년 4월에 끝났고, 8.0의 마지막 판은 2026-04-21의 8.0.46이다. 그 뒤의 지속 지원(Sustaining Support) 단계에는 새 보안 패치가 없으므로, 기준일 현재 위 출력(8.0.36)은 비교할 것도 없이 지원 종료(EOL, End of Life) 계열로 <strong>취약</strong>이고 조치는 지원 중인 계열(8.4 등)로의 업그레이드다. 이 장의 다른 출력 예는 명령과 결과의 꼴을 익히려는 것이므로 8.0 형식을 그대로 둔다.</li>
 <li>조치는 시험 환경에서 호환성 확인 → 백업 → 적용 → <code>SELECT VERSION();</code> 재확인 순서로 쓴다.</li>
 </ul>
+
+<p>버전 판정은 "어느 프로그램의 버전을 읽었는가"와 "무엇과 비교했는가" 두 단계다(그림 K14-26).</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 268" role="img" aria-labelledby="k14fkt" xmlns="http://www.w3.org/2000/svg"><title id="k14fkt">MySQL 패치 판정의 흐름</title><defs><marker id="ahk14x14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="ahk14x15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="24" width="200" height="44" rx="6" class="bx-plain"/><text x="120" y="44" class="t-c t-s t-m">$ mysql --version</text><text x="120" y="61" class="t-c t-s">클라이언트 프로그램</text>
+<rect x="20" y="96" width="200" height="44" rx="6" class="bx-key"/><text x="120" y="116" class="t-c t-s t-m">SELECT VERSION();</text><text x="120" y="133" class="t-c t-s">서버(mysqld) ← 판정 대상</text>
+<path d="M220 46 L262 46" class="ln-dash" marker-end="url(#ahk14x15)"/><text x="268" y="50" class="t-s">참고만</text>
+<path d="M220 118 L286 118" class="ln" marker-end="url(#ahk14x14)"/>
+<rect x="288" y="92" width="170" height="52" rx="6" class="bx-note"/><text x="373" y="114" class="t-c t-sk">제조사 보안 공지·</text><text x="373" y="132" class="t-c t-sk">지원 정책과 비교</text>
+<path d="M458 118 L498 46" class="ln" marker-end="url(#ahk14x14)"/>
+<rect x="500" y="24" width="200" height="44" rx="6" class="bx-proc"/><text x="600" y="43" class="t-c t-sk">지원 계열 · 최신 패치 이상</text><text x="600" y="60" class="t-c t-sb">양호</text>
+<path d="M458 118 L498 114" class="ln" marker-end="url(#ahk14x14)"/>
+<rect x="500" y="92" width="200" height="44" rx="6" class="bx-cipher"/><text x="600" y="111" class="t-c t-sk">지원 계열 · 최신 패치 미만</text><text x="600" y="128" class="t-c t-sb">취약 → 패치 적용</text>
+<path d="M458 118 L498 182" class="ln" marker-end="url(#ahk14x14)"/>
+<rect x="500" y="160" width="200" height="44" rx="6" class="bx-cipher"/><text x="600" y="179" class="t-c t-sk">지원 종료 계열(EOL)</text><text x="600" y="196" class="t-c t-sb">취약 → 업그레이드</text>
+<text x="20" y="232" class="t-s">예: 8.0.36 → 8.0 계열 지원 종료(기준일 2026-12) → 셋째 칸</text>
+<text x="20" y="252" class="t-s">조치 순서: 호환성 시험 → 백업 → 적용 → SELECT VERSION() 재확인</text>
+</svg>
+<figcaption><b>그림 K14-26</b> 패치 판정의 흐름. 판정 대상은 서버 버전이고, 기준은 버전 숫자가 아니라 제조사가 공지한 최신 패치·지원 정책과의 비교 결과다.</figcaption>
+</figure>
 
 <div class="tip"><strong>답안 쓰는 법 — 점검 판정 문장</strong>
 "항목 · 현재 값 · 기준 · 판정 · 조치"를 한 문장에 넣는다. 예: "secure_file_priv가 빈 값으로 FILE 권한 계정이 임의 경로에 파일을 쓸 수 있음(기준: 전용 디렉터리 지정 또는 NULL) → 취약, 설정 파일에 secure-file-priv = /var/lib/mysql-files 지정 후 재시작, 앱 계정의 FILE 권한 회수."</div>
@@ -1111,7 +1406,7 @@ mysql&gt; SELECT VERSION();
 <path d="M550 125 L588 125" class="ln" marker-end="url(#ahk14n)"/>
 <text x="360" y="252" class="t-c t-s">로컬 파일은 mysql·관리자만 접근(750), 사본은 감사 대상자(DBA)가 지울 수 없는 곳에 보관한다</text>
 </svg>
-<figcaption><b>그림 K14-16</b> 로그가 쌓이는 경로(단순화). 바이너리 로그는 복구용이라 서버에 남기고, 보안상 중요한 감사 로그는 원격 로그 서버로도 보낸다(실선). 에러 로그 전송은 환경에 따라 고르는 선택 사항이다(점선). SIEM(Security Information and Event Management)은 여러 장비의 로그를 한곳에 모아 상관 분석하고 경보를 내는 보안 관제 시스템이다.</figcaption>
+<figcaption><b>그림 K14-27</b> 로그가 쌓이는 경로(단순화). 바이너리 로그는 복구용이라 서버에 남기고, 보안상 중요한 감사 로그는 원격 로그 서버로도 보낸다(실선). 에러 로그 전송은 환경에 따라 고르는 선택 사항이다(점선). SIEM(Security Information and Event Management)은 여러 장비의 로그를 한곳에 모아 상관 분석하고 경보를 내는 보안 관제 시스템이다.</figcaption>
 </figure>
 
 <h3>일반 질의 로그로 사건 재구성하기</h3>
@@ -1149,7 +1444,7 @@ mysql&gt; SELECT VERSION();
 <text x="36" y="196" class="t-s">즉시: 10.0.9.7 차단, app 패스워드 교체(앱 설정 동시 변경), 세션 종료(KILL), 유출 범위 산정</text>
 <text x="36" y="218" class="t-s">재발 방지: host를 앱 서버 IP로, 바인드·방화벽 제한, FILE 회수, 감사 로그 상시화, 대량 조회 경보</text>
 </svg>
-<figcaption><b>그림 K14-17</b> 로그로 재구성한 시간표와 대응. 실무형 답안은 이 그림처럼 "사실(로그 근거) → 원인(설정 값) → 즉시 조치 → 재발 방지"의 순서로 쓴다.</figcaption>
+<figcaption><b>그림 K14-28</b> 로그로 재구성한 시간표와 대응. 실무형 답안은 이 그림처럼 "사실(로그 근거) → 원인(설정 값) → 즉시 조치 → 재발 방지"의 순서로 쓴다.</figcaption>
 </figure>
 
 <h3>바이너리 로그로 변경 이력 보기</h3>
@@ -1170,6 +1465,30 @@ mysql&gt; SELECT VERSION();
 <li>4~10행: members 테이블의 1001번 행에서 6번째 열이 USER에서 ADMIN으로 바뀌었다(권한 상승). <code>@n</code>은 열 순서다. 열 이름은 테이블 정의와 대조해 읽는다(여기서는 열 일부를 줄였다).</li>
 </ul>
 
+<p>풀어 쓴 행 이벤트 하나는 "대상 → 바뀌기 전 → 바뀐 뒤"의 세 덩어리로 읽는다(그림 K14-29).</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 280" role="img" aria-labelledby="k14flt" xmlns="http://www.w3.org/2000/svg"><title id="k14flt">mysqlbinlog 행 이벤트 출력의 필드 배치</title>
+<rect x="20" y="20" width="300" height="28" class="bx-key"/><text x="30" y="39" class="t-sk t-m">### UPDATE `shop`.`members`</text>
+<path d="M320 34 L352 34" class="ln-thin"/><text x="358" y="39" class="t-sk">이벤트 종류 · 대상 테이블</text>
+<rect x="20" y="52" width="300" height="28" class="bx"/><text x="30" y="71" class="t-sk t-m">### WHERE</text>
+<path d="M320 66 L352 66" class="ln-thin"/><text x="358" y="71" class="t-sk">변경 전 값(before image)</text>
+<rect x="20" y="84" width="300" height="28" class="bx-plain"/><text x="30" y="103" class="t-sk t-m">###   @1=1001</text>
+<path d="M320 98 L352 98" class="ln-thin"/><text x="358" y="103" class="t-sk">  @1 = 1번째 열(id)</text>
+<rect x="20" y="116" width="300" height="28" class="bx-plain"/><text x="30" y="135" class="t-sk t-m">###   @6='USER'</text>
+<path d="M320 130 L352 130" class="ln-thin"/><text x="358" y="135" class="t-sk">  @6 = 6번째 열(바뀌기 전)</text>
+<rect x="20" y="148" width="300" height="28" class="bx"/><text x="30" y="167" class="t-sk t-m">### SET</text>
+<path d="M320 162 L352 162" class="ln-thin"/><text x="358" y="167" class="t-sk">변경 후 값(after image)</text>
+<rect x="20" y="180" width="300" height="28" class="bx-cipher"/><text x="30" y="199" class="t-sk t-m">###   @1=1001</text>
+<rect x="20" y="212" width="300" height="28" class="bx-cipher"/><text x="30" y="231" class="t-sk t-m">###   @6='ADMIN'</text>
+<path d="M320 226 L352 226" class="ln-thin"/><text x="358" y="231" class="t-sk">  권한 상승의 근거</text>
+<rect x="560" y="20" width="140" height="92" rx="8" class="bx-proc"/><text x="630" y="42" class="t-c t-sk">남는 것</text><text x="630" y="64" class="t-c t-s">INSERT·UPDATE</text><text x="630" y="82" class="t-c t-s">DELETE·DDL</text><text x="630" y="100" class="t-c t-s">(변경)</text>
+<rect x="560" y="124" width="140" height="70" rx="8" class="bx-cipher"/><text x="630" y="146" class="t-c t-sk">남지 않는 것</text><text x="630" y="168" class="t-c t-s">SELECT(조회)</text><text x="630" y="186" class="t-c t-s">→ 유출은 못 본다</text>
+<text x="360" y="266" class="t-c t-s">행 형식(binlog_format = ROW, 8.0 기본)을 DECODE-ROWS -v로 풀었을 때의 배치. 열 이름 대신 @n으로 나온다</text>
+</svg>
+<figcaption><b>그림 K14-29</b> 바이너리 로그 행 이벤트의 필드 배치. <code>WHERE</code> 아래가 변경 전 행, <code>SET</code> 아래가 변경 후 행이다. 두 덩어리를 비교해 바뀐 열(여기서는 @6)을 찾고, 열 순서를 테이블 정의와 대조해 이름을 붙인다.</figcaption>
+</figure>
+
 <h3>감사 플러그인으로 상시 감사</h3>
 <pre><code># MariaDB의 server_audit 플러그인 예
 [mysqld]
@@ -1183,6 +1502,46 @@ server_audit_incl_users = app,report</code></pre>
 <li>6행: 기록할 사용자를 한정한다. 대상 선택이 감사 설계의 핵심이다.</li>
 <li>MySQL Enterprise Edition은 자체 감사 플러그인을, Percona Server는 audit_log 플러그인을 제공한다. 변수 이름은 제품마다 다르지만 "무엇을(이벤트), 누구를(사용자), 어디에(파일·원격)"를 정하는 구조는 같다.</li>
 </ul>
+
+<p>위 설정의 두 변수는 차례로 거는 거름망이다. 다섯 가지 일이 거름망을 지나는 모습을 보면 무엇이 남고 무엇이 빠지는지 알 수 있다(그림 K14-30).</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="k14fmt" xmlns="http://www.w3.org/2000/svg"><title id="k14fmt">감사 플러그인의 사용자·이벤트 거름</title><defs><marker id="ahk14x16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="158" y="22" class="t-c t-b">서버에서 일어난 일</text><text x="372" y="22" class="t-c t-b">거름 1: 사용자</text><text x="502" y="22" class="t-c t-b">거름 2: 이벤트</text><text x="640" y="22" class="t-c t-b">감사 로그</text>
+<rect x="20" y="34" width="276" height="34" rx="4" class="bx-plain"/><text x="30" y="56" class="t-s t-m">app</text><text x="88" y="56" class="t-sk t-m">CONNECT(실패)</text>
+<rect x="322" y="34" width="100" height="34" rx="4" class="bx-proc"/><text x="372" y="56" class="t-c t-sk">통과</text>
+<path d="M296 51 L320 51" class="ln-thin" marker-end="url(#ahk14x16)"/>
+<path d="M422 51 L450 51" class="ln-thin" marker-end="url(#ahk14x16)"/>
+<rect x="452" y="34" width="100" height="34" rx="4" class="bx-proc"/><text x="502" y="56" class="t-c t-sk">통과</text>
+<path d="M552 51 L578 51" class="ln" marker-end="url(#ahk14x16)"/>
+<rect x="580" y="34" width="120" height="34" rx="4" class="bx-key"/><text x="640" y="56" class="t-c t-sk">기록</text>
+<rect x="20" y="76" width="276" height="34" rx="4" class="bx-plain"/><text x="30" y="98" class="t-s t-m">app</text><text x="88" y="98" class="t-sk t-m">SELECT … FROM members</text>
+<rect x="322" y="76" width="100" height="34" rx="4" class="bx-proc"/><text x="372" y="98" class="t-c t-sk">통과</text>
+<path d="M296 93 L320 93" class="ln-thin" marker-end="url(#ahk14x16)"/>
+<path d="M422 93 L450 93" class="ln-thin" marker-end="url(#ahk14x16)"/>
+<rect x="452" y="76" width="100" height="34" rx="4" class="bx"/><text x="502" y="98" class="t-c t-s">제외(DML)</text>
+<rect x="20" y="118" width="276" height="34" rx="4" class="bx-plain"/><text x="30" y="140" class="t-s t-m">report</text><text x="88" y="140" class="t-sk t-m">GRANT SELECT …</text>
+<rect x="322" y="118" width="100" height="34" rx="4" class="bx-proc"/><text x="372" y="140" class="t-c t-sk">통과</text>
+<path d="M296 135 L320 135" class="ln-thin" marker-end="url(#ahk14x16)"/>
+<path d="M422 135 L450 135" class="ln-thin" marker-end="url(#ahk14x16)"/>
+<rect x="452" y="118" width="100" height="34" rx="4" class="bx-proc"/><text x="502" y="140" class="t-c t-sk">통과</text>
+<path d="M552 135 L578 135" class="ln" marker-end="url(#ahk14x16)"/>
+<rect x="580" y="118" width="120" height="34" rx="4" class="bx-key"/><text x="640" y="140" class="t-c t-sk">기록</text>
+<rect x="20" y="160" width="276" height="34" rx="4" class="bx-plain"/><text x="30" y="182" class="t-s t-m">kim</text><text x="88" y="182" class="t-sk t-m">DROP TABLE shop.tmp</text>
+<rect x="322" y="160" width="100" height="34" rx="4" class="bx"/><text x="372" y="182" class="t-c t-s">제외</text>
+<path d="M296 177 L320 177" class="ln-thin" marker-end="url(#ahk14x16)"/>
+<rect x="20" y="202" width="276" height="34" rx="4" class="bx-plain"/><text x="30" y="224" class="t-s t-m">app</text><text x="88" y="224" class="t-sk t-m">ALTER TABLE shop.orders</text>
+<rect x="322" y="202" width="100" height="34" rx="4" class="bx-proc"/><text x="372" y="224" class="t-c t-sk">통과</text>
+<path d="M296 219 L320 219" class="ln-thin" marker-end="url(#ahk14x16)"/>
+<path d="M422 219 L450 219" class="ln-thin" marker-end="url(#ahk14x16)"/>
+<rect x="452" y="202" width="100" height="34" rx="4" class="bx-proc"/><text x="502" y="224" class="t-c t-sk">통과</text>
+<path d="M552 219 L578 219" class="ln" marker-end="url(#ahk14x16)"/>
+<rect x="580" y="202" width="120" height="34" rx="4" class="bx-key"/><text x="640" y="224" class="t-c t-sk">기록</text>
+<text x="320" y="256" class="t-s t-m">incl_users = app,report</text><text x="320" y="276" class="t-s t-m">events = CONNECT,QUERY_DDL,QUERY_DCL</text>
+<rect x="20" y="246" width="276" height="40" rx="6" class="bx-cipher"/><text x="158" y="263" class="t-c t-s">kim의 DROP TABLE은 남지 않는다</text><text x="158" y="280" class="t-c t-sb">대상 선정이 감사의 빈틈을 정한다</text>
+</svg>
+<figcaption><b>그림 K14-30</b> 감사 플러그인 설정이 적용되는 위치(server_audit 예, 예시 사건). 사용자 거름을 지난 일 가운데 이벤트 종류가 맞는 것만 기록된다. 조회(SELECT)를 감사하려면 QUERY_DML(또는 QUERY)을 더하고, 대상 사용자는 업무상 위험한 계정을 빠짐없이 넣는다.</figcaption>
+</figure>
 
 <div class="tip"><strong>답안 쓰는 법 — 로그 분석 실무형</strong>
 <ol class="steps">
@@ -1228,7 +1587,7 @@ SET PERSIST innodb_undo_log_encrypt = ON;    -- 언두 로그</code></pre>
 <ul>
 <li>2~3행: 테이블 단위로 TDE를 켠다. 애플리케이션의 SQL은 바뀌지 않는다. 디스크에 쓰일 때 암호화되고 메모리(버퍼 풀)로 읽힐 때 복호화(Decryption)된다.</li>
 <li>5~12행: 어떤 테이블이 암호화되어 있는지 확인하는 점검 질의다. 개인정보가 든 테이블이 목록에 없으면 취약이다. 입력은 <code>ENCRYPTION = 'Y'</code>(작은따옴표)지만 CREATE_OPTIONS에는 <code>ENCRYPTION="Y"</code>처럼 보인다. 버전에 따라 따옴표 모양이 다르게 보일 수 있으므로 등호 뒤를 맞추지 말고 <code>LIKE '%ENCRYPTION%'</code>으로 찾는다.</li>
-<li>15행: 마스터 키를 바꾸면 각 테이블스페이스의 키만 새 마스터 키로 다시 감싼다. 데이터 전체를 다시 암호화하지 않으므로 빠르다(그림 K14-18).</li>
+<li>15행: 마스터 키를 바꾸면 각 테이블스페이스의 키만 새 마스터 키로 다시 감싼다. 데이터 전체를 다시 암호화하지 않으므로 빠르다(그림 K14-31).</li>
 <li>16~18행: 테이블을 암호화해도 <strong>바이너리 로그·리두·언두 로그에는 평문 변경 내용이 남을 수 있다</strong>. 이 로그들의 암호화는 각각 따로 켠다.</li>
 </ul>
 
@@ -1248,7 +1607,7 @@ SET PERSIST innodb_undo_log_encrypt = ON;    -- 언두 로그</code></pre>
 <text x="360" y="232" class="t-c t-s">막는 것: 데이터 파일·백업 파일 복사, 디스크 탈취</text>
 <text x="360" y="254" class="t-c t-s">못 막는 것: 정상 계정·탈취 계정·SQL 인젝션으로 들어온 질의 (평문이 나간다)</text>
 </svg>
-<figcaption><b>그림 K14-18</b> InnoDB TDE의 2단계 키 구조(단순화). 키 암호화 키(KEK, Key Encryption Key)인 마스터 키를 데이터 옆에 두면 파일과 함께 복사되어 의미가 없으므로, 키링 파일은 데이터 디렉터리 밖에 두거나 KMS(Key Management System)를 쓴다.</figcaption>
+<figcaption><b>그림 K14-31</b> InnoDB TDE의 2단계 키 구조(단순화). 키 암호화 키(KEK, Key Encryption Key)인 마스터 키를 데이터 옆에 두면 파일과 함께 복사되어 의미가 없으므로, 키링 파일은 데이터 디렉터리 밖에 두거나 KMS(Key Management System)를 쓴다.</figcaption>
 </figure>
 
 <h3>컬럼 암호화: <code>AES_ENCRYPT</code>와 ECB의 함정</h3>
@@ -1306,7 +1665,7 @@ SELECT AES_DECRYPT(phone_enc, @k, phone_iv) FROM shop.members WHERE id = 1001;</
 <text x="540" y="176" class="t-c t-s">IV가 행마다 달라 암호문이 모두 다르다</text><text x="540" y="196" class="t-c t-s">IV는 암호문 옆 열에 저장</text>
 <text x="360" y="240" class="t-c t-s">암호문 값은 모양만 보인 예시다(실제 계산값이 아니다)</text>
 </svg>
-<figcaption><b>그림 K14-19</b> ECB와 CBC + 무작위 IV. 같은 전화번호가 ECB에서는 같은 암호문이 되어 "누구와 누구의 번호가 같은지"가 드러난다. 운용 모드의 원리는 필기 SECTION 03에 있다.</figcaption>
+<figcaption><b>그림 K14-32</b> ECB와 CBC + 무작위 IV. 같은 전화번호가 ECB에서는 같은 암호문이 되어 "누구와 누구의 번호가 같은지"가 드러난다. 운용 모드의 원리는 필기 SECTION 03에 있다.</figcaption>
 </figure>
 
 <div class="deep"><strong>심화 — CBC로 바꿔도 남는 것: 무결성과 검색</strong>
@@ -1352,7 +1711,7 @@ $ mysql --ssl-mode=VERIFY_IDENTITY --ssl-ca=/etc/mysql/ca.pem -h db01.example.co
 <text x="20" y="228" class="t-s">약함</text><text x="700" y="228" class="t-e t-s">강함</text>
 <text x="360" y="228" class="t-c t-s">서버 쪽 require_secure_transport = ON은 평문 하향만 막는다. 위장 서버는 클라이언트 검증으로 막는다</text>
 </svg>
-<figcaption><b>그림 K14-20</b> 클라이언트 <code>--ssl-mode</code> 단계. 암호화와 인증은 다르다. 서버 인증서를 검증하지 않는 TLS는 도청은 막지만 중간자는 막지 못한다.</figcaption>
+<figcaption><b>그림 K14-33</b> 클라이언트 <code>--ssl-mode</code> 단계. 암호화와 인증은 다르다. 서버 인증서를 검증하지 않는 TLS는 도청은 막지만 중간자는 막지 못한다.</figcaption>
 </figure>
 
 <div class="tip"><strong>답안 쓰는 법 — DB 암호화 서술형</strong>
@@ -1390,7 +1749,7 @@ $ mysql --ssl-mode=VERIFY_IDENTITY --ssl-ca=/etc/mysql/ca.pem -h db01.example.co
 <text x="36" y="220" class="t-s">② 계정 host: 사람 계정은 'dba_kim'@'10.0.1.20'처럼 게이트웨이 주소로만 만든다</text>
 <text x="36" y="242" class="t-s">③ 서버 콘솔 직접 접속은 게이트웨이가 못 보므로 OS 접근통제와 DB 감사 로그로 보완</text>
 </svg>
-<figcaption><b>그림 K14-21</b> 게이트웨이 방식의 우회 경로와 차단. 게이트웨이는 길목에 있을 때만 의미가 있다. DB 쪽에서 "게이트웨이에서 온 접속만 받는다"를 강제해야 한다.</figcaption>
+<figcaption><b>그림 K14-34</b> 게이트웨이 방식의 우회 경로와 차단. 게이트웨이는 길목에 있을 때만 의미가 있다. DB 쪽에서 "게이트웨이에서 온 접속만 받는다"를 강제해야 한다.</figcaption>
 </figure>
 
 <pre><code>mysql&gt; SELECT user, host FROM mysql.user
@@ -1461,7 +1820,7 @@ $ mysql --ssl-mode=VERIFY_IDENTITY --ssl-ca=/etc/mysql/ca.pem -h db01.example.co
 <rect x="250" y="116" width="220" height="86" rx="8" class="bx-note"/><text x="360" y="138" class="t-c t-b">로그</text><text x="360" y="160" class="t-c t-s t-m">general_log · log_bin</text><text x="360" y="180" class="t-c t-s t-m">log_timestamps</text>
 <rect x="480" y="116" width="220" height="86" rx="8" class="bx"/><text x="590" y="138" class="t-c t-b">암호화·패치</text><text x="590" y="160" class="t-c t-s t-m">ENCRYPTION · Ssl_cipher</text><text x="590" y="180" class="t-c t-s t-m">SELECT VERSION()</text>
 </svg>
-<figcaption><b>그림 K14-22</b> 이 장의 점검 명령 지도. 조회 대상별로 "어디를 보는가"를 한 줄로 기억한다. 가이드의 분야 구분(계정·접근·옵션·패치 관리, 6절 표)과는 다른 묶음이다.</figcaption>
+<figcaption><b>그림 K14-35</b> 이 장의 점검 명령 지도. 조회 대상별로 "어디를 보는가"를 한 줄로 기억한다. 가이드의 분야 구분(계정·접근·옵션·패치 관리, 6절 표)과는 다른 묶음이다.</figcaption>
 </figure>
 
 <div class="key"><strong>한눈에 정리</strong>

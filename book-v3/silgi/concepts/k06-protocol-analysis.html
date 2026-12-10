@@ -294,6 +294,48 @@
 <p>RARP는 디스크 없는 단말이 부팅할 때 자기 MAC을 담아 "내 IP는 무엇인가"를 묻고, RARP 서버가 응답하던 프로토콜이다. 패킷 형식은 ARP와 같고 이더타입이 0x8035, 연산이 3(요청)·4(응답)이다. IP만 알려 줄 뿐 서브넷 마스크(Subnet Mask)·게이트웨이를 주지 못하고 라우터(Router)를 넘지 못해, BOOTP(Bootstrap Protocol)를 거쳐 DHCP(Dynamic Host Configuration Protocol)로 대체되었다.</p>
 <p>GARP(Gratuitous ARP)는 요청받지 않은(gratuitous) ARP, 곧 <strong>송신자 IP와 대상 IP가 같은</strong> ARP다. 부팅·주소 변경 때 "이 IP는 이제 이 MAC이다"를 알리고, 같은 IP를 쓰는 다른 호스트가 응답하면 IP 충돌을 알아낸다. 이중화 장비의 장애 조치(Failover)에도 쓴다. tcpdump에서는 <code>Request who-has 192.168.10.5 tell 192.168.10.5</code>처럼 묻는 IP와 묻는 이가 같게 찍힌다. GARP는 요청형(대상 MAC 칸이 0)과 응답형이 모두 쓰이며 보통 브로드캐스트로 보낸다. 공격자도 이 형식으로 캐시를 덮어쓸 수 있지만(ARP 스푸핑[ARP Spoofing]), 스푸핑 도구가 흔히 보내는 것은 피해자에게 유니캐스트로 보내는 위조 응답이다. 이 응답은 송신자 IP(게이트웨이)와 대상 IP(피해자)가 달라 GARP가 아니라 "요청받지 않은 응답"이다.</p>
 
+<p>세 가지를 필드별로 나란히 놓으면 그림 K06-6과 같다.</p>
+<figure class="fig">
+<svg viewBox="0 0 720 352" role="img" aria-labelledby="k6n6t" xmlns="http://www.w3.org/2000/svg"><title id="k6n6t">RARP 요청, GARP, 위조 ARP 응답의 필드 비교</title>
+<text x="212" y="24" class="t-c t-s t-b">RARP 요청 (.5가 부팅 중)</text>
+<text x="412" y="24" class="t-c t-s t-b">GARP (.5가 자기 주소 알림)</text>
+<text x="612" y="24" class="t-c t-s t-b">위조 응답 (.66이 보냄)</text>
+<rect x="10" y="38" width="100" height="28" rx="3" class="bx"/><text x="60" y="56" class="t-c t-s t-b">이더넷 목적지</text>
+<rect x="114" y="38" width="196" height="28" rx="3" class="bx"/><text x="212" y="56" class="t-c t-s t-m">ff:ff:ff:ff:ff:ff</text>
+<rect x="314" y="38" width="196" height="28" rx="3" class="bx"/><text x="412" y="56" class="t-c t-s t-m">ff:ff:ff:ff:ff:ff</text>
+<rect x="514" y="38" width="196" height="28" rx="3" class="bx-cipher"/><text x="612" y="56" class="t-c t-s t-m">08:00:27:aa:bb:05</text>
+<rect x="10" y="70" width="100" height="28" rx="3" class="bx"/><text x="60" y="88" class="t-c t-s t-b">이더타입</text>
+<rect x="114" y="70" width="196" height="28" rx="3" class="bx-note"/><text x="212" y="88" class="t-c t-s t-m">80 35 (RARP)</text>
+<rect x="314" y="70" width="196" height="28" rx="3" class="bx"/><text x="412" y="88" class="t-c t-s t-m">08 06 (ARP)</text>
+<rect x="514" y="70" width="196" height="28" rx="3" class="bx"/><text x="612" y="88" class="t-c t-s t-m">08 06 (ARP)</text>
+<rect x="10" y="102" width="100" height="28" rx="3" class="bx"/><text x="60" y="120" class="t-c t-s t-b">연산</text>
+<rect x="114" y="102" width="196" height="28" rx="3" class="bx-note"/><text x="212" y="120" class="t-c t-s t-m">3 (RARP 요청)</text>
+<rect x="314" y="102" width="196" height="28" rx="3" class="bx"/><text x="412" y="120" class="t-c t-s t-m">1 (요청형)</text>
+<rect x="514" y="102" width="196" height="28" rx="3" class="bx-cipher"/><text x="612" y="120" class="t-c t-s t-m">2 (응답)</text>
+<rect x="10" y="134" width="100" height="28" rx="3" class="bx"/><text x="60" y="152" class="t-c t-s t-b">송신자 MAC</text>
+<rect x="114" y="134" width="196" height="28" rx="3" class="bx"/><text x="212" y="152" class="t-c t-s t-m">08:00:27:aa:bb:05</text>
+<rect x="314" y="134" width="196" height="28" rx="3" class="bx"/><text x="412" y="152" class="t-c t-s t-m">08:00:27:aa:bb:05</text>
+<rect x="514" y="134" width="196" height="28" rx="3" class="bx-cipher"/><text x="612" y="152" class="t-c t-s t-m">08:00:27:de:ad:66</text>
+<rect x="10" y="166" width="100" height="28" rx="3" class="bx"/><text x="60" y="184" class="t-c t-s t-b">송신자 IP</text>
+<rect x="114" y="166" width="196" height="28" rx="3" class="bx-note"/><text x="212" y="184" class="t-c t-s t-m">(미정)</text>
+<rect x="314" y="166" width="196" height="28" rx="3" class="bx-key"/><text x="412" y="184" class="t-c t-s t-m">192.168.10.5</text>
+<rect x="514" y="166" width="196" height="28" rx="3" class="bx-cipher"/><text x="612" y="184" class="t-c t-s t-m">192.168.10.1</text>
+<rect x="10" y="198" width="100" height="28" rx="3" class="bx"/><text x="60" y="216" class="t-c t-s t-b">대상 MAC</text>
+<rect x="114" y="198" width="196" height="28" rx="3" class="bx"/><text x="212" y="216" class="t-c t-s t-m">08:00:27:aa:bb:05</text>
+<rect x="314" y="198" width="196" height="28" rx="3" class="bx"/><text x="412" y="216" class="t-c t-s t-m">00:00:00:00:00:00</text>
+<rect x="514" y="198" width="196" height="28" rx="3" class="bx"/><text x="612" y="216" class="t-c t-s t-m">08:00:27:aa:bb:05</text>
+<rect x="10" y="230" width="100" height="28" rx="3" class="bx"/><text x="60" y="248" class="t-c t-s t-b">대상 IP</text>
+<rect x="114" y="230" width="196" height="28" rx="3" class="bx-note"/><text x="212" y="248" class="t-c t-s t-m">(미정)</text>
+<rect x="314" y="230" width="196" height="28" rx="3" class="bx-key"/><text x="412" y="248" class="t-c t-s t-m">192.168.10.5</text>
+<rect x="514" y="230" width="196" height="28" rx="3" class="bx"/><text x="612" y="248" class="t-c t-s t-m">192.168.10.5</text>
+<rect x="114" y="270" width="196" height="54" rx="6" class="bx-note"/><text x="212" y="291" class="t-c t-s">자기 MAC으로 IP를 묻는다</text><text x="212" y="310" class="t-c t-s">RARP 서버가 연산 4로 답한다</text>
+<rect x="314" y="270" width="196" height="54" rx="6" class="bx-key"/><text x="412" y="291" class="t-c t-s">송신자 IP = 대상 IP</text><text x="412" y="310" class="t-c t-s">→ GARP(알림·충돌 검사)</text>
+<rect x="514" y="270" width="196" height="54" rx="6" class="bx-cipher"/><text x="612" y="291" class="t-c t-s">송신자 IP ≠ 대상 IP, 요청 없음</text><text x="612" y="310" class="t-c t-sb">→ GARP 아님, 스푸핑 의심</text>
+<text x="360" y="342" class="t-c t-s">세 패킷 모두 28바이트 같은 형식이다. 이더타입·연산·송신자 IP와 대상 IP의 일치 여부만 보면 가려진다.</text>
+</svg>
+<figcaption><b>그림 K06-6</b> RARP 요청, GARP, 위조 ARP 응답을 필드별로 나란히 놓은 것(값은 이 장의 예제 망). 위조 응답은 .66이 게이트웨이(.1)의 IP를 자기 MAC에 묶어 피해자(.5)에게 유니캐스트로 보낸다. RARP의 "(미정)" 칸은 요청 시점에 정해지지 않은 값이다.</figcaption>
+</figure>
+
 <h3>ARP 캐시 확인과 판단</h3>
 <pre><code>$ ip neigh show dev eth0                    # 리눅스(iproute2)
 192.168.10.1 lladdr 00:1a:2b:3c:4d:5e REACHABLE
@@ -337,7 +379,7 @@ Interface: 192.168.10.30 --- 0x7
 <rect x="20" y="146" width="320" height="62" rx="6" class="bx-proc"/><text x="180" y="165" class="t-c t-s t-b">판단 근거</text><text x="180" y="182" class="t-c t-s">서로 다른 IP 두 개가 한 MAC으로 묶였는가</text><text x="180" y="199" class="t-c t-s">게이트웨이 MAC이 평소 값과 다른가</text>
 <text x="360" y="232" class="t-c t-s">같은 MAC에 IP가 여럿인 것 자체는 라우터·프록시 ARP에서도 생긴다. 평소 값(기준선)과 비교해야 결론이 선다.</text>
 </svg>
-<figcaption><b>그림 K06-6</b> ARP 캐시 비교. 게이트웨이(192.168.10.1)의 MAC이 같은 링크의 다른 호스트(.66) MAC과 같아졌다. 공격의 패킷 흐름과 탐지 도구는 <a href="k07-network-attack-analysis.html">K07</a>에서 다룬다.</figcaption>
+<figcaption><b>그림 K06-7</b> ARP 캐시 비교. 게이트웨이(192.168.10.1)의 MAC이 같은 링크의 다른 호스트(.66) MAC과 같아졌다. 공격의 패킷 흐름과 탐지 도구는 <a href="k07-network-attack-analysis.html">K07</a>에서 다룬다.</figcaption>
 </figure>
 
 <p>조치는 두 갈래다. <strong>단말에서는 게이트웨이 항목을 정적 항목으로 고정하고, 망에서는 스위치(Switch)의 DAI(Dynamic ARP Inspection)처럼 DHCP 할당 기록과 ARP를 대조하는 기능을 켠다.</strong> 정적 항목을 넣는 명령은 운영체제마다 다르고, 재부팅 뒤에 남는지도 다르다.</p>
@@ -357,7 +399,7 @@ Interface: 192.168.10.30 --- 0x7
 </div>
 
 <div class="deep"><strong>심화 — 끊기지 않고 가로채려면: 양방향 위조와 IP 포워딩(IP Forwarding)</strong>
-<p>그림 K06-6처럼 피해자 PC의 캐시만 바꾸면 PC에서 <em>나가는</em> 트래픽만 공격자에게 온다. 돌아오는 트래픽까지 보려면 공격자는 게이트웨이에도 "PC의 IP는 내 MAC"이라는 위조 응답을 보낸다. 그래서 스푸핑 도구의 ARP 캡처에는 <strong>같은 출발지 MAC이 두 방향(PC 쪽, 게이트웨이 쪽)으로 번갈아 보내는 응답</strong>이 짧은 주기로 반복된다. 주기적으로 다시 보내는 것은 캐시 항목이 만료되거나 진짜 응답으로 덮이기 전에 위조 값을 유지하려는 것이다.</p>
+<p>그림 K06-7처럼 피해자 PC의 캐시만 바꾸면 PC에서 <em>나가는</em> 트래픽만 공격자에게 온다. 돌아오는 트래픽까지 보려면 공격자는 게이트웨이에도 "PC의 IP는 내 MAC"이라는 위조 응답을 보낸다. 그래서 스푸핑 도구의 ARP 캡처에는 <strong>같은 출발지 MAC이 두 방향(PC 쪽, 게이트웨이 쪽)으로 번갈아 보내는 응답</strong>이 짧은 주기로 반복된다. 주기적으로 다시 보내는 것은 캐시 항목이 만료되거나 진짜 응답으로 덮이기 전에 위조 값을 유지하려는 것이다.</p>
 <p>양쪽 트래픽을 받은 공격자가 패킷을 원래 목적지로 넘겨 주지 않으면 피해자의 통신이 끊겨 곧 들킨다. 그래서 공격 호스트에서는 IP 포워딩(IP Forwarding)을 켠다. 리눅스에서는 <code>net.ipv4.ip_forward = 1</code>(<code>sysctl -w net.ipv4.ip_forward=1</code>)이다. 이 상태가 중간자 공격(MITM, Man-in-the-Middle Attack)이다. 탐지 쪽에서는 arpwatch처럼 IP와 MAC의 대응 관계를 기록해 두었다가 바뀌면 알리는 ARP 감시 도구를 쓴다. 공격 흐름과 탐지 도구는 <a href="k07-network-attack-analysis.html">K07</a>에서 자세히 다룬다.</p>
 </div>
 
@@ -446,7 +488,7 @@ Interface: 192.168.10.30 --- 0x7
 <text x="56" y="284" class="t-e t-s">20–</text>
 <text x="360" y="324" class="t-c t-s">왼쪽 숫자 = IP 헤더 기준 바이트 오프셋. 위 숫자 = 비트 위치(0–31).</text>
 </svg>
-<figcaption><b>그림 K06-7</b> IPv4 헤더 필드와 예제 SYN 패킷의 값. 한 행이 4바이트(32비트)다. 체크섬은 헤더만 덮고 데이터는 덮지 않는다.</figcaption>
+<figcaption><b>그림 K06-8</b> IPv4 헤더 필드와 예제 SYN 패킷의 값. 한 행이 4바이트(32비트)다. 체크섬은 헤더만 덮고 데이터는 덮지 않는다.</figcaption>
 </figure>
 
 <div class="tbl-wrap"><table>
@@ -509,7 +551,7 @@ Interface: 192.168.10.30 --- 0x7
 <path d="M585 160 L585 180" class="ln" marker-end="url(#k6f8a)"/>
 <rect x="470" y="180" width="230" height="66" rx="6" class="bx-plain"/><text x="585" y="201" class="t-c t-s t-b">수신 측 검증: 체크섬까지 더함</text><text x="585" y="218" class="t-c t-s">결과 0xffff → 정상</text><text x="585" y="235" class="t-c t-m">0xaa13+0x55ec = 0xffff</text>
 </svg>
-<figcaption><b>그림 K06-8</b> 예제 헤더의 체크섬 계산. 넘친 자리(캐리)를 아래로 다시 더하는 것이 1의 보수 합이다. 결과 0x55ec가 덤프의 오프셋 10–11 값과 같다.</figcaption>
+<figcaption><b>그림 K06-9</b> 예제 헤더의 체크섬 계산. 넘친 자리(캐리)를 아래로 다시 더하는 것이 1의 보수 합이다. 결과 0x55ec가 덤프의 오프셋 10–11 값과 같다.</figcaption>
 </figure>
 
 <ol class="steps">
@@ -555,7 +597,7 @@ Interface: 192.168.10.30 --- 0x7
 <text x="132" y="248" class="t-c t-s">예약·DF·MF</text>
 <text x="252" y="248" class="t-c t-s">단편 오프셋 13비트</text>
 </svg>
-<figcaption><b>그림 K06-9</b> 오프셋 6–7의 16비트를 플래그 3비트와 단편 오프셋 13비트로 나눈다. 오프셋 값에 8을 곱해야 바이트 위치가 된다.</figcaption>
+<figcaption><b>그림 K06-10</b> 오프셋 6–7의 16비트를 플래그 3비트와 단편 오프셋 13비트로 나눈다. 오프셋 값에 8을 곱해야 바이트 위치가 된다.</figcaption>
 </figure>
 
 <h3>단편화된 패킷 따라가기</h3>
@@ -575,7 +617,7 @@ Interface: 192.168.10.30 --- 0x7
 <text x="360" y="196" class="t-c t-s">세 단편 모두 ID 4660 · 프로토콜 17. UDP 헤더(포트 번호)는 단편 ①에만 있다.</text>
 <text x="360" y="216" class="t-c t-s">수신 호스트가 ID로 모으고 오프셋으로 자리를 잡아 MF=0인 마지막 단편까지 오면 재조립한다.</text>
 </svg>
-<figcaption><b>그림 K06-10</b> 단편화. 각 단편의 오프셋은 원래 데이터 안의 위치를 8로 나눈 값이다. 재조립은 목적지 호스트만 하고, 중간 라우터는 하지 않는다.</figcaption>
+<figcaption><b>그림 K06-11</b> 단편화. 각 단편의 오프셋은 원래 데이터 안의 위치를 8로 나눈 값이다. 재조립은 목적지 호스트만 하고, 중간 라우터는 하지 않는다.</figcaption>
 </figure>
 
 <pre><code># tcpdump -nn -v -i eth0 'ip[6:2] &amp; 0x3fff != 0'
@@ -677,7 +719,7 @@ Interface: 192.168.10.30 --- 0x7
 <path d="M270 214 L560 214" class="ln-thin"/>
 <text x="415" y="232" class="t-c t-s">송신 호스트는 이 부분의 포트로 어느 소켓의 패킷이 실패했는지 찾는다</text>
 </svg>
-<figcaption><b>그림 K06-11</b> ICMP 메시지 구조. 오류 메시지는 실패한 원래 패킷의 IP 헤더와 그 뒤 최소 8바이트를 싣는다. 8바이트면 TCP·UDP의 포트 번호가 들어간다. 다른 오류형도 뒷부분은 같지만 둘째 4바이트가 다르다. 리다이렉트(유형 5)는 여기에 새 게이트웨이 주소를, 매개변수 문제(유형 12)는 첫 바이트에 잘못된 위치를 가리키는 포인터를 싣는다.</figcaption>
+<figcaption><b>그림 K06-12</b> ICMP 메시지 구조. 오류 메시지는 실패한 원래 패킷의 IP 헤더와 그 뒤 최소 8바이트를 싣는다. 8바이트면 TCP·UDP의 포트 번호가 들어간다. 다른 오류형도 뒷부분은 같지만 둘째 4바이트가 다르다. 리다이렉트(유형 5)는 여기에 새 게이트웨이 주소를, 매개변수 문제(유형 12)는 첫 바이트에 잘못된 위치를 가리키는 포인터를 싣는다.</figcaption>
 </figure>
 
 <pre><code>IP 10.10.0.1 &gt; 192.168.10.5: ICMP time exceeded in-transit, length 68
@@ -689,6 +731,39 @@ IP 10.10.0.1 &gt; 192.168.10.5: ICMP 203.0.113.10 unreachable - need to frag (mt
 <li>3행: 유형 3 코드 4. 다음 링크 MTU 1400을 알려 준다. 이 메시지를 방화벽이 모두 막으면 큰 패킷만 조용히 사라지는 "PMTU 블랙홀"이 생긴다. ICMP를 막더라도 유형 3 코드 4는 허용하는 이유다.</li>
 </ul>
 
+
+<p>3행이 경로 MTU 탐색의 핵심 메시지다. 이 메시지가 돌아올 때와 막힐 때를 비교하면 그림 K06-13과 같다.</p>
+<figure class="fig">
+<svg viewBox="0 0 720 384" role="img" aria-labelledby="k6n13t" xmlns="http://www.w3.org/2000/svg"><title id="k6n13t">경로 MTU 탐색의 정상 동작과 PMTU 블랙홀</title><defs><marker id="k6n13a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k6n13b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="k6n13d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="20" class="t-c t-b">정상: 단편화 필요(3/4)가 송신자에게 돌아온다</text>
+<rect x="20" y="32" width="130" height="40" rx="6" class="bx-plain"/><text x="85" y="57" class="t-c">호스트 .5</text>
+<rect x="380" y="32" width="150" height="40" rx="6" class="bx-proc"/><text x="455" y="49" class="t-c t-s t-b">라우터 10.10.0.1</text><text x="455" y="65" class="t-c t-s">다음 링크 MTU 1400</text>
+<rect x="580" y="32" width="130" height="40" rx="6" class="bx"/><text x="645" y="49" class="t-c t-s t-b">서버</text><text x="645" y="65" class="t-c t-s t-m">203.0.113.10</text>
+<path d="M85 72 L85 166" class="ln-thin"/>
+<path d="M455 72 L455 166" class="ln-thin"/>
+<path d="M645 72 L645 166" class="ln-thin"/>
+<path d="M85 98 L449 98" class="ln" marker-end="url(#k6n13a)"/><text x="267" y="92" class="t-c t-s">① 1500바이트, DF=1</text>
+<text x="463" y="102" class="t-sb">MTU 초과: 버림</text>
+<path d="M455 126 L91 126" class="ln-dash" marker-end="url(#k6n13d)"/><text x="267" y="120" class="t-c t-s">② ICMP 3/4 (mtu 1400)</text>
+<path d="M85 156 L639 156" class="ln" marker-end="url(#k6n13a)"/><text x="267" y="150" class="t-c t-s">③ 1400바이트로 줄여 다시 보냄 → 도착</text>
+<path d="M10 182 L710 182" class="ln-thin"/>
+<text x="360" y="204" class="t-c t-b">블랙홀: 중간 방화벽이 ICMP를 모두 막는다</text>
+<rect x="20" y="216" width="130" height="40" rx="6" class="bx-plain"/><text x="85" y="241" class="t-c">호스트 .5</text>
+<rect x="210" y="216" width="130" height="40" rx="6" class="bx-cipher"/><text x="275" y="233" class="t-c t-s t-b">방화벽</text><text x="275" y="249" class="t-c t-s">ICMP 전부 차단</text>
+<rect x="380" y="216" width="150" height="40" rx="6" class="bx-proc"/><text x="455" y="233" class="t-c t-s t-b">라우터 10.10.0.1</text><text x="455" y="249" class="t-c t-s">다음 링크 MTU 1400</text>
+<rect x="580" y="216" width="130" height="40" rx="6" class="bx"/><text x="645" y="233" class="t-c t-s t-b">서버</text><text x="645" y="249" class="t-c t-s t-m">203.0.113.10</text>
+<path d="M85 256 L85 346" class="ln-thin"/>
+<path d="M275 256 L275 346" class="ln-thin"/>
+<path d="M455 256 L455 346" class="ln-thin"/>
+<path d="M645 256 L645 346" class="ln-thin"/>
+<path d="M85 282 L449 282" class="ln" marker-end="url(#k6n13a)"/><text x="180" y="276" class="t-c t-s">① 1500, DF=1</text>
+<text x="463" y="286" class="t-sb">버림</text>
+<path d="M455 308 L283 308" class="ln-bad-dash" marker-end="url(#k6n13b)"/><text x="365" y="302" class="t-c t-s">② ICMP 3/4</text><text x="262" y="313" class="t-c t-bad">✕</text>
+<path d="M85 336 L449 336" class="ln-bad" marker-end="url(#k6n13b)"/><text x="180" y="330" class="t-c t-s">① 재전송도 1500</text><text x="463" y="340" class="t-sb">또 버림 (반복)</text>
+<text x="360" y="372" class="t-c t-s">작은 패킷(3-way handshake, 짧은 요청)은 지나가므로 연결은 맺어지는데, 큰 데이터를 보낼 때만 멈춘다.</text>
+</svg>
+<figcaption><b>그림 K06-13</b> 경로 MTU 탐색(PMTUD). 위는 DF=1인 큰 패킷이 버려지고 라우터의 ICMP 유형 3 코드 4가 돌아와 송신자가 크기를 줄이는 정상 흐름, 아래는 그 ICMP가 방화벽에서 막혀 같은 크기의 패킷만 되풀이해 사라지는 PMTU 블랙홀이다.</figcaption>
+</figure>
 <h3>ICMP 관련 커널 설정(리눅스)</h3>
 <pre><code># sysctl -a 2&gt;/dev/null | grep -E 'icmp_echo_ignore|accept_redirects|send_redirects'
 net.ipv4.icmp_echo_ignore_all = 0
@@ -708,6 +783,38 @@ net.ipv4.conf.eth0.send_redirects = 0</code></pre>
 <div class="deep"><strong>심화 — all·default·인터페이스 값의 관계</strong>
 <p>포워딩을 하지 않는 호스트는 <code>all</code>과 인터페이스 값 중 <em>하나라도</em> 1이면 리다이렉트를 받는다. 그래서 <code>all</code>만 0이어서는 꺼지지 않는다. <code>default</code>는 앞으로 생길 인터페이스의 초깃값일 뿐이라 이미 있는 인터페이스 값을 바꾸지 않는다. <code>send_redirects</code>도 <code>all</code>과 인터페이스 값 중 하나라도 1이면 보낸다. 결국 지금 있는 인터페이스와 앞으로 생길 인터페이스를 모두 막으려면 세 곳을 다 0으로 두어야 한다.</p>
 </div>
+
+<p><code>accept_redirects</code>가 막는 위조 리다이렉트의 흐름은 그림 K06-14와 같다.</p>
+<figure class="fig">
+<svg viewBox="0 0 720 420" role="img" aria-labelledby="k6n14t" xmlns="http://www.w3.org/2000/svg"><title id="k6n14t">위조된 ICMP 리다이렉트와 accept_redirects 설정의 효과</title><defs><marker id="k6n14a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k6n14b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="60" y="10" width="600" height="58" rx="6" class="bx-cipher"/><text x="360" y="32" class="t-c t-b">위조된 ICMP 리다이렉트 (공격자 .66이 출발지를 게이트웨이 .1로 꾸며 보냄)</text>
+<text x="360" y="54" class="t-c t-s t-m">IP 192.168.10.1 &gt; 192.168.10.5: ICMP redirect 203.0.113.10 to host 192.168.10.66</text>
+<path d="M250 68 L180 92" class="ln-bad" marker-end="url(#k6n14b)"/><path d="M470 68 L540 92" class="ln-bad" marker-end="url(#k6n14b)"/>
+<text x="180" y="110" class="t-c t-b">accept_redirects가 켜져 있으면</text>
+<rect x="20" y="120" width="320" height="48" rx="6" class="bx-cipher"/><text x="180" y="139" class="t-c t-s t-b">커널이 받아들여 경로를 바꾼다</text><text x="180" y="158" class="t-c t-s t-m">203.0.113.10 via 192.168.10.66</text>
+<rect x="20" y="186" width="50" height="34" rx="6" class="bx-plain"/><text x="45" y="208" class="t-c t-s t-b">.5</text>
+<rect x="110" y="186" width="60" height="34" rx="6" class="bx-cipher"/><text x="140" y="208" class="t-c t-s t-b">.66</text>
+<rect x="200" y="186" width="50" height="34" rx="6" class="bx-proc"/><text x="225" y="208" class="t-c t-s t-b">.1</text>
+<rect x="280" y="186" width="60" height="34" rx="6" class="bx"/><text x="310" y="208" class="t-c t-s t-b">인터넷</text>
+<path d="M70 203 L104 203" class="ln-bad" marker-end="url(#k6n14b)"/><path d="M170 203 L194 203" class="ln-bad" marker-end="url(#k6n14b)"/><path d="M250 203 L274 203" class="ln" marker-end="url(#k6n14a)"/>
+<text x="180" y="240" class="t-c t-sb">203.0.113.10행 패킷이 공격자를 거친다(중간자)</text>
+<text x="540" y="110" class="t-c t-b">accept_redirects = 0이면</text>
+<rect x="380" y="120" width="320" height="48" rx="6" class="bx-proc"/><text x="540" y="139" class="t-c t-s t-b">커널이 메시지를 버린다</text><text x="540" y="158" class="t-c t-s t-m">default via 192.168.10.1 (그대로)</text>
+<rect x="400" y="186" width="60" height="34" rx="6" class="bx-plain"/><text x="430" y="208" class="t-c t-s t-b">.5</text>
+<rect x="510" y="186" width="60" height="34" rx="6" class="bx-proc"/><text x="540" y="208" class="t-c t-s t-b">.1</text>
+<rect x="620" y="186" width="70" height="34" rx="6" class="bx"/><text x="655" y="208" class="t-c t-s t-b">인터넷</text>
+<path d="M460 203 L504 203" class="ln" marker-end="url(#k6n14a)"/><path d="M570 203 L614 203" class="ln" marker-end="url(#k6n14a)"/>
+<text x="540" y="240" class="t-c t-s">정상 경로가 유지된다</text>
+<path d="M10 256 L710 256" class="ln-thin"/>
+<text x="360" y="278" class="t-c t-s t-b">포워딩을 하지 않는 호스트가 리다이렉트를 받는 조건: all 값 또는 인터페이스 값 중 하나라도 1</text>
+<rect x="20" y="292" width="160" height="50" rx="6" class="bx-proc"/><text x="100" y="312" class="t-c t-s t-m">all=0, eth0=0</text><text x="100" y="332" class="t-c t-s t-b">버린다</text>
+<rect x="192" y="292" width="160" height="50" rx="6" class="bx-cipher"/><text x="272" y="312" class="t-c t-s t-m">all=0, eth0=1</text><text x="272" y="332" class="t-c t-s t-b">받는다</text>
+<rect x="364" y="292" width="160" height="50" rx="6" class="bx-cipher"/><text x="444" y="312" class="t-c t-s t-m">all=1, eth0=0</text><text x="444" y="332" class="t-c t-s t-b">받는다</text>
+<rect x="536" y="292" width="160" height="50" rx="6" class="bx-cipher"/><text x="616" y="312" class="t-c t-s t-m">all=1, eth0=1</text><text x="616" y="332" class="t-c t-s t-b">받는다</text>
+<rect x="20" y="356" width="680" height="50" rx="6" class="bx-note"/><text x="360" y="376" class="t-c t-s">default는 앞으로 생길 인터페이스가 물려받는 초깃값일 뿐, 지금 있는 eth0 값을 바꾸지 않는다.</text><text x="360" y="396" class="t-c t-s t-b">→ all · default · eth0 세 곳을 모두 0으로 둔다</text>
+</svg>
+<figcaption><b>그림 K06-14</b> 위조된 ICMP 리다이렉트(유형 5 코드 1, 호스트 리다이렉트)의 효과와 accept_redirects 값. 실제 커널은 리다이렉트를 보낸 주소가 그 목적지의 현재 게이트웨이인지 등을 더 검사하므로 공격자는 출발지를 게이트웨이로 위조한다(단순화).</figcaption>
+</figure>
 
 <div class="tip"><strong>답안 쓰는 법 — ICMP 문제</strong>
 <ul>
@@ -770,7 +877,7 @@ net.ipv4.conf.eth0.send_redirects = 0</code></pre>
 <text x="518" y="228" class="t-c t-s">긴급 포인터</text>
 <text x="518" y="247" class="t-c t-m">0000</text>
 <rect x="62" y="256" width="608" height="46" class="bx-note"/>
-<text x="366" y="274" class="t-c t-s">옵션 20바이트 (그림 K06-14)</text>
+<text x="366" y="274" class="t-c t-s">옵션 20바이트 (그림 K06-17)</text>
 <text x="366" y="293" class="t-c t-m">0204 05b4 0402 080a …</text>
 <text x="56" y="54" class="t-e t-s">0–3</text>
 <text x="56" y="100" class="t-e t-s">4–7</text>
@@ -780,7 +887,7 @@ net.ipv4.conf.eth0.send_redirects = 0</code></pre>
 <text x="56" y="284" class="t-e t-s">20–39</text>
 <text x="360" y="324" class="t-c t-s">왼쪽 숫자 = TCP 헤더 기준 바이트 오프셋. 오프셋 12의 a(=10) × 4 = 헤더 40바이트.</text>
 </svg>
-<figcaption><b>그림 K06-12</b> TCP 헤더와 예제 SYN의 값. 데이터 오프셋은 IHL처럼 4바이트 단위의 헤더 길이다. 플래그는 오프셋 13의 한 바이트에 모여 있다.</figcaption>
+<figcaption><b>그림 K06-15</b> TCP 헤더와 예제 SYN의 값. 데이터 오프셋은 IHL처럼 4바이트 단위의 헤더 길이다. 플래그는 오프셋 13의 한 바이트에 모여 있다.</figcaption>
 </figure>
 
 <ul>
@@ -788,7 +895,7 @@ net.ipv4.conf.eth0.send_redirects = 0</code></pre>
 <li>오프셋 4–7: 초기 순서 번호(ISN, Initial Sequence Number) 0x9a3b1c00 = 2,587,565,056. 운영체제는 이 값을 예측하기 어렵게 고른다. 예측할 수 있으면 TCP 세션 가로채기와 위조 연결의 발판이 된다.</li>
 <li>오프셋 8–11: ACK(Acknowledgment) 플래그가 꺼진 첫 SYN이므로 0이다.</li>
 <li>오프셋 12 <code>a0</code>: 상위 니블 0xa = 10 → 헤더 40바이트(데이터 오프셋[Data Offset]). 하위 니블은 예약 비트다. 오프셋 13 <code>02</code>: SYN만 켜져 있다.</li>
-<li>오프셋 14–15 <code>fa f0</code>: 수신 윈도우(Receive Window) 64,240바이트. SYN에 실린 윈도우에는 확장 계수(아래 옵션 그림 K06-14의 Window Scale)를 적용하지 않는다.</li>
+<li>오프셋 14–15 <code>fa f0</code>: 수신 윈도우(Receive Window) 64,240바이트. SYN에 실린 윈도우에는 확장 계수(아래 옵션 그림 K06-17의 Window Scale)를 적용하지 않는다.</li>
 <li>오프셋 16–17 <code>54 2c</code>: 체크섬. 오프셋 18–19 <code>00 00</code>: 긴급 포인터(Urgent Pointer). URG가 꺼져 있으면 의미가 없다.</li>
 </ul>
 
@@ -845,7 +952,7 @@ net.ipv4.conf.eth0.send_redirects = 0</code></pre>
 <text x="540" y="250" class="t-m">[FS]</text>
 <text x="600" y="250" class="t-s">규격 위반 조합</text>
 </svg>
-<figcaption><b>그림 K06-13</b> TCP 플래그 바이트. 위는 비트별 값, 아래는 덤프에 자주 나오는 조합과 tcpdump 표기다. 붉은 칸은 정상 연결에서 나오지 않는 조합이다.</figcaption>
+<figcaption><b>그림 K06-16</b> TCP 플래그 바이트. 위는 비트별 값, 아래는 덤프에 자주 나오는 조합과 tcpdump 표기다. 붉은 칸은 정상 연결에서 나오지 않는 조합이다.</figcaption>
 </figure>
 
 <p>플래그 값은 비트 값을 더해 푼다. 0x18 = 0x10 + 0x08 = ACK + PSH(Push), 0x29 = 0x20 + 0x08 + 0x01 = URG(Urgent) + PSH + FIN(Finish). 거꾸로 "SYN과 ACK만 켜진 패킷"은 0x12다. CWR(Congestion Window Reduced)과 ECE(ECN-Echo)는 ECN 협상에 쓰는 비트다. 옛 교재의 "예약 6비트 + 플래그 6비트" 그림에서는 이 둘이 예약 비트에 들어 있다. 지금 규격은 플래그 8개, 예약 4비트다.</p>
@@ -907,7 +1014,7 @@ net.ipv4.conf.eth0.send_redirects = 0</code></pre>
 <rect x="576" y="92" width="124" height="66" rx="6" class="bx-note"/><text x="638" y="113" class="t-c t-b">Window Scale</text><text x="638" y="130" class="t-c t-s">종류 3 · 길이 3</text><text x="638" y="147" class="t-c t-s">시프트 7 → ×128</text>
 <text x="360" y="186" class="t-c t-m">tcpdump: options [mss 1460,sackOK,TS val 1500000 ecr 0,nop,wscale 7]</text>
 </svg>
-<figcaption><b>그림 K06-14</b> TCP 옵션은 종류(Kind)·길이(Length)·값 순서로 붙는다. 종류 0(옵션 끝)과 1(NOP)만 길이 바이트가 없다. Window Scale과 SACK(Selective Acknowledgment) 허용은 SYN에서만 협상한다.</figcaption>
+<figcaption><b>그림 K06-17</b> TCP 옵션은 종류(Kind)·길이(Length)·값 순서로 붙는다. 종류 0(옵션 끝)과 1(NOP)만 길이 바이트가 없다. Window Scale과 SACK(Selective Acknowledgment) 허용은 SYN에서만 협상한다.</figcaption>
 </figure>
 
 <p>옵션은 "종류 1바이트 → 길이 1바이트(종류와 길이 자신 포함) → 값" 순서로 읽는다. MSS(Maximum Segment Size) 1460은 이더넷 MTU 1500에서 IP·TCP 기본 헤더 40을 뺀 값이다. SACK(Selective Acknowledgment)은 빠진 구간만 다시 보내게 하는 기능이다. Window Scale 옵션 7은 이후 세그먼트(Segment)의 윈도우 값에 2<sup>7</sup> = 128을 곱하라는 뜻이다. 이 계수는 옵션을 보낸 쪽이 <strong>자기가 이후에 보내는 윈도우 값</strong>에 적용하는 것이라, 양쪽 계수가 서로 다를 수 있다. 상대 세그먼트의 윈도우를 환산할 때는 상대가 SYN(또는 SYN+ACK)에 실어 보낸 계수를 쓴다. 옵션 조합과 순서, 초기 윈도우, TTL은 운영체제마다 달라 OS 핑거프린팅(OS Fingerprinting)의 근거가 된다.</p>
@@ -963,7 +1070,7 @@ net.ipv4.conf.eth0.send_redirects = 0</code></pre>
 <text x="100" y="414" class="t-c t-s">클라이언트: CLOSED</text>
 <text x="620" y="414" class="t-c t-sb">서버: TIME_WAIT</text>
 </svg>
-<figcaption><b>그림 K06-15</b> 위 tcpdump 출력을 순서도로 옮긴 것. "…057"은 2587565057의 끝 세 자리다. 먼저 FIN을 보낸 쪽(능동 종료)이 TIME_WAIT에 남는다.</figcaption>
+<figcaption><b>그림 K06-18</b> 위 tcpdump 출력을 순서도로 옮긴 것. "…057"은 2587565057의 끝 세 자리다. 먼저 FIN을 보낸 쪽(능동 종료)이 TIME_WAIT에 남는다.</figcaption>
 </figure>
 
 <p>tcpdump에서 <code>-S</code>를 빼면 SYN·SYN+ACK 이후의 번호를 ISN 기준 상대값으로 보여 준다. 위 4행은 <code>seq 1:79, ack 1</code>, 9행은 <code>seq 79, ack 314</code>가 된다. Wireshark도 기본값이 상대 번호이며 첫 SYN을 <code>Seq=0</code>으로 표시한다. 시험 지문의 seq가 0이나 1에서 시작하면 상대값이다.</p>
@@ -1050,7 +1157,7 @@ net.ipv4.conf.eth0.send_redirects = 0</code></pre>
 <text x="20" y="236" class="t-s">길이 바이트 + 라벨을 반복하고 00으로 끝낸다 → 질의 유형 1(A) · 클래스 1(IN)</text>
 <text x="20" y="254" class="t-s">덤프의 www·example·com은 ASCII 열에 그대로 보인다. 점(.)은 실리지 않고 길이 바이트가 대신한다.</text>
 </svg>
-<figcaption><b>그림 K06-16</b> UDP 헤더 8바이트와 DNS 질의. tcpdump의 <code>(33)</code>은 DNS 메시지 길이(헤더 12 + 질문 21)이고 UDP 길이는 거기에 8을 더한 41이다.</figcaption>
+<figcaption><b>그림 K06-19</b> UDP 헤더 8바이트와 DNS 질의. tcpdump의 <code>(33)</code>은 DNS 메시지 길이(헤더 12 + 질문 21)이고 UDP 길이는 거기에 8을 더한 41이다.</figcaption>
 </figure>
 
 <ul>
@@ -1092,7 +1199,7 @@ net.ipv4.conf.eth0.send_redirects = 0</code></pre>
 <rect x="540" y="140" width="170" height="44" rx="6" class="bx-note"/><text x="625" y="158.5" class="t-c t-s t-b">숨길 뿐 파일은 그대로</text><text x="625" y="175.5" class="t-c t-s">필터를 바꿔 다시 본다</text>
 <text x="360" y="210" class="t-c t-s">캡처 필터(BPF 문법) = 잡기 전에 거른다. 표시 필터(Wireshark 문법) = 잡은 뒤에 골라 본다.</text>
 </svg>
-<figcaption><b>그림 K06-17</b> 캡처 필터는 커널 안에서 패킷을 복사하기 전에 거른다. 표시 필터(Display Filter)는 이미 잡은 패킷 가운데 화면에 보일 것만 고른다.</figcaption>
+<figcaption><b>그림 K06-20</b> 캡처 필터는 커널 안에서 패킷을 복사하기 전에 거른다. 표시 필터(Display Filter)는 이미 잡은 패킷 가운데 화면에 보일 것만 고른다.</figcaption>
 </figure>
 
 <div class="tbl-wrap"><table>
@@ -1166,7 +1273,7 @@ net.ipv4.conf.eth0.send_redirects = 0</code></pre>
 <text x="30" y="364" class="t-m">tcp[12] &amp; 0xf0 &gt; 0x50</text>
 <text x="300" y="364" class="t-s">TCP 옵션이 있다</text>
 </svg>
-<figcaption><b>그림 K06-18</b> <code>ip[n]</code>·<code>tcp[n]</code>은 각 헤더의 첫 바이트를 0으로 센다. libpcap은 IP 헤더 길이(IHL)를 계산해 <code>tcp[0]</code>의 위치를 잡아 주므로 IP 옵션이 있어도 맞게 동작한다.</figcaption>
+<figcaption><b>그림 K06-21</b> <code>ip[n]</code>·<code>tcp[n]</code>은 각 헤더의 첫 바이트를 0으로 센다. libpcap은 IP 헤더 길이(IHL)를 계산해 <code>tcp[0]</code>의 위치를 잡아 주므로 IP 옵션이 있어도 맞게 동작한다.</figcaption>
 </figure>
 
 <pre><code># tcpdump -i eth0 -nn -c 200 -w /var/tmp/web.pcap 'tcp port 80 or tcp port 443'
@@ -1232,7 +1339,7 @@ net.ipv4.conf.eth0.send_redirects = 0</code></pre>
 <text x="20" y="304" class="t-m">0010  00 3c 4f 2a 40 00 40 06 55 ec c0 a8 0a 05 c0 a8</text>
 <text x="706" y="322" class="t-e t-s t-b">③ 바이트(이더넷부터)</text>
 </svg>
-<figcaption><b>그림 K06-19</b> Wireshark 화면(단순화). 표시 필터 막대, ① 패킷 목록, ② 선택한 패킷의 필드 트리, ③ 바이트 창. 트리에서 필드를 누르면 바이트 창의 해당 위치가 강조되어 오프셋 공부에 좋다. 표시 문구는 버전마다 조금 다르다.</figcaption>
+<figcaption><b>그림 K06-22</b> Wireshark 화면(단순화). 표시 필터 막대, ① 패킷 목록, ② 선택한 패킷의 필드 트리, ③ 바이트 창. 트리에서 필드를 누르면 바이트 창의 해당 위치가 강조되어 오프셋 공부에 좋다. 표시 문구는 버전마다 조금 다르다.</figcaption>
 </figure>
 
 <div class="tbl-wrap"><table>
@@ -1248,6 +1355,36 @@ net.ipv4.conf.eth0.send_redirects = 0</code></pre>
 <tr><td>내용에 문자열</td><td>(어렵다)</td><td><code>frame contains "passwd"</code></td></tr>
 </tbody>
 </table></div>
+<p>표시 필터의 <code>ip.addr</code>는 출발지와 목적지 두 필드에 함께 붙는 이름이라 부정 조건에서 뜻이 갈린다(그림 K06-23, 아래 "자주 틀리는 점").</p>
+<figure class="fig">
+<svg viewBox="0 0 720 286" role="img" aria-labelledby="k6n23t" xmlns="http://www.w3.org/2000/svg"><title id="k6n23t">ip.addr 표시 필터가 패킷 하나를 판정하는 방식</title>
+<text x="110" y="24" class="t-c t-b">패킷 하나</text>
+<rect x="20" y="36" width="180" height="140" rx="6" class="bx-plain"/>
+<rect x="32" y="52" width="156" height="50" rx="4" class="bx-key"/><text x="110" y="72" class="t-c t-s t-b">ip.src</text><text x="110" y="91" class="t-c t-s t-m">192.168.10.5</text>
+<rect x="32" y="112" width="156" height="50" rx="4" class="bx"/><text x="110" y="132" class="t-c t-s t-b">ip.dst</text><text x="110" y="151" class="t-c t-s t-m">192.168.10.80</text>
+<text x="110" y="198" class="t-c t-s">ip.addr는 두 칸 모두에</text><text x="110" y="216" class="t-c t-s">붙는 이름이다</text>
+<text x="345" y="24" class="t-c t-b">표시 필터</text><text x="545" y="24" class="t-c t-b">판정</text><text x="660" y="24" class="t-c t-b">결과</text>
+<rect x="230" y="36" width="230" height="40" rx="4" class="bx"/>
+<text x="345" y="61" class="t-c t-s t-m">ip.addr == 192.168.10.5</text>
+<rect x="470" y="36" width="150" height="40" rx="4" class="bx"/><text x="545" y="61" class="t-c t-s">src가 같다 → 참</text>
+<rect x="630" y="36" width="80" height="40" rx="4" class="bx-plain"/><text x="670" y="61" class="t-c t-s t-b">보인다</text>
+<rect x="230" y="82" width="230" height="40" rx="4" class="bx"/>
+<text x="345" y="99" class="t-c t-s t-m">ip.addr != 192.168.10.5</text><text x="345" y="115" class="t-c t-s">Wireshark 3.6 전</text>
+<rect x="470" y="82" width="150" height="40" rx="4" class="bx"/><text x="545" y="107" class="t-c t-s">dst가 다르다 → 참</text>
+<rect x="630" y="82" width="80" height="40" rx="4" class="bx-cipher"/><text x="670" y="107" class="t-c t-s t-b">보인다(함정)</text>
+<rect x="230" y="128" width="230" height="40" rx="4" class="bx"/>
+<text x="345" y="145" class="t-c t-s t-m">ip.addr != 192.168.10.5</text><text x="345" y="161" class="t-c t-s">Wireshark 3.6부터</text>
+<rect x="470" y="128" width="150" height="40" rx="4" class="bx"/><text x="545" y="153" class="t-c t-s">== 의 부정 → 거짓</text>
+<rect x="630" y="128" width="80" height="40" rx="4" class="bx-proc"/><text x="670" y="153" class="t-c t-s t-b">숨는다</text>
+<rect x="230" y="174" width="230" height="40" rx="4" class="bx"/>
+<text x="345" y="191" class="t-c t-s t-m">!(ip.addr == 192.168.10.5)</text><text x="345" y="207" class="t-c t-s">모든 버전</text>
+<rect x="470" y="174" width="150" height="40" rx="4" class="bx"/><text x="545" y="199" class="t-c t-s">== 의 부정 → 거짓</text>
+<rect x="630" y="174" width="80" height="40" rx="4" class="bx-proc"/><text x="670" y="199" class="t-c t-s t-b">숨는다</text>
+<text x="360" y="246" class="t-c t-s">옛 != 는 "두 칸 중 하나라도 다르면 참"이라 거의 모든 패킷이 남았다.</text>
+<text x="360" y="268" class="t-c t-sb">"그 주소와 관계없는 패킷"은 버전에 상관없이 !(ip.addr == 주소)로 쓴다.</text>
+</svg>
+<figcaption><b>그림 K06-23</b> ip.addr 표시 필터는 출발지·목적지 두 필드를 함께 본다. 같은 패킷(.5 → .80)에 네 필터를 적용한 결과다. 부정은 괄호 부정형이 안전하다.</figcaption>
+</figure>
 
 <div class="tbl-wrap"><table>
 <thead><tr><th>표시 필터</th><th>무엇을 고르나 · 분석에서 쓰는 곳</th></tr></thead>
@@ -1278,6 +1415,33 @@ net.ipv4.conf.eth0.send_redirects = 0</code></pre>
 <tr><td>HTTP로 내려받은 파일 자체(악성코드 다운로드 분석)</td><td><strong>File → Export Objects → HTTP</strong>: 오간 파일을 꺼낸다</td></tr>
 </tbody>
 </table></div>
+
+<p>Follow TCP Stream이 패킷 목록을 대화로 바꾸는 과정은 그림 K06-24와 같다.</p>
+<figure class="fig">
+<svg viewBox="0 0 720 330" role="img" aria-labelledby="k6n24t" xmlns="http://www.w3.org/2000/svg"><title id="k6n24t">Follow TCP Stream이 패킷을 대화로 이어 붙이는 과정</title><defs><marker id="k6n24a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="180" y="22" class="t-c t-b">패킷 목록 (tcp.stream eq 3)</text>
+<rect x="20" y="34" width="320" height="24" rx="3" class="bx"/><text x="30" y="50" class="t-s t-m">1  C→S  SYN</text>
+<rect x="20" y="61" width="320" height="24" rx="3" class="bx"/><text x="30" y="77" class="t-s t-m">2  S→C  SYN, ACK</text>
+<rect x="20" y="88" width="320" height="24" rx="3" class="bx"/><text x="30" y="104" class="t-s t-m">3  C→S  ACK</text>
+<rect x="20" y="115" width="320" height="24" rx="3" class="bx-plain"/><text x="30" y="131" class="t-s t-m">4  S→C  220 Service ready</text>
+<rect x="20" y="142" width="320" height="24" rx="3" class="bx-cipher"/><text x="30" y="158" class="t-s t-m">5  C→S  USER alice</text>
+<rect x="20" y="169" width="320" height="24" rx="3" class="bx-plain"/><text x="30" y="185" class="t-s t-m">6  S→C  331 Please specify the password.</text>
+<rect x="20" y="196" width="320" height="24" rx="3" class="bx-cipher"/><text x="30" y="212" class="t-s t-m">7  C→S  PASS s3cr3t!</text>
+<rect x="20" y="223" width="320" height="24" rx="3" class="bx-plain"/><text x="30" y="239" class="t-s t-m">8  S→C  230 Login successful.</text>
+<path d="M350 142 L392 142" class="ln" marker-end="url(#k6n24a)"/>
+<text x="550" y="22" class="t-c t-b">Follow TCP Stream 창</text>
+<rect x="400" y="34" width="300" height="190" rx="6" class="bx"/>
+<rect x="412" y="48" width="276" height="26" rx="3" class="bx-plain"/><text x="422" y="65" class="t-s t-m">220 Service ready</text>
+<rect x="412" y="82" width="276" height="26" rx="3" class="bx-cipher"/><text x="422" y="99" class="t-s t-m">USER alice</text>
+<rect x="412" y="116" width="276" height="26" rx="3" class="bx-plain"/><text x="422" y="133" class="t-s t-m">331 Please specify the password.</text>
+<rect x="412" y="150" width="276" height="26" rx="3" class="bx-cipher"/><text x="422" y="167" class="t-s t-m">PASS s3cr3t!</text>
+<rect x="412" y="184" width="276" height="26" rx="3" class="bx-plain"/><text x="422" y="201" class="t-s t-m">230 Login successful.</text>
+<rect x="20" y="262" width="680" height="56" rx="6" class="bx-note"/>
+<text x="360" y="284" class="t-c t-s">헤더와 데이터 없는 패킷(1~3)은 빠지고, 양쪽이 보낸 페이로드만 순서대로 이어 붙는다.</text>
+<text x="360" y="304" class="t-c t-s">붉은 줄 = 클라이언트가 보낸 것, 푸른 줄 = 서버가 보낸 것. 평문 USER·PASS가 그대로 드러난다.</text>
+</svg>
+<figcaption><b>그림 K06-24</b> Follow TCP Stream. 한 연결(FTP 로그인)의 패킷 여덟 개가 대화 다섯 줄로 바뀐다. 메뉴를 고르면 표시 필터에 해당 연결의 <code>tcp.stream eq N</code>이 자동으로 들어간다. Wireshark 화면의 실제 색과 배치는 단순화했다.</figcaption>
+</figure>
 
 <div class="trap"><strong>자주 틀리는 점</strong>
 <ul>
@@ -1313,7 +1477,7 @@ rtt min/avg/max/mdev = 9.710/9.917/10.200/0.207 ms</code></pre>
 <rect x="480" y="116" width="220" height="52" rx="6" class="bx-note"/><text x="590" y="138.5" class="t-c t-s t-b">time = RTT</text><text x="590" y="155.5" class="t-c t-s">요청 송신 ~ 응답 수신</text>
 <text x="360" y="190" class="t-c t-s">응답의 TTL은 응답 패킷이 되돌아온 경로를 반영한다. 갈 때와 올 때 경로가 다를 수 있다.</text>
 </svg>
-<figcaption><b>그림 K06-20</b> 리눅스 ping 출력의 숫자. 56(84)와 64 bytes가 서로 다른 계층의 길이라는 점, TTL로 홉 수를 "추정"한다는 점이 출제 포인트다.</figcaption>
+<figcaption><b>그림 K06-25</b> 리눅스 ping 출력의 숫자. 56(84)와 64 bytes가 서로 다른 계층의 길이라는 점, TTL로 홉 수를 "추정"한다는 점이 출제 포인트다.</figcaption>
 </figure>
 
 <pre><code>C:\&gt; ping -n 4 192.168.10.1
@@ -1393,7 +1557,7 @@ traceroute to 203.0.113.10 (203.0.113.10), 30 hops max, 60 byte packets
 <text x="632" y="310" class="t-e t-s">3/3 포트 도달 불가</text>
 <text x="360" y="338" class="t-c t-s">리눅스 traceroute: UDP(목적지 포트 33434부터 증가). 윈도우 tracert: ICMP 에코 요청 → 마지막은 에코 응답(0/0).</text>
 </svg>
-<figcaption><b>그림 K06-21</b> traceroute 동작. 홉마다 탐색 패킷 3개를 보내며, 각 라우터의 시간 초과(11/0) 출발지 주소가 그 홉의 주소가 된다. 목적지는 닫힌 UDP 포트에 대한 포트 도달 불가(3/3)로 끝을 알린다.</figcaption>
+<figcaption><b>그림 K06-26</b> traceroute 동작. 홉마다 탐색 패킷 3개를 보내며, 각 라우터의 시간 초과(11/0) 출발지 주소가 그 홉의 주소가 된다. 목적지는 닫힌 UDP 포트에 대한 포트 도달 불가(3/3)로 끝을 알린다.</figcaption>
 </figure>
 
 <ul>
@@ -1448,7 +1612,7 @@ ESTAB      0      0        192.168.10.80:41552    198.51.100.66:4444   users:(("
 <li>LISTEN 줄의 Recv-Q는 연결 완료 후 응용이 아직 받아 가지 않은 연결 수, Send-Q는 대기열 최대 길이(backlog, 응용이 <code>listen()</code>에 준 "연결을 몇 개까지 줄 세워 둘 것인가"의 값)다. 다른 상태에서는 읽지 않은 바이트 수와 상대가 확인하지 않은 바이트 수다.</li>
 <li><code>0.0.0.0:22</code>: 모든 인터페이스에서 대기. <code>127.0.0.1:3306</code>: 루프백(Loopback)에서만 대기하므로 외부에서 접속할 수 없다. DB를 외부에 열 필요가 없으면 이 형태가 양호하다.</li>
 <li><code>SYN-RECV</code>: SYN+ACK를 보내고 ACK를 기다린다. 한두 줄은 정상이지만 서로 다른 출발지로 수백 줄이면 SYN Flood다(아래 "SYN-RECV가 쌓일 때").</li>
-<li><code>TIME-WAIT</code>: 이 서버가 먼저 끊은 연결이다(그림 K06-15의 서버). 부하가 큰 웹 서버에서는 수천 개도 정상이다.</li>
+<li><code>TIME-WAIT</code>: 이 서버가 먼저 끊은 연결이다(그림 K06-18의 서버). 부하가 큰 웹 서버에서는 수천 개도 정상이다.</li>
 <li><code>SYN-RECV</code>·<code>TIME-WAIT</code> 줄에 프로세스 칸이 비어 있는 것은 정상이다. 앞쪽은 아직 응용이 <code>accept()</code>로 받아 가기 전이고, 뒤쪽은 응용이 이미 닫은 소켓이라 어느 프로세스에도 속하지 않는다.</li>
 <li><code>CLOSE-WAIT</code>: 상대가 FIN을 보냈는데 <strong>이 서버의 응용이 소켓을 닫지 않았다</strong>. 계속 쌓이면 응용 버그(소켓 누수)다.</li>
 <li>마지막 줄: <code>bash</code>가 외부 198.51.100.66의 4444번에 연결돼 있다. 셸 프로세스가 바깥으로 나가는 연결을 들고 있는 것은 리버스 셸(Reverse Shell)의 전형적 흔적이다. <code>ls -l /proc/4012/exe</code>, <code>ps -fp 4012</code>로 실행 파일과 부모 프로세스를 확인하고, 침해사고(Security Incident) 대응 절차(<a href="k18-incident-scenarios.html">K18</a>)로 넘어간다.</li>
@@ -1488,7 +1652,7 @@ ESTAB      0      0        192.168.10.80:41552    198.51.100.66:4444   users:(("
 <text x="360" y="346" class="t-c t-s">2×MSL 후 CLOSED</text>
 <text x="706" y="372" class="t-e t-sb">붉은 칸이 수백 개씩 쌓이면: SYN-RECV → SYN Flood 의심, CLOSE-WAIT → 응용이 소켓을 닫지 않음</text>
 </svg>
-<figcaption><b>그림 K06-22</b> 같은 연결을 양쪽에서 ss로 보면 상태 이름이 다르다. 여기서는 클라이언트가 먼저 닫는 경우다(그림 K06-15는 서버가 먼저 닫는 경우). 먼저 FIN을 보낸 쪽이 TIME-WAIT를 거친다. TIME-WAIT는 MSL(Maximum Segment Lifetime, 세그먼트 하나가 망 안에 머무를 수 있는 최대 시간)의 두 배를 기다린 뒤 CLOSED가 된다. 늦게 도착한 옛 세그먼트가 같은 포트 쌍의 새 연결에 섞이지 않게 하려는 것이다. netstat은 같은 상태를 SYN_RECV, TIME_WAIT처럼 밑줄로 적는다.</figcaption>
+<figcaption><b>그림 K06-27</b> 같은 연결을 양쪽에서 ss로 보면 상태 이름이 다르다. 여기서는 클라이언트가 먼저 닫는 경우다(그림 K06-18은 서버가 먼저 닫는 경우). 먼저 FIN을 보낸 쪽이 TIME-WAIT를 거친다. TIME-WAIT는 MSL(Maximum Segment Lifetime, 세그먼트 하나가 망 안에 머무를 수 있는 최대 시간)의 두 배를 기다린 뒤 CLOSED가 된다. 늦게 도착한 옛 세그먼트가 같은 포트 쌍의 새 연결에 섞이지 않게 하려는 것이다. netstat은 같은 상태를 SYN_RECV, TIME_WAIT처럼 밑줄로 적는다.</figcaption>
 </figure>
 
 <pre><code>C:\&gt; netstat -ano | findstr :4444
@@ -1503,6 +1667,43 @@ powershell.exe                6120 Console                    1     78,512 K</co
 
 <h3>SYN-RECV가 쌓일 때: SYN 큐와 커널 대응</h3>
 <p><strong>정의.</strong> SYN Flood는 응답할 생각이 없는(대개 위조된) 출발지로 SYN을 대량으로 보내, 서버가 SYN+ACK를 보내고 ACK를 기다리는 반쯤 열린 연결로 대기열을 가득 채우는 서비스 거부 공격이다. 리눅스 리스닝 소켓에는 큐가 둘 있다. 반쯤 열린 연결(SYN-RECV)이 기다리는 <strong>SYN 큐</strong>와, 3-way handshake를 마치고 응용이 <code>accept()</code>로 받아 가기를 기다리는 <strong>accept 큐</strong>다. 둘을 묶어 백로그 큐(Backlog Queue)라고 부르며, SYN 큐가 차면 새 SYN, 곧 정상 사용자의 연결 요청도 버려진다.</p>
+<p>두 큐와 SYN Flood의 관계는 그림 K06-28과 같다.</p>
+<figure class="fig">
+<svg viewBox="0 0 720 340" role="img" aria-labelledby="k6n28t" xmlns="http://www.w3.org/2000/svg"><title id="k6n28t">리스닝 소켓의 두 큐와 SYN Flood</title><defs><marker id="k6n28a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="k6n28b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker><marker id="k6n28d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-dash" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="360" y="20" class="t-c t-b">정상: 연결 요청이 두 큐를 차례로 지난다</text>
+<rect x="20" y="34" width="90" height="46" rx="6" class="bx-plain"/><text x="65" y="62" class="t-c t-s t-b">클라이언트</text>
+<rect x="170" y="34" width="170" height="46" rx="6" class="bx-key"/><text x="255" y="53" class="t-c t-s t-b">SYN 큐</text><text x="255" y="71" class="t-c t-s">SYN-RECV</text>
+<rect x="400" y="34" width="170" height="46" rx="6" class="bx-proc"/><text x="485" y="53" class="t-c t-s t-b">accept 큐</text><text x="485" y="71" class="t-c t-s">ESTAB, 응용이 받기 전</text>
+<rect x="630" y="34" width="80" height="46" rx="6" class="bx"/><text x="670" y="62" class="t-c t-s t-b">nginx</text>
+<path d="M110 57 L164 57" class="ln" marker-end="url(#k6n28a)"/><text x="137" y="51" class="t-c t-s">SYN</text>
+<path d="M340 57 L394 57" class="ln" marker-end="url(#k6n28a)"/><text x="367" y="51" class="t-c t-s">ACK</text>
+<path d="M570 57 L624 57" class="ln" marker-end="url(#k6n28a)"/><text x="597" y="51" class="t-c t-s">accept()</text>
+<text x="255" y="98" class="t-c t-s">상한: tcp_max_syn_backlog 등</text>
+<text x="485" y="98" class="t-c t-s">상한: min(backlog, somaxconn)</text>
+<text x="360" y="122" class="t-c t-s">SYN을 받으면 SYN+ACK를 보내고 SYN 큐에 둔다 → ACK가 오면 accept 큐로 옮긴다 → 응용이 꺼낸다</text>
+<path d="M10 138 L710 138" class="ln-thin"/>
+<text x="360" y="160" class="t-c t-b">SYN Flood (SYN 쿠키가 없을 때): 위조 출발지의 SYN이 SYN 큐를 채운다</text>
+<rect x="20" y="176" width="110" height="60" rx="6" class="bx-cipher"/><text x="75" y="201" class="t-c t-s t-b">공격자</text><text x="75" y="219" class="t-c t-s">출발지 위조</text>
+<path d="M130 184 L192 184" class="ln-bad" marker-end="url(#k6n28b)"/>
+<path d="M130 206 L192 206" class="ln-bad" marker-end="url(#k6n28b)"/>
+<path d="M130 228 L192 228" class="ln-bad" marker-end="url(#k6n28b)"/>
+<rect x="200" y="172" width="270" height="70" rx="6" class="bx-key"/><text x="335" y="190" class="t-c t-s t-b">SYN 큐 (가득 참)</text>
+<rect x="214" y="200" width="27" height="30" rx="2" class="bx-cipher"/>
+<rect x="245" y="200" width="27" height="30" rx="2" class="bx-cipher"/>
+<rect x="276" y="200" width="27" height="30" rx="2" class="bx-cipher"/>
+<rect x="307" y="200" width="27" height="30" rx="2" class="bx-cipher"/>
+<rect x="338" y="200" width="27" height="30" rx="2" class="bx-cipher"/>
+<rect x="369" y="200" width="27" height="30" rx="2" class="bx-cipher"/>
+<rect x="400" y="200" width="27" height="30" rx="2" class="bx-cipher"/>
+<rect x="431" y="200" width="27" height="30" rx="2" class="bx-cipher"/>
+<path d="M470 207 L540 207" class="ln-dash" marker-end="url(#k6n28d)"/><text x="548" y="203" class="t-s">SYN+ACK → 위조 주소</text><text x="548" y="221" class="t-s">ACK가 오지 않는다</text><text x="548" y="239" class="t-s">재전송·만료까지 자리 차지</text>
+<rect x="20" y="262" width="110" height="40" rx="6" class="bx-plain"/><text x="75" y="287" class="t-c t-s t-b">정상 사용자</text>
+<path d="M130 282 L290 282" class="ln" marker-end="url(#k6n28a)"/><text x="210" y="276" class="t-c t-s">SYN</text><text x="306" y="287" class="t-bad">✕ 버려진다</text>
+<rect x="440" y="258" width="270" height="68" rx="6" class="bx-proc"/><text x="575" y="278" class="t-c t-s t-b">대응: SYN 쿠키 (syncookies = 1)</text><text x="575" y="297" class="t-c t-s">큐가 넘쳐도 상태 없이 응답</text><text x="575" y="315" class="t-c t-s">→ 그림 K06-29</text>
+</svg>
+<figcaption><b>그림 K06-28</b> 리스닝 소켓의 SYN 큐와 accept 큐. SYN Flood는 ACK가 오지 않을 반쯤 열린 연결로 SYN 큐를 채워 정상 사용자의 SYN까지 버려지게 만든다. 큐 상한이 정해지는 방식은 커널 버전에 따라 다르다(단순화).</figcaption>
+</figure>
+
 <pre><code># sysctl net.ipv4.tcp_syncookies net.ipv4.tcp_max_syn_backlog net.ipv4.tcp_synack_retries net.core.somaxconn
 net.ipv4.tcp_syncookies = 1
 net.ipv4.tcp_max_syn_backlog = 4096
@@ -1518,6 +1719,23 @@ net.core.somaxconn = 4096</code></pre>
 </tbody>
 </table></div>
 <p>SYN 쿠키는 SYN 큐에 상태를 저장하지 않는 방법이다. 서버는 출발지·목적지 주소와 포트, 시각, MSS를 비밀값과 함께 섞어 만든 값을 SYN+ACK의 초기 순서 번호로 보내고, 큐에는 아무것도 남기지 않는다. 정상 클라이언트가 ACK를 보내면 그 확인 응답 번호에서 1을 뺀 값이 자기가 만든 쿠키와 맞는지 검증해 그때 연결을 만든다. 위조 출발지는 ACK를 보내지 않으므로 서버 자원을 차지하지 못한다. SYN 큐가 실제로 몇 개에서 차는지는 <code>tcp_max_syn_backlog</code> 하나로 정해지지 않고 응용의 <code>listen()</code> backlog·<code>somaxconn</code>·커널 버전에 따라 달라지므로, 늘릴 때는 세 값을 함께 본다. <code>sysctl -w</code>로 바꾼 값은 재부팅하면 돌아가므로 <code>/etc/sysctl.conf</code>(또는 <code>/etc/sysctl.d/</code>)에 적는다.</p>
+<p>SYN 쿠키로 연결이 맺어지는 순서는 그림 K06-29와 같다.</p>
+<figure class="fig">
+<svg viewBox="0 0 720 340" role="img" aria-labelledby="k6n29t" xmlns="http://www.w3.org/2000/svg"><title id="k6n29t">SYN 쿠키로 연결을 맺는 순서</title><defs><marker id="k6n29a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="40" y="16" width="140" height="40" rx="6" class="bx-plain"/><text x="110" y="41" class="t-c t-b">클라이언트</text>
+<rect x="540" y="16" width="140" height="40" rx="6" class="bx-proc"/><text x="610" y="41" class="t-c t-b">서버</text>
+<path d="M110 56 L110 262" class="ln-thin"/><path d="M610 56 L610 262" class="ln-thin"/>
+<path d="M110 86 L604 86" class="ln" marker-end="url(#k6n29a)"/><text x="300" y="80" class="t-c t-s">① SYN, seq=1000, MSS 1460</text>
+<rect x="370" y="96" width="330" height="48" rx="6" class="bx-key"/><text x="535" y="115" class="t-c t-s">c = f(주소·포트, 시각, MSS, 비밀값)</text><text x="535" y="134" class="t-c t-s t-b">SYN 큐에 아무것도 남기지 않는다</text>
+<path d="M610 168 L116 168" class="ln" marker-end="url(#k6n29a)"/><text x="300" y="162" class="t-c t-s">② SYN+ACK, seq=c, ack=1001</text>
+<path d="M110 198 L604 198" class="ln" marker-end="url(#k6n29a)"/><text x="300" y="192" class="t-c t-s">③ ACK, seq=1001, ack=c+1</text>
+<rect x="370" y="208" width="330" height="48" rx="6" class="bx-proc"/><text x="535" y="227" class="t-c t-s">ack − 1 = c 인지 같은 식으로 다시 계산해 비교</text><text x="535" y="246" class="t-c t-s t-b">맞으면 그때 연결을 만든다(accept 큐)</text>
+<rect x="20" y="276" width="330" height="50" rx="6" class="bx-cipher"/><text x="185" y="296" class="t-c t-s t-b">출발지가 위조된 SYN이라면</text><text x="185" y="315" class="t-c t-s">③이 오지 않는다 → 서버에 남는 상태가 없다</text>
+<rect x="370" y="276" width="330" height="50" rx="6" class="bx-note"/><text x="535" y="296" class="t-c t-s">c는 32비트 초기 순서 번호 자리에 실린다</text><text x="535" y="315" class="t-c t-s">(1000·1460은 예시 값)</text>
+</svg>
+<figcaption><b>그림 K06-29</b> SYN 쿠키. 서버는 연결 정보를 큐 대신 SYN+ACK의 초기 순서 번호 c에 담아 보내고, 돌아온 ACK의 확인 응답 번호에서 1을 빼 c를 검증한다. 계산식 f의 세부는 커널 구현마다 다르다(단순화).</figcaption>
+</figure>
+
 <p>커널 밖의 대응도 있다. 방화벽·IPS(Intrusion Prevention System)의 SYN 프록시(SYN Proxy)는 장비가 클라이언트와 먼저 3-way handshake를 끝내고 완성된 연결만 서버로 넘긴다. 출발지별 SYN 속도 제한, 공격 규모가 회선을 넘으면 상위 회선의 DDoS(Distributed Denial of Service) 방어 서비스를 쓴다. 공격 판별과 대응 전체는 <a href="k07-network-attack-analysis.html">K07</a>에서 다룬다.</p>
 
 <h3>인터페이스와 경로</h3>
@@ -1535,6 +1753,37 @@ default via 192.168.10.1 dev eth0 proto dhcp metric 100
 <li><code>inet 192.168.10.5/24</code>: 주소와 프리픽스 길이(Prefix Length). <code>dynamic</code>은 DHCP로 받은 주소이고 <code>valid_lft</code>가 남은 임대 시간이다.</li>
 <li><code>default via 192.168.10.1</code>: 기본 경로(Default Route), 곧 게이트웨이다. ARP 스푸핑을 의심할 때 이 주소의 MAC을 ARP 캐시에서 확인한다. 같은 정보를 <code>route -n</code>, <code>netstat -rn</code>(윈도우 <code>route print</code>)로도 본다.</li>
 </ul>
+<p>위 두 경로로 패킷의 다음 홉이 정해지는 과정은 그림 K06-30과 같다.</p>
+<figure class="fig">
+<svg viewBox="0 0 720 316" role="img" aria-labelledby="k6n30t" xmlns="http://www.w3.org/2000/svg"><title id="k6n30t">ip route 경로 표로 다음 홉과 프레임 목적지 MAC이 정해지는 과정</title><defs><marker id="k6n30a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="90" y="22" class="t-c t-s t-b">목적지 IP</text>
+<text x="290" y="22" class="t-c t-s t-b">일치하는 경로(가장 긴 것)</text>
+<text x="480" y="22" class="t-c t-s t-b">다음 홉 · ARP</text>
+<text x="645" y="22" class="t-c t-s t-b">프레임 목적지 MAC</text>
+<rect x="10" y="34" width="160" height="50" rx="6" class="bx-plain"/><text x="90" y="64" class="t-c t-m">192.168.10.80</text>
+<rect x="200" y="34" width="180" height="50" rx="6" class="bx-proc"/><text x="290" y="55" class="t-c t-s t-m">192.168.10.0/24</text><text x="290" y="73" class="t-c t-s">/24가 /0보다 길다</text>
+<rect x="410" y="34" width="140" height="50" rx="6" class="bx-key"/><text x="480" y="55" class="t-c t-s t-b">직접 전달</text><text x="480" y="73" class="t-c t-s">ARP: .80의 MAC</text>
+<rect x="580" y="34" width="130" height="50" rx="6" class="bx"/><text x="645" y="64" class="t-c t-s t-m">.80의 MAC</text>
+<path d="M170 59 L195 59" class="ln" marker-end="url(#k6n30a)"/>
+<path d="M380 59 L405 59" class="ln" marker-end="url(#k6n30a)"/>
+<path d="M550 59 L575 59" class="ln" marker-end="url(#k6n30a)"/>
+<rect x="10" y="100" width="160" height="50" rx="6" class="bx-plain"/><text x="90" y="130" class="t-c t-m">203.0.113.10</text>
+<rect x="200" y="100" width="180" height="50" rx="6" class="bx-proc"/><text x="290" y="121" class="t-c t-s t-m">default (0.0.0.0/0)</text><text x="290" y="139" class="t-c t-s">이것만 일치</text>
+<rect x="410" y="100" width="140" height="50" rx="6" class="bx-key"/><text x="480" y="121" class="t-c t-s t-b">192.168.10.1</text><text x="480" y="139" class="t-c t-s">ARP: .1의 MAC</text>
+<rect x="580" y="100" width="130" height="50" rx="6" class="bx-key"/><text x="645" y="130" class="t-c t-s t-m">00:1a:2b:3c:4d:5e</text>
+<path d="M170 125 L195 125" class="ln" marker-end="url(#k6n30a)"/>
+<path d="M380 125 L405 125" class="ln" marker-end="url(#k6n30a)"/>
+<path d="M550 125 L575 125" class="ln" marker-end="url(#k6n30a)"/>
+<text x="360" y="180" class="t-c t-s t-b">아래 줄(외부 목적지)의 프레임</text>
+<rect x="20" y="192" width="240" height="50" rx="4" class="bx-key"/><text x="140" y="211" class="t-c t-s">이더넷 목적지 = 게이트웨이</text><text x="140" y="230" class="t-c t-s t-m">00:1a:2b:3c:4d:5e</text>
+<rect x="260" y="192" width="240" height="50" rx="4" class="bx-plain"/><text x="380" y="211" class="t-c t-s">IP 목적지 = 최종 목적지</text><text x="380" y="230" class="t-c t-s t-m">203.0.113.10</text>
+<rect x="500" y="192" width="200" height="50" rx="4" class="bx"/><text x="600" y="221" class="t-c t-s">TCP · 데이터</text>
+<text x="360" y="270" class="t-c t-s">IP 목적지는 끝까지 그대로이고, 홉마다 바뀌는 것은 MAC 목적지다.</text>
+<text x="360" y="292" class="t-c t-sb">게이트웨이의 ARP 항목이 위조되면 외부로 가는 모든 프레임이 공격자 MAC으로 간다(그림 K06-7).</text>
+</svg>
+<figcaption><b>그림 K06-30</b> 앞의 <code>ip route</code> 출력으로 경로를 고르는 과정. 목적지와 일치하는 경로 가운데 프리픽스가 가장 긴 것을 쓴다. 이를 최장 프리픽스 일치(LPM, Longest Prefix Match)라고 한다. 같은 망이면 목적지에 직접, 아니면 기본 경로의 게이트웨이로 보내며, 어느 쪽이든 다음 홉의 MAC은 ARP로 얻는다.</figcaption>
+</figure>
+
 <pre><code>C:\&gt; ipconfig /all          # 인터페이스별 MAC(물리적 주소)·DHCP 사용 여부·DHCP 서버·DNS 서버·기본 게이트웨이
 C:\&gt; ipconfig /displaydns   # DNS 확인자 캐시(이 PC가 최근에 받은 이름-주소 대응) 보기
 C:\&gt; ipconfig /flushdns     # DNS 확인자 캐시 비우기</code></pre>
@@ -1577,7 +1826,7 @@ C:\&gt; ipconfig /flushdns     # DNS 확인자 캐시 비우기</code></pre>
 <rect x="10" y="220" width="330" height="70" rx="6" class="bx-note"/><text x="175" y="243" class="t-c t-s t-b">리졸버 캐시에서 온 답</text><text x="175" y="260" class="t-c t-s">nslookup: Non-authoritative answer</text><text x="175" y="277" class="t-c t-s">dig: flags에 aa 없음</text>
 <rect x="370" y="220" width="330" height="70" rx="6" class="bx-key"/><text x="535" y="243" class="t-c t-s t-b">권한 있는 서버에 직접 물은 답</text><text x="535" y="260" class="t-c t-s">dig @ns1.example.com … → flags에 aa</text><text x="535" y="277" class="t-c t-s">nslookup: 이 표시가 없음</text>
 </svg>
-<figcaption><b>그림 K06-23</b> 클라이언트는 재귀 리졸버(Recursive Resolver)에 재귀 질의(RD=1)를 보내고, 리졸버가 루트·TLD(Top-Level Domain)·권한 있는 서버를 차례로 묻는다. 캐시에서 나온 답인지 권한 있는 서버의 답인지가 출력에 표시된다.</figcaption>
+<figcaption><b>그림 K06-31</b> 클라이언트는 재귀 리졸버(Recursive Resolver)에 재귀 질의(RD=1)를 보내고, 리졸버가 루트·TLD(Top-Level Domain)·권한 있는 서버를 차례로 묻는다. 캐시에서 나온 답인지 권한 있는 서버의 답인지가 출력에 표시된다.</figcaption>
 </figure>
 
 <pre><code>$ nslookup www.example.com
@@ -1618,6 +1867,45 @@ www.example.com.	3600	IN	A	203.0.113.80
 <li><code>OPT PSEUDOSECTION</code>·<code>EDNS</code>: EDNS(Extension Mechanisms for DNS)는 UDP로 주고받는 DNS 메시지가 원래 512바이트를 넘지 못하던 제한을 풀고 플래그를 늘리는 확장이다. 질의에 OPT라는 가짜 레코드를 붙여 "UDP로 이만큼(<code>udp: 1232</code>)까지 받을 수 있다"고 알린다. 실제 레코드가 아니어서 dig는 "가짜 섹션(PSEUDOSECTION)"으로 따로 보여 준다.</li>
 <li><code>MSG SIZE rcvd: 60</code>: 받은 DNS 메시지 크기(헤더 12 + 질문 21 + 응답 16 + EDNS OPT 레코드 11).</li>
 </ul>
+<p>dig가 보여 주는 순서와 실제 메시지의 구획 순서는 다르다(그림 K06-32).</p>
+<figure class="fig">
+<svg viewBox="0 0 720 368" role="img" aria-labelledby="k6n32t" xmlns="http://www.w3.org/2000/svg"><title id="k6n32t">dig 출력의 각 부분이 DNS 메시지의 어느 구획인지</title><defs><marker id="k6n32a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text x="190" y="20" class="t-c t-b">dig 출력 (화면 순서)</text><text x="575" y="20" class="t-c t-b">실제 DNS 메시지 (전송 순서)</text>
+<rect x="20" y="30" width="340" height="40" rx="4" class="bx-plain"/>
+<text x="30" y="46" class="t-s t-m">;; -&gt;&gt;HEADER&lt;&lt;- opcode: QUERY,</text><text x="30" y="62" class="t-s t-m">    status: NOERROR, id: 52410</text>
+<rect x="20" y="74" width="340" height="40" rx="4" class="bx-plain"/>
+<text x="30" y="90" class="t-s t-m">;; flags: qr rd ra; QUERY: 1, ANSWER: 1,</text><text x="30" y="106" class="t-s t-m">;;   AUTHORITY: 0, ADDITIONAL: 1</text>
+<rect x="20" y="122" width="340" height="40" rx="4" class="bx-note"/>
+<text x="30" y="138" class="t-s t-m">;; OPT PSEUDOSECTION:</text><text x="30" y="154" class="t-s t-m">; EDNS: version: 0, flags:; udp: 1232</text>
+<rect x="20" y="170" width="340" height="40" rx="4" class="bx-key"/>
+<text x="30" y="186" class="t-s t-m">;; QUESTION SECTION:</text><text x="30" y="202" class="t-s t-m">;www.example.com.      IN  A</text>
+<rect x="20" y="218" width="340" height="40" rx="4" class="bx-proc"/>
+<text x="30" y="234" class="t-s t-m">;; ANSWER SECTION:</text><text x="30" y="250" class="t-s t-m">www.example.com. 3600 IN A 203.0.113.80</text>
+<rect x="20" y="266" width="340" height="40" rx="4" class="bx"/>
+<text x="30" y="282" class="t-s t-m">;; Query time: 12 msec  ;; SERVER: …</text><text x="30" y="298" class="t-s t-m">;; MSG SIZE  rcvd: 60</text>
+<rect x="450" y="30" width="250" height="84" rx="4" class="bx-plain"/>
+<text x="575" y="46" class="t-c t-s t-b">헤더 12바이트</text><text x="575" y="63" class="t-c t-s">ID · 플래그 · RCODE · 개수 4개</text>
+<rect x="450" y="122" width="250" height="40" rx="4" class="bx-key"/>
+<text x="575" y="138" class="t-c t-s t-b">질문 섹션 21바이트</text><text x="575" y="155" class="t-c t-s">이름 · 유형 · 클래스</text>
+<rect x="450" y="170" width="250" height="40" rx="4" class="bx-proc"/>
+<text x="575" y="186" class="t-c t-s t-b">응답 섹션 16바이트</text><text x="575" y="203" class="t-c t-s">A 레코드 1개</text>
+<rect x="450" y="218" width="250" height="22" rx="4" class="bx"/>
+<text x="575" y="233" class="t-c t-s t-b">권한 섹션 0</text>
+<rect x="450" y="244" width="250" height="40" rx="4" class="bx-note"/>
+<text x="575" y="260" class="t-c t-s t-b">추가 섹션 11바이트</text><text x="575" y="277" class="t-c t-s">OPT 레코드 1개</text>
+<rect x="450" y="296" width="250" height="30" rx="4" class="bx"/>
+<text x="575" y="315" class="t-c t-s t-b">메시지 밖: dig가 잰 값</text>
+<path d="M360 50 L444 60" class="ln" marker-end="url(#k6n32a)"/>
+<path d="M360 94 L444 96" class="ln" marker-end="url(#k6n32a)"/>
+<path d="M360 142 L444 264" class="ln" marker-end="url(#k6n32a)"/>
+<path d="M360 190 L444 142" class="ln" marker-end="url(#k6n32a)"/>
+<path d="M360 238 L444 190" class="ln" marker-end="url(#k6n32a)"/>
+<path d="M360 286 L444 311" class="ln" marker-end="url(#k6n32a)"/>
+<text x="360" y="354" class="t-c t-s">12 + 21 + 16 + 11 = 60 = MSG SIZE rcvd. ADDITIONAL: 1은 이 OPT 레코드 하나를 센 것이다.</text>
+</svg>
+<figcaption><b>그림 K06-32</b> dig 출력과 DNS 메시지 구획의 대응. dig는 OPT 가짜 섹션을 질문 섹션보다 먼저 보여 주지만, 실제 메시지에서 OPT 레코드는 맨 뒤 추가 섹션에 실린다. status(RCODE)와 flags는 모두 12바이트 헤더 안의 비트다. 긴 줄은 둘로 나눠 적었다.</figcaption>
+</figure>
+
 <div class="deep"><strong>심화 — dig 출력의 COOKIE 줄</strong>
 <p>dig 9.18은 기본으로 DNS 쿠키(DNS Cookie)를 보낸다. DNS 쿠키는 클라이언트와 서버가 주고받는 짧은 임의 값으로, 출발지를 위조한 질의·응답을 걸러 내는 가벼운 장치다. 서버가 쿠키를 지원해 돌려주면 OPT 영역에 <code>; COOKIE:</code> 줄이 생기고 MSG SIZE도 그만큼 커진다. 위 출력은 쿠키를 돌려주지 않은 서버의 경우다.</p>
 </div>
